@@ -1304,12 +1304,6 @@ impl App {
             Action::MoveLineUp => self.edit(|ed| ed.move_lines(true)),
             Action::MoveLineDown => self.edit(|ed| ed.move_lines(false)),
             Action::DeleteLine => self.edit(|ed| ed.delete_lines()),
-            Action::Preferences => self.prefs.open(),
-            Action::StyleConfigurator => self.styles.open(),
-            Action::Playground => self.toggle_playground(),
-            Action::ManagePlugins => self.plugins.open(),
-            Action::ReloadPlugins => self.reload_plugins(),
-            Action::Plugin(plugin, command) => self.run_plugin(plugin, command),
             Action::GotoLine => self.prompt.open(PromptKind::GotoLine),
             // Two fields, for the reason the find bar's own handling gives: the
             // step borrows the editor while it walks the matches.
@@ -3041,18 +3035,19 @@ fn lexer_for(path: Option<&Path>) -> Box<dyn Lexer> {
     }
 }
 
-/// What this shell does when a document command is run.
+/// What this shell does when a command from the shared table is run.
 ///
 /// The two shells answer these through their own operations rather than in the
 /// match, so the shared table stays a table of *what happens* and each program
-/// decides *where*. Nothing here draws: the terminal's own drawing and its
-/// redraw flag stay in [`App::run`].
+/// decides *where*. Nothing here draws: the terminal's own drawing and its redraw
+/// flag stay in [`App::run`].
+///
+/// Where a method here has the same name as one of the shell's own, the call goes
+/// through the type -- `App::toggle_wrap(self)` -- although a method call would
+/// resolve to the shell's own anyway, because a body that reads as a call to
+/// itself is a stack overflow waiting for the next edit.
 impl nn_shared::host::Host for App {
     fn new_document(&mut self) {
-        // Named through the type although a method call would also be right --
-        // an inherent method wins, so `self.new_document()` would reach the
-        // shell's own -- because this impl answers to the same name and a reader
-        // should not have to know that rule to be sure which one runs.
         App::new_document(self);
     }
 
@@ -3069,7 +3064,6 @@ impl nn_shared::host::Host for App {
     }
 
     fn close_document(&mut self) {
-        // The same, for the same reason.
         App::close_document(self);
     }
 
@@ -3102,7 +3096,7 @@ impl nn_shared::host::Host for App {
     }
 
     fn toggle_wrap(&mut self) {
-        self.toggle_wrap();
+        App::toggle_wrap(self);
     }
 
     fn split_pane(&mut self, split: nn_shared::host::Split) {
@@ -3118,7 +3112,7 @@ impl nn_shared::host::Host for App {
     }
 
     fn rotate_split(&mut self) {
-        self.rotate_split();
+        App::rotate_split(self);
     }
 
     fn move_to_other_pane(&mut self) {
@@ -3162,7 +3156,7 @@ impl nn_shared::host::Host for App {
     }
 
     fn toggle_function_list(&mut self) {
-        self.toggle_function_list();
+        App::toggle_function_list(self);
     }
 
     fn toggle_folder_workspace(&mut self) {
@@ -3174,7 +3168,7 @@ impl nn_shared::host::Host for App {
     }
 
     fn open_completion(&mut self, mode: CompletionMode) {
-        self.open_completion(mode);
+        App::open_completion(self, mode);
     }
 
     fn toggle_parameter_hint(&mut self) {
@@ -3194,15 +3188,15 @@ impl nn_shared::host::Host for App {
     }
 
     fn toggle_recording(&mut self) {
-        self.toggle_recording();
+        App::toggle_recording(self);
     }
 
     fn stop_recording(&mut self) {
-        self.stop_recording();
+        App::stop_recording(self);
     }
 
     fn play_macro(&mut self) {
-        self.play_macro();
+        App::play_macro(self);
     }
 
     fn ask_macro_repeat(&mut self) {
@@ -3224,6 +3218,30 @@ impl nn_shared::host::Host for App {
 
     fn clear_bookmarks(&mut self) {
         self.tab_mut().editor.doc.clear_bookmarks();
+    }
+
+    fn open_preferences(&mut self) {
+        self.prefs.open();
+    }
+
+    fn open_styles(&mut self) {
+        self.styles.open();
+    }
+
+    fn toggle_playground(&mut self) {
+        App::toggle_playground(self);
+    }
+
+    fn open_plugin_manager(&mut self) {
+        self.plugins.open();
+    }
+
+    fn reload_plugins(&mut self) {
+        App::reload_plugins(self);
+    }
+
+    fn run_plugin(&mut self, plugin: usize, command: usize) {
+        App::run_plugin(self, plugin, command);
     }
 
     fn quit(&mut self) {

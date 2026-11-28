@@ -15761,3 +15761,45 @@ Through a pseudo terminal at 140 by 40: `F2` on a document with no marks answere
 `no bookmarks`; `Ctrl+F2` marked line 1, two moves and another `Ctrl+F2` marked line
 3 -- a dot in the margin for each -- and `F2` then wrapped back to line 1, which is
 `next_bookmark` doing what `step_bookmark(true)` has always done.
+## The hundred-and-sixty-fifth pass: the settings rows, and one rule for the names
+
+The eighth group is what the Settings menu opens, plus the three plugin rows that
+belong beside it: `Preferences`, `Style Configurator`, `Playground`,
+`Manage Plugins`, `Reload Plugins` and `Plugin(i, j)`. Six commands, six operations.
+
+`Plugin(i, j)` is the odd one of the two hundred and forty-one. Every other action
+is either a keyword or a number that names a row of something the shell built -- a
+theme, a recent file, a saved run. This one carries two positions picked by a plugin
+that was not on disk when the menu was drawn, and the operation is only *told* them:
+`plugin` and `command` are passed through, and neither shell validates them, because
+a plugin that was reloaded out from under a menu row is a normal thing for a list of
+plugins to survive. The test passes `Plugin(9, 4)`, a pair no install has, which is
+the point.
+
+The other half of the pass is a tidy-up the group made worth doing. Four passes have
+now written delegations whose name their own shell also uses -- `toggle_wrap`,
+`toggle_playground`, `reload_plugins`, `new_document` -- and they had been written
+two different ways: some as `self.name()`, some as `App::name(self)`. Both compile
+and both call the shell's own method, because an inherent method wins a method call,
+which is exactly the rule a reader has to know to be comfortable with
+`self.reload_plugins()` sitting inside `fn reload_plugins`. The whole block is
+written through the type now -- `State::toggle_wrap(self)`,
+`App::reload_plugins(self)` -- with one paragraph at the top of each impl saying
+why, and the ad-hoc comments that used to explain the same thing twice are gone. It
+is eight characters a call, and it means no line in these two blocks can be misread
+as a body calling itself.
+
+### Verified
+
+`cargo test --offline --release`: 2,601 tests, 0 failed -- nn-app 1,006, nn-core
+1,031, nn-mcp 100, nn-shared 216, nn-tui 248. One more than the pass before, in
+`nn-shared`: six rows, each checked against the operation it should have reached.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run. The bench matrix is 31/31 against the pass-1 baseline, and the terminal's
+keystroke is unchanged at 13,798 bytes for the first paint and 419 for one key.
+
+Through a pseudo terminal at 140 by 40, the Settings menu's first two rows opened
+their dialogs: `Preferences` drew its box with `Theme System` and the rest of the
+rows, and `Style Configurator` drew its own box over the document. The terminal's
+playground was verified in its own pass, as `Ctrl+Alt+K`.

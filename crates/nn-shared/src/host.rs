@@ -33,8 +33,9 @@
 //! and the list of what a search of a folder found. Then the panels -- the
 //! function list, and the folder the files are read from -- and the completion
 //! box, whose four kinds are already one enum in [`crate::completion`]. The
-//! recorder follows, with its three ways of finishing a recording begun, and the
-//! bookmarks -- the one group whose state is the document's, not the shell's.
+//! recorder follows, with its three ways of finishing a recording begun, the
+//! bookmarks -- the one group whose state is the document's, not the shell's -- and
+//! what the settings menu opens: the two dialogs, the page, and the plugins.
 //!
 //! The rest of the vocabulary follows, a group a pass, until the last arm makes a
 //! new command a compile error rather than a row that does nothing in one of the two
@@ -180,6 +181,24 @@ pub trait Host {
     /// Unmarks every line of the document in front.
     fn clear_bookmarks(&mut self);
 
+    /// Opens the preference dialog, on the page it was last left on.
+    fn open_preferences(&mut self);
+
+    /// Opens the style configurator, on the language it was last left on.
+    fn open_styles(&mut self);
+
+    /// Starts the animated page behind the text, or stops it.
+    fn toggle_playground(&mut self);
+
+    /// Opens the list of plugins, with the one to run or the one to add.
+    fn open_plugin_manager(&mut self);
+
+    /// Reads the plugin directory again and says what is there now.
+    fn reload_plugins(&mut self);
+
+    /// Runs the `command`th command of the `plugin`th plugin.
+    fn run_plugin(&mut self, plugin: usize, command: usize);
+
     /// Leaves the program, writing and asking whatever this front-end has to.
     fn quit(&mut self);
 }
@@ -249,6 +268,12 @@ pub fn run(action: Action, host: &mut impl Host) -> bool {
         Action::NextBookmark => host.next_bookmark(),
         Action::PrevBookmark => host.previous_bookmark(),
         Action::ClearBookmarks => host.clear_bookmarks(),
+        Action::Preferences => host.open_preferences(),
+        Action::StyleConfigurator => host.open_styles(),
+        Action::Playground => host.toggle_playground(),
+        Action::ManagePlugins => host.open_plugin_manager(),
+        Action::ReloadPlugins => host.reload_plugins(),
+        Action::Plugin(plugin, command) => host.run_plugin(plugin, command),
         Action::Exit => host.quit(),
         _ => return false,
     }
@@ -395,6 +420,24 @@ mod tests {
         }
         fn clear_bookmarks(&mut self) {
             self.note("clear bookmarks");
+        }
+        fn open_preferences(&mut self) {
+            self.note("preferences");
+        }
+        fn open_styles(&mut self) {
+            self.note("styles");
+        }
+        fn toggle_playground(&mut self) {
+            self.note("playground");
+        }
+        fn open_plugin_manager(&mut self) {
+            self.note("plugins");
+        }
+        fn reload_plugins(&mut self) {
+            self.note("reload plugins");
+        }
+        fn run_plugin(&mut self, plugin: usize, command: usize) {
+            self.note(&format!("run plugin {plugin}:{command}"));
         }
         fn quit(&mut self) {
             self.note("quit");
@@ -551,6 +594,27 @@ mod tests {
     }
 
     #[test]
+    fn every_settings_command_reaches_its_own_operation() {
+        // `Plugin(i, j)` is the odd one of the two hundred and forty-one: two
+        // numbers, both chosen by a plugin that was not there when the menu was
+        // built. It is checked with a pair that would be out of range for any real
+        // install, because the operation's job is to be told, not to validate.
+        let cases = [
+            (Action::Preferences, "preferences"),
+            (Action::StyleConfigurator, "styles"),
+            (Action::Playground, "playground"),
+            (Action::ManagePlugins, "plugins"),
+            (Action::ReloadPlugins, "reload plugins"),
+            (Action::Plugin(9, 4), "run plugin 9:4"),
+        ];
+        for (action, expected) in cases {
+            let mut host = Recorder::default();
+            assert!(run(action, &mut host), "{action:?} was not answered");
+            assert_eq!(host.calls, [expected.to_string()], "{action:?}");
+        }
+    }
+
+    #[test]
     fn a_command_from_another_group_is_left_to_the_front_end() {
         // The rest of the vocabulary is still each front-end's own match, and this
         // answers "not mine" for all of it: the alternative is a menu row that runs
@@ -558,8 +622,8 @@ mod tests {
         for action in [
             Action::Undo,
             Action::GotoLine,
-            Action::Preferences,
             Action::Print,
+            Action::Monitoring,
             Action::Theme(0),
             Action::Submenu,
         ] {

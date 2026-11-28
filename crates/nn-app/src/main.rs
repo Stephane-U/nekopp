@@ -6336,6 +6336,12 @@ impl State {
             | Action::NextBookmark
             | Action::PrevBookmark
             | Action::ClearBookmarks
+            | Action::Preferences
+            | Action::StyleConfigurator
+            | Action::Playground
+            | Action::ManagePlugins
+            | Action::ReloadPlugins
+            | Action::Plugin(_, _)
             | Action::Exit => {}
             // The line commands that are a function of text are run through
             // `nn_core::ops`, which is the same table an MCP client reaches: a
@@ -6461,8 +6467,6 @@ impl State {
                     self.run_saved(&command);
                 }
             }
-            Action::Preferences => self.open_prefs(),
-            Action::StyleConfigurator => self.open_styles(),
             Action::ToggleTheme => self.toggle_theme(),
             Action::Theme(index) => self.choose_theme(ThemeChoice::ALL[index]),
             Action::GotoLine => self.goto_line_prompt(),
@@ -6588,7 +6592,6 @@ impl State {
             Action::EncodingConvert(encoding) => self.convert_encoding(encoding),
             Action::FullScreen => self.toggle_full_screen(),
             Action::DistractionFree => self.toggle_distraction_free(),
-            Action::Playground => self.toggle_playground(),
             Action::ChangeHistory => self.toggle_change_history(),
             Action::TabLayout => self.cycle_tab_layout(),
             Action::BeginEndSelect => self.begin_end_select(),
@@ -6688,9 +6691,6 @@ impl State {
                 self.prompt.open(PromptKind::HashFile, "");
             }
             Action::OpenPluginsFolder => self.open_plugins_folder(),
-            Action::ManagePlugins => self.open_plugin_manager(),
-            Action::ReloadPlugins => self.reload_plugins(),
-            Action::Plugin(plugin, command) => self.run_plugin(plugin, command),
             Action::ValidateShortcuts => {
                 self.prompt.open(PromptKind::ValidateShortcuts, "");
             }
@@ -9978,12 +9978,16 @@ impl State {
     }
 }
 
-/// What this window does when a document command is run.
+/// What this window does when a command from the shared table is run.
 ///
 /// The two shells answer these through their own operations rather than in the
 /// match, so the shared table stays a table of *what happens* and each program
 /// decides *where*: here a file dialog is `portal`, a save is the active tab's.
 /// Nothing here draws -- [`State::run`] asks for the redraw itself.
+///
+/// Where a method here has the same name as one of the window's own, the call goes
+/// through the type -- `State::toggle_wrap(self)` -- so that no body in this block
+/// reads as a call to itself.
 impl nn_shared::host::Host for State {
     fn new_document(&mut self) {
         self.new_tab();
@@ -10033,7 +10037,7 @@ impl nn_shared::host::Host for State {
     }
 
     fn toggle_wrap(&mut self) {
-        self.toggle_wrap();
+        State::toggle_wrap(self);
     }
 
     fn split_pane(&mut self, split: nn_shared::host::Split) {
@@ -10049,7 +10053,7 @@ impl nn_shared::host::Host for State {
     }
 
     fn rotate_split(&mut self) {
-        self.rotate_split();
+        State::rotate_split(self);
     }
 
     fn move_to_other_pane(&mut self) {
@@ -10102,11 +10106,11 @@ impl nn_shared::host::Host for State {
     }
 
     fn toggle_function_list(&mut self) {
-        self.toggle_function_list();
+        State::toggle_function_list(self);
     }
 
     fn toggle_folder_workspace(&mut self) {
-        self.toggle_folder_workspace();
+        State::toggle_folder_workspace(self);
     }
 
     fn open_folder_as_workspace(&mut self) {
@@ -10134,15 +10138,15 @@ impl nn_shared::host::Host for State {
     }
 
     fn toggle_recording(&mut self) {
-        self.toggle_recording();
+        State::toggle_recording(self);
     }
 
     fn stop_recording(&mut self) {
-        self.stop_recording();
+        State::stop_recording(self);
     }
 
     fn play_macro(&mut self) {
-        self.play_macro();
+        State::play_macro(self);
     }
 
     fn ask_macro_repeat(&mut self) {
@@ -10152,7 +10156,7 @@ impl nn_shared::host::Host for State {
     }
 
     fn toggle_bookmark(&mut self) {
-        self.toggle_bookmark();
+        State::toggle_bookmark(self);
     }
 
     fn next_bookmark(&mut self) {
@@ -10165,6 +10169,30 @@ impl nn_shared::host::Host for State {
 
     fn clear_bookmarks(&mut self) {
         self.tab_mut().editor.doc.clear_bookmarks();
+    }
+
+    fn open_preferences(&mut self) {
+        self.open_prefs();
+    }
+
+    fn open_styles(&mut self) {
+        State::open_styles(self);
+    }
+
+    fn toggle_playground(&mut self) {
+        State::toggle_playground(self);
+    }
+
+    fn open_plugin_manager(&mut self) {
+        State::open_plugin_manager(self);
+    }
+
+    fn reload_plugins(&mut self) {
+        State::reload_plugins(self);
+    }
+
+    fn run_plugin(&mut self, plugin: usize, command: usize) {
+        State::run_plugin(self, plugin, command);
     }
 
     fn quit(&mut self) {
