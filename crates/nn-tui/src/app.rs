@@ -32,7 +32,8 @@ use nn_core::plugin::Context;
 use nn_core::symbols::scan;
 use nn_core::{
     path_prefix, prefix_range, split_query, CLikeLexer, ConfigLexer, Document, Editor, FindInFiles,
-    Highlighter, Lexer, Macro, Motion, Step as Recorded, Tree, MAX_CANDIDATES, MAX_REPEAT,
+    DiskChange, Highlighter, Lexer, Macro, Motion, Step as Recorded, Tree, MAX_CANDIDATES,
+    MAX_REPEAT,
 };
 use nn_shared::action::Action;
 use nn_shared::completion::{
@@ -231,6 +232,11 @@ pub struct Tab {
     /// the screen, which is a question the line number alone cannot answer once
     /// one line can take several rows.
     visible_until: usize,
+    /// Whether the file is read again whenever it changes on disk.
+    ///
+    /// The window's field, and its reason: a statement about one file -- a log
+    /// being watched -- rather than a policy for every document that is open.
+    monitoring: bool,
     /// The column within a wrapped row that a run of vertical moves aims at.
     ///
     /// The core remembers a character column for the moves it makes, which is the
@@ -258,9 +264,49 @@ impl Tab {
             scroll_col: 0,
             scroll_seg: 0,
             visible_until: 0,
+            monitoring: false,
             desired_row: None,
         }
     }
+}
+
+/// What one poll did to one tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Polled {
+    /// The file is unchanged, or the tab has no file.
+    Nothing,
+    /// The file changed and its text is the new one.
+    Reloaded,
+    /// The file changed under unsaved edits, which were kept.
+    Conflict,
+}
+
+/// Re-reads `tab`'s file if it changed on disk, and says what it found.
+///
+/// The styling is done again from the top rather than resumed: a reload is not an
+/// edit, so there is no earlier line to start from, and a large file opens
+/// unhighlighted for the same reason it did the first time. The caret is set to
+/// where it already was, which is how it is clamped when the file is now shorter.
+fn poll_tab(tab: &mut Tab) -> Polled {
+    match tab.editor.doc.disk_change() {
+        DiskChange::None => return Polled::Nothing,
+        DiskChange::Conflict => {
+            if !tab.monitoring {
+                tab.editor.doc.note_disk_conflict();
+                return Polled::Conflict;
+            }
+        }
+        DiskChange::Reload => {}
+    }
+    if tab.editor.doc.reload().is_err() {
+        return Polled::Nothing;
+    }
+    if !tab.editor.doc.is_large() {
+        tab.highlighter.highlight_all(&mut tab.editor.doc);
+    }
+    let caret = tab.editor.caret();
+    tab.editor.set_caret(caret);
+    Polled::Reloaded
 }
 
 /// The documents one pane holds, and which of them is in front.
@@ -370,6 +416,8 @@ pub struct App {
     playground: Option<Playground>,
     /// The clock the mode is stepped by, and the screen it was last drawn on.
     last_frame: std::time::Instant,
+    /// When the files were last stat'ed, for the once-a-second poll.
+    last_poll: std::time::Instant,
     screen: [u32; 2],
     /// How many times the mode has been opened, which is part of its seed.
     visits: u64,
@@ -499,6 +547,7 @@ impl App {
             playground_colour: crate::term::per_cell_colour(),
             playground: None,
             last_frame: std::time::Instant::now(),
+            last_poll: std::time::Instant::now(),
             screen: [80, 24],
             visits: 0,
             find: Find::new(),
@@ -730,6 +779,65 @@ impl App {
         if let Some(play) = &mut self.playground {
             play.step(dt.clamp(0.0, 0.25), self.screen);
         }
+        // Once a second rather than once a frame, which is the window's cadence
+        // and its cost: one `stat` per open file per second is microseconds, and
+        // the loop is woken five times a second for the clock anyway.
+        if now.duration_since(self.last_poll) >= std::time::Duration::from_secs(1) {
+            self.last_poll = now;
+            self.poll_disk();
+        }
+    }
+
+    /// Reads again any file that changed on disk, and says what it did.
+    ///
+    /// Polling rather than a watch, for the window's reason: a watch is a
+    /// descriptor per file and a thread to service them, where a `stat` per open
+    /// file per second cannot fail in a way that loses data.
+    ///
+    /// A dirty buffer is left alone -- the person's unsaved work wins, and the
+    /// file is flagged instead -- unless the tab is monitored, where the newest
+    /// bytes are the whole point of watching.
+    fn poll_disk(&mut self) {
+        let mut reloaded = 0usize;
+        let mut conflicts = 0usize;
+        for tab in &mut self.tabs {
+            match poll_tab(tab) {
+                Polled::Nothing => {}
+                Polled::Reloaded => reloaded += 1,
+                Polled::Conflict => conflicts += 1,
+            }
+        }
+        if let Some(pane) = &mut self.other {
+            for tab in &mut pane.tabs {
+                match poll_tab(tab) {
+                    Polled::Nothing => {}
+                    Polled::Reloaded => reloaded += 1,
+                    Polled::Conflict => conflicts += 1,
+                }
+            }
+        }
+        if reloaded > 0 {
+            let text = nn_shared::host::disk_reloaded(reloaded);
+            self.say(&text, false);
+        }
+        if conflicts > 0 {
+            let text = nn_shared::host::disk_conflicts(conflicts);
+            self.say(&text, true);
+        }
+    }
+
+    /// Turns tail -f on or off for the document in front.
+    ///
+    /// The reload itself is the poll's; the flag only decides what happens to a
+    /// file that changed under unsaved edits. That is the whole difference between
+    /// a file being edited and a file being watched.
+    fn toggle_monitoring(&mut self) {
+        let tab = &mut self.tabs[self.active];
+        tab.monitoring = !tab.monitoring;
+        let on = tab.monitoring;
+        let name = strip_name(&tab.editor.doc);
+        let text = nn_shared::host::monitoring_toggled(&name, on);
+        self.say(&text, false);
     }
 
     /// Puts the Plugins menu back in step with what is installed.
@@ -1607,10 +1715,14 @@ impl App {
             Ok(doc) => {
                 let dropped = self.editor().doc.is_dirty();
                 let read_only = self.editor().doc.is_read_only();
+                let monitoring = self.tabs[self.active].monitoring;
                 self.load(doc);
                 if read_only {
                     self.editor().doc.set_read_only(true);
                 }
+                // Both flags are statements about the file, not about its text,
+                // so re-reading the text does not end them.
+                self.tabs[self.active].monitoring = monitoring;
                 let at = path.display();
                 if dropped {
                     self.say(
@@ -2560,9 +2672,9 @@ impl App {
     ///
     /// The window's tab strip, in the one row a terminal gives it: the name of
     /// each document, the one in front lit by the same tone an open menu's title
-    /// gets, a `*` after the name of one with unsaved changes, and the rest of the
-    /// row painted the strip's own colour so it reads as a bar rather than as a
-    /// line of text.
+    /// gets, a `*` after the name of one with unsaved changes and a `!` after one
+    /// whose file changed underneath it, and the rest of the row painted the
+    /// strip's own colour so it reads as a bar rather than as a line of text.
     ///
     /// A strip longer than the screen drops the names on the left until what is
     /// left fits, because the one thing a strip must never do is hide the
@@ -2576,7 +2688,15 @@ impl App {
             .tabs
             .iter()
             .map(|tab| {
-                let mark = if tab.editor.doc.is_dirty() { "*" } else { "" };
+                // Two marks, as the window's strip has them: `*` is unsaved
+                // work, `!` is a file that changed underneath it.
+                let mut mark = String::new();
+                if tab.editor.doc.is_dirty() {
+                    mark.push('*');
+                }
+                if tab.editor.doc.has_disk_conflict() {
+                    mark.push('!');
+                }
                 format!(" {}{mark} ", strip_name(&tab.editor.doc))
             })
             .collect();
@@ -3277,6 +3397,10 @@ impl nn_shared::host::Host for App {
         App::apply_read_only(self, scope, read_only);
         let text = nn_shared::host::read_only_set(scope, read_only);
         self.say(text, false);
+    }
+
+    fn toggle_monitoring(&mut self) {
+        App::toggle_monitoring(self);
     }
 
     fn text_command(&mut self, action: Action) {
@@ -4020,6 +4144,66 @@ mod tests {
         app.editor().set_caret(0);
         app.handle(Key::Char('x'));
         assert_eq!(app.tab().editor.doc.text(), "xone\ntwo\n");
+    }
+
+    #[test]
+    fn a_monitoring_toggle_marks_the_tab_and_the_bar_says_which() {
+        let mut app = app("one\n");
+        app.run(Action::Monitoring);
+        assert!(app.tabs[0].monitoring);
+        let on = app.message().unwrap_or_default().to_string();
+        assert!(on.starts_with("Monitoring "), "{on}");
+        assert!(on.ends_with("changes are reloaded as they happen"), "{on}");
+        app.run(Action::Monitoring);
+        assert!(!app.tabs[0].monitoring);
+        let off = app.message().unwrap_or_default();
+        assert!(off.starts_with("Stopped monitoring "), "{off}");
+    }
+
+    #[test]
+    fn a_file_that_changed_on_disk_is_read_again_unless_it_has_unsaved_work() {
+        let path = temp("polled.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let doc = Document::from_file(&path).expect("open");
+        let mut clean = Tab::new(doc);
+        // Nothing has changed yet, so a poll does nothing at all.
+        assert_eq!(poll_tab(&mut clean), Polled::Nothing);
+        // The file grows: a clean tab is re-read, styling and all.
+        std::fs::write(&path, "one\ntwo\n").expect("write");
+        assert_eq!(poll_tab(&mut clean), Polled::Reloaded);
+        assert_eq!(clean.editor.doc.text(), "one\ntwo\n");
+
+        // The same file, changed again under unsaved edits: the person's work
+        // wins and the tab is flagged instead.
+        let mut dirty = Tab::new(Document::from_file(&path).expect("open"));
+        dirty.editor.insert("x");
+        assert!(dirty.editor.doc.is_dirty());
+        std::fs::write(&path, "one\ntwo\nthree\n").expect("write");
+        assert_eq!(poll_tab(&mut dirty), Polled::Conflict);
+        assert_eq!(dirty.editor.doc.text(), "xone\ntwo\n");
+        assert!(dirty.editor.doc.has_disk_conflict());
+
+        // Monitored, the newest bytes are the point, so they win.
+        let mut watched = Tab::new(Document::from_file(&path).expect("open"));
+        watched.monitoring = true;
+        watched.editor.insert("x");
+        std::fs::write(&path, "one\ntwo\nthree\nfour\n").expect("write");
+        assert_eq!(poll_tab(&mut watched), Polled::Reloaded);
+        assert_eq!(watched.editor.doc.text(), "one\ntwo\nthree\nfour\n");
+
+        // And the shell says which, on the bar.
+        let mut app = app("first\n");
+        app.load(Document::from_file(&path).expect("open"));
+        std::fs::write(&path, "changed\n").expect("write");
+        app.poll_disk();
+        assert_eq!(
+            app.message(),
+            Some("Reloaded 1 file(s) changed on disk"),
+            "{:?}",
+            app.message()
+        );
+        assert_eq!(app.tab().editor.doc.text(), "changed\n");
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

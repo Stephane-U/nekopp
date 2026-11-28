@@ -2285,12 +2285,11 @@ impl State {
         }
         if reloaded > 0 {
             self.status
-                .set_message(Some(format!("Reloaded {reloaded} file(s) changed on disk")));
+                .set_message(Some(nn_shared::host::disk_reloaded(reloaded)));
         }
         if conflicts > 0 {
-            self.status.set_message(Some(format!(
-                "{conflicts} file(s) changed on disk — save or reload"
-            )));
+            self.status
+                .set_message(Some(nn_shared::host::disk_conflicts(conflicts)));
         }
         if reloaded > 0 || conflicts > 0 {
             self.update_title();
@@ -9176,11 +9175,8 @@ impl State {
         tab.monitoring = !tab.monitoring;
         let on = tab.monitoring;
         let title = tab.title();
-        self.status.set_message(Some(if on {
-            format!("Monitoring {title} — changes are reloaded as they happen")
-        } else {
-            format!("Stopped monitoring {title}")
-        }));
+        self.status
+            .set_message(Some(nn_shared::host::monitoring_toggled(&title, on)));
     }
 
     /// Scrolls the active editor so the minimap row under `y` sits at the top.
@@ -9710,6 +9706,10 @@ impl nn_shared::host::Host for State {
         State::set_read_only(self, scope, read_only);
     }
 
+    fn toggle_monitoring(&mut self) {
+        State::toggle_monitoring(self);
+    }
+
     fn text_command(&mut self, action: Action) {
         self.run_text_command(action);
     }
@@ -10105,7 +10105,6 @@ impl nn_shared::host::Host for State {
                     .to_string(),
                 ));
             }
-            Action::Monitoring => self.toggle_monitoring(),
             Action::About => self.about.open(),
             _ => {}
         }

@@ -16132,3 +16132,60 @@ Through a pseudo terminal at 140 by 40: `F9`, Edit, the last row `Read-Only in
 Neko++`, then `Read-Only on Current Document` answers `This document is read only`
 on the bar, and a key typed afterwards leaves both the text and the bar where they
 were -- `line 0 of the document`, `Ln 1, Col 1`, no modified mark.
+
+## The hundred-and-seventy-second pass: the file that changes underneath
+
+The terminal never stat'ed a file. A file edited in another window while it was
+open in `npp-tui` kept the text it was opened with, forever, and nothing said so
+-- where the window has polled once a second since it grew `poll_disk`, and
+reloads a clean buffer without asking. So the `Monitoring (tail -f)` row was a
+flag with nothing behind it: converting it alone would have toggled a bit that
+decided nothing.
+
+The poll is the window's, and so is its shape: one `stat` per open file per
+second, started from `advance`, which already runs five times a second for the
+playground's clock, reloads a clean buffer and flags a dirty one rather than
+overwriting work nobody saved. The flag decides the one case the two disagree on
+-- a monitored file that changed under unsaved edits is a file being watched,
+not edited, so the newest bytes win -- and that is the whole of what
+`Monitoring` means here.
+
+A reload is not an edit, so the styling is redone from the top and a large file
+stays unhighlighted, which is what opening it did; the caret is set to where it
+already was, which is how it is clamped when the file has got shorter. The four
+sentences moved to `nn-shared` for the usual reason: the toggle, the count of
+files re-read, and the count of files that had to wait for the person are said
+by both programs now, and the window says them out of the same three functions.
+The tab strip gained the `!` the window's has, so a buffer with a stale file is
+marked on the screen rather than only in a sentence that the next keystroke
+replaces.
+
+### Verified
+
+`cargo test --offline --release`: 2,619 tests, 0 failed -- nn-app 1,006, nn-core
+1,036, nn-mcp 100, nn-shared 225, nn-tui 252. Four are new: two in `nn-shared`
+(the command reaching its own operation, and the three sentences) and two in
+`nn-tui` (the toggle marking the tab and the bar, and a poll over four tabs --
+unchanged, clean, dirty, and dirty but watched).
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run.
+
+The bench matrix is 31 of 31 identical against the matrix from the commit before
+this one, which is what a pass that moves no window pixels should be: the
+window's share of it is three strings, and they are the strings it said already.
+The keystroke is unchanged at 13,798 bytes for the first paint and 419 for one
+key.
+
+The timings were taken twice from the same machine, a minute apart: the tree
+from the commit before, then this one. Idle 0.32, 0.32, 0.34 against 0.44, 0.31,
+0.31; scroll 0.35, 0.35, 0.37 against 0.36, 0.35, 0.34; type 2.20, 2.19, 2.20
+against 2.26, 2.22, 2.21. The load average went from 1.4 to 2.5 while the two
+sets were taken, so the spread is the machine's rather than the pass's -- and
+the pass adds no work to a frame at all, since the poll is in the terminal and
+the window's three strings are the ones it formatted before.
+
+Through a pseudo terminal at 140 by 40: appending to the open file while the
+shell sits idle puts the line on the screen and `Reloaded 1 file(s) changed on
+disk` on the bar; and `F9`, View, its last row `Monitoring (tail -f)` names the
+file on the bar and says that changes to it are reloaded as they happen.

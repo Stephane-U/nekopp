@@ -243,6 +243,9 @@ pub trait Host {
     /// Marks the document in front, or every document, read-only or editable.
     fn set_read_only(&mut self, scope: ReadScope, read_only: bool);
 
+    /// Turns tail -f on for the document in front, or off again, and says which.
+    fn toggle_monitoring(&mut self);
+
     /// Runs a command the table leaves to the front-end: a dialog one of them
     /// opens, a panel it arranges, a view it changes, a setting only it has.
     ///
@@ -291,6 +294,33 @@ pub fn read_only_set(scope: ReadScope, read_only: bool) -> &'static str {
     }
 }
 
+/// What the bar says after tail -f was turned on or off for `title`.
+///
+/// The window has said this since it had the command, and the terminal says it
+/// now: the file being watched is named, because the flag is per tab and the tab
+/// in front is not always the one that was flipped.
+pub fn monitoring_toggled(title: &str, on: bool) -> String {
+    if on {
+        format!("Monitoring {title} \u{2014} changes are reloaded as they happen")
+    } else {
+        format!("Stopped monitoring {title}")
+    }
+}
+
+/// What the bar says once the files that changed on disk have been re-read.
+///
+/// "file(s)" rather than a counted noun, because that is the wording the window
+/// has always used for this one message and it is not worth a second wording for
+/// the terminal to disagree with.
+pub fn disk_reloaded(count: usize) -> String {
+    format!("Reloaded {count} file(s) changed on disk")
+}
+
+/// What the bar says when a file changed under a buffer with unsaved edits.
+pub fn disk_conflicts(count: usize) -> String {
+    format!("{count} file(s) changed on disk \u{2014} save or reload")
+}
+
 /// Which way a split cuts the text area.
 ///
 /// Both front-ends drew this enum themselves, with these two names, before the
@@ -326,6 +356,7 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::ReadOnlyCurrent => host.set_read_only(ReadScope::Current, true),
         Action::ReadOnlyAll => host.set_read_only(ReadScope::All, true),
         Action::ClearReadOnlyAll => host.set_read_only(ReadScope::All, false),
+        Action::Monitoring => host.toggle_monitoring(),
         Action::NextTab => host.next_document(),
         Action::PrevTab => host.previous_document(),
         Action::OpenRecent(index) => host.open_recent(index),
@@ -519,7 +550,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::LoadSession
             | Action::Mark
             | Action::MarkAll
-            | Action::Monitoring
             | Action::MoveTabBackward
             | Action::MoveTabEnd
             | Action::MoveTabForward
@@ -805,6 +835,9 @@ mod tests {
             };
             self.note(name);
         }
+        fn toggle_monitoring(&mut self) {
+            self.note("monitoring");
+        }
         fn own(&mut self, action: Action) {
             self.note(&format!("own {}", action.name()));
         }
@@ -1070,6 +1103,29 @@ mod tests {
     }
 
     #[test]
+    fn a_monitoring_command_reaches_its_own_operation() {
+        let mut host = Recorder::default();
+        run(Action::Monitoring, &mut host);
+        assert_eq!(host.calls, ["monitoring".to_string()]);
+    }
+
+    #[test]
+    fn the_sentences_a_watched_file_and_a_changed_one_get() {
+        // The window said these before the terminal had the poll, and says them
+        // still, out of this one function.
+        assert_eq!(
+            monitoring_toggled("a.txt", true),
+            "Monitoring a.txt \u{2014} changes are reloaded as they happen"
+        );
+        assert_eq!(monitoring_toggled("a.txt", false), "Stopped monitoring a.txt");
+        assert_eq!(disk_reloaded(1), "Reloaded 1 file(s) changed on disk");
+        assert_eq!(
+            disk_conflicts(2),
+            "2 file(s) changed on disk \u{2014} save or reload"
+        );
+    }
+
+    #[test]
     fn a_command_from_another_group_is_left_to_the_front_end() {
         // The rest of the vocabulary belongs to each front-end's own match. The
         // table neither runs these nor answers "not mine": it names the command and
@@ -1078,7 +1134,7 @@ mod tests {
         // arm.
         for action in [
             Action::Print,
-            Action::Monitoring,
+            Action::WindowsList,
             Action::DocumentMap,
             Action::Theme(0),
             Action::ZoomIn,
