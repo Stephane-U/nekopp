@@ -1316,13 +1316,6 @@ impl App {
             // Bookmarks are the engine's: `Document` has kept a marker array
             // beside the text since the window gave it one, so these four
             // commands only have to say where the caret is and where to look.
-            Action::ToggleBookmark => {
-                let line = self.editor().caret_line();
-                self.tab_mut().editor.doc.toggle_bookmark(line);
-            }
-            Action::NextBookmark => self.step_bookmark(true),
-            Action::PrevBookmark => self.step_bookmark(false),
-            Action::ClearBookmarks => self.tab_mut().editor.doc.clear_bookmarks(),
             // The rest of the editing commands are one table over in the engine:
             // upper case, indent, sort, comment, and thirty more. They take the
             // selected lines as text and give them back changed, so the shell
@@ -3214,6 +3207,23 @@ impl nn_shared::host::Host for App {
 
     fn ask_macro_repeat(&mut self) {
         self.prompt.open(PromptKind::MacroRepeat);
+    }
+
+    fn toggle_bookmark(&mut self) {
+        let line = self.editor().caret_line();
+        self.tab_mut().editor.doc.toggle_bookmark(line);
+    }
+
+    fn next_bookmark(&mut self) {
+        self.step_bookmark(true);
+    }
+
+    fn previous_bookmark(&mut self) {
+        self.step_bookmark(false);
+    }
+
+    fn clear_bookmarks(&mut self) {
+        self.tab_mut().editor.doc.clear_bookmarks();
     }
 
     fn quit(&mut self) {

@@ -15721,3 +15721,43 @@ table: Macro and then `Start Recording`, `abc` typed, Macro and then
 `macro played, 3 steps` with `abcabc` on the first line. `Playback` on a fresh
 session answers `no macro recorded`, which is the other branch of the same
 operation.
+## The hundred-and-sixty-fourth pass: the bookmarks, and an `eprintln` in the window
+
+The seventh group is the four bookmark rows: toggle, next, previous, clear. Four
+commands, four operations, and the first group whose state the table neither owns
+nor had to be told about -- `nn_core::Document` has kept the marker array since the
+pass that drew the dot in the margin, so both shells were already marking the same
+lines. What is left for the table is the part it exists for and nothing else: which
+row calls which operation, and the fact that the list of rows is now total.
+
+Not every group has a discovery in it. This one has two small ones.
+
+The window had a `toggle_bookmark` method and the terminal did the same two field
+accesses inline in its arm; the operation now has one home in each shell, and the
+terminal's is the same three lines it had in the arm, one indirection further out.
+That is the ordinary shape of these passes: an arm's body becomes a method's body
+and `run` grows a line.
+
+The second is a real difference that this pass records rather than hides. When there
+is nothing to step to, the terminal says `no bookmarks` in its bar. The window says
+`npp: no bookmarks` with `eprintln!`, which is a line on the standard error of a
+program started from a desktop icon, where nobody reads it. The two arms now share
+an operation and still do not share a way of telling the person. Fixing that means
+changing what the window shows, which a pass gated on "the window draws what it
+drew" has no business doing; it is written down here so that the next pass that
+touches the window's messages can pick it up with the rest.
+
+### Verified
+
+`cargo test --offline --release`: 2,600 tests, 0 failed -- nn-app 1,006, nn-core
+1,031, nn-mcp 100, nn-shared 215, nn-tui 248. One more than the pass before, in
+`nn-shared`: four rows, each checked against the operation it should have reached.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run. The bench matrix is 31/31 against the pass-1 baseline, and the terminal's
+keystroke is unchanged at 13,798 bytes for the first paint and 419 for one key.
+
+Through a pseudo terminal at 140 by 40: `F2` on a document with no marks answered
+`no bookmarks`; `Ctrl+F2` marked line 1, two moves and another `Ctrl+F2` marked line
+3 -- a dot in the margin for each -- and `F2` then wrapped back to line 1, which is
+`next_bookmark` doing what `step_bookmark(true)` has always done.

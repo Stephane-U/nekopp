@@ -6332,6 +6332,10 @@ impl State {
             | Action::StopRecording
             | Action::PlayMacro
             | Action::RunMacroMultiple
+            | Action::ToggleBookmark
+            | Action::NextBookmark
+            | Action::PrevBookmark
+            | Action::ClearBookmarks
             | Action::Exit => {}
             // The line commands that are a function of text are run through
             // `nn_core::ops`, which is the same table an MCP client reaches: a
@@ -6462,12 +6466,6 @@ impl State {
             Action::ToggleTheme => self.toggle_theme(),
             Action::Theme(index) => self.choose_theme(ThemeChoice::ALL[index]),
             Action::GotoLine => self.goto_line_prompt(),
-            Action::ToggleBookmark => self.toggle_bookmark(),
-            Action::NextBookmark => self.step_bookmark(true),
-            Action::PrevBookmark => self.step_bookmark(false),
-            Action::ClearBookmarks => {
-                self.tab_mut().editor.doc.clear_bookmarks();
-            }
             Action::ImportNotepad => self.import_prompt(),
             Action::Language(index) => self.set_language(Language::Udl(index)),
             Action::LanguagePlain => self.set_language(Language::Plain),
@@ -10151,6 +10149,22 @@ impl nn_shared::host::Host for State {
         // The box opens with the count this shell has always offered; a person who
         // wants one plays the macro once from the row above.
         self.prompt.open(PromptKind::MacroRepeat, "2");
+    }
+
+    fn toggle_bookmark(&mut self) {
+        self.toggle_bookmark();
+    }
+
+    fn next_bookmark(&mut self) {
+        self.step_bookmark(true);
+    }
+
+    fn previous_bookmark(&mut self) {
+        self.step_bookmark(false);
+    }
+
+    fn clear_bookmarks(&mut self) {
+        self.tab_mut().editor.doc.clear_bookmarks();
     }
 
     fn quit(&mut self) {

@@ -33,7 +33,8 @@
 //! and the list of what a search of a folder found. Then the panels -- the
 //! function list, and the folder the files are read from -- and the completion
 //! box, whose four kinds are already one enum in [`crate::completion`]. The
-//! recorder follows, with its three ways of finishing a recording begun.
+//! recorder follows, with its three ways of finishing a recording begun, and the
+//! bookmarks -- the one group whose state is the document's, not the shell's.
 //!
 //! The rest of the vocabulary follows, a group a pass, until the last arm makes a
 //! new command a compile error rather than a row that does nothing in one of the two
@@ -167,6 +168,18 @@ pub trait Host {
     /// times. The number the box opens with is the shell's own.
     fn ask_macro_repeat(&mut self);
 
+    /// Marks the line the caret is on, or unmarks it.
+    fn toggle_bookmark(&mut self);
+
+    /// Puts the caret on the next marked line, wrapping at the end.
+    fn next_bookmark(&mut self);
+
+    /// The same, the other way.
+    fn previous_bookmark(&mut self);
+
+    /// Unmarks every line of the document in front.
+    fn clear_bookmarks(&mut self);
+
     /// Leaves the program, writing and asking whatever this front-end has to.
     fn quit(&mut self);
 }
@@ -232,6 +245,10 @@ pub fn run(action: Action, host: &mut impl Host) -> bool {
         Action::StopRecording => host.stop_recording(),
         Action::PlayMacro => host.play_macro(),
         Action::RunMacroMultiple => host.ask_macro_repeat(),
+        Action::ToggleBookmark => host.toggle_bookmark(),
+        Action::NextBookmark => host.next_bookmark(),
+        Action::PrevBookmark => host.previous_bookmark(),
+        Action::ClearBookmarks => host.clear_bookmarks(),
         Action::Exit => host.quit(),
         _ => return false,
     }
@@ -367,6 +384,18 @@ mod tests {
         fn ask_macro_repeat(&mut self) {
             self.note("how many times");
         }
+        fn toggle_bookmark(&mut self) {
+            self.note("bookmark");
+        }
+        fn next_bookmark(&mut self) {
+            self.note("next bookmark");
+        }
+        fn previous_bookmark(&mut self) {
+            self.note("previous bookmark");
+        }
+        fn clear_bookmarks(&mut self) {
+            self.note("clear bookmarks");
+        }
         fn quit(&mut self) {
             self.note("quit");
         }
@@ -495,6 +524,24 @@ mod tests {
             (Action::StopRecording, "stop recording"),
             (Action::PlayMacro, "play"),
             (Action::RunMacroMultiple, "how many times"),
+        ];
+        for (action, expected) in cases {
+            let mut host = Recorder::default();
+            assert!(run(action, &mut host), "{action:?} was not answered");
+            assert_eq!(host.calls, [expected.to_string()], "{action:?}");
+        }
+    }
+
+    #[test]
+    fn every_bookmark_command_reaches_its_own_operation() {
+        // Bookmarks live in the document, so both shells were already marking the
+        // same lines: the only thing that can drift here is which row calls which
+        // operation, which is what the four rows below are for.
+        let cases = [
+            (Action::ToggleBookmark, "bookmark"),
+            (Action::NextBookmark, "next bookmark"),
+            (Action::PrevBookmark, "previous bookmark"),
+            (Action::ClearBookmarks, "clear bookmarks"),
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();
