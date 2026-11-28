@@ -32,9 +32,9 @@ use nn_core::paths::absolute;
 use nn_core::plugin::Context;
 use nn_core::symbols::scan;
 use nn_core::{
-    path_prefix, prefix_range, split_query, CLikeLexer, ConfigLexer, Document, Editor, FindInFiles,
-    DiskChange, Highlighter, Lexer, Macro, Motion, Step as Recorded, Tree, MAX_CANDIDATES,
-    MAX_REPEAT,
+    path_prefix, prefix_range, split_query, CLikeLexer, ConfigLexer, Document, Editor, Encoding,
+    EolMode, FindInFiles, DiskChange, Highlighter, Lexer, Macro, Motion, Step as Recorded, Tree,
+    MAX_CANDIDATES, MAX_REPEAT,
 };
 use nn_shared::action::Action;
 use nn_shared::completion::{
@@ -3552,6 +3552,45 @@ impl nn_shared::host::Host for App {
         self.say(&text, false);
     }
 
+    fn set_eol(&mut self, eol: EolMode) {
+        self.tab_mut().editor.doc.set_eol(eol);
+        let text = nn_shared::host::eol_changed(eol);
+        self.say(text, false);
+    }
+
+    fn reinterpret(&mut self, encoding: Encoding) {
+        // The window's rule, and its reason: a file that is saved and unchanged is
+        // read again under the new assumption, while a buffer with edits keeps them
+        // and only records the encoding for the next save. The text is re-lexed and
+        // re-folded afterwards, because every style in it may now be of a different
+        // character.
+        let tab = &mut self.tabs[self.active];
+        let message = if tab.editor.doc.path().is_some() && !tab.editor.doc.is_dirty() {
+            match tab.editor.doc.reload_as(encoding) {
+                Ok(()) => {
+                    if !tab.editor.doc.is_large() {
+                        tab.highlighter.highlight_all(&mut tab.editor.doc);
+                        BraceFolder.apply(&mut tab.editor.doc);
+                    }
+                    let caret = tab.editor.caret();
+                    tab.editor.set_caret(caret);
+                    nn_shared::host::reinterpreted(encoding)
+                }
+                Err(error) => nn_shared::host::reinterpret_failed(&error.to_string()),
+            }
+        } else {
+            tab.editor.doc.set_encoding(encoding);
+            nn_shared::host::encoding_pending(encoding)
+        };
+        self.say(&message, false);
+    }
+
+    fn convert_encoding(&mut self, encoding: Encoding) {
+        self.tab_mut().editor.doc.set_encoding(encoding);
+        let text = nn_shared::host::encoding_converted(encoding);
+        self.say(&text, false);
+    }
+
     fn open_preferences(&mut self) {
         self.prefs.open();
     }
@@ -4122,6 +4161,62 @@ mod tests {
             .collect();
         assert_eq!(row[..11].iter().collect::<String>(), expected, "{row:?}");
         assert_eq!(row[11], 'x', "{row:?}");
+    }
+
+    #[test]
+    fn the_line_ending_rows_say_what_the_next_save_will_write() {
+        let path = temp("encoding-eol.txt");
+        std::fs::write(&path, "one\r\ntwo\r\n").expect("write");
+        let mut app = App::open(Some(&path)).expect("open");
+        // The bar's own indicator already says which the file turned out to be.
+        assert!(drawn(&mut app, 80, 4)[3].contains("CRLF"), "the file opened CRLF");
+        app.run(Action::EolUnix);
+        assert_eq!(app.message(), Some("Unix line endings (LF)"));
+        assert!(app.tab().editor.doc.is_dirty(), "the next save writes LF");
+        // The text has no line endings of its own; only the bar changes.
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\n");
+        let rows = drawn(&mut app, 80, 4);
+        assert!(rows[3].contains(" LF"), "{rows:?}");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_encoding_rows_read_the_file_again_or_mark_it_to_be_written() {
+        // A file whose bytes are not UTF-8: read again as the code page they were
+        // written in, the one byte becomes the one character it stands for.
+        let latin = temp("encoding-latin1.txt");
+        std::fs::write(&latin, [0xE9u8]).expect("write");
+        let mut opened = App::open(Some(&latin)).expect("open");
+        opened.run(Action::EncodingSet(Encoding::CodePage(
+            nn_core::codepage::CodePage::Windows1252,
+        )));
+        assert_eq!(
+            opened.message(),
+            Some("Reinterpreted as Windows-1252")
+        );
+        assert_eq!(opened.tab().editor.doc.text(), "\u{e9}");
+        let _ = std::fs::remove_file(&latin);
+
+        // A buffer with no file cannot be read again, and one with edits must not
+        // be: both record the encoding for the next save and say so.
+        let mut plain = app("one\ntwo\n");
+        plain.run(Action::EncodingSet(Encoding::Utf8Bom));
+        assert_eq!(
+            plain.message(),
+            Some("Encoding set to UTF-8 BOM \u{2014} save to write it")
+        );
+        let rows = drawn(&mut plain, 80, 4);
+        assert!(rows[3].contains("UTF-8 BOM"), "{rows:?}");
+        // Converting is the other half: the text does not change, and the buffer is
+        // marked so that saving writes it as the bytes of the new encoding.
+        plain.run(Action::EncodingConvert(Encoding::Utf16Le));
+        assert_eq!(
+            plain.message(),
+            Some("Converted to UTF-16 LE \u{2014} save to write it")
+        );
+        assert_eq!(plain.tab().editor.doc.text(), "one\ntwo\n");
+        assert_eq!(plain.tab().editor.doc.encoding(), Encoding::Utf16Le);
+        assert!(plain.tab().editor.doc.is_dirty());
     }
 
     #[test]

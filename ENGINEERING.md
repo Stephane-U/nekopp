@@ -16358,3 +16358,52 @@ Level` takes the body off the screen -- the rows run 1, 2, 3, 4, 5 before it and
 1, 4, 5 after -- the triangle turns to `▸`, and the bar says `Folded 1 block(s)
 at level 0`; the row below it opens the block again and says `Unfolded 0
 block(s) at level 0`.
+
+## The hundred-and-seventy-sixth pass: the Encoding menu's five single edits
+
+The Encoding menu had thirteen rows and none of them worked in the terminal.
+Five of them are one edit apiece and they went first: the three line-ending
+rows, which say what the next save will write, and the two halves of the
+encoding choice -- read the file again under a different assumption, or re-
+encode the text so the next save writes it as different bytes. Notepad++ draws
+exactly that line between them, and the two are easy to collapse into one by
+accident, which is why the table has two operations rather than one operation
+and a flag.
+
+The table grew three methods. `set_eol` and `convert_encoding` are a single call
+on the document; `reinterpret` is the window's rule, and its reason: a file that
+is saved and unchanged is read again, while a buffer with edits keeps them and
+only records the encoding for the next save. The terminal re-lexes and re-folds
+after a re-read, since every style in the text may now be of a different
+character, and clamps the caret it had. The sentences are `nn-shared`'s now. The
+window's two encoding messages moved there unchanged, em dash and all, so the
+terminal says what the window says. The three line-ending sentences are the
+terminal's own: the window's indicator turns from `LF` to `CRLF` and that is its
+whole answer, while a menu row that answered only by turning another cell into
+`CRLF` would read as a row that did nothing. Writing them here rather than in
+the shell is what keeps them one wording.
+### Verified
+
+`cargo test --offline --release`: 2,646 tests, 0 failed -- nn-app 1,006, nn-core
+1,037, nn-mcp 100, nn-shared 232, nn-tui 273. Four are new: two in `nn-shared`
+(the five rows reaching three operations, and the seven sentences) and two in the
+terminal, one for the three line-ending rows and one for both halves of the
+encoding choice -- a byte that is `0xE9` on disk, `é` once read as Windows-1252.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run.
+
+The bench matrix is 31 of 31 identical against the matrix from the commit before
+this one: the window's two encoding messages are byte for byte the strings it had,
+moved into `nn-shared`, and no shot in the matrix opens that menu. The keystroke
+is unchanged at 13,798 bytes for the first paint and 419 for one key. Three runs
+of five hundred frames: idle 0.31, 0.33, 0.32 ms p50; scroll 0.34, 0.36, 0.35;
+type 2.23, 2.19, 2.18.
+
+Through a pseudo terminal at 140 by 40, on a file of two CRLF lines: Encoding's
+`UTF-16 BE BOM` reads the file again and the bar says `Reinterpreted as UTF-16
+BE`, the indicator turning to `UTF-16 BE` and the text to mojibake, which is what
+reading UTF-8 bytes as UTF-16 means; `Convert to UTF-8-BOM` leaves the text alone
+and says `Converted to UTF-8 BOM — save to write it`, the indicator reading
+`UTF-8 BOM` and the endings still `CRLF`; Edit's `EOL Conversion` then `Unix (LF)`
+says `Unix line endings (LF)` and the indicator turns `LF`.

@@ -48,6 +48,9 @@
 //! that decision now lives in one file rather than in two matches that have to be
 //! kept in step.
 
+use nn_core::eol::EolMode;
+use nn_core::encoding::Encoding;
+
 use crate::action::Action;
 use crate::completion::CompletionMode;
 
@@ -275,6 +278,29 @@ pub trait Host {
     /// Marks the document in front, or every document, read-only or editable.
     fn set_read_only(&mut self, scope: ReadScope, read_only: bool);
 
+    /// Changes the line endings the document in front is written with.
+    ///
+    /// The text in memory is untouched -- it has no line endings of its own until
+    /// it is written -- so this says what the next save will write rather than
+    /// editing anything.
+    fn set_eol(&mut self, eol: EolMode);
+
+    /// Reads the document in front's bytes again as `encoding`.
+    ///
+    /// The file is not touched: the same bytes are read under a different
+    /// assumption, which is the only way to recover a file whose encoding was
+    /// guessed wrong. A buffer with unsaved edits is not re-read -- the edits
+    /// would be lost -- so the encoding is only recorded for the next save.
+    fn reinterpret(&mut self, encoding: Encoding);
+
+    /// Re-encodes the document in front's text as `encoding`.
+    ///
+    /// The text is unchanged and the buffer becomes dirty, so the next save writes
+    /// the same characters as different bytes. That is the difference between this
+    /// and [`Host::reinterpret`], and it is the difference Notepad++ draws between
+    /// the two halves of its Encoding menu.
+    fn convert_encoding(&mut self, encoding: Encoding);
+
     /// Turns tail -f on for the document in front, or off again, and says which.
     fn toggle_monitoring(&mut self);
 
@@ -374,6 +400,41 @@ pub fn folded_to_level(fold: bool, level: u16) -> String {
     )
 }
 
+/// What the terminal says after a line-ending row.
+///
+/// The window says nothing: it has an indicator that changes. A terminal has one
+/// too, in the same corner of the bar, and says the change as well because a menu
+/// row that answered only by turning another cell into `CRLF` reads as a row that
+/// did nothing.
+pub fn eol_changed(eol: EolMode) -> &'static str {
+    match eol {
+        EolMode::Lf => "Unix line endings (LF)",
+        EolMode::CrLf => "Windows line endings (CRLF)",
+        EolMode::Cr => "Mac line endings (CR)",
+    }
+}
+
+/// What the bar says when the file was read again under a different assumption.
+pub fn reinterpreted(encoding: Encoding) -> String {
+    format!("Reinterpreted as {}", encoding.name())
+}
+
+/// What the bar says when that read failed.
+pub fn reinterpret_failed(reason: &str) -> String {
+    format!("Could not re-read the file: {reason}")
+}
+
+/// What the bar says when an encoding was recorded rather than used: the buffer
+/// has edits to keep, so the next save is what writes it.
+pub fn encoding_pending(encoding: Encoding) -> String {
+    format!("Encoding set to {} — save to write it", encoding.name())
+}
+
+/// What the bar says after the text was re-encoded.
+pub fn encoding_converted(encoding: Encoding) -> String {
+    format!("Converted to {} — save to write it", encoding.name())
+}
+
 /// What the bar says after tail -f was turned on or off for `title`.
 ///
 /// The window has said this since it had the command, and the terminal says it
@@ -436,6 +497,11 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::ReadOnlyCurrent => host.set_read_only(ReadScope::Current, true),
         Action::ReadOnlyAll => host.set_read_only(ReadScope::All, true),
         Action::ClearReadOnlyAll => host.set_read_only(ReadScope::All, false),
+        Action::EolWindows => host.set_eol(EolMode::CrLf),
+        Action::EolUnix => host.set_eol(EolMode::Lf),
+        Action::EolMac => host.set_eol(EolMode::Cr),
+        Action::EncodingSet(encoding) => host.reinterpret(encoding),
+        Action::EncodingConvert(encoding) => host.convert_encoding(encoding),
         Action::Monitoring => host.toggle_monitoring(),
         Action::DocumentList => host.document_list(),
         Action::WindowsList => host.document_list(),
@@ -596,11 +662,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::DocumentMap
             | Action::DocumentPeeker
             | Action::EditContextMenu
-            | Action::EncodingConvert(..)
-            | Action::EncodingSet(..)
-            | Action::EolMac
-            | Action::EolUnix
-            | Action::EolWindows
             | Action::ExportShortcuts
             | Action::FindCharInRange
             | Action::FindInProjects
@@ -927,6 +988,15 @@ mod tests {
         fn toggle_read_only(&mut self) {
             self.note("read only");
         }
+        fn set_eol(&mut self, eol: EolMode) {
+            self.note(&format!("eol {}", eol.name()));
+        }
+        fn reinterpret(&mut self, encoding: Encoding) {
+            self.note(&format!("reinterpret {}", encoding.name()));
+        }
+        fn convert_encoding(&mut self, encoding: Encoding) {
+            self.note(&format!("convert {}", encoding.name()));
+        }
         fn set_read_only(&mut self, scope: ReadScope, read_only: bool) {
             let name = match (scope, read_only) {
                 (ReadScope::Current, true) => "current read only",
@@ -1191,6 +1261,53 @@ mod tests {
         let mut host = Recorder::default();
         run(Action::Undo, &mut host);
         assert_eq!(host.calls, ["undo".to_string()]);
+    }
+
+    #[test]
+    fn every_encoding_command_reaches_its_own_operation() {
+        // Five rows and three operations. The three line-ending rows differ only in
+        // the bytes they will write; the two halves of the Encoding menu are
+        // different operations rather than two names for one, which is the mistake
+        // this test is here to catch -- one re-reads the file, the other marks it
+        // to be written again.
+        let cases = [
+            (Action::EolWindows, "eol CRLF"),
+            (Action::EolUnix, "eol LF"),
+            (Action::EolMac, "eol CR"),
+            (Action::EncodingSet(Encoding::Utf8), "reinterpret UTF-8"),
+            (
+                Action::EncodingConvert(Encoding::Utf8Bom),
+                "convert UTF-8 BOM",
+            ),
+        ];
+        for (action, expected) in cases {
+            let mut host = Recorder::default();
+            run(action, &mut host);
+            assert_eq!(host.calls, [expected.to_string()], "{action:?}");
+        }
+    }
+
+    #[test]
+    fn the_encoding_sentences_name_the_choice() {
+        // The first three are the terminal's own -- the window's indicator changes
+        // and says nothing -- and the rest are the window's, moved here so the two
+        // shells cannot drift apart on a sentence about the same edit.
+        assert_eq!(eol_changed(EolMode::CrLf), "Windows line endings (CRLF)");
+        assert_eq!(eol_changed(EolMode::Lf), "Unix line endings (LF)");
+        assert_eq!(eol_changed(EolMode::Cr), "Mac line endings (CR)");
+        assert_eq!(reinterpreted(Encoding::Utf8), "Reinterpreted as UTF-8");
+        assert_eq!(
+            reinterpret_failed("no such file"),
+            "Could not re-read the file: no such file"
+        );
+        assert_eq!(
+            encoding_pending(Encoding::Utf16Le),
+            "Encoding set to UTF-16 LE \u{2014} save to write it"
+        );
+        assert_eq!(
+            encoding_converted(Encoding::Utf8Bom),
+            "Converted to UTF-8 BOM \u{2014} save to write it"
+        );
     }
 
     #[test]

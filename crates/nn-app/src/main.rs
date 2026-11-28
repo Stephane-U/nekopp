@@ -3224,13 +3224,15 @@ impl State {
                     Ok(()) => {
                         tab.highlighter.highlight_all(&mut tab.editor.doc);
                         tab.folder.apply(&mut tab.editor.doc);
-                        format!("Reinterpreted as {}", encoding.name())
+                        nn_shared::host::reinterpreted(encoding)
                     }
-                    Err(error) => format!("Could not re-read the file: {error}"),
+                    Err(error) => {
+                        nn_shared::host::reinterpret_failed(&error.to_string())
+                    }
                 }
             } else {
                 tab.editor.doc.set_encoding(encoding);
-                format!("Encoding set to {} — save to write it", encoding.name())
+                nn_shared::host::encoding_pending(encoding)
             }
         };
         self.status.set_message(Some(message));
@@ -3246,10 +3248,8 @@ impl State {
     /// between the two halves of its Encoding menu.
     fn convert_encoding(&mut self, encoding: Encoding) {
         self.tabs[self.active].editor.doc.set_encoding(encoding);
-        self.status.set_message(Some(format!(
-            "Converted to {} — save to write it",
-            encoding.name()
-        )));
+        self.status
+            .set_message(Some(nn_shared::host::encoding_converted(encoding)));
         self.update_title();
         self.window.request_redraw();
     }
@@ -9750,6 +9750,18 @@ impl nn_shared::host::Host for State {
         State::hide_lines(self);
     }
 
+    fn set_eol(&mut self, eol: EolMode) {
+        State::set_eol(self, eol);
+    }
+
+    fn reinterpret(&mut self, encoding: Encoding) {
+        State::reinterpret(self, encoding);
+    }
+
+    fn convert_encoding(&mut self, encoding: Encoding) {
+        State::convert_encoding(self, encoding);
+    }
+
     fn about(&mut self) {
         self.about.open();
     }
@@ -9937,11 +9949,6 @@ impl nn_shared::host::Host for State {
             Action::CharPanel => self.toggle_char_panel(),
             Action::AddCaretAbove => self.grow_caret(true),
             Action::AddCaretBelow => self.grow_caret(false),
-            Action::EolWindows => self.set_eol(EolMode::CrLf),
-            Action::EolUnix => self.set_eol(EolMode::Lf),
-            Action::EolMac => self.set_eol(EolMode::Cr),
-            Action::EncodingSet(encoding) => self.reinterpret(encoding),
-            Action::EncodingConvert(encoding) => self.convert_encoding(encoding),
             Action::FullScreen => self.toggle_full_screen(),
             Action::DistractionFree => self.toggle_distraction_free(),
             Action::ChangeHistory => self.toggle_change_history(),
