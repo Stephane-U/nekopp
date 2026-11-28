@@ -260,6 +260,9 @@ pub trait Host {
     /// being built and a row being chosen.
     fn focus_document(&mut self, index: usize);
 
+    /// Shows the About box: the version, the licence and the warranty notice.
+    fn about(&mut self);
+
     /// Runs a command the table leaves to the front-end: a dialog one of them
     /// opens, a panel it arranges, a view it changes, a setting only it has.
     ///
@@ -374,6 +377,7 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::DocumentList => host.document_list(),
         Action::WindowsList => host.document_list(),
         Action::FocusTab(index) => host.focus_document(index),
+        Action::About => host.about(),
         Action::NextTab => host.next_document(),
         Action::PrevTab => host.previous_document(),
         Action::OpenRecent(index) => host.open_recent(index),
@@ -480,11 +484,10 @@ pub fn run(action: Action, host: &mut impl Host) {
         // arranges, a view it changes, a setting only it has. The terminal answers
         // every one of them with the same sentence, the window with the arm of its
         // own match that the name stands for.
-        action @ (Action::About
+        action @ (Action::AlwaysOnTop
             | Action::AddCaretAbove
             | Action::AddCaretBelow
             | Action::AddProjectRoot
-            | Action::AlwaysOnTop
             | Action::BeginEndSelect
             | Action::BeginEndSelectColumn
             | Action::ChangeHistory
@@ -858,6 +861,9 @@ mod tests {
         fn focus_document(&mut self, index: usize) {
             self.note(&format!("focus {index}"));
         }
+        fn about(&mut self) {
+            self.note("about");
+        }
         fn own(&mut self, action: Action) {
             self.note(&format!("own {}", action.name()));
         }
@@ -1127,6 +1133,13 @@ mod tests {
         let mut host = Recorder::default();
         run(Action::Monitoring, &mut host);
         assert_eq!(host.calls, ["monitoring".to_string()]);
+    }
+
+    #[test]
+    fn the_about_box_is_the_table_s_own_command() {
+        let mut host = Recorder::default();
+        run(Action::About, &mut host);
+        assert_eq!(host.calls, ["about".to_string()]);
     }
 
     #[test]

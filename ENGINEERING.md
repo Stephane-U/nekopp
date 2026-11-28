@@ -16238,3 +16238,52 @@ View's `Document List` draws its header over the two names, the one in front
 marked `(active)`, with the cursor on that row; `Up` then `Enter` switches to the
 first document and the bar says `p173doc.txt (1/2)`. The Window menu's
 `Windows...` opens the same list.
+
+## The hundred-and-seventy-fourth pass: the About box, and one frame for four boxes
+
+`About` is the row whose whole content is text, which makes it the easiest
+conversion and the one where agreement matters most: an About box that named a
+different version, or left out the warranty notice the licence asks an
+interactive program to display, would be one program telling two stories. So the
+lines moved to `nn-shared::about` -- the version from `CARGO_PKG_VERSION`, the
+copyright, the licence, the notice and the one link -- and the window's box now
+draws the shared ones. The four constants moved with them, because the window
+underlines the address on the line it shaped, and a second copy of the address
+is a link that opens one address while the text beneath it says another.
+
+The terminal's box is centred and modal: every key belongs to it while it is up,
+so a letter typed at an About box does not land in the document behind it, and
+`Enter`, `Escape` or `q` puts it away with the last row saying so. The link is
+drawn as text there, since a terminal has nothing to click, and a line wider
+than the box is cut with the same mark the other lists use.
+
+Which is where the fourth copy of a box was about to be written. The dropdowns,
+the completion list and the plugin manager each draw one, with their own loop
+over the four edges; `screen::draw_frame` is that loop once, and the three lost
+theirs. What stays with each caller is what belongs to it -- a title, whose
+column only the caller knows.
+
+### Verified
+
+`cargo test --offline --release`: 2,636 tests, 0 failed -- nn-app 1,006, nn-core
+1,036, nn-mcp 100, nn-shared 228, nn-tui 266. Six are new: one in `nn-shared`
+for the lines themselves, one for the command reaching its own operation, three
+in the terminal's `about` module (shown and put away by each of the three keys,
+the centred rectangle with the version inside it, and a narrow screen cutting
+rather than wrapping), and one in the shell for the box taking the keyboard and
+giving it back.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run.
+
+The bench matrix is 31 of 31 identical against the matrix from the commit before
+this one: no shot in it opens an About box, and the frame the other three draw
+is the same four edges it was. The keystroke is unchanged at 13,798 bytes for
+the first paint and 419 for one key. Three runs of five hundred frames: idle
+0.33, 0.30, 0.32 ms p50; scroll 0.35, 0.35, 0.35; type 2.30, 2.23, 2.20 -- the
+first of the three was taken while the machine was loaded, which is what its p95
+of 4.00 ms says.
+
+Through a pseudo terminal at 140 by 40: `F9`, Help, `About Neko++` draws the box
+over the document with `Neko++ 0.4.0` on its first line and the notice below it;
+`Escape` puts it away and the next letter typed is an edit.

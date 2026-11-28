@@ -25,6 +25,7 @@
 //! the next one is waited for, and the read has a deadline so a window that has
 //! been resized is noticed while the editor is idle rather than at the next key.
 
+mod about;
 mod app;
 mod complete;
 mod docs;

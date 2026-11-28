@@ -49,6 +49,7 @@ use nn_shared::settings::Settings;
 use nn_shared::tabcolour::TabColour;
 use unicode_width::UnicodeWidthChar;
 
+use crate::about::About as AboutBox;
 use crate::complete::{Completion, Step as CompleteStep};
 use crate::docs::Docs;
 use crate::find::Find;
@@ -459,6 +460,12 @@ pub struct App {
     /// bar: a tree wants height, and it wants the left edge, which is where the
     /// window puts it.
     workspace: Workspace,
+    /// The About box, the fourth modal: the version, the licence and the notice.
+    ///
+    /// Named `about` on the shell and `About as AboutBox` on the import because
+    /// the command is called `about` too, and a method and a type of the same name
+    /// in one scope is a shadow nothing gains from.
+    about: AboutBox,
     /// The one-line prompt, when a command needs a line typed before it runs.
     prompt: Prompt,
     /// The completion list, which shares its rows and its cursor with the
@@ -563,6 +570,7 @@ impl App {
             docs: Docs::new(),
             recorder: Macro::new(),
             workspace: Workspace::new(),
+            about: AboutBox::new(),
             prompt: Prompt::new(),
             complete: Completion::new(),
             hint: ParamHint::new(),
@@ -1075,6 +1083,12 @@ impl App {
                 self.apply_settings();
                 self.say("styles saved", false);
             }
+            return;
+        }
+        // The About box, the fourth modal: it owns the keyboard while it is up, so
+        // a letter typed at it does not land in the document behind it.
+        if self.about.is_open() {
+            self.about.handle(key);
             return;
         }
         // The plugin manager, the third modal box: a switch it flipped is written
@@ -2147,6 +2161,16 @@ impl App {
         self.results.close();
     }
 
+    /// Shows the About box.
+    ///
+    /// The lines are `nn-shared`'s -- the version, the copyright, the licence and
+    /// the warranty notice the licence asks an interactive program to display --
+    /// because the window shows the same ones, and two About boxes that disagreed
+    /// about the version would be the same program telling two stories.
+    fn about(&mut self) {
+        self.about.show();
+    }
+
     /// Puts the document at `index` in front, and says which one it is.
     ///
     /// An index past the end is not an error: the list is a snapshot, and a tab
@@ -2747,6 +2771,9 @@ impl App {
         // open together: a modal box is the only thing a keystroke reaches.
         self.styles.draw(grid, &self.theme);
         self.plugins.draw(grid);
+        // And the About box at the same level: it is a box with nothing behind it
+        // that can be reached, so it is drawn last.
+        self.about.draw(grid);
     }
 
     /// The strip of open documents, along the top row.
@@ -3499,6 +3526,10 @@ impl nn_shared::host::Host for App {
 
     fn focus_document(&mut self, index: usize) {
         App::focus_document(self, index);
+    }
+
+    fn about(&mut self) {
+        App::about(self);
     }
 
     fn text_command(&mut self, action: Action) {
@@ -5102,6 +5133,26 @@ mod tests {
         app.run(Action::FolderAsWorkspace);
         assert!(!app.workspace.is_open(), "the dock stayed up");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_about_row_opens_a_box_that_owns_the_keyboard() {
+        let mut app = app("one\n");
+        app.run(Action::About);
+        assert!(app.about.is_open());
+        let rows = drawn(&mut app, 80, 24).join("\n");
+        assert!(rows.contains(" About "), "{rows}");
+        // The notice the licence asks for, in the shared words.
+        assert!(rows.contains("ABSOLUTELY NO WARRANTY"), "{rows}");
+        // Modal: a letter is not an edit, and the box stays up.
+        app.handle(Key::Char('x'));
+        assert_eq!(app.tabs[0].editor.doc.text(), "one\n");
+        assert!(app.about.is_open());
+        app.handle(Key::Escape);
+        assert!(!app.about.is_open());
+        // And the keys belong to the document again.
+        app.handle(Key::Char('x'));
+        assert_eq!(app.tabs[0].editor.doc.text(), "xone\n");
     }
 
     #[test]

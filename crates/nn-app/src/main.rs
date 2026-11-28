@@ -9731,6 +9731,10 @@ impl nn_shared::host::Host for State {
         State::focus_tab(self, index);
     }
 
+    fn about(&mut self) {
+        self.about.open();
+    }
+
     fn text_command(&mut self, action: Action) {
         self.run_text_command(action);
     }
@@ -10118,7 +10122,6 @@ impl nn_shared::host::Host for State {
                     .to_string(),
                 ));
             }
-            Action::About => self.about.open(),
             _ => {}
         }
         self.window.request_redraw();

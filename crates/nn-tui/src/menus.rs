@@ -476,18 +476,7 @@ impl Menus {
         }
 
         // The border, as one rectangle.
-        for column in left..left + box_width {
-            grid.put(top, column, '─', Tone::MenuBorder);
-            grid.put(top + box_height - 1, column, '─', Tone::MenuBorder);
-        }
-        for row_at in top..top + box_height {
-            grid.put(row_at, left, '│', Tone::MenuBorder);
-            grid.put(row_at, left + box_width - 1, '│', Tone::MenuBorder);
-        }
-        grid.put(top, left, '┌', Tone::MenuBorder);
-        grid.put(top, left + box_width - 1, '┐', Tone::MenuBorder);
-        grid.put(top + box_height - 1, left, '└', Tone::MenuBorder);
-        grid.put(top + box_height - 1, left + box_width - 1, '┘', Tone::MenuBorder);
+        crate::screen::draw_frame(grid, left, top, box_width, box_height);
 
         for (index, item) in items.iter().take(box_height - 2).enumerate() {
             let at = top + 1 + index;

@@ -312,18 +312,7 @@ impl Plugins {
 
 /// The border of a box with `title` written over its top edge.
 fn draw_box(grid: &mut Grid, left: usize, top: usize, width: usize, height: usize, title: &str) {
-    for column in left..left + width {
-        grid.put(top, column, '─', Tone::MenuBorder);
-        grid.put(top + height - 1, column, '─', Tone::MenuBorder);
-    }
-    for row_at in top..top + height {
-        grid.put(row_at, left, '│', Tone::MenuBorder);
-        grid.put(row_at, left + width - 1, '│', Tone::MenuBorder);
-    }
-    grid.put(top, left, '┌', Tone::MenuBorder);
-    grid.put(top, left + width - 1, '┐', Tone::MenuBorder);
-    grid.put(top + height - 1, left, '└', Tone::MenuBorder);
-    grid.put(top + height - 1, left + width - 1, '┘', Tone::MenuBorder);
+    crate::screen::draw_frame(grid, left, top, width, height);
     // One space of padding each side, which is what keeps a title from running
     // into the corner.
     grid.text(top, left + 1, &format!(" {title} "), Tone::MenuHover);

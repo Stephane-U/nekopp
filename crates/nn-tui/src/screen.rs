@@ -176,6 +176,30 @@ impl Grid {
     }
 }
 
+/// The border of a box: a rectangle with its four corners, in the menu tone.
+///
+/// Four overlays draw one -- the bar's dropdowns, the completion list, the modal
+/// boxes and the About box -- and they had a copy each. The frame is only the
+/// edge: what goes inside is the caller's, and so is a title, which is written
+/// over the top edge at a column only the caller knows.
+pub fn draw_frame(grid: &mut Grid, left: usize, top: usize, width: usize, height: usize) {
+    if width < 2 || height < 2 {
+        return;
+    }
+    for column in left..left + width {
+        grid.put(top, column, '\u{2500}', Tone::MenuBorder);
+        grid.put(top + height - 1, column, '\u{2500}', Tone::MenuBorder);
+    }
+    for row in top..top + height {
+        grid.put(row, left, '\u{2502}', Tone::MenuBorder);
+        grid.put(row, left + width - 1, '\u{2502}', Tone::MenuBorder);
+    }
+    grid.put(top, left, '\u{250c}', Tone::MenuBorder);
+    grid.put(top, left + width - 1, '\u{2510}', Tone::MenuBorder);
+    grid.put(top + height - 1, left, '\u{2514}', Tone::MenuBorder);
+    grid.put(top + height - 1, left + width - 1, '\u{2518}', Tone::MenuBorder);
+}
+
 /// Writes the escape that paints `ink` over `paper`.
 ///
 /// Both colours, because a cell written after another escape inherits whatever

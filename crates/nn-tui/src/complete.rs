@@ -165,18 +165,7 @@ impl Completion {
 
         // The frame, as one rectangle: a list is an overlay, and an overlay
         // needs an edge or it reads as text that happens to be indented.
-        for column in left..left + width {
-            grid.put(top, column, '─', Tone::MenuBorder);
-            grid.put(top + height - 1, column, '─', Tone::MenuBorder);
-        }
-        for row in top..top + height {
-            grid.put(row, left, '│', Tone::MenuBorder);
-            grid.put(row, left + width - 1, '│', Tone::MenuBorder);
-        }
-        grid.put(top, left, '┌', Tone::MenuBorder);
-        grid.put(top, left + width - 1, '┐', Tone::MenuBorder);
-        grid.put(top + height - 1, left, '└', Tone::MenuBorder);
-        grid.put(top + height - 1, left + width - 1, '┘', Tone::MenuBorder);
+        crate::screen::draw_frame(grid, left, top, width, height);
 
         let selected = self.list.selected_index();
         let columns = width.saturating_sub(3);

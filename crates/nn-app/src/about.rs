@@ -58,45 +58,17 @@ const BUTTON_HEIGHT: f32 = 26.0;
 const MIN_WIDTH: f32 = 380.0;
 /// The label on the button.
 const BUTTON_LABEL: &str = "Close";
-/// The copyright line, which names the holder rather than the author: the two
-/// are the same person here, and the licence speaks of a holder.
-const COPYRIGHT: &str = "Copyright (C) 2026 Stéphane Urdy";
-/// The licence, in the words the About box needs: version, not "or later",
-/// because that is what `Cargo.toml` and every file's header say.
-const LICENCE: &str = "GNU General Public License, version 3";
-/// What the link line says before the address.
-const LINK_PREFIX: &str = "LinkedIn: ";
-/// The address the link opens.
+/// The address the About box's link opens.
 ///
-/// A constant rather than a field of the box: the box has one link, and the
-/// click handler needs the address without holding a borrow on the box.
-const LINK_URL: &str = "https://fr.linkedin.com/in/stephane-urdy-05b2729";
+/// The lines themselves are `nn-shared`'s, because the terminal shows them too.
+/// The four constants the box draws with are shared for the same reason: the link
+/// line has to be the one the shared lines hold, or the window would underline an
+/// address its own text does not carry.
+pub use nn_shared::about::{lines, COPYRIGHT, LICENCE, LINK_PREFIX, LINK_URL};
 
 /// The address the About box's link opens.
 pub fn link_url() -> &'static str {
     LINK_URL
-}
-
-/// The lines the box shows, in order.
-///
-/// A blank line is a paragraph break. The author and the LinkedIn address are
-/// separate lines rather than one, because the address is long enough that
-/// joining them would push the box past the width of a small window.
-pub fn lines() -> Vec<String> {
-    vec![
-        format!("Neko++ {}", env!("CARGO_PKG_VERSION")),
-        String::new(),
-        "A GPU-rendered text editor".to_string(),
-        String::new(),
-        COPYRIGHT.to_string(),
-        LICENCE.to_string(),
-        String::new(),
-        "This program comes with ABSOLUTELY NO WARRANTY.".to_string(),
-        "Free software: you are welcome to redistribute it".to_string(),
-        "under certain conditions; Help > Neko++ License has the terms.".to_string(),
-        String::new(),
-        format!("{LINK_PREFIX}{LINK_URL}"),
-    ]
 }
 
 /// The centred About box.

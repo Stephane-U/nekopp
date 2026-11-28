@@ -73,6 +73,7 @@
 //! The one dispatcher comes next; it is still in `nn-app` while the shape of what
 //! the terminal needs is being learned from the terminal.
 
+pub mod about;
 pub mod action;
 pub mod catalogue;
 pub mod color;
