@@ -32,7 +32,8 @@
 //! after that: the find bar and its replacement side, a step in either direction,
 //! and the list of what a search of a folder found. Then the panels -- the
 //! function list, and the folder the files are read from -- and the completion
-//! box, whose four kinds are already one enum in [`crate::completion`].
+//! box, whose four kinds are already one enum in [`crate::completion`]. The
+//! recorder follows, with its three ways of finishing a recording begun.
 //!
 //! The rest of the vocabulary follows, a group a pass, until the last arm makes a
 //! new command a compile error rather than a row that does nothing in one of the two
@@ -152,6 +153,20 @@ pub trait Host {
     /// The same, the other way.
     fn previous_parameter(&mut self);
 
+    /// Starts recording the keys the person presses, or stops if it is already
+    /// recording.
+    fn toggle_recording(&mut self);
+
+    /// Stops the recorder, saying how many steps it caught.
+    fn stop_recording(&mut self);
+
+    /// Plays the recorded keys against the document in front.
+    fn play_macro(&mut self);
+
+    /// Asks how many times to play the recorded keys, then plays them that many
+    /// times. The number the box opens with is the shell's own.
+    fn ask_macro_repeat(&mut self);
+
     /// Leaves the program, writing and asking whatever this front-end has to.
     fn quit(&mut self);
 }
@@ -213,6 +228,10 @@ pub fn run(action: Action, host: &mut impl Host) -> bool {
         Action::ParamHint => host.toggle_parameter_hint(),
         Action::ParamHintPrev => host.previous_parameter(),
         Action::ParamHintNext => host.next_parameter(),
+        Action::ToggleRecording => host.toggle_recording(),
+        Action::StopRecording => host.stop_recording(),
+        Action::PlayMacro => host.play_macro(),
+        Action::RunMacroMultiple => host.ask_macro_repeat(),
         Action::Exit => host.quit(),
         _ => return false,
     }
@@ -336,6 +355,18 @@ mod tests {
         fn previous_parameter(&mut self) {
             self.note("previous parameter");
         }
+        fn toggle_recording(&mut self) {
+            self.note("record");
+        }
+        fn stop_recording(&mut self) {
+            self.note("stop recording");
+        }
+        fn play_macro(&mut self) {
+            self.note("play");
+        }
+        fn ask_macro_repeat(&mut self) {
+            self.note("how many times");
+        }
         fn quit(&mut self) {
             self.note("quit");
         }
@@ -444,6 +475,26 @@ mod tests {
             (Action::ParamHint, "parameter hint"),
             (Action::ParamHintPrev, "previous parameter"),
             (Action::ParamHintNext, "next parameter"),
+        ];
+        for (action, expected) in cases {
+            let mut host = Recorder::default();
+            assert!(run(action, &mut host), "{action:?} was not answered");
+            assert_eq!(host.calls, [expected.to_string()], "{action:?}");
+        }
+    }
+
+    #[test]
+    fn every_recorder_command_reaches_its_own_operation() {
+        // The recorder is the first state this table does not own: each shell keeps
+        // its own, with its own idea of what a step is. What the table fixes is
+        // which of the four rows starts, stops, plays or asks -- the order in which
+        // a person would reach for them, and the one an arm could get wrong by
+        // copying its neighbour.
+        let cases = [
+            (Action::ToggleRecording, "record"),
+            (Action::StopRecording, "stop recording"),
+            (Action::PlayMacro, "play"),
+            (Action::RunMacroMultiple, "how many times"),
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();

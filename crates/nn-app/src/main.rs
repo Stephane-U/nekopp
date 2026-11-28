@@ -6328,6 +6328,10 @@ impl State {
             | Action::ParamHint
             | Action::ParamHintPrev
             | Action::ParamHintNext
+            | Action::ToggleRecording
+            | Action::StopRecording
+            | Action::PlayMacro
+            | Action::RunMacroMultiple
             | Action::Exit => {}
             // The line commands that are a function of text are run through
             // `nn_core::ops`, which is the same table an MCP client reaches: a
@@ -6378,8 +6382,6 @@ impl State {
             // something dispatched it by mistake, and doing nothing is the right
             // answer to that.
             Action::Submenu => {}
-            Action::ToggleRecording => self.toggle_recording(),
-            Action::PlayMacro => self.play_macro(),
             Action::FindInProjects => {
                 self.prompt.open(PromptKind::FindInProjects, "");
                 self.window.request_redraw();
@@ -6694,11 +6696,7 @@ impl State {
             Action::ValidateShortcuts => {
                 self.prompt.open(PromptKind::ValidateShortcuts, "");
             }
-            Action::StopRecording => self.stop_recording(),
             Action::SaveMacro => self.save_macro(),
-            Action::RunMacroMultiple => {
-                self.prompt.open(PromptKind::MacroRepeat, "2");
-            }
             Action::WindowsList => self.windows_list(),
             Action::FocusTab(index) => {
                 if index < self.tabs.len() {
@@ -10135,6 +10133,24 @@ impl nn_shared::host::Host for State {
 
     fn previous_parameter(&mut self) {
         self.param_hint.move_selection(-1);
+    }
+
+    fn toggle_recording(&mut self) {
+        self.toggle_recording();
+    }
+
+    fn stop_recording(&mut self) {
+        self.stop_recording();
+    }
+
+    fn play_macro(&mut self) {
+        self.play_macro();
+    }
+
+    fn ask_macro_repeat(&mut self) {
+        // The box opens with the count this shell has always offered; a person who
+        // wants one plays the macro once from the row above.
+        self.prompt.open(PromptKind::MacroRepeat, "2");
     }
 
     fn quit(&mut self) {

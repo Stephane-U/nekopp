@@ -15681,3 +15681,43 @@ Through a pseudo terminal at 140 by 40, `lin` followed by `Ctrl+Space` -- the ch
 the keymap gives `CompleteWord` -- opened the list under the caret with `line` and
 `linline` in it, drawn over the document, which is the shared table's
 `open_completion(Word)` reaching the terminal's own popup.
+
+## The hundred-and-sixty-third pass: a recorder the table does not own
+
+The sixth group is the Macro menu: start recording, stop it, play it back, and the
+row that asks how many times. Four commands, four operations, and the first group
+whose state the table deliberately does *not* hold.
+
+Each shell keeps its own recorder, and the two are not the same object: the window's
+plays steps into an `Editor` and then re-runs the highlighter and the fold index
+from the line the caret started on; the terminal's does the same and then refreshes
+its frame from the earlier of the two caret lines. A recording is a list of
+keystrokes, not a value either shell would agree to share, and the trait's four
+names say nothing about it -- start, stop, play, ask -- which is exactly the level
+at which the two shells had already agreed, and the level at which a shared table is
+safe.
+
+The one place the two differ in what a person sees is the number the counting box
+opens with. The window offers `2`; the terminal offers nothing, and the box opens
+with its own hint. That stays in each impl, one line each, and the pass note here is
+the only place it is written down: a prefilled box is a shell's courtesy, not an
+operation.
+
+### Verified
+
+`cargo test --offline --release`: 2,599 tests, 0 failed -- nn-app 1,006, nn-core
+1,031, nn-mcp 100, nn-shared 214, nn-tui 248. One more than the pass before, in
+`nn-shared`: four rows, each checked against the operation it should have reached,
+with the comment saying what the row order is protecting -- start, stop, play, ask
+is the order a person reaches for them, and it is the order a copied arm gets wrong.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run. The bench matrix is 31/31 against the pass-1 baseline, and the terminal's
+keystroke is unchanged at 13,798 bytes for the first paint and 419 for one key.
+
+Through a pseudo terminal at 140 by 40, the whole recorder ran through the shared
+table: Macro and then `Start Recording`, `abc` typed, Macro and then
+`Stop Recording` answered `macro recorded, 3 steps`, and `Playback` answered
+`macro played, 3 steps` with `abcabc` on the first line. `Playback` on a fresh
+session answers `no macro recorded`, which is the other branch of the same
+operation.

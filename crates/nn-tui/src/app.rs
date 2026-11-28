@@ -1299,10 +1299,6 @@ impl App {
                 self.record(Recorded::SelectAll);
                 self.editor().select_all();
             }
-            Action::ToggleRecording => self.toggle_recording(),
-            Action::StopRecording => self.stop_recording(),
-            Action::PlayMacro => self.play_macro(),
-            Action::RunMacroMultiple => self.prompt.open(PromptKind::MacroRepeat),
             Action::SelectLine => self.editor().select_line(),
             Action::DuplicateLine => self.edit(|ed| ed.duplicate_lines()),
             Action::MoveLineUp => self.edit(|ed| ed.move_lines(true)),
@@ -3202,6 +3198,22 @@ impl nn_shared::host::Host for App {
 
     fn previous_parameter(&mut self) {
         self.hint.step(-1);
+    }
+
+    fn toggle_recording(&mut self) {
+        self.toggle_recording();
+    }
+
+    fn stop_recording(&mut self) {
+        self.stop_recording();
+    }
+
+    fn play_macro(&mut self) {
+        self.play_macro();
+    }
+
+    fn ask_macro_repeat(&mut self) {
+        self.prompt.open(PromptKind::MacroRepeat);
     }
 
     fn quit(&mut self) {
