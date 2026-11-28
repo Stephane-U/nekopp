@@ -16025,3 +16025,48 @@ the row's own label; the Settings menu's `Preferences` still opens the dialog
 through the table, with the theme, font size and window scale rows in it; and `ABC`
 then `Ctrl+U` still comes back `abcline 0 of the document` with the caret at `Ln 1,
 Col 4`.
+
+## The hundred-and-seventieth pass: the first command the terminal answers
+
+`own` had one answer for everything the table leaves to a shell: the command's name
+and the sentence that the terminal has not got it. That was true of all hundred and
+seventy-three of them, and it is the shape the rest of them will change in, one
+command at a time. The first to change is `Summary`, because its whole effect is a
+sentence and a sentence is what the line below the text is for: a few lines of
+shell work, and one command fewer that says it has not arrived.
+
+The sentence itself moved to `nn-shared` rather than being written a second time.
+`summary::of` counts the lines, the words and the characters, and adds what the
+selection covers when there is one; the window puts that on its status line and the
+terminal on its bar. A second `format!` would have been a second definition of a
+line -- the document ending in a terminator has a final empty line, and the two
+programs agreeing about that by luck is the kind of thing that stops being true the
+first time one of them is edited.
+
+So the shape of a conversion is now visible, and it is two halves: what both
+programs would say goes in `nn-shared`, and what only one of them draws stays where
+it is. `own` in the terminal is a `match` with one arm that answers and one that
+still says the sentence, and the sentence takes the words from the action, so the
+two hundred and forty-one rows of the menu are covered without a list.
+
+### Verified
+
+`cargo test --offline --release`: 2,611 tests, 0 failed -- nn-app 1,006, nn-core
+1,035, nn-mcp 100, nn-shared 221, nn-tui 249. Four are new: three in `nn-shared` for
+the sentence (no selection, a selection, a caret that is not one) and one in
+`nn-tui` that runs the command and reads the bar, then runs a command this shell has
+not got and reads the other sentence.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run.
+
+The bench matrix is 31 of 31 against the baseline built two passes ago, which is
+what it should be: this pass moved no pixels, and the file the matrix draws is the
+one the pass before that edited. The keystroke is unchanged at 13,798 bytes for the
+first paint and 419 for one key.
+
+Through a pseudo terminal at 140 by 40: `F9`, then View, then the twenty-fourth
+selectable row -- `Summary...`, below the folding rows -- answers `401 lines, 2000
+words, 9890 characters` on the bar, which is the 400-line fixture plus its final
+empty line and five words on each line. `Zoom In` from the same menu still says
+`Zoom In: not in the terminal yet`.

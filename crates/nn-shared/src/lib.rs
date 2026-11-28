@@ -65,6 +65,8 @@
 //!   localization file, and the language list a dialog offers.
 //! * [`results`] -- what a list of search hits says about itself: how a row is
 //!   written, where it is cut, and how many results in how many files.
+//! * [`summary`] -- the one sentence the Summary command writes: how many
+//!   lines, words and characters, and what the selection covers.
 //! * [`completion`] -- the completion list: which words are offered for a
 //!   prefix, what accepting a row inserts, and how the cursor wraps.
 //!
@@ -83,6 +85,7 @@ pub mod prefs;
 pub mod results;
 pub mod session;
 pub mod settings;
+pub mod summary;
 pub mod symbols;
 pub mod menu;
 pub mod tabcolour;

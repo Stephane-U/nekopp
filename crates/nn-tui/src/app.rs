@@ -3253,13 +3253,24 @@ impl nn_shared::host::Host for App {
         App::text_command(self, action);
     }
     fn own(&mut self, action: Action) {
-        // A terminal opens no dialog and arranges no toolbar, so every command the
-        // table leaves to a shell is one this shell has not got, and a key that
-        // does nothing at all is a key a reader presses twice. The words come from
-        // the action, so a row added to the menu says its own name here without
-        // anyone writing it down a second time.
-        let label = action.label();
-        self.say(&format!("{label}: not in the terminal yet"), true);
+        match action {
+            // The count is a sentence, and a sentence is what the line below the
+            // text is for. The words are `nn-shared`'s, so the terminal counts what
+            // the window counts.
+            Action::Summary => {
+                let text = nn_shared::summary::of(self.editor());
+                self.say(&text, false);
+            }
+            // Everything else here is a command this shell has not got. A terminal
+            // opens no dialog and arranges no toolbar, and a key that does nothing
+            // at all is a key a reader presses twice. The words come from the
+            // action, so a row added to the menu says its own name without anyone
+            // writing it down a second time.
+            other => {
+                let label = other.label();
+                self.say(&format!("{label}: not in the terminal yet"), true);
+            }
+        }
     }
 
     fn quit(&mut self) {
@@ -3945,6 +3956,19 @@ mod tests {
         // The text commands leave a message when they cannot run, and these do
         // not: they answered.
         assert_eq!(app.message(), None);
+    }
+
+    #[test]
+    fn the_summary_is_the_window_s_sentence_and_the_rest_still_says_it_has_not_arrived() {
+        let mut app = app("one two\nthree\n");
+        app.run(Action::Summary);
+        // The same counts the window puts on its status line, from the shared
+        // sentence rather than a second count written here.
+        assert_eq!(app.message(), Some("3 lines, 3 words, 14 characters"));
+        // A command this shell has not got names itself, from the action's own
+        // label, so a menu row added in the window says the right words here.
+        app.run(Action::ZoomIn);
+        assert_eq!(app.message(), Some("Zoom In: not in the terminal yet"));
     }
 
     #[test]

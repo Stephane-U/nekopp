@@ -9172,24 +9172,11 @@ impl State {
     /// open and close, so the counts go to the status bar and the log instead —
     /// the same information, one press, no dismissal.
     fn summary(&mut self) {
-        let editor = &self.tabs[self.active].editor;
-        let doc = &editor.doc;
-        let chars = doc.len_chars();
-        let lines = doc.len_lines();
-        let words = doc
-            .slice(0..chars)
-            .split_whitespace()
-            .count();
-        let selected = editor.selection_len();
-        let text = if selected > 0 {
-            let selected_words = editor.selected_text().split_whitespace().count();
-            format!(
-                "{lines} lines, {words} words, {chars} characters; selection: {selected} characters, {selected_words} words"
-            )
-        } else {
-            format!("{lines} lines, {words} words, {chars} characters")
-        };
-        println!("{}: {text}", self.tabs[self.active].title());
+        let tab = &self.tabs[self.active];
+        // The sentence itself is `nn-shared`'s, so the terminal says the same
+        // thing about the same document rather than a second count of its own.
+        let text = nn_shared::summary::of(&tab.editor);
+        println!("{}: {text}", tab.title());
         self.status.set_message(Some(text));
     }
 
