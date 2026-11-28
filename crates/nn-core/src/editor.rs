@@ -594,7 +594,10 @@ impl Editor {
     /// both the removed and the inserted string — so undo restores every line at
     /// once instead of one line per press.
     pub fn insert(&mut self, text: &str) {
-        if text.is_empty() {
+        // The document refuses the change itself, but the carets are this
+        // function's to place: without the same guard here, a key pressed in a
+        // read-only document would move the caret over text it could not write.
+        if text.is_empty() || self.doc.is_read_only() {
             return;
         }
         let primary = self.selections.primary();
@@ -2574,6 +2577,20 @@ mod tests {
         ed.set_caret(0);
         assert!(ed.transform_lines(crate::lines::trim_trailing));
         assert_eq!(ed.doc.text(), "a\nb  ");
+    }
+
+    #[test]
+    fn typing_in_a_read_only_document_leaves_the_caret_alone() {
+        let mut ed = editor("one\ntwo\n");
+        ed.set_caret(1);
+        ed.doc.set_read_only(true);
+        ed.insert("x");
+        assert_eq!(ed.doc.text(), "one\ntwo\n");
+        assert_eq!(ed.caret(), 1);
+        ed.doc.set_read_only(false);
+        ed.insert("x");
+        assert_eq!(ed.doc.text(), "oxne\ntwo\n");
+        assert_eq!(ed.caret(), 2);
     }
 
     #[test]

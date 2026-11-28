@@ -57,6 +57,7 @@ use nn_core::{
 };
 use nn_shared::completion::{function_items, path_items, pooled_items, word_items};
 use nn_shared::hint::hint_at;
+use nn_shared::host::ReadScope;
 use nn_shared::results::{files_noun, hits_noun};
 use winit::platform::startup_notify::{EventLoopExtStartupNotify, WindowAttributesExtStartupNotify};
 use winit::platform::x11::WindowAttributesExtX11;
@@ -503,15 +504,6 @@ fn next_match(
             .or_else(|| all.last())
             .cloned()
     }
-}
-
-/// How wide a read-only command reaches.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum ReadScope {
-    /// The document in front.
-    Current,
-    /// Every open document.
-    All,
 }
 
 /// Percent-encodes `text` for use as a query string value.
@@ -3509,7 +3501,7 @@ impl State {
         let next = !doc.is_read_only();
         doc.set_read_only(next);
         self.status.set_message(Some(
-            if next { "Read only" } else { "Editable" }.to_string(),
+            nn_shared::host::read_only_toggled(next).to_string(),
         ));
     }
 
@@ -7568,13 +7560,7 @@ impl State {
             }
         }
         self.status.set_message(Some(
-            match (scope, read_only) {
-                (ReadScope::Current, true) => "This document is read only",
-                (ReadScope::Current, false) => "This document is editable",
-                (ReadScope::All, true) => "All documents are read only",
-                (ReadScope::All, false) => "All documents are editable",
-            }
-            .to_string(),
+            nn_shared::host::read_only_set(scope, read_only).to_string(),
         ));
     }
 
@@ -9716,6 +9702,14 @@ impl nn_shared::host::Host for State {
         self.goto_line_prompt();
     }
 
+    fn toggle_read_only(&mut self) {
+        State::toggle_read_only(self);
+    }
+
+    fn set_read_only(&mut self, scope: ReadScope, read_only: bool) {
+        State::set_read_only(self, scope, read_only);
+    }
+
     fn text_command(&mut self, action: Action) {
         self.run_text_command(action);
     }
@@ -9966,9 +9960,6 @@ impl nn_shared::host::Host for State {
                     self.after_edit(|ed| ed.insert(&text));
                 }
             }
-            Action::ReadOnlyCurrent => self.set_read_only(ReadScope::Current, true),
-            Action::ReadOnlyAll => self.set_read_only(ReadScope::All, true),
-            Action::ClearReadOnlyAll => self.set_read_only(ReadScope::All, false),
             Action::SelectAndFindNext => self.select_and_find(true),
             Action::SelectAndFindPrev => self.select_and_find(false),
             Action::VolatileFindNext => self.volatile_find(true),
@@ -10029,7 +10020,6 @@ impl nn_shared::host::Host for State {
             Action::OnlineManual => self.open_page(nn_app::links::MANUAL),
             Action::Forum => self.open_page(nn_app::links::community()),
             Action::License => self.open_page(nn_app::links::LICENCE),
-            Action::ReadOnly => self.toggle_read_only(),
             Action::ShowWhitespace => {
                 let on = !self.view.show_whitespace();
                 self.view.set_show_whitespace(on);

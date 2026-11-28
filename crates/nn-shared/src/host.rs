@@ -237,6 +237,12 @@ pub trait Host {
     /// upper case, indent, sort, comment, and the rest of `nn_core::ops`.
     fn text_command(&mut self, action: Action);
 
+    /// Marks the document in front read-only, or editable again, and says which.
+    fn toggle_read_only(&mut self);
+
+    /// Marks the document in front, or every document, read-only or editable.
+    fn set_read_only(&mut self, scope: ReadScope, read_only: bool);
+
     /// Runs a command the table leaves to the front-end: a dialog one of them
     /// opens, a panel it arranges, a view it changes, a setting only it has.
     ///
@@ -248,6 +254,41 @@ pub trait Host {
 
     /// Leaves the program, writing and asking whatever this front-end has to.
     fn quit(&mut self);
+}
+
+/// How wide a read-only command reaches.
+///
+/// Named here for the same reason `Split` is: the four commands carry it, and a
+/// shell that spelled its own scope would be a second idea of what "all" means.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadScope {
+    /// The document in front.
+    Current,
+    /// Every open document of this shell's.
+    All,
+}
+
+/// What the bar says after the command that flips the document in front.
+///
+/// Two words rather than the sentence below, because that is what the window has
+/// always said for this row: the toggle answers where the reader is looking, and
+/// the scoped commands say which documents they reached.
+pub fn read_only_toggled(read_only: bool) -> &'static str {
+    if read_only {
+        "Read only"
+    } else {
+        "Editable"
+    }
+}
+
+/// What the bar says after `scope` was made read-only, or editable again.
+pub fn read_only_set(scope: ReadScope, read_only: bool) -> &'static str {
+    match (scope, read_only) {
+        (ReadScope::Current, true) => "This document is read only",
+        (ReadScope::Current, false) => "This document is editable",
+        (ReadScope::All, true) => "All documents are read only",
+        (ReadScope::All, false) => "All documents are editable",
+    }
 }
 
 /// Which way a split cuts the text area.
@@ -281,6 +322,10 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::CloseTab => host.close_document(),
         Action::CloseAll => host.close_all_documents(),
         Action::Reload => host.reload_document(),
+        Action::ReadOnly => host.toggle_read_only(),
+        Action::ReadOnlyCurrent => host.set_read_only(ReadScope::Current, true),
+        Action::ReadOnlyAll => host.set_read_only(ReadScope::All, true),
+        Action::ClearReadOnlyAll => host.set_read_only(ReadScope::All, false),
         Action::NextTab => host.next_document(),
         Action::PrevTab => host.previous_document(),
         Action::OpenRecent(index) => host.open_recent(index),
@@ -401,7 +446,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::CharPanel
             | Action::ClearAllStyles
             | Action::ClearChangeHistory
-            | Action::ClearReadOnlyAll
             | Action::ClearStyle(..)
             | Action::ClipboardHistory
             | Action::CloneToOtherView
@@ -506,9 +550,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::PrintNow
             | Action::ProjectPage
             | Action::ProjectPanel(..)
-            | Action::ReadOnly
-            | Action::ReadOnlyAll
-            | Action::ReadOnlyCurrent
             | Action::RecentWindow
             | Action::RedactSelection
             | Action::RefreshFolder
@@ -752,6 +793,18 @@ mod tests {
         fn text_command(&mut self, action: Action) {
             self.note(&format!("text {}", action.name()));
         }
+        fn toggle_read_only(&mut self) {
+            self.note("read only");
+        }
+        fn set_read_only(&mut self, scope: ReadScope, read_only: bool) {
+            let name = match (scope, read_only) {
+                (ReadScope::Current, true) => "current read only",
+                (ReadScope::Current, false) => "current editable",
+                (ReadScope::All, true) => "all read only",
+                (ReadScope::All, false) => "all editable",
+            };
+            self.note(name);
+        }
         fn own(&mut self, action: Action) {
             self.note(&format!("own {}", action.name()));
         }
@@ -972,6 +1025,48 @@ mod tests {
         let mut host = Recorder::default();
         run(Action::Undo, &mut host);
         assert_eq!(host.calls, ["undo".to_string()]);
+    }
+
+    #[test]
+    fn every_read_only_command_reaches_its_own_operation() {
+        // Four rows and two operations: the toggle answers with two words, the
+        // scoped three with a sentence naming what they reached, and the scope is
+        // the argument rather than a second set of commands.
+        let cases = [
+            (Action::ReadOnly, "read only"),
+            (Action::ReadOnlyCurrent, "current read only"),
+            (Action::ReadOnlyAll, "all read only"),
+            (Action::ClearReadOnlyAll, "all editable"),
+        ];
+        for (action, expected) in cases {
+            let mut host = Recorder::default();
+            run(action, &mut host);
+            assert_eq!(host.calls, [expected.to_string()], "{action:?}");
+        }
+    }
+
+    #[test]
+    fn the_two_sentences_a_read_only_command_says() {
+        // Both front-ends say these, so they are written once: the window on its
+        // status line, the terminal on its bar.
+        assert_eq!(read_only_toggled(true), "Read only");
+        assert_eq!(read_only_toggled(false), "Editable");
+        assert_eq!(
+            read_only_set(ReadScope::Current, true),
+            "This document is read only"
+        );
+        assert_eq!(
+            read_only_set(ReadScope::Current, false),
+            "This document is editable"
+        );
+        assert_eq!(
+            read_only_set(ReadScope::All, true),
+            "All documents are read only"
+        );
+        assert_eq!(
+            read_only_set(ReadScope::All, false),
+            "All documents are editable"
+        );
     }
 
     #[test]

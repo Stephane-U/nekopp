@@ -39,6 +39,7 @@ use nn_shared::completion::{
     function_items, path_items, pooled_items, word_items, CompletionMode,
 };
 use nn_shared::hint::hint_at;
+use nn_shared::host::ReadScope;
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::hits_noun;
@@ -2074,6 +2075,22 @@ impl App {
         });
     }
 
+    /// Sets or clears the read-only flag on the documents `scope` covers.
+    ///
+    /// The document refuses the edits itself -- `nn_core` has held that guard
+    /// since before either front-end asked for it -- so this only decides how far
+    /// a command reaches, which is the one part a shell decides on its own.
+    fn apply_read_only(&mut self, scope: ReadScope, read_only: bool) {
+        match scope {
+            ReadScope::Current => self.editor().doc.set_read_only(read_only),
+            ReadScope::All => {
+                for tab in &mut self.tabs {
+                    tab.editor.doc.set_read_only(read_only);
+                }
+            }
+        }
+    }
+
     /// Jumps to the next or the previous bookmark, or says there is none.
     ///
     /// The window's words for the same refusal, on the bar rather than on
@@ -3249,6 +3266,19 @@ impl nn_shared::host::Host for App {
         self.prompt.open(PromptKind::GotoLine);
     }
 
+    fn toggle_read_only(&mut self) {
+        let next = !self.editor().doc.is_read_only();
+        App::apply_read_only(self, ReadScope::Current, next);
+        let text = nn_shared::host::read_only_toggled(next);
+        self.say(text, false);
+    }
+
+    fn set_read_only(&mut self, scope: ReadScope, read_only: bool) {
+        App::apply_read_only(self, scope, read_only);
+        let text = nn_shared::host::read_only_set(scope, read_only);
+        self.say(text, false);
+    }
+
     fn text_command(&mut self, action: Action) {
         App::text_command(self, action);
     }
@@ -3969,6 +3999,27 @@ mod tests {
         // label, so a menu row added in the window says the right words here.
         app.run(Action::ZoomIn);
         assert_eq!(app.message(), Some("Zoom In: not in the terminal yet"));
+    }
+
+    #[test]
+    fn a_read_only_command_marks_the_document_and_the_bar_says_which() {
+        let mut app = app("one\ntwo\n");
+        app.run(Action::ReadOnly);
+        assert!(app.editor().doc.is_read_only());
+        assert_eq!(app.message(), Some("Read only"));
+        // The guard is the document's own, so the keys stop changing it and the
+        // shell does not have to remember to ask.
+        app.handle(Key::Char('x'));
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\n");
+        // Every open document, and then every one of them editable again.
+        app.run(Action::ReadOnlyAll);
+        assert_eq!(app.message(), Some("All documents are read only"));
+        app.run(Action::ClearReadOnlyAll);
+        assert!(!app.editor().doc.is_read_only());
+        assert_eq!(app.message(), Some("All documents are editable"));
+        app.editor().set_caret(0);
+        app.handle(Key::Char('x'));
+        assert_eq!(app.tab().editor.doc.text(), "xone\ntwo\n");
     }
 
     #[test]

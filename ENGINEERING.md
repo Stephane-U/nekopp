@@ -16070,3 +16070,65 @@ selectable row -- `Summary...`, below the folding rows -- answers `401 lines, 20
 words, 9890 characters` on the bar, which is the 400-line fixture plus its final
 empty line and five words on each line. `Zoom In` from the same menu still says
 `Zoom In: not in the terminal yet`.
+
+## The hundred-and-seventy-first pass: the four read-only commands
+
+The second conversion is the read-only group, four rows in the Edit menu -- the
+toggle, the current document, all documents, and clearing all of them -- which
+the window had answered since before this session and the terminal had answered
+with the sentence that it has not got them. They are four rows and two
+operations, and the difference between the operations is how far they reach, so
+the reach is an argument: `Host::set_read_only(scope, read_only)` with a
+`ReadScope` of `Current` or `All`, and `Host::toggle_read_only()` for the row
+that flips whatever the document in front already is.
+
+`ReadScope` had been a private enum in the window, written there because only
+the window used it. That is exactly the shape a conversion meets: the idea is
+not the shell's, it is the commands', and a terminal that spelled its own
+`Current` and `All` would be a second definition of what "all documents" means
+-- this tab, or this tab and the ones behind it, or the split panes as well. The
+enum and the four sentences moved to `nn-shared` beside the trait, the window
+imports them, and its own copy is gone rather than left as a wrapper.
+
+The terminal's half is the reach: `Current` is the document in front, `All` is
+`self.tabs`, and the words on the bar come from the shared functions so the two
+programs cannot drift apart on "All documents are editable". Nothing else in the
+terminal needed writing, because the document has refused edits since `nn_core`
+grew the flag -- a shell that marks a tab read-only only has to decide how far
+to reach.
+
+Which is how this pass found a real defect in the editor rather than in the
+shell. `Editor::insert` guarded the empty string and nothing else, and the
+document's own `insert` refused the text quietly, so the character count stayed
+the same and the caret moved over text that was never written: type in a
+read-only document and the caret walks into the line, the line does not change,
+and the marks on the bar claim a caret position that means nothing. The guard is
+the same one the document already had and it belongs in the same place --
+`insert` leaves the caret alone when the document will not take the text -- and
+it costs nothing in a document that is editable, because it is a flag read
+before a string comparison that was already happening.
+
+### Verified
+
+`cargo test --offline --release`: 2,615 tests, 0 failed -- nn-app 1,006, nn-core
+1,036, nn-mcp 100, nn-shared 223, nn-tui 250. Seven are new: two in `nn-shared`
+(one per operation, each in all four of its shapes), one in `nn-core` for the
+caret that now stays put, one in `nn-tui` that runs the four commands and reads
+the bar after each, and three for the sentences the two functions return.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run.
+
+The bench matrix is 5 of 31 identical against a baseline built from the commit
+before this one, and the 26 that differ are the shots that draw
+`crates/nn-core/src/editor.rs` -- the file this pass edited -- while the 5 that
+draw something else are unchanged. The keystroke is unchanged at 13,798 bytes
+for the first paint and 419 for one key. Three runs of five hundred frames: idle
+0.32, 0.32, 0.32 ms p50 against 0.33 before; scroll 0.35, 0.36, 0.35 against
+0.36; type 2.18, 2.17, 2.21 against 2.18 -- the flag read is inside the noise of
+the run.
+
+Through a pseudo terminal at 140 by 40: `F9`, Edit, the last row `Read-Only in
+Neko++`, then `Read-Only on Current Document` answers `This document is read only`
+on the bar, and a key typed afterwards leaves both the text and the bar where they
+were -- `line 0 of the document`, `Ln 1, Col 1`, no modified mark.
