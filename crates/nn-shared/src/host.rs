@@ -246,6 +246,20 @@ pub trait Host {
     /// Turns tail -f on for the document in front, or off again, and says which.
     fn toggle_monitoring(&mut self);
 
+    /// Lists the open documents, and switches to the one that is chosen.
+    ///
+    /// One method for the two rows that name it -- the toolbar's button and the
+    /// Window menu's row -- because the window has always answered both with the
+    /// same list.
+    fn document_list(&mut self);
+
+    /// Puts the document at `index` in front, where there is one.
+    ///
+    /// The operation behind a row of that list. An index past the end is not an
+    /// error: a list is a snapshot, and a tab can be closed between the list
+    /// being built and a row being chosen.
+    fn focus_document(&mut self, index: usize);
+
     /// Runs a command the table leaves to the front-end: a dialog one of them
     /// opens, a panel it arranges, a view it changes, a setting only it has.
     ///
@@ -357,6 +371,9 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::ReadOnlyAll => host.set_read_only(ReadScope::All, true),
         Action::ClearReadOnlyAll => host.set_read_only(ReadScope::All, false),
         Action::Monitoring => host.toggle_monitoring(),
+        Action::DocumentList => host.document_list(),
+        Action::WindowsList => host.document_list(),
+        Action::FocusTab(index) => host.focus_document(index),
         Action::NextTab => host.next_document(),
         Action::PrevTab => host.previous_document(),
         Action::OpenRecent(index) => host.open_recent(index),
@@ -502,7 +519,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::DefineLanguage
             | Action::Delete
             | Action::DistractionFree
-            | Action::DocumentList
             | Action::DocumentMap
             | Action::DocumentPeeker
             | Action::EditContextMenu
@@ -515,7 +531,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::FindCharInRange
             | Action::FindInProjects
             | Action::FirstTab
-            | Action::FocusTab(..)
             | Action::FoldAll
             | Action::FoldCurrentLevel
             | Action::FoldLevel(..)
@@ -626,7 +641,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ViewInBrowser(..)
             | Action::VolatileFindNext
             | Action::VolatileFindPrev
-            | Action::WindowsList
             | Action::ZoomIn
             | Action::ZoomOut
             | Action::ZoomReset
@@ -837,6 +851,12 @@ mod tests {
         }
         fn toggle_monitoring(&mut self) {
             self.note("monitoring");
+        }
+        fn document_list(&mut self) {
+            self.note("documents");
+        }
+        fn focus_document(&mut self, index: usize) {
+            self.note(&format!("focus {index}"));
         }
         fn own(&mut self, action: Action) {
             self.note(&format!("own {}", action.name()));
@@ -1110,6 +1130,20 @@ mod tests {
     }
 
     #[test]
+    fn the_document_list_and_its_rows_reach_their_own_operations() {
+        // Two rows, one list: the Window menu's and the toolbar's button.
+        for action in [Action::DocumentList, Action::WindowsList] {
+            let mut host = Recorder::default();
+            run(action, &mut host);
+            assert_eq!(host.calls, ["documents".to_string()], "{action:?}");
+        }
+        // And a row of the list is the document it names, by index.
+        let mut host = Recorder::default();
+        run(Action::FocusTab(2), &mut host);
+        assert_eq!(host.calls, ["focus 2".to_string()]);
+    }
+
+    #[test]
     fn the_sentences_a_watched_file_and_a_changed_one_get() {
         // The window said these before the terminal had the poll, and says them
         // still, out of this one function.
@@ -1134,7 +1168,7 @@ mod tests {
         // arm.
         for action in [
             Action::Print,
-            Action::WindowsList,
+            Action::SortWindows(crate::action::WindowSort::NameAsc),
             Action::DocumentMap,
             Action::Theme(0),
             Action::ZoomIn,

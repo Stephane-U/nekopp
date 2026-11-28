@@ -16189,3 +16189,52 @@ Through a pseudo terminal at 140 by 40: appending to the open file while the
 shell sits idle puts the line on the screen and `Reloaded 1 file(s) changed on
 disk` on the bar; and `F9`, View, its last row `Monitoring (tail -f)` names the
 file on the bar and says that changes to it are reloaded as they happen.
+
+## The hundred-and-seventy-third pass: the list of open documents
+
+Two more rows leave `own`, and they are the same command twice: the toolbar's
+`Document List` button and the Window menu's `Windows...` have always been
+answered by one list built out of the tab strip -- each tab's title, the one in
+front marked `(active)`, and a press that switches to it. The terminal gets the
+same rows, in the slot above the status bar where its other two pickers live,
+and the same two keys: `Enter` switches to the row under the cursor and puts the
+list away, `Escape` puts it away.
+
+A row of that list is a command of its own, and it was still in the delegated
+group: `FocusTab(index)`. It is the first index in the vocabulary since the
+recent files, so the trait names what it means rather than the number --
+`focus_document(index)` -- and an index past the end is answered by doing
+nothing, because a list is a snapshot and a tab can be closed between the list
+being built and a row being chosen. The window's arm had the operation inline;
+it is a method there now, which is what the trait method calls, so the two
+programs run the same three lines after the number is trusted.
+
+Three lists now share those rows, and the rule the two of them had -- opening
+one puts the other away -- needed a line in each. That is the sort of thing a
+third participant uncovers: the frame can only draw one list in that slot, so
+two open at once would be one list drawn and one list taking keys.
+
+### Verified
+
+`cargo test --offline --release`: 2,622 tests, 0 failed -- nn-app 1,006, nn-core
+1,036, nn-mcp 100, nn-shared 226, nn-tui 262. Eleven are new: one in `nn-shared`
+for the two rows and the index, eight in `nn-tui`'s new `docs` module (open, the
+header and the names, the cursor and both ends, the clamp, the rows the screen
+can spare, a page, and a name cut with a mark), and two in the shell (the list
+opened from the menu with a row chosen by `Enter`, and the three lists taking
+the slot from each other).
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run.
+
+The bench matrix is 31 of 31 identical against the matrix from the commit before
+this one: the window's share of this pass is an extraction, and the rows it
+answers are the same rows. The keystroke is unchanged at 13,798 bytes for the
+first paint and 419 for one key. Three runs of five hundred frames: idle 0.32,
+0.34, 0.33 ms p50; scroll 0.36, 0.37, 0.36; type 2.21, 2.22, 2.20.
+
+Through a pseudo terminal at 140 by 40: `Ctrl+N` to make a second tab, then
+View's `Document List` draws its header over the two names, the one in front
+marked `(active)`, with the cursor on that row; `Up` then `Enter` switches to the
+first document and the bar says `p173doc.txt (1/2)`. The Window menu's
+`Windows...` opens the same list.

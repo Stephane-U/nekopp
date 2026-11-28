@@ -27,6 +27,7 @@
 
 mod app;
 mod complete;
+mod docs;
 mod find;
 mod keys;
 mod menus;

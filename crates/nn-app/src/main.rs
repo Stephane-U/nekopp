@@ -7011,6 +7011,19 @@ impl State {
     }
 
     /// Shows the open documents as a popup, newest tab last.
+    /// Puts the document at `index` in front, if there is one.
+    ///
+    /// The list of documents is built when the command runs and chosen from
+    /// afterwards, so a tab can be closed in between: an index that is no longer
+    /// there is not an error, it is a row of a list that has moved on.
+    fn focus_tab(&mut self, index: usize) {
+        if index < self.tabs.len() {
+            self.active = index;
+            self.sync_tabs();
+            self.refresh_brace();
+        }
+    }
+
     fn windows_list(&mut self) {
         let entries: Vec<Entry> = self
             .tabs
@@ -9710,6 +9723,14 @@ impl nn_shared::host::Host for State {
         State::toggle_monitoring(self);
     }
 
+    fn document_list(&mut self) {
+        State::windows_list(self);
+    }
+
+    fn focus_document(&mut self, index: usize) {
+        State::focus_tab(self, index);
+    }
+
     fn text_command(&mut self, action: Action) {
         self.run_text_command(action);
     }
@@ -10003,14 +10024,7 @@ impl nn_shared::host::Host for State {
                 self.prompt.open(PromptKind::ValidateShortcuts, "");
             }
             Action::SaveMacro => self.save_macro(),
-            Action::WindowsList => self.windows_list(),
-            Action::FocusTab(index) => {
-                if index < self.tabs.len() {
-                    self.active = index;
-                    self.sync_tabs();
-                    self.refresh_brace();
-                }
-            }
+            Action::FocusTab(index) => self.focus_tab(index),
             Action::RecentWindow => self.cycle_tab(false),
             Action::SortWindows(sort) => self.sort_windows(sort),
             Action::CommandLineArgs => self.command_line_args(),
@@ -10080,7 +10094,6 @@ impl nn_shared::host::Host for State {
             Action::UnfoldLevel(level) => self.fold_to_level(level as u16, false),
             Action::Summary => self.summary(),
             Action::DocumentMap => self.toggle_minimap(),
-            Action::DocumentList => self.windows_list(),
             Action::SyncScrollV => {
                 self.settings.sync_scroll_v = !self.settings.sync_scroll_v;
                 self.settings.save();

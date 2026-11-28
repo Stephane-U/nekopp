@@ -50,6 +50,7 @@ use nn_shared::tabcolour::TabColour;
 use unicode_width::UnicodeWidthChar;
 
 use crate::complete::{Completion, Step as CompleteStep};
+use crate::docs::Docs;
 use crate::find::Find;
 use crate::keys::Key;
 use crate::menus::Menus;
@@ -441,6 +442,12 @@ pub struct App {
     /// the same keys but hold different things, and the frame gives the slot
     /// above the status bar to whichever is open.
     symbols: Symbols,
+    /// The list of open documents, which is the window's tab menu.
+    ///
+    /// Its own picker rather than a second use of `symbols`: the rows are the
+    /// strip's names and choosing one switches tabs, where a symbol is a place in
+    /// the document in front.
+    docs: Docs,
     /// The recorded keystrokes, and whether one is being recorded.
     ///
     /// `nn_core`'s, and the same type the window holds: a recording is a list of
@@ -553,6 +560,7 @@ impl App {
             find: Find::new(),
             results: Results::new(),
             symbols: Symbols::new(),
+            docs: Docs::new(),
             recorder: Macro::new(),
             workspace: Workspace::new(),
             prompt: Prompt::new(),
@@ -1170,6 +1178,20 @@ impl App {
                     return;
                 }
                 CompleteStep::Passed => {}
+            }
+        }
+        // The document list answers the same keys the other two do, and it goes
+        // first: its rows are the tabs, so a key that walks it must not be read
+        // as one that walks a document's symbols.
+        if self.docs.is_open() {
+            match self.docs.handle(key) {
+                Step::No => {}
+                Step::Moved | Step::Closed => return,
+                Step::Chosen(index) => {
+                    self.docs.close();
+                    self.focus_document(index);
+                    return;
+                }
             }
         }
         // The results list takes the keys that walk a list and hands the rest
@@ -1845,6 +1867,7 @@ impl App {
                 );
                 self.results.set_hits(hits);
                 self.symbols.close();
+                self.docs.close();
                 self.say(&message, false);
             }
             // The window says the same thing, on the desk it prints to.
@@ -1862,6 +1885,10 @@ impl App {
             self.say("no search results yet", true);
             return;
         }
+        // The three lists share the rows above the status bar, so bringing this
+        // one back puts the other two away.
+        self.symbols.close();
+        self.docs.close();
         let message = format!("{} results in the list", self.results.hits().len());
         self.say(&message, false);
     }
@@ -2085,6 +2112,56 @@ impl App {
             return;
         }
         self.results.close();
+        self.docs.close();
+    }
+
+    /// Shows the open documents, or puts the list away.
+    ///
+    /// The window's command, answered with a list of the strip's names: the
+    /// window shows it at the caret as a menu, and a terminal has no pointer, so
+    /// the same rows are a list you walk and `Enter` switches to.
+    ///
+    /// Opening it puts the other two lists away, and they do the same to it in
+    /// turn: all three share the rows over the status bar, and a frame that
+    /// showed two of them would leave the document a few rows of its own.
+    fn document_list(&mut self) {
+        if self.docs.is_open() {
+            self.docs.close();
+            return;
+        }
+        let names = self
+            .tabs
+            .iter()
+            .enumerate()
+            .map(|(index, tab)| {
+                let mut label = strip_name(&tab.editor.doc);
+                label.push_str(&tab_marks(&tab.editor.doc));
+                if index == self.active {
+                    label.push_str("  (active)");
+                }
+                label
+            })
+            .collect();
+        self.docs.show(names, self.active);
+        self.symbols.close();
+        self.results.close();
+    }
+
+    /// Puts the document at `index` in front, and says which one it is.
+    ///
+    /// An index past the end is not an error: the list is a snapshot, and a tab
+    /// can be closed between the list being built and a row being chosen. The
+    /// sentence is the strip's own name for the tab, which is what the reader
+    /// just picked from.
+    fn focus_document(&mut self, index: usize) {
+        if index >= self.tabs.len() {
+            return;
+        }
+        self.active = index;
+        let name = strip_name(&self.editor().doc);
+        let count = self.tabs.len();
+        let message = format!("{name} ({}/{count})", self.active + 1);
+        self.say(&message, false);
     }
 
     /// Puts the caret on the line a symbol is declared on, and closes the list.
@@ -2514,7 +2591,9 @@ impl App {
             self.find.rows()
         };
         let room = height.saturating_sub(find_rows + 1) / 2;
-        let results_rows = if self.symbols.is_open() {
+        let results_rows = if self.docs.is_open() {
+            self.docs.screen_rows(room)
+        } else if self.symbols.is_open() {
             self.symbols.screen_rows(room)
         } else {
             self.results.screen_rows(room)
@@ -2631,7 +2710,9 @@ impl App {
             self.workspace.draw(grid, view.top, text_rows, layout.dock);
         }
         if let Some((top, rows)) = layout.list {
-            if self.symbols.is_open() {
+            if self.docs.is_open() {
+                self.docs.draw(grid, top, rows, width);
+            } else if self.symbols.is_open() {
                 self.symbols.draw(grid, top, rows, width);
             } else {
                 self.results.draw(grid, top, rows, width);
@@ -2688,16 +2769,8 @@ impl App {
             .tabs
             .iter()
             .map(|tab| {
-                // Two marks, as the window's strip has them: `*` is unsaved
-                // work, `!` is a file that changed underneath it.
-                let mut mark = String::new();
-                if tab.editor.doc.is_dirty() {
-                    mark.push('*');
-                }
-                if tab.editor.doc.has_disk_conflict() {
-                    mark.push('!');
-                }
-                format!(" {}{mark} ", strip_name(&tab.editor.doc))
+                let marks = tab_marks(&tab.editor.doc);
+                format!(" {}{marks} ", strip_name(&tab.editor.doc))
             })
             .collect();
         // The name in front, then as many of its neighbours as the row holds --
@@ -3116,6 +3189,23 @@ fn strip_name(doc: &Document) -> String {
     doc.display_name()
 }
 
+/// The two marks the window's strip puts after a tab's name.
+///
+/// `*` is unsaved work and `!` is a file that changed underneath it, as the
+/// window's own `title` has them: two marks because they mean different things,
+/// and a reader has to be able to tell them apart at a glance. Written once here
+/// because the strip and the document list both show the same tab.
+fn tab_marks(doc: &Document) -> String {
+    let mut marks = String::new();
+    if doc.is_dirty() {
+        marks.push('*');
+    }
+    if doc.has_disk_conflict() {
+        marks.push('!');
+    }
+    marks
+}
+
 /// The lexer for a path, chosen the way the windowed editor chooses one.
 fn lexer_for(path: Option<&Path>) -> Box<dyn Lexer> {
     let index = path
@@ -3401,6 +3491,14 @@ impl nn_shared::host::Host for App {
 
     fn toggle_monitoring(&mut self) {
         App::toggle_monitoring(self);
+    }
+
+    fn document_list(&mut self) {
+        App::document_list(self);
+    }
+
+    fn focus_document(&mut self, index: usize) {
+        App::focus_document(self, index);
     }
 
     fn text_command(&mut self, action: Action) {
@@ -5004,6 +5102,69 @@ mod tests {
         app.run(Action::FolderAsWorkspace);
         assert!(!app.workspace.is_open(), "the dock stayed up");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_document_list_lists_the_tabs_and_a_row_switches_to_them() {
+        let mut app = app("first\n");
+        app.run(Action::New);
+        app.run(Action::New);
+        app.tabs[0].editor.doc.set_path(Path::new("/tmp/one.txt"));
+        app.tabs[1].editor.doc.set_path(Path::new("/tmp/two.txt"));
+        // The second document is in front, so the list opens on its row.
+        app.active = 1;
+        app.run(Action::DocumentList);
+        assert!(app.docs.is_open());
+        let rows = drawn(&mut app, 60, 20);
+        let header = rows
+            .iter()
+            .position(|row| row.contains("Document List"))
+            .unwrap_or_else(|| panic!("no list: {rows:?}"));
+        assert!(rows[header + 1].contains("one.txt"), "{rows:?}");
+        assert!(rows[header + 2].contains("two.txt"), "{rows:?}");
+        // The document in front is marked, in the window's own word.
+        assert!(rows[header + 2].contains("(active)"), "{rows:?}");
+        assert!(!rows[header + 1].contains("(active)"), "{rows:?}");
+        // A row is chosen with Enter, which switches and puts the list away.
+        app.handle(Key::Up);
+        app.handle(Key::Enter);
+        assert_eq!(app.active, 0);
+        assert!(!app.docs.is_open());
+        assert_eq!(app.message(), Some("one.txt (1/3)"));
+        // Escape puts it away without switching anything.
+        app.run(Action::DocumentList);
+        assert!(app.docs.is_open());
+        app.handle(Key::Escape);
+        assert!(!app.docs.is_open());
+        assert_eq!(app.active, 0);
+    }
+
+    #[test]
+    fn the_three_lists_share_the_rows_above_the_status_bar() {
+        let mut app = declarations();
+        app.run(Action::New);
+        // Back to the document that declares something, so the second list can be
+        // opened at all: a blank page has no symbols to show.
+        app.active = 0;
+        app.run(Action::DocumentList);
+        assert!(app.docs.is_open());
+        // The function list takes the rows over, and so does a search.
+        app.run(Action::ToggleFunctionList);
+        assert!(app.symbols.is_open(), "{}", app.message().unwrap_or(""));
+        assert!(!app.docs.is_open(), "both lists claimed the rows");
+        app.run(Action::DocumentList);
+        assert!(app.docs.is_open());
+        app.results.set_hits(vec![nn_core::Hit {
+            path: PathBuf::from("/tmp/notes.txt"),
+            line: 0,
+            column: 0,
+            text: "a hit".to_string(),
+            tab: None,
+        }]);
+        app.run(Action::SearchResultsWindow);
+        assert!(!app.docs.is_open(), "both lists claimed the rows");
+        let rows = drawn(&mut app, 60, 20);
+        assert!(!rows.iter().any(|row| row.contains("Document List")), "{rows:?}");
     }
 
     #[test]
