@@ -1271,18 +1271,10 @@ impl App {
         // or open a dialog that owns the keyboard, so the list goes first; the
         // three completion commands open a fresh one on the line after.
         self.complete.close();
-        // The document commands are `nn_shared::host`'s: one match both front-ends
+        // The commands are `nn_shared::host`'s to route: one match both front-ends
         // run, so a save here and a save in the window cannot come to mean two
-        // things. What is left of the match below is this shell's own, and shrinks
-        // a group a pass until there is nothing of it left.
-        if nn_shared::host::run(action, self) {
-            self.follow_the_hint(action);
-            return;
-        }
-        // What is left is a command the table does not answer yet: say so
-        // rather than nothing.
-        let label = action.label();
-        self.say(&format!("{label}: not in the terminal yet"), true);
+        // things, and what that table leaves to a shell arrives at `own` below.
+        nn_shared::host::run(action, self);
         self.follow_the_hint(action);
     }
 
@@ -3259,6 +3251,15 @@ impl nn_shared::host::Host for App {
 
     fn text_command(&mut self, action: Action) {
         App::text_command(self, action);
+    }
+    fn own(&mut self, action: Action) {
+        // A terminal opens no dialog and arranges no toolbar, so every command the
+        // table leaves to a shell is one this shell has not got, and a key that
+        // does nothing at all is a key a reader presses twice. The words come from
+        // the action, so a row added to the menu says its own name here without
+        // anyone writing it down a second time.
+        let label = action.label();
+        self.say(&format!("{label}: not in the terminal yet"), true);
     }
 
     fn quit(&mut self) {

@@ -6278,518 +6278,10 @@ impl State {
     }
 
     /// Runs a menu command.
+    /// Runs a menu command, with the shared table asked first and the window's
+    /// own match after it.
     fn run(&mut self, action: Action) {
-        // The document commands are `nn_shared::host`'s: one match both front-ends
-        // run, so a save here and a save in the terminal cannot come to mean two
-        // things. What is left of the match below is this window's own, and shrinks
-        // a group a pass until there is nothing of it left.
-        if nn_shared::host::run(action, self) {
-            self.window.request_redraw();
-            return;
-        }
-        match action {
-            // Answered by `nn_shared::host` above, before this match is reached: the
-            // whole editing vocabulary, routed to one operation there. The names are
-            // here only because a guard does not count towards exhaustiveness, and
-            // this match being total is what makes a new command a compile error.
-            Action::SortAsc
-            | Action::SortDesc
-            | Action::SortNumeric
-            | Action::SortLines(_)
-            | Action::DedupeConsecutive
-            | Action::DedupeAll
-            | Action::ReverseLineOrder
-            | Action::RandomizeLineOrder
-            | Action::JoinLines
-            | Action::RemoveEmpty
-            | Action::RemoveEmptyWithBlank
-            | Action::TrimTrailing
-            | Action::TrimLeading
-            | Action::TrimBoth
-            | Action::TrimAll
-            | Action::EolToSpace
-            | Action::UpperCase
-            | Action::LowerCase
-            | Action::TitleCase
-            | Action::ProperCaseForce
-            | Action::ProperCaseBlend
-            | Action::SentenceCaseForce
-            | Action::SentenceCaseBlend
-            | Action::InvertCase
-            | Action::RandomCase
-            | Action::ToggleComment
-            | Action::SingleLineComment
-            | Action::SingleLineUncomment
-            | Action::BlockComment
-            | Action::BlockUncomment
-            | Action::TabsToSpaces
-            | Action::SpacesToTabs
-            | Action::SpacesToTabsAll
-            | Action::SpacesToTabsLeading
-            | Action::Indent
-            | Action::Unindent => {}
-            // Answered by `nn_shared::host` above, before this match is reached.
-            // They are named here all the same, so the match stays total and a
-            // command added to the enum is still a compile error until it is
-            // routed somewhere rather than a row that quietly does nothing.
-            Action::New
-            | Action::Open
-            | Action::Save
-            | Action::SaveAs
-            | Action::CloseTab
-            | Action::CloseAll
-            | Action::Reload
-            | Action::NextTab
-            | Action::PrevTab
-            | Action::OpenRecent(_)
-            | Action::ClearRecent
-            | Action::ToggleWrap
-            | Action::SplitVertical
-            | Action::SplitHorizontal
-            | Action::Unsplit
-            | Action::RotateSplit
-            | Action::MoveToOtherView
-            | Action::FocusOtherView
-            | Action::Find
-            | Action::Replace
-            | Action::FindNext
-            | Action::FindPrev
-            | Action::FindInFiles
-            | Action::SearchResultsWindow
-            | Action::NextSearchResult
-            | Action::PrevSearchResult
-            | Action::ToggleFunctionList
-            | Action::FolderAsWorkspace
-            | Action::OpenFolderAsWorkspace
-            | Action::CompleteWord
-            | Action::CompleteDocument
-            | Action::CompleteFunction
-            | Action::CompletePath
-            | Action::ParamHint
-            | Action::ParamHintPrev
-            | Action::ParamHintNext
-            | Action::ToggleRecording
-            | Action::StopRecording
-            | Action::PlayMacro
-            | Action::RunMacroMultiple
-            | Action::ToggleBookmark
-            | Action::NextBookmark
-            | Action::PrevBookmark
-            | Action::ClearBookmarks
-            | Action::Preferences
-            | Action::StyleConfigurator
-            | Action::Playground
-            | Action::ManagePlugins
-            | Action::ReloadPlugins
-            | Action::Plugin(_, _)
-            | Action::Undo
-            | Action::Redo
-            | Action::SelectAll
-            | Action::SelectLine
-            | Action::DuplicateLine
-            | Action::MoveLineUp
-            | Action::MoveLineDown
-            | Action::DeleteLine
-            | Action::GotoLine
-            | Action::Submenu
-            | Action::Exit => {}
-            // The line commands that are a function of text are run through
-            // `nn_core::ops`, which is the same table an MCP client reaches: a
-            // command cannot mean one thing to the menu and another to the API
-            // if there is one place that turns its name into a call.
-            //
-            // The list is spelled out rather than reached with a guard because a
-            // guard does not count towards exhaustiveness: with these rows named
-            // here, adding a command to the enum and forgetting to route it is a
-            // compile error rather than a menu row that does nothing.
-            Action::FindInProjects => {
-                self.prompt.open(PromptKind::FindInProjects, "");
-                self.window.request_redraw();
-            }
-            Action::SplitLines => {
-                // The delimiter is the question this row asks, so it cannot be
-                // routed to the table until the user has answered: the prompt's
-                // answer handler calls the same `split_lines` the API does.
-                self.prompt.open(PromptKind::SplitLines, ",");
-                self.window.request_redraw();
-            }
-            Action::ProjectPanel(index) => self.toggle_project_panel(index),
-            Action::AddProjectRoot => self.add_project_root(),
-            Action::RefreshFolder => self.refresh_workspace(),
-            Action::DocumentPeeker => self.open_peeker(),
-            Action::Cut => {
-                let text = self.copy_source();
-                self.copy_to_clipboard(text);
-                self.after_edit(|ed| {
-                    ed.delete_all_selections();
-                });
-            }
-            Action::Copy => {
-                let text = self.copy_source();
-                self.copy_to_clipboard(text);
-            }
-            Action::Paste => {
-                let pasted = self
-                    .clipboard
-                    .as_mut()
-                    .and_then(|c| c.get_text().ok())
-                    .unwrap_or_default();
-                if !pasted.is_empty() {
-                    self.after_edit(|ed| ed.insert(&pasted));
-                }
-            }
-            Action::Delete => self.edit(Step::DeleteSelection, |ed| {
-                ed.delete_selection();
-            }),
-            Action::IncrementalSearch => self.open_incremental_search(),
-            Action::FoldToggle => self.fold(FoldCommand::Toggle),
-            Action::FoldAll => self.fold(FoldCommand::All),
-            Action::UnfoldAll => self.fold(FoldCommand::None),
-            Action::ZoomIn => self.zoom(1),
-            Action::ZoomOut => self.zoom(-1),
-            Action::ZoomReset => self.zoom(0),
-            Action::ToggleMinimap => self.toggle_minimap(),
-            Action::ToggleToolbar => {
-                let mut settings = self.settings.clone();
-                settings.toolbar = !settings.toolbar;
-                self.prefs.set_settings(settings);
-                self.apply_settings();
-            }
-            Action::Run => self.open_run_prompt(),
-            Action::RunSaved(index) => {
-                if let Some(command) = self.settings.runs.get(index).cloned() {
-                    self.run_saved(&command);
-                }
-            }
-            Action::ToggleTheme => self.toggle_theme(),
-            Action::Theme(index) => self.choose_theme(ThemeChoice::ALL[index]),
-            Action::ImportNotepad => self.import_prompt(),
-            Action::Language(index) => self.set_language(Language::Udl(index)),
-            Action::LanguagePlain => self.set_language(Language::Plain),
-            Action::LanguageBuiltIn(index) => self.set_language(Language::Spec(index)),
-            // The placeholder row in an empty Plugins menu.
-            Action::NoOp => {}
-            Action::ShortcutMapper => {
-                self.shortcuts.open(&self.settings.keymap);
-                self.window.request_redraw();
-            }
-            Action::ImportPlugin => {
-                self.prompt.open(PromptKind::ImportPlugin, "");
-                self.window.request_redraw();
-            }
-            Action::ImportTheme => {
-                self.prompt.open(PromptKind::ImportTheme, "");
-                self.window.request_redraw();
-            }
-            Action::EditContextMenu => self.edit_context_menu(),
-            Action::DefineLanguage => self.define_language(),
-            Action::OpenUdlFolder => self.open_udl_folder(),
-            Action::UdlCollection => {
-                nn_app::desktop::open_url("https://github.com/notepad-plus-plus/userDefinedLanguages")
-                    .ok();
-            }
-            Action::ExportShortcuts => self.export_prompt(),
-            Action::SaveAll => self.save_all(),
-            Action::Print => self.open_print_preview(),
-            Action::PrintNow => self.print_now(),
-            Action::PinTab => self.pin_tab(),
-            Action::TabColour => self.cycle_tab_colour(),
-            Action::CloseOthers => {
-                let active = self.active;
-                self.close_tabs_where(|index| index == active);
-            }
-            Action::CloseToLeft => {
-                let active = self.active;
-                self.close_tabs_where(|index| index >= active);
-            }
-            Action::CloseToRight => {
-                let active = self.active;
-                self.close_tabs_where(|index| index <= active);
-            }
-            Action::CopyPath => self.copy_path(),
-            Action::OpenContainingFolder => self.open_containing_folder(),
-            Action::OpenInDefaultViewer => self.open_in_default_viewer(),
-            Action::SaveCopyAs => {
-                let initial = self
-                    .tab()
-                    .editor
-                    .doc
-                    .path()
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_default();
-                self.prompt.open(PromptKind::SaveCopyAs, &initial);
-                self.window.request_redraw();
-            }
-            Action::Rename => {
-                let initial = self
-                    .tab()
-                    .editor
-                    .doc
-                    .path()
-                    .and_then(|p| p.file_name())
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default();
-                self.prompt.open(PromptKind::Rename, &initial);
-                self.window.request_redraw();
-            }
-            // The predicate is read off a snapshot rather than off `self`, because
-            // `close_tabs_where` needs `self` mutably while it asks.
-            Action::CloseAllButPinned => {
-                let keep: Vec<bool> = self.tabs.iter().map(|tab| tab.pinned).collect();
-                self.close_tabs_where(|index| keep[index]);
-            }
-            Action::CloseAllUnchanged => {
-                let keep: Vec<bool> = self
-                    .tabs
-                    .iter()
-                    .map(|tab| tab.editor.doc.is_dirty())
-                    .collect();
-                self.close_tabs_where(|index| keep[index]);
-            }
-            Action::MoveToTrash => self.move_to_trash(),
-            Action::LoadSession => {
-                let initial = nn_app::paths::config_file("session.txt")
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_default();
-                self.prompt.open(PromptKind::LoadSession, &initial);
-                self.window.request_redraw();
-            }
-            Action::SaveSession => {
-                let initial = nn_app::paths::config_file("session.txt")
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_default();
-                self.prompt.open(PromptKind::SaveSession, &initial);
-                self.window.request_redraw();
-            }
-            Action::OpenContainingFolderCmd => self.open_terminal_here(None),
-            Action::OpenContainingFolderPowerShell => self.open_terminal_here(Some("pwsh")),
-            Action::InsertDateTime => {
-                let stamp = nn_core::local_stamp(nn_core::now_secs());
-                self.after_edit(|ed| ed.insert(&stamp));
-            }
-            Action::ColumnEditor => {
-                self.prompt.open(PromptKind::ColumnText, "");
-                self.window.request_redraw();
-            }
-            Action::CharPanel => self.toggle_char_panel(),
-            Action::AddCaretAbove => self.grow_caret(true),
-            Action::AddCaretBelow => self.grow_caret(false),
-            Action::EolWindows => self.set_eol(EolMode::CrLf),
-            Action::EolUnix => self.set_eol(EolMode::Lf),
-            Action::EolMac => self.set_eol(EolMode::Cr),
-            Action::EncodingSet(encoding) => self.reinterpret(encoding),
-            Action::EncodingConvert(encoding) => self.convert_encoding(encoding),
-            Action::FullScreen => self.toggle_full_screen(),
-            Action::DistractionFree => self.toggle_distraction_free(),
-            Action::ChangeHistory => self.toggle_change_history(),
-            Action::TabLayout => self.cycle_tab_layout(),
-            Action::BeginEndSelect => self.begin_end_select(),
-            Action::BeginEndSelectColumn => self.begin_end_select_column(),
-            Action::InsertDateTimeShort => self.insert_datetime("%H:%M:%S"),
-            Action::InsertDateTimeLong => self.insert_datetime("%H:%M:%S  %Y-%m-%d"),
-            Action::InsertDateTimeCustom => {
-                let pattern = self.settings.datetime_format.clone();
-                self.prompt.open(PromptKind::DateTimeFormat, &pattern);
-            }
-            Action::CopyFilename => self.copy_path_part(false),
-            Action::CopyDirPath => self.copy_path_part(true),
-            Action::CopyAllFilenames => self.copy_all_paths(false),
-            Action::CopyAllFilePaths => self.copy_all_paths(true),
-            Action::InsertBlankAbove => self.insert_blank_line(true),
-            Action::InsertBlankBelow => self.insert_blank_line(false),
-            Action::OpenSelectedFile => self.open_selected(false),
-            Action::OpenSelectedFolder => self.open_selected(true),
-            Action::RedactSelection => self.redact_selection(),
-            Action::SearchOnInternet => self.search_on_internet(),
-            Action::ChangeSearchEngine => {
-                let engine = self.settings.search_engine.clone();
-                self.prompt.open(PromptKind::SearchEngine, &engine);
-            }
-            Action::MultiSelectAll(mode) => self.multi_select(mode, MultiCommand::All),
-            Action::MultiSelectNext(mode) => self.multi_select(mode, MultiCommand::Next),
-            Action::MultiSelectSkip => self.multi_select(
-                MatchMode {
-                    match_case: true,
-                    whole_word: false,
-                },
-                MultiCommand::Skip,
-            ),
-            Action::MultiSelectUndo => self.multi_select(
-                MatchMode {
-                    match_case: true,
-                    whole_word: false,
-                },
-                MultiCommand::Undo,
-            ),
-            Action::ColumnMode => {
-                self.column_mode = !self.column_mode;
-                self.status.set_message(Some(
-                    if self.column_mode {
-                        "Column mode on"
-                    } else {
-                        "Column mode off"
-                    }
-                    .to_string(),
-                ));
-            }
-            Action::ClipboardHistory => self.show_clipboard_history(),
-            Action::PasteClipboard(index) => {
-                if let Some(text) = self.clipboard_history.get(index).cloned() {
-                    self.after_edit(|ed| ed.insert(&text));
-                }
-            }
-            Action::ReadOnlyCurrent => self.set_read_only(ReadScope::Current, true),
-            Action::ReadOnlyAll => self.set_read_only(ReadScope::All, true),
-            Action::ClearReadOnlyAll => self.set_read_only(ReadScope::All, false),
-            Action::SelectAndFindNext => self.select_and_find(true),
-            Action::SelectAndFindPrev => self.select_and_find(false),
-            Action::VolatileFindNext => self.volatile_find(true),
-            Action::VolatileFindPrev => self.volatile_find(false),
-            Action::SelectBetweenBraces => self.select_between_braces(),
-            Action::Mark => self.mark_dialog(),
-            Action::ChangeNext => self.step_change(true),
-            Action::ChangePrev => self.step_change(false),
-            Action::ClearChangeHistory => {
-                self.tab_mut().editor.clear_history();
-                self.refresh_history();
-                self.status
-                    .set_message(Some("Change history cleared".into()));
-            }
-            Action::StyleAll(style) => self.style_all(style),
-            Action::StyleOne(style) => self.style_one(style),
-            Action::ClearStyle(style) => self.clear_style(Some(style)),
-            Action::ClearAllStyles => self.clear_style(None),
-            Action::JumpUp(style) => self.jump_mark(style, false),
-            Action::JumpDown(style) => self.jump_mark(style, true),
-            Action::CopyStyled(style) => self.copy_styled(style),
-            Action::CutBookmarkedLines => self.bookmark_lines(BookmarkCommand::Cut),
-            Action::CopyBookmarkedLines => self.bookmark_lines(BookmarkCommand::Copy),
-            Action::PasteToBookmarkedLines => self.bookmark_lines(BookmarkCommand::Paste),
-            Action::RemoveBookmarkedLines => self.bookmark_lines(BookmarkCommand::Remove),
-            Action::RemoveNonBookmarkedLines => {
-                self.bookmark_lines(BookmarkCommand::RemoveUnmarked)
-            }
-            Action::InverseBookmarks => self.bookmark_lines(BookmarkCommand::Inverse),
-            Action::FindCharInRange => {
-                self.prompt.open(PromptKind::FindChar, "");
-            }
-            Action::HashGenerate(hash) => self.hash_document(hash),
-            Action::HashToClipboard(hash) => self.hash_selection(hash),
-            Action::HashFromFile(hash) => {
-                self.pending_hash = Some(hash);
-                self.prompt.open(PromptKind::HashFile, "");
-            }
-            Action::OpenPluginsFolder => self.open_plugins_folder(),
-            Action::ValidateShortcuts => {
-                self.prompt.open(PromptKind::ValidateShortcuts, "");
-            }
-            Action::SaveMacro => self.save_macro(),
-            Action::WindowsList => self.windows_list(),
-            Action::FocusTab(index) => {
-                if index < self.tabs.len() {
-                    self.active = index;
-                    self.sync_tabs();
-                    self.refresh_brace();
-                }
-            }
-            Action::RecentWindow => self.cycle_tab(false),
-            Action::SortWindows(sort) => self.sort_windows(sort),
-            Action::CommandLineArgs => self.command_line_args(),
-            Action::DebugInfo => self.debug_info(),
-            Action::HomePage => self.open_page(nn_app::links::HOME),
-            Action::ProjectPage => self.open_page(nn_app::links::ISSUES),
-            Action::OnlineManual => self.open_page(nn_app::links::MANUAL),
-            Action::Forum => self.open_page(nn_app::links::community()),
-            Action::License => self.open_page(nn_app::links::LICENCE),
-            Action::ReadOnly => self.toggle_read_only(),
-            Action::ShowWhitespace => {
-                let on = !self.view.show_whitespace();
-                self.view.set_show_whitespace(on);
-            }
-            Action::ShowEol => {
-                let on = !self.view.show_eol();
-                self.view.set_show_eol(on);
-            }
-            Action::ShowIndentGuides => {
-                let on = !self.view.show_indent_guides();
-                self.view.set_show_indent_guides(on);
-            }
-            Action::MarkAll => self.mark_all(),
-            Action::GotoBrace => self.goto_brace(),
-            Action::CloneToOtherView => self.clone_to_other(),
-            Action::AlwaysOnTop => self.toggle_always_on_top(),
-            Action::PostIt => self.post_it(),
-            Action::ViewInBrowser(kind) => self.view_in_browser(kind),
-            Action::ShowNonPrinting => {
-                let on = !self.view.show_non_printing();
-                self.view.set_show_non_printing(on);
-            }
-            Action::ShowControlChars => {
-                let on = !self.view.show_control_chars();
-                self.view.set_show_control_chars(on);
-            }
-            Action::ShowAllChars => self.show_all_chars(),
-            Action::ShowWrapSymbol => {
-                let on = !self.view.show_wrap_symbol();
-                self.view.set_show_wrap_symbol(on);
-            }
-            Action::ZoomSync => {
-                self.settings.zoom_sync = !self.settings.zoom_sync;
-                self.settings.save();
-                self.status.set_message(Some(
-                    if self.settings.zoom_sync {
-                        "Zoom: synchronized across views"
-                    } else {
-                        "Zoom: this view only"
-                    }
-                    .to_string(),
-                ));
-            }
-            Action::MoveToNewInstance => self.new_instance(true),
-            Action::OpenInNewInstance => self.new_instance(false),
-            Action::GotoTab(index) => self.switch_tab(index),
-            Action::FirstTab => self.switch_tab(0),
-            Action::LastTab => self.switch_tab(self.tabs.len().saturating_sub(1)),
-            Action::MoveTabStart => self.move_tab_to(0),
-            Action::MoveTabEnd => self.move_tab_to(self.tabs.len().saturating_sub(1)),
-            Action::MoveTabForward => self.move_tab_step(true),
-            Action::MoveTabBackward => self.move_tab_step(false),
-            Action::TabColourSet(index) => self.set_tab_colour(index),
-            Action::HideLines => self.hide_lines(),
-            Action::FoldCurrentLevel => self.fold_current_level(true),
-            Action::UnfoldCurrentLevel => self.fold_current_level(false),
-            Action::FoldLevel(level) => self.fold_to_level(level as u16, true),
-            Action::UnfoldLevel(level) => self.fold_to_level(level as u16, false),
-            Action::Summary => self.summary(),
-            Action::DocumentMap => self.toggle_minimap(),
-            Action::DocumentList => self.windows_list(),
-            Action::SyncScrollV => {
-                self.settings.sync_scroll_v = !self.settings.sync_scroll_v;
-                self.settings.save();
-                self.status.set_message(Some(
-                    if self.settings.sync_scroll_v {
-                        "Vertical scrolling: synchronized"
-                    } else {
-                        "Vertical scrolling: independent"
-                    }
-                    .to_string(),
-                ));
-            }
-            Action::SyncScrollH => {
-                self.settings.sync_scroll_h = !self.settings.sync_scroll_h;
-                self.settings.save();
-                self.status.set_message(Some(
-                    if self.settings.sync_scroll_h {
-                        "Horizontal scrolling: synchronized"
-                    } else {
-                        "Horizontal scrolling: independent"
-                    }
-                    .to_string(),
-                ));
-            }
-            Action::Monitoring => self.toggle_monitoring(),
-            Action::About => self.about.open(),
-        }
+        nn_shared::host::run(action, self);
         self.window.request_redraw();
     }
 
@@ -10239,6 +9731,408 @@ impl nn_shared::host::Host for State {
 
     fn text_command(&mut self, action: Action) {
         self.run_text_command(action);
+    }
+
+    /// Runs a command the shared table leaves to the window.
+    ///
+    /// What arrives here is what `nn_shared::host` names and does not answer: the
+    /// dialogs, the view's arrangements, the panels, the rows only this program
+    /// has. That table is total, so a command added to the enum breaks the build
+    /// there rather than landing here unanswered, and the arm at the end of this
+    /// match is what lets it stay shorter than the enum without pretending to be
+    /// exhaustive a second time.
+    fn own(&mut self, action: Action) {
+        match action {
+            Action::FindInProjects => {
+                self.prompt.open(PromptKind::FindInProjects, "");
+                self.window.request_redraw();
+            }
+            Action::SplitLines => {
+                // The delimiter is the question this row asks, so it cannot be
+                // routed to the table until the user has answered: the prompt's
+                // answer handler calls the same `split_lines` the API does.
+                self.prompt.open(PromptKind::SplitLines, ",");
+                self.window.request_redraw();
+            }
+            Action::ProjectPanel(index) => self.toggle_project_panel(index),
+            Action::AddProjectRoot => self.add_project_root(),
+            Action::RefreshFolder => self.refresh_workspace(),
+            Action::DocumentPeeker => self.open_peeker(),
+            Action::Cut => {
+                let text = self.copy_source();
+                self.copy_to_clipboard(text);
+                self.after_edit(|ed| {
+                    ed.delete_all_selections();
+                });
+            }
+            Action::Copy => {
+                let text = self.copy_source();
+                self.copy_to_clipboard(text);
+            }
+            Action::Paste => {
+                let pasted = self
+                    .clipboard
+                    .as_mut()
+                    .and_then(|c| c.get_text().ok())
+                    .unwrap_or_default();
+                if !pasted.is_empty() {
+                    self.after_edit(|ed| ed.insert(&pasted));
+                }
+            }
+            Action::Delete => self.edit(Step::DeleteSelection, |ed| {
+                ed.delete_selection();
+            }),
+            Action::IncrementalSearch => self.open_incremental_search(),
+            Action::FoldToggle => self.fold(FoldCommand::Toggle),
+            Action::FoldAll => self.fold(FoldCommand::All),
+            Action::UnfoldAll => self.fold(FoldCommand::None),
+            Action::ZoomIn => self.zoom(1),
+            Action::ZoomOut => self.zoom(-1),
+            Action::ZoomReset => self.zoom(0),
+            Action::ToggleMinimap => self.toggle_minimap(),
+            Action::ToggleToolbar => {
+                let mut settings = self.settings.clone();
+                settings.toolbar = !settings.toolbar;
+                self.prefs.set_settings(settings);
+                self.apply_settings();
+            }
+            Action::Run => self.open_run_prompt(),
+            Action::RunSaved(index) => {
+                if let Some(command) = self.settings.runs.get(index).cloned() {
+                    self.run_saved(&command);
+                }
+            }
+            Action::ToggleTheme => self.toggle_theme(),
+            Action::Theme(index) => self.choose_theme(ThemeChoice::ALL[index]),
+            Action::ImportNotepad => self.import_prompt(),
+            Action::Language(index) => self.set_language(Language::Udl(index)),
+            Action::LanguagePlain => self.set_language(Language::Plain),
+            Action::LanguageBuiltIn(index) => self.set_language(Language::Spec(index)),
+            // The placeholder row in an empty Plugins menu.
+            Action::NoOp => {}
+            Action::ShortcutMapper => {
+                self.shortcuts.open(&self.settings.keymap);
+                self.window.request_redraw();
+            }
+            Action::ImportPlugin => {
+                self.prompt.open(PromptKind::ImportPlugin, "");
+                self.window.request_redraw();
+            }
+            Action::ImportTheme => {
+                self.prompt.open(PromptKind::ImportTheme, "");
+                self.window.request_redraw();
+            }
+            Action::EditContextMenu => self.edit_context_menu(),
+            Action::DefineLanguage => self.define_language(),
+            Action::OpenUdlFolder => self.open_udl_folder(),
+            Action::UdlCollection => {
+                nn_app::desktop::open_url("https://github.com/notepad-plus-plus/userDefinedLanguages")
+                    .ok();
+            }
+            Action::ExportShortcuts => self.export_prompt(),
+            Action::SaveAll => self.save_all(),
+            Action::Print => self.open_print_preview(),
+            Action::PrintNow => self.print_now(),
+            Action::PinTab => self.pin_tab(),
+            Action::TabColour => self.cycle_tab_colour(),
+            Action::CloseOthers => {
+                let active = self.active;
+                self.close_tabs_where(|index| index == active);
+            }
+            Action::CloseToLeft => {
+                let active = self.active;
+                self.close_tabs_where(|index| index >= active);
+            }
+            Action::CloseToRight => {
+                let active = self.active;
+                self.close_tabs_where(|index| index <= active);
+            }
+            Action::CopyPath => self.copy_path(),
+            Action::OpenContainingFolder => self.open_containing_folder(),
+            Action::OpenInDefaultViewer => self.open_in_default_viewer(),
+            Action::SaveCopyAs => {
+                let initial = self
+                    .tab()
+                    .editor
+                    .doc
+                    .path()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default();
+                self.prompt.open(PromptKind::SaveCopyAs, &initial);
+                self.window.request_redraw();
+            }
+            Action::Rename => {
+                let initial = self
+                    .tab()
+                    .editor
+                    .doc
+                    .path()
+                    .and_then(|p| p.file_name())
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                self.prompt.open(PromptKind::Rename, &initial);
+                self.window.request_redraw();
+            }
+            // The predicate is read off a snapshot rather than off `self`, because
+            // `close_tabs_where` needs `self` mutably while it asks.
+            Action::CloseAllButPinned => {
+                let keep: Vec<bool> = self.tabs.iter().map(|tab| tab.pinned).collect();
+                self.close_tabs_where(|index| keep[index]);
+            }
+            Action::CloseAllUnchanged => {
+                let keep: Vec<bool> = self
+                    .tabs
+                    .iter()
+                    .map(|tab| tab.editor.doc.is_dirty())
+                    .collect();
+                self.close_tabs_where(|index| keep[index]);
+            }
+            Action::MoveToTrash => self.move_to_trash(),
+            Action::LoadSession => {
+                let initial = nn_app::paths::config_file("session.txt")
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default();
+                self.prompt.open(PromptKind::LoadSession, &initial);
+                self.window.request_redraw();
+            }
+            Action::SaveSession => {
+                let initial = nn_app::paths::config_file("session.txt")
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default();
+                self.prompt.open(PromptKind::SaveSession, &initial);
+                self.window.request_redraw();
+            }
+            Action::OpenContainingFolderCmd => self.open_terminal_here(None),
+            Action::OpenContainingFolderPowerShell => self.open_terminal_here(Some("pwsh")),
+            Action::InsertDateTime => {
+                let stamp = nn_core::local_stamp(nn_core::now_secs());
+                self.after_edit(|ed| ed.insert(&stamp));
+            }
+            Action::ColumnEditor => {
+                self.prompt.open(PromptKind::ColumnText, "");
+                self.window.request_redraw();
+            }
+            Action::CharPanel => self.toggle_char_panel(),
+            Action::AddCaretAbove => self.grow_caret(true),
+            Action::AddCaretBelow => self.grow_caret(false),
+            Action::EolWindows => self.set_eol(EolMode::CrLf),
+            Action::EolUnix => self.set_eol(EolMode::Lf),
+            Action::EolMac => self.set_eol(EolMode::Cr),
+            Action::EncodingSet(encoding) => self.reinterpret(encoding),
+            Action::EncodingConvert(encoding) => self.convert_encoding(encoding),
+            Action::FullScreen => self.toggle_full_screen(),
+            Action::DistractionFree => self.toggle_distraction_free(),
+            Action::ChangeHistory => self.toggle_change_history(),
+            Action::TabLayout => self.cycle_tab_layout(),
+            Action::BeginEndSelect => self.begin_end_select(),
+            Action::BeginEndSelectColumn => self.begin_end_select_column(),
+            Action::InsertDateTimeShort => self.insert_datetime("%H:%M:%S"),
+            Action::InsertDateTimeLong => self.insert_datetime("%H:%M:%S  %Y-%m-%d"),
+            Action::InsertDateTimeCustom => {
+                let pattern = self.settings.datetime_format.clone();
+                self.prompt.open(PromptKind::DateTimeFormat, &pattern);
+            }
+            Action::CopyFilename => self.copy_path_part(false),
+            Action::CopyDirPath => self.copy_path_part(true),
+            Action::CopyAllFilenames => self.copy_all_paths(false),
+            Action::CopyAllFilePaths => self.copy_all_paths(true),
+            Action::InsertBlankAbove => self.insert_blank_line(true),
+            Action::InsertBlankBelow => self.insert_blank_line(false),
+            Action::OpenSelectedFile => self.open_selected(false),
+            Action::OpenSelectedFolder => self.open_selected(true),
+            Action::RedactSelection => self.redact_selection(),
+            Action::SearchOnInternet => self.search_on_internet(),
+            Action::ChangeSearchEngine => {
+                let engine = self.settings.search_engine.clone();
+                self.prompt.open(PromptKind::SearchEngine, &engine);
+            }
+            Action::MultiSelectAll(mode) => self.multi_select(mode, MultiCommand::All),
+            Action::MultiSelectNext(mode) => self.multi_select(mode, MultiCommand::Next),
+            Action::MultiSelectSkip => self.multi_select(
+                MatchMode {
+                    match_case: true,
+                    whole_word: false,
+                },
+                MultiCommand::Skip,
+            ),
+            Action::MultiSelectUndo => self.multi_select(
+                MatchMode {
+                    match_case: true,
+                    whole_word: false,
+                },
+                MultiCommand::Undo,
+            ),
+            Action::ColumnMode => {
+                self.column_mode = !self.column_mode;
+                self.status.set_message(Some(
+                    if self.column_mode {
+                        "Column mode on"
+                    } else {
+                        "Column mode off"
+                    }
+                    .to_string(),
+                ));
+            }
+            Action::ClipboardHistory => self.show_clipboard_history(),
+            Action::PasteClipboard(index) => {
+                if let Some(text) = self.clipboard_history.get(index).cloned() {
+                    self.after_edit(|ed| ed.insert(&text));
+                }
+            }
+            Action::ReadOnlyCurrent => self.set_read_only(ReadScope::Current, true),
+            Action::ReadOnlyAll => self.set_read_only(ReadScope::All, true),
+            Action::ClearReadOnlyAll => self.set_read_only(ReadScope::All, false),
+            Action::SelectAndFindNext => self.select_and_find(true),
+            Action::SelectAndFindPrev => self.select_and_find(false),
+            Action::VolatileFindNext => self.volatile_find(true),
+            Action::VolatileFindPrev => self.volatile_find(false),
+            Action::SelectBetweenBraces => self.select_between_braces(),
+            Action::Mark => self.mark_dialog(),
+            Action::ChangeNext => self.step_change(true),
+            Action::ChangePrev => self.step_change(false),
+            Action::ClearChangeHistory => {
+                self.tab_mut().editor.clear_history();
+                self.refresh_history();
+                self.status
+                    .set_message(Some("Change history cleared".into()));
+            }
+            Action::StyleAll(style) => self.style_all(style),
+            Action::StyleOne(style) => self.style_one(style),
+            Action::ClearStyle(style) => self.clear_style(Some(style)),
+            Action::ClearAllStyles => self.clear_style(None),
+            Action::JumpUp(style) => self.jump_mark(style, false),
+            Action::JumpDown(style) => self.jump_mark(style, true),
+            Action::CopyStyled(style) => self.copy_styled(style),
+            Action::CutBookmarkedLines => self.bookmark_lines(BookmarkCommand::Cut),
+            Action::CopyBookmarkedLines => self.bookmark_lines(BookmarkCommand::Copy),
+            Action::PasteToBookmarkedLines => self.bookmark_lines(BookmarkCommand::Paste),
+            Action::RemoveBookmarkedLines => self.bookmark_lines(BookmarkCommand::Remove),
+            Action::RemoveNonBookmarkedLines => {
+                self.bookmark_lines(BookmarkCommand::RemoveUnmarked)
+            }
+            Action::InverseBookmarks => self.bookmark_lines(BookmarkCommand::Inverse),
+            Action::FindCharInRange => {
+                self.prompt.open(PromptKind::FindChar, "");
+            }
+            Action::HashGenerate(hash) => self.hash_document(hash),
+            Action::HashToClipboard(hash) => self.hash_selection(hash),
+            Action::HashFromFile(hash) => {
+                self.pending_hash = Some(hash);
+                self.prompt.open(PromptKind::HashFile, "");
+            }
+            Action::OpenPluginsFolder => self.open_plugins_folder(),
+            Action::ValidateShortcuts => {
+                self.prompt.open(PromptKind::ValidateShortcuts, "");
+            }
+            Action::SaveMacro => self.save_macro(),
+            Action::WindowsList => self.windows_list(),
+            Action::FocusTab(index) => {
+                if index < self.tabs.len() {
+                    self.active = index;
+                    self.sync_tabs();
+                    self.refresh_brace();
+                }
+            }
+            Action::RecentWindow => self.cycle_tab(false),
+            Action::SortWindows(sort) => self.sort_windows(sort),
+            Action::CommandLineArgs => self.command_line_args(),
+            Action::DebugInfo => self.debug_info(),
+            Action::HomePage => self.open_page(nn_app::links::HOME),
+            Action::ProjectPage => self.open_page(nn_app::links::ISSUES),
+            Action::OnlineManual => self.open_page(nn_app::links::MANUAL),
+            Action::Forum => self.open_page(nn_app::links::community()),
+            Action::License => self.open_page(nn_app::links::LICENCE),
+            Action::ReadOnly => self.toggle_read_only(),
+            Action::ShowWhitespace => {
+                let on = !self.view.show_whitespace();
+                self.view.set_show_whitespace(on);
+            }
+            Action::ShowEol => {
+                let on = !self.view.show_eol();
+                self.view.set_show_eol(on);
+            }
+            Action::ShowIndentGuides => {
+                let on = !self.view.show_indent_guides();
+                self.view.set_show_indent_guides(on);
+            }
+            Action::MarkAll => self.mark_all(),
+            Action::GotoBrace => self.goto_brace(),
+            Action::CloneToOtherView => self.clone_to_other(),
+            Action::AlwaysOnTop => self.toggle_always_on_top(),
+            Action::PostIt => self.post_it(),
+            Action::ViewInBrowser(kind) => self.view_in_browser(kind),
+            Action::ShowNonPrinting => {
+                let on = !self.view.show_non_printing();
+                self.view.set_show_non_printing(on);
+            }
+            Action::ShowControlChars => {
+                let on = !self.view.show_control_chars();
+                self.view.set_show_control_chars(on);
+            }
+            Action::ShowAllChars => self.show_all_chars(),
+            Action::ShowWrapSymbol => {
+                let on = !self.view.show_wrap_symbol();
+                self.view.set_show_wrap_symbol(on);
+            }
+            Action::ZoomSync => {
+                self.settings.zoom_sync = !self.settings.zoom_sync;
+                self.settings.save();
+                self.status.set_message(Some(
+                    if self.settings.zoom_sync {
+                        "Zoom: synchronized across views"
+                    } else {
+                        "Zoom: this view only"
+                    }
+                    .to_string(),
+                ));
+            }
+            Action::MoveToNewInstance => self.new_instance(true),
+            Action::OpenInNewInstance => self.new_instance(false),
+            Action::GotoTab(index) => self.switch_tab(index),
+            Action::FirstTab => self.switch_tab(0),
+            Action::LastTab => self.switch_tab(self.tabs.len().saturating_sub(1)),
+            Action::MoveTabStart => self.move_tab_to(0),
+            Action::MoveTabEnd => self.move_tab_to(self.tabs.len().saturating_sub(1)),
+            Action::MoveTabForward => self.move_tab_step(true),
+            Action::MoveTabBackward => self.move_tab_step(false),
+            Action::TabColourSet(index) => self.set_tab_colour(index),
+            Action::HideLines => self.hide_lines(),
+            Action::FoldCurrentLevel => self.fold_current_level(true),
+            Action::UnfoldCurrentLevel => self.fold_current_level(false),
+            Action::FoldLevel(level) => self.fold_to_level(level as u16, true),
+            Action::UnfoldLevel(level) => self.fold_to_level(level as u16, false),
+            Action::Summary => self.summary(),
+            Action::DocumentMap => self.toggle_minimap(),
+            Action::DocumentList => self.windows_list(),
+            Action::SyncScrollV => {
+                self.settings.sync_scroll_v = !self.settings.sync_scroll_v;
+                self.settings.save();
+                self.status.set_message(Some(
+                    if self.settings.sync_scroll_v {
+                        "Vertical scrolling: synchronized"
+                    } else {
+                        "Vertical scrolling: independent"
+                    }
+                    .to_string(),
+                ));
+            }
+            Action::SyncScrollH => {
+                self.settings.sync_scroll_h = !self.settings.sync_scroll_h;
+                self.settings.save();
+                self.status.set_message(Some(
+                    if self.settings.sync_scroll_h {
+                        "Horizontal scrolling: synchronized"
+                    } else {
+                        "Horizontal scrolling: independent"
+                    }
+                    .to_string(),
+                ));
+            }
+            Action::Monitoring => self.toggle_monitoring(),
+            Action::About => self.about.open(),
+            _ => {}
+        }
+        self.window.request_redraw();
     }
 
     fn quit(&mut self) {

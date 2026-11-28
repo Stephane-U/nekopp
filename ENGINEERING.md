@@ -15970,3 +15970,58 @@ speak about rendering here.
 Through a pseudo terminal at 140 by 40: `ABC` typed then `Ctrl+U` came back as
 `abcline 0 of the document` with the caret at `Ln 1, Col 4`, still on the line it
 edited, and a second `Ctrl+U` left line 2 alone and the caret where it was.
+
+## The hundred-and-sixty-ninth pass: every command named in one place
+
+The dispatcher is finished, and what finishes it is a word rather than a group of
+commands. `Host` gains `own`, the operation a shell gets for the commands the table
+does not run: the window's dialogs, its panels, the arrangements of its view, the
+rows only it has. `run` names every command in the enum -- the sixty-one it answers
+with an arm, the editing vocabulary behind the one guard, the thirty-six names that
+guard answers listed again in a dead arm, and the hundred and seventy-three that
+only travel to `own` -- and it returns nothing, because there is no longer a
+question of whether the table answered.
+
+That `own` is the end of the drift the last two passes had been paying off. The
+window used to keep two dead lists, one of the text commands and one of everything
+the table had taken, and a name that left one list and stayed in the other was a
+command that quietly stopped working with nothing to say so. Now the window's own
+match holds the hundred and seventy-three commands it really answers and an arm that
+matches nothing else, and the decision -- does the table run this, or does each
+shell answer it? -- is a compile error in `nn_shared::host` when a command is added,
+which is one file rather than two matches.
+
+The terminal's half of the same change is a match that disappeared. `own` is four
+lines: the action's own label, and the sentence that says the terminal has not got
+it. It is the same sentence the shell said before, now said from the one place a
+command it cannot run can arrive -- and a row added to the menu says its own name in
+it without anyone writing that name down.
+
+What is left duplicated is the thirty-six names of the editing vocabulary: the guard
+routes them by asking `Action::is_text_command`, and because a guard does not count
+towards exhaustiveness the same names stand in a dead arm two lines below. They are
+in the same file as the enum now, which is the closest the two lists can be without
+one of them being the other.
+
+### Verified
+
+`cargo test --offline --release`: 2,607 tests, 0 failed -- nn-app 1,006, nn-core
+1,035, nn-mcp 100, nn-shared 218, nn-tui 248. No test was added or removed: the
+eight group tests in `nn-shared` lost their `assert!` on the boolean the function no
+longer returns, and the one that checks a command from another group now checks that
+its name arrives at `own`.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run.
+
+The bench matrix is 31 of 31, against a baseline built from the commit before this
+one: the matrix draws `crates/nn-core/src/editor.rs`, so the last pass's baseline no
+longer matched the document it shows. The keystroke is unchanged at 13,798 bytes for
+the first paint and 419 for one key.
+
+Through a pseudo terminal at 140 by 40: the View menu's first row, `Always On Top`,
+now answers `Always On Top: not in the terminal yet`, which is the `own` path and
+the row's own label; the Settings menu's `Preferences` still opens the dialog
+through the table, with the theme, font size and window scale rows in it; and `ABC`
+then `Ctrl+U` still comes back `abcline 0 of the document` with the caret at `Ln 1,
+Col 4`.

@@ -39,10 +39,14 @@
 //! commands, which are the ones both shells answer with an [`Editor`] call -- and the
 //! editing vocabulary, which is `nn_core::ops`' table with a shell's hand on it.
 //!
-//! The rest of the vocabulary follows, a group a pass, until the last arm makes a
-//! new command a compile error rather than a row that does nothing in one of the two
-//! programs. Until then a front-end calls [`run`] first and falls through to its own
-//! match for what is left.
+//! What is left is each shell's own: the dialogs one of them has and the other has
+//! not, the toolbar, the menu bar, the window. Those arrive at [`Host::own`], by
+//! name and one at a time, which is the one thing a shell is told about a command it
+//! has to answer itself. So [`run`] names every command in the enum, the ones that
+//! only travel to `own` included: a command added to the enum does not compile until
+//! someone has said here whether the table runs it or each shell answers it, and
+//! that decision now lives in one file rather than in two matches that have to be
+//! kept in step.
 
 use crate::action::Action;
 use crate::completion::CompletionMode;
@@ -233,6 +237,15 @@ pub trait Host {
     /// upper case, indent, sort, comment, and the rest of `nn_core::ops`.
     fn text_command(&mut self, action: Action);
 
+    /// Runs a command the table leaves to the front-end: a dialog one of them
+    /// opens, a panel it arranges, a view it changes, a setting only it has.
+    ///
+    /// Every command the table does not name arrives here and nowhere else, so a
+    /// shell receives exactly what it has to answer itself. The terminal answers
+    /// all of them with one sentence, because a terminal has no dialogs to open;
+    /// the window with the arm of its own match that the name stands for.
+    fn own(&mut self, action: Action);
+
     /// Leaves the program, writing and asking whatever this front-end has to.
     fn quit(&mut self);
 }
@@ -251,12 +264,15 @@ pub enum Split {
     Horizontal,
 }
 
-/// Runs `action` when it is one of the commands here, and says whether it was.
+/// Runs `action`: here when the table answers it, and through [`Host::own`]
+/// when it does not.
 ///
-/// A front-end calls this before its own match. `false` means "not mine", and the
-/// front-end answers the action the way it always has; `true` means the command has
-/// already run, and answering it twice would save a file twice or close two tabs.
-pub fn run(action: Action, host: &mut impl Host) -> bool {
+/// Every `Action` is named in the match below, the ones that only travel to
+/// `own` included, and that is the point of the shape. A command added to the
+/// enum does not compile until someone says, in this one file, whether the table
+/// runs it or each shell answers it for itself -- which is the decision that used
+/// to live twice, once in each front-end's own match.
+pub fn run(action: Action, host: &mut impl Host) {
     match action {
         Action::New => host.new_document(),
         Action::Open => host.open_document(),
@@ -327,9 +343,224 @@ pub fn run(action: Action, host: &mut impl Host) -> bool {
         // than a hundred and fifty names. `Action::is_text_command` is the list,
         // and it lives beside the enum so the two cannot drift.
         action if action.is_text_command() => host.text_command(action),
-        _ => return false,
+        // The guard above answers these; they are named here all the same,
+        // because a guard does not count towards exhaustiveness and the match
+        // below has to be total for a command added to the enum to be a compile
+        // error in this file rather than a menu row that does nothing.
+        Action::SortAsc
+        | Action::SortDesc
+        | Action::SortNumeric
+        | Action::DedupeConsecutive
+        | Action::DedupeAll
+        | Action::ReverseLineOrder
+        | Action::RandomizeLineOrder
+        | Action::JoinLines
+        | Action::RemoveEmpty
+        | Action::RemoveEmptyWithBlank
+        | Action::TrimTrailing
+        | Action::TrimLeading
+        | Action::TrimBoth
+        | Action::TrimAll
+        | Action::EolToSpace
+        | Action::UpperCase
+        | Action::LowerCase
+        | Action::TitleCase
+        | Action::ProperCaseForce
+        | Action::ProperCaseBlend
+        | Action::SentenceCaseForce
+        | Action::SentenceCaseBlend
+        | Action::InvertCase
+        | Action::RandomCase
+        | Action::ToggleComment
+        | Action::SingleLineComment
+        | Action::SingleLineUncomment
+        | Action::BlockComment
+        | Action::BlockUncomment
+        | Action::TabsToSpaces
+        | Action::SpacesToTabs
+        | Action::SpacesToTabsAll
+        | Action::SpacesToTabsLeading
+        | Action::Indent
+        | Action::Unindent
+        | Action::SortLines(..) => {}
+        // What is left is the shell's own: a dialog it opens, a panel it
+        // arranges, a view it changes, a setting only it has. The terminal answers
+        // every one of them with the same sentence, the window with the arm of its
+        // own match that the name stands for.
+        action @ (Action::About
+            | Action::AddCaretAbove
+            | Action::AddCaretBelow
+            | Action::AddProjectRoot
+            | Action::AlwaysOnTop
+            | Action::BeginEndSelect
+            | Action::BeginEndSelectColumn
+            | Action::ChangeHistory
+            | Action::ChangeNext
+            | Action::ChangePrev
+            | Action::ChangeSearchEngine
+            | Action::CharPanel
+            | Action::ClearAllStyles
+            | Action::ClearChangeHistory
+            | Action::ClearReadOnlyAll
+            | Action::ClearStyle(..)
+            | Action::ClipboardHistory
+            | Action::CloneToOtherView
+            | Action::CloseAllButPinned
+            | Action::CloseAllUnchanged
+            | Action::CloseOthers
+            | Action::CloseToLeft
+            | Action::CloseToRight
+            | Action::ColumnEditor
+            | Action::ColumnMode
+            | Action::CommandLineArgs
+            | Action::Copy
+            | Action::CopyAllFilePaths
+            | Action::CopyAllFilenames
+            | Action::CopyBookmarkedLines
+            | Action::CopyDirPath
+            | Action::CopyFilename
+            | Action::CopyPath
+            | Action::CopyStyled(..)
+            | Action::Cut
+            | Action::CutBookmarkedLines
+            | Action::DebugInfo
+            | Action::DefineLanguage
+            | Action::Delete
+            | Action::DistractionFree
+            | Action::DocumentList
+            | Action::DocumentMap
+            | Action::DocumentPeeker
+            | Action::EditContextMenu
+            | Action::EncodingConvert(..)
+            | Action::EncodingSet(..)
+            | Action::EolMac
+            | Action::EolUnix
+            | Action::EolWindows
+            | Action::ExportShortcuts
+            | Action::FindCharInRange
+            | Action::FindInProjects
+            | Action::FirstTab
+            | Action::FocusTab(..)
+            | Action::FoldAll
+            | Action::FoldCurrentLevel
+            | Action::FoldLevel(..)
+            | Action::FoldToggle
+            | Action::Forum
+            | Action::FullScreen
+            | Action::GotoBrace
+            | Action::GotoTab(..)
+            | Action::HashFromFile(..)
+            | Action::HashGenerate(..)
+            | Action::HashToClipboard(..)
+            | Action::HideLines
+            | Action::HomePage
+            | Action::ImportNotepad
+            | Action::ImportPlugin
+            | Action::ImportTheme
+            | Action::IncrementalSearch
+            | Action::InsertBlankAbove
+            | Action::InsertBlankBelow
+            | Action::InsertDateTime
+            | Action::InsertDateTimeCustom
+            | Action::InsertDateTimeLong
+            | Action::InsertDateTimeShort
+            | Action::InverseBookmarks
+            | Action::JumpDown(..)
+            | Action::JumpUp(..)
+            | Action::Language(..)
+            | Action::LanguageBuiltIn(..)
+            | Action::LanguagePlain
+            | Action::LastTab
+            | Action::License
+            | Action::LoadSession
+            | Action::Mark
+            | Action::MarkAll
+            | Action::Monitoring
+            | Action::MoveTabBackward
+            | Action::MoveTabEnd
+            | Action::MoveTabForward
+            | Action::MoveTabStart
+            | Action::MoveToNewInstance
+            | Action::MoveToTrash
+            | Action::MultiSelectAll(..)
+            | Action::MultiSelectNext(..)
+            | Action::MultiSelectSkip
+            | Action::MultiSelectUndo
+            | Action::NoOp
+            | Action::OnlineManual
+            | Action::OpenContainingFolder
+            | Action::OpenContainingFolderCmd
+            | Action::OpenContainingFolderPowerShell
+            | Action::OpenInDefaultViewer
+            | Action::OpenInNewInstance
+            | Action::OpenPluginsFolder
+            | Action::OpenSelectedFile
+            | Action::OpenSelectedFolder
+            | Action::OpenUdlFolder
+            | Action::Paste
+            | Action::PasteClipboard(..)
+            | Action::PasteToBookmarkedLines
+            | Action::PinTab
+            | Action::PostIt
+            | Action::Print
+            | Action::PrintNow
+            | Action::ProjectPage
+            | Action::ProjectPanel(..)
+            | Action::ReadOnly
+            | Action::ReadOnlyAll
+            | Action::ReadOnlyCurrent
+            | Action::RecentWindow
+            | Action::RedactSelection
+            | Action::RefreshFolder
+            | Action::RemoveBookmarkedLines
+            | Action::RemoveNonBookmarkedLines
+            | Action::Rename
+            | Action::Run
+            | Action::RunSaved(..)
+            | Action::SaveAll
+            | Action::SaveCopyAs
+            | Action::SaveMacro
+            | Action::SaveSession
+            | Action::SearchOnInternet
+            | Action::SelectAndFindNext
+            | Action::SelectAndFindPrev
+            | Action::SelectBetweenBraces
+            | Action::ShortcutMapper
+            | Action::ShowAllChars
+            | Action::ShowControlChars
+            | Action::ShowEol
+            | Action::ShowIndentGuides
+            | Action::ShowNonPrinting
+            | Action::ShowWhitespace
+            | Action::ShowWrapSymbol
+            | Action::SortWindows(..)
+            | Action::SplitLines
+            | Action::StyleAll(..)
+            | Action::StyleOne(..)
+            | Action::Summary
+            | Action::SyncScrollH
+            | Action::SyncScrollV
+            | Action::TabColour
+            | Action::TabColourSet(..)
+            | Action::TabLayout
+            | Action::Theme(..)
+            | Action::ToggleMinimap
+            | Action::ToggleTheme
+            | Action::ToggleToolbar
+            | Action::UdlCollection
+            | Action::UnfoldAll
+            | Action::UnfoldCurrentLevel
+            | Action::UnfoldLevel(..)
+            | Action::ValidateShortcuts
+            | Action::ViewInBrowser(..)
+            | Action::VolatileFindNext
+            | Action::VolatileFindPrev
+            | Action::WindowsList
+            | Action::ZoomIn
+            | Action::ZoomOut
+            | Action::ZoomReset
+            | Action::ZoomSync) => host.own(action),
     }
-    true
 }
 
 #[cfg(test)]
@@ -521,6 +752,9 @@ mod tests {
         fn text_command(&mut self, action: Action) {
             self.note(&format!("text {}", action.name()));
         }
+        fn own(&mut self, action: Action) {
+            self.note(&format!("own {}", action.name()));
+        }
         fn quit(&mut self) {
             self.note("quit");
         }
@@ -547,7 +781,7 @@ mod tests {
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();
-            assert!(run(action, &mut host), "{action:?} was not answered");
+            run(action, &mut host);
             assert_eq!(host.calls, [expected.to_string()], "{action:?}");
         }
     }
@@ -569,7 +803,7 @@ mod tests {
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();
-            assert!(run(action, &mut host), "{action:?} was not answered");
+            run(action, &mut host);
             assert_eq!(host.calls, [expected.to_string()], "{action:?}");
         }
     }
@@ -593,7 +827,7 @@ mod tests {
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();
-            assert!(run(action, &mut host), "{action:?} was not answered");
+            run(action, &mut host);
             assert_eq!(host.calls, [expected.to_string()], "{action:?}");
         }
     }
@@ -610,7 +844,7 @@ mod tests {
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();
-            assert!(run(action, &mut host), "{action:?} was not answered");
+            run(action, &mut host);
             assert_eq!(host.calls, [expected.to_string()], "{action:?}");
         }
     }
@@ -632,7 +866,7 @@ mod tests {
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();
-            assert!(run(action, &mut host), "{action:?} was not answered");
+            run(action, &mut host);
             assert_eq!(host.calls, [expected.to_string()], "{action:?}");
         }
     }
@@ -652,7 +886,7 @@ mod tests {
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();
-            assert!(run(action, &mut host), "{action:?} was not answered");
+            run(action, &mut host);
             assert_eq!(host.calls, [expected.to_string()], "{action:?}");
         }
     }
@@ -670,7 +904,7 @@ mod tests {
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();
-            assert!(run(action, &mut host), "{action:?} was not answered");
+            run(action, &mut host);
             assert_eq!(host.calls, [expected.to_string()], "{action:?}");
         }
     }
@@ -691,7 +925,7 @@ mod tests {
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();
-            assert!(run(action, &mut host), "{action:?} was not answered");
+            run(action, &mut host);
             assert_eq!(host.calls, [expected.to_string()], "{action:?}");
         }
     }
@@ -714,12 +948,12 @@ mod tests {
         ];
         for (action, expected) in cases {
             let mut host = Recorder::default();
-            assert!(run(action, &mut host), "{action:?} was not answered");
+            run(action, &mut host);
             assert_eq!(host.calls, [expected.to_string()], "{action:?}");
         }
         // A heading is answered too, and touches nothing.
         let mut host = Recorder::default();
-        assert!(run(Action::Submenu, &mut host), "Submenu was not answered");
+        run(Action::Submenu, &mut host);
         assert!(host.calls.is_empty(), "a heading ran something");
     }
 
@@ -729,8 +963,8 @@ mod tests {
         // cannot answer for something that is not one of them: `Undo` is a line
         // command with its own operation and must not arrive here as well.
         let mut host = Recorder::default();
-        assert!(run(Action::SortAsc, &mut host), "a sort was not answered");
-        assert!(run(Action::Indent, &mut host), "an indent was not answered");
+        run(Action::SortAsc, &mut host);
+        run(Action::Indent, &mut host);
         assert_eq!(
             host.calls,
             ["text sort_asc".to_string(), "text indent".to_string()]
@@ -742,9 +976,11 @@ mod tests {
 
     #[test]
     fn a_command_from_another_group_is_left_to_the_front_end() {
-        // The rest of the vocabulary is still each front-end's own match, and this
-        // answers "not mine" for all of it: the alternative is a menu row that runs
-        // twice.
+        // The rest of the vocabulary belongs to each front-end's own match. The
+        // table neither runs these nor answers "not mine": it names the command and
+        // hands it to `own`, so the shell that answers one is told which one it is,
+        // which is what the terminal needs for its sentence and the window for its
+        // arm.
         for action in [
             Action::Print,
             Action::Monitoring,
@@ -753,8 +989,8 @@ mod tests {
             Action::ZoomIn,
         ] {
             let mut host = Recorder::default();
-            assert!(!run(action, &mut host), "{action:?} was answered here");
-            assert!(host.calls.is_empty(), "{action:?} ran something");
+            run(action, &mut host);
+            assert_eq!(host.calls, [format!("own {}", action.name())], "{action:?}");
         }
     }
 
