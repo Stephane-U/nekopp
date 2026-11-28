@@ -15911,3 +15911,62 @@ first line, then `Ctrl+U`, the lowercase command. The line came back `abcline 0 
 the document`, with the caret where the rewritten block ends, `Ln 2, Col 1`; the
 command reached the core through `run` and its guard, which is the one thing this
 pass changed about how it gets there.
+
+## The hundred-and-sixty-eighth pass: the caret the editing commands left behind
+
+Every editing command ends in `Editor::transform_lines`, which hands the caret to
+the end of what it rewrote. For a command that makes lines that is the right answer:
+a duplicate wants the caret on the copy, and a move wants it on the line it moved.
+For the rest of the vocabulary it is not. Lowercasing a line puts the caret at the
+start of the line after the block, so the reader finds the caret on the next line
+and the second press of the same chord lowercases a line they never pointed at --
+one press per line, walking down the document.
+
+That is what the terminal did after the pass before this one, and the bench recorded
+it without saying so: `ABC` typed at the start of the first line and `Ctrl+U` left
+the caret at `Ln 2, Col 1` with the text still on line 1. The window did the same
+thing, through the same editor method, and had done it since the text commands were
+written.
+
+The fix is a second method rather than a flag: `transform_lines_keeping_caret` runs
+the same transform over the same block and then puts the caret back on its line at
+its column. The column follows a change in the line's own leading whitespace, so
+indenting a line leaves the caret after its text instead of inside the indent that
+was just made, and unindenting leaves it where the text now ends. A transform that
+removes the caret's line leaves the caret at that column on the line that took its
+place, clamped to what is left, because there is nothing else for it to do.
+
+`transform_lines` keeps the old answer, and the two commands that want it --
+duplicate and the two moves -- keep calling it. Both front-ends call the new one:
+the window's `line_op`, which is the text commands, `Tab`'s indent and unindent, and
+`Split Lines`, and the terminal's `text_command`. The cost is one `String` for the
+caret's line, read twice per command, off the keystroke path: a command that
+rewrites lines is not something a keypress pays for on every frame.
+
+### Verified
+
+`cargo test --offline --release`: 2,607 tests, 0 failed -- nn-app 1,006, nn-core
+1,035, nn-mcp 100, nn-shared 218, nn-tui 248. The four new ones are in `nn-core`:
+the caret stays on its line, follows an indent and its removal, lands on the last
+line left when the transform drops its own, and does not move at all when the
+transform changes nothing.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run.
+
+The bench, before and after the change on the same machine and the same document:
+`idle` p50 0.32 ms both times, `scroll` p50 0.36 ms both times, `type` p50 2.19 ms
+both times; the p99s are 0.63 and 0.64, 0.69 and 0.59, 2.68 and 2.65 ms, which is
+the machine and not the change. The keystroke is unchanged at 13,798 bytes for the
+first paint and 419 for one key.
+
+The pixel matrix is 26 of 31 different, and the reason is the matrix itself:
+twenty-six of its cases draw `crates/nn-core/src/editor.rs`, which is the file this
+pass edited, so the image of the document changed with the document. The five that
+draw something else -- the four on `/tmp/p1long.txt` and `print` -- are
+byte-identical to the pass-1 baseline, which is the part of the matrix that can
+speak about rendering here.
+
+Through a pseudo terminal at 140 by 40: `ABC` typed then `Ctrl+U` came back as
+`abcline 0 of the document` with the caret at `Ln 1, Col 4`, still on the line it
+edited, and a second `Ctrl+U` left line 2 alone and the caret where it was.

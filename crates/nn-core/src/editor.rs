@@ -147,6 +147,13 @@ fn word_right(doc: &Document, caret: usize) -> usize {
     pos
 }
 
+/// How many characters of `line` are spaces and tabs before its first word.
+fn leading_space(line: &str) -> usize {
+    line.chars()
+        .take_while(|ch| matches!(ch, ' ' | '\t'))
+        .count()
+}
+
 /// Moves `caret` by `delta` lines, landing on the same column where possible.
 ///
 /// `desired` remembers the column across a run of vertical moves so that passing
@@ -1211,6 +1218,43 @@ impl Editor {
     pub fn transform_lines(&mut self, f: impl Fn(&str) -> String) -> bool {
         let (first, last) = self.selected_lines();
         self.transform_span(first, last, f)
+    }
+
+    /// Applies `f` to the whole lines the selection covers, as one undo step,
+    /// leaving the caret on the line it was on.
+    ///
+    /// The text commands change the text, not the place the reader is working.
+    /// [`Self::transform_lines`] leaves the caret after what it inserted, which
+    /// is what a command that makes lines wants -- a duplicate, a move onto the
+    /// copy -- and what lowercasing a line does not: the caret would land on the
+    /// next line, and the second press of the same chord would reach a line the
+    /// reader never pointed at.
+    ///
+    /// The column is kept too, except across a change of the line's own leading
+    /// whitespace, which the caret follows: indenting a line with the caret
+    /// after its text would otherwise leave the caret inside the indent it just
+    /// made.
+    pub fn transform_lines_keeping_caret(
+        &mut self,
+        f: impl Fn(&str) -> String,
+    ) -> bool {
+        let (first, last) = self.selected_lines();
+        let caret = self.selections.primary().caret;
+        let line = self.doc.char_to_line(caret);
+        let column = caret - self.doc.line_to_char(line);
+        let lead = leading_space(&self.doc.line(line));
+        if !self.transform_span(first, last, f) {
+            return false;
+        }
+        let line = line.min(self.doc.len_lines().saturating_sub(1));
+        let text = self.doc.line(line);
+        let shift = leading_space(&text) as isize - lead as isize;
+        let column = (column as isize + shift).max(0) as usize;
+        let column = column.min(text.chars().count());
+        self.selections
+            .set_caret(self.doc.line_to_char(line) + column);
+        self.desired_col = None;
+        true
     }
 
     /// Applies `f` to lines `first..=last`, as one undo step.
@@ -2530,6 +2574,54 @@ mod tests {
         ed.set_caret(0);
         assert!(ed.transform_lines(crate::lines::trim_trailing));
         assert_eq!(ed.doc.text(), "a\nb  ");
+    }
+
+    #[test]
+    fn a_line_transform_leaves_the_caret_on_its_line() {
+        let mut ed = editor("ABCx\nline 1");
+        ed.set_caret(3);
+        assert!(ed.transform_lines_keeping_caret(str::to_lowercase));
+        assert_eq!(ed.doc.text(), "abcx\nline 1");
+        // The caret is still between the `c` and the `x`, not at the start of
+        // the line after the block the transform rewrote.
+        assert_eq!(ed.caret(), 3);
+        assert_eq!(ed.desired_col, None);
+    }
+
+    #[test]
+    fn a_line_transform_follows_the_indent_it_makes() {
+        let mut ed = editor("a\nb");
+        ed.set_caret(1);
+        assert!(ed.transform_lines_keeping_caret(crate::lines::indent));
+        assert_eq!(ed.doc.text(), "\ta\nb");
+        // The caret sits after the `a` still, which is one further right.
+        assert_eq!(ed.caret(), 2);
+        assert!(ed.transform_lines_keeping_caret(|text| {
+            crate::lines::unindent(text, 4)
+        }));
+        assert_eq!(ed.doc.text(), "a\nb");
+        assert_eq!(ed.caret(), 1);
+    }
+
+    #[test]
+    fn a_line_transform_that_drops_lines_leaves_the_caret_on_the_last_one() {
+        let mut ed = editor("a\nb\nc");
+        ed.set_caret(3);
+        // A transform that takes the caret's line away, and nothing else.
+        assert!(ed.transform_lines_keeping_caret(|_| String::new()));
+        assert_eq!(ed.doc.text(), "a\nc");
+        // The caret was on the line that went; it lands at its column on the
+        // line that took its place, rather than past the end of the document.
+        assert_eq!(ed.caret(), 3);
+        assert_eq!(ed.caret(), ed.doc.len_chars());
+    }
+
+    #[test]
+    fn a_line_transform_that_changes_nothing_does_not_move_the_caret() {
+        let mut ed = editor("same\nother");
+        ed.set_caret(3);
+        assert!(!ed.transform_lines_keeping_caret(str::to_lowercase));
+        assert_eq!(ed.caret(), 3);
     }
 
     #[test]

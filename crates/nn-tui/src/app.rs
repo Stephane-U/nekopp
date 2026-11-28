@@ -2073,7 +2073,10 @@ impl App {
             ..Default::default()
         };
         self.edit(|editor| {
-            editor.transform_lines(|text| {
+            // The caret stays on its line: the command is about the text, and a
+            // caret parked at the end of the block would make the second press
+            // of the same chord reach the next line the terminal was handed.
+            editor.transform_lines_keeping_caret(|text| {
                 nn_core::ops::run(name, text, &options).unwrap_or_else(|_| text.to_string())
             })
         });

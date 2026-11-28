@@ -8086,9 +8086,14 @@ impl State {
         ));
     }
 
+    /// Applies a line transform, leaving the caret on the line it was on.
+    ///
+    /// A text command is about the text, not about the place the reader is
+    /// working: the caret after a lowercase should still be on the line that was
+    /// lowercased, or the second press of the chord reaches the next one.
     fn line_op(&mut self, f: impl Fn(&str) -> String) {
         self.after_edit(|ed| {
-            ed.transform_lines(f);
+            ed.transform_lines_keeping_caret(f);
         });
     }
 
