@@ -1280,36 +1280,6 @@ impl App {
             return;
         }
         match action {
-            // The three commands the recorder has a step for are recorded where
-            // the keys that type are, so a macro recorded with the chords
-            // replays what happened rather than what the keys spelled.
-            Action::Undo => {
-                self.record(Recorded::Undo);
-                if self.editor().undo() {
-                    self.refresh_all();
-                }
-            }
-            Action::Redo => {
-                self.record(Recorded::Redo);
-                if self.editor().redo() {
-                    self.refresh_all();
-                }
-            }
-            Action::SelectAll => {
-                self.record(Recorded::SelectAll);
-                self.editor().select_all();
-            }
-            Action::SelectLine => self.editor().select_line(),
-            Action::DuplicateLine => self.edit(|ed| ed.duplicate_lines()),
-            Action::MoveLineUp => self.edit(|ed| ed.move_lines(true)),
-            Action::MoveLineDown => self.edit(|ed| ed.move_lines(false)),
-            Action::DeleteLine => self.edit(|ed| ed.delete_lines()),
-            Action::GotoLine => self.prompt.open(PromptKind::GotoLine),
-            // Two fields, for the reason the find bar's own handling gives: the
-            // step borrows the editor while it walks the matches.
-            // Bookmarks are the engine's: `Document` has kept a marker array
-            // beside the text since the window gave it one, so these four
-            // commands only have to say where the caret is and where to look.
             // The rest of the editing commands are one table over in the engine:
             // upper case, indent, sort, comment, and thirty more. They take the
             // selected lines as text and give them back changed, so the shell
@@ -3242,6 +3212,53 @@ impl nn_shared::host::Host for App {
 
     fn run_plugin(&mut self, plugin: usize, command: usize) {
         App::run_plugin(self, plugin, command);
+    }
+
+    fn undo(&mut self) {
+        // Three of the commands below have a step the recorder can write down, and
+        // the step is recorded here rather than where the chord is read: a macro
+        // recorded with the chords then replays what happened, not what the keys
+        // spelled.
+        self.record(Recorded::Undo);
+        if self.editor().undo() {
+            self.refresh_all();
+        }
+    }
+
+    fn redo(&mut self) {
+        self.record(Recorded::Redo);
+        if self.editor().redo() {
+            self.refresh_all();
+        }
+    }
+
+    fn select_all(&mut self) {
+        self.record(Recorded::SelectAll);
+        self.editor().select_all();
+    }
+
+    fn select_line(&mut self) {
+        self.editor().select_line();
+    }
+
+    fn duplicate_line(&mut self) {
+        self.edit(|ed| ed.duplicate_lines());
+    }
+
+    fn move_line_up(&mut self) {
+        self.edit(|ed| ed.move_lines(true));
+    }
+
+    fn move_line_down(&mut self) {
+        self.edit(|ed| ed.move_lines(false));
+    }
+
+    fn delete_line(&mut self) {
+        self.edit(|ed| ed.delete_lines());
+    }
+
+    fn go_to_line(&mut self) {
+        self.prompt.open(PromptKind::GotoLine);
     }
 
     fn quit(&mut self) {

@@ -6342,6 +6342,16 @@ impl State {
             | Action::ManagePlugins
             | Action::ReloadPlugins
             | Action::Plugin(_, _)
+            | Action::Undo
+            | Action::Redo
+            | Action::SelectAll
+            | Action::SelectLine
+            | Action::DuplicateLine
+            | Action::MoveLineUp
+            | Action::MoveLineDown
+            | Action::DeleteLine
+            | Action::GotoLine
+            | Action::Submenu
             | Action::Exit => {}
             // The line commands that are a function of text are run through
             // `nn_core::ops`, which is the same table an MCP client reaches: a
@@ -6388,10 +6398,6 @@ impl State {
             | Action::SpacesToTabsLeading
             | Action::Indent
             | Action::Unindent => self.run_text_command(action),
-            // A submenu row is a heading, not a command. It reaches here only if
-            // something dispatched it by mistake, and doing nothing is the right
-            // answer to that.
-            Action::Submenu => {}
             Action::FindInProjects => {
                 self.prompt.open(PromptKind::FindInProjects, "");
                 self.window.request_redraw();
@@ -6406,22 +6412,7 @@ impl State {
             Action::ProjectPanel(index) => self.toggle_project_panel(index),
             Action::AddProjectRoot => self.add_project_root(),
             Action::RefreshFolder => self.refresh_workspace(),
-            Action::DuplicateLine => self.after_edit(|ed| {
-                ed.duplicate_lines();
-            }),
-            Action::MoveLineUp => self.after_edit(|ed| {
-                ed.move_lines(true);
-            }),
-            Action::MoveLineDown => self.after_edit(|ed| {
-                ed.move_lines(false);
-            }),
             Action::DocumentPeeker => self.open_peeker(),
-            Action::Undo => self.after_edit(|ed| {
-                ed.undo();
-            }),
-            Action::Redo => self.after_edit(|ed| {
-                ed.redo();
-            }),
             Action::Cut => {
                 let text = self.copy_source();
                 self.copy_to_clipboard(text);
@@ -6446,7 +6437,6 @@ impl State {
             Action::Delete => self.edit(Step::DeleteSelection, |ed| {
                 ed.delete_selection();
             }),
-            Action::SelectAll => self.after_edit(|ed| ed.select_all()),
             Action::IncrementalSearch => self.open_incremental_search(),
             Action::FoldToggle => self.fold(FoldCommand::Toggle),
             Action::FoldAll => self.fold(FoldCommand::All),
@@ -6469,7 +6459,6 @@ impl State {
             }
             Action::ToggleTheme => self.toggle_theme(),
             Action::Theme(index) => self.choose_theme(ThemeChoice::ALL[index]),
-            Action::GotoLine => self.goto_line_prompt(),
             Action::ImportNotepad => self.import_prompt(),
             Action::Language(index) => self.set_language(Language::Udl(index)),
             Action::LanguagePlain => self.set_language(Language::Plain),
@@ -6570,10 +6559,6 @@ impl State {
             }
             Action::OpenContainingFolderCmd => self.open_terminal_here(None),
             Action::OpenContainingFolderPowerShell => self.open_terminal_here(Some("pwsh")),
-            Action::DeleteLine => self.after_edit(|ed| {
-                ed.delete_lines();
-            }),
-            Action::SelectLine => self.after_edit(|ed| ed.select_line()),
             Action::InsertDateTime => {
                 let stamp = nn_core::local_stamp(nn_core::now_secs());
                 self.after_edit(|ed| ed.insert(&stamp));
@@ -10193,6 +10178,54 @@ impl nn_shared::host::Host for State {
 
     fn run_plugin(&mut self, plugin: usize, command: usize) {
         State::run_plugin(self, plugin, command);
+    }
+
+    fn undo(&mut self) {
+        self.after_edit(|ed| {
+            ed.undo();
+        });
+    }
+
+    fn redo(&mut self) {
+        self.after_edit(|ed| {
+            ed.redo();
+        });
+    }
+
+    fn select_all(&mut self) {
+        self.after_edit(|ed| ed.select_all());
+    }
+
+    fn select_line(&mut self) {
+        self.after_edit(|ed| ed.select_line());
+    }
+
+    fn duplicate_line(&mut self) {
+        self.after_edit(|ed| {
+            ed.duplicate_lines();
+        });
+    }
+
+    fn move_line_up(&mut self) {
+        self.after_edit(|ed| {
+            ed.move_lines(true);
+        });
+    }
+
+    fn move_line_down(&mut self) {
+        self.after_edit(|ed| {
+            ed.move_lines(false);
+        });
+    }
+
+    fn delete_line(&mut self) {
+        self.after_edit(|ed| {
+            ed.delete_lines();
+        });
+    }
+
+    fn go_to_line(&mut self) {
+        self.goto_line_prompt();
     }
 
     fn quit(&mut self) {

@@ -15803,3 +15803,55 @@ Through a pseudo terminal at 140 by 40, the Settings menu's first two rows opene
 their dialogs: `Preferences` drew its box with `Theme System` and the rest of the
 rows, and `Style Configurator` drew its own box over the document. The terminal's
 playground was verified in its own pass, as `Ctrl+Alt+K`.
+## The hundred-and-sixty-sixth pass: the line commands, and a match with no arms
+
+The ninth group is the line commands -- undo, redo, select all, select line,
+duplicate, the two moves, delete -- with `Goto line` after them. Ten commands, nine
+operations, and the pass where the terminal's own `match action` stops having any
+arms in it.
+
+`Action::Submenu` gets its answer here too, and it is the first action the table
+answers with nothing at all: a heading is a row of a menu, not a command, and a
+shell that dispatched one by mistake should get silence rather than a message about
+a command that does not exist. Both shells gave that answer already, one with an
+empty arm and one with its catch-all; the table is the place where it is written
+down once.
+
+The move pair is the shape this table keeps earning. `move_line_up` and
+`move_line_down` reach two operations rather than one operation with a flag, so the
+call site reads `self.edit(|ed| ed.move_lines(true))` exactly once, inside the
+method whose name says which way it goes. Three passes have now used that shape --
+the split's direction, the search's direction, the line's direction -- and it is the
+same argument every time: a `bool` at a call site forty thousand lines from the one
+it was copied from is a bug waiting for a quiet afternoon.
+
+Undo, redo and select-all are the three commands the terminal's recorder writes a
+step for. That recording belongs to the operation now, with the comment that
+explains why it happens there and not where the chord is read: a macro recorded with
+the chords then replays what happened rather than what the keys spelled. The window
+records those steps in its own key handler and the table leaves that alone -- a
+shared table can share what happens without insisting on when a shell notices it.
+
+What is left in the terminal's `run` is now two catch-alls and no arms: the guard
+that sends the rest of the editing vocabulary to `nn_core::ops`, and the answer for
+a command the terminal does not have yet. Five comments that had outlived the arms
+they were written for are gone with them.
+
+### Verified
+
+`cargo test --offline --release`: 2,602 tests, 0 failed -- nn-app 1,006, nn-core
+1,031, nn-mcp 100, nn-shared 217, nn-tui 248. One more than the pass before, in
+`nn-shared`: nine rows, the two moves among them, plus a `Submenu` that is answered
+and calls nothing.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run. The bench matrix is 31/31 against the pass-1 baseline -- the first matrix in
+this series where the window's match has lost its whole line group -- and the
+terminal's keystroke is unchanged at 13,798 bytes for the first paint and 419 for
+one key.
+
+Through a pseudo terminal at 140 by 40: `xy` typed and `Ctrl+Z` put the line back as
+it was, caret at `Ln 1, Col 1`; `Ctrl+A` and `Ctrl+D` on the 800-line fixture
+duplicated the whole selection, leaving the caret at `Ln 801` and the row numbered
+763 reading `line 362`, which is what a doubled 800-line document looks like at that
+row.

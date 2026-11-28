@@ -34,8 +34,9 @@
 //! function list, and the folder the files are read from -- and the completion
 //! box, whose four kinds are already one enum in [`crate::completion`]. The
 //! recorder follows, with its three ways of finishing a recording begun, the
-//! bookmarks -- the one group whose state is the document's, not the shell's -- and
-//! what the settings menu opens: the two dialogs, the page, and the plugins.
+//! bookmarks -- the one group whose state is the document's, not the shell's -- what
+//! the settings menu opens: the two dialogs, the page, and the plugins -- and the
+//! line commands, which are the ones both shells answer with an [`Editor`] call.
 //!
 //! The rest of the vocabulary follows, a group a pass, until the last arm makes a
 //! new command a compile error rather than a row that does nothing in one of the two
@@ -199,6 +200,34 @@ pub trait Host {
     /// Runs the `command`th command of the `plugin`th plugin.
     fn run_plugin(&mut self, plugin: usize, command: usize);
 
+    /// Takes back the last change.
+    fn undo(&mut self);
+
+    /// Puts it back.
+    fn redo(&mut self);
+
+    /// Selects the whole document.
+    fn select_all(&mut self);
+
+    /// Selects the line the caret is on.
+    fn select_line(&mut self);
+
+    /// Copies the selected lines below themselves, putting the caret on the copy.
+    fn duplicate_line(&mut self);
+
+    /// Moves the selected lines up one, or the caret's line when it has no
+    /// selection.
+    fn move_line_up(&mut self);
+
+    /// The same, down.
+    fn move_line_down(&mut self);
+
+    /// Deletes the selected lines, or the caret's line when it has no selection.
+    fn delete_line(&mut self);
+
+    /// Asks for a line number and puts the caret on that line.
+    fn go_to_line(&mut self);
+
     /// Leaves the program, writing and asking whatever this front-end has to.
     fn quit(&mut self);
 }
@@ -274,6 +303,19 @@ pub fn run(action: Action, host: &mut impl Host) -> bool {
         Action::ManagePlugins => host.open_plugin_manager(),
         Action::ReloadPlugins => host.reload_plugins(),
         Action::Plugin(plugin, command) => host.run_plugin(plugin, command),
+        Action::Undo => host.undo(),
+        Action::Redo => host.redo(),
+        Action::SelectAll => host.select_all(),
+        Action::SelectLine => host.select_line(),
+        Action::DuplicateLine => host.duplicate_line(),
+        Action::MoveLineUp => host.move_line_up(),
+        Action::MoveLineDown => host.move_line_down(),
+        Action::DeleteLine => host.delete_line(),
+        Action::GotoLine => host.go_to_line(),
+        // A submenu heading is a row of a menu, not a command: a shell that drew
+        // one and dispatched it by mistake gets nothing to do, and no message
+        // about it, which is the answer both shells already gave.
+        Action::Submenu => {}
         Action::Exit => host.quit(),
         _ => return false,
     }
@@ -438,6 +480,33 @@ mod tests {
         }
         fn run_plugin(&mut self, plugin: usize, command: usize) {
             self.note(&format!("run plugin {plugin}:{command}"));
+        }
+        fn undo(&mut self) {
+            self.note("undo");
+        }
+        fn redo(&mut self) {
+            self.note("redo");
+        }
+        fn select_all(&mut self) {
+            self.note("select all");
+        }
+        fn select_line(&mut self) {
+            self.note("select line");
+        }
+        fn duplicate_line(&mut self) {
+            self.note("duplicate");
+        }
+        fn move_line_up(&mut self) {
+            self.note("move up");
+        }
+        fn move_line_down(&mut self) {
+            self.note("move down");
+        }
+        fn delete_line(&mut self) {
+            self.note("delete line");
+        }
+        fn go_to_line(&mut self) {
+            self.note("go to line");
         }
         fn quit(&mut self) {
             self.note("quit");
@@ -615,17 +684,44 @@ mod tests {
     }
 
     #[test]
+    fn every_line_command_reaches_its_own_operation() {
+        // The two moves are the pair to check: they reach one operation each, with
+        // the direction in the name, and a `true` copied from one to the other is
+        // the mistake this shape is meant to make impossible.
+        let cases = [
+            (Action::Undo, "undo"),
+            (Action::Redo, "redo"),
+            (Action::SelectAll, "select all"),
+            (Action::SelectLine, "select line"),
+            (Action::DuplicateLine, "duplicate"),
+            (Action::MoveLineUp, "move up"),
+            (Action::MoveLineDown, "move down"),
+            (Action::DeleteLine, "delete line"),
+            (Action::GotoLine, "go to line"),
+        ];
+        for (action, expected) in cases {
+            let mut host = Recorder::default();
+            assert!(run(action, &mut host), "{action:?} was not answered");
+            assert_eq!(host.calls, [expected.to_string()], "{action:?}");
+        }
+        // A heading is answered too, and touches nothing.
+        let mut host = Recorder::default();
+        assert!(run(Action::Submenu, &mut host), "Submenu was not answered");
+        assert!(host.calls.is_empty(), "a heading ran something");
+    }
+
+    #[test]
     fn a_command_from_another_group_is_left_to_the_front_end() {
         // The rest of the vocabulary is still each front-end's own match, and this
         // answers "not mine" for all of it: the alternative is a menu row that runs
         // twice.
         for action in [
-            Action::Undo,
-            Action::GotoLine,
+            Action::SortAsc,
             Action::Print,
             Action::Monitoring,
+            Action::DocumentMap,
             Action::Theme(0),
-            Action::Submenu,
+            Action::ZoomIn,
         ] {
             let mut host = Recorder::default();
             assert!(!run(action, &mut host), "{action:?} was answered here");
