@@ -1037,6 +1037,21 @@ impl Document {
         self.row_of_line(line).is_none()
     }
 
+    /// Whether `line` is inside a collapsed block, without rebuilding the row
+    /// table first.
+    ///
+    /// `is_hidden` takes `&mut self` because it may have to rebuild the row table,
+    /// which is what a caller that asks about an arbitrary line needs. A drawer
+    /// has a shared borrow and has already asked once -- the frame syncs the table
+    /// before it draws -- so this reads what is there. It is `false` when neither
+    /// wrapping nor folding is on, which is the state the table is left in.
+    pub fn is_hidden_now(&self, line: usize) -> bool {
+        if self.row_of.is_empty() {
+            return false;
+        }
+        matches!(self.row_of.get(line), Some(&HIDDEN))
+    }
+
     /// The marker mask of `line`.
     pub fn marker(&self, line: usize) -> Marker {
         self.markers.get(line).copied().unwrap_or(0)
@@ -1924,6 +1939,32 @@ mod tests {
         assert_eq!(fold_number(level), FOLD_LEVEL_BASE + 2);
         assert!(is_fold_header(level));
         assert!(!is_fold_white(level));
+    }
+
+    #[test]
+    fn a_folded_block_is_hidden_to_a_reader_that_cannot_resync() {
+        let mut doc = Document::from_text("a\nb\nc\nd");
+        // One block from line 0 down to line 2, then back out.
+        let levels = [
+            (FOLD_LEVEL_BASE + 1) | FOLD_LEVEL_HEADERFLAG,
+            FOLD_LEVEL_BASE + 2,
+            FOLD_LEVEL_BASE + 2,
+            FOLD_LEVEL_BASE + 1,
+        ];
+        doc.set_fold_levels(&levels);
+        // Nothing folded and no wrapping: no table, and nothing hidden.
+        assert!(doc.rows.is_empty());
+        assert!(!doc.is_hidden_now(1));
+        doc.fold(0);
+        // One draw's worth of work: ask for the count, which builds the table.
+        assert_eq!(doc.visible_line_count(), 2);
+        assert!(doc.is_hidden_now(1));
+        assert!(doc.is_hidden_now(2));
+        assert!(!doc.is_hidden_now(0));
+        assert!(!doc.is_hidden_now(3));
+        doc.unfold_all();
+        assert_eq!(doc.visible_line_count(), 4);
+        assert!(!doc.is_hidden_now(1));
     }
 
     #[test]

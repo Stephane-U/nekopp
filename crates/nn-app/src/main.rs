@@ -9107,11 +9107,8 @@ impl State {
             }
         }
         tab.editor.ensure_caret_visible();
-        self.status.set_message(Some(if folded == 0 {
-            "Nothing on these lines can be hidden".to_string()
-        } else {
-            format!("Hid {folded} block(s)")
-        }));
+        self.status
+            .set_message(Some(nn_shared::host::hidden_blocks(folded)));
         self.window.request_redraw();
     }
 
@@ -9141,10 +9138,10 @@ impl State {
             }
         }
         tab.editor.ensure_caret_visible();
-        self.status.set_message(Some(format!(
-            "{} {changed} block(s) at level {depth}",
-            if fold { "Folded" } else { "Unfolded" }
-        )));
+        self.status
+            .set_message(Some(nn_shared::host::folded_at_level(
+                fold, changed, depth,
+            )));
         self.window.request_redraw();
     }
 
@@ -9157,10 +9154,8 @@ impl State {
             tab.editor.doc.unfold_to_level(level);
         }
         tab.editor.ensure_caret_visible();
-        self.status.set_message(Some(format!(
-            "{} to level {level}",
-            if fold { "Folded" } else { "Unfolded" }
-        )));
+        self.status
+            .set_message(Some(nn_shared::host::folded_to_level(fold, level)));
         self.window.request_redraw();
     }
 
@@ -9731,6 +9726,30 @@ impl nn_shared::host::Host for State {
         State::focus_tab(self, index);
     }
 
+    fn fold_all(&mut self) {
+        self.fold(FoldCommand::All);
+    }
+
+    fn unfold_all(&mut self) {
+        self.fold(FoldCommand::None);
+    }
+
+    fn toggle_fold(&mut self) {
+        self.fold(FoldCommand::Toggle);
+    }
+
+    fn fold_current_level(&mut self, fold: bool) {
+        State::fold_current_level(self, fold);
+    }
+
+    fn fold_to_level(&mut self, level: u16, fold: bool) {
+        State::fold_to_level(self, level, fold);
+    }
+
+    fn hide_lines(&mut self) {
+        State::hide_lines(self);
+    }
+
     fn about(&mut self) {
         self.about.open();
     }
@@ -9789,9 +9808,6 @@ impl nn_shared::host::Host for State {
                 ed.delete_selection();
             }),
             Action::IncrementalSearch => self.open_incremental_search(),
-            Action::FoldToggle => self.fold(FoldCommand::Toggle),
-            Action::FoldAll => self.fold(FoldCommand::All),
-            Action::UnfoldAll => self.fold(FoldCommand::None),
             Action::ZoomIn => self.zoom(1),
             Action::ZoomOut => self.zoom(-1),
             Action::ZoomReset => self.zoom(0),
@@ -10091,11 +10107,6 @@ impl nn_shared::host::Host for State {
             Action::MoveTabForward => self.move_tab_step(true),
             Action::MoveTabBackward => self.move_tab_step(false),
             Action::TabColourSet(index) => self.set_tab_colour(index),
-            Action::HideLines => self.hide_lines(),
-            Action::FoldCurrentLevel => self.fold_current_level(true),
-            Action::UnfoldCurrentLevel => self.fold_current_level(false),
-            Action::FoldLevel(level) => self.fold_to_level(level as u16, true),
-            Action::UnfoldLevel(level) => self.fold_to_level(level as u16, false),
             Action::Summary => self.summary(),
             Action::DocumentMap => self.toggle_minimap(),
             Action::SyncScrollV => {

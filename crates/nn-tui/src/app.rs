@@ -27,6 +27,7 @@
 
 use std::path::{Path, PathBuf};
 
+use nn_core::fold::BraceFolder;
 use nn_core::paths::absolute;
 use nn_core::plugin::Context;
 use nn_core::symbols::scan;
@@ -146,10 +147,10 @@ struct Viewport {
     scroll_seg: usize,
 }
 
-/// The columns a line number takes: the digits of the longest, and the cell the
-/// bookmark margin has.
+/// The columns a line number takes: the digits of the longest, then the two
+/// margin cells a bookmark and a fold are drawn in.
 fn gutter_width(doc: &Document) -> usize {
-    doc.len_lines().to_string().len() + 1
+    doc.len_lines().to_string().len() + 2
 }
 
 impl Viewport {
@@ -258,6 +259,9 @@ impl Tab {
         // windowed editor: the pass is O(file) and the pause is not worth it.
         if !editor.doc.is_large() {
             highlighter.highlight_all(&mut editor.doc);
+            // Folding reads the styles the highlighter just wrote, so it runs
+            // second -- the window's order, and its reason.
+            BraceFolder.apply(&mut editor.doc);
         }
         Tab {
             editor,
@@ -305,6 +309,7 @@ fn poll_tab(tab: &mut Tab) -> Polled {
     }
     if !tab.editor.doc.is_large() {
         tab.highlighter.highlight_all(&mut tab.editor.doc);
+        BraceFolder.apply(&mut tab.editor.doc);
     }
     let caret = tab.editor.caret();
     tab.editor.set_caret(caret);
@@ -337,6 +342,11 @@ impl Pane {
     /// The tab in front.
     fn tab(&self) -> &Tab {
         &self.tabs[self.active]
+    }
+
+    /// The tab in front, for a command that changes it.
+    fn tab_mut(&mut self) -> &mut Tab {
+        &mut self.tabs[self.active]
     }
 
     /// Whether this pane holds the blank page a split opens it with, untouched.
@@ -2161,6 +2171,20 @@ impl App {
         self.results.close();
     }
 
+    /// Runs a fold command on the document in front, and keeps the caret out of
+    /// a block that just closed over it.
+    ///
+    /// The caret's line is the one thing folding may not take away: a block that
+    /// closes around it would move the reader somewhere they did not go, so the
+    /// header above it opens again. The window does the same, for the same
+    /// reason.
+    fn fold_with(&mut self, change: impl FnOnce(&mut Document)) {
+        let line = self.editor().caret_line();
+        let tab = &mut self.tabs[self.active];
+        change(&mut tab.editor.doc);
+        tab.editor.doc.reveal_line(line);
+    }
+
     /// Shows the About box.
     ///
     /// The lines are `nn-shared`'s -- the version, the copyright, the licence and
@@ -2328,6 +2352,11 @@ impl App {
         // reads, so the two halves of a tab have to be borrowed together.
         let tab = &mut self.tabs[self.active];
         tab.highlighter.highlight_from(&mut tab.editor.doc, line);
+        // Folding reads the styles the highlighter just wrote, and a large file
+        // is left unfolded for the reason it is left unhighlighted.
+        if !tab.editor.doc.is_large() {
+            BraceFolder.apply_from(&mut tab.editor.doc, line);
+        }
     }
 
     /// Fills the completion list for `mode`, and keeps it closed when there is
@@ -2439,6 +2468,7 @@ impl App {
         } else {
             let tab = &mut self.tabs[self.active];
             tab.highlighter.highlight_all(&mut tab.editor.doc);
+            BraceFolder.apply(&mut tab.editor.doc);
         }
     }
 
@@ -2649,6 +2679,13 @@ impl App {
             Some((first, second)) => (first, Some(second)),
             None => (area, None),
         };
+        // A fold hides lines, and only the row table says which ones: asking for
+        // the count is what builds it. The drawer below has a shared borrow, so
+        // the frame asks here, once per pane, before anything reads it.
+        self.tab_mut().editor.doc.visible_line_count();
+        if let Some(other) = self.other.as_mut() {
+            other.tab_mut().editor.doc.visible_line_count();
+        }
         let mut view = Viewport::of(self.tab(), front);
         let text_rows = view.rows();
 
@@ -2836,7 +2873,8 @@ impl App {
         }
     }
 
-    /// Puts the line number, right-aligned, at the left of `row`.
+    /// Puts the line number, right-aligned, at the left of `row`, then the two
+    /// margin cells: the bookmark's, then the fold's.
     #[allow(clippy::too_many_arguments)]
     fn draw_gutter(
         &self,
@@ -2848,7 +2886,7 @@ impl App {
         gutter: usize,
         caret: usize,
     ) {
-        if gutter <= left + 1 {
+        if gutter <= left + 2 {
             return;
         }
         let tone = if line == caret {
@@ -2856,16 +2894,26 @@ impl App {
         } else {
             Tone::Gutter
         };
-        let number = format!("{:>width$}", line + 1, width = gutter - left - 1);
+        let number = format!("{:>width$}", line + 1, width = gutter - left - 2);
         grid.text(row, left, &number, tone);
-        // The one cell between the number and the text is the bookmark margin,
-        // as it is in the window: a dot on the lines that carry one, and the
-        // gutter's own blank everywhere else, so the numbers never shift.
+        // The two cells between the number and the text are the margins, as they
+        // are in the window: a dot on the lines that carry a bookmark, then the
+        // fold -- a triangle pointing right on a collapsed block, down on one that
+        // can be collapsed, and the gutter's own blank everywhere else, so the
+        // numbers never shift.
         if tab.editor.doc.is_bookmarked(line) {
-            grid.put(row, gutter - 1, '\u{2022}', Tone::Bookmark);
+            grid.put(row, gutter - 2, '\u{2022}', Tone::Bookmark);
         } else {
-            grid.put(row, gutter - 1, ' ', tone);
+            grid.put(row, gutter - 2, ' ', tone);
         }
+        let fold = if tab.editor.doc.is_folded(line) {
+            '\u{25b8}'
+        } else if tab.editor.doc.is_foldable(line) {
+            '\u{25be}'
+        } else {
+            ' '
+        };
+        grid.put(row, gutter - 1, fold, tone);
     }
 
     /// Where the caret has to be for the view to hold it, while wrapping is on.
@@ -2987,6 +3035,14 @@ impl App {
         let mut skip = if wrap { view.scroll_seg } else { 0 };
         let mut caret_cell = None;
         while row < view.bottom && line < tab.editor.doc.len_lines() {
+            // A collapsed block occupies no row at all: its lines are stepped
+            // over rather than drawn blank, and the line that follows takes the
+            // row this one would have had.
+            if tab.editor.doc.is_hidden_now(line) {
+                line += 1;
+                skip = 0;
+                continue;
+            }
             if skip == 0 {
                 // A line wears its number on its first row, and a continuation
                 // row has none: the strip reads as one line rather than as
@@ -3432,6 +3488,70 @@ impl nn_shared::host::Host for App {
         self.tab_mut().editor.doc.clear_bookmarks();
     }
 
+    fn fold_all(&mut self) {
+        self.fold_with(Document::fold_all);
+    }
+
+    fn unfold_all(&mut self) {
+        self.fold_with(Document::unfold_all);
+    }
+
+    fn toggle_fold(&mut self) {
+        let line = self.editor().caret_line();
+        self.fold_with(|doc| doc.toggle_fold(line));
+    }
+
+    fn fold_current_level(&mut self, fold: bool) {
+        let caret_line = self.editor().caret_line();
+        let depth = self.editor().doc.fold_depth(caret_line);
+        let mut changed = 0usize;
+        self.fold_with(|doc| {
+            for line in 0..doc.len_lines() {
+                if doc.fold_depth(line) != depth {
+                    continue;
+                }
+                if fold {
+                    if doc.is_foldable(line) && !doc.is_folded(line) {
+                        doc.fold(line);
+                        changed += 1;
+                    }
+                } else if doc.is_folded(line) {
+                    doc.unfold(line);
+                    changed += 1;
+                }
+            }
+        });
+        let text = nn_shared::host::folded_at_level(fold, changed, depth);
+        self.say(&text, false);
+    }
+
+    fn fold_to_level(&mut self, level: u16, fold: bool) {
+        self.fold_with(|doc| {
+            if fold {
+                doc.fold_to_level(level);
+            } else {
+                doc.unfold_to_level(level);
+            }
+        });
+        let text = nn_shared::host::folded_to_level(fold, level);
+        self.say(&text, false);
+    }
+
+    fn hide_lines(&mut self) {
+        let (first, last) = self.editor().selected_lines();
+        let mut folded = 0usize;
+        self.fold_with(|doc| {
+            for line in first..=last {
+                if doc.is_foldable(line) && !doc.is_folded(line) {
+                    doc.fold(line);
+                    folded += 1;
+                }
+            }
+        });
+        let text = nn_shared::host::hidden_blocks(folded);
+        self.say(&text, false);
+    }
+
     fn open_preferences(&mut self) {
         self.prefs.open();
     }
@@ -3771,21 +3891,21 @@ mod tests {
 
     #[test]
     fn a_long_line_wraps_onto_the_row_below() {
-        // Twelve columns and a gutter of two leave ten of text, so the sixteen
-        // characters of the first line take two rows -- and the second of them
-        // carries no line number, because it is not a line.
+        // Twelve columns and a gutter of three leave nine of text, so the
+        // sixteen characters of the first line take two rows -- and the second of
+        // them carries no line number, because it is not a line.
         let mut app = app("0123456789ABCDEF\nab\n");
         app.settings_mut().wrap = true;
         let rows = drawn(&mut app, 12, 5);
-        assert_eq!(rows[0], "1 0123456789", "{:?}", rows);
-        assert_eq!(rows[1], "  ABCDEF    ", "{:?}", rows);
-        assert_eq!(rows[2], "2 ab        ", "{:?}", rows);
+        assert_eq!(rows[0], "1  012345678", "{:?}", rows);
+        assert_eq!(rows[1], "   9ABCDEF  ", "{:?}", rows);
+        assert_eq!(rows[2], "2  ab       ", "{:?}", rows);
         // With wrapping off the same line is cut at the edge instead, and the
         // second line of the document starts one row higher.
         app.settings_mut().wrap = false;
         let rows = drawn(&mut app, 12, 5);
-        assert_eq!(rows[0], "1 0123456789", "{:?}", rows);
-        assert_eq!(rows[1], "2 ab        ", "{:?}", rows);
+        assert_eq!(rows[0], "1  012345678", "{:?}", rows);
+        assert_eq!(rows[1], "2  ab       ", "{:?}", rows);
     }
 
     #[test]
@@ -3795,17 +3915,17 @@ mod tests {
         app.editor().goto_position(0, 14);
         let mut grid = Grid::new(12, 4);
         app.draw(&mut grid);
-        // The caret is at display column fourteen, which is the fifth cell of
-        // the second row: two of gutter and three more.
-        assert_eq!(grid.get(0, 2).ch, 'f', "{:?}", (0, 2));
-        assert_eq!(grid.get(0, 2).tone, Tone::Keyword);
-        assert_eq!(grid.get(1, 6).ch, 't', "{:?}", (1, 6));
-        assert_eq!(grid.get(1, 6).tone, Tone::Caret);
+        // The caret is at display column fourteen, which is the sixth cell of
+        // the second row: three of gutter and five more.
+        assert_eq!(grid.get(0, 3).ch, 'f', "{:?}", (0, 3));
+        assert_eq!(grid.get(0, 3).tone, Tone::Keyword);
+        assert_eq!(grid.get(1, 8).ch, 't', "{:?}", (1, 8));
+        assert_eq!(grid.get(1, 8).tone, Tone::Caret);
         // The row a line continues on is text, not gutter: it starts with the
         // character the previous row ran out of room for, and the cells past the
         // end of it keep the text background.
-        assert_eq!(grid.get(1, 2).ch, '{', "{:?}", (1, 2));
-        assert_eq!(grid.get(1, 2).tone, Tone::Operator);
+        assert_eq!(grid.get(1, 4).ch, '{', "{:?}", (1, 4));
+        assert_eq!(grid.get(1, 4).tone, Tone::Operator);
         assert_eq!(grid.get(1, 11).tone, Tone::Text);
     }
 
@@ -3821,35 +3941,35 @@ mod tests {
         let rows = drawn(&mut app, 12, 3);
         // Segments four and five: the last ten characters, then the caret on the
         // blank cell after them.
-        assert_eq!(rows[0], "  abcdefghij", "{:?}", rows);
+        assert_eq!(rows[0], "   ghijabcde", "{:?}", rows);
         assert_eq!(&rows[1][..3], "   ", "{:?}", rows);
         let mut grid = Grid::new(12, 3);
         app.draw(&mut grid);
-        assert_eq!(grid.get(1, 2).tone, Tone::Caret, "{:?}", rows);
+        assert_eq!(grid.get(1, 8).tone, Tone::Caret, "{:?}", rows);
     }
 
     #[test]
     fn down_walks_the_rows_of_one_wrapped_line() {
-        // Twelve columns and a one-line document: a gutter of two, ten columns of
-        // text, and twenty-five characters in three rows.
+        // Twelve columns and a one-line document: a gutter of three, nine
+        // columns of text, and twenty-five characters in three rows.
         let mut app = app("0123456789ABCDEFGHIJKLMNO");
         app.settings_mut().wrap = true;
         let mut grid = Grid::new(12, 4);
         app.draw(&mut grid);
         app.handle(Key::Down);
-        assert_eq!(app.tab().editor.caret_column(), 10);
+        assert_eq!(app.tab().editor.caret_column(), 9);
         app.handle(Key::Down);
-        assert_eq!(app.tab().editor.caret_column(), 20);
-        // The third row is five characters long, and the caret arrives at the
+        assert_eq!(app.tab().editor.caret_column(), 18);
+        // The third row is seven characters long, and the caret arrives at the
         // start of it: a row move keeps the column inside the row, which is zero.
         app.handle(Key::Down);
-        assert_eq!(app.tab().editor.caret_column(), 20);
+        assert_eq!(app.tab().editor.caret_column(), 18);
         // Which is also the last row of the document: one more Down stays put.
         app.handle(Key::Down);
-        assert_eq!(app.tab().editor.caret_column(), 20);
+        assert_eq!(app.tab().editor.caret_column(), 18);
         // And Up walks back, arriving on the same two columns.
         app.handle(Key::Up);
-        assert_eq!(app.tab().editor.caret_column(), 10);
+        assert_eq!(app.tab().editor.caret_column(), 9);
         app.handle(Key::Up);
         assert_eq!(app.tab().editor.caret_column(), 0);
         app.handle(Key::Up);
@@ -3865,11 +3985,11 @@ mod tests {
         app.draw(&mut grid);
         app.editor().goto_position(0, 3);
         app.draw(&mut grid);
-        // Down the rows of the same line: three more cells along, ten in.
+        // Down the rows of the same line: three more cells along, nine in.
         app.handle(Key::Down);
-        assert_eq!(caret(&app), (0, 13));
+        assert_eq!(caret(&app), (0, 12));
         app.handle(Key::Down);
-        assert_eq!(caret(&app), (0, 23));
+        assert_eq!(caret(&app), (0, 21));
         // Down onto `ab`: the remembered column is three, the line has two.
         app.handle(Key::Down);
         assert_eq!(caret(&app), (1, 2));
@@ -3890,7 +4010,7 @@ mod tests {
         // The line above takes two rows, so Up lands on its second row, two cells
         // in -- not at the end of its first.
         app.handle(Key::Up);
-        assert_eq!(caret(&app), (0, 12));
+        assert_eq!(caret(&app), (0, 11));
     }
 
     #[test]
@@ -3902,7 +4022,7 @@ mod tests {
         let mut grid = Grid::new(12, 5);
         app.draw(&mut grid);
         // A tab reaches the next stop of four, so a line of four is sixteen cells
-        // and two rows of ten.
+        // and two rows of nine.
         app.handle(Key::PageDown);
         assert_eq!(caret(&app).0, 2, "a page of four rows is two lines");
         app.handle(Key::PageDown);
@@ -3929,8 +4049,8 @@ mod tests {
 
     #[test]
     fn walking_down_a_wrapped_document_brings_the_caret_with_it() {
-        // Twelve columns leave ten of text, and every line is sixty characters:
-        // each one is six rows tall, so the screen -- four rows of text -- does
+        // Twelve columns leave nine of text, and every line is sixty characters:
+        // each one is seven rows tall, so the screen -- four rows of text -- does
         // not even hold one whole line. Following the caret through that is the
         // case a line number alone cannot describe.
         let line: String = "x".repeat(60);
@@ -3944,7 +4064,7 @@ mod tests {
             app.draw(&mut grid);
             assert!(caret_cell(&grid).is_some(), "the caret left the screen");
         }
-        // Twelve rows down is one and a half lines of six rows, so the caret is
+        // Twelve rows down is most of two lines of seven rows, so the caret is
         // on the second line -- where a line motion would have put it on the
         // thirteenth.
         assert_eq!(app.tab().editor.caret_line(), 1);
@@ -3967,8 +4087,8 @@ mod tests {
         }
         let rows = drawn(&mut app, 60, 6);
         // Five rows of text and the bar; the caret's line is the last of them.
-        assert!(rows[4].trim_start().starts_with("51 line 50"), "{:?}", rows);
-        assert!(rows[0].trim_start().starts_with("47 line 46"), "{:?}", rows);
+        assert!(rows[4].trim_start().starts_with("51  line 50"), "{:?}", rows);
+        assert!(rows[0].trim_start().starts_with("47  line 46"), "{:?}", rows);
         assert!(rows[5].contains("Ln 51"), "{:?}", rows);
     }
 
@@ -3978,14 +4098,14 @@ mod tests {
         let mut grid = Grid::new(20, 3);
         app.draw(&mut grid);
         let row: Vec<char> = (0..20).map(|column| grid.get(0, column).ch).collect();
-        // The gutter is two columns, the tab reaches the fourth stop, so `x` is
-        // the sixth character of the row.
-        assert_eq!(row[..6].iter().collect::<String>(), "1     ", "{row:?}");
-        assert_eq!(row[6], 'x', "{row:?}");
+        // The gutter is three columns, the tab reaches the fourth stop, so `x`
+        // is the seventh character of the row.
+        assert_eq!(row[..7].iter().collect::<String>(), "1      ", "{row:?}");
+        assert_eq!(row[7], 'x', "{row:?}");
         // A wide character covers two cells: the glyph and its marker.
-        assert_eq!(row[7], '中', "{row:?}");
-        assert_eq!(row[8], '\0', "{row:?}");
-        assert_eq!(row[9], 'y', "{row:?}");
+        assert_eq!(row[8], '中', "{row:?}");
+        assert_eq!(row[9], '\0', "{row:?}");
+        assert_eq!(row[10], 'y', "{row:?}");
     }
 
     #[test]
@@ -3995,13 +4115,109 @@ mod tests {
         let mut grid = Grid::new(20, 3);
         app.draw(&mut grid);
         let row: Vec<char> = (0..20).map(|column| grid.get(0, column).ch).collect();
-        // The gutter is `1 ` -- two columns -- and the tab jumps from there to
-        // the eighth stop, so `x` stands at index ten.
+        // The gutter is `1  ` -- three columns -- and the tab jumps from there
+        // to the eighth stop, so `x` stands at index eleven.
         let expected: String = std::iter::once('1')
-            .chain(std::iter::repeat_n(' ', 9))
+            .chain(std::iter::repeat_n(' ', 10))
             .collect();
-        assert_eq!(row[..10].iter().collect::<String>(), expected, "{row:?}");
-        assert_eq!(row[10], 'x', "{row:?}");
+        assert_eq!(row[..11].iter().collect::<String>(), expected, "{row:?}");
+        assert_eq!(row[11], 'x', "{row:?}");
+    }
+
+    #[test]
+    fn fold_all_collapses_every_block_and_the_gutter_says_so() {
+        let mut app = app("fn a() {\n  one();\n  two();\n}\nfn b() {}\n");
+        // Nothing is folded yet: the header wears the open triangle, in the cell
+        // before the text, and the lines inside the block are on the screen.
+        let rows = drawn(&mut app, 40, 8);
+        assert_eq!(rows[0].chars().nth(2), Some('\u{25be}'), "{rows:?}");
+        assert!(rows[1].contains("one()"), "{rows:?}");
+        app.run(Action::FoldAll);
+        let rows = drawn(&mut app, 40, 8);
+        // The block is one row now -- its header, with the closed triangle -- and
+        // the line that closes it comes up under it, as it does in the window: a
+        // fold runs from its header to the line before the one that closes it.
+        assert_eq!(rows[0].chars().nth(2), Some('\u{25b8}'), "{rows:?}");
+        assert!(rows[1].contains('}'), "{rows:?}");
+        assert!(rows[2].contains("fn b()"), "{rows:?}");
+        assert!(!rows.iter().any(|row| row.contains("one()")), "{rows:?}");
+        app.run(Action::UnfoldAll);
+        let rows = drawn(&mut app, 40, 8);
+        assert!(rows[1].contains("one()"), "{rows:?}");
+        assert_eq!(rows[0].chars().nth(2), Some('\u{25be}'), "{rows:?}");
+    }
+
+    #[test]
+    fn hide_lines_closes_the_blocks_the_selection_touches() {
+        let mut block = app("fn a() {\n  one();\n  two();\n}\nfn b() {}\n");
+        // The whole document, which is the two blocks it holds: the second one
+        // opens and closes on its own line, so it has nothing to close.
+        block.run(Action::SelectAll);
+        block.run(Action::HideLines);
+        assert_eq!(
+            block.message().unwrap_or_default(),
+            "Hid 1 block(s)",
+            "the bar counts what closed"
+        );
+        let rows = drawn(&mut block, 40, 8);
+        assert!(!rows.iter().any(|row| row.contains("one()")), "{rows:?}");
+        // And a document with nothing foldable says so rather than doing nothing
+        // silently.
+        let mut plain = app("one\ntwo\n");
+        plain.run(Action::SelectAll);
+        plain.run(Action::HideLines);
+        assert_eq!(
+            plain.message().unwrap_or_default(),
+            "Nothing on these lines can be hidden"
+        );
+    }
+
+    #[test]
+    fn a_fold_that_would_swallow_the_caret_opens_again() {
+        let mut app = app("fn a() {\n  one();\n  two();\n}\nfn b() {}\n");
+        app.editor().goto_position(2, 2);
+        app.run(Action::FoldAll);
+        // The caret's line is inside the block Fold All just closed, so the
+        // header above it opens rather than the caret being moved.
+        assert_eq!(caret(&app).0, 2);
+        assert!(!app.editor().doc.is_hidden(2), "the caret's line is hidden");
+        let rows = drawn(&mut app, 40, 8);
+        assert!(rows[2].contains("two()"), "{rows:?}");
+    }
+
+    #[test]
+    fn fold_level_closes_what_is_below_the_level_it_is_given() {
+        let mut app = app("fn a() {\n  if x {\n    y();\n  }\n}\n");
+        // The nested block starts at depth one, so level one closes it and leaves
+        // the function around it open.
+        app.run(Action::FoldLevel(1));
+        assert_eq!(app.message().unwrap_or_default(), "Folded to level 1");
+        let rows = drawn(&mut app, 40, 8);
+        assert!(rows[1].contains("if x"), "{rows:?}");
+        assert!(!rows.iter().any(|row| row.contains("y()")), "{rows:?}");
+        // And the same row the other way opens it again, saying which level.
+        app.run(Action::UnfoldLevel(1));
+        assert_eq!(app.message().unwrap_or_default(), "Unfolded to level 1");
+        let rows = drawn(&mut app, 40, 8);
+        assert!(rows[2].contains("y()"), "{rows:?}");
+    }
+
+    #[test]
+    fn fold_current_level_works_on_the_depth_of_the_caret() {
+        let mut app = app("fn a() {\n  if x {\n    y();\n  }\n}\n");
+        app.editor().goto_position(1, 3);
+        app.run(Action::FoldCurrentLevel);
+        assert_eq!(
+            app.message().unwrap_or_default(),
+            "Folded 1 block(s) at level 1"
+        );
+        let rows = drawn(&mut app, 40, 8);
+        assert!(!rows.iter().any(|row| row.contains("y()")), "{rows:?}");
+        app.run(Action::UnfoldCurrentLevel);
+        assert_eq!(
+            app.message().unwrap_or_default(),
+            "Unfolded 1 block(s) at level 1"
+        );
     }
 
     #[test]
@@ -4476,7 +4692,7 @@ mod tests {
         // Sixty columns, one of them the divider: thirty either side of it, the
         // first pane numbered from the left edge and the second from its own.
         assert_eq!(rows[0].chars().nth(29), Some('│'), "{:?}", rows);
-        assert!(rows[0].starts_with("1 one"), "{:?}", rows);
+        assert!(rows[0].starts_with("1  one"), "{:?}", rows);
         let right: String = rows[0].chars().skip(30).collect();
         assert!(right.starts_with("1"), "the second pane drew {right:?}");
         assert!(right.trim_start_matches('1').trim().is_empty(), "{right:?}");
@@ -4506,7 +4722,7 @@ mod tests {
         let rows = drawn(&mut app, 60, 6);
         // The left pane still shows the file it had, untouched by the letter the
         // other pane just took.
-        assert!(rows[0].starts_with("1 xone"), "{:?}", rows);
+        assert!(rows[0].starts_with("1  xone"), "{:?}", rows);
         // The right pane holds one empty line and nothing under it, so the row
         // below its number is the pane's own blank.
         assert!(
@@ -4525,7 +4741,7 @@ mod tests {
         app.run(Action::SplitHorizontal);
         let rows = drawn(&mut app, 40, 8);
         // Seven rows of text, one of them the divider: three above, three below.
-        assert!(rows[0].starts_with("1 one"), "{:?}", rows);
+        assert!(rows[0].starts_with("1  one"), "{:?}", rows);
         assert!(rows[3].trim_end().chars().all(|ch| ch == '─'), "{:?}", rows[3]);
         assert_eq!(rows[3].chars().count(), 40, "{:?}", rows);
         // The lower pane numbers its own document from one again.
@@ -5063,7 +5279,11 @@ mod tests {
             .iter()
             .position(|row| row.contains("the document"))
             .unwrap_or_else(|| panic!("no text: {rows:?}"));
-        assert_eq!(column_of(&rows[text], "the document"), Some(dock + 2), "{rows:?}");
+        assert_eq!(
+            column_of(&rows[text], "the document"),
+            Some(dock + 3),
+            "{rows:?}"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -5340,12 +5560,12 @@ mod tests {
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
         // The document has no name, so it is drawn as code, and `fn` is a keyword.
-        assert_eq!(grid.get(0, 2).tone, Tone::Keyword);
+        assert_eq!(grid.get(0, 3).tone, Tone::Keyword);
         prompt(&mut app, Action::SaveAs, &path.display().to_string());
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
         assert_ne!(
-            grid.get(0, 2).tone,
+            grid.get(0, 3).tone,
             Tone::Keyword,
             "the buffer kept the lexer of the name it used to have"
         );
@@ -5403,7 +5623,7 @@ mod tests {
         let rows = drawn(&mut app, 100, 4);
         assert!(rows[0].contains("tab-first.txt"), "{:?}", rows);
         assert!(rows[0].contains("tab-second.txt"), "{:?}", rows);
-        assert!(rows[1].starts_with("1 Xone"), "{:?}", rows);
+        assert!(rows[1].starts_with("1  Xone"), "{:?}", rows);
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
     }
@@ -5417,7 +5637,7 @@ mod tests {
         let mut app = App::open(Some(&first)).expect("open");
         // One document is no strip at all, so its first line is on row nought.
         let rows = drawn(&mut app, 40, 4);
-        assert!(rows[0].starts_with("1 one"), "{:?}", rows);
+        assert!(rows[0].starts_with("1  one"), "{:?}", rows);
         prompt(&mut app, Action::Open, &second.display().to_string());
         // Wide enough for both names: the two temporary files carry the process
         // id in their names, and the strip drops what does not fit.
@@ -5946,15 +6166,15 @@ mod tests {
         app.handle(Key::LineEnd);
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
-        // `fn` starts after the gutter, which is two columns for two lines.
-        assert_eq!(grid.get(0, 2).ch, 'f');
-        assert_eq!(grid.get(0, 2).tone, Tone::Keyword);
+        // `fn` starts after the gutter, which is three columns for two lines.
+        assert_eq!(grid.get(0, 3).ch, 'f');
         assert_eq!(grid.get(0, 3).tone, Tone::Keyword);
+        assert_eq!(grid.get(0, 4).tone, Tone::Keyword);
         // The space after the word, then the name of the function, then a
         // bracket: three tones in seven columns, which is what a line of code
         // costs to draw.
-        assert_eq!(grid.get(0, 4).tone, Tone::Text);
-        assert_eq!(grid.get(0, 5).tone, Tone::Function);
-        assert_eq!(grid.get(0, 9).tone, Tone::Operator);
+        assert_eq!(grid.get(0, 5).tone, Tone::Text);
+        assert_eq!(grid.get(0, 6).tone, Tone::Function);
+        assert_eq!(grid.get(0, 10).tone, Tone::Operator);
     }
 }

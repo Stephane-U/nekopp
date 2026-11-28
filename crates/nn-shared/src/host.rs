@@ -187,6 +187,38 @@ pub trait Host {
     /// Unmarks every line of the document in front.
     fn clear_bookmarks(&mut self);
 
+    /// Collapses every block that can be collapsed.
+    fn fold_all(&mut self);
+
+    /// Expands every collapsed block.
+    fn unfold_all(&mut self);
+
+    /// Collapses the block that starts on the caret's line, or expands it if it
+    /// is already collapsed.
+    fn toggle_fold(&mut self);
+
+    /// Collapses, or expands, every block at the depth the caret's line sits at.
+    ///
+    /// `fold` rather than two names: the pair differ only in which way they turn,
+    /// and one body with a flag cannot get one of them backwards. Notepad++ calls
+    /// this "Fold Current Level", which is about the level, not about the caret's
+    /// own block: it collapses every sibling at once without counting from the
+    /// top.
+    fn fold_current_level(&mut self, fold: bool);
+
+    /// Collapses, or expands, every block at `level` or deeper.
+    ///
+    /// "Fold Level n" means "show me the outline down to n", so a block at depth
+    /// `level` stays open and what is nested inside it closes.
+    fn fold_to_level(&mut self, level: u16, fold: bool);
+
+    /// Collapses every foldable block the selection touches, and says how many.
+    ///
+    /// Notepad++ hides exactly the selected lines. This build's fold runs from a
+    /// header to the end of its block, so the equivalent that can be undone is to
+    /// collapse the blocks the selection covers.
+    fn hide_lines(&mut self);
+
     /// Opens the preference dialog, on the page it was last left on.
     fn open_preferences(&mut self);
 
@@ -311,6 +343,37 @@ pub fn read_only_set(scope: ReadScope, read_only: bool) -> &'static str {
     }
 }
 
+/// What the bar says after Hide Lines: how many blocks closed, or why none did.
+///
+/// A count rather than a list, because what is hidden is lines the reader can no
+/// longer see: the number is the only thing the message can meaningfully report.
+pub fn hidden_blocks(count: usize) -> String {
+    if count == 0 {
+        "Nothing on these lines can be hidden".to_string()
+    } else {
+        format!("Hid {count} block(s)")
+    }
+}
+
+/// What the bar says after Fold or Unfold Current Level.
+///
+/// The level is in the sentence because the row is about a depth: "folded three
+/// blocks" leaves the reader guessing which three.
+pub fn folded_at_level(fold: bool, count: usize, level: u16) -> String {
+    format!(
+        "{} {count} block(s) at level {level}",
+        if fold { "Folded" } else { "Unfolded" }
+    )
+}
+
+/// What the bar says after Fold or Unfold to a level.
+pub fn folded_to_level(fold: bool, level: u16) -> String {
+    format!(
+        "{} to level {level}",
+        if fold { "Folded" } else { "Unfolded" }
+    )
+}
+
 /// What the bar says after tail -f was turned on or off for `title`.
 ///
 /// The window has said this since it had the command, and the terminal says it
@@ -415,6 +478,14 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::NextBookmark => host.next_bookmark(),
         Action::PrevBookmark => host.previous_bookmark(),
         Action::ClearBookmarks => host.clear_bookmarks(),
+        Action::FoldAll => host.fold_all(),
+        Action::UnfoldAll => host.unfold_all(),
+        Action::FoldToggle => host.toggle_fold(),
+        Action::FoldCurrentLevel => host.fold_current_level(true),
+        Action::UnfoldCurrentLevel => host.fold_current_level(false),
+        Action::FoldLevel(level) => host.fold_to_level(level as u16, true),
+        Action::UnfoldLevel(level) => host.fold_to_level(level as u16, false),
+        Action::HideLines => host.hide_lines(),
         Action::Preferences => host.open_preferences(),
         Action::StyleConfigurator => host.open_styles(),
         Action::Playground => host.toggle_playground(),
@@ -534,10 +605,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::FindCharInRange
             | Action::FindInProjects
             | Action::FirstTab
-            | Action::FoldAll
-            | Action::FoldCurrentLevel
-            | Action::FoldLevel(..)
-            | Action::FoldToggle
             | Action::Forum
             | Action::FullScreen
             | Action::GotoBrace
@@ -545,7 +612,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::HashFromFile(..)
             | Action::HashGenerate(..)
             | Action::HashToClipboard(..)
-            | Action::HideLines
             | Action::HomePage
             | Action::ImportNotepad
             | Action::ImportPlugin
@@ -637,9 +703,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ToggleTheme
             | Action::ToggleToolbar
             | Action::UdlCollection
-            | Action::UnfoldAll
-            | Action::UnfoldCurrentLevel
-            | Action::UnfoldLevel(..)
             | Action::ValidateShortcuts
             | Action::ViewInBrowser(..)
             | Action::VolatileFindNext
@@ -791,6 +854,27 @@ mod tests {
         }
         fn clear_bookmarks(&mut self) {
             self.note("clear bookmarks");
+        }
+        fn fold_all(&mut self) {
+            self.note("fold all");
+        }
+        fn unfold_all(&mut self) {
+            self.note("unfold all");
+        }
+        fn toggle_fold(&mut self) {
+            self.note("toggle fold");
+        }
+        fn fold_current_level(&mut self, fold: bool) {
+            self.note(if fold { "fold this level" } else { "unfold this level" });
+        }
+        fn fold_to_level(&mut self, level: u16, fold: bool) {
+            self.note(&format!(
+                "{} to level {level}",
+                if fold { "fold" } else { "unfold" }
+            ));
+        }
+        fn hide_lines(&mut self) {
+            self.note("hide lines");
         }
         fn open_preferences(&mut self) {
             self.note("preferences");
@@ -1022,6 +1106,29 @@ mod tests {
     }
 
     #[test]
+    fn every_fold_command_reaches_its_own_operation() {
+        // Eight rows and six operations. The two pairs carry a direction, so a
+        // `true` copied from one row to the other is the mistake this shape is
+        // meant to make impossible; `Toggle` is the odd one, because it carries no
+        // level and reads the caret's line instead.
+        let cases = [
+            (Action::FoldAll, "fold all"),
+            (Action::UnfoldAll, "unfold all"),
+            (Action::FoldToggle, "toggle fold"),
+            (Action::FoldCurrentLevel, "fold this level"),
+            (Action::UnfoldCurrentLevel, "unfold this level"),
+            (Action::FoldLevel(2), "fold to level 2"),
+            (Action::UnfoldLevel(3), "unfold to level 3"),
+            (Action::HideLines, "hide lines"),
+        ];
+        for (action, expected) in cases {
+            let mut host = Recorder::default();
+            run(action, &mut host);
+            assert_eq!(host.calls, [expected.to_string()], "{action:?}");
+        }
+    }
+
+    #[test]
     fn every_settings_command_reaches_its_own_operation() {
         // `Plugin(i, j)` is the odd one of the two hundred and forty-one: two
         // numbers, both chosen by a plugin that was not there when the menu was
@@ -1084,6 +1191,24 @@ mod tests {
         let mut host = Recorder::default();
         run(Action::Undo, &mut host);
         assert_eq!(host.calls, ["undo".to_string()]);
+    }
+
+    #[test]
+    fn the_fold_sentences_name_what_closed() {
+        // One wording, two shells: the window says these words today and the
+        // terminal says the same ones, because the sentence is written here.
+        assert_eq!(hidden_blocks(3), "Hid 3 block(s)");
+        assert_eq!(
+            hidden_blocks(0),
+            "Nothing on these lines can be hidden"
+        );
+        assert_eq!(folded_at_level(true, 2, 1), "Folded 2 block(s) at level 1");
+        assert_eq!(
+            folded_at_level(false, 1, 3),
+            "Unfolded 1 block(s) at level 3"
+        );
+        assert_eq!(folded_to_level(true, 2), "Folded to level 2");
+        assert_eq!(folded_to_level(false, 4), "Unfolded to level 4");
     }
 
     #[test]

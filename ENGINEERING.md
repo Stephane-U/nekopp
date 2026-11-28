@@ -16287,3 +16287,74 @@ of 4.00 ms says.
 Through a pseudo terminal at 140 by 40: `F9`, Help, `About Neko++` draws the box
 over the document with `Neko++ 0.4.0` on its first line and the notice below it;
 `Escape` puts it away and the next letter typed is an edit.
+
+## The hundred-and-seventy-fifth pass: folding, and the gutter's second margin
+
+Folding was the one part of the document model the terminal never reached. The
+seven View rows -- Fold All, Unfold All, Fold Current Level, Unfold Current
+Level, Fold Level n, Unfold Level n and Hide Lines -- sat in the window's own
+match, which is where a command goes when the table has no operation for it, and
+so did the chord that toggles the block under the caret. The table grew six
+operations: the pairs carry a `fold` flag rather than two names apiece, because
+one body cannot turn half of a pair backwards.
+
+Which left the terminal with fold levels it had never computed. The window runs
+`nn_core::fold::BraceFolder` after the highlighter -- folding reads the styles
+the highlighter wrote, so a brace inside a string does not open a block -- and
+the terminal now does the same in the four places it lexes: on load, after a
+reload from disk, from the caret's line after an edit, and over the whole
+document when undo can have changed any line. A large file is left unfolded for
+the reason it is left unhighlighted.
+
+Drawing was the other half. A collapsed block occupies no row, so the loop that
+draws a line at a time steps over the lines a fold hides rather than painting
+them blank, and the line after the block takes the row its body had. The row
+table that says which lines are hidden is the document's, and it is built by a
+mutable call, so the frame asks for the visible count once per pane before it
+draws: the drawer holds a shared borrow, and a frame that rebuilt the table
+while drawing would need one it cannot have. Hence `Document::is_hidden_now`,
+which reads what that call left behind. The gutter grew the second margin the
+window has -- the bookmark cell, then the fold's: a triangle pointing right on a
+block that is closed, down on one that can be closed, and the gutter's blank
+everywhere else. Every line number moved one column to the right with it, which
+is the price of the window's look and the reason seventeen of the shell's tests
+moved with it.
+
+The caret is the one thing folding may not take away. A block that closed around
+it would move the reader somewhere they did not go, so every command opens the
+header above the caret's line again -- `reveal_line`, which the window calls for
+the same reason. And the three sentences that answer Hide Lines, Fold Current
+Level and Fold to Level moved out of the window into `nn-shared`, so the
+terminal says what the window says: `Hid 1 block(s)`, `Folded 2 block(s) at
+level 1`, `Folded to level 2`.
+### Verified
+
+`cargo test --offline --release`: 2,644 tests, 0 failed -- nn-app 1,006, nn-core
+1,037, nn-mcp 100, nn-shared 230, nn-tui 271. Eight are new: one in `nn-core` for
+the borrowed read of the row table, two in `nn-shared` (the eight rows reaching
+six operations, and the three sentences), and five in the terminal -- Fold All
+collapsing a block and the gutter showing it, Hide Lines counting what it closed
+and saying so when there was nothing, a fold opening again rather than swallowing
+the caret, Fold Level closing what is below the level it is given, and Fold
+Current Level working on the depth of the caret.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was not
+run.
+
+The bench matrix is 30 of 31 identical against the matrix from the commit before
+this one. The thirty-first, `find_list`, is the same list in the same place with
+the line numbers of the file it searched moved down: `rs:1391:` became `rs:1406:`
+and `rs:2064:` became `rs:2105:`, because the fixture it searches is this
+repository's `crates/nn-core/src/document.rs` and this pass grew that file, the
+method above `struct Loader` and its test at the end. The two numbers are the only
+pixels that differ; the window's layout did not move. The keystroke is unchanged
+at 13,798 bytes for the first paint and 419 for one key. Three runs of five
+hundred frames: idle 0.34, 0.32, 0.31 ms p50; scroll 0.37, 0.35, 0.33; type 2.20,
+2.19, 2.19.
+
+Through a pseudo terminal at 140 by 40: a Rust file opens with `▾` in the fold
+column of the line that opens a block and blanks elsewhere; View's `Fold Current
+Level` takes the body off the screen -- the rows run 1, 2, 3, 4, 5 before it and
+1, 4, 5 after -- the triangle turns to `▸`, and the bar says `Folded 1 block(s)
+at level 0`; the row below it opens the block again and says `Unfolded 0
+block(s) at level 0`.
