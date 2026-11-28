@@ -35,8 +35,9 @@
 //! box, whose four kinds are already one enum in [`crate::completion`]. The
 //! recorder follows, with its three ways of finishing a recording begun, the
 //! bookmarks -- the one group whose state is the document's, not the shell's -- what
-//! the settings menu opens: the two dialogs, the page, and the plugins -- and the
-//! line commands, which are the ones both shells answer with an [`Editor`] call.
+//! the settings menu opens: the two dialogs, the page, and the plugins -- the line
+//! commands, which are the ones both shells answer with an [`Editor`] call -- and the
+//! editing vocabulary, which is `nn_core::ops`' table with a shell's hand on it.
 //!
 //! The rest of the vocabulary follows, a group a pass, until the last arm makes a
 //! new command a compile error rather than a row that does nothing in one of the two
@@ -228,6 +229,10 @@ pub trait Host {
     /// Asks for a line number and puts the caret on that line.
     fn go_to_line(&mut self);
 
+    /// Runs one of the editing commands that are a function of the selected text:
+    /// upper case, indent, sort, comment, and the rest of `nn_core::ops`.
+    fn text_command(&mut self, action: Action);
+
     /// Leaves the program, writing and asking whatever this front-end has to.
     fn quit(&mut self);
 }
@@ -317,6 +322,11 @@ pub fn run(action: Action, host: &mut impl Host) -> bool {
         // about it, which is the answer both shells already gave.
         Action::Submenu => {}
         Action::Exit => host.quit(),
+        // The editing vocabulary is one table already -- `nn_core::ops`, which an
+        // MCP client reaches too -- so the arm that routes it is a guard rather
+        // than a hundred and fifty names. `Action::is_text_command` is the list,
+        // and it lives beside the enum so the two cannot drift.
+        action if action.is_text_command() => host.text_command(action),
         _ => return false,
     }
     true
@@ -507,6 +517,9 @@ mod tests {
         }
         fn go_to_line(&mut self) {
             self.note("go to line");
+        }
+        fn text_command(&mut self, action: Action) {
+            self.note(&format!("text {}", action.name()));
         }
         fn quit(&mut self) {
             self.note("quit");
@@ -711,12 +724,28 @@ mod tests {
     }
 
     #[test]
+    fn the_editing_vocabulary_is_routed_by_name() {
+        // One arm, a hundred and fifty commands, and the check that the guard
+        // cannot answer for something that is not one of them: `Undo` is a line
+        // command with its own operation and must not arrive here as well.
+        let mut host = Recorder::default();
+        assert!(run(Action::SortAsc, &mut host), "a sort was not answered");
+        assert!(run(Action::Indent, &mut host), "an indent was not answered");
+        assert_eq!(
+            host.calls,
+            ["text sort_asc".to_string(), "text indent".to_string()]
+        );
+        let mut host = Recorder::default();
+        run(Action::Undo, &mut host);
+        assert_eq!(host.calls, ["undo".to_string()]);
+    }
+
+    #[test]
     fn a_command_from_another_group_is_left_to_the_front_end() {
         // The rest of the vocabulary is still each front-end's own match, and this
         // answers "not mine" for all of it: the alternative is a menu row that runs
         // twice.
         for action in [
-            Action::SortAsc,
             Action::Print,
             Action::Monitoring,
             Action::DocumentMap,

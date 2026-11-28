@@ -15855,3 +15855,59 @@ it was, caret at `Ln 1, Col 1`; `Ctrl+A` and `Ctrl+D` on the 800-line fixture
 duplicated the whole selection, leaving the caret at `Ln 801` and the row numbered
 763 reading `line 362`, which is what a doubled 800-line document looks like at that
 row.
+
+## The hundred-and-sixty-seventh pass: the editing vocabulary, by name
+
+The editing vocabulary is the largest group the table had not taken: the commands
+that change the text of the document rather than something about a window -- case
+changes, indentation, trimming, sorting, joining lines. The window spells them as a
+hundred and fifty names in one long list, and spelling them again in the table would
+have added a hundred and fifty arms to the file the pass before last called the
+smallest thing in the crate. A table that has to be edited every time a transform is
+added stops being a table.
+
+So the table asks a question instead. `Host` gains one operation,
+`text_command(action)`, and `run` sends every command that `Action::is_text_command`
+names to it. The list is not new: it is the `TEXT_COMMANDS` the window's key handler
+already consults, so "is this an editing command" is answered once and both
+front-ends ask the same question. The window's implementation is three lines, and
+they hand the action to the list it already ran.
+
+That trade has a price, and this pass pays it on purpose: a match guard does not
+count towards exhaustiveness. A new `Action` will therefore still compile in `run`,
+which is the property the pass of the documents was written to keep. So `nn-app`
+keeps a dead copy of the same thirty-six names, one arm each, with an empty body and
+a comment saying that the list is there to be a compile error and not to do
+anything. A new transform now fails to compile in the window's own match, which is
+the only place the decision belongs.
+
+The cost of that is drift. If a name leaves `TEXT_COMMANDS` and stays in the dead
+list, the terminal stops running the command and the window goes on running it, and
+nothing says so: it reads as a key that has quietly stopped working in the terminal.
+The guard was still the cheaper half of the trade, because the other half was a
+hundred and fifty lines that had to be kept in step by hand either way.
+
+In the terminal, `run` is now straight line. The table answers, or it does not; when
+it does not, one sentence goes on the bar -- "<label>: not in the terminal yet" --
+and the hint box moves to where the caret ended. There is no match left in it at
+all, and clippy is why: a match with one irrefutable arm is a `let`, so the arm went
+and the line that said what becomes of the rest became a statement.
+
+### Verified
+
+`cargo test --offline --release`: 2,603 tests, 0 failed -- nn-app 1,006, nn-core
+1,031, nn-mcp 100, nn-shared 218, nn-tui 248. One more than the pass before, in
+`nn-shared`, where the recorder now writes `text sort_asc` and `text indent` for two
+of the vocabulary and nothing at all for `Undo`, which is recorded by hand with the
+other two.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings, after the one the
+terminal's collapsing match earned. `cargo fmt` was not run. The bench matrix is 31
+of 31 against the pass-1 baseline, and the terminal's keystroke is unchanged at
+13,798 bytes for the first paint and 419 for one key.
+
+Through a pseudo terminal at 140 by 40: `ABC` typed at the start of the fixture's
+first line, then `Ctrl+U`, the lowercase command. The line came back `abcline 0 of
+the document`, with the caret where the rewritten block ends, `Ln 2, Col 1`; the
+command reached the core through `run` and its guard, which is the one thing this
+pass changed about how it gets there.

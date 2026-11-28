@@ -6288,6 +6288,46 @@ impl State {
             return;
         }
         match action {
+            // Answered by `nn_shared::host` above, before this match is reached: the
+            // whole editing vocabulary, routed to one operation there. The names are
+            // here only because a guard does not count towards exhaustiveness, and
+            // this match being total is what makes a new command a compile error.
+            Action::SortAsc
+            | Action::SortDesc
+            | Action::SortNumeric
+            | Action::SortLines(_)
+            | Action::DedupeConsecutive
+            | Action::DedupeAll
+            | Action::ReverseLineOrder
+            | Action::RandomizeLineOrder
+            | Action::JoinLines
+            | Action::RemoveEmpty
+            | Action::RemoveEmptyWithBlank
+            | Action::TrimTrailing
+            | Action::TrimLeading
+            | Action::TrimBoth
+            | Action::TrimAll
+            | Action::EolToSpace
+            | Action::UpperCase
+            | Action::LowerCase
+            | Action::TitleCase
+            | Action::ProperCaseForce
+            | Action::ProperCaseBlend
+            | Action::SentenceCaseForce
+            | Action::SentenceCaseBlend
+            | Action::InvertCase
+            | Action::RandomCase
+            | Action::ToggleComment
+            | Action::SingleLineComment
+            | Action::SingleLineUncomment
+            | Action::BlockComment
+            | Action::BlockUncomment
+            | Action::TabsToSpaces
+            | Action::SpacesToTabs
+            | Action::SpacesToTabsAll
+            | Action::SpacesToTabsLeading
+            | Action::Indent
+            | Action::Unindent => {}
             // Answered by `nn_shared::host` above, before this match is reached.
             // They are named here all the same, so the match stays total and a
             // command added to the enum is still a compile error until it is
@@ -6362,42 +6402,6 @@ impl State {
             // guard does not count towards exhaustiveness: with these rows named
             // here, adding a command to the enum and forgetting to route it is a
             // compile error rather than a menu row that does nothing.
-            Action::SortAsc
-            | Action::SortDesc
-            | Action::SortNumeric
-            | Action::SortLines(_)
-            | Action::DedupeConsecutive
-            | Action::DedupeAll
-            | Action::ReverseLineOrder
-            | Action::RandomizeLineOrder
-            | Action::JoinLines
-            | Action::RemoveEmpty
-            | Action::RemoveEmptyWithBlank
-            | Action::TrimTrailing
-            | Action::TrimLeading
-            | Action::TrimBoth
-            | Action::TrimAll
-            | Action::EolToSpace
-            | Action::UpperCase
-            | Action::LowerCase
-            | Action::TitleCase
-            | Action::ProperCaseForce
-            | Action::ProperCaseBlend
-            | Action::SentenceCaseForce
-            | Action::SentenceCaseBlend
-            | Action::InvertCase
-            | Action::RandomCase
-            | Action::ToggleComment
-            | Action::SingleLineComment
-            | Action::SingleLineUncomment
-            | Action::BlockComment
-            | Action::BlockUncomment
-            | Action::TabsToSpaces
-            | Action::SpacesToTabs
-            | Action::SpacesToTabsAll
-            | Action::SpacesToTabsLeading
-            | Action::Indent
-            | Action::Unindent => self.run_text_command(action),
             Action::FindInProjects => {
                 self.prompt.open(PromptKind::FindInProjects, "");
                 self.window.request_redraw();
@@ -10226,6 +10230,10 @@ impl nn_shared::host::Host for State {
 
     fn go_to_line(&mut self) {
         self.goto_line_prompt();
+    }
+
+    fn text_command(&mut self, action: Action) {
+        self.run_text_command(action);
     }
 
     fn quit(&mut self) {

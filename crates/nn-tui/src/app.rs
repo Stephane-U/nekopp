@@ -1279,17 +1279,10 @@ impl App {
             self.follow_the_hint(action);
             return;
         }
-        match action {
-            // The rest of the editing commands are one table over in the engine:
-            // upper case, indent, sort, comment, and thirty more. They take the
-            // selected lines as text and give them back changed, so the shell
-            // answers them with one arm.
-            other if other.is_text_command() => self.text_command(other),
-            other => {
-                let label = other.label();
-                self.say(&format!("{label}: not in the terminal yet"), true);
-            }
-        }
+        // What is left is a command the table does not answer yet: say so
+        // rather than nothing.
+        let label = action.label();
+        self.say(&format!("{label}: not in the terminal yet"), true);
         self.follow_the_hint(action);
     }
 
@@ -3259,6 +3252,10 @@ impl nn_shared::host::Host for App {
 
     fn go_to_line(&mut self) {
         self.prompt.open(PromptKind::GotoLine);
+    }
+
+    fn text_command(&mut self, action: Action) {
+        App::text_command(self, action);
     }
 
     fn quit(&mut self) {
