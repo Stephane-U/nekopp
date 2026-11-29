@@ -48,6 +48,8 @@
 //! that decision now lives in one file rather than in two matches that have to be
 //! kept in step.
 
+use std::path::Path;
+
 use nn_core::eol::EolMode;
 use nn_core::encoding::Encoding;
 
@@ -502,6 +504,40 @@ pub fn unsaved_tabs(dirty: usize) -> String {
 /// What the bar says when the tab in front is pinned and was asked to close.
 pub fn tab_pinned() -> &'static str {
     "This tab is pinned — unpin it to close it"
+}
+
+/// What the bar says when a row wanted a file and the tab has none.
+pub fn no_file() -> &'static str {
+    "This tab has no file"
+}
+
+/// What the bar says when a row wanted a folder and the tab has none.
+pub fn no_folder() -> &'static str {
+    "This tab has no folder"
+}
+
+/// What the bar says after the document's path was put on the clipboard.
+///
+/// The window puts it on the system clipboard; the terminal can only ask the
+/// terminal to, with `OSC 52`. One sentence either way, because what the row
+/// promises is the same thing.
+pub fn copied(path: &Path) -> String {
+    format!("Copied {}", path.display())
+}
+
+/// What the bar says after the desktop was handed a path to open.
+pub fn opened(path: &Path) -> String {
+    format!("Opened {}", path.display())
+}
+
+/// What the bar says when the desktop refused to open a folder.
+pub fn cannot_open_folder(err: &dyn std::fmt::Display) -> String {
+    format!("Cannot open folder: {err}")
+}
+
+/// What the bar says when the desktop refused to open a file.
+pub fn cannot_open(err: &dyn std::fmt::Display) -> String {
+    format!("Cannot open: {err}")
 }
 
 /// What the bar says after the tab's colour was stepped to `colour`.
@@ -1498,6 +1534,22 @@ mod tests {
             "2 unsaved tab(s) \u{2014} save or close them first"
         );
         assert_eq!(tab_pinned(), "This tab is pinned \u{2014} unpin it to close it");
+    }
+
+    #[test]
+    fn the_sentences_a_copied_path_and_an_opened_folder_get() {
+        // The window said these before the terminal had the two rows, and says
+        // them still, out of this one place.
+        let path = Path::new("/tmp/x.txt");
+        assert_eq!(copied(path), "Copied /tmp/x.txt");
+        assert_eq!(opened(Path::new("/tmp")), "Opened /tmp");
+        assert_eq!(no_file(), "This tab has no file");
+        assert_eq!(no_folder(), "This tab has no folder");
+        assert_eq!(
+            cannot_open_folder(&"no such program"),
+            "Cannot open folder: no such program"
+        );
+        assert_eq!(cannot_open(&"nope"), "Cannot open: nope");
     }
 
     #[test]

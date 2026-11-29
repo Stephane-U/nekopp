@@ -79,6 +79,7 @@ pub mod catalogue;
 pub mod color;
 pub mod completion;
 pub mod context;
+pub mod desktop;
 pub mod hint;
 pub mod host;
 pub mod i18n;

@@ -143,6 +143,18 @@ impl Terminal {
         lock.flush()
     }
 
+    /// Asks the terminal to put `text` on the system clipboard.
+    ///
+    /// A terminal has no clipboard of its own: the selection is the terminal's
+    /// and a shell cannot reach it. `OSC 52` is the one way across -- the shell
+    /// writes an escape and the terminal, if it chooses to, sets the clipboard
+    /// the desktop shares. A terminal that does not support it ignores the
+    /// escape, which is why the row's sentence names what was copied rather than
+    /// promising a paste that works everywhere.
+    pub fn set_clipboard(&mut self, text: &str) -> io::Result<()> {
+        self.write(&clipboard_escape(text))
+    }
+
     /// The settings this terminal was opened with.
     ///
     /// Handed out so the panic hook in `main` can put the terminal back with a
@@ -193,6 +205,45 @@ fn is_terminal(fd: i32) -> bool {
 /// a colour per cell on the one person who asked for no colour at all is the wrong
 /// way round.
 ///
+/// The escape that asks the terminal to set the clipboard to `text`.
+///
+/// `OSC 52 ; c ; base64 BEL`, where `c` is the clipboard selection and the
+/// payload is the text in base64: the escape stream is not a safe place for
+/// arbitrary bytes, and base64 is the alphabet `OSC 52` is defined over.
+pub fn clipboard_escape(text: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(text.len() * 4 / 3 + 8);
+    out.extend_from_slice(b"\x1b]52;c;");
+    out.extend_from_slice(base64(text.as_bytes()).as_bytes());
+    out.push(0x07);
+    out
+}
+
+/// The standard base64 alphabet, padded, which is what `OSC 52` carries.
+fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let a = u32::from(chunk[0]);
+        let b = chunk.get(1).map_or(0, |&byte| u32::from(byte));
+        let c = chunk.get(2).map_or(0, |&byte| u32::from(byte));
+        let triple = (a << 16) | (b << 8) | c;
+        out.push(ALPHABET[(triple >> 18) as usize & 0x3f] as char);
+        out.push(ALPHABET[(triple >> 12) as usize & 0x3f] as char);
+        out.push(if chunk.len() > 1 {
+            ALPHABET[(triple >> 6) as usize & 0x3f] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            ALPHABET[triple as usize & 0x3f] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
 /// `NPP_PLAYGROUND` answers both questions itself, for a terminal that reports more
 /// than it can do and for the tests: `colour` or `plain`.
 pub fn per_cell_colour() -> bool {
@@ -248,6 +299,21 @@ fn decide(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_clipboard_escape_carries_the_text_in_base64() {
+        // The three cases that decide the padding: no bytes at all, one short of
+        // a triple, and a byte count that divides evenly.
+        let escape = |text: &str| String::from_utf8(clipboard_escape(text)).expect("ascii");
+        assert_eq!(escape(""), "\x1b]52;c;\x07");
+        assert_eq!(escape("a"), "\x1b]52;c;YQ==\x07");
+        assert_eq!(escape("ab"), "\x1b]52;c;YWI=\x07");
+        assert_eq!(escape("abc"), "\x1b]52;c;YWJj\x07");
+        // A path is what the row actually copies, slashes and all.
+        assert_eq!(escape("/tmp/x.txt"), "\x1b]52;c;L3RtcC94LnR4dA==\x07");
+        // Anything that is not ASCII survives because base64 is over bytes.
+        assert_eq!(escape("é"), "\x1b]52;c;w6k=\x07");
+    }
 
     #[test]
     fn a_colour_per_cell_needs_a_terminal_that_has_the_colours() {

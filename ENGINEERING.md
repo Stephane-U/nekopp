@@ -16552,3 +16552,64 @@ Others` dim; with two tabs the strip is on row 0 and the box starts on row 1 at
 the column the tab in front starts at. One Down and Enter say `Pinned
 p171doc.txt`, two say `Tab colour: Yellow`, and six reach `Copy Path`, which
 says `Copy Path: not in the terminal yet` and closes the box.
+## The hundred-and-seventy-ninth pass: the two rows that need the outside world
+
+The strip's menu had nineteen rows, of which two still answered `not in the
+terminal yet`: `Copy Path` and `Open Containing Folder`. Both need something a
+shell does not have inside itself -- a clipboard, and a program that shows a
+folder -- and both turned out to need the same two decisions made once.
+
+The first is where a folder is opened from. `desktop.rs` was the window's, and
+its whole point is that a platform question is answered in one place; the
+terminal now asks the same module, so there is no second idea of which program
+shows a directory. It moved to `nn-shared` and `nn_app::desktop` re-exports it,
+which is all that is left of the file in the GUI crate.
+
+The second is what a terminal can do with a clipboard, and the answer is `OSC
+52`: the shell writes an escape and the terminal, if it chooses to, sets the
+clipboard the desktop shares. The path goes out base64-encoded, because the
+escape stream is no place for arbitrary bytes, and a terminal that does not
+support the escape ignores it -- which is why the row keeps the window's
+sentence, `Copied /tmp/x.txt`, rather than promising a paste. The text leaves
+the shell through the one writer the loop owns: the app keeps it in a field and
+`main` writes it between two frames, since a keystroke handler that wrote to
+stdout directly would be a second writer of the frame's own stream.
+
+Sharing the module found a bug that no GUI test could have found. `spawn` let
+the child inherit our three streams, which a window can afford: it has no
+terminal to be painted over. A terminal cannot, and the first run of the row
+proved it -- with no desktop present, `xdg-open` answers a folder by running
+`run-mailcap` on it, which is `less` on a directory, and `less` took the screen
+and the keyboard from under the frame. Children are now detached from all three
+streams. It costs the GUI nothing, since a program started by a window has no
+stream of ours worth having either.
+
+Six sentences came out of the window and into `nn-shared` on the way: `Copied
+{path}`, `Opened {path}`, `This tab has no file`, `This tab has no folder`, and
+the two failures. Both front-ends say them from one place now, which was the
+point of moving them and not a side effect. ### Verified
+
+`cargo test --offline --release`: 2,673 tests, 0 failed -- nn-app 987, nn-core
+1,037, nn-mcp 100, nn-shared 254, nn-tui 295. Eleven of the difference is
+`desktop.rs`'s own tests, which travelled with it from the GUI crate into
+`nn-shared`. The rest is new: one for the six sentences, one that the `OSC 52`
+escape carries the text in base64 (the empty string, the two paddings, the even
+byte count, a path, and a byte that is not ASCII), one for `Copy Path` handing
+the path over once and saying which, and one for `Open Containing Folder`
+refusing a buffer with no file. The refusal rather than the launch: a test that
+started a file manager would open a window on whoever ran the suite.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was
+not run.
+
+The bench matrix is 31 of 31 identical against the matrix from the commit before
+this one: no shot in it copies a path or opens a folder, and nothing in the
+window's drawing changed. The keystroke is unchanged at 13,798 bytes for the
+first paint and 419 for one key. Three runs of five hundred frames: idle 0.32,
+0.32, 0.31 ms p50; scroll 0.36, 0.35, 0.36; type 2.25, 2.23, 2.23.
+
+Through a pseudo terminal at 140 by 40, on `/tmp/p171doc.txt`: six rows down the
+strip's menu and Enter say `Copied /tmp/p171doc.txt`, and the bytes the program
+wrote carry `]52;c;L3RtcC9wMTcxZG9jLnR4dA==`, which decodes to that path. Seven
+rows down say `Opened /tmp`, and the child that `xdg-open` started is invisible:
+before the detach it had taken the screen.

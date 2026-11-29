@@ -123,6 +123,12 @@ fn run(path: Option<PathBuf>) -> std::io::Result<()> {
                 }
             }
         }
+        // After the keys, before the next frame: the clipboard escape is not
+        // part of the picture, so it is written between two frames rather than
+        // inside one.
+        if let Some(text) = app.take_clipboard() {
+            terminal.set_clipboard(&text)?;
+        }
         if app.take_quit() {
             break;
         }

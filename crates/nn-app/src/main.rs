@@ -2956,16 +2956,17 @@ impl State {
     /// folder, which is what a user checking a rendered HTML page wants.
     fn open_in_default_viewer(&mut self) {
         let Some(path) = self.tab().editor.doc.path().map(|p| p.to_path_buf()) else {
-            self.status.set_message(Some("This tab has no file".into()));
+            self.status
+                .set_message(Some(nn_shared::host::no_file().into()));
             return;
         };
         match nn_app::desktop::open_path(&path) {
             Ok(()) => self
                 .status
-                .set_message(Some(format!("Opened {}", path.display()))),
+                .set_message(Some(nn_shared::host::opened(&path))),
             Err(err) => self
                 .status
-                .set_message(Some(format!("Cannot open: {err}"))),
+                .set_message(Some(nn_shared::host::cannot_open(&err))),
         }
     }
 
@@ -3167,12 +3168,13 @@ impl State {
     /// Copies the active tab's path to the clipboard.
     fn copy_path(&mut self) {
         let Some(path) = self.tab().editor.doc.path().map(|p| p.to_path_buf()) else {
-            self.status.set_message(Some("This tab has no file".into()));
+            self.status
+                .set_message(Some(nn_shared::host::no_file().into()));
             return;
         };
         self.copy_to_clipboard(path.display().to_string());
         self.status
-            .set_message(Some(format!("Copied {}", path.display())));
+            .set_message(Some(nn_shared::host::copied(&path)));
     }
 
     /// Hands the active tab's directory to the desktop's file manager.
@@ -3185,16 +3187,17 @@ impl State {
             .and_then(|p| p.parent())
             .map(|p| p.to_path_buf())
         else {
-            self.status.set_message(Some("This tab has no folder".into()));
+            self.status
+                .set_message(Some(nn_shared::host::no_folder().into()));
             return;
         };
         match std::process::Command::new("xdg-open").arg(&dir).spawn() {
             Ok(_) => self
                 .status
-                .set_message(Some(format!("Opened {}", dir.display()))),
+                .set_message(Some(nn_shared::host::opened(&dir))),
             Err(err) => self
                 .status
-                .set_message(Some(format!("Cannot open folder: {err}"))),
+                .set_message(Some(nn_shared::host::cannot_open_folder(&err))),
         }
     }
 

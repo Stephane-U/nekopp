@@ -411,6 +411,13 @@ pub struct App {
     menus: Menus,
     /// The tab's own menu, hanging under the strip.
     strip_menu: StripMenu,
+    /// Text the terminal should put on the clipboard, waiting to be written.
+    ///
+    /// The clipboard is the terminal's, not the shell's, so the escape has to go
+    /// out through the one writer the loop owns. The app keeps it here and the
+    /// loop takes it: a keystroke handler that wrote to stdout directly would be
+    /// a second writer of the frame's own stream.
+    clipboard: Option<String>,
     /// The catalogue the labels are drawn through, kept so the bar can be
     /// rebuilt for a new recent list without reading the language off the disk
     /// again.
@@ -582,6 +589,7 @@ impl App {
             view_rows: 0,
             menus: Menus::new(&Keymap::default(), &[]),
             strip_menu: StripMenu::default(),
+            clipboard: None,
             catalog: None,
             session: Session::default(),
             prefs: Prefs::new(),
@@ -1053,6 +1061,14 @@ impl App {
         }
         session.active = active.min(session.tabs.len().saturating_sub(1));
         session
+    }
+
+    /// The text the terminal should copy, if a command asked for one.
+    ///
+    /// Taken rather than borrowed because it is written once and never again: a
+    /// clipboard that stayed in the field would be written on every frame.
+    pub fn take_clipboard(&mut self) -> Option<String> {
+        self.clipboard.take()
     }
 
     /// Whether the loop should stop.
@@ -3907,6 +3923,47 @@ impl nn_shared::host::Host for App {
                 let text = nn_shared::host::tab_colour(colour);
                 self.say(&text, false);
             }
+            // The path goes to the clipboard the terminal shares, through the
+            // escape the loop writes for it.
+            Action::CopyPath => match self.tab().editor.doc.path() {
+                Some(path) => {
+                    let path = path.to_path_buf();
+                    self.clipboard = Some(path.display().to_string());
+                    let text = nn_shared::host::copied(&path);
+                    self.say(&text, false);
+                }
+                None => {
+                    let text = nn_shared::host::no_file().to_string();
+                    self.say(&text, false);
+                }
+            },
+            // Handing the folder to the desktop is the window's own call, from
+            // the crate that decides which program opens a folder.
+            Action::OpenContainingFolder => {
+                let dir = self
+                    .tab()
+                    .editor
+                    .doc
+                    .path()
+                    .and_then(|path| path.parent())
+                    .map(|path| path.to_path_buf());
+                match dir {
+                    Some(dir) => match nn_shared::desktop::open_path(&dir) {
+                        Ok(()) => {
+                            let text = nn_shared::host::opened(&dir);
+                            self.say(&text, false);
+                        }
+                        Err(error) => {
+                            let text = nn_shared::host::cannot_open_folder(&error);
+                            self.say(&text, true);
+                        }
+                    },
+                    None => {
+                        let text = nn_shared::host::no_folder().to_string();
+                        self.say(&text, false);
+                    }
+                }
+            }
             // Everything else here is a command this shell has not got. A terminal
             // opens no dialog and arranges no toolbar, and a key that does nothing
             // at all is a key a reader presses twice. The words come from the
@@ -6172,10 +6229,54 @@ mod tests {
     fn a_row_the_terminal_cannot_run_says_so_and_closes_the_menu() {
         let mut app = app("one\n");
         app.handle(Key::ShiftFunction(10));
-        assert!(walk_menu_to(&mut app, "Copy Path"), "no Copy Path row");
+        assert!(
+            walk_menu_to(&mut app, "Clone to Other View"),
+            "no Clone row"
+        );
         app.handle(Key::Enter);
-        assert_eq!(app.message(), Some("Copy Path: not in the terminal yet"));
+        // The words come from the action's own label rather than from the row
+        // that was picked, which is why this one capitalises the `T` where the
+        // row does not: one place names every command the shell has not got.
+        assert_eq!(
+            app.message(),
+            Some("Clone To Other View: not in the terminal yet")
+        );
         assert!(!app.strip_menu.is_open(), "the menu stayed open");
+    }
+
+    #[test]
+    fn copy_path_hands_the_path_to_the_terminal_and_says_which() {
+        let path = temp("copy-path.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = App::open(Some(&path)).expect("open");
+        app.run(Action::CopyPath);
+        assert_eq!(
+            app.message(),
+            Some(format!("Copied {}", path.display()).as_str())
+        );
+        // The clipboard belongs to the terminal, so the text leaves through the
+        // loop's writer: the app hands it over once and keeps nothing.
+        assert_eq!(
+            app.take_clipboard(),
+            Some(path.display().to_string())
+        );
+        assert_eq!(app.take_clipboard(), None, "it was handed over twice");
+        // A buffer with no file has no path to copy, and the window says so too.
+        let mut unnamed = self::app("one\n");
+        unnamed.run(Action::CopyPath);
+        assert_eq!(unnamed.message(), Some("This tab has no file"));
+        assert_eq!(unnamed.take_clipboard(), None);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn opening_the_containing_folder_refuses_a_buffer_with_no_file() {
+        // The refusal rather than the launch: what a terminal does with a folder
+        // is the desktop's business, and a test that started a file manager
+        // would be a test that opened a window on whoever ran it.
+        let mut app = app("one\n");
+        app.run(Action::OpenContainingFolder);
+        assert_eq!(app.message(), Some("This tab has no folder"));
     }
 
     #[test]
