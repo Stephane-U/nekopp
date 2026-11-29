@@ -3024,11 +3024,26 @@ impl App {
             } else {
                 Tone::Menu
             };
-            for ch in name.chars() {
+            // A tab the user painted is written in that colour, over the paper
+            // its tone names: the ink says which tab it is and the tone says
+            // whether it is the one in front, which is the pair of things a
+            // colour on the window's strip says too. The cell of padding on each
+            // side is the strip's rather than the tab's, so it stays plain --
+            // which also keeps the escape runs to the name.
+            let ink = self.tabs.get(index).and_then(|tab| tab.colour.rgb());
+            let cells = name.chars().count();
+            for (offset, ch) in name.chars().enumerate() {
                 if column >= width {
                     break;
                 }
-                grid.put(row, column, ch, tone);
+                match ink {
+                    Some(ink) if offset > 0 && offset + 1 < cells => {
+                        grid.ink(row, column, ch, tone, ink);
+                    }
+                    _ => {
+                        grid.put(row, column, ch, tone);
+                    }
+                }
                 column += 1;
             }
         }
@@ -5980,6 +5995,38 @@ mod tests {
         assert!(rows[0].contains("tab-first.txt"), "{:?}", rows);
         assert!(rows[0].contains("tab-second.txt"), "{:?}", rows);
         assert!(rows[1].starts_with("1  Xone"), "{:?}", rows);
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn a_painted_tab_is_drawn_in_its_colour_and_a_plain_one_is_not() {
+        let first = temp("paint-first.txt");
+        let second = temp("paint-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = App::open(Some(&first)).expect("open");
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        let mut grid = Grid::new(60, 4);
+        app.draw(&mut grid);
+        // Nothing painted: every cell of the strip has the tone's own colours.
+        let strip: Vec<_> = (0..60).map(|column| grid.get(0, column)).collect();
+        assert!(strip.iter().all(|cell| cell.ink.is_none()));
+        // Paint the second tab, and its cells carry the colour as ink while the
+        // tab in front still carries its lit tone.
+        app.tab_mut().colour = TabColour::Blue;
+        let mut grid = Grid::new(60, 4);
+        app.draw(&mut grid);
+        let blue = TabColour::Blue.rgb().expect("blue has a colour");
+        let name = "paint-second.txt";
+        let at = {
+            let row: String = (0..60).map(|column| grid.get(0, column).ch).collect();
+            row.find(name).expect("the tab is on the strip")
+        };
+        assert_eq!(grid.get(0, at).ink, Some(blue));
+        assert_eq!(grid.get(0, at).tone, Tone::MenuHover, "the lit one");
+        // The other tab keeps its own look.
+        assert!(grid.get(0, 0).ink.is_none(), "{:?}", grid.get(0, 0));
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
     }

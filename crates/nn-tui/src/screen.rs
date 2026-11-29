@@ -126,6 +126,16 @@ impl Grid {
         self.write(row, column, ch, Tone::Text, Some(ink))
     }
 
+    /// Puts `ch` at `row` and `column` in a colour of its own, over the
+    /// background `tone` names.
+    ///
+    /// What a coloured tab in the strip asks for: the ink says which tab it is,
+    /// and the tone says which row the tab is standing on -- the bar's paper, or
+    /// the lit one under the cursor.
+    pub fn ink(&mut self, row: usize, column: usize, ch: char, tone: Tone, ink: Rgb) -> usize {
+        self.write(row, column, ch, tone, Some(ink))
+    }
+
     /// The one place a cell is written, so the wide-character rules are stated
     /// once for both of the public ways in.
     fn write(
@@ -321,7 +331,6 @@ impl Frame {
             // place this module translates.
             self.out
                 .extend_from_slice(format!("\x1b[{};{}H", row + 1, from + 1).as_bytes());
-            let paper = self.palette.paper();
             let mut painted: Option<(Tone, Option<Rgb>)> = None;
             for column in from..=last {
                 let cell = self.back.get(row, column);
@@ -334,7 +343,9 @@ impl Frame {
                 // than one per cell.
                 if painted != Some((cell.tone, cell.ink)) {
                     match cell.ink {
-                        Some(ink) => ink_escape(&mut self.out, ink, paper),
+                        Some(ink) => {
+                            ink_escape(&mut self.out, ink, self.palette.background(cell.tone))
+                        }
                         None => self
                             .out
                             .extend_from_slice(self.palette.sgr(cell.tone).as_bytes()),
@@ -488,6 +499,24 @@ mod tests {
         // that for the two frames. Worth a test, because a cell that quietly grew to
         // twenty-four would be a decision nobody made.
         assert_eq!(std::mem::size_of::<Cell>(), 12);
+    }
+
+    #[test]
+    fn an_inked_cell_keeps_the_background_its_tone_names() {
+        // A coloured tab stands on the menu's paper, not on the document's: the
+        // ink is the colour and the tone still says which row it sits on. Without
+        // that, a coloured name would punch a hole of page colour in the strip.
+        let palette = crate::palette::Palette::of(&nn_shared::theme::Theme::DARK);
+        let menu = palette.background(Tone::Menu);
+        let mut frame = Frame::new(4, 1);
+        frame.grid().ink(0, 0, 'a', Tone::Menu, Rgb::new(200, 168, 42));
+        let bytes = frame.render();
+        let text = String::from_utf8_lossy(bytes);
+        let background = format!("48;2;{};{};{}m", menu.0, menu.1, menu.2);
+        assert!(text.contains(&background), "{text:?}");
+        // And the lit row is a different paper from the plain one, which is what
+        // makes the tone worth carrying at all.
+        assert_ne!(menu, palette.background(Tone::MenuHover));
     }
 
     #[test]

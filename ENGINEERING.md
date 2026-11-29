@@ -16613,3 +16613,58 @@ strip's menu and Enter say `Copied /tmp/p171doc.txt`, and the bytes the program
 wrote carry `]52;c;L3RtcC9wMTcxZG9jLnR4dA==`, which decodes to that path. Seven
 rows down say `Opened /tmp`, and the child that `xdg-open` started is invisible:
 before the detach it had taken the screen.
+## The hundred-and-eightieth pass: the colour on the strip
+
+The pass before the last gave the strip's menu a `Tab Colour` row that stepped a
+colour, and the pass before it gave the tab a field to keep the colour in. What
+neither of them did was paint it, which made the row's whole answer a sentence
+on the status bar -- the one thing a menu row that changes what you see should
+not have to do.
+
+The cell already had a way to carry a colour of its own: `ink`, which the
+playground uses for a screen of per-cell colour. It was not usable here, and the
+reason is worth stating because it is the difference between the two places it
+is drawn. `ink` was painted over the *document's* paper, on the rule that a
+coloured glyph is ink on the page rather than a chip of a dialog. A tab is the
+other thing: it stands on the menu bar's paper, or on the lit one when it is the
+tab in front, and a name painted over the page's colour would have punched a
+rectangle of the wrong background into the strip.
+
+So the palette now remembers each tone's background beside its escape --
+`Palette::background` -- and an inked cell is written over the background of the
+tone that cell carries. In the text that is the page, unchanged; in the strip it
+is the bar, and the lit tab keeps its lit paper while its letters turn the
+colour the user chose. `Grid::ink` is the one new way in, and the two colours a
+cell carries are then exactly the pair the window shows: which tab it is, and
+whether it is the one in front.
+
+The padding on either side of a name stays plain. It is the strip's cell rather
+than the tab's, and painting it would be a colour where there is nothing to
+colour -- as well as two more escapes per painted tab, since the renderer writes
+one per run.
+
+The row keeps its sentence. With one document there is no strip to paint, so a
+reader who has never opened a second tab would otherwise have no answer at all.
+
+### Verified
+
+`cargo test --offline --release`: 2,675 tests, 0 failed -- nn-app 987, nn-core
+1,037, nn-mcp 100, nn-shared 254, nn-tui 297. Two are new, both in the terminal:
+an inked cell keeps the background its tone names (and the plain and lit rows
+are not the same paper), and a painted tab is drawn in its colour with the plain
+one left alone.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was
+not run.
+
+The bench matrix is 31 of 31 identical against the matrix from the commit before
+this one: no tab in it is painted, so no cell in it carries an ink. The
+keystroke is unchanged at 13,798 bytes for the first paint and 419 for one key.
+Three runs of five hundred frames: idle 0.32, 0.31, 0.32 ms p50; scroll 0.35,
+0.34, 0.35; type 2.19, 2.18, 2.20.
+
+Through a pseudo terminal at 140 by 40, with a second tab opened: four rows down
+the strip's menu and Enter say `Tab colour: Yellow`, and the bytes the program
+wrote carry `38;2;200;168;42` exactly once -- the colour
+`TabColour::Yellow` names, on the strip and nowhere else. With one tab the row still
+says what it did, and there is no strip for the colour to stand on.

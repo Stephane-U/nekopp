@@ -119,8 +119,15 @@ impl Tone {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Palette {
     escapes: Vec<String>,
-    /// The document's own background, which is what a cell with a colour of its
-    /// own is painted over.
+    /// Each tone's background, in the same order as the escapes.
+    ///
+    /// A cell with a colour of its own is written with that colour as the ink,
+    /// and the background has to be the one the cell's tone would have painted:
+    /// a coloured glyph in the strip sits on the menu's paper, not on the
+    /// document's, and painting it on the wrong one leaves a rectangle of the
+    /// wrong colour behind the letters.
+    backgrounds: Vec<Rgb>,
+    /// The document's own background.
     paper: Rgb,
 }
 
@@ -166,6 +173,7 @@ impl Palette {
             (theme.menu_text_disabled, theme.menu_background),
         ];
         Palette {
+            backgrounds: pairs.iter().map(|(_, background)| *background).collect(),
             escapes: pairs
                 .into_iter()
                 .map(|(foreground, background)| {
@@ -182,8 +190,19 @@ impl Palette {
 
     /// The colour behind everything, which a cell with a colour of its own is
     /// drawn over.
+    ///
+    /// Read by the screen's tests, which pin that a coloured glyph in the text
+    /// keeps the page behind it: nothing else needs the document's paper on its
+    /// own, because [`Palette::background`] answers the same question per tone.
+    #[cfg(test)]
     pub fn paper(&self) -> Rgb {
         self.paper
+    }
+
+    /// The background `tone` is drawn on, which is what a cell with a colour of
+    /// its own is painted over.
+    pub fn background(&self, tone: Tone) -> Rgb {
+        self.backgrounds.get(tone.at()).copied().unwrap_or(self.paper)
     }
 
     /// The escape that paints `tone`, foreground and background both.
