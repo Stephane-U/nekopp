@@ -263,6 +263,14 @@ pub struct Tab {
     /// `nn_shared::group`, which is where the window's comes from too, so the two
     /// shells cannot number their groups differently.
     group: u64,
+    /// Where a half-finished `Begin/End Select` started, as a character offset.
+    ///
+    /// On the tab rather than on the shell, which is where the window keeps it,
+    /// because a terminal has no click to clear a stale mark: the mark is an
+    /// intent about one document, and a reader who marked a place, switched to
+    /// another file and ran the command again meant to start over, not to select
+    /// from a place they cannot see.
+    select_anchor: Option<usize>,
     /// The document revision this tab was last seen at.
     ///
     /// Compared with `doc.revision()` at the top of a frame: a difference means
@@ -304,6 +312,7 @@ impl Tab {
             monitoring: false,
             pinned: false,
             colour: TabColour::None,
+            select_anchor: None,
             group: fresh_group(),
             mirror_rev,
             desired_row: None,
@@ -1856,6 +1865,56 @@ impl App {
                 if tab.group == group {
                     tab.editor.doc.set_dirty(false);
                 }
+            }
+        }
+    }
+
+    /// Puts the caret on the bracket that balances the one it is beside.
+    ///
+    /// The core decides which bracket that is, and the same rule as the window's:
+    /// the character before the caret is tried first, then the one at it, so both
+    /// "just typed a brace" and "just moved past one" answer.
+    fn goto_brace(&mut self) {
+        let Some((open, close)) = self.tab().editor.matching_brace() else {
+            let text = nn_shared::host::no_brace().to_string();
+            self.say(&text, true);
+            return;
+        };
+        let caret = self.tab().editor.caret();
+        let target = if caret == open { close } else { open };
+        self.tab_mut().editor.set_caret(target);
+    }
+
+    /// Selects the text between the bracket the caret is beside and its partner.
+    ///
+    /// Inside the brackets, not including them: the command is about the text
+    /// between, and a selection that carried the delimiters would have to be
+    /// trimmed by hand before it could be used.
+    fn select_between_braces(&mut self) {
+        let Some((open, close)) = self.tab().editor.matching_brace() else {
+            let text = nn_shared::host::no_brace().to_string();
+            self.say(&text, true);
+            return;
+        };
+        let range = (open + 1).min(close)..close;
+        self.tab_mut().editor.select_range(range);
+    }
+
+    /// Marks where a selection starts, or completes one from the mark to the caret.
+    ///
+    /// The window's command, with the mark kept on the tab instead of on the
+    /// shell: see [`Tab::select_anchor`].
+    fn begin_end_select(&mut self) {
+        let caret = self.tab().editor.caret();
+        match self.tab_mut().select_anchor.take() {
+            None => {
+                self.tab_mut().select_anchor = Some(caret);
+                let text = nn_shared::host::select_from_here().to_string();
+                self.say(&text, false);
+            }
+            Some(anchor) => {
+                let range = anchor.min(caret)..anchor.max(caret);
+                self.tab_mut().editor.select_range(range);
             }
         }
     }
@@ -3783,6 +3842,18 @@ impl nn_shared::host::Host for App {
         self.focus_other();
     }
 
+    fn goto_brace(&mut self) {
+        App::goto_brace(self);
+    }
+
+    fn select_between_braces(&mut self) {
+        App::select_between_braces(self);
+    }
+
+    fn begin_end_select(&mut self) {
+        App::begin_end_select(self);
+    }
+
     fn open_find(&mut self) {
         self.find.open(&self.tabs[self.active].editor);
     }
@@ -5371,6 +5442,83 @@ mod tests {
         let rows = drawn(&mut app, 60, 6);
         assert!(rows[0].chars().nth(29) == Some('│'), "{:?}", rows);
         assert_eq!(app.tab().editor.doc.path(), None, "the focus did not follow");
+    }
+
+    #[test]
+    fn a_brace_jump_lands_on_the_bracket_that_balances_it() {
+        let mut app = app("a{b}c\n");
+        app.editor().set_caret(1);
+        app.run(Action::GotoBrace);
+        // The bracket the caret is beside, and the one that closes it.
+        assert_eq!(app.tab().editor.caret(), 3);
+        // And back again, from the closing side.
+        app.run(Action::GotoBrace);
+        assert_eq!(app.tab().editor.caret(), 1);
+        // Nesting is counted rather than guessed at: the first `}` closes the
+        // inner brace, not the one the caret is beside.
+        let mut app = self::tests::app("f{a{b}c}d\n");
+        app.editor().set_caret(1);
+        app.run(Action::GotoBrace);
+        assert_eq!(app.tab().editor.caret(), 7);
+        // A jump that goes nowhere says so instead of doing nothing, which is
+        // the one thing a reader pressing a key twice cannot tell apart.
+        let mut app = self::tests::app("no brackets here\n");
+        app.run(Action::GotoBrace);
+        assert_eq!(app.message(), Some("No matching brace here"));
+        assert_eq!(app.tab().editor.caret(), 0, "the caret moved anyway");
+    }
+
+    #[test]
+    fn select_between_braces_takes_the_text_and_not_the_brackets() {
+        let mut app = app("a{bcd}e\n");
+        app.editor().set_caret(1);
+        app.run(Action::SelectBetweenBraces);
+        assert_eq!(app.tab().editor.selected_text(), "bcd");
+        // Nothing beside a bracket means nothing to select, and the bar says so.
+        let mut app = self::tests::app("plain\n");
+        app.run(Action::SelectBetweenBraces);
+        assert_eq!(app.message(), Some("No matching brace here"));
+        assert_eq!(app.tab().editor.selection_len(), 0);
+    }
+
+    #[test]
+    fn begin_end_select_marks_a_place_then_takes_the_range() {
+        let mut app = app("abcdef\n");
+        app.editor().set_caret(1);
+        app.run(Action::BeginEndSelect);
+        assert_eq!(
+            app.message(),
+            Some("Select from here: move the caret, then run it again")
+        );
+        // The mark survives the moves, which is the whole point of it.
+        app.editor().set_caret(4);
+        app.run(Action::BeginEndSelect);
+        assert_eq!(app.tab().editor.selected_text(), "bcd");
+        // The mark is spent, so a third run marks a new place rather than
+        // selecting the same range a second time.
+        app.run(Action::BeginEndSelect);
+        assert_eq!(
+            app.message(),
+            Some("Select from here: move the caret, then run it again")
+        );
+    }
+
+    #[test]
+    fn a_half_finished_selection_belongs_to_its_own_document() {
+        // A terminal has no click to clear a stale mark, so the mark is kept on
+        // the tab: the same command in another document starts a new one.
+        let mut app = app("abcdef\n");
+        app.editor().set_caret(1);
+        app.run(Action::BeginEndSelect);
+        app.run(Action::New);
+        assert_eq!(app.tabs.len(), 2);
+        app.run(Action::BeginEndSelect);
+        assert_eq!(
+            app.message(),
+            Some("Select from here: move the caret, then run it again"),
+            "the mark from the other document completed a selection here"
+        );
+        assert_eq!(app.tab().editor.selection_len(), 0);
     }
 
     #[test]

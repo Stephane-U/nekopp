@@ -3517,6 +3517,8 @@ impl State {
     fn goto_brace(&mut self) {
         let editor = &mut self.tabs[self.active].editor;
         let Some((open, close)) = editor.matching_brace() else {
+            self.status
+                .set_message(Some(nn_shared::host::no_brace().into()));
             return;
         };
         let target = if editor.caret() == open { close } else { open };
@@ -6433,7 +6435,7 @@ impl State {
         let editor = &self.tabs[self.active].editor;
         let Some((open, close)) = editor.matching_brace() else {
             self.status
-                .set_message(Some("No matching brace here".into()));
+                .set_message(Some(nn_shared::host::no_brace().into()));
             return;
         };
         // Inside the braces, not including them: the command is about the text
@@ -7283,7 +7285,7 @@ impl State {
             None => {
                 self.select_anchor = Some(caret);
                 self.status
-                    .set_message(Some("Select from here: move the caret, then run it again".into()));
+                    .set_message(Some(nn_shared::host::select_from_here().into()));
             }
             Some(anchor) => {
                 let range = anchor.min(caret)..anchor.max(caret);
@@ -9517,6 +9519,18 @@ impl nn_shared::host::Host for State {
         self.focus_other();
     }
 
+    fn goto_brace(&mut self) {
+        self.goto_brace();
+    }
+
+    fn select_between_braces(&mut self) {
+        self.select_between_braces();
+    }
+
+    fn begin_end_select(&mut self) {
+        self.begin_end_select();
+    }
+
     fn open_find(&mut self) {
         self.incremental_anchor = None;
         self.find.open_find();
@@ -9944,7 +9958,6 @@ impl nn_shared::host::Host for State {
             Action::DistractionFree => self.toggle_distraction_free(),
             Action::ChangeHistory => self.toggle_change_history(),
             Action::TabLayout => self.cycle_tab_layout(),
-            Action::BeginEndSelect => self.begin_end_select(),
             Action::BeginEndSelectColumn => self.begin_end_select_column(),
             Action::InsertDateTimeShort => self.insert_datetime("%H:%M:%S"),
             Action::InsertDateTimeLong => self.insert_datetime("%H:%M:%S  %Y-%m-%d"),
@@ -10003,7 +10016,6 @@ impl nn_shared::host::Host for State {
             Action::SelectAndFindPrev => self.select_and_find(false),
             Action::VolatileFindNext => self.volatile_find(true),
             Action::VolatileFindPrev => self.volatile_find(false),
-            Action::SelectBetweenBraces => self.select_between_braces(),
             Action::Mark => self.mark_dialog(),
             Action::ChangeNext => self.step_change(true),
             Action::ChangePrev => self.step_change(false),
@@ -10065,7 +10077,6 @@ impl nn_shared::host::Host for State {
                 self.view.set_show_indent_guides(on);
             }
             Action::MarkAll => self.mark_all(),
-            Action::GotoBrace => self.goto_brace(),
             Action::AlwaysOnTop => self.toggle_always_on_top(),
             Action::PostIt => self.post_it(),
             Action::ViewInBrowser(kind) => self.view_in_browser(kind),

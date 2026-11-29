@@ -153,6 +153,21 @@ pub trait Host {
     /// Shows the find bar on its replacement side.
     fn open_replace(&mut self);
 
+    /// Puts the caret on the bracket that balances the one it is beside.
+    fn goto_brace(&mut self);
+
+    /// Selects the text between the bracket the caret is beside and its
+    /// partner, without the brackets themselves.
+    fn select_between_braces(&mut self);
+
+    /// Marks where a selection starts, or completes one from the mark to the
+    /// caret.
+    ///
+    /// Two runs of one command rather than a drag, which is what it is for: a
+    /// keyboard has no drag, and a selection that spans more than a screen is
+    /// the one a reader cannot make with the arrows alone.
+    fn begin_end_select(&mut self);
+
     /// Puts the caret on the next match after it, wrapping at the end.
     fn find_next(&mut self);
 
@@ -524,6 +539,20 @@ pub fn no_folder() -> &'static str {
     "This tab has no folder"
 }
 
+/// What the bar says when the caret is not beside a bracket that has a partner.
+///
+/// Both shells say it, for both brace commands: a jump that went nowhere and a
+/// selection that selected nothing are the same silence otherwise, and a
+/// terminal reader has no other way to tell the key was received.
+pub fn no_brace() -> &'static str {
+    "No matching brace here"
+}
+
+/// What the bar says when the first end of a `Begin/End Select` is marked.
+pub fn select_from_here() -> &'static str {
+    "Select from here: move the caret, then run it again"
+}
+
 /// What the bar says after the document's path was put on the clipboard.
 ///
 /// The window puts it on the system clipboard; the terminal can only ask the
@@ -648,6 +677,9 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::MoveToOtherView => host.move_to_other_pane(),
         Action::CloneToOtherView => host.clone_to_other_pane(),
         Action::FocusOtherView => host.focus_other_pane(),
+        Action::GotoBrace => host.goto_brace(),
+        Action::SelectBetweenBraces => host.select_between_braces(),
+        Action::BeginEndSelect => host.begin_end_select(),
         Action::Find => host.open_find(),
         Action::Replace => host.open_replace(),
         Action::FindNext => host.find_next(),
@@ -755,7 +787,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::AddCaretAbove
             | Action::AddCaretBelow
             | Action::AddProjectRoot
-            | Action::BeginEndSelect
             | Action::BeginEndSelectColumn
             | Action::ChangeHistory
             | Action::ChangeNext
@@ -792,7 +823,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::FirstTab
             | Action::Forum
             | Action::FullScreen
-            | Action::GotoBrace
             | Action::GotoTab(..)
             | Action::HashFromFile(..)
             | Action::HashGenerate(..)
@@ -862,7 +892,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::SearchOnInternet
             | Action::SelectAndFindNext
             | Action::SelectAndFindPrev
-            | Action::SelectBetweenBraces
             | Action::ShortcutMapper
             | Action::ShowAllChars
             | Action::ShowControlChars
@@ -987,6 +1016,15 @@ mod tests {
         }
         fn focus_other_pane(&mut self) {
             self.note("focus other pane");
+        }
+        fn goto_brace(&mut self) {
+            self.note("go to the matching brace");
+        }
+        fn select_between_braces(&mut self) {
+            self.note("select between braces");
+        }
+        fn begin_end_select(&mut self) {
+            self.note("begin or end a selection");
         }
         fn open_find(&mut self) {
             self.note("find");

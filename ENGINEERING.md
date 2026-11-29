@@ -16723,3 +16723,68 @@ Through a pseudo terminal at 140 by 40, nine rows down the strip's menu and
 Enter say `cloned p171doc.txt to the other view`, the screen becomes two panes
 of the same document at the same caret, and a `Z` typed on the left appears in
 both.
+
+## The hundred-and-eighty-second pass: the caret's brace, and a mark
+
+Three more rows of the shared menus left the table of things a shell answers on
+its own: `Go to Matching Brace`, `Select All In-between {} [] or ()`, and
+`Begin/End Select`. The first two are one question asked twice -- which bracket
+balances the one beside the caret -- and the third is how a keyboard selects a
+range longer than the screen without holding shift.
+
+All three were already in the window, as thin calls over the core's
+`matching_brace`, which is the part that knows about nesting and about the two
+positions a caret can sit beside a bracket. So the work was the table's: three
+methods on `Host`, three routes, and the window's own arms out. The terminal
+implements the same three in terms of the same core call, which is the property
+that keeps the two programs from disagreeing about what a brace is.
+
+Two sentences came with them. `No matching brace here` was the window's own text
+for a selection that found nothing; a terminal reader pressing `Ctrl+B` beside a
+plain word would otherwise get silence, and silence is indistinguishable from a
+key that never arrived. The window's jump said nothing at all in that case and
+now says the same thing the terminal does -- a change in the window,
+deliberately, in the direction of saying more. `Select from here: move the
+caret, then run it again` was the window's other sentence and is now one shared
+one.
+
+One thing is deliberately not shared. The window keeps the half-finished mark on
+its own state and clears it on the next click, because a click is a new intent.
+A terminal has no click, so the mark lives on the tab: a reader who marks a
+place in one file, switches to another and runs the command again meant to start
+over, not to select from an offset in a document they cannot see. That is a
+difference in where the state is kept, not in what the command does, and the
+test that says so drives it through two tabs.
+
+`Begin/End Select in Column Mode` still answers that the shell has not got it,
+and so does `Column Mode`: a terminal has no rectangle to drag, and a block
+selection is a feature of its own rather than a variant of this one.
+
+### Verified
+
+`cargo test --offline --release`: 2,683 tests, 0 failed -- nn-app 987, nn-core
+1,037, nn-mcp 100, nn-shared 255, nn-tui 304. Four are new, all in the terminal:
+a brace jump lands on the bracket that balances it, going back the other way and
+across a nested pair, and says so when there is none; selecting between braces
+takes the text and not the brackets; the two runs of `Begin/End Select` mark
+then take the range; and a half-finished mark belongs to its own document.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was
+not run.
+
+The bench matrix is 31 of 31 identical against the matrix from the commit before
+this one, and the keystroke is unchanged at 13,798 bytes for the first paint and
+419 for one key. Three runs of five hundred frames: idle 0.43, 0.42, 0.42 ms
+p50; scroll 0.48, 0.48, 0.48; type 2.24, 2.26, 2.21 -- the same set the build
+before this one gives on the same machine, which is carrying a load average of
+about 1.6, and the reason those numbers are a fifth of a millisecond above the
+ones the pass before last recorded.
+
+Through a pseudo terminal at 100 by 8: `Ctrl+B` with the caret beside the `{` of
+`f{a{b}c}d` puts it at column 8, the far side of the nested pair.
+
+The other two commands were driven through the application rather than the
+pseudo terminal. Their rows sit in the Search menu among rows that are dim until
+a pattern exists and among submenus, so a keystroke script that walks to them is
+a script about the menu's layout rather than about braces; the router they share
+with `Ctrl+B` is the one the pseudo terminal just exercised.
