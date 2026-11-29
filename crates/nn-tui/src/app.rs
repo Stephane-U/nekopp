@@ -555,6 +555,17 @@ pub struct App {
     /// was built from. It is resolved in one place, in `apply_theme`, so a keystroke
     /// in the dialog and a frame of the screen can never disagree.
     theme: nn_shared::theme::Theme,
+    /// Whether a space and a tab are drawn as marks instead of blanks.
+    ///
+    /// One of the window's Show Symbol rows. Kept here in memory rather than in
+    /// the settings file, which is where the window keeps them too: they say how
+    /// a document is being looked at, not what it holds, so a shell started
+    /// again starts with them off.
+    show_whitespace: bool,
+    /// Whether each line ends with a mark.
+    show_eol: bool,
+    /// Whether a rule stands at each level of indentation.
+    show_indent_guides: bool,
     message: Option<Message>,
     /// Set once `Ctrl+Q` has been pressed with unsaved changes, so the second
     /// press means what the first one warned about.
@@ -643,6 +654,9 @@ impl App {
             keymap: Keymap::default(),
             palette: Palette::of(&nn_shared::theme::Theme::DARK),
             theme: nn_shared::theme::Theme::DARK,
+            show_whitespace: false,
+            show_eol: false,
+            show_indent_guides: false,
             message: None,
             quit_armed: false,
             quit: false,
@@ -3525,9 +3539,18 @@ impl App {
         wrap: bool,
     ) -> Drawn {
         let line_start = tab.editor.doc.line_to_char(line);
+        let tab_width = usize::from(self.settings.tab_width).max(1);
+        let show_whitespace = self.show_whitespace;
+        let show_guides = self.show_indent_guides;
         let mut display = 0usize;
         let mut used = 1usize;
         let mut caret_cell = None;
+        // How far the line's leading whitespace reaches, in columns, which is what
+        // an indent guide is drawn against.
+        let mut indent = 0usize;
+        // Whether a character that is not whitespace has been seen yet. Until one
+        // is, the line is still in its indentation.
+        let mut seen_text = false;
         for (index, ch) in tab.editor.doc.line_chars(line).enumerate() {
             if ch == '\n' || ch == '\r' {
                 break;
@@ -3535,6 +3558,11 @@ impl App {
             let width = ch.width().unwrap_or(1);
             let at = display;
             display = advance(display, ch, self.settings.tab_width);
+            match ch {
+                ' ' if !seen_text => indent = at + 1,
+                '\t' if !seen_text => indent = display,
+                _ => seen_text = true,
+            }
             let char_index = line_start + index;
             let here = char_index == caret;
             let tone = if here {
@@ -3548,7 +3576,7 @@ impl App {
             // straddle the column a wrapped row ends on: each cell is placed on
             // its own. Any other character is one cell -- two for a wide glyph,
             // which the grid writes itself.
-            let (from, cells, drawn) = match ch {
+            let (from, cells, plain) = match ch {
                 '\t' => (at, display.saturating_sub(at).max(1), ' '),
                 _ if width == 0 => {
                     // A combining mark: this shell draws the base character only.
@@ -3560,6 +3588,45 @@ impl App {
                 match self.cell_of(row, from + step, view, wrap, skip) {
                     CellAt::Hidden => {}
                     CellAt::Put(at_row, column) => {
+                        // What the cell shows, once the marks are counted in. A
+                        // mark takes a blank cell and nothing else, so text keeps
+                        // its character, and the caret keeps both its character
+                        // and its tone -- a mode that hid the cursor would be a
+                        // mode that lost it. A selected blank gets the mark in the
+                        // selection's colour, which is what the window does by
+                        // painting its dot over the highlight.
+                        //
+                        // A guide stands on the last cell of a level, which is
+                        // where the window's rule stands: the left edge of that
+                        // level's first column. The last cell is what keeps it off
+                        // the first character of the line.
+                        let at_cell = from + step;
+                        let level_end = show_guides
+                            && at_cell < indent
+                            && (at_cell + 1) % tab_width == 0;
+                        let (drawn, marked) = if here {
+                            (plain, false)
+                        } else if level_end {
+                            ('\u{2502}', true)
+                        } else if show_whitespace && ch == ' ' {
+                            ('\u{b7}', true)
+                        } else if show_whitespace && ch == '\t' && step == 0 {
+                            // A tab is a run of cells, and a bar over its whole run
+                            // would read as a mark that has width: the arrow in its
+                            // first cell says the same thing in one.
+                            ('\u{2192}', true)
+                        } else {
+                            (plain, false)
+                        };
+                        // A mark is drawn in the theme's mark colour, except under
+                        // a selection, where it keeps the selection's: the character
+                        // says what the cell holds, the colour says what is on top
+                        // of it, and the highlight is on top.
+                        let tone = if marked && tone != Tone::Selection {
+                            Tone::Mark
+                        } else {
+                            tone
+                        };
                         grid.put(at_row, column, drawn, tone);
                         used = used.max(at_row - row + 1);
                         if here {
@@ -3605,6 +3672,16 @@ impl App {
                     };
                 }
             }
+        } else if self.show_eol {
+            // The end-of-line mark sits one column past the last character, where
+            // the window puts it. Only when the caret is elsewhere: the two want
+            // the same cell, and the caret is the one that has to be seen. This
+            // one is an ornament, so it does not make the line taller -- a wrapped
+            // line that ends exactly on a row boundary must not push the next line
+            // down for a mark that is one cell wide.
+            if let CellAt::Put(at_row, column) = self.cell_of(row, display, view, wrap, skip) {
+                grid.put(at_row, column, '\u{b6}', Tone::Mark);
+            }
         }
         Drawn {
             rows: used,
@@ -3620,6 +3697,16 @@ impl App {
     /// The same, for the tab in front, which is all a motion ever asks about.
     fn line_length_here(&self, line: usize) -> usize {
         Self::line_length(self.tab(), line)
+    }
+
+    /// Says which way a mark was switched, for the three Show Symbol rows.
+    ///
+    /// `what` names the mark in the plural the menu uses, so the sentence reads
+    /// `space and tab marks shown`. The words are this shell's own: the window
+    /// leaves a tick in the menu and says nothing on its status bar.
+    fn mark_said(&mut self, what: &str, on: bool) {
+        let text = format!("{what} {}", if on { "shown" } else { "hidden" });
+        self.say(&text, false);
     }
 
     /// The bar at the bottom: where the file is, and where the caret is in it.
@@ -4205,6 +4292,27 @@ impl nn_shared::host::Host for App {
     }
     fn own(&mut self, action: Action) {
         match action {
+            // The three Show Symbol rows that only change how a line is drawn, and
+            // that a terminal can draw: a space, a tab, the end of a line, and a
+            // rule at each level of indentation. Picking one is the whole edit, as
+            // it is in the window, and the line below the text says which way it
+            // went -- the window leaves a tick in the menu and a terminal has no
+            // tick to leave.
+            Action::ShowWhitespace => {
+                self.show_whitespace = !self.show_whitespace;
+                let on = self.show_whitespace;
+                self.mark_said("space and tab marks", on);
+            }
+            Action::ShowEol => {
+                self.show_eol = !self.show_eol;
+                let on = self.show_eol;
+                self.mark_said("end-of-line marks", on);
+            }
+            Action::ShowIndentGuides => {
+                self.show_indent_guides = !self.show_indent_guides;
+                let on = self.show_indent_guides;
+                self.mark_said("indent guides", on);
+            }
             // The count is a sentence, and a sentence is what the line below the
             // text is for. The words are `nn-shared`'s, so the terminal counts what
             // the window counts.
@@ -7279,6 +7387,109 @@ mod tests {
         let wrapped_micros = moves[moves.len() / 2] as f64 / 1000.0;
         println!("a Down across wrapped rows takes {wrapped_micros:.1} us");
         assert!(wrapped_micros < 1_000.0, "a wrapped Down took {wrapped_micros} us");
+    }
+
+    #[test]
+    fn the_whitespace_marks_are_drawn_only_while_they_are_asked_for() {
+        let mut app = app("a b\n\tc\n");
+        let width = gutter_width(&app.tab().editor.doc);
+        let rows = drawn(&mut app, 40, 4);
+        assert!(!rows.iter().any(|row| row.contains('\u{b7}')), "{rows:?}");
+        assert!(!rows.iter().any(|row| row.contains('\u{2192}')), "{rows:?}");
+        app.run(Action::ShowWhitespace);
+        let rows = drawn(&mut app, 40, 4);
+        // The space between the two letters is a mark now, and the tab is an
+        // arrow in the first cell of its run rather than a bar across all four.
+        assert!(rows[0].contains("a\u{b7}b"), "{rows:?}");
+        assert_eq!(rows[1].chars().nth(width), Some('\u{2192}'), "{rows:?}");
+        assert_eq!(rows[1].chars().nth(width + 1), Some(' '), "{rows:?}");
+        assert_eq!(rows[1].chars().nth(width + 4), Some('c'), "{rows:?}");
+        // The bar below the text says which way it went, which is what the window
+        // says with a tick in the menu.
+        assert_eq!(app.message(), Some("space and tab marks shown"));
+        app.run(Action::ShowWhitespace);
+        assert_eq!(app.message(), Some("space and tab marks hidden"));
+        let rows = drawn(&mut app, 40, 4);
+        assert!(!rows.iter().any(|row| row.contains('\u{b7}')), "{rows:?}");
+    }
+
+    #[test]
+    fn a_mark_never_covers_the_caret() {
+        let mut app = app("a b\n");
+        let width = gutter_width(&app.tab().editor.doc);
+        app.run(Action::ShowWhitespace);
+        // The caret opens on the `a`, so the space beside it is a mark.
+        let rows = drawn(&mut app, 40, 3);
+        assert!(rows[0].contains("a\u{b7}b"), "{rows:?}");
+        // Moved onto the space, the cell keeps the byte it holds and the caret's
+        // tone: a mode that hid the cursor would be a mode that lost it.
+        app.handle(Key::Right);
+        let mut grid = Grid::new(40, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, width).ch, 'a');
+        assert_eq!(grid.get(0, width + 1).ch, ' ');
+        assert_eq!(grid.get(0, width + 1).tone, Tone::Caret);
+    }
+
+    #[test]
+    fn a_mark_under_a_selection_keeps_the_selection_colour() {
+        let mut app = app("a b\n");
+        let width = gutter_width(&app.tab().editor.doc);
+        app.run(Action::ShowWhitespace);
+        app.run(Action::SelectAll);
+        let mut grid = Grid::new(40, 3);
+        app.draw(&mut grid);
+        // The character is the mark's, the colour is the selection's: the window
+        // paints its dot over the highlight for the same reason.
+        assert_eq!(grid.get(0, width + 1).ch, '\u{b7}');
+        assert_eq!(grid.get(0, width + 1).tone, Tone::Selection);
+    }
+
+    #[test]
+    fn the_end_of_a_line_carries_a_mark_one_cell_past_its_last_character() {
+        let mut app = app("ab\ncd\n");
+        let width = gutter_width(&app.tab().editor.doc);
+        let rows = drawn(&mut app, 40, 4);
+        assert!(!rows.iter().any(|row| row.contains('\u{b6}')), "{rows:?}");
+        app.run(Action::ShowEol);
+        assert_eq!(app.message(), Some("end-of-line marks shown"));
+        let rows = drawn(&mut app, 40, 4);
+        assert_eq!(rows[0].chars().nth(width + 2), Some('\u{b6}'), "{rows:?}");
+        assert_eq!(rows[1].chars().nth(width + 2), Some('\u{b6}'), "{rows:?}");
+        // On the end of the first line the caret takes that cell, and the mark
+        // gives way to it rather than the other way round.
+        app.handle(Key::LineEnd);
+        let rows = drawn(&mut app, 40, 4);
+        assert!(!rows[0].contains('\u{b6}'), "{rows:?}");
+        assert_eq!(rows[1].chars().nth(width + 2), Some('\u{b6}'), "{rows:?}");
+    }
+
+    #[test]
+    fn an_indent_guide_stands_on_the_last_cell_of_each_level() {
+        // One level per four spaces, which is the tab width the settings start at.
+        let mut app = app("<a>\n    <b>\n        <c>\n    </b>\n</a>\n");
+        let width = gutter_width(&app.tab().editor.doc);
+        let rows = drawn(&mut app, 40, 8);
+        assert!(!rows.iter().any(|row| row.contains('\u{2502}')), "{rows:?}");
+        app.run(Action::ShowIndentGuides);
+        assert_eq!(app.message(), Some("indent guides shown"));
+        let rows = drawn(&mut app, 40, 8);
+        // The first line has no indentation of its own, so nothing stands on it.
+        assert_eq!(rows[0].chars().nth(width), Some('<'), "{rows:?}");
+        // `    <b>` gets one rule, on the last of its four spaces, so the `<` that
+        // follows it is untouched.
+        assert_eq!(rows[1].chars().nth(width + 3), Some('\u{2502}'), "{rows:?}");
+        assert_eq!(rows[1].chars().nth(width + 4), Some('<'), "{rows:?}");
+        // `        <c>` is two levels deep and gets one rule per level.
+        assert_eq!(rows[2].chars().nth(width + 3), Some('\u{2502}'), "{rows:?}");
+        assert_eq!(rows[2].chars().nth(width + 7), Some('\u{2502}'), "{rows:?}");
+        assert_eq!(rows[2].chars().nth(width + 8), Some('<'), "{rows:?}");
+        // With the whitespace marks on as well, the cells a guide did not take are
+        // dots: one cell holds one character, and the guide's wins.
+        app.run(Action::ShowWhitespace);
+        let rows = drawn(&mut app, 40, 8);
+        let row: Vec<char> = rows[1].chars().skip(width).take(5).collect();
+        assert_eq!(row, ['\u{b7}', '\u{b7}', '\u{b7}', '\u{2502}', '<'], "{rows:?}");
     }
 
     #[test]

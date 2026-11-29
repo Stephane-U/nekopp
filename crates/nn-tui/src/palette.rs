@@ -78,6 +78,17 @@ pub enum Tone {
     /// After `Bookmark` for the same reason it sits there: a tone added in the
     /// middle would repaint every tone after it.
     MenuDim,
+    /// A whitespace mark, an end-of-line mark, or an indent guide.
+    ///
+    /// The window draws all three as quads in the blank cells of a line, in one
+    /// dim colour from the theme, so that they read as furniture rather than as
+    /// text. A cell holds one character, so here they are characters -- a dot, a
+    /// bar, a chevron and a rule -- and this is the colour they are drawn in.
+    /// The window keeps a second colour for the guides alone; a terminal's guide
+    /// is one cell wide and the two greys in every theme are within a step of
+    /// each other, so one tone says both and the palette grows by one instead
+    /// of two.
+    Mark,
 }
 
 impl Tone {
@@ -88,7 +99,7 @@ impl Tone {
 
     /// Every tone, in the order the escapes are built.
     #[cfg(test)]
-    const ALL: [Tone; 20] = [
+    const ALL: [Tone; 21] = [
         Tone::Text,
         Tone::Keyword,
         Tone::Type,
@@ -109,6 +120,7 @@ impl Tone {
         Tone::MenuBorder,
         Tone::Bookmark,
         Tone::MenuDim,
+        Tone::Mark,
     ];
 }
 
@@ -171,6 +183,9 @@ impl Palette {
             // The window greys a row it cannot run; so does the terminal, with
             // the window's own dim colour.
             (theme.menu_text_disabled, theme.menu_background),
+            // The window's own dim colour for a mark in a blank cell, which is
+            // the colour its `push_marks` paints every dot with.
+            (theme.whitespace, theme.background),
         ];
         Palette {
             backgrounds: pairs.iter().map(|(_, background)| *background).collect(),
@@ -270,7 +285,7 @@ mod tests {
     #[test]
     fn every_tone_gets_an_escape_that_sets_both_colours() {
         let palette = Palette::of(&Theme::DARK);
-        assert_eq!(palette.len(), 20);
+        assert_eq!(palette.len(), 21);
         for one in Tone::ALL {
             let sgr = palette.sgr(one);
             assert!(sgr.starts_with("\x1b["), "{one:?} is not an escape");
