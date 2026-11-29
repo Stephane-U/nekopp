@@ -373,21 +373,38 @@ above it already own.
 answers `not in the terminal yet` with the command's own name, so a reader can
 tell a refusal from a key that never arrived. The groups still waiting are
 multiple carets and column mode with its block selection, the character panel,
-the character-set conversions, the view marks that need a renderer rather than a
-character (non-printing characters, control characters, the wrap symbol), the
-clipboard commands, and the rows that arrange the window rather than the text.
+the character-set conversions, the clipboard commands, and the rows that arrange
+the window rather than the text.
 
-**The view marks** are the three "Show Symbol" rows a cell can carry: spaces and
-tabs, the end of a line, and the indent guide. The window draws them as quads in
-the blank cells of a line; a terminal has no quads, so each is a character --
+**The view marks** are the six "Show Symbol" rows a cell can carry: spaces and
+tabs, the end of a line, the indent guide, non-printing characters, control
+characters, and the soft break of a wrapped line. The window draws them as quads
+in the blank cells of a line; a terminal has no quads, so each is a character --
 `·` for a space, `→` in the first cell of a tab, `¶` one cell past the line's
-last character, `│` on the last cell of each level of indentation. All four are
-drawn in the theme's own mark colour. A mark takes a blank cell and nothing
-else, so no character is ever covered, and the caret wins the cell it stands on:
-a mode that hid the cursor would be a mode that lost it. As in the window, the
-three rows are held in memory and not written to the settings file, so a shell
-started again starts with them off, and the bar below the text says which way
-each row went because a terminal has no tick to leave in a menu.
+last character, `│` on the last cell of each level of indentation, `□` for a
+character with no glyph of its own, and `↩` in the margin of a row that
+continues a wrapped line. All of them are drawn in the theme's own mark colour.
+
+Two rules decide which cell a mark may take, and both follow from a cell holding
+one character. A mark takes a blank cell and nothing else, so no character is
+ever covered, and the caret wins the cell it stands on: a mode that hid the
+cursor would be a mode that lost it. The wrap symbol is the one mark with
+nowhere of its own to go, because a wrapped row is full by definition; the
+fold's cell on a continuation row is free -- a row with no number on it has no
+fold to mark either -- so that is where it goes, at the start of the row that
+continues rather than at the end of the row that broke, which is the same break
+seen from the other side. The window's chevron sits in a margin past the last
+column, and a terminal has no such margin.
+
+A character with no glyph is a blank cell whether the mark is on or not: writing
+the byte to the terminal would not draw a box, it would move the cursor, change
+a colour or ring the bell. "Show All Characters" is a command and not a seventh
+row, as in the window: it turns the five rows above it on together or all of
+them off, so the menu cannot reach a state where "all" is on and one of the rest
+is not. As in the window too, the rows are held in memory and not written to the
+settings file, so a shell started again starts with them off, and the bar below
+the text says which way each row went because a terminal has no tick to leave in
+a menu.
 
 ## The Menus
 

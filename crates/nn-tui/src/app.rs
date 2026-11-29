@@ -149,6 +149,24 @@ struct Viewport {
     scroll_seg: usize,
 }
 
+/// Whether `ch` is drawn as a box under the two Show Symbol rows that ask for
+/// one.
+///
+/// The window's rule, kept as it is written there: "show non-printing" boxes any
+/// control character, tab and the two line breaks aside, and "show control
+/// characters" boxes the three separators a document can hold. The C1 line break
+/// is both, which is why the second test does not exclude it from the first: a
+/// character that answers both rows is a character the reader asked about twice.
+fn boxed_mark(ch: char, non_printing: bool, control_chars: bool) -> bool {
+    if ch == '\t' || ch == '\n' || ch == '\r' {
+        return false;
+    }
+    if control_chars && matches!(ch, '\u{2028}' | '\u{2029}' | '\u{85}') {
+        return true;
+    }
+    non_printing && ch.is_control()
+}
+
 /// The columns a line number takes: the digits of the longest, then the two
 /// margin cells a bookmark and a fold are drawn in.
 fn gutter_width(doc: &Document) -> usize {
@@ -566,6 +584,15 @@ pub struct App {
     show_eol: bool,
     /// Whether a rule stands at each level of indentation.
     show_indent_guides: bool,
+    /// Whether a character with no glyph of its own is drawn as a box.
+    ///
+    /// The cell is blank either way -- see `boxed_mark` -- so this says whether
+    /// the blank is explained or left silent.
+    show_non_printing: bool,
+    /// Whether the three separators a document can hold are drawn as a box.
+    show_control_chars: bool,
+    /// Whether a continuation row says so in the margin.
+    show_wrap_symbol: bool,
     message: Option<Message>,
     /// Set once `Ctrl+Q` has been pressed with unsaved changes, so the second
     /// press means what the first one warned about.
@@ -657,6 +684,9 @@ impl App {
             show_whitespace: false,
             show_eol: false,
             show_indent_guides: false,
+            show_non_printing: false,
+            show_control_chars: false,
+            show_wrap_symbol: false,
             message: None,
             quit_armed: false,
             quit: false,
@@ -3578,12 +3608,18 @@ impl App {
             // which the grid writes itself.
             let (from, cells, plain) = match ch {
                 '\t' => (at, display.saturating_sub(at).max(1), ' '),
+                // A control character has no glyph, and writing the byte to the
+                // terminal would not draw one: it would move the cursor, change a
+                // colour or ring the bell. The cell is blank here, and the box
+                // below is what says a character of the document is in it.
+                c if c.is_control() => (at, 1, ' '),
                 _ if width == 0 => {
                     // A combining mark: this shell draws the base character only.
                     continue;
                 }
                 _ => (at, 1, ch),
             };
+            let boxed = boxed_mark(ch, self.show_non_printing, self.show_control_chars);
             for step in 0..cells {
                 match self.cell_of(row, from + step, view, wrap, skip) {
                     CellAt::Hidden => {}
@@ -3608,6 +3644,8 @@ impl App {
                             (plain, false)
                         } else if level_end {
                             ('\u{2502}', true)
+                        } else if boxed {
+                            ('\u{25a1}', true)
                         } else if show_whitespace && ch == ' ' {
                             ('\u{b7}', true)
                         } else if show_whitespace && ch == '\t' && step == 0 {
@@ -3650,6 +3688,9 @@ impl App {
                 }
             }
         }
+        // The rows of text this line took, before the caret is allowed to add
+        // one: a row the caret alone stands on is the caret's, not a soft break.
+        let text_rows = used;
         // The caret past the last character takes a cell of its own, and a line
         // that fills its rows exactly gets one more for it: the caret is a thing
         // the line is a cell wider for, not an ornament on the last character.
@@ -3681,6 +3722,17 @@ impl App {
             // down for a mark that is one cell wide.
             if let CellAt::Put(at_row, column) = self.cell_of(row, display, view, wrap, skip) {
                 grid.put(at_row, column, '\u{b6}', Tone::Mark);
+            }
+        }
+        // The soft breaks of a wrapped line, said in the margin: every row after
+        // the line's first one continues it, and a row with no number on it has
+        // no fold to mark either, so the fold's own cell is free. The window puts
+        // its chevron past the last column of a row that breaks, which is a margin
+        // a terminal does not have; this says the same thing from the other side
+        // of the break, and never covers a character.
+        if self.show_wrap_symbol && view.left > view.gutter {
+            for extra in (row + 1)..(row + text_rows) {
+                grid.put(extra, view.left - 1, '\u{21a9}', Tone::Mark);
             }
         }
         Drawn {
@@ -4312,6 +4364,38 @@ impl nn_shared::host::Host for App {
                 self.show_indent_guides = !self.show_indent_guides;
                 let on = self.show_indent_guides;
                 self.mark_said("indent guides", on);
+            }
+            Action::ShowNonPrinting => {
+                self.show_non_printing = !self.show_non_printing;
+                let on = self.show_non_printing;
+                self.mark_said("non-printing marks", on);
+            }
+            Action::ShowControlChars => {
+                self.show_control_chars = !self.show_control_chars;
+                let on = self.show_control_chars;
+                self.mark_said("control-character marks", on);
+            }
+            Action::ShowWrapSymbol => {
+                self.show_wrap_symbol = !self.show_wrap_symbol;
+                let on = self.show_wrap_symbol;
+                self.mark_said("wrap marks", on);
+            }
+            // "Show All Characters" is a command and not a sixth flag, as it is in
+            // the window: it turns the five rows above on together, or all of them
+            // off, so the menu cannot reach a state where "all" is on and one of
+            // them is not.
+            Action::ShowAllChars => {
+                let on = !(self.show_whitespace
+                    && self.show_eol
+                    && self.show_indent_guides
+                    && self.show_non_printing
+                    && self.show_control_chars);
+                self.show_whitespace = on;
+                self.show_eol = on;
+                self.show_indent_guides = on;
+                self.show_non_printing = on;
+                self.show_control_chars = on;
+                self.mark_said("all character marks", on);
             }
             // The count is a sentence, and a sentence is what the line below the
             // text is for. The words are `nn-shared`'s, so the terminal counts what
@@ -7490,6 +7574,99 @@ mod tests {
         let rows = drawn(&mut app, 40, 8);
         let row: Vec<char> = rows[1].chars().skip(width).take(5).collect();
         assert_eq!(row, ['\u{b7}', '\u{b7}', '\u{b7}', '\u{2502}', '<'], "{rows:?}");
+    }
+
+    #[test]
+    fn a_character_with_no_glyph_is_a_blank_cell_and_never_a_byte() {
+        // A bell and a delete: neither has a glyph, and writing either to the
+        // terminal would move the cursor, change a colour or ring it.
+        let mut app = app("a\u{1}b\u{7f}c\n");
+        let width = gutter_width(&app.tab().editor.doc);
+        let mut grid = Grid::new(40, 3);
+        app.draw(&mut grid);
+        for row in 0..3 {
+            for column in 0..40 {
+                assert!(
+                    !grid.get(row, column).ch.is_control(),
+                    "a control character reached the screen at {row},{column}"
+                );
+            }
+        }
+        // Blank, and silent: nothing says a character is there until it is asked.
+        assert_eq!(grid.get(0, width + 1).ch, ' ');
+        app.run(Action::ShowNonPrinting);
+        assert_eq!(app.message(), Some("non-printing marks shown"));
+        let mut grid = Grid::new(40, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, width + 1).ch, '\u{25a1}');
+        assert_eq!(grid.get(0, width + 1).tone, Tone::Mark);
+        assert_eq!(grid.get(0, width + 3).ch, '\u{25a1}');
+    }
+
+    #[test]
+    fn a_separator_is_boxed_by_the_row_that_names_it() {
+        // The line separator is not a control character, so the row above leaves
+        // it alone and this one boxes it -- which is the difference the window
+        // draws between the two settings.
+        let mut app = app("a\u{2028}b\n");
+        let width = gutter_width(&app.tab().editor.doc);
+        app.run(Action::ShowNonPrinting);
+        let mut grid = Grid::new(40, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, width + 1).ch, '\u{2028}');
+        app.run(Action::ShowControlChars);
+        assert_eq!(app.message(), Some("control-character marks shown"));
+        let mut grid = Grid::new(40, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, width + 1).ch, '\u{25a1}');
+        assert_eq!(grid.get(0, width + 1).tone, Tone::Mark);
+    }
+
+    #[test]
+    fn show_all_characters_turns_the_five_rows_on_and_off_together() {
+        let mut app = app("a \u{1}\n");
+        let rows = drawn(&mut app, 40, 3);
+        assert!(!rows.iter().any(|row| row.contains('\u{b7}')), "{rows:?}");
+        app.run(Action::ShowAllChars);
+        assert_eq!(app.message(), Some("all character marks shown"));
+        let rows = drawn(&mut app, 40, 3);
+        // A space, the box for the bell, and the end of the line, all at once.
+        assert!(rows[0].contains('\u{b7}'), "{rows:?}");
+        assert!(rows[0].contains('\u{25a1}'), "{rows:?}");
+        assert!(rows[0].contains('\u{b6}'), "{rows:?}");
+        // The same command is what puts them away again, and it puts away all of
+        // them: the menu has no way to leave one row on.
+        app.run(Action::ShowAllChars);
+        assert_eq!(app.message(), Some("all character marks hidden"));
+        let rows = drawn(&mut app, 40, 3);
+        assert!(!rows.iter().any(|row| row.contains('\u{b7}')), "{rows:?}");
+        assert!(!rows.iter().any(|row| row.contains('\u{25a1}')), "{rows:?}");
+        assert!(!rows.iter().any(|row| row.contains('\u{b6}')), "{rows:?}");
+    }
+
+    #[test]
+    fn a_continuation_row_says_where_the_break_was() {
+        let text = "a line long enough to wrap over several rows of this pane\n";
+        let mut app = App::with_document(Document::from_text(text));
+        *app.settings_mut() = Settings {
+            wrap: true,
+            ..Settings::default()
+        };
+        app.apply_settings();
+        let rows = drawn(&mut app, 20, 8);
+        assert!(!rows.iter().any(|row| row.contains('\u{21a9}')), "{rows:?}");
+        app.run(Action::ShowWrapSymbol);
+        assert_eq!(app.message(), Some("wrap marks shown"));
+        let rows = drawn(&mut app, 20, 8);
+        // The first row of the line wears its number, and the rows that continue
+        // it wear the chevron in the margin cell the fold leaves free.
+        assert!(!rows[0].contains('\u{21a9}'), "{rows:?}");
+        assert!(rows[1].contains('\u{21a9}'), "{rows:?}");
+        assert!(rows[2].contains('\u{21a9}'), "{rows:?}");
+        // In the margin, never over a character: the text starts one cell after.
+        let width = gutter_width(&app.tab().editor.doc);
+        assert_eq!(rows[1].chars().nth(width - 1), Some('\u{21a9}'));
+        assert_ne!(rows[1].chars().nth(width), Some(' '), "{rows:?}");
     }
 
     #[test]
