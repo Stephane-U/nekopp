@@ -40,6 +40,7 @@ use nn_shared::action::Action;
 use nn_shared::completion::{
     function_items, path_items, pooled_items, word_items, CompletionMode,
 };
+use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
 use nn_shared::host::{KeepTabs, ReadScope};
 use nn_shared::i18n::Catalog;
@@ -249,11 +250,26 @@ pub struct Tab {
     pinned: bool,
     /// The colour the tab is painted with.
     ///
-    /// Kept even though nothing draws it yet: the strip's menu has a row that
-    /// names the colour, and one that said `No Colour` on a tab the window
-    /// painted blue would be a menu that lies. The strip paints it in the pass
-    /// that gives the terminal the five colours.
+    /// The strip paints the name in it and leaves the cells around it alone, and
+    /// the menu that sets it names the colour it landed on -- which is what keeps
+    /// `Tab Colour: Yellow` in the bar from disagreeing with the strip above it.
     colour: TabColour,
+    /// The document group this tab belongs to.
+    ///
+    /// One tab is one group. `Clone to Other View` puts a second tab of the same
+    /// group in the other pane, and the group is what makes the two one document:
+    /// [`App::sync_clones`] copies the text from whichever member changed to the
+    /// others, before a frame is drawn. The number comes from
+    /// `nn_shared::group`, which is where the window's comes from too, so the two
+    /// shells cannot number their groups differently.
+    group: u64,
+    /// The document revision this tab was last seen at.
+    ///
+    /// Compared with `doc.revision()` at the top of a frame: a difference means
+    /// this tab is the one that changed, so it is the one the rest of its group
+    /// is copied from. A stamp rather than a diff, because the sync does not care
+    /// what changed, only that something did.
+    mirror_rev: u64,
     /// The column within a wrapped row that a run of vertical moves aims at.
     ///
     /// The core remembers a character column for the moves it makes, which is the
@@ -277,6 +293,7 @@ impl Tab {
             // second -- the window's order, and its reason.
             BraceFolder.apply(&mut editor.doc);
         }
+        let mirror_rev = editor.doc.revision();
         Tab {
             editor,
             highlighter,
@@ -287,6 +304,8 @@ impl Tab {
             monitoring: false,
             pinned: false,
             colour: TabColour::None,
+            group: fresh_group(),
+            mirror_rev,
             desired_row: None,
         }
     }
@@ -1669,14 +1688,190 @@ impl App {
         self.say("moved to the other view", false);
     }
 
+    /// Puts a second view on the document in front in the other pane, at its
+    /// caret.
+    ///
+    /// The window's command, and its shape: a split is made if there is none, the
+    /// blank page a new split opens with is dropped rather than cloned beside, and
+    /// the two tabs are given one group so the sync keeps them equal.
+    ///
+    /// The focus stays here, unlike `move_to_other`. A moved tab goes over there
+    /// to be worked on; a clone is made to watch two places in one file, and a
+    /// focus that jumped would leave the reader typing in the copy of the line
+    /// they were reading.
+    fn clone_to_other(&mut self) {
+        self.ensure_split();
+        let (doc, caret, group, revision) = {
+            let source = self.tab();
+            (
+                source.editor.doc.clone(),
+                source.editor.caret(),
+                source.group,
+                source.editor.doc.revision(),
+            )
+        };
+        // Both stamps are set before the next frame reads them. The two texts are
+        // equal by construction, so a comparison that said otherwise would buy a
+        // copy of the whole file for nothing.
+        self.tab_mut().mirror_rev = revision;
+        let Some(other) = &mut self.other else {
+            return;
+        };
+        if other.is_placeholder() {
+            other.tabs.clear();
+        }
+        // Built the way every other tab is, so the highlighter, the colour and the
+        // pin start where a tab's do; the group is the one thing a clone does not
+        // get fresh.
+        let mut tab = Tab::new(doc);
+        tab.group = group;
+        tab.mirror_rev = revision;
+        tab.editor.set_caret(caret);
+        let title = strip_name(&tab.editor.doc);
+        other.tabs.push(tab);
+        other.active = other.tabs.len() - 1;
+        self.say(&format!("cloned {title} to the other view"), false);
+    }
+
+    /// Copies the text from whichever tab of a group changed to the others.
+    ///
+    /// The window's sync, and its design: a group of one -- every tab, almost
+    /// always -- costs one pass over the strip and a comparison of two numbers, so
+    /// nothing is paid while a document is in one view. A copy rather than a
+    /// shared pointer, because a tab owns its `Document`; `adopt` brings the text,
+    /// the styles and the fold levels across in one memcpy, which is what makes a
+    /// keystroke in one view cheap enough to mirror before every frame.
+    fn sync_clones(&mut self) {
+        // (second pane?, index, group, changed), read once so that the loop below
+        // needs no borrow of a tab while it is holding one.
+        let mut members: Vec<(bool, usize, u64, bool)> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .map(|(index, tab)| {
+                let changed = tab.editor.doc.revision() != tab.mirror_rev;
+                (false, index, tab.group, changed)
+            })
+            .collect();
+        if let Some(other) = &self.other {
+            members.extend(other.tabs.iter().enumerate().map(|(index, tab)| {
+                let changed = tab.editor.doc.revision() != tab.mirror_rev;
+                (true, index, tab.group, changed)
+            }));
+        }
+        let mut shared: Vec<u64> = Vec::new();
+        for (_, _, group, _) in &members {
+            let count = members.iter().filter(|member| member.2 == *group).count();
+            if count > 1 && !shared.contains(group) {
+                shared.push(*group);
+            }
+        }
+        for group in shared {
+            let in_group: Vec<(bool, usize, bool)> = members
+                .iter()
+                .filter(|member| member.2 == group)
+                .map(|member| (member.0, member.1, member.3))
+                .collect();
+            // At most one member moves between two frames: a keystroke edits one
+            // document. If two ever did, the first wins and the other's text is
+            // overwritten -- the same answer as typing into one buffer from two
+            // windows at once.
+            let Some(&(source_second, source_index, _)) =
+                in_group.iter().find(|member| member.2)
+            else {
+                continue;
+            };
+            // A `Rope` clone shares its chunks, so this is a pointer and a count
+            // rather than a copy of the text.
+            let Some(source) = self.tab_at(source_second, source_index) else {
+                continue;
+            };
+            let source_doc = source.editor.doc.clone();
+            for &(second, index, _) in &in_group {
+                if second == source_second && index == source_index {
+                    continue;
+                }
+                let Some(twin) = self.tab_at_mut(second, index) else {
+                    continue;
+                };
+                twin.editor.adopt(&source_doc);
+                // The caret is where the reader left it; the rows around it are
+                // new, so the next frame works out what is on screen from the
+                // caret rather than from the last frame's answer.
+                twin.visible_until = 0;
+            }
+            // Every member is stamped, the source among them: a stamp that lagged
+            // would make it look changed again next frame and copy itself over its
+            // twin for ever.
+            for &(second, index, _) in &in_group {
+                if let Some(tab) = self.tab_at_mut(second, index) {
+                    tab.mirror_rev = tab.editor.doc.revision();
+                }
+            }
+        }
+    }
+
+    /// The tab at `(second pane?, index)`, for reading.
+    fn tab_at(&self, second: bool, index: usize) -> Option<&Tab> {
+        if second {
+            self.other.as_ref()?.tabs.get(index)
+        } else {
+            self.tabs.get(index)
+        }
+    }
+
+    /// The same, for writing.
+    fn tab_at_mut(&mut self, second: bool, index: usize) -> Option<&mut Tab> {
+        if second {
+            self.other.as_mut()?.tabs.get_mut(index)
+        } else {
+            self.tabs.get_mut(index)
+        }
+    }
+
+    /// Every open document, in both panes.
+    ///
+    /// The two panes are two fields rather than one list, and a command like Save
+    /// All means every document the shell is holding: a clone in the other view is
+    /// a document a reader expects to be written, not a picture of one.
+    fn all_tabs_mut(&mut self) -> impl Iterator<Item = &mut Tab> {
+        self.tabs
+            .iter_mut()
+            .chain(self.other.iter_mut().flat_map(|pane| pane.tabs.iter_mut()))
+    }
+
+    /// Clears the unsaved mark on every tab of `group`.
+    ///
+    /// Called after a write: the twin holds the text that was just saved, so none
+    /// of the group differs from the file any more. A save that cleared one pencil
+    /// and left the other would say the file differs from itself.
+    fn clear_group_dirty(&mut self, group: u64) {
+        for tab in &mut self.tabs {
+            if tab.group == group {
+                tab.editor.doc.set_dirty(false);
+            }
+        }
+        if let Some(other) = &mut self.other {
+            for tab in &mut other.tabs {
+                if tab.group == group {
+                    tab.editor.doc.set_dirty(false);
+                }
+            }
+        }
+    }
+
     /// Writes the document back, and says what happened.
     fn save(&mut self) {
         if self.editor().doc.path().is_none() {
             self.say("no file name: start with a path to save", true);
             return;
         }
+        let group = self.tab().group;
         match self.editor().doc.save() {
-            Ok(()) => self.say("saved", false),
+            Ok(()) => {
+                self.clear_group_dirty(group);
+                self.say("saved", false);
+            }
             Err(error) => self.say(&format!("save failed: {error}"), true),
         }
     }
@@ -2708,6 +2903,9 @@ impl App {
 
     /// Draws the whole window.
     pub fn draw(&mut self, grid: &mut Grid) {
+        // Before anything is read out of a tab: a twin's text is brought up to
+        // date here, so no frame ever shows a clone that is a keystroke behind.
+        self.sync_clones();
         self.screen = [grid.width() as u32, grid.height() as u32];
         // The mode is the screen rather than a box over it, so it is drawn here
         // and nothing else is.
@@ -3577,6 +3775,10 @@ impl nn_shared::host::Host for App {
         self.move_to_other();
     }
 
+    fn clone_to_other_pane(&mut self) {
+        self.clone_to_other();
+    }
+
     fn focus_other_pane(&mut self) {
         self.focus_other();
     }
@@ -3784,14 +3986,24 @@ impl nn_shared::host::Host for App {
     fn save_all(&mut self) {
         let mut saved = 0usize;
         let mut failed = 0usize;
-        for tab in &mut self.tabs {
+        // A group is only clean once its file is written, so the groups are
+        // collected from the tabs that saved rather than from every tab on screen:
+        // a failed write has to keep its pencil.
+        let mut written: Vec<u64> = Vec::new();
+        for tab in self.all_tabs_mut() {
             if tab.editor.doc.path().is_none() {
                 continue;
             }
             match tab.editor.doc.save() {
-                Ok(()) => saved += 1,
+                Ok(()) => {
+                    saved += 1;
+                    written.push(tab.group);
+                }
                 Err(_) => failed += 1,
             }
+        }
+        for group in written {
+            self.clear_group_dirty(group);
         }
         let text = nn_shared::host::saved_files(saved, failed);
         self.say(&text, failed > 0);
@@ -5162,6 +5374,74 @@ mod tests {
     }
 
     #[test]
+    fn cloning_the_document_puts_a_second_view_of_it_in_the_other_pane() {
+        let mut app = app("one\ntwo\n");
+        app.editor().goto_line(1);
+        let caret = app.editor().caret();
+        app.run(Action::CloneToOtherView);
+        let split = app.other.as_ref().expect("no split");
+        assert_eq!(split.tabs.len(), 1, "the blank page was cloned beside");
+        assert_eq!(split.tabs[0].editor.caret(), caret, "the clone moved the caret");
+        assert_eq!(split.tabs[0].editor.doc.text(), app.tabs[0].editor.doc.text());
+        assert_eq!(
+            split.tabs[0].group, app.tabs[0].group,
+            "the two tabs are separate documents, not one file in two views"
+        );
+        // The focus stays where the reader was reading; a clone is made to watch
+        // two places in one file, not to move the keyboard.
+        assert!(!app.focused_second);
+        assert_eq!(app.message(), Some("cloned [No Name] to the other view"));
+        // And no second copy of the file is made to bring them into step: the two
+        // stamps are set as the clone is built.
+        assert_eq!(app.tabs[0].mirror_rev, app.tabs[0].editor.doc.revision());
+        assert_eq!(split.tabs[0].mirror_rev, split.tabs[0].editor.doc.revision());
+    }
+
+    #[test]
+    fn a_keystroke_in_one_view_reaches_the_other() {
+        let mut app = app("one\n");
+        app.run(Action::CloneToOtherView);
+        app.handle(Key::Char('X'));
+        // The frame is what copies the text across, so nothing is asserted before
+        // one has been drawn.
+        drawn(&mut app, 40, 6);
+        let twin = &app.other.as_ref().expect("split").tabs[0];
+        assert_eq!(twin.editor.doc.text(), "Xone\n");
+        assert_eq!(twin.mirror_rev, twin.editor.doc.revision());
+        // The other way round as well: the clone is a document with a caret, so
+        // typing over there comes back here.
+        app.run(Action::FocusOtherView);
+        app.handle(Key::Char('Y'));
+        drawn(&mut app, 40, 6);
+        assert_eq!(app.tabs[0].editor.doc.text(), "YXone\n");
+        assert_eq!(
+            app.other.as_ref().expect("split").tabs[0].editor.doc.text(),
+            "YXone\n"
+        );
+    }
+
+    #[test]
+    fn saving_one_view_clears_the_unsaved_mark_on_both() {
+        let path = temp("clone-save.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = App::open(Some(&path)).expect("open");
+        app.run(Action::CloneToOtherView);
+        app.handle(Key::Char('!'));
+        drawn(&mut app, 40, 6);
+        assert!(app.tabs[0].editor.doc.is_dirty());
+        assert!(app.other.as_ref().expect("split").tabs[0].editor.doc.is_dirty());
+        app.run(Action::Save);
+        drawn(&mut app, 40, 6);
+        assert!(!app.tabs[0].editor.doc.is_dirty());
+        assert!(
+            !app.other.as_ref().expect("split").tabs[0].editor.doc.is_dirty(),
+            "the twin still says the file differs from itself"
+        );
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "!one\n");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
     fn rotating_a_split_turns_it_a_quarter_and_a_narrow_terminal_refuses_one() {
         let mut app = app("one\n");
         app.run(Action::SplitVertical);
@@ -6273,7 +6553,11 @@ mod tests {
     }
 
     #[test]
-    fn a_row_the_terminal_cannot_run_says_so_and_closes_the_menu() {
+    fn the_strip_menus_clone_row_is_the_last_one_that_refused_and_now_it_does_not() {
+        // Every row of this menu answers now, which is what makes the menu the
+        // terminal's rather than a list of the window's commands with a note
+        // beside some of them. The general answer for a command a shell has not
+        // got is still there, and its own test is the one that drives `Zoom In`.
         let mut app = app("one\n");
         app.handle(Key::ShiftFunction(10));
         assert!(
@@ -6281,14 +6565,9 @@ mod tests {
             "no Clone row"
         );
         app.handle(Key::Enter);
-        // The words come from the action's own label rather than from the row
-        // that was picked, which is why this one capitalises the `T` where the
-        // row does not: one place names every command the shell has not got.
-        assert_eq!(
-            app.message(),
-            Some("Clone To Other View: not in the terminal yet")
-        );
+        assert_eq!(app.message(), Some("cloned [No Name] to the other view"));
         assert!(!app.strip_menu.is_open(), "the menu stayed open");
+        assert_eq!(app.other.as_ref().expect("no split").tabs.len(), 1);
     }
 
     #[test]

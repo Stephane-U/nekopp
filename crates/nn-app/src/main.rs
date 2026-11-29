@@ -20,7 +20,6 @@
 //! apart by accident.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use nn_app::{
@@ -56,6 +55,7 @@ use nn_core::{
     MAX_CANDIDATES, MAX_REPEAT,
 };
 use nn_shared::completion::{function_items, path_items, pooled_items, word_items};
+use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
 use nn_shared::host::{KeepTabs, ReadScope};
 use nn_shared::results::{files_noun, hits_noun};
@@ -309,7 +309,8 @@ struct Tab {
     ///
     /// One tab is one group. A clone shares its source's group, and the group is
     /// what makes the two tabs one document: the sync copies text from whichever
-    /// member changed to the others, before each frame.
+    /// member changed to the others, before each frame. The number is handed out
+    /// by `nn_shared::group`, because the terminal opens documents too.
     group: u64,
     /// The document revision this tab was last seen at.
     ///
@@ -318,19 +319,6 @@ struct Tab {
     /// date. A stamp rather than a diff, because the sync does not care what
     /// changed, only that something did.
     mirror_rev: u64,
-}
-
-/// The next document group the editor hands out.
-///
-/// Process-wide rather than a field of `State` because `Tab::new` is what opens
-/// a document, and it is called from paths that do not have the window — a
-/// session restore, a test. A counter that starts at one means zero is never a
-/// real group, which is what lets `0` stay a harmless default.
-static NEXT_GROUP: AtomicU64 = AtomicU64::new(1);
-
-/// A group id no tab has.
-fn fresh_group() -> u64 {
-    NEXT_GROUP.fetch_add(1, Ordering::Relaxed)
 }
 
 impl Tab {
@@ -9521,6 +9509,10 @@ impl nn_shared::host::Host for State {
         self.move_to_other();
     }
 
+    fn clone_to_other_pane(&mut self) {
+        self.clone_to_other();
+    }
+
     fn focus_other_pane(&mut self) {
         self.focus_other();
     }
@@ -10074,7 +10066,6 @@ impl nn_shared::host::Host for State {
             }
             Action::MarkAll => self.mark_all(),
             Action::GotoBrace => self.goto_brace(),
-            Action::CloneToOtherView => self.clone_to_other(),
             Action::AlwaysOnTop => self.toggle_always_on_top(),
             Action::PostIt => self.post_it(),
             Action::ViewInBrowser(kind) => self.view_in_browser(kind),

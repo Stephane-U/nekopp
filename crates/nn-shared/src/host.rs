@@ -136,6 +136,14 @@ pub trait Host {
     /// Moves the document in front to the other pane.
     fn move_to_other_pane(&mut self);
 
+    /// Puts a second view on the document in front in the other pane, at the
+    /// same caret.
+    ///
+    /// A copy of the document that joins the source's group, not a second
+    /// pointer to it: both shells keep one `Document` per tab, and the group is
+    /// what makes the two tabs one file -- see `nn_shared::group`.
+    fn clone_to_other_pane(&mut self);
+
     /// Puts the keyboard on the other pane.
     fn focus_other_pane(&mut self);
 
@@ -638,6 +646,7 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::Unsplit => host.unsplit_pane(),
         Action::RotateSplit => host.rotate_split(),
         Action::MoveToOtherView => host.move_to_other_pane(),
+        Action::CloneToOtherView => host.clone_to_other_pane(),
         Action::FocusOtherView => host.focus_other_pane(),
         Action::Find => host.open_find(),
         Action::Replace => host.open_replace(),
@@ -757,7 +766,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ClearChangeHistory
             | Action::ClearStyle(..)
             | Action::ClipboardHistory
-            | Action::CloneToOtherView
             | Action::ColumnEditor
             | Action::ColumnMode
             | Action::CommandLineArgs
@@ -973,6 +981,9 @@ mod tests {
         }
         fn move_to_other_pane(&mut self) {
             self.note("move to other pane");
+        }
+        fn clone_to_other_pane(&mut self) {
+            self.note("clone to other pane");
         }
         fn focus_other_pane(&mut self) {
             self.note("focus other pane");
@@ -1195,6 +1206,7 @@ mod tests {
             (Action::Unsplit, "unsplit"),
             (Action::RotateSplit, "rotate"),
             (Action::MoveToOtherView, "move to other pane"),
+            (Action::CloneToOtherView, "clone to other pane"),
             (Action::FocusOtherView, "focus other pane"),
         ];
         for (action, expected) in cases {

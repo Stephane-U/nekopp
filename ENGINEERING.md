@@ -16646,25 +16646,80 @@ one per run.
 The row keeps its sentence. With one document there is no strip to paint, so a
 reader who has never opened a second tab would otherwise have no answer at all.
 
+## The hundred-and-eighty-first pass: one document in two views
+
+The strip's menu had one row left that answered `not in the terminal yet`, and
+it was the row that says what a split view is *for*. `Move to Other View` takes
+a document over there; `Clone to Other View` puts a second view on it and leaves
+the first where it is, which is how a reader watches the top of a file and its
+bottom at once.
+
+The window's answer is not a shared buffer. Notepad++ can hold one buffer in two
+views because its views point at one document; this editor gives every tab a
+`Document` of its own, and the two front-ends both index tabs by number. So the
+window copies the document, records that the two tabs belong to one *group*, and
+copies the text from whichever member changed to the others before each frame.
+The terminal does the same, which is the point: a clone made in the window and a
+clone made in the shell are the same object in the same relationship.
+
+The number that names a group was a `static` in the window's `main.rs`. It is
+`nn_shared::group` now, because opening a document is what needs one and both
+shells open documents: two counters would be two answers to the same question,
+and the drift would show up only as a pair of tabs that never talk to each
+other. The command itself left the shell's own table for the shared one --
+`Host::clone_to_other_pane` beside `move_to_other_pane` -- so the window's
+private arm for it could go, and the terminal got the row by implementing one
+method rather than by finding out about a command.
+
+What makes the sync affordable is that it costs nothing when nothing is cloned.
+Both shells run it before a frame and both start by comparing two numbers per
+tab: a group of one, which is every tab almost always, ends there. When a group
+does have two members, the copy is a `Rope` clone that shares its chunks and an
+`adopt` that brings the text, the style bytes and the fold levels across in one
+memcpy -- so a keystroke in one view costs the other a copy of the text rather
+than a re-lex of the file. A clone's stamps are set as it is built, so the first
+frame after the command does not copy the whole file into a tab that already
+holds it.
+
+Two things had to move with it. `Save All` walked the tabs of the pane the
+keyboard was in, which was right while every tab belonged to a pane and is a lie
+once a document can be in both: a twin in the other view would not be written
+while the bar counted it. It walks both panes now, and collects the groups it
+wrote. And a save clears the unsaved mark on its whole group, because the twin
+holds the text that was just written; one pencil cleared and the other left
+standing would say the file differs from itself.
+
+The comment on the tab's colour said `Kept even though nothing draws it yet`,
+which stopped being true in the pass before this one. It says what the strip and
+the row do now.
+
 ### Verified
 
-`cargo test --offline --release`: 2,675 tests, 0 failed -- nn-app 987, nn-core
-1,037, nn-mcp 100, nn-shared 254, nn-tui 297. Two are new, both in the terminal:
-an inked cell keeps the background its tone names (and the plain and lit rows
-are not the same paper), and a painted tab is drawn in its colour with the plain
-one left alone.
+`cargo test --offline --release`: 2,679 tests, 0 failed -- nn-app 987, nn-core
+1,037, nn-mcp 100, nn-shared 255, nn-tui 300. Four are new: the counter hands
+out a number no tab has had, and in the terminal a clone lands in the other pane
+at the caret with no second copy made to bring it into step, a keystroke in one
+view reaches the other and comes back, and a save clears the unsaved mark on
+both. The strip menu's `Clone to Other View` row, which had a test of its own
+asserting that it refused, now asserts that it clones.
 
 `cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was
 not run.
 
 The bench matrix is 31 of 31 identical against the matrix from the commit before
-this one: no tab in it is painted, so no cell in it carries an ink. The
-keystroke is unchanged at 13,798 bytes for the first paint and 419 for one key.
-Three runs of five hundred frames: idle 0.32, 0.31, 0.32 ms p50; scroll 0.35,
-0.34, 0.35; type 2.19, 2.18, 2.20.
+this one, and the keystroke is unchanged at 13,798 bytes for the first paint and
+419 for one key -- a frame now starts with the sync, and that costs nothing
+while a document is in one view.
 
-Through a pseudo terminal at 140 by 40, with a second tab opened: four rows down
-the strip's menu and Enter say `Tab colour: Yellow`, and the bytes the program
-wrote carry `38;2;200;168;42` exactly once -- the colour
-`TabColour::Yellow` names, on the strip and nowhere else. With one tab the row still
-says what it did, and there is no strip for the colour to stand on.
+The frame times were measured as a pair, because this machine was carrying a
+load average of 1.6. The build from the commit before this one reads idle 0.43,
+0.43, 0.42 ms p50, scroll 0.49, 0.47, 0.48, type 2.20, 2.21, 2.19; this one
+reads idle 0.43, 0.43, 0.43, scroll 0.48, 0.48, 0.48, type 2.20, 2.20, 2.23.
+Both sets were taken in the same minute through the same script. The last pass's
+0.32 ms was recorded on a quieter machine, which is why the comparison is the
+pair rather than either absolute.
+
+Through a pseudo terminal at 140 by 40, nine rows down the strip's menu and
+Enter say `cloned p171doc.txt to the other view`, the screen becomes two panes
+of the same document at the same caret, and a `Z` typed on the left appears in
+both.
