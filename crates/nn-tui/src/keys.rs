@@ -224,6 +224,68 @@ fn function_key(final_byte: u8, params: &str) -> Option<Key> {
     })
 }
 
+/// The two markers a terminal wraps a pasted block in, once it has been asked
+/// to -- `\x1b[?2004h`, which [`Terminal::open`](crate::term::Terminal::open)
+/// writes at startup.
+///
+/// They are the whole reason a paste is different from typing: between them
+/// the bytes are a clipboard's contents and not keys, so a pasted newline
+/// stays a newline instead of becoming an `Enter` the editor answers with an
+/// indent, and a pasted `ESC` cannot run a command.
+const PASTE_START: &[u8] = b"\x1b[200~";
+const PASTE_END: &[u8] = b"\x1b[201~";
+
+/// What a read holds, as far as pasting goes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Paste {
+    /// Not a paste at all: the bytes are keys.
+    No,
+    /// The opening marker is only part of what has arrived.
+    ///
+    /// A terminal writes an escape sequence in one piece, so this is what a
+    /// lone `Esc` looks like until the caller decides nothing followed it.
+    Marker,
+    /// A paste whose body has not all arrived: the closing marker is not in
+    /// the bytes yet.
+    Body,
+    /// A whole paste: its text, and the bytes it took.
+    Whole { text: String, len: usize },
+}
+
+/// Reads the bracketed paste at the front of `bytes`.
+///
+/// A read holds at most a kilobyte -- the buffer in
+/// [`Terminal::read`](crate::term::Terminal::read) is that size -- so a block
+/// of any length arrives in several pieces, and the pieces fall where they
+/// fall; `Marker` and `Body` are the two ways there can be more to come.
+///
+/// Text that is not UTF-8 keeps what can be read, with the byte that cannot be
+/// decoded turned into the replacement character: a document has no byte to
+/// hold it, and refusing the paste would throw away the rest of the block.
+pub fn paste(bytes: &[u8]) -> Paste {
+    if bytes.is_empty() {
+        return Paste::No;
+    }
+    let Some(rest) = bytes.strip_prefix(PASTE_START) else {
+        return if PASTE_START.starts_with(bytes) {
+            Paste::Marker
+        } else {
+            Paste::No
+        };
+    };
+    let Some(at) = rest
+        .windows(PASTE_END.len())
+        .position(|window| window == PASTE_END)
+    else {
+        return Paste::Body;
+    };
+    let body = rest.get(..at).unwrap_or_default();
+    Paste::Whole {
+        text: String::from_utf8_lossy(body).into_owned(),
+        len: PASTE_START.len() + at + PASTE_END.len(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -306,5 +368,54 @@ mod tests {
         // A truncated sequence is not a key either: the caller skips its first
         // byte rather than waiting for bytes that are not coming.
         assert_eq!(parse(b"\x1b["), None);
+    }
+
+    #[test]
+    fn a_pasted_block_is_the_text_between_two_markers() {
+        let block = b"\x1b[200~two\nlines\x1b[201~";
+        let whole = Paste::Whole {
+            text: "two\nlines".to_string(),
+            len: block.len(),
+        };
+        assert_eq!(paste(block), whole);
+        // The length is the block's, so the caller can go on with what follows
+        // it in the same read.
+        match paste(&[&block[..], b"x"].concat()) {
+            Paste::Whole { len, .. } => assert_eq!(len, block.len()),
+            other => panic!("{other:?}"),
+        }
+        // An empty paste is still a paste: nothing to insert, and the bytes to
+        // skip are the markers.
+        assert_eq!(
+            paste(b"\x1b[200~\x1b[201~"),
+            Paste::Whole {
+                text: String::new(),
+                len: 12
+            }
+        );
+    }
+
+    #[test]
+    fn a_paste_is_told_apart_from_keys_and_from_a_half_arrived_one() {
+        // The marker split across two reads, one byte at a time.
+        for end in 1..PASTE_START.len() {
+            assert_eq!(paste(&PASTE_START[..end]), Paste::Marker, "{end}");
+        }
+        // A body the terminal has not finished writing.
+        assert_eq!(paste(b"\x1b[200~half"), Paste::Body);
+        // Bytes that are not a paste at all.
+        assert_eq!(paste(b"a"), Paste::No);
+        assert_eq!(paste(b"\x1b[A"), Paste::No);
+        assert_eq!(paste(b"\x1b[20"), Paste::Marker);
+        assert_eq!(paste(b""), Paste::No);
+        // A byte UTF-8 has no room for is dropped, and the rest of the block
+        // is kept rather than refused with it.
+        assert_eq!(
+            paste(b"\x1b[200~a\xffb\x1b[201~"),
+            Paste::Whole {
+                text: "a\u{fffd}b".to_string(),
+                len: 15
+            }
+        );
     }
 }

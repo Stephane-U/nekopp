@@ -70,7 +70,10 @@ impl Terminal {
         };
         // Alternate screen, hidden cursor, no line wrap surprises: the grid
         // writes every row in full, so wrapping is the one thing it must not do.
-        terminal.write(b"\x1b[?1049h\x1b[?25l\x1b[0m")?;
+        // Bracketed paste is the fourth: it makes the terminal say where a
+        // paste begins and ends, which is what lets the loop insert a block as
+        // text rather than read its bytes as keys.
+        terminal.write(b"\x1b[?2004h\x1b[?1049h\x1b[?25l\x1b[0m")?;
         Ok(terminal)
     }
 
@@ -169,7 +172,7 @@ impl Terminal {
             return;
         }
         self.live = false;
-        let _ = self.write(b"\x1b[0m\x1b[?25h\x1b[?1049l");
+        let _ = self.write(b"\x1b[?2004l\x1b[0m\x1b[?25h\x1b[?1049l");
         // SAFETY: `saved` is the struct `tcgetattr` gave us at the start.
         unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSAFLUSH, &self.saved) };
     }

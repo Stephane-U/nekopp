@@ -62,6 +62,18 @@ use term::Terminal;
 /// and no line ending.
 static SAVED: Mutex<Option<libc::termios>> = Mutex::new(None);
 
+/// How long the loop waits for the rest of an escape sequence that a read split
+/// in two.
+///
+/// Short enough that a key of its own is not kept back -- a lone `Esc` is
+/// answered within [`SETTLE_READS`] of these, which is a few milliseconds -- and
+/// long enough that a marker following its first byte is never mistaken for one.
+const SETTLE_MS: i32 = 2;
+
+/// How many of those waits a sequence gets before its first byte is read as a
+/// key on its own.
+const SETTLE_READS: usize = 6;
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
@@ -97,6 +109,10 @@ fn run(path: Option<PathBuf>) -> std::io::Result<()> {
     remember(&terminal);
     let (width, height) = terminal.size();
     let mut frame = Frame::new(width, height);
+    // What has arrived and not been acted on yet: a paste, or the half of one a
+    // read can hold. Keys never wait here -- they are acted on as they come,
+    // unless they are the beginning of a marker that the next byte completes.
+    let mut pending: Vec<u8> = Vec::new();
     loop {
         // The playground is a clock as well as a screen, so it is stepped once per
         // frame; the editor is not, and one `Instant` per iteration is the whole
@@ -105,25 +121,54 @@ fn run(path: Option<PathBuf>) -> std::io::Result<()> {
         frame.set_palette(app.palette());
         app.draw(frame.grid());
         terminal.write(frame.render())?;
+        // Whether the read had to wait for its timeout, which is the one thing
+        // that tells a lone `Esc` from the first byte of a marker.
+        let mut idle = false;
         match terminal.read(app.tick_ms())? {
-            None => {}
+            None => idle = true,
             Some(bytes) if bytes.is_empty() => break,
-            Some(bytes) => {
-                let mut at = 0;
-                while at < bytes.len() {
-                    match keys::parse(&bytes[at..]) {
-                        Some((key, used)) => {
-                            at += used;
-                            app.handle(key);
-                        }
-                        // A sequence this shell does not know: skip its first
-                        // byte and try again, so one unknown key cannot wedge
-                        // the loop.
-                        None => at += 1,
-                    }
+            Some(bytes) => pending.extend_from_slice(&bytes),
+        }
+        // A marker split across two reads is one escape sequence, and a terminal
+        // writes one in a piece: six waits of a couple of milliseconds settle
+        // which it is, where waiting for the frame's own timeout would put a
+        // fifth of a second between an `Esc` and the menu it closes.
+        let mut waited = 0;
+        while waited < SETTLE_READS && matches!(keys::paste(&pending), keys::Paste::Marker) {
+            match terminal.read(SETTLE_MS)? {
+                Some(bytes) if bytes.is_empty() => break,
+                Some(bytes) => pending.extend_from_slice(&bytes),
+                None => break,
+            }
+            waited += 1;
+        }
+        let mut at = 0;
+        while at < pending.len() {
+            match keys::paste(&pending[at..]) {
+                keys::Paste::Whole { text, len } => {
+                    app.paste(&text);
+                    at += len;
+                    continue;
                 }
+                // A marker that is still half here is an `Esc` pressed on its
+                // own when nothing followed it: a terminal writes an escape
+                // sequence in one go. A body still on its way waits however
+                // long it takes, because it is a paste and not a keypress.
+                keys::Paste::Marker if idle => {}
+                keys::Paste::Marker | keys::Paste::Body => break,
+                keys::Paste::No => {}
+            }
+            match keys::parse(&pending[at..]) {
+                Some((key, used)) => {
+                    at += used;
+                    app.handle(key);
+                }
+                // A sequence this shell does not know: skip its first byte and
+                // try again, so one unknown key cannot wedge the loop.
+                None => at += 1,
             }
         }
+        pending.drain(..at);
         // After the keys, before the next frame: the clipboard escape is not
         // part of the picture, so it is written between two frames rather than
         // inside one.
@@ -161,7 +206,7 @@ fn restore_now() {
     let Some(saved) = *saved else {
         return;
     };
-    let escapes = b"\x1b[0m\x1b[?25h\x1b[?1049l";
+    let escapes = b"\x1b[?2004l\x1b[0m\x1b[?25h\x1b[?1049l";
     // SAFETY: the descriptor is the process's own standard output and the bytes
     // are a fixed escape sequence.
     unsafe {

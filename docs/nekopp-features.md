@@ -352,10 +352,19 @@ all -- it sends `ESC` before the key, and this shell reads that `ESC` as a key o
 its own -- so a row whose chord has `Alt` in it is reachable here through the
 menu it lives on rather than by its chord.
 
-**The clipboard.** A terminal has no clipboard of its own, so the one row that
-puts something there -- `Copy Path` in the strip's menu -- writes `OSC 52`, which
-the terminal either honours or ignores. Text is selected and copied by the
-terminal above the editor, which is what a reader of a terminal expects.
+**The clipboard.** A terminal has no clipboard of its own, so the rows that put
+something there write `OSC 52`, which the terminal either honours or ignores:
+`Copy Path` in the strip's menu, and `Cut`, `Copy` and the Edit menu's `Delete`
+over the text. A copy takes the selection, or the caret's line when nothing is
+selected, and the sentence on the bar names what was taken rather than promising
+a paste that works everywhere. Text comes back the other way, through the
+terminal's own paste key: the shell asks for bracketed paste, so the block
+arrives between two markers and is inserted as text -- one undo step, and a
+pasted newline stays a newline instead of becoming an auto-indented one.
+Reading the clipboard back would need the terminal to answer a question about
+its contents, which a terminal does not, so `Ctrl+V` says where the paste key
+is instead. Text is still selected and copied by the terminal above the editor,
+which is what a reader of a terminal expects.
 
 **The playground** runs in cells, in two tiers chosen from the environment rather
 than from a preference row: plain, the page, the furniture and the kitten in
@@ -375,9 +384,8 @@ above it already own.
 **What is not there yet** says so: a row that the terminal has not converted
 answers `not in the terminal yet` with the command's own name, so a reader can
 tell a refusal from a key that never arrived. The groups still waiting are
-multiple carets and column mode with its block selection, the character-set
-conversions, the clipboard commands, and the rows that arrange the window rather
-than the text.
+multiple carets and column mode with its block selection, the clipboard history,
+and the rows that arrange the window rather than the text.
 
 **The view marks** are the six "Show Symbol" rows a cell can carry: spaces and
 tabs, the end of a line, the indent guide, non-printing characters, control

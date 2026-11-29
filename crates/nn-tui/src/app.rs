@@ -1151,6 +1151,23 @@ impl App {
         self.clipboard.take()
     }
 
+    /// Inserts a block the terminal pasted, as one edit.
+    ///
+    /// The block is text and not keystrokes: a newline in it is a newline, so
+    /// nothing is auto-indented, and the whole block is one step to undo. The
+    /// document keeps `\n` between lines, so `\r\n` and a lone `\r` become it,
+    /// the way a file read from disk is normalised.
+    pub fn paste(&mut self, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        let text = text.replace("\r\n", "\n").replace('\r', "\n");
+        let line = self.editor().caret_line();
+        self.record(Recorded::Insert(text.clone()));
+        self.editor().insert(&text);
+        self.refresh_from(line);
+    }
+
     /// Whether the loop should stop.
     pub fn take_quit(&mut self) -> bool {
         std::mem::take(&mut self.quit)
@@ -3817,6 +3834,44 @@ impl App {
         self.say(&text, false);
     }
 
+    /// The text a copy takes: the selection, or the caret's line with its
+    /// break, which is the window's rule and Notepad++'s before it.
+    fn copy_source(&self) -> String {
+        let editor = &self.tabs[self.active].editor;
+        let selected = editor.selected_text();
+        if !selected.is_empty() {
+            return selected;
+        }
+        editor.line_with_break(editor.caret_line())
+    }
+
+    /// The sentence a copy or a cut leaves on the bar.
+    ///
+    /// What was taken, and how much of it. The window says nothing here, having
+    /// a clipboard it can trust; the escape this shell writes is one the
+    /// terminal may ignore, so the words name what left and leave the promise
+    /// out.
+    fn took_said(verb: &str, selected: bool, text: &str) -> String {
+        if !selected {
+            return format!("{verb} the line");
+        }
+        let count = text.chars().count();
+        let plural = if count == 1 { "character" } else { "characters" };
+        format!("{verb} {count} {plural}")
+    }
+
+    /// Deletes every selection as one step, and records it.
+    ///
+    /// Silent, as the window's own delete is: the text going is the message.
+    fn delete_the_selection(&mut self) {
+        let line = self.editor().caret_line();
+        if !self.editor().delete_all_selections() {
+            return;
+        }
+        self.record(Recorded::DeleteSelection);
+        self.refresh_from(line);
+    }
+
     /// The bar at the bottom: where the file is, and where the caret is in it.
     fn draw_status(&self, grid: &mut Grid, row: usize, width: usize) {
         for column in 0..width {
@@ -4497,6 +4552,53 @@ impl nn_shared::host::Host for App {
                     self.say(&text, false);
                 }
             },
+            // The two rows that take text out, taking what the window takes:
+            // the selection, or the caret's line. The text leaves as the escape
+            // the loop writes, and a terminal may ignore it, so the sentence
+            // names what was taken rather than promising a paste that works
+            // everywhere -- the same reason `Copy Path` says where it went.
+            Action::Copy | Action::Cut => {
+                let cut = matches!(action, Action::Cut);
+                let selected = !self.editor().selected_text().is_empty();
+                let text = self.copy_source();
+                if text.is_empty() {
+                    let said = if cut {
+                        "nothing to cut"
+                    } else {
+                        "nothing to copy"
+                    };
+                    self.say(said, true);
+                } else {
+                    let verb = if cut { "Cut" } else { "Copied" };
+                    let said = App::took_said(verb, selected, &text);
+                    self.clipboard = Some(text);
+                    // A cut takes the selection away too. With nothing selected
+                    // the line is copied and stays where it is, which is what
+                    // the window's cut does as well: there its delete has
+                    // nothing to remove either.
+                    if cut && selected {
+                        self.delete_the_selection();
+                    }
+                    self.say(&said, false);
+                }
+            }
+            // The Edit menu's `Delete`, which is the window's
+            // `DeleteSelection`. The `Delete` key is not this row -- no chord
+            // binds it, and the key itself deletes the character after the
+            // caret, as it always has.
+            Action::Delete => self.delete_the_selection(),
+            // The clipboard can be written and not read: `OSC 52` carries
+            // text one way, and the terminal that would answer a question about
+            // its contents is not one a shell can count on. The terminal's own
+            // paste key needs no answer -- it types the block into the program,
+            // which takes it for text because of the markers around it -- so
+            // the row says where that key is instead of doing nothing.
+            Action::Paste => {
+                self.say(
+                    "paste: the terminal's own paste key, usually Ctrl+Shift+V",
+                    false,
+                );
+            }
             // Handing the folder to the desktop is the window's own call, from
             // the crate that decides which program opens a folder.
             Action::OpenContainingFolder => {
@@ -7006,6 +7108,81 @@ mod tests {
     }
 
     #[test]
+    fn a_copy_takes_the_selection_or_the_line_and_leaves_the_text_alone() {
+        let mut app = app("one\ntwo\n");
+        // Nothing selected: the caret's line with its break, which is what the
+        // window copies and what Notepad++ has always copied.
+        app.run(Action::Copy);
+        assert_eq!(app.take_clipboard(), Some("one\n".to_string()));
+        assert_eq!(app.message(), Some("Copied the line"));
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\n");
+        // A selection is what a selection copy takes, and the count is the
+        // sentence's way of saying that something left.
+        app.run(Action::SelectAll);
+        app.run(Action::Copy);
+        assert_eq!(app.take_clipboard(), Some("one\ntwo\n".to_string()));
+        assert_eq!(app.message(), Some("Copied 8 characters"));
+        // An empty document has nothing to take, and says so rather than
+        // handing the terminal an empty escape.
+        let mut empty = self::app("");
+        empty.run(Action::Copy);
+        assert_eq!(empty.take_clipboard(), None);
+        assert_eq!(empty.message(), Some("nothing to copy"));
+    }
+
+    #[test]
+    fn a_cut_takes_the_selection_away_and_the_delete_row_removes_it() {
+        let mut app = app("one\ntwo\n");
+        app.run(Action::SelectAll);
+        app.run(Action::Cut);
+        assert_eq!(app.take_clipboard(), Some("one\ntwo\n".to_string()));
+        assert_eq!(app.tab().editor.doc.text(), "");
+        assert_eq!(app.message(), Some("Cut 8 characters"));
+        // With nothing selected a cut copies the line and leaves it: the
+        // window's delete has nothing to remove there either.
+        let mut line = self::app("one\ntwo\n");
+        line.run(Action::Cut);
+        assert_eq!(line.take_clipboard(), Some("one\n".to_string()));
+        assert_eq!(line.tab().editor.doc.text(), "one\ntwo\n");
+        assert_eq!(line.message(), Some("Cut the line"));
+        // The Edit menu's Delete row removes the selection and says nothing,
+        // and the Delete key is still the character after the caret.
+        let mut rows = self::app("one\ntwo\n");
+        rows.run(Action::SelectAll);
+        rows.run(Action::Delete);
+        assert_eq!(rows.tab().editor.doc.text(), "");
+        assert_eq!(rows.message(), None);
+        let mut keys = self::app("one\n");
+        keys.handle(Key::LineStart);
+        keys.handle(Key::Delete);
+        assert_eq!(keys.tab().editor.doc.text(), "ne\n");
+    }
+
+    #[test]
+    fn a_paste_inserts_the_block_as_one_step_to_undo() {
+        let mut app = app("a\n");
+        app.handle(Key::LineEnd);
+        app.paste("one\ntwo\r\nthree");
+        assert_eq!(app.tab().editor.doc.text(), "aone\ntwo\nthree\n");
+        // One step: the whole block comes back out at once, which is what a
+        // paste means and what pressing its bytes as keys would not give.
+        app.run(Action::Undo);
+        assert_eq!(app.tab().editor.doc.text(), "a\n");
+        // An empty paste is nothing at all, not an undo step that does nothing.
+        app.paste("");
+        assert_eq!(app.tab().editor.doc.text(), "a\n");
+    }
+
+    #[test]
+    fn the_paste_row_says_where_the_terminal_s_paste_key_is() {
+        let mut app = app("one\n");
+        app.run(Action::Paste);
+        let said = app.message().expect("a sentence");
+        assert!(said.contains("paste key"), "{said}");
+        assert_eq!(app.tab().editor.doc.text(), "one\n", "the row edited");
+    }
+
+    #[test]
     fn opening_the_containing_folder_refuses_a_buffer_with_no_file() {
         // The refusal rather than the launch: what a terminal does with a folder
         // is the desktop's business, and a test that started a file manager
@@ -7212,7 +7389,7 @@ mod tests {
         assert_eq!(restored.active, 1);
         assert_eq!(restored.tab().editor.doc.path(), Some(second.as_path()));
         // A session that restores nothing leaves the blank page in place.
-        let mut empty = app("");
+        let mut empty = self::app("");
         empty.session = Session {
             tabs: vec![SessionTab {
                 path: temp("restore-gone-too.txt"),
