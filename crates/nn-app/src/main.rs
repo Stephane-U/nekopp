@@ -7485,27 +7485,27 @@ impl State {
         self.after_edit(|ed| match command {
             MultiCommand::All => {
                 let count = ed.select_all_occurrences(match_case, whole_word);
-                message = format!("{count} occurrence(s) selected");
+                message = nn_shared::host::occurrences_selected(count);
             }
             MultiCommand::Next => {
                 message = if ed.select_next_occurrence(match_case, whole_word) {
-                    "Added the next occurrence".to_string()
+                    nn_shared::host::occurrence_added().to_string()
                 } else {
-                    "No further occurrence".to_string()
+                    nn_shared::host::no_further_occurrence().to_string()
                 };
             }
             MultiCommand::Skip => {
                 message = if ed.skip_occurrence(match_case, whole_word) {
-                    "Skipped to the next occurrence".to_string()
+                    nn_shared::host::occurrence_skipped().to_string()
                 } else {
-                    "No further occurrence".to_string()
+                    nn_shared::host::no_further_occurrence().to_string()
                 };
             }
             MultiCommand::Undo => {
                 message = if ed.undo_multi_select() {
-                    "Dropped the last caret".to_string()
+                    nn_shared::host::caret_dropped().to_string()
                 } else {
-                    "Only one caret left".to_string()
+                    nn_shared::host::one_caret_left().to_string()
                 };
             }
         });

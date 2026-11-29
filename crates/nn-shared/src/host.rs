@@ -586,6 +586,46 @@ pub fn tab_colour(colour: crate::tabcolour::TabColour) -> String {
     format!("Tab colour: {}", colour.label())
 }
 
+/// What the bar says after every occurrence of the word was selected.
+///
+/// One wording for both shells, and `summary`'s rule for the noun rather than
+/// the parenthesised `(s)` this sentence used to carry: the count is what the
+/// reader is looking at, and a plural left for them to choose in the middle of
+/// a sentence the program is saying is a decision nobody wanted.
+pub fn occurrences_selected(count: usize) -> String {
+    if count == 1 {
+        "1 occurrence selected".to_string()
+    } else {
+        format!("{count} occurrences selected")
+    }
+}
+
+/// What the bar says when one more occurrence was added as a caret.
+pub fn occurrence_added() -> &'static str {
+    "Added the next occurrence"
+}
+
+/// What the bar says when there was no occurrence left to add or skip.
+pub fn no_further_occurrence() -> &'static str {
+    "No further occurrence"
+}
+
+/// What the bar says when the caret was moved on to the next occurrence.
+pub fn occurrence_skipped() -> &'static str {
+    "Skipped to the next occurrence"
+}
+
+/// What the bar says when the last caret added to the set was dropped.
+pub fn caret_dropped() -> &'static str {
+    "Dropped the last caret"
+}
+
+/// What the bar says when a caret could not be dropped because only one is
+/// left: a document with no caret has nowhere to type.
+pub fn one_caret_left() -> &'static str {
+    "Only one caret left"
+}
+
 /// What the bar says after tail -f was turned on or off for `title`.
 ///
 /// The window has said this since it had the command, and the terminal says it
@@ -1664,6 +1704,19 @@ mod tests {
             run(action, &mut host);
             assert_eq!(host.calls, [format!("own {}", action.name())], "{action:?}");
         }
+    }
+
+    #[test]
+    fn the_multi_edit_sentences_count_in_the_singular_and_the_plural() {
+        // One wording for both shells, so the terminal's bar and the window's
+        // status line cannot come to say different things about one command.
+        assert_eq!(occurrences_selected(1), "1 occurrence selected");
+        assert_eq!(occurrences_selected(3), "3 occurrences selected");
+        assert_eq!(occurrence_added(), "Added the next occurrence");
+        assert_eq!(occurrence_skipped(), "Skipped to the next occurrence");
+        assert_eq!(no_further_occurrence(), "No further occurrence");
+        assert_eq!(caret_dropped(), "Dropped the last caret");
+        assert_eq!(one_caret_left(), "Only one caret left");
     }
 
     #[test]

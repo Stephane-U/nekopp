@@ -25,6 +25,7 @@
 //! of the layout can be tested without a terminal: the tests here open
 //! documents, press keys and read cells back.
 
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use nn_core::fold::BraceFolder;
@@ -3553,7 +3554,22 @@ impl App {
         let wrap = self.settings.wrap && view.cols > 0;
         let caret = tab.editor.caret();
         let caret_line = tab.editor.caret_line();
-        let selection = tab.editor.selection_start()..tab.editor.selection_end();
+        // Every caret and every selection, not only the primary one: the rows
+        // that add a caret would otherwise look like rows that did nothing, and
+        // a keystroke that lands on four carets has to be visible at four places.
+        let carets: Vec<usize> = tab
+            .editor
+            .selections
+            .iter()
+            .map(|selection| selection.caret)
+            .collect();
+        let selections: Vec<Range<usize>> = tab
+            .editor
+            .selections
+            .iter()
+            .filter(|selection| !selection.is_empty())
+            .map(|selection| selection.range())
+            .collect();
         // The lines, one after another, each taking as many rows as it needs:
         // one while wrapping is off, a screenful or more for a long line while
         // it is on.
@@ -3584,7 +3600,8 @@ impl App {
                 line,
                 view,
                 caret,
-                &selection,
+                &carets,
+                &selections,
                 skip,
                 wrap,
             );
@@ -3614,7 +3631,8 @@ impl App {
         line: usize,
         view: Viewport,
         caret: usize,
-        selection: &std::ops::Range<usize>,
+        carets: &[usize],
+        selections: &[Range<usize>],
         skip: usize,
         wrap: bool,
     ) -> Drawn {
@@ -3625,6 +3643,11 @@ impl App {
         let mut display = 0usize;
         let mut used = 1usize;
         let mut caret_cell = None;
+        // One caret and nothing selected is what a screen of text is almost
+        // always, and the two answers below are a comparison each in that case
+        // rather than a scan of a list per cell.
+        let alone = carets.len() == 1;
+        let unselected = selections.is_empty();
         // How far the line's leading whitespace reaches, in columns, which is what
         // an indent guide is drawn against.
         let mut indent = 0usize;
@@ -3644,10 +3667,21 @@ impl App {
                 _ => seen_text = true,
             }
             let char_index = line_start + index;
-            let here = char_index == caret;
+            // `here` is any caret's cell, and the tone says so; the primary one
+            // is the cell the terminal's own cursor goes to, which is a separate
+            // question and answered below.
+            let here = if alone {
+                char_index == caret
+            } else {
+                carets.contains(&char_index)
+            };
             let tone = if here {
                 Tone::Caret
-            } else if selection.contains(&char_index) {
+            } else if !unselected
+                && selections
+                    .iter()
+                    .any(|selection| selection.contains(&char_index))
+            {
                 Tone::Selection
             } else {
                 palette::tone(tab.editor.doc.style_at(char_index))
@@ -3717,7 +3751,7 @@ impl App {
                         };
                         grid.put(at_row, column, drawn, tone);
                         used = used.max(at_row - row + 1);
-                        if here {
+                        if char_index == caret {
                             caret_cell = Some((at_row, column));
                         }
                     }
@@ -3741,15 +3775,22 @@ impl App {
         // The rows of text this line took, before the caret is allowed to add
         // one: a row the caret alone stands on is the caret's, not a soft break.
         let text_rows = used;
-        // The caret past the last character takes a cell of its own, and a line
+        // A caret past the last character takes a cell of its own, and a line
         // that fills its rows exactly gets one more for it: the caret is a thing
         // the line is a cell wider for, not an ornament on the last character.
-        if caret == line_start + Self::line_length(tab, line) {
+        // Every caret that stands there, because two of them can: a column of
+        // carets grown down a block of long lines ends at the same cell in each.
+        let the_end = line_start + Self::line_length(tab, line);
+        let mut at_the_end = false;
+        for &one in carets.iter().filter(|&&one| one == the_end) {
+            at_the_end = true;
             match self.cell_of(row, display, view, wrap, skip) {
                 CellAt::Put(at_row, column) => {
                     grid.put(at_row, column, ' ', Tone::Caret);
                     used = used.max(at_row - row + 1);
-                    caret_cell = Some((at_row, column));
+                    if one == caret {
+                        caret_cell = Some((at_row, column));
+                    }
                 }
                 CellAt::Hidden => {}
                 CellAt::Past => {
@@ -3763,7 +3804,8 @@ impl App {
                     };
                 }
             }
-        } else if self.show_eol {
+        }
+        if !at_the_end && self.show_eol {
             // The end-of-line mark sits one column past the last character, where
             // the window puts it. Only when the caret is elsewhere: the two want
             // the same cell, and the caret is the one that has to be seen. This
@@ -4599,6 +4641,74 @@ impl nn_shared::host::Host for App {
                     false,
                 );
             }
+            // Extra carets, which the window grows with `Ctrl+Alt+Up` and
+            // `Ctrl+Alt+Down`. An `Alt` chord cannot arrive in a terminal, so the
+            // two rows of the Edit menu are the way in, and the sentence counts
+            // what is now on screen: the caret tones are visible, but a reader
+            // who grew the set on a short file is owed the reason it stopped
+            // growing.
+            Action::AddCaretAbove | Action::AddCaretBelow => {
+                let above = matches!(action, Action::AddCaretAbove);
+                let editor = &mut self.tabs[self.active].editor;
+                let added = if above {
+                    editor.add_caret_above()
+                } else {
+                    editor.add_caret_below()
+                };
+                let count = editor.caret_count();
+                let said = if added {
+                    format!("{count} carets")
+                } else if above {
+                    "no line above to put a caret on".to_string()
+                } else {
+                    "no line below to put a caret on".to_string()
+                };
+                self.say(&said, !added);
+            }
+            // The multi-edit rows: every occurrence of the word under the caret,
+            // one more at a time, skipping one, and taking the last one back.
+            // Each row carries its own match mode, so the menu's three "Select
+            // All" rows stay three different answers here, and the sentences are
+            // `nn-shared`'s so the two shells count the same way.
+            Action::MultiSelectAll(mode) => {
+                let count = self
+                    .editor()
+                    .select_all_occurrences(mode.match_case, mode.whole_word);
+                let said = nn_shared::host::occurrences_selected(count);
+                self.say(&said, false);
+            }
+            Action::MultiSelectNext(mode) => {
+                let added = self
+                    .editor()
+                    .select_next_occurrence(mode.match_case, mode.whole_word);
+                let said = if added {
+                    nn_shared::host::occurrence_added()
+                } else {
+                    nn_shared::host::no_further_occurrence()
+                };
+                self.say(said, !added);
+            }
+            // The window's skip is case-sensitive and not whole-word, and the
+            // row carries no mode of its own: it is the one that steps over the
+            // occurrence the reader does not want.
+            Action::MultiSelectSkip => {
+                let skipped = self.editor().skip_occurrence(true, false);
+                let said = if skipped {
+                    nn_shared::host::occurrence_skipped()
+                } else {
+                    nn_shared::host::no_further_occurrence()
+                };
+                self.say(said, !skipped);
+            }
+            Action::MultiSelectUndo => {
+                let dropped = self.editor().undo_multi_select();
+                let said = if dropped {
+                    nn_shared::host::caret_dropped()
+                } else {
+                    nn_shared::host::one_caret_left()
+                };
+                self.say(said, !dropped);
+            }
             // Handing the folder to the desktop is the window's own call, from
             // the crate that decides which program opens a folder.
             Action::OpenContainingFolder => {
@@ -4647,6 +4757,7 @@ impl nn_shared::host::Host for App {
 mod tests {
     use super::*;
     use crate::screen::Frame;
+    use nn_shared::action::MatchMode;
     use nn_shared::theme::ThemeChoice;
 
     /// The caret, as a line and a column.
@@ -7171,6 +7282,86 @@ mod tests {
         // An empty paste is nothing at all, not an undo step that does nothing.
         app.paste("");
         assert_eq!(app.tab().editor.doc.text(), "a\n");
+    }
+
+    #[test]
+    fn an_extra_caret_is_drawn_on_its_line_and_typed_into() {
+        let mut app = app("aaa\nbbb\n");
+        app.run(Action::AddCaretBelow);
+        assert_eq!(app.message(), Some("2 carets"));
+        assert_eq!(app.tab().editor.caret_count(), 2);
+        let mut grid = Grid::new(12, 4);
+        app.draw(&mut grid);
+        // Both carets take a cell, each on its own line: three cells of gutter
+        // and then the first character.
+        assert_eq!(grid.get(0, 3).tone, Tone::Caret);
+        assert_eq!(grid.get(1, 3).tone, Tone::Caret);
+        // One keystroke lands at every caret.
+        app.handle(Key::Char('x'));
+        assert_eq!(app.tab().editor.doc.text(), "xaaa\nxbbb\n");
+        // A caret past the last character has a cell of its own, and two of them
+        // can stand there together.
+        let mut end = self::app("a\nb\n");
+        end.editor().goto_position(0, 1);
+        end.run(Action::AddCaretBelow);
+        let mut grid = Grid::new(12, 4);
+        end.draw(&mut grid);
+        assert_eq!(grid.get(0, 4).tone, Tone::Caret);
+        assert_eq!(grid.get(1, 4).tone, Tone::Caret);
+    }
+
+    #[test]
+    fn a_caret_cannot_grow_past_the_last_line() {
+        // No trailing newline: with one, the document has a second, empty line
+        // and there is somewhere for the caret to go.
+        let mut below = app("only");
+        below.run(Action::AddCaretBelow);
+        assert_eq!(below.message(), Some("no line below to put a caret on"));
+        assert_eq!(below.tab().editor.caret_count(), 1);
+        let mut above = self::app("one\ntwo\n");
+        above.run(Action::AddCaretAbove);
+        assert_eq!(above.message(), Some("no line above to put a caret on"));
+        assert_eq!(above.tab().editor.caret_count(), 1);
+    }
+
+    #[test]
+    fn the_multi_edit_rows_take_every_occurrence_and_give_one_back() {
+        let mut app = app("ab ab ab\n");
+        app.editor().goto_position(0, 1);
+        let mode = MatchMode {
+            match_case: true,
+            whole_word: true,
+        };
+        app.run(Action::MultiSelectAll(mode));
+        assert_eq!(app.message(), Some("3 occurrences selected"));
+        assert_eq!(app.tab().editor.caret_count(), 3);
+        // Every occurrence is lit, not only the primary one.
+        let mut grid = Grid::new(12, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, 3).tone, Tone::Selection);
+        assert_eq!(grid.get(0, 6).tone, Tone::Selection);
+        assert_eq!(grid.get(0, 9).tone, Tone::Selection);
+        // One back at a time, and the last one cannot go: a document with no
+        // caret has nowhere to type.
+        app.run(Action::MultiSelectUndo);
+        assert_eq!(app.tab().editor.caret_count(), 2);
+        assert_eq!(app.message(), Some("Dropped the last caret"));
+        app.run(Action::MultiSelectUndo);
+        assert_eq!(app.tab().editor.caret_count(), 1);
+        assert_eq!(app.message(), Some("Dropped the last caret"));
+        // The last caret is the one that stays: a document with no caret has
+        // nowhere to type, so the row says so instead of dropping it.
+        app.run(Action::MultiSelectUndo);
+        assert_eq!(app.tab().editor.caret_count(), 1);
+        assert_eq!(app.message(), Some("Only one caret left"));
+        // And one more at a time, up to the last occurrence.
+        let mut next = self::app("ab ab\n");
+        next.editor().goto_position(0, 1);
+        next.run(Action::MultiSelectNext(mode));
+        assert_eq!(next.tab().editor.caret_count(), 2);
+        assert_eq!(next.message(), Some("Added the next occurrence"));
+        next.run(Action::MultiSelectNext(mode));
+        assert_eq!(next.message(), Some("No further occurrence"));
     }
 
     #[test]

@@ -366,6 +366,18 @@ its contents, which a terminal does not, so `Ctrl+V` says where the paste key
 is instead. Text is still selected and copied by the terminal above the editor,
 which is what a reader of a terminal expects.
 
+**Extra carets** are the window's multi-edit, drawn as the window draws them:
+every caret is a caret-coloured cell and every selected occurrence is lit, so a
+keystroke that lands in four places is visible in four. `Multi-select All` and
+`Multi-select Next` in the Edit menu grow the set over the occurrences of the
+word under the caret -- each row carrying its own match mode, so the three `All`
+rows stay three different answers here too -- `Skip Current & Go to Next` steps
+over one, and `Undo the Latest Added Multi-Select` takes the newest one back and
+stops at the last, because a document with no caret has nowhere to type. The
+window's two `Add Caret` rows live in its right-click menu, which this shell has
+for the tab strip and not yet for the text: the commands are bindable, so a
+chord set in the preferences reaches them.
+
 **The playground** runs in cells, in two tiers chosen from the environment rather
 than from a preference row: plain, the page, the furniture and the kitten in
 ASCII and box drawing, and colour, the same shapes with per-cell RGB when the
@@ -384,8 +396,8 @@ above it already own.
 **What is not there yet** says so: a row that the terminal has not converted
 answers `not in the terminal yet` with the command's own name, so a reader can
 tell a refusal from a key that never arrived. The groups still waiting are
-multiple carets and column mode with its block selection, the clipboard history,
-and the rows that arrange the window rather than the text.
+column mode with its block selection, the clipboard history, and the rows that
+arrange the window rather than the text.
 
 **The view marks** are the six "Show Symbol" rows a cell can carry: spaces and
 tabs, the end of a line, the indent guide, non-printing characters, control
