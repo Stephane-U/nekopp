@@ -52,6 +52,7 @@ use nn_shared::tabcolour::TabColour;
 use unicode_width::UnicodeWidthChar;
 
 use crate::about::About as AboutBox;
+use crate::charset::{Charset, Step as CharsetStep};
 use crate::complete::{Completion, Step as CompleteStep};
 use crate::docs::Docs;
 use crate::find::Find;
@@ -541,6 +542,12 @@ pub struct App {
     /// bar: a tree wants height, and it wants the left edge, which is where the
     /// window puts it.
     workspace: Workspace,
+    /// The character grid: the window's "Insert Character" palette, a table of
+    /// the 256 code points of Latin-1 with a cursor in it.
+    ///
+    /// A palette rather than a modal box, as in the window: only the six keys it
+    /// uses are taken, so a reader can keep typing with it up.
+    charset: Charset,
     /// The About box, the fourth modal: the version, the licence and the notice.
     ///
     /// Named `about` on the shell and `About as AboutBox` on the import because
@@ -673,6 +680,7 @@ impl App {
             docs: Docs::new(),
             recorder: Macro::new(),
             workspace: Workspace::new(),
+            charset: Charset::new(),
             about: AboutBox::new(),
             prompt: Prompt::new(),
             complete: Completion::new(),
@@ -1270,6 +1278,26 @@ impl App {
                 self.run_prompt(kind, text);
             }
             return;
+        }
+        // The character grid is a palette and not a dialog, which is the window's
+        // rule for the same panel: it takes the four arrows, `Enter` and `Escape`,
+        // and every other key reaches the document, so a reader can keep typing
+        // with the table up. `Enter` leaves it open, because picking one character
+        // out of a table is rarely the whole errand -- the box-drawing set is used
+        // a row at a time.
+        if self.charset.is_open() {
+            match self.charset.handle(key) {
+                CharsetStep::Passed => {}
+                CharsetStep::Moved => return,
+                CharsetStep::Insert => {
+                    self.insert_hovered_char();
+                    return;
+                }
+                CharsetStep::Closed => {
+                    self.say("character grid closed", false);
+                    return;
+                }
+            }
         }
         self.message = None;
         // The remembered row survives a run of vertical moves and nothing else.
@@ -3206,6 +3234,11 @@ impl App {
             self.hint.draw(grid, cell);
             self.complete.draw(grid, cell);
         }
+        // The character grid over the text and under the menus: it floats where
+        // the window's does, in the middle of the screen, and a dropdown opens
+        // above it because the menu is what a reader reaches for when the table
+        // has not got what they came for.
+        self.charset.draw(grid);
         // The menus last: a dropdown is an overlay, and the bar takes the top
         // row only while it is up. Midnight Commander's bar behaves the same
         // way, which is where a terminal user expects to find it.
@@ -3749,6 +3782,29 @@ impl App {
     /// The same, for the tab in front, which is all a motion ever asks about.
     fn line_length_here(&self, line: usize) -> usize {
         Self::line_length(self.tab(), line)
+    }
+
+    /// Inserts the character the grid's cursor stands on.
+    ///
+    /// Nothing happens on a control character, which the grid shows and refuses:
+    /// inserting one would put a NUL or a BEL into a file that every tool reading
+    /// it afterwards would trip over, and the readout has already said `control`.
+    fn insert_hovered_char(&mut self) {
+        let Some(ch) = self.charset.hovered_char() else {
+            self.say("that character cannot be inserted", true);
+            return;
+        };
+        let mut buf = [0u8; 4];
+        let text = ch.encode_utf8(&mut buf).to_string();
+        // Recorded as well as inserted, so a macro that inserts a character
+        // replays the character rather than the arrow presses that found it.
+        self.record(Recorded::Insert(text.clone()));
+        self.editor().insert(&text);
+        self.refresh_all();
+        // The code point, in the words the window's status bar uses, so the two
+        // shells name the same cell the same way.
+        let said = format!("inserted U+{:04X}", ch as u32);
+        self.say(&said, false);
     }
 
     /// Says which way a mark was switched, for the three Show Symbol rows.
@@ -4364,6 +4420,20 @@ impl nn_shared::host::Host for App {
                 self.show_indent_guides = !self.show_indent_guides;
                 let on = self.show_indent_guides;
                 self.mark_said("indent guides", on);
+            }
+            // The character grid, which the window floats over the text and this
+            // shell draws as a box in the middle of the screen: the same 256
+            // cells, the same rule about the control characters, and the same
+            // readout. It is a palette in both, so the sentence says which way it
+            // went rather than pretending a mode changed.
+            Action::CharPanel => {
+                self.charset.toggle();
+                let said = if self.charset.is_open() {
+                    "character grid open: arrows move, Enter inserts"
+                } else {
+                    "character grid closed"
+                };
+                self.say(said, false);
             }
             Action::ShowNonPrinting => {
                 self.show_non_printing = !self.show_non_printing;
@@ -7667,6 +7737,40 @@ mod tests {
         let width = gutter_width(&app.tab().editor.doc);
         assert_eq!(rows[1].chars().nth(width - 1), Some('\u{21a9}'));
         assert_ne!(rows[1].chars().nth(width), Some(' '), "{rows:?}");
+    }
+
+    #[test]
+    fn the_character_grid_inserts_at_the_caret_and_leaves_the_rest_of_the_keys() {
+        let mut app = app("");
+        app.run(Action::CharPanel);
+        assert_eq!(
+            app.message(),
+            Some("character grid open: arrows move, Enter inserts")
+        );
+        // The cursor opens on the first cell, which is a control character: shown
+        // in the table, and refused here, so a press of Enter says so rather than
+        // putting a NUL into the document.
+        app.handle(Key::Enter);
+        assert_eq!(app.tab().editor.doc.text(), "");
+        assert_eq!(app.message(), Some("that character cannot be inserted"));
+        // `A` is four rows down and one column right of it. Enter inserts and the
+        // table stays up, because picking one character is rarely the errand.
+        for _ in 0..4 {
+            app.handle(Key::Down);
+        }
+        app.handle(Key::Right);
+        app.handle(Key::Enter);
+        assert_eq!(app.tab().editor.doc.text(), "A");
+        assert_eq!(app.message(), Some("inserted U+0041"));
+        // A letter is not one of the table's six keys, so it reaches the document
+        // behind it: that is the whole difference between a palette and a dialog.
+        app.handle(Key::Char('z'));
+        assert_eq!(app.tab().editor.doc.text(), "Az");
+        // And Escape puts the table away and gives the arrows back to the caret.
+        app.handle(Key::Escape);
+        assert_eq!(app.message(), Some("character grid closed"));
+        app.handle(Key::Left);
+        assert_eq!(app.tab().editor.caret_column(), 1);
     }
 
     #[test]

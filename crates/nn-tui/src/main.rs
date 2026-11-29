@@ -27,6 +27,7 @@
 
 mod about;
 mod app;
+mod charset;
 mod complete;
 mod docs;
 mod find;

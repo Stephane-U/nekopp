@@ -347,7 +347,10 @@ line. What the window does with a mouse or a function key the terminal does with
 the same key where there is one: `F9` or `F10` opens the menu bar, `Shift+F10`
 opens the menu of the tab under the caret, `F6` moves between panes. Inside a
 menu the arrows traverse, a letter jumps to a row, `Enter` runs it and `Escape`
-closes.
+closes. `Ctrl+Shift` and `Alt` are the two modifiers a terminal cannot send at
+all -- it sends `ESC` before the key, and this shell reads that `ESC` as a key of
+its own -- so a row whose chord has `Alt` in it is reachable here through the
+menu it lives on rather than by its chord.
 
 **The clipboard.** A terminal has no clipboard of its own, so the one row that
 puts something there -- `Copy Path` in the strip's menu -- writes `OSC 52`, which
@@ -372,9 +375,9 @@ above it already own.
 **What is not there yet** says so: a row that the terminal has not converted
 answers `not in the terminal yet` with the command's own name, so a reader can
 tell a refusal from a key that never arrived. The groups still waiting are
-multiple carets and column mode with its block selection, the character panel,
-the character-set conversions, the clipboard commands, and the rows that arrange
-the window rather than the text.
+multiple carets and column mode with its block selection, the character-set
+conversions, the clipboard commands, and the rows that arrange the window rather
+than the text.
 
 **The view marks** are the six "Show Symbol" rows a cell can carry: spaces and
 tabs, the end of a line, the indent guide, non-printing characters, control
@@ -405,6 +408,24 @@ is not. As in the window too, the rows are held in memory and not written to the
 settings file, so a shell started again starts with them off, and the bar below
 the text says which way each row went because a terminal has no tick to leave in
 a menu.
+
+**The character panel** is the window's "Insert Character" palette: the 256 code
+points of Latin-1 in a sixteen by sixteen table, "Insert Character" on the top
+rule and the code point -- in hex, then in decimal, then the word `control` when
+it is one -- on the bottom one. The four arrows walk it and wrap at its edges,
+because the arrows are how a cell is reached when there is no pointer; `Enter`
+inserts what the cursor stands on and leaves the table up, because picking one
+character out of a table is rarely the whole errand, and the box-drawing set is
+used a row at a time. A cell with no glyph of its own is the same square the
+view marks use, drawn dim, and it cannot be inserted: the window refuses it for
+the same reason, since a NUL or a BEL in a file is invisible here and a surprise
+for every tool that reads it afterwards.
+
+The panel is a palette and not a dialog, which is the window's rule too: the
+arrows, `Enter` and `Escape` are the table's, and every other key still reaches
+the document, so a reader can keep typing with it up. `Escape` puts it away. It
+opens from "Character Panel" in the Edit menu; its `Ctrl+Alt+C` does not arrive,
+for the reason the paragraph on keys gives.
 
 ## The Menus
 
