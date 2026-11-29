@@ -18,8 +18,9 @@
 //! Neko++ has two front-ends: `nn-app`, which renders with a GPU into a window,
 //! and `nn-tui`, which renders into a grid of characters. They are not two
 //! editors. They are one editor drawn twice, and the rule that keeps it that
-//! way is the one written in `docs/tui-plan.md`: any feature added to the
-//! windowed version is converted to the terminal version where it is possible.
+//! way is the one the reference states in its "The Terminal" chapter: any
+//! feature added to the windowed version is converted to the terminal version
+//! where it is possible.
 //!
 //! A rule like that survives on structure, not on discipline. A second list of
 //! actions, a second `match` that runs them, a second answer to what

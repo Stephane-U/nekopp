@@ -10,6 +10,16 @@
 # interpreter's cache is not.
 /docs/__pycache__/
 
+# Documentation that ships: the reference, and a README per crate or folder.
+# Every other markdown file in the tree is a working note -- the engineering
+# log, the plans, the session notes -- and stays on the machine it was written
+# on rather than in every clone.
+*.md
+!README.md
+!*/README.md
+!*/*/README.md
+!docs/nekopp-features.md
+
 # dpkg-buildpackage leaves its staging area and bookkeeping in debian/. None of
 # it is source: `debian/npp/` is the package being assembled, and the rest is
 # debhelper's record of what it has already done.

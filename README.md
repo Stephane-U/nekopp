@@ -58,9 +58,10 @@ a dash leaves behind it. Synthwave '84. `Esc` goes back to the document.
   Notepad++ offers, and the three line endings.
 - **Plugins**: WebAssembly, one `.wasm` file per plugin, run in an interpreter
   with its own limits rather than in the editor's address space.
-- **Terminal (in progress)**: `npp-tui` opens the same documents where there is no
-  window at all -- the screen, the caret, the colours, typing, saving. Menus and
-  preferences are the next passes, in `docs/tui-plan.md`.
+- **Terminal**: `npp-tui` opens the same documents where there is no window at
+  all -- the same menus, the same preferences, the same keys, drawn in cells.
+  The reference's "The Terminal" chapter is the list of what a terminal cannot
+  do and what has not been converted yet.
 - **Automation**: `npp --call` takes a JSON request against the running window,
   `npp-mcp` serves the same commands over MCP on standard input with no window
   and no display, and `npp --rest` serves them as REST on `127.0.0.1`.
@@ -99,12 +100,10 @@ packaging/build-appimage.sh   # needs appimagetool on PATH
 
 | File | What it is |
 |---|---|
-| `docs/nekopp-features.md` | the reference: every menu row, option, key and file the editor reads |
+| `docs/nekopp-features.md` | the reference: every menu row, option, key and file the editor reads, the terminal front-end, and the MCP server |
 | `docs/nekopp-features.pdf` | the same document, typeset |
-| `ENGINEERING.md` | why each piece is built the way it is, pass by pass |
-| `docs/tui-plan.md` | the plan for the terminal front-end: seam, phases, gates |
-| `NL-COMMAND.md` | the command line, at length |
-| `crates/nn-mcp/README.md` | the MCP server and how to register it with a client |
+| `crates/nn-mcp/README.md` | the MCP server in detail: the protocol, the tools, the resources, and how to register it with a client |
+| `plugins/README.md` | writing a plugin: the WebAssembly ABI, the host functions, the limits |
 
 ## The MCP server
 

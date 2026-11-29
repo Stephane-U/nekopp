@@ -8,10 +8,14 @@ written against the module that implements it.
 ## About This Document
 
 Neko++ is a Notepad++ workalike for Linux, written in Rust, with a GPU renderer
-and a software fallback behind the same interface. The binary is `npp`. The
-workspace is `nn`; `nn-core` holds the document model, the lexers, the search
-engine and the pure logic, and `nn-app` holds the window, the renderer, the
-widgets and the commands.
+and a software fallback behind the same interface. There are three programs
+built from one workspace, `nn`: `npp` is the window, `npp-tui` is the same
+editor drawn in characters, and `npp-mcp` serves this document and the editor's
+commands over the Model Context Protocol. `nn-core` holds the document model,
+the lexers, the search engine and the pure logic, `nn-app` holds the window, the
+renderer and the widgets, `nn-tui` the cell grid and the escape sequences, and
+`nn-shared` the decisions both front-ends make -- the action table, the menu
+tree, the keymap, the settings list and the sentences on the status bar.
 
 This document is the source of truth for the feature inventory, and it is also
 served, section by section, by the `npp-mcp` Model Context Protocol server that
@@ -297,6 +301,81 @@ dialog, the shortcut editor, the style configurator, the file browser, the
 context menus, the path prompt, the find bar, the About box, the tooltip, the
 character panel, the change history panel, the function list, the folder tree,
 the results panel and the print preview.
+
+## The Terminal
+
+Neko++ has two front-ends over one editor. `npp` draws a window; `npp-tui` draws
+the same thing in characters, for a machine with no GPU, a session over SSH, or a
+reader who would rather stay in a terminal. It is its own crate and its own
+binary, `nn-tui`, so a program that cannot open a window does not link `wgpu` --
+the same argument that made `npp-mcp` its own crate.
+
+It is not a cut-down editor. The document model, the lexers, the search engine,
+the command table, the menu tree, the keymap, the preference list and the status
+sentences are the window's own: they live in `nn-shared` and `nn-core`, and each
+front-end keeps only what it is alone in -- shaping glyphs on one side, writing
+escape sequences into a grid of cells on the other. One `match` runs a command
+for both programs, so a command added to the window is a compile error in the
+terminal until the terminal answers it rather than a row that quietly does
+nothing.
+
+**The screen.** A cell grid on the alternate screen, redrawn by difference: the
+frame is compared with the previous one and only the cells that changed are
+written. A keystroke costs a few dozen bytes; a whole repaint is what happens when
+the screen really did change. There is no acceleration to buy in a terminal --
+what decides the speed is how few bytes are written -- so the difference writer is
+the design and not a later optimisation.
+
+**The furniture.** The tab strip with its pin mark and its colours, the split
+view both ways round and turned a quarter, the menu bar and its thirteen
+dropdowns with the window's labels, shortcut column, dim disabled rows, check
+marks and rules, the find bar with its options, Find in Files and its results
+panel, the function list, the folder tree, word and path completion, the
+parameter hint, bookmarks with the margin dot, folding with the gutter's
+triangles, macros, the style configurator, the plugin list, the About box, the
+preferences dialog with the same rows and the same choices, and the tab's own
+menu: the four closes, the pin, the colour, save, save as, reload, `Copy Path`,
+open the containing folder, the two view commands and read-only. A document can
+be cloned into the other view and the two stay equal: each tab carries a group
+number and the text is copied from whichever member changed before a frame is
+drawn, because a tab owns its document and two tabs of one group are how a
+terminal shows one file twice.
+
+**Keys.** The window's default keymap is the terminal's: `Ctrl+B` on a brace,
+`F3` and `Shift+F3` through the matches, `F2` through bookmarks, `Ctrl+G` to a
+line. What the window does with a mouse or a function key the terminal does with
+the same key where there is one: `F9` or `F10` opens the menu bar, `Shift+F10`
+opens the menu of the tab under the caret, `F6` moves between panes. Inside a
+menu the arrows traverse, a letter jumps to a row, `Enter` runs it and `Escape`
+closes.
+
+**The clipboard.** A terminal has no clipboard of its own, so the one row that
+puts something there -- `Copy Path` in the strip's menu -- writes `OSC 52`, which
+the terminal either honours or ignores. Text is selected and copied by the
+terminal above the editor, which is what a reader of a terminal expects.
+
+**The playground** runs in cells, in two tiers chosen from the environment rather
+than from a preference row: plain, the page, the furniture and the kitten in
+ASCII and box drawing, and colour, the same shapes with per-cell RGB when the
+terminal reports 24-bit colour and is not one of the consoles that reports more
+than it can do. `NO_COLOR` turns the colour tier off and `NPP_PLAYGROUND` answers
+either way. There are no image protocols, which is the only thing in a terminal
+that would be genuinely accelerated.
+
+**What a terminal cannot do.** The icon toolbar and its tooltips are not there.
+Neither are the rows that need pixels to be themselves: the window scale, the
+font, the minimap, zoom, full screen, always-on-top, the post-it window, the
+kitten's three-dimensional shear, drag and drop from a file manager, print
+preview, and the accessibility tree, which the terminal and the screen reader
+above it already own.
+
+**What is not there yet** says so: a row that the terminal has not converted
+answers `not in the terminal yet` with the command's own name, so a reader can
+tell a refusal from a key that never arrived. The groups still waiting are
+multiple carets and column mode with its block selection, the character panel,
+the character-set conversions, the view marks that need a renderer (whitespace,
+end of line, indent guides), the clipboard commands, and the rows that arrange the
+window rather than the text.
 
 ## The Menus
 
@@ -2784,6 +2863,121 @@ says which command needs the window and which does not, and it answers to both
 vocabularies: `upper_case` comes back with its shortcut and its menu path because
 the keymap binds it, and `sort_asc` comes back with the options it reads and no
 menu path because its row is one of fourteen behind a submenu.
+
+## The MCP Server
+
+`npp-mcp` serves this document over the Model Context Protocol. It is a separate
+crate with no dependency on the window, so it builds and runs on a machine that
+has never started the editor: the markdown is embedded into the binary at build
+time and cut into sections at startup, and every answer about a feature, a menu
+row or a default key comes from that one file. An answer therefore cannot
+disagree with the PDF built from the same markdown, which is why the headings are
+stable and every menu row appears here literally.
+
+```sh
+cargo build --release -p nn-mcp      # writes target/release/npp-mcp
+target/release/npp-mcp               # reads stdin, writes stdout
+```
+
+It takes no arguments: a client starts it and talks over a pipe. Everything that
+is not protocol goes to stderr, including the startup line, so stdout carries the
+protocol and nothing else.
+
+### The protocol
+
+JSON-RPC 2.0, one object per line, in both directions -- no headers, no length
+prefixes, no framing beyond the newline. The revision is `2024-11-05`. The server
+answers `initialize`, `ping`, `notifications/initialized`, `tools/list`,
+`tools/call`, `resources/list`, `resources/read` and `prompts/list`; it publishes
+no prompts. A notification is never answered, not even when its method is
+unknown, because a line the client is not waiting for is a protocol error of its
+own. Unknown methods get `-32601`, mismatched params `-32602`, a line that is not
+JSON `-32700`, and a resource URI that names nothing `-32002`. A tool that fails
+is not a protocol error: the call succeeds with `"isError": true` and a text
+block saying what went wrong.
+
+### Tools
+
+| Tool | Arguments | Returns |
+|---|---|---|
+| `search_features` | `query`, optional `limit` (1-50, default 10) | the matching sections, best match first, with headings, URIs and a line of context |
+| `get_section` | `section`: a heading or a slug | that section as markdown, plus its resource URI |
+| `list_sections` | none | the table of contents |
+| `list_shortcuts` | none | all 74 default key bindings with their commands and action names |
+| `get_command` | `name`: a menu label, an action name, or a `run_command` name | the shortcut, the action, the menu path, the section that documents it, and whether it runs with no window |
+| `list_plugins` | none | every installed plugin: its name, its file, whether it is on, and its commands |
+| `run_plugin_command` | `plugin`, `command`, `text`, optional `caret`, `selection` | what the plugin made of the text, plus its log when it wrote one |
+| `run_command` | `command`, `text` or `path`, optional `write` and the command's options | the text after the command ran, or a note that the file was written; no window involved |
+| `live_call` | the API call itself | the editor's answer as JSON, from the window that is already open |
+| `list_commands` | none | the 37 commands that work on text with no window, with the options each reads |
+
+Search ranks a heading that is the query above a heading that contains it, above
+a heading with one of its words, above a mention in the body; whole words beat
+fragments, so "bin" does not pull in every page that says "bindable". Search
+finds sections in all three front-ends' documentation because it is one document
+-- this one.
+
+`run_command` is the headless half: text in, text out, no display and no session
+bus, so it works in a container or over ssh. `live_call` is the other half: it
+forwards to `npp --call` and prints what the window answered, which is how a
+client reaches the caret, the selection and the open tabs. It looks for the
+editor in `NPP_BIN`, then beside `npp-mcp`, then on `PATH`.
+
+The server also runs the editor's WebAssembly plugins, from the same folder and
+the same `settings.txt` lines: a plugin switched off in the manager is switched
+off here, and one that is on is on in both places.
+
+### Resources
+
+Every section is a resource, addressed by its slug -- and the slug rule is the
+PDF's anchor rule, so a URI here and a link in the PDF name the same section.
+
+```
+nekopp://features                 the index: every section with its URI
+nekopp://features/the-terminal    this document's chapter on the terminal
+nekopp://features/folding         the Folding chapter
+nekopp://features/plugins         the Plugins menu
+nekopp://features/plugins-1       the Plugins chapter (the second heading with that name)
+```
+
+### Registering it with a client
+
+Any client that speaks MCP over stdio can run it. Claude Desktop reads
+`claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "nekopp": {
+      "command": "/opt/DEV/nn/target/release/npp-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+VS Code reads `.vscode/mcp.json` with a `servers` object instead of `mcpServers`.
+The Vibe CLI reads `[[mcp_servers]]` entries, in `~/.vibe/config.toml` for every
+project or in a trusted project's `.vibe/config.toml`, and writes one itself:
+
+```sh
+vibe mcp add nekopp --transport stdio --command /opt/DEV/nn/target/release/npp-mcp
+```
+
+### A session
+
+Five lines in, four lines out: the `notifications/initialized` line is a
+notification and is not answered. The startup line on stderr counts the sections,
+the shortcuts and the plugins this machine has, so it differs from one
+installation to the next.
+
+```sh
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"shell","version":"1"}}}' \
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_features","arguments":{"query":"brace","limit":2}}}' \
+  | target/release/npp-mcp
+```
 
 ## Localisation
 
