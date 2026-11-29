@@ -68,6 +68,8 @@
 //!   written, where it is cut, and how many results in how many files.
 //! * [`summary`] -- the one sentence the Summary command writes: how many
 //!   lines, words and characters, and what the selection covers.
+//! * [`windoworder`] -- the order the Window menu's ten sort rows put the open
+//!   documents in, from the four facts about a document a sort key reads.
 //! * [`completion`] -- the completion list: which words are offered for a
 //!   prefix, what accepting a row inserts, and how the cursor wraps.
 //!
@@ -95,4 +97,5 @@ pub mod symbols;
 pub mod menu;
 pub mod tabcolour;
 pub mod theme;
+pub mod windoworder;
 pub mod workspace;

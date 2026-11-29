@@ -57,7 +57,7 @@ use nn_core::{
 use nn_shared::completion::{function_items, path_items, pooled_items, word_items};
 use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
-use nn_shared::host::{KeepTabs, ReadScope};
+use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
 use nn_shared::results::{files_noun, hits_noun};
 use winit::platform::startup_notify::{EventLoopExtStartupNotify, WindowAttributesExtStartupNotify};
 use winit::platform::x11::WindowAttributesExtX11;
@@ -2779,10 +2779,7 @@ impl State {
     /// Steps the active tab through the colours, wrapping back to none.
     fn cycle_tab_colour(&mut self) {
         let colour = self.tabs[self.active].colour.next();
-        self.tabs[self.active].colour = colour;
-        self.after_tab_change();
-        self.status
-            .set_message(Some(format!("Tab colour: {}", colour.label())));
+        self.paint_tab(colour);
     }
 
     /// Closes the active tab, keeping at least one open.
@@ -7036,76 +7033,26 @@ impl State {
     /// different file.
     fn sort_windows(&mut self, sort: WindowSort) {
         let active = self.active;
-        let mut order: Vec<usize> = (0..self.tabs.len()).collect();
-        let key = |index: usize| -> String {
-            let tab = &self.tabs[index];
-            let path = tab.editor.doc.path();
-            match sort {
-                WindowSort::NameAsc | WindowSort::NameDesc => tab.title(),
-                WindowSort::PathAsc | WindowSort::PathDesc => path
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_else(|| tab.title()),
-                WindowSort::TypeAsc | WindowSort::TypeDesc => path
-                    .and_then(|p| p.extension())
-                    .map(|e| e.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-                WindowSort::SizeAsc | WindowSort::SizeDesc => String::new(),
-                WindowSort::ModifiedAsc | WindowSort::ModifiedDesc => String::new(),
-            }
+        // The order is `nn_shared::windoworder`'s, so the strip a reader sorts in
+        // the terminal is the strip this window would build from the same ten
+        // rows. The borrow of `self.tabs` ends with the block, which is what lets
+        // the tabs be taken out below.
+        let order = {
+            let windows: Vec<nn_shared::windoworder::Window<'_>> = self
+                .tabs
+                .iter()
+                .map(|tab| {
+                    let path = tab.editor.doc.path();
+                    nn_shared::windoworder::Window {
+                        title: tab.title(),
+                        path,
+                        chars: tab.editor.doc.len_chars(),
+                        modified: path.and_then(nn_shared::windoworder::modified_seconds),
+                    }
+                })
+                .collect();
+            nn_shared::windoworder::order(sort, &windows)
         };
-        match sort {
-            WindowSort::SizeAsc | WindowSort::SizeDesc => order.sort_by_key(|&index| {
-                let len = self.tabs[index].editor.doc.len_chars();
-                if sort == WindowSort::SizeAsc {
-                    len
-                } else {
-                    usize::MAX - len
-                }
-            }),
-            WindowSort::ModifiedAsc | WindowSort::ModifiedDesc => {
-                order.sort_by_key(|&index| {
-                    let stamp = self.tabs[index]
-                        .editor
-                        .doc
-                        .path()
-                        .and_then(|p| std::fs::metadata(p).ok())
-                        .and_then(|m| m.modified().ok());
-                    // `SystemTime` is not `Ord` because it can be before the
-                    // epoch; the seconds count is, and a file's mtime is never
-                    // near enough to the epoch for the sign to matter.
-                    let secs = stamp
-                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map(|d| d.as_secs())
-                        .unwrap_or(0);
-                    if sort == WindowSort::ModifiedAsc {
-                        secs
-                    } else {
-                        u64::MAX - secs
-                    }
-                });
-            }
-            _ => {
-                let descending = matches!(
-                    sort,
-                    WindowSort::NameDesc
-                        | WindowSort::PathDesc
-                        | WindowSort::TypeDesc
-                );
-                order.sort_by_cached_key(|&index| {
-                    let text = key(index);
-                    if descending {
-                        // Reversing the key rather than the vector keeps the sort
-                        // stable, so two documents with the same name stay in the
-                        // order they were opened.
-                        text.chars()
-                            .map(|c| char::MAX as u32 - c as u32)
-                            .collect::<Vec<u32>>()
-                    } else {
-                        text.chars().map(|c| c as u32).collect::<Vec<u32>>()
-                    }
-                });
-            }
-        }
         // Taken out and put back rather than cloned: a `Tab` owns an editor, a
         // highlighter and a fold tree, and copying all three to reorder a strip
         // would be a lot of work for a list of indices.
@@ -9051,31 +8998,16 @@ impl State {
         self.after_tab_change();
     }
 
-    /// Swaps the active tab with its neighbour.
-    fn move_tab_step(&mut self, forward: bool) {
-        let target = if forward {
-            self.active + 1
-        } else {
-            self.active.wrapping_sub(1)
-        };
-        if target < self.tabs.len() {
-            self.move_tab_to(target);
-        }
-    }
-
     /// Paints the active tab, or clears its paint.
-    fn set_tab_colour(&mut self, index: Option<usize>) {
-        // `TabColour::ALL` starts with `None`, so the five paints are the five
-        // entries after it. Indexing rather than a match keeps the menu order and
-        // the palette order in one place.
-        let colour = match index {
-            Some(index) => TabColour::ALL[(index + 1).min(TabColour::ALL.len() - 1)],
-            None => TabColour::None,
-        };
+    ///
+    /// The colour arrives already resolved: which menu row paints what is
+    /// `TabColour::from_menu_index`'s to say, because the terminal paints tabs
+    /// from the same six and a second reading of the same row would be a second
+    /// answer to which one is yellow.
+    fn paint_tab(&mut self, colour: TabColour) {
         self.tabs[self.active].colour = colour;
         self.after_tab_change();
-        self.status
-            .set_message(Some(format!("Tab colour: {}", colour.label())));
+        self.status.set_message(Some(nn_shared::host::tab_colour(colour)));
     }
 
     /// Folds the selected lines away.
@@ -9730,6 +9662,45 @@ impl nn_shared::host::Host for State {
         State::focus_tab(self, index);
     }
 
+    fn goto_tab(&mut self, at: TabAt) {
+        let index = match at {
+            TabAt::Index(index) => index,
+            TabAt::First => 0,
+            TabAt::Last => self.tabs.len().saturating_sub(1),
+        };
+        self.switch_tab(index);
+    }
+
+    fn move_tab(&mut self, to: TabMove) {
+        let last = self.tabs.len().saturating_sub(1);
+        match to {
+            TabMove::Start => self.move_tab_to(0),
+            TabMove::End => self.move_tab_to(last),
+            TabMove::Forward => {
+                if self.active < last {
+                    self.move_tab_to(self.active + 1);
+                }
+            }
+            TabMove::Backward => {
+                if self.active > 0 {
+                    self.move_tab_to(self.active - 1);
+                }
+            }
+        }
+    }
+
+    fn colour_tab(&mut self, colour: TabColour) {
+        self.paint_tab(colour);
+    }
+
+    fn sort_windows(&mut self, sort: WindowSort) {
+        State::sort_windows(self, sort);
+    }
+
+    fn recent_document(&mut self) {
+        self.cycle_tab(false);
+    }
+
     fn fold_all(&mut self) {
         self.fold(FoldCommand::All);
     }
@@ -10055,8 +10026,6 @@ impl nn_shared::host::Host for State {
             }
             Action::SaveMacro => self.save_macro(),
             Action::FocusTab(index) => self.focus_tab(index),
-            Action::RecentWindow => self.cycle_tab(false),
-            Action::SortWindows(sort) => self.sort_windows(sort),
             Action::CommandLineArgs => self.command_line_args(),
             Action::DebugInfo => self.debug_info(),
             Action::HomePage => self.open_page(nn_app::links::HOME),
@@ -10107,14 +10076,6 @@ impl nn_shared::host::Host for State {
             }
             Action::MoveToNewInstance => self.new_instance(true),
             Action::OpenInNewInstance => self.new_instance(false),
-            Action::GotoTab(index) => self.switch_tab(index),
-            Action::FirstTab => self.switch_tab(0),
-            Action::LastTab => self.switch_tab(self.tabs.len().saturating_sub(1)),
-            Action::MoveTabStart => self.move_tab_to(0),
-            Action::MoveTabEnd => self.move_tab_to(self.tabs.len().saturating_sub(1)),
-            Action::MoveTabForward => self.move_tab_step(true),
-            Action::MoveTabBackward => self.move_tab_step(false),
-            Action::TabColourSet(index) => self.set_tab_colour(index),
             Action::Summary => self.summary(),
             Action::DocumentMap => self.toggle_minimap(),
             Action::SyncScrollV => {

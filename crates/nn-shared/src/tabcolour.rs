@@ -79,6 +79,20 @@ impl TabColour {
         Self::ALL[(at + 1) % Self::ALL.len()]
     }
 
+    /// The colour the View menu's `Apply Color n` row paints, from the row's
+    /// payload.
+    ///
+    /// `ALL` starts with `None`, so the five paints are the five entries after
+    /// it: the row carries the index it shows, and the conversion lives here so
+    /// that both shells read the same list rather than each keeping its own idea
+    /// of which row is yellow.
+    pub fn from_menu_index(index: Option<usize>) -> Self {
+        match index {
+            Some(index) => Self::ALL[(index + 1).min(Self::ALL.len() - 1)],
+            None => TabColour::None,
+        }
+    }
+
     /// The colour itself, or `None` for an unpainted tab.
     pub fn rgb(self) -> Option<Rgb> {
         match self {

@@ -37,13 +37,13 @@ use nn_core::{
     EolMode, FindInFiles, DiskChange, Highlighter, Lexer, Macro, Motion, Step as Recorded, Tree,
     MAX_CANDIDATES, MAX_REPEAT,
 };
-use nn_shared::action::Action;
+use nn_shared::action::{Action, WindowSort};
 use nn_shared::completion::{
     function_items, path_items, pooled_items, word_items, CompletionMode,
 };
 use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
-use nn_shared::host::{KeepTabs, ReadScope};
+use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::hits_noun;
@@ -4538,6 +4538,97 @@ impl nn_shared::host::Host for App {
         App::focus_document(self, index);
     }
 
+    fn goto_tab(&mut self, at: TabAt) {
+        let index = match at {
+            TabAt::Index(index) => index,
+            TabAt::First => 0,
+            TabAt::Last => self.tabs.len().saturating_sub(1),
+        };
+        // The same landing as a pick from the document list, and the same
+        // sentence: `2nd Tab` and the second row of that list are one act.
+        App::focus_document(self, index);
+    }
+
+    fn move_tab(&mut self, to: TabMove) {
+        let count = self.tabs.len();
+        if count <= 1 {
+            self.say("only one document is open", true);
+            return;
+        }
+        let last = count - 1;
+        let target = match to {
+            TabMove::Start => 0,
+            TabMove::End => last,
+            TabMove::Forward => (self.active + 1).min(last),
+            TabMove::Backward => self.active.saturating_sub(1),
+        };
+        // A row that cannot move the tab says so rather than answering nothing:
+        // the end of the strip is where two of these four rows land on nothing.
+        if target == self.active {
+            let end = match to {
+                TabMove::Start | TabMove::Backward => "first",
+                TabMove::End | TabMove::Forward => "last",
+            };
+            let said = format!("the tab is already {end}");
+            self.say(&said, true);
+            return;
+        }
+        let tab = self.tabs.remove(self.active);
+        let name = strip_name(&tab.editor.doc);
+        self.tabs.insert(target, tab);
+        self.active = target;
+        let said = format!("moved {name} to {}/{count}", target + 1);
+        self.say(&said, false);
+    }
+
+    fn colour_tab(&mut self, colour: TabColour) {
+        self.tab_mut().colour = colour;
+        let text = nn_shared::host::tab_colour(colour);
+        self.say(&text, false);
+    }
+
+    fn sort_windows(&mut self, sort: WindowSort) {
+        let active = self.active;
+        let order = {
+            let windows: Vec<nn_shared::windoworder::Window<'_>> = self
+                .tabs
+                .iter()
+                .map(|tab| {
+                    let path = tab.editor.doc.path();
+                    nn_shared::windoworder::Window {
+                        title: strip_name(&tab.editor.doc),
+                        path,
+                        chars: tab.editor.doc.len_chars(),
+                        modified: path.and_then(nn_shared::windoworder::modified_seconds),
+                    }
+                })
+                .collect();
+            nn_shared::windoworder::order(sort, &windows)
+        };
+        // The one rule of the strip a sort may not break: a pinned tab stays in
+        // front. `pin_tab` inserts the next pin after the pinned ones, so a
+        // pinned tab sent to the middle would leave that insertion in the middle
+        // of the strip too. Both groups are in the order the key asked for.
+        let (pinned, rest): (Vec<usize>, Vec<usize>) = order
+            .into_iter()
+            .partition(|&index| self.tabs[index].pinned);
+        let order: Vec<usize> = pinned.into_iter().chain(rest).collect();
+        // Taken out and put back rather than cloned, for the window's reason: a
+        // `Tab` owns an editor, a highlighter and a fold tree.
+        let mut slots: Vec<Option<Tab>> = self.tabs.drain(..).map(Some).collect();
+        self.tabs = order
+            .iter()
+            .filter_map(|&index| slots.get_mut(index).and_then(Option::take))
+            .collect();
+        self.active = order.iter().position(|&index| index == active).unwrap_or(0);
+        let said = format!("sorted by {}", sort.label());
+        self.say(&said, false);
+    }
+
+    fn recent_document(&mut self) {
+        self.cycle_document(false);
+    }
+
     fn about(&mut self) {
         App::about(self);
     }
@@ -7640,6 +7731,194 @@ mod tests {
         // View menu, and the menu answers them through the same command.
         app.run(Action::PrevTab);
         assert_eq!(app.active, 1);
+    }
+
+    #[test]
+    fn the_strip_rows_walk_the_documents_by_name() {
+        let mut app = app("one\ntwo\n");
+        app.run(Action::New);
+        app.run(Action::New);
+        // The numbered rows, in from either end, and the two that name an end.
+        app.run(Action::GotoTab(2));
+        assert_eq!(app.active, 2);
+        app.run(Action::FirstTab);
+        assert_eq!(app.active, 0);
+        app.run(Action::LastTab);
+        assert_eq!(app.active, 2);
+        // A row built against a strip that has since lost a tab lands nowhere,
+        // rather than panicking or wrapping somewhere else.
+        app.run(Action::GotoTab(9));
+        assert_eq!(app.active, 2);
+        // The sentence is the strip's own name for the tab, as a pick from the
+        // document list says it.
+        app.run(Action::GotoTab(1));
+        assert_eq!(app.message(), Some("[No Name] (2/3)"));
+    }
+
+    #[test]
+    fn moving_a_tab_moves_one_entry_and_keeps_it_in_front() {
+        let one = temp("move-1.txt");
+        let two = temp("move-2.txt");
+        let three = temp("move-3.txt");
+        for path in [&one, &two, &three] {
+            std::fs::write(path, "x\n").expect("write");
+        }
+        let mut app = app("first\n");
+        prompt(&mut app, Action::Open, &one.display().to_string());
+        prompt(&mut app, Action::Open, &two.display().to_string());
+        prompt(&mut app, Action::Open, &three.display().to_string());
+        // Compared by path rather than by label: three files whose names share
+        // the prefix this harness gives them would read alike in the strip.
+        let order = |app: &App| -> Vec<Option<std::path::PathBuf>> {
+            app.tabs
+                .iter()
+                .map(|tab| tab.editor.doc.path().map(|path| path.to_path_buf()))
+                .collect()
+        };
+        // Three tabs after the one the app was built with: the nameless buffer
+        // first, then the three files in the order they were opened.
+        assert_eq!(
+            order(&app),
+            [None, Some(one.clone()), Some(two.clone()), Some(three.clone())]
+        );
+        app.run(Action::GotoTab(1));
+        app.run(Action::MoveTabForward);
+        assert_eq!(
+            order(&app),
+            [None, Some(two.clone()), Some(one.clone()), Some(three.clone())]
+        );
+        assert_eq!(app.active, 2, "the moved tab stays in front");
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.ends_with("to 3/4"), "{said}");
+        assert!(said.contains("move-1.txt"), "{said}");
+        app.run(Action::MoveTabStart);
+        assert_eq!(
+            order(&app),
+            [Some(one.clone()), None, Some(two.clone()), Some(three.clone())]
+        );
+        assert_eq!(app.active, 0);
+        app.run(Action::MoveTabEnd);
+        assert_eq!(
+            order(&app),
+            [None, Some(two.clone()), Some(three.clone()), Some(one.clone())]
+        );
+        assert_eq!(app.active, 3);
+        // The end of the strip is a place two of the four rows land on nothing,
+        // and the bar says which end rather than staying quiet.
+        app.run(Action::MoveTabForward);
+        assert_eq!(app.message(), Some("the tab is already last"));
+        app.run(Action::MoveTabBackward);
+        assert_eq!(
+            order(&app),
+            [None, Some(two.clone()), Some(one.clone()), Some(three.clone())]
+        );
+        assert_eq!(app.active, 2);
+        for path in [&one, &two, &three] {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
+    #[test]
+    fn the_five_paints_are_the_five_rows_and_the_strip_shows_the_one_picked() {
+        let mut app = app("one\n");
+        // Two documents, because a strip of one is not drawn at all: it would be
+        // a row of chrome that never says anything.
+        app.run(Action::New);
+        app.run(Action::FirstTab);
+        app.run(Action::TabColourSet(Some(1)));
+        assert_eq!(app.tab().colour, TabColour::Green);
+        assert_eq!(app.message(), Some("Tab colour: Green"));
+        // The strip paints the name in that colour, which is the reason the row
+        // exists: the cell says what the tab is called and its colour says which
+        // tab it is.
+        let mut grid = Grid::new(40, 6);
+        app.draw(&mut grid);
+        let painted = (0..40)
+            .filter(|&column| grid.get(0, column).ink == TabColour::Green.rgb())
+            .count();
+        assert!(painted > 0, "the painted tab is in the strip");
+        // The last row removes the paint again, and the strip goes back to the
+        // theme's colour for a tab.
+        app.run(Action::TabColourSet(None));
+        assert_eq!(app.tab().colour, TabColour::None);
+        assert_eq!(app.message(), Some("Tab colour: No Colour"));
+        let mut grid = Grid::new(40, 6);
+        app.draw(&mut grid);
+        let painted = (0..40)
+            .filter(|&column| grid.get(0, column).ink == TabColour::Green.rgb())
+            .count();
+        assert_eq!(painted, 0, "nothing is painted after Remove Color");
+    }
+
+    #[test]
+    fn sorting_the_strip_reorders_it_and_keeps_the_same_document_in_front() {
+        let b = temp("sort-b.txt");
+        let a = temp("sort-a.txt");
+        for path in [&b, &a] {
+            std::fs::write(path, "x\n").expect("write");
+        }
+        let mut app = app("first\n");
+        prompt(&mut app, Action::Open, &b.display().to_string());
+        prompt(&mut app, Action::Open, &a.display().to_string());
+        // The file opened last is in front, and it is the one that has to stay in
+        // front after the strip is sorted around it.
+        assert_eq!(app.tab().editor.doc.path(), Some(a.as_path()));
+        app.run(Action::SortWindows(WindowSort::NameAsc));
+        let order: Vec<Option<std::path::PathBuf>> = app
+            .tabs
+            .iter()
+            .map(|tab| tab.editor.doc.path().map(|path| path.to_path_buf()))
+            .collect();
+        assert_eq!(order, [None, Some(a.clone()), Some(b.clone())]);
+        assert_eq!(app.active, 1, "the same document, at its new place");
+        assert_eq!(app.tab().editor.doc.path(), Some(a.as_path()));
+        assert_eq!(app.message(), Some("sorted by Name A to Z"));
+        // And the other way, which puts the file the strip ends with in front.
+        app.run(Action::SortWindows(WindowSort::ModifiedDesc));
+        assert_eq!(app.tab().editor.doc.path(), Some(a.as_path()));
+        for path in [&a, &b] {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
+    #[test]
+    fn a_sorted_strip_keeps_its_pinned_tabs_in_front() {
+        let z = temp("pin-z.txt");
+        let a = temp("pin-a.txt");
+        for path in [&z, &a] {
+            std::fs::write(path, "x\n").expect("write");
+        }
+        let mut app = app("first\n");
+        prompt(&mut app, Action::Open, &z.display().to_string());
+        prompt(&mut app, Action::Open, &a.display().to_string());
+        // Pin the file whose name sorts last, then sort by name: the pin is what
+        // decides the front of the strip, and the key decides the rest.
+        app.run(Action::GotoTab(2));
+        app.run(Action::PinTab);
+        assert_eq!(app.active, 0, "a pin moves the tab to the front");
+        assert_eq!(app.tab().editor.doc.path(), Some(a.as_path()));
+        app.run(Action::SortWindows(WindowSort::NameAsc));
+        let order: Vec<Option<std::path::PathBuf>> = app
+            .tabs
+            .iter()
+            .map(|tab| tab.editor.doc.path().map(|path| path.to_path_buf()))
+            .collect();
+        assert_eq!(order, [Some(a.clone()), None, Some(z.clone())]);
+        assert_eq!(app.active, 0, "and it is still in front");
+        for path in [&a, &z] {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
+    #[test]
+    fn the_recent_window_row_walks_back_one_tab() {
+        let mut app = app("one\n");
+        app.run(Action::New);
+        app.run(Action::New);
+        app.run(Action::RecentWindow);
+        assert_eq!(app.active, 1);
+        app.run(Action::RecentWindow);
+        assert_eq!(app.active, 0);
     }
 
     #[test]

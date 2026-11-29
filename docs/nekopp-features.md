@@ -345,6 +345,24 @@ number and the text is copied from whichever member changed before a frame is
 drawn, because a tab owns its document and two tabs of one group are how a
 terminal shows one file twice.
 
+**The strip's rows.** The View menu's twenty-three tab rows are the window's,
+row for row: the nine numbered ones, First and Last, Next and Previous, the four
+moves, the five paints and `Remove Color`. A numbered row lands where a pick
+from the document list lands, and says which tab it is -- `p191a.txt (2/3)` --
+because a row that moved the reader somewhere the bar did not name would be a
+jump. A row built against a strip that has since closed a tab lands nowhere
+rather than somewhere else. The four moves take the tab out of the strip and put
+it back at the place the row names, keeping it in front, and the bar says where
+it went; the end of the strip is a place two of them land on nothing, so they
+say which end instead of staying quiet. A paint is the tab's own colour, drawn
+on its name in the strip, and `Remove Color` takes it off again. The Window
+menu's ten sort keys arrive with them, ordering the strip the way the window
+orders it: by name, path, type, content length or modification time, each way
+round, and stable, so two documents that compare alike keep the order they were
+opened in. One rule of the terminal's strip outlives a sort: a pinned tab stays
+in front, because `Pin Tab` puts the next pin after the pinned ones, and a
+pinned tab sent to the middle would leave that insertion in the middle too.
+
 **Keys.** The window's default keymap is the terminal's: `Ctrl+B` on a brace,
 `F3` and `Shift+F3` through the matches, `F2` through bookmarks, `Ctrl+G` to a
 line. What the window does with a mouse or a function key the terminal does with

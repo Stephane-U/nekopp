@@ -53,8 +53,9 @@ use std::path::Path;
 use nn_core::eol::EolMode;
 use nn_core::encoding::Encoding;
 
-use crate::action::Action;
+use crate::action::{Action, WindowSort};
 use crate::completion::CompletionMode;
+use crate::tabcolour::TabColour;
 
 /// What a front-end has to be able to do, as the commands here ask for it.
 ///
@@ -361,6 +362,39 @@ pub trait Host {
     /// being built and a row being chosen.
     fn focus_document(&mut self, index: usize);
 
+    /// Puts the `at` tab in front.
+    ///
+    /// One operation for the twelve rows that name a tab -- the nine numbered
+    /// ones, First Tab and Last Tab, and the row a pick from the document list
+    /// runs -- because the three answers are one act with a different index, and
+    /// a shell that spelled its own "last" would be a second idea of where the
+    /// strip ends.
+    fn goto_tab(&mut self, at: TabAt);
+
+    /// Moves the document in front along the strip, keeping it in front.
+    ///
+    /// The four rows differ only in where the tab lands, and the landing place
+    /// is the argument rather than four bodies that would each have to move one
+    /// entry of a list without losing it.
+    fn move_tab(&mut self, to: TabMove);
+
+    /// Paints the document in front with `colour`, or clears its paint.
+    ///
+    /// The colour is a `TabColour` rather than the menu row's index, so the two
+    /// shells cannot disagree about which row paints what: the choice is made
+    /// where the rows are numbered, in [`crate::tabcolour`].
+    fn colour_tab(&mut self, colour: TabColour);
+
+    /// Reorders the strip by one of the Window menu's ten keys.
+    ///
+    /// The order itself is [`crate::windoworder`]'s; what a shell does here is
+    /// read its own documents into the four facts a key needs, then move its
+    /// tabs into the answer.
+    fn sort_windows(&mut self, sort: WindowSort);
+
+    /// Puts the tab that was in front before this one in front instead.
+    fn recent_document(&mut self);
+
     /// Shows the About box: the version, the licence and the warranty notice.
     fn about(&mut self);
 
@@ -407,6 +441,34 @@ pub enum KeepTabs {
     Pinned,
     /// The ones with unsaved changes.
     Dirty,
+}
+
+/// Which tab [`Host::goto_tab`] puts in front.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TabAt {
+    /// The tab at this index, counting from zero.
+    ///
+    /// An index past the end is not an error: a row is built against a strip
+    /// that may have closed a tab since, and a shell that panicked there would
+    /// die of a menu.
+    Index(usize),
+    /// The leftmost one.
+    First,
+    /// The rightmost one.
+    Last,
+}
+
+/// Which way [`Host::move_tab`] moves the document in front.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TabMove {
+    /// To the front of the strip.
+    Start,
+    /// To the end of it.
+    End,
+    /// One place to the right.
+    Forward,
+    /// One place to the left.
+    Backward,
 }
 
 /// What the bar says after the command that flips the document in front.
@@ -704,6 +766,18 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::DocumentList => host.document_list(),
         Action::WindowsList => host.document_list(),
         Action::FocusTab(index) => host.focus_document(index),
+        Action::GotoTab(index) => host.goto_tab(TabAt::Index(index)),
+        Action::FirstTab => host.goto_tab(TabAt::First),
+        Action::LastTab => host.goto_tab(TabAt::Last),
+        Action::RecentWindow => host.recent_document(),
+        Action::MoveTabStart => host.move_tab(TabMove::Start),
+        Action::MoveTabEnd => host.move_tab(TabMove::End),
+        Action::MoveTabForward => host.move_tab(TabMove::Forward),
+        Action::MoveTabBackward => host.move_tab(TabMove::Backward),
+        Action::TabColourSet(index) => {
+            host.colour_tab(crate::tabcolour::TabColour::from_menu_index(index))
+        }
+        Action::SortWindows(sort) => host.sort_windows(sort),
         Action::About => host.about(),
         Action::NextTab => host.next_document(),
         Action::PrevTab => host.previous_document(),
@@ -860,10 +934,8 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ExportShortcuts
             | Action::FindCharInRange
             | Action::FindInProjects
-            | Action::FirstTab
             | Action::Forum
             | Action::FullScreen
-            | Action::GotoTab(..)
             | Action::HashFromFile(..)
             | Action::HashGenerate(..)
             | Action::HashToClipboard(..)
@@ -884,15 +956,10 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::Language(..)
             | Action::LanguageBuiltIn(..)
             | Action::LanguagePlain
-            | Action::LastTab
             | Action::License
             | Action::LoadSession
             | Action::Mark
             | Action::MarkAll
-            | Action::MoveTabBackward
-            | Action::MoveTabEnd
-            | Action::MoveTabForward
-            | Action::MoveTabStart
             | Action::MoveToNewInstance
             | Action::MoveToTrash
             | Action::MultiSelectAll(..)
@@ -918,7 +985,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::PrintNow
             | Action::ProjectPage
             | Action::ProjectPanel(..)
-            | Action::RecentWindow
             | Action::RedactSelection
             | Action::RefreshFolder
             | Action::RemoveBookmarkedLines
@@ -940,7 +1006,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ShowNonPrinting
             | Action::ShowWhitespace
             | Action::ShowWrapSymbol
-            | Action::SortWindows(..)
             | Action::SplitLines
             | Action::StyleAll(..)
             | Action::StyleOne(..)
@@ -948,7 +1013,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::SyncScrollH
             | Action::SyncScrollV
             | Action::TabColour
-            | Action::TabColourSet(..)
             | Action::TabLayout
             | Action::Theme(..)
             | Action::ToggleMinimap
@@ -1233,6 +1297,32 @@ mod tests {
         }
         fn focus_document(&mut self, index: usize) {
             self.note(&format!("focus {index}"));
+        }
+        fn goto_tab(&mut self, at: TabAt) {
+            let text = match at {
+                TabAt::Index(index) => format!("goto {index}"),
+                TabAt::First => "goto first".to_string(),
+                TabAt::Last => "goto last".to_string(),
+            };
+            self.note(&text);
+        }
+        fn move_tab(&mut self, to: TabMove) {
+            let text = match to {
+                TabMove::Start => "move to start".to_string(),
+                TabMove::End => "move to end".to_string(),
+                TabMove::Forward => "move forward".to_string(),
+                TabMove::Backward => "move backward".to_string(),
+            };
+            self.note(&text);
+        }
+        fn colour_tab(&mut self, colour: TabColour) {
+            self.note(&format!("colour {}", colour.key()));
+        }
+        fn sort_windows(&mut self, sort: WindowSort) {
+            self.note(&format!("sort {}", sort.label()));
+        }
+        fn recent_document(&mut self) {
+            self.note("recent");
         }
         fn about(&mut self) {
             self.note("about");
@@ -1695,7 +1785,7 @@ mod tests {
         // arm.
         for action in [
             Action::Print,
-            Action::SortWindows(crate::action::WindowSort::NameAsc),
+            Action::TabLayout,
             Action::DocumentMap,
             Action::Theme(0),
             Action::ZoomIn,
@@ -1717,6 +1807,40 @@ mod tests {
         assert_eq!(no_further_occurrence(), "No further occurrence");
         assert_eq!(caret_dropped(), "Dropped the last caret");
         assert_eq!(one_caret_left(), "Only one caret left");
+    }
+
+    #[test]
+    fn the_strip_rows_reach_their_own_operations() {
+        // The nine numbered rows and the two ends are one operation with a
+        // different landing place, so the table is where the two of them are
+        // told apart. A row of the View menu is the answer, not the command.
+        let cases = [
+            (Action::GotoTab(3), "goto 3"),
+            (Action::FirstTab, "goto first"),
+            (Action::LastTab, "goto last"),
+            // The four moves, and the Window menu's own way back.
+            (Action::MoveTabStart, "move to start"),
+            (Action::MoveTabEnd, "move to end"),
+            (Action::MoveTabForward, "move forward"),
+            (Action::MoveTabBackward, "move backward"),
+            (Action::RecentWindow, "recent"),
+        ];
+        for (action, expected) in cases {
+            let mut host = Recorder::default();
+            run(action, &mut host);
+            assert_eq!(host.calls, [expected.to_string()], "{action:?}");
+        }
+        // A paint row carries its number and the operation carries the colour the
+        // number stands for, which is the conversion the two shells now share.
+        let mut host = Recorder::default();
+        run(Action::TabColourSet(Some(0)), &mut host);
+        run(Action::TabColourSet(None), &mut host);
+        assert_eq!(host.calls, ["colour yellow".to_string(), "colour none".to_string()]);
+        // A sort row names the key it sorts by, so the answer is one sentence
+        // rather than a second list of labels.
+        let mut host = Recorder::default();
+        run(Action::SortWindows(WindowSort::NameDesc), &mut host);
+        assert_eq!(host.calls, ["sort Name Z to A".to_string()]);
     }
 
     #[test]
