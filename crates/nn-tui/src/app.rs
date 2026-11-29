@@ -56,6 +56,7 @@ use crate::docs::Docs;
 use crate::find::Find;
 use crate::keys::Key;
 use crate::menus::Menus;
+use crate::stripmenu::StripMenu;
 use crate::paramhint::ParamHint;
 use crate::palette::{self, Palette, Tone};
 use crate::playground::Playground;
@@ -246,6 +247,13 @@ pub struct Tab {
     /// Pinned tabs are kept at the front of the strip, in the order they were
     /// pinned, which is where the window keeps them too.
     pinned: bool,
+    /// The colour the tab is painted with.
+    ///
+    /// Kept even though nothing draws it yet: the strip's menu has a row that
+    /// names the colour, and one that said `No Colour` on a tab the window
+    /// painted blue would be a menu that lies. The strip paints it in the pass
+    /// that gives the terminal the five colours.
+    colour: TabColour,
     /// The column within a wrapped row that a run of vertical moves aims at.
     ///
     /// The core remembers a character column for the moves it makes, which is the
@@ -278,6 +286,7 @@ impl Tab {
             visible_until: 0,
             monitoring: false,
             pinned: false,
+            colour: TabColour::None,
             desired_row: None,
         }
     }
@@ -400,6 +409,8 @@ pub struct App {
     view_rows: usize,
     /// The bar and its dropdowns, with the shared tree behind them.
     menus: Menus,
+    /// The tab's own menu, hanging under the strip.
+    strip_menu: StripMenu,
     /// The catalogue the labels are drawn through, kept so the bar can be
     /// rebuilt for a new recent list without reading the language off the disk
     /// again.
@@ -570,6 +581,7 @@ impl App {
             view_cols: 0,
             view_rows: 0,
             menus: Menus::new(&Keymap::default(), &[]),
+            strip_menu: StripMenu::default(),
             catalog: None,
             session: Session::default(),
             prefs: Prefs::new(),
@@ -1000,6 +1012,8 @@ impl App {
             // The caret goes back where it was, in the units the core counts in:
             // a zero-based line, and a column of characters.
             tab.editor.goto_position(saved.line, saved.column);
+            tab.pinned = saved.pinned;
+            tab.colour = saved.colour;
             tabs.push(tab);
         }
         if tabs.is_empty() {
@@ -1013,10 +1027,9 @@ impl App {
     /// in front.
     ///
     /// A buffer that has never been saved has no file to reopen, so it is not
-    /// written; the window skips the same ones for the same reason. The pins and
-    /// the colours are taken from the copy read at startup, because this shell
-    /// has no way to set them and dropping them would repaint the window's tabs
-    /// the next time it starts.
+    /// written; the window skips the same ones for the same reason. A pin and a
+    /// colour are the tab's own now that the strip's menu can set them, so they
+    /// are written from the tab rather than from the copy read at startup.
     fn session_now(&self) -> Session {
         let mut session = self.session.clone();
         session.tabs.clear();
@@ -1030,13 +1043,12 @@ impl App {
                 active = kept;
             }
             kept += 1;
-            let before = self.session.tabs.iter().find(|saved| saved.path == path);
             session.tabs.push(SessionTab {
                 path: path.to_path_buf(),
                 line: tab.editor.caret_line(),
                 column: tab.editor.caret_column(),
-                pinned: before.is_some_and(|saved| saved.pinned),
-                colour: before.map_or(TabColour::None, |saved| saved.colour),
+                pinned: tab.pinned,
+                colour: tab.colour,
             });
         }
         session.active = active.min(session.tabs.len().saturating_sub(1));
@@ -1132,6 +1144,22 @@ impl App {
             if let Some(action) = self.menus.handle(key) {
                 self.run(action);
             }
+            return;
+        }
+        // The tab's own menu takes the keyboard while it is up, for the reason
+        // the bar does.
+        if self.strip_menu.is_open() {
+            if let Some(action) = self.strip_menu.handle(key) {
+                self.run(action);
+            }
+            return;
+        }
+        // `Shift+F10` opens the tab's menu -- the key a keyboard without a menu
+        // button presses for a context menu, which is what a right-click on a tab
+        // is in the window. A terminal cannot send the click at all, so this is
+        // the whole of the route.
+        if key == Key::ShiftFunction(10) {
+            self.open_strip_menu();
             return;
         }
         // F9 opens the menus, as in Midnight Commander; F10 is for hands trained
@@ -2828,6 +2856,11 @@ impl App {
         if strip {
             self.draw_strip(grid, 0, width);
         }
+        // The tab's menu hangs under the strip, over the text: it is about the
+        // tab rather than about the document, so it never covers the tab itself.
+        if self.strip_menu.is_open() {
+            self.strip_menu.draw(grid, usize::from(strip));
+        }
         if layout.dock > 0 {
             self.workspace.draw(grid, view.top, text_rows, layout.dock);
         }
@@ -2874,6 +2907,79 @@ impl App {
         self.about.draw(grid);
     }
 
+    /// Opens the tab's own menu under the tab in front.
+    ///
+    /// The rows are the shared table's, so what a tab offers is one list in two
+    /// front-ends; the state they are built from is this shell's own, which is
+    /// why a pinned tab's row reads `Unpin Tab` here as it does in the window.
+    fn open_strip_menu(&mut self) {
+        self.message = None;
+        self.complete.close();
+        let tab = self.tabs.get(self.active);
+        let rows = nn_shared::context::tab_entries(
+            self.tabs.len(),
+            self.active,
+            tab.is_some_and(|tab| tab.editor.doc.is_read_only()),
+            tab.is_some_and(|tab| tab.pinned),
+            tab.map_or(TabColour::None, |tab| tab.colour),
+        );
+        // Under the tab it is about, which is the column the strip's layout says
+        // the name in front starts at.
+        let width = self.view_cols.max(1);
+        let (_, _, column) = self.strip_span(width);
+        self.strip_menu.open(rows, column);
+    }
+
+    /// What the strip writes for each tab: the pin mark, the name, and the two
+    /// marks a document can carry.
+    fn strip_names(&self) -> Vec<String> {
+        self.tabs
+            .iter()
+            .map(|tab| {
+                let marks = tab_marks(&tab.editor.doc);
+                let pin = pin_mark(tab.pinned);
+                format!(" {pin}{}{marks} ", strip_name(&tab.editor.doc))
+            })
+            .collect()
+    }
+
+    /// Which tabs the strip shows in `width` columns, and the column the one in
+    /// front starts at.
+    ///
+    /// The name in front, then as many of its neighbours as the row holds -- to
+    /// the right first, then to the left with what is left. That order is the
+    /// whole rule: the document in front is the one name that is always drawn,
+    /// and it is drawn whole unless it is wider than the screen. Three answers
+    /// rather than two because the strip's menu hangs under the tab in front,
+    /// and it has to ask where that tab starts without repeating the rule.
+    fn strip_span(&self, width: usize) -> (usize, usize, usize) {
+        let names = self.strip_names();
+        if names.is_empty() {
+            return (0, 0, 0);
+        }
+        let active = self.active.min(names.len() - 1);
+        let mut used = names[active].chars().count();
+        let mut end = active + 1;
+        while end < names.len() && used + names[end].chars().count() <= width {
+            used += names[end].chars().count();
+            end += 1;
+        }
+        let mut start = active;
+        while start > 0 && used + names[start - 1].chars().count() <= width {
+            start -= 1;
+            used += names[start].chars().count();
+        }
+        // Every tab to the left of the one in front that is drawn, in order: the
+        // column the one in front starts at is their widths together.
+        let column = names
+            .iter()
+            .take(active)
+            .skip(start)
+            .map(|name| name.chars().count())
+            .sum();
+        (start, end, column)
+    }
+
     /// The strip of open documents, along the top row.
     ///
     /// The window's tab strip, in the one row a terminal gives it: the name of
@@ -2890,31 +2996,8 @@ impl App {
         for column in 0..width {
             grid.put(row, column, ' ', Tone::Menu);
         }
-        let names: Vec<String> = self
-            .tabs
-            .iter()
-            .map(|tab| {
-                let marks = tab_marks(&tab.editor.doc);
-                let pin = pin_mark(tab.pinned);
-                format!(" {pin}{}{marks} ", strip_name(&tab.editor.doc))
-            })
-            .collect();
-        // The name in front, then as many of its neighbours as the row holds --
-        // to the right first, then to the left with what is left. That order is
-        // the whole rule: the document in front is the one name that is always
-        // drawn, and it is drawn whole unless it is wider than the screen.
-        let active = self.active.min(names.len() - 1);
-        let mut used = names[active].chars().count();
-        let mut end = active + 1;
-        while end < names.len() && used + names[end].chars().count() <= width {
-            used += names[end].chars().count();
-            end += 1;
-        }
-        let mut start = active;
-        while start > 0 && used + names[start - 1].chars().count() <= width {
-            start -= 1;
-            used += names[start].chars().count();
-        }
+        let names = self.strip_names();
+        let (start, end, _) = self.strip_span(width);
         let mut column = 0usize;
         for (index, name) in names.iter().enumerate().take(end).skip(start) {
             if column >= width {
@@ -3813,6 +3896,15 @@ impl nn_shared::host::Host for App {
             // the window counts.
             Action::Summary => {
                 let text = nn_shared::summary::of(self.editor());
+                self.say(&text, false);
+            }
+            // One row that cycles rather than six that each set a colour, which
+            // is the window's arrangement: the row's label names the colour the
+            // tab is painted, so stepping it is the whole edit.
+            Action::TabColour => {
+                let colour = self.tab().colour.next();
+                self.tab_mut().colour = colour;
+                let text = nn_shared::host::tab_colour(colour);
                 self.say(&text, false);
             }
             // Everything else here is a command this shell has not got. A terminal
@@ -6010,6 +6102,108 @@ mod tests {
         let _ = std::fs::remove_file(&second);
     }
 
+    /// Walks the strip's menu to the first row whose label starts with `label`.
+    fn walk_menu_to(app: &mut App, label: &str) -> bool {
+        for _ in 0..30 {
+            let Some(row) = app.strip_menu.current() else {
+                return false;
+            };
+            if row.text().starts_with(label) {
+                return true;
+            }
+            app.handle(Key::Down);
+        }
+        false
+    }
+
+    #[test]
+    fn shift_f10_opens_the_tab_menu_under_the_strip() {
+        let mut app = app("one\ntwo\n");
+        app.handle(Key::ShiftFunction(10));
+        let rows = drawn(&mut app, 60, 20);
+        // The strip is not drawn with one tab, so the box starts on row 0 and
+        // the first of its rows is `Close`: one tab means Close Others and both
+        // sides are dim, but the rows are there.
+        assert!(rows[0].starts_with('\u{250c}'), "{:?}", rows[0]);
+        assert!(rows[1].contains("Close"), "{:?}", rows[1]);
+        assert!(rows[2].contains("Close Others"), "{:?}", rows[2]);
+        // A dim row is drawn, and drawn in the window's dim colour rather than
+        // the normal one.
+        let mut grid = Grid::new(60, 20);
+        app.draw(&mut grid);
+        let text: String = (0..60).map(|column| grid.get(2, column).ch).collect();
+        let at = text.find("Close Others").expect("on the row");
+        assert_eq!(grid.get(2, at).tone, Tone::MenuDim);
+    }
+
+    #[test]
+    fn the_strip_menu_pins_the_tab_and_then_offers_to_unpin_it() {
+        let mut app = app("one\n");
+        app.handle(Key::ShiftFunction(10));
+        assert!(walk_menu_to(&mut app, "Pin Tab"), "no Pin Tab row");
+        app.handle(Key::Enter);
+        assert!(app.tab().pinned, "the row did not pin");
+        assert!(app.message().unwrap_or_default().starts_with("Pinned "));
+        // Opened again, the same row reads the other way and Close is dim.
+        app.handle(Key::ShiftFunction(10));
+        assert!(walk_menu_to(&mut app, "Unpin Tab"), "the row did not flip");
+        let rows = drawn(&mut app, 60, 20);
+        assert!(rows[1].contains("Close "), "{:?}", rows[1]);
+    }
+
+    #[test]
+    fn the_strip_menu_steps_the_colour_and_says_which() {
+        let mut app = app("one\n");
+        app.handle(Key::ShiftFunction(10));
+        assert!(walk_menu_to(&mut app, "Tab Colour: No Colour"), "no colour row");
+        app.handle(Key::Enter);
+        assert_eq!(app.tab().colour, TabColour::Yellow);
+        assert_eq!(app.message(), Some("Tab colour: Yellow"));
+        // The row names the colour it landed on, which is what the label is for.
+        app.handle(Key::ShiftFunction(10));
+        let rows = drawn(&mut app, 60, 20);
+        assert!(
+            rows.iter().any(|row| row.contains("Tab Colour: Yellow")),
+            "{rows:?}"
+        );
+    }
+
+    #[test]
+    fn a_row_the_terminal_cannot_run_says_so_and_closes_the_menu() {
+        let mut app = app("one\n");
+        app.handle(Key::ShiftFunction(10));
+        assert!(walk_menu_to(&mut app, "Copy Path"), "no Copy Path row");
+        app.handle(Key::Enter);
+        assert_eq!(app.message(), Some("Copy Path: not in the terminal yet"));
+        assert!(!app.strip_menu.is_open(), "the menu stayed open");
+    }
+
+    #[test]
+    fn a_keystroke_belongs_to_the_open_menu_rather_than_to_the_document() {
+        let mut app = app("one\n");
+        app.handle(Key::ShiftFunction(10));
+        app.handle(Key::Char('x'));
+        assert_eq!(app.tab().editor.doc.text().as_str(), "one\n");
+        // Esc puts everything back, and the strip's menu is the only thing that
+        // was open: no dropdown, no prompt.
+        app.handle(Key::Escape);
+        assert!(!app.strip_menu.is_open());
+    }
+
+    #[test]
+    fn a_pin_and_a_colour_survive_the_session_file() {
+        let path = temp("strip-session.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = App::open(Some(&path)).expect("open");
+        app.run(Action::PinTab);
+        app.tab_mut().colour = TabColour::Purple;
+        let session = app.session_now();
+        assert_eq!(session.tabs.len(), 1);
+        assert!(session.tabs[0].pinned, "the pin was written from the wrong place");
+        assert_eq!(session.tabs[0].colour, TabColour::Purple);
+        let _ = std::fs::remove_file(&path);
+    }
+
     #[test]
     fn a_pinned_tab_refuses_to_close_on_its_own() {
         let path = temp("pinned-close.txt");
@@ -6218,20 +6412,17 @@ mod tests {
         assert_eq!(session.tabs[1].path, second);
         assert_eq!(session.tabs[1].column, 2);
         assert_eq!(session.active, 1);
-        // A pin and a colour the window set survive the trip through a shell
-        // that cannot set either: they are read back out of the copy it loaded.
-        app.session.tabs = vec![SessionTab {
-            path: first.clone(),
-            line: 0,
-            column: 0,
-            pinned: true,
-            colour: TabColour::Purple,
-        }];
+        // A pin and a colour are the tab's own now that the strip's menu can set
+        // them, so they are written from the tab. The copy read at startup was
+        // where they came from while nothing here could set either, and writing
+        // that copy back over the tabs is exactly what would lose a pin.
+        app.tabs[1].pinned = true;
+        app.tabs[1].colour = TabColour::Purple;
         let session = app.session_now();
-        assert!(session.tabs[0].pinned);
-        assert_eq!(session.tabs[0].colour, TabColour::Purple);
-        assert!(!session.tabs[1].pinned);
-        assert_eq!(session.tabs[1].colour, TabColour::None);
+        assert!(!session.tabs[0].pinned);
+        assert_eq!(session.tabs[0].colour, TabColour::None);
+        assert!(session.tabs[1].pinned);
+        assert_eq!(session.tabs[1].colour, TabColour::Purple);
         // The recent list is the copy read at startup, kept whole.
         assert_eq!(session.recent, app.session.recent);
         let _ = std::fs::remove_file(&first);

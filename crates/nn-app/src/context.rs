@@ -29,6 +29,10 @@
 //! Two buffers with identical metrics line up exactly, and `set_text` takes one
 //! attribute set for the whole buffer, so this is the cheap way to get two
 //! colours in one column.
+//!
+//! The rows themselves -- which commands a tab offers, and which of them are
+//! live -- come from `nn_shared::context`, because the terminal shows the same
+//! list under its strip. What is here is the drawing and the pointer.
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
@@ -36,9 +40,10 @@ use glyphon::{TextArea, TextBounds};
 use crate::complete::truncate;
 use crate::layout::Split;
 use crate::menu::Action;
-use crate::tabbar::TabColour;
 use crate::quad::QuadRenderer;
 use crate::theme::{Theme, ToGpu};
+
+pub use nn_shared::context::{tab_entries, Entry};
 
 /// Horizontal padding inside the frame, in pixels.
 const PADDING_X: f32 = 12.0;
@@ -48,65 +53,6 @@ const PADDING_Y: f32 = 4.0;
 const MIN_WIDTH: f32 = 150.0;
 const MAX_WIDTH: f32 = 460.0;
 
-/// One line of a context menu.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Entry {
-    /// A command. `enabled` false draws it dimmed and refuses the click.
-    Item {
-        /// What the row says.
-        label: String,
-        /// What picking it runs.
-        action: Action,
-        /// Whether it can be picked at all.
-        enabled: bool,
-    },
-    /// A rule between two groups.
-    Separator,
-}
-
-impl Entry {
-    /// A command that can be picked.
-    pub fn item(label: &str, action: Action, enabled: bool) -> Self {
-        Self::Item {
-            label: label.to_string(),
-            action,
-            enabled,
-        }
-    }
-
-    /// An item whose label is built at the call site.
-    ///
-    /// Separate from `item` rather than taking `impl Into<String>`: the two
-    /// callers differ in whether the label is a constant, and a signature that
-    /// accepted both would hide which one a given row is.
-    pub fn labelled(label: String, action: Action, enabled: bool) -> Self {
-        Self::Item {
-            label,
-            action,
-            enabled,
-        }
-    }
-
-    /// A rule between two groups.
-    pub fn separator() -> Self {
-        Self::Separator
-    }
-
-    /// The label, or an empty string for a separator.
-    fn text(&self) -> &str {
-        match self {
-            Self::Item { label, .. } => label,
-            Self::Separator => "",
-        }
-    }
-
-    /// Whether this entry is a command the user can pick.
-    fn is_enabled(&self) -> bool {
-        matches!(self, Self::Item { enabled: true, .. })
-    }
-}
-
-/// The name a layout file uses for a rule between two groups.
 pub const SEPARATOR: &str = "separator";
 
 /// Reads a `contextMenu.xml` into the order it asks for.
@@ -239,61 +185,6 @@ pub fn divider_entries(split: Split) -> Vec<Entry> {
         )],
         Split::Horizontal => vec![Entry::item("Rotate to Vertical", Action::RotateSplit, true)],
     }
-}
-
-/// The commands offered by a right-click on a tab.
-pub fn tab_entries(
-    tabs: usize,
-    active: usize,
-    read_only: bool,
-    pinned: bool,
-    colour: TabColour,
-) -> Vec<Entry> {
-    vec![
-        // A pinned tab cannot be closed, so the row says so rather than
-        // offering a click that would be refused.
-        Entry::item("Close", Action::CloseTab, !pinned),
-        Entry::item("Close Others", Action::CloseOthers, tabs > 1),
-        Entry::item("Close to the Left", Action::CloseToLeft, active > 0),
-        Entry::item("Close to the Right", Action::CloseToRight, active + 1 < tabs),
-        Entry::separator(),
-        // The label says what the click will do, so a pinned tab offers Unpin.
-        Entry::item(
-            if pinned { "Unpin Tab" } else { "Pin Tab" },
-            Action::PinTab,
-            true,
-        ),
-        // One row that cycles rather than six that each set a colour: the menu
-        // is already long, and a submenu is a second widget this does not have.
-        Entry::labelled(
-            format!("Tab Colour: {}", colour.label()),
-            Action::TabColour,
-            true,
-        ),
-        Entry::separator(),
-        Entry::item("Save", Action::Save, true),
-        Entry::item("Save As...", Action::SaveAs, true),
-        Entry::item("Reload from Disk", Action::Reload, true),
-        Entry::separator(),
-        Entry::item("Copy Path", Action::CopyPath, true),
-        Entry::item("Open Containing Folder", Action::OpenContainingFolder, true),
-        Entry::separator(),
-        // Always live. With one view these rows are how a user makes the second
-        // one -- Notepad++ works the same way -- so greying them out until the
-        // window is already split leaves the command reachable only by knowing
-        // the keyboard chord, which is not a way to find a menu row.
-        Entry::item("Move to Other View", Action::MoveToOtherView, true),
-        Entry::item("Clone to Other View", Action::CloneToOtherView, true),
-        Entry::separator(),
-        // The label says what the click will do, not what the state is: a row
-        // reading "Read-Only" on a read-only buffer would be a statement of fact
-        // where the user is looking for an action.
-        Entry::item(
-            if read_only { "Make Writable" } else { "Read-Only" },
-            Action::ReadOnly,
-            true,
-        ),
-    ]
 }
 
 /// A floating list of commands, opened at the pointer.
@@ -793,37 +684,6 @@ mod tests {
     }
 
     #[test]
-    fn the_tab_menu_greys_close_others_with_one_tab() {
-        let entries = tab_entries(1, 0, false, false, TabColour::None);
-        assert_eq!(enabled(&entries, "Close Others"), Some(false));
-        assert_eq!(enabled(&entries, "Close"), Some(true));
-    }
-
-    #[test]
-    fn the_tab_menu_greys_close_to_the_left_on_the_first_tab() {
-        let entries = tab_entries(3, 0, false, false, TabColour::None);
-        assert_eq!(enabled(&entries, "Close to the Left"), Some(false));
-        assert_eq!(enabled(&entries, "Close to the Right"), Some(true));
-    }
-
-    #[test]
-    fn the_tab_menu_greys_close_to_the_right_on_the_last_tab() {
-        let entries = tab_entries(3, 2, false, false, TabColour::None);
-        assert_eq!(enabled(&entries, "Close to the Left"), Some(true));
-        assert_eq!(enabled(&entries, "Close to the Right"), Some(false));
-    }
-
-    #[test]
-    fn the_tab_menu_offers_the_split_commands_without_a_split() {
-        // These rows make the second view, so they are live on a window that
-        // has none. A user with one view who right-clicks a tab is exactly the
-        // user looking for this command.
-        let entries = tab_entries(2, 0, false, false, TabColour::None);
-        assert_eq!(enabled(&entries, "Move to Other View"), Some(true));
-        assert_eq!(enabled(&entries, "Clone to Other View"), Some(true));
-    }
-
-    #[test]
     fn the_divider_menu_offers_the_other_orientation() {
         // The row names what the click produces, not what the window shows: a
         // row reading "Rotate to Vertical" beside a vertical split would say
@@ -859,40 +719,6 @@ mod tests {
         // list is what keeps the caller from drawing a menu at the window edge
         // where no divider exists.
         assert!(divider_entries(Split::None).is_empty());
-    }
-
-    #[test]
-    fn the_read_only_row_says_what_the_click_will_do() {
-        let writable = tab_entries(1, 0, false, false, TabColour::None);
-        assert_eq!(enabled(&writable, "Read-Only"), Some(true));
-        assert_eq!(enabled(&writable, "Make Writable"), None);
-        let locked = tab_entries(1, 0, true, false, TabColour::None);
-        assert_eq!(enabled(&locked, "Read-Only"), None);
-        assert_eq!(enabled(&locked, "Make Writable"), Some(true));
-    }
-
-    #[test]
-    fn a_pinned_tab_cannot_be_closed_from_the_menu() {
-        let entries = tab_entries(2, 0, false, true, TabColour::None);
-        assert_eq!(enabled(&entries, "Close"), Some(false));
-        // And the row offers the way out instead.
-        assert_eq!(enabled(&entries, "Unpin Tab"), Some(true));
-        assert_eq!(enabled(&entries, "Pin Tab"), None);
-    }
-
-    #[test]
-    fn an_unpinned_tab_offers_the_pin() {
-        let entries = tab_entries(2, 0, false, false, TabColour::None);
-        assert_eq!(enabled(&entries, "Pin Tab"), Some(true));
-        assert_eq!(enabled(&entries, "Unpin Tab"), None);
-    }
-
-    #[test]
-    fn the_colour_row_names_the_colour_the_tab_has() {
-        let entries = tab_entries(1, 0, false, false, TabColour::Green);
-        assert_eq!(enabled(&entries, "Tab Colour: Green"), Some(true));
-        let entries = tab_entries(1, 0, false, false, TabColour::None);
-        assert_eq!(enabled(&entries, "Tab Colour: No Colour"), Some(true));
     }
 
     #[test]

@@ -41,6 +41,7 @@ mod prompt;
 mod results;
 mod screen;
 mod split;
+mod stripmenu;
 mod styles;
 mod symbols;
 mod term;

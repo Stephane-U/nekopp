@@ -16467,3 +16467,88 @@ All` says `Saved 1 file(s)`; `Close Multiple Documents` opens beside its parent
 with its five rows, the submenu lit on `Close All but Active Document`, and
 Enter on that row with a blank page behind it says `closed 1 document`; a second
 tab and `Close All to the Left` say `closed 2 documents`.
+## The hundred-and-seventy-eighth pass: the strip's own menu
+
+The window has a right-click on a tab: nineteen rows about that one tab. A
+terminal cannot send a right-click at all, so four of those rows had no route in
+it -- `Copy Path`, `Open Containing Folder`, `Tab Colour`, and `Pin Tab`, which
+the pass before this one implemented and could not reach.
+
+The rows moved rather than being copied. `Entry` and `tab_entries` are in
+`nn-shared/src/context.rs` now, and both shells read them: the window shapes the
+labels into a text buffer and hit-tests the pointer, the terminal writes them
+into a grid and walks them with the arrows, and neither drawing code belongs in
+a crate with no frame. The eight tests that pinned which rows are live went with
+the table, since they were testing the table and not the widget, and the
+window's copy of them would have been a second place to keep in step.
+
+`Shift+F10` opens it, which is the key a keyboard without a menu button presses
+for a context menu. The parser already decoded it -- `ESC [ 21 ; 2 ~` is F10
+with Shift, one row of the function-key table -- and no command claimed it, so
+the chord cost a decode case that already existed. `F9` stays the bar: a menu of
+every command and a menu of one tab's commands are different questions, and the
+bar's own answer to the second one is nothing.
+
+The box hangs under the tab it is about, one row below the strip, which is where
+the window opens it beside the tab. That column is the strip's own layout
+arithmetic, which until now only the drawing asked for: the name in front, then
+its neighbours to the right, then to the left with what is left, and the column
+the name in front starts at is the widths of the drawn names before it. That is
+now `strip_span`, whose third answer is the column, so the menu and the drawing
+cannot disagree about where a tab stands.
+
+A row that cannot be picked is drawn in the window's dim colour, which meant a
+tone the palette did not have; `Tone::MenuDim` is appended after `Bookmark`
+rather than inserted, because the tones are a palette built once and an index
+added in the middle repaints every tone after it. Separators are walked over, a
+dim row takes no cursor, Enter runs the row the cursor is on and closes the
+menu, Esc closes it, and every other key is swallowed while it is up -- a
+keystroke that reached the document through an open menu would be the mistake
+the bar's dropdowns already refuse to make.
+
+`Tab Colour` works. It is one row that cycles, as in the window, and a terminal
+that stepped a colour no cell draws yet would be a row that did nothing, so the
+bar says which colour it landed on, out of a sentence in `nn-shared`. The tab
+carries the colour now, which also settles a debt the last pass left: the shell
+wrote a pin and a colour from the copy the session file was read into, because
+when that was written the shell could set neither. A pin taken in the terminal
+was therefore lost at exit and a pin taken in the window was written back
+whether or not the tab still had it. Both are the tab's own field now, read back
+at startup and written from the tab, so a pin survives a restart.
+
+Two rows of the nineteen still say `not in the terminal yet`: `Copy Path`, which
+needs a clipboard a terminal has only through `OSC 52`, and `Open Containing
+Folder`, which needs a file manager started. They arrive next, and the menu is
+what makes them reachable the day they do. ### Verified
+
+`cargo test --offline --release`: 2,669 tests, 0 failed -- nn-app 998, nn-core
+1,037, nn-mcp 100, nn-shared 242, nn-tui 292. Eight of the difference is the
+window's own tests for those rows, moved into the crate that owns the table and
+merged where two of them said the same thing, with one added for the rules: they
+come five and every command has a label. The other fourteen are new, all in the
+terminal -- eight for the popup: the first live row taking the cursor, the arrows
+stepping over a rule, a dim row taking no cursor and refusing to run, the pin row
+running, Esc dropping the rows, the box hanging under the strip with its borders
+and its rules, the width widening for a long row and stopping at the screen, and
+a box that does not fit not being drawn -- and six for the shell: `Shift+F10`
+opening the box with a dim row drawn in the dim tone, the pin row pinning and then
+reading `Unpin Tab`, the colour row stepping and naming the colour, `Copy Path`
+saying it cannot be run and closing the menu, a keystroke belonging to the open
+menu rather than to the document, and a pin and a colour surviving the session
+file.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was
+not run.
+
+The bench matrix is 31 of 31 identical against the matrix from the commit before
+this one: the window's tab menu is byte for byte the list it was, and no shot in
+the matrix opens it. The keystroke is unchanged at 13,798 bytes for the first
+paint and 419 for one key. Three runs of five hundred frames: idle 0.34, 0.32,
+0.33 ms p50; scroll 0.35, 0.35, 0.36; type 2.17, 2.19, 2.18.
+
+Through a pseudo terminal at 140 by 40: `Shift+F10` on one document draws the
+box from row 0, since one tab draws no strip, with `Close` live and `Close
+Others` dim; with two tabs the strip is on row 0 and the box starts on row 1 at
+the column the tab in front starts at. One Down and Enter say `Pinned
+p171doc.txt`, two say `Tab colour: Yellow`, and six reach `Copy Path`, which
+says `Copy Path: not in the terminal yet` and closes the box.

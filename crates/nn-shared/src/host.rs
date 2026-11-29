@@ -504,6 +504,15 @@ pub fn tab_pinned() -> &'static str {
     "This tab is pinned — unpin it to close it"
 }
 
+/// What the bar says after the tab's colour was stepped to `colour`.
+///
+/// The window answers this row by painting the tab, which is its whole answer;
+/// a terminal that changed a colour nothing draws yet would be a row that did
+/// nothing, so it says which colour it landed on.
+pub fn tab_colour(colour: crate::tabcolour::TabColour) -> String {
+    format!("Tab colour: {}", colour.label())
+}
+
 /// What the bar says after tail -f was turned on or off for `title`.
 ///
 /// The window has said this since it had the command, and the terminal says it

@@ -270,6 +270,10 @@ mod tests {
         // The first four have a letter of their own, and the modifier comes
         // before it rather than after.
         assert_eq!(one(b"\x1b[1;2P"), (Key::ShiftFunction(1), 6));
+        // Shift+F10 is the context-menu key, which is what opens the strip's own
+        // menu: `F9` is the bar, and a menu of every command is a different
+        // question from a menu of one tab's commands.
+        assert_eq!(one(b"\x1b[21;2~"), (Key::ShiftFunction(10), 7));
         assert_eq!(one(b"\x1b[1;5Q"), (Key::CtrlFunction(2), 6));
         // A modifier this shell does not act on is a key it does not know,
         // rather than a key it guesses at.
