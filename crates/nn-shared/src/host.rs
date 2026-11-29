@@ -81,6 +81,24 @@ pub trait Host {
     /// Closes every document, asking once about all of the unsaved ones.
     fn close_all_documents(&mut self);
 
+    /// Writes every document that has a file, and says how many it wrote.
+    ///
+    /// The ones with no path are skipped rather than asked about: there is no
+    /// name to write to, and a bulk save that stopped at the first nameless
+    /// buffer would leave the rest unsaved.
+    fn save_all(&mut self);
+
+    /// Pins the document in front, or unpins it, and says which.
+    ///
+    /// A pin moves the tab to the front of the strip, after the ones already
+    /// pinned, so a run of them keeps the order they were pinned in. What it
+    /// promises is that no bulk close takes the tab.
+    fn pin_tab(&mut self);
+
+    /// Closes every tab `keep` does not name, refusing while one of them has
+    /// unsaved changes.
+    fn close_tabs(&mut self, keep: KeepTabs);
+
     /// Reads the document in front from its file again.
     fn reload_document(&mut self);
 
@@ -346,6 +364,26 @@ pub enum ReadScope {
     All,
 }
 
+/// Which tabs a bulk close leaves open.
+///
+/// Five rows differ only in the answer to "which ones stay", so they are one
+/// operation with the answer as the argument. Five methods would be five bodies,
+/// and four of them would have to repeat the two promises -- a pinned tab is
+/// never taken, and a tab with unsaved changes stops the whole command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeepTabs {
+    /// The document in front, and only it.
+    ActiveOnly,
+    /// The document in front and every one to its right.
+    FromActive,
+    /// The document in front and every one to its left.
+    UpToActive,
+    /// The pinned ones.
+    Pinned,
+    /// The ones with unsaved changes.
+    Dirty,
+}
+
 /// What the bar says after the command that flips the document in front.
 ///
 /// Two words rather than the sentence below, because that is what the window has
@@ -435,6 +473,37 @@ pub fn encoding_converted(encoding: Encoding) -> String {
     format!("Converted to {} — save to write it", encoding.name())
 }
 
+/// What the bar says after Save All: how many files were written, and how many
+/// were not.
+///
+/// The failure count is named only when there is one, because a sentence that
+/// ended in `, 0 failed` on every save would be read as a warning.
+pub fn saved_files(saved: usize, failed: usize) -> String {
+    if failed > 0 {
+        format!("Saved {saved} file(s), {failed} failed")
+    } else {
+        format!("Saved {saved} file(s)")
+    }
+}
+
+/// What the bar says after a tab was pinned, or unpinned.
+pub fn pin_state(pinned: bool, title: &str) -> String {
+    format!("{} {title}", if pinned { "Pinned" } else { "Unpinned" })
+}
+
+/// What the bar says when a bulk close is stopped by unsaved work.
+///
+/// The count rather than the names, because the strip already shows which tabs
+/// are dirty and a list of them would be a second strip.
+pub fn unsaved_tabs(dirty: usize) -> String {
+    format!("{dirty} unsaved tab(s) — save or close them first")
+}
+
+/// What the bar says when the tab in front is pinned and was asked to close.
+pub fn tab_pinned() -> &'static str {
+    "This tab is pinned — unpin it to close it"
+}
+
 /// What the bar says after tail -f was turned on or off for `title`.
 ///
 /// The window has said this since it had the command, and the terminal says it
@@ -492,6 +561,13 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::SaveAs => host.save_document_as(),
         Action::CloseTab => host.close_document(),
         Action::CloseAll => host.close_all_documents(),
+        Action::SaveAll => host.save_all(),
+        Action::PinTab => host.pin_tab(),
+        Action::CloseOthers => host.close_tabs(KeepTabs::ActiveOnly),
+        Action::CloseToLeft => host.close_tabs(KeepTabs::FromActive),
+        Action::CloseToRight => host.close_tabs(KeepTabs::UpToActive),
+        Action::CloseAllButPinned => host.close_tabs(KeepTabs::Pinned),
+        Action::CloseAllUnchanged => host.close_tabs(KeepTabs::Dirty),
         Action::Reload => host.reload_document(),
         Action::ReadOnly => host.toggle_read_only(),
         Action::ReadOnlyCurrent => host.set_read_only(ReadScope::Current, true),
@@ -637,11 +713,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ClearStyle(..)
             | Action::ClipboardHistory
             | Action::CloneToOtherView
-            | Action::CloseAllButPinned
-            | Action::CloseAllUnchanged
-            | Action::CloseOthers
-            | Action::CloseToLeft
-            | Action::CloseToRight
             | Action::ColumnEditor
             | Action::ColumnMode
             | Action::CommandLineArgs
@@ -719,7 +790,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::Paste
             | Action::PasteClipboard(..)
             | Action::PasteToBookmarkedLines
-            | Action::PinTab
             | Action::PostIt
             | Action::Print
             | Action::PrintNow
@@ -733,7 +803,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::Rename
             | Action::Run
             | Action::RunSaved(..)
-            | Action::SaveAll
             | Action::SaveCopyAs
             | Action::SaveMacro
             | Action::SaveSession
@@ -809,6 +878,22 @@ mod tests {
         }
         fn close_all_documents(&mut self) {
             self.note("close all");
+        }
+        fn save_all(&mut self) {
+            self.note("save all");
+        }
+        fn pin_tab(&mut self) {
+            self.note("pin");
+        }
+        fn close_tabs(&mut self, keep: KeepTabs) {
+            let name = match keep {
+                KeepTabs::ActiveOnly => "close others",
+                KeepTabs::FromActive => "close to the left",
+                KeepTabs::UpToActive => "close to the right",
+                KeepTabs::Pinned => "close all but pinned",
+                KeepTabs::Dirty => "close unchanged",
+            };
+            self.note(name);
         }
         fn reload_document(&mut self) {
             self.note("reload");
@@ -1368,6 +1453,42 @@ mod tests {
             read_only_set(ReadScope::All, false),
             "All documents are editable"
         );
+    }
+
+    #[test]
+    fn every_strip_command_reaches_its_own_operation() {
+        // Seven rows, three operations: the five bulk closes are one operation
+        // told which tabs to keep, because they differ only in which side of the
+        // tab in front survives -- the same reason the two splits share one.
+        let cases = [
+            (Action::SaveAll, "save all"),
+            (Action::PinTab, "pin"),
+            (Action::CloseOthers, "close others"),
+            (Action::CloseToLeft, "close to the left"),
+            (Action::CloseToRight, "close to the right"),
+            (Action::CloseAllButPinned, "close all but pinned"),
+            (Action::CloseAllUnchanged, "close unchanged"),
+        ];
+        for (action, expected) in cases {
+            let mut host = Recorder::default();
+            run(action, &mut host);
+            assert_eq!(host.calls, [expected.to_string()], "{action:?}");
+        }
+    }
+
+    #[test]
+    fn the_sentences_a_save_and_a_pin_get() {
+        // A failed file is named only when there is one, and a pin says the
+        // title the strip shows so the answer and the strip agree.
+        assert_eq!(saved_files(2, 0), "Saved 2 file(s)");
+        assert_eq!(saved_files(1, 2), "Saved 1 file(s), 2 failed");
+        assert_eq!(pin_state(true, "a.txt"), "Pinned a.txt");
+        assert_eq!(pin_state(false, "a.txt"), "Unpinned a.txt");
+        assert_eq!(
+            unsaved_tabs(2),
+            "2 unsaved tab(s) \u{2014} save or close them first"
+        );
+        assert_eq!(tab_pinned(), "This tab is pinned \u{2014} unpin it to close it");
     }
 
     #[test]

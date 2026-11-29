@@ -41,7 +41,7 @@ use nn_shared::completion::{
     function_items, path_items, pooled_items, word_items, CompletionMode,
 };
 use nn_shared::hint::hint_at;
-use nn_shared::host::ReadScope;
+use nn_shared::host::{KeepTabs, ReadScope};
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::hits_noun;
@@ -240,6 +240,12 @@ pub struct Tab {
     /// The window's field, and its reason: a statement about one file -- a log
     /// being watched -- rather than a policy for every document that is open.
     monitoring: bool,
+    /// Whether the tab is pinned, which is the promise that no bulk close takes
+    /// it.
+    ///
+    /// Pinned tabs are kept at the front of the strip, in the order they were
+    /// pinned, which is where the window keeps them too.
+    pinned: bool,
     /// The column within a wrapped row that a run of vertical moves aims at.
     ///
     /// The core remembers a character column for the moves it makes, which is the
@@ -271,6 +277,7 @@ impl Tab {
             scroll_seg: 0,
             visible_until: 0,
             monitoring: false,
+            pinned: false,
             desired_row: None,
         }
     }
@@ -1693,6 +1700,10 @@ impl App {
     /// rather than an empty strip: an editor with no document has nowhere to
     /// type.
     fn close_document(&mut self) {
+        if self.tab().pinned {
+            self.say(nn_shared::host::tab_pinned(), true);
+            return;
+        }
         if self.editor().doc.is_dirty() {
             self.say("unsaved changes: Ctrl+S saves them first", true);
             return;
@@ -1742,6 +1753,56 @@ impl App {
         self.active = 0;
         self.load(Document::new());
         self.say(&format!("closed {closed} documents"), false);
+    }
+
+    /// Closes every tab `keep` does not name, refusing while one of them has
+    /// unsaved changes.
+    ///
+    /// The window's two promises, and its reasons: a pinned tab is never doomed,
+    /// whatever the row says, because that is what pinning is for; and a bulk
+    /// close that would drop an edit refuses whole and names the count, because
+    /// there is no save prompt here to catch it one tab at a time.
+    fn close_tabs(&mut self, keep: KeepTabs) {
+        let active = self.active;
+        let doomed: Vec<usize> = (0..self.tabs.len())
+            .filter(|&index| {
+                let stays = match keep {
+                    KeepTabs::ActiveOnly => index == active,
+                    KeepTabs::FromActive => index >= active,
+                    KeepTabs::UpToActive => index <= active,
+                    KeepTabs::Pinned => self.tabs[index].pinned,
+                    KeepTabs::Dirty => self.tabs[index].editor.doc.is_dirty(),
+                };
+                !stays && !self.tabs[index].pinned
+            })
+            .collect();
+        if doomed.is_empty() {
+            self.say("nothing to close", false);
+            return;
+        }
+        let dirty = doomed
+            .iter()
+            .filter(|&&index| self.tabs[index].editor.doc.is_dirty())
+            .count();
+        if dirty > 0 {
+            let text = nn_shared::host::unsaved_tabs(dirty);
+            self.say(&text, true);
+            return;
+        }
+        // Back to front, so the indices of the tabs still to remove stay valid.
+        for &index in doomed.iter().rev() {
+            self.tabs.remove(index);
+        }
+        self.active -= doomed.iter().filter(|&&index| index < active).count();
+        // A pane always holds a document; the window opens a blank page for the
+        // same reason.
+        if self.tabs.is_empty() {
+            self.tabs.push(Tab::new(Document::new()));
+            self.active = 0;
+        }
+        let closed = doomed.len();
+        let noun = if closed == 1 { "document" } else { "documents" };
+        self.say(&format!("closed {closed} {noun}"), false);
     }
 
     /// Reads the document's file again, dropping what was typed since.
@@ -2834,7 +2895,8 @@ impl App {
             .iter()
             .map(|tab| {
                 let marks = tab_marks(&tab.editor.doc);
-                format!(" {}{marks} ", strip_name(&tab.editor.doc))
+                let pin = pin_mark(tab.pinned);
+                format!(" {pin}{}{marks} ", strip_name(&tab.editor.doc))
             })
             .collect();
         // The name in front, then as many of its neighbours as the row holds --
@@ -3272,6 +3334,20 @@ fn strip_name(doc: &Document) -> String {
     doc.display_name()
 }
 
+/// The mark a pinned tab wears, in the cell before its name.
+///
+/// The window draws a pin at the left edge of the title, and a terminal has one
+/// cell there. `^` rather than `*`, because `*` after a name is already unsaved
+/// work and a reader has to be able to tell the two apart at a glance -- which is
+/// the same reason `*` and `!` are two marks rather than one.
+fn pin_mark(pinned: bool) -> &'static str {
+    if pinned {
+        "^"
+    } else {
+        ""
+    }
+}
+
 /// The two marks the window's strip puts after a tab's name.
 ///
 /// `*` is unsaved work and `!` is a file that changed underneath it, as the
@@ -3589,6 +3665,42 @@ impl nn_shared::host::Host for App {
         self.tab_mut().editor.doc.set_encoding(encoding);
         let text = nn_shared::host::encoding_converted(encoding);
         self.say(&text, false);
+    }
+
+    fn save_all(&mut self) {
+        let mut saved = 0usize;
+        let mut failed = 0usize;
+        for tab in &mut self.tabs {
+            if tab.editor.doc.path().is_none() {
+                continue;
+            }
+            match tab.editor.doc.save() {
+                Ok(()) => saved += 1,
+                Err(_) => failed += 1,
+            }
+        }
+        let text = nn_shared::host::saved_files(saved, failed);
+        self.say(&text, failed > 0);
+    }
+
+    fn pin_tab(&mut self) {
+        let pinned = !self.tab().pinned;
+        self.tab_mut().pinned = pinned;
+        if pinned {
+            let tab = self.tabs.remove(self.active);
+            // After the last pinned tab, so pinning twice keeps the order they
+            // were pinned in.
+            let at = self.tabs.iter().take_while(|tab| tab.pinned).count();
+            self.tabs.insert(at, tab);
+            self.active = at;
+        }
+        let title = strip_name(&self.editor().doc);
+        let text = nn_shared::host::pin_state(pinned, &title);
+        self.say(&text, false);
+    }
+
+    fn close_tabs(&mut self, keep: KeepTabs) {
+        App::close_tabs(self, keep);
     }
 
     fn open_preferences(&mut self) {
@@ -5766,6 +5878,156 @@ mod tests {
         assert!(!row.contains("first"), "{row:?}");
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn pinning_moves_the_tab_to_the_front_of_the_strip_and_marks_it() {
+        let first = temp("pin-first.txt");
+        let second = temp("pin-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = App::open(Some(&first)).expect("open");
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        // The second tab is in front, so it is the one that gets pinned.
+        app.run(Action::PinTab);
+        assert!(app.tabs[0].pinned, "the pinned tab did not move to the front");
+        assert!(!app.tabs[1].pinned);
+        assert_eq!(app.tab().editor.doc.path(), Some(second.as_path()));
+        assert!(app.message().unwrap_or_default().starts_with("Pinned "));
+        // A `^` says so, ASCII because a terminal draws nothing wider and the
+        // other two marks are `*` and `!`.
+        let rows = drawn(&mut app, 80, 4);
+        assert!(rows[0].starts_with(" ^"), "{:?}", rows);
+        assert!(rows[0].contains("pin-second.txt"), "{:?}", rows);
+        // Unpinning puts the mark away and leaves the tab where it stands.
+        app.run(Action::PinTab);
+        let rows = drawn(&mut app, 80, 4);
+        assert!(!rows[0].contains('^'), "{:?}", rows);
+        assert!(app.message().unwrap_or_default().starts_with("Unpinned "));
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn a_bulk_close_keeps_the_pinned_tabs_and_the_side_it_was_asked_for() {
+        let first = temp("bulk-first.txt");
+        let second = temp("bulk-second.txt");
+        let third = temp("bulk-third.txt");
+        for (path, text) in [(&first, "one\n"), (&second, "two\n"), (&third, "three\n")] {
+            std::fs::write(path, text).expect("write");
+        }
+        let mut app = App::open(Some(&first)).expect("open");
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        prompt(&mut app, Action::Open, &third.display().to_string());
+        assert_eq!(app.tabs.len(), 3);
+        // Pinning the middle one and then closing the others leaves it alone,
+        // even though it is neither in front nor on the kept side.
+        app.handle(Key::CtrlPageUp);
+        app.run(Action::PinTab);
+        app.run(Action::CloseOthers);
+        assert_eq!(app.tabs.len(), 1);
+        assert!(app.tabs[0].pinned);
+        // Close To Left keeps the tab in front and what stands to its right.
+        let mut app = App::open(Some(&first)).expect("open");
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        prompt(&mut app, Action::Open, &third.display().to_string());
+        app.handle(Key::CtrlPageUp);
+        app.run(Action::CloseToLeft);
+        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(app.tabs[0].editor.doc.path(), Some(second.as_path()));
+        // Close To Right keeps the tab in front and what stands to its left.
+        let mut app = App::open(Some(&first)).expect("open");
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        prompt(&mut app, Action::Open, &third.display().to_string());
+        app.handle(Key::CtrlPageUp);
+        app.run(Action::CloseToRight);
+        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(app.tabs[1].editor.doc.path(), Some(second.as_path()));
+        // Closing the last one leaves a blank page, because a pane always holds
+        // a document.
+        let mut app = App::open(Some(&first)).expect("open");
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        app.run(Action::CloseAll);
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.tabs[0].editor.doc.path(), None);
+        for path in [&first, &second, &third] {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
+    #[test]
+    fn a_bulk_close_refuses_whole_while_a_doomed_tab_holds_an_edit() {
+        let first = temp("dirty-first.txt");
+        let second = temp("dirty-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = App::open(Some(&first)).expect("open");
+        // The edit goes in the tab that Close Others would drop, since the tab
+        // in front is the one it keeps.
+        app.handle(Key::Char('!'));
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        app.run(Action::CloseOthers);
+        // Nothing was closed: a bulk close has no prompt to catch an edit one
+        // tab at a time, so it refuses and says what stands in the way.
+        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(
+            app.message(),
+            Some("1 unsaved tab(s) \u{2014} save or close them first")
+        );
+        // Close All But Pinned never dooms the pinned tab, not even when it is
+        // the one holding an edit.
+        let mut app = App::open(Some(&first)).expect("open");
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        app.handle(Key::Char('!'));
+        app.run(Action::PinTab);
+        app.run(Action::CloseAllButPinned);
+        assert_eq!(app.tabs.len(), 1, "the pinned tab is not doomed");
+        assert_eq!(app.tabs[0].editor.doc.text().as_str(), "!two\n");
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn save_all_writes_every_named_tab_and_counts_them() {
+        let first = temp("save-all-first.txt");
+        let second = temp("save-all-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = App::open(Some(&first)).expect("open");
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        // The edit is in the second tab; the first one is saved as it was.
+        app.handle(Key::Char('!'));
+        // An unnamed buffer is skipped rather than counted, because there is no
+        // file to write.
+        app.run(Action::New);
+        app.run(Action::SaveAll);
+        assert_eq!(std::fs::read_to_string(&first).expect("read"), "one\n");
+        assert_eq!(std::fs::read_to_string(&second).expect("read"), "!two\n");
+        assert_eq!(app.message(), Some("Saved 2 file(s)"));
+        assert!(!app.tabs[0].editor.doc.is_dirty());
+        assert!(!app.tabs[1].editor.doc.is_dirty());
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn a_pinned_tab_refuses_to_close_on_its_own() {
+        let path = temp("pinned-close.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = App::open(Some(&path)).expect("open");
+        app.run(Action::PinTab);
+        app.run(Action::CloseTab);
+        assert_eq!(app.tabs.len(), 1, "a pinned tab closed anyway");
+        assert_eq!(
+            app.message(),
+            Some("This tab is pinned \u{2014} unpin it to close it")
+        );
+        // Once unpinned it closes like any other.
+        app.run(Action::PinTab);
+        app.run(Action::CloseTab);
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.tabs[0].editor.doc.path(), None);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

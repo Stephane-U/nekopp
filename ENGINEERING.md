@@ -16407,3 +16407,63 @@ reading UTF-8 bytes as UTF-16 means; `Convert to UTF-8-BOM` leaves the text alon
 and says `Converted to UTF-8 BOM — save to write it`, the indicator reading
 `UTF-8 BOM` and the endings still `CRLF`; Edit's `EOL Conversion` then `Unix (LF)`
 says `Unix line endings (LF)` and the indicator turns `LF`.
+## The hundred-and-seventy-seventh pass: the strip's own commands
+
+Seven rows of the File menu are about the strip rather than about one document:
+`Save All`, and the five closes of `Close Multiple Documents` and the pinning
+they turn on. They are three operations. `save_all` is one. The five closes are
+one operation told which tabs to keep -- `KeepTabs`, an enumeration in the table
+-- because they differ only in which side of the tab in front survives, exactly
+as the two splits differ only in which way the divider goes. `pin_tab` is one.
+
+The five closes share a rule each of them would otherwise state on its own: a
+pinned tab is never doomed, whatever the row says, and a bulk close that would
+drop an edit refuses whole and names the count. The window could ask; a bulk
+close cannot, because there is no prompt in the middle of it to catch one tab at
+a time, and closing six tabs and stopping on the fourth is worse than closing
+none. So the terminal refuses and the bar says `2 unsaved tab(s) — save or close
+them first`, which is one sentence in `nn-shared` because it is what the
+window would have to say too if it stopped asking.
+
+Pinning is the strip's third mark, and it took the one character left. `*` is
+unsaved changes and `!` is a file that changed on disk, so a pinned tab wears
+`^` before its name -- ASCII, because a terminal draws nothing wider, and in
+front, because the mark says something about the tab rather than about the text
+inside it. A pinned tab moves to just after the last pinned one when it is
+pinned, so pinning two tabs keeps the order they were pinned in, which is what
+makes them a place rather than a flag. It refuses to close on its own; that is
+the whole point of pinning one, and `Close All but Pinned Documents` is the row
+that presumes it.
+
+The window reaches `Pin Tab` through a right-click on a tab, which a terminal
+has no way to send: the command is implemented and tested here, and its row
+arrives with the strip's own menu, the same pass that will give the terminal
+`Tab Colour`, `Copy Path` and `Open Containing Folder` -- the other three
+commands that live in that menu and nowhere else. Until then a tab can only be
+pinned from the window, and `Close All but Pinned Documents` in the terminal
+behaves as `Close All` does, which is what it means when nothing is pinned.
+
+### Verified
+
+`cargo test --offline --release`: 2,655 tests, 0 failed -- nn-app 1,006, nn-core
+1,037, nn-mcp 100, nn-shared 234, nn-tui 278. Seven are new: two in `nn-shared`
+(the seven rows reaching three operations, and the four sentences) and five in
+the terminal -- a pin moving its tab to the front and wearing `^`, the two bulk
+closes keeping the side they were asked for and the pinned tab they must never
+doom, a bulk close refusing whole over one edit, `Save All` writing two files
+and counting them, and a pinned tab refusing to close alone.
+
+`cargo clippy --offline --release --all-targets`: 0 warnings. `cargo fmt` was
+not run.
+
+The bench matrix is 31 of 31 identical against the matrix from the commit before
+this one: none of these seven rows is reached by a shot, and no drawing code
+changed. The keystroke is unchanged at 13,798 bytes for the first paint and 419
+for one key. Three runs of five hundred frames: idle 0.32, 0.31, 0.32 ms p50;
+scroll 0.36, 0.35, 0.35; type 2.21, 2.19, 2.21.
+
+Through a pseudo terminal at 140 by 40, on a file of two lines: File's `Save
+All` says `Saved 1 file(s)`; `Close Multiple Documents` opens beside its parent
+with its five rows, the submenu lit on `Close All but Active Document`, and
+Enter on that row with a blank page behind it says `closed 1 document`; a second
+tab and `Close All to the Left` say `closed 2 documents`.

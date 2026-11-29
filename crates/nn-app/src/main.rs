@@ -57,7 +57,7 @@ use nn_core::{
 };
 use nn_shared::completion::{function_items, path_items, pooled_items, word_items};
 use nn_shared::hint::hint_at;
-use nn_shared::host::ReadScope;
+use nn_shared::host::{KeepTabs, ReadScope};
 use nn_shared::results::{files_noun, hits_noun};
 use winit::platform::startup_notify::{EventLoopExtStartupNotify, WindowAttributesExtStartupNotify};
 use winit::platform::x11::WindowAttributesExtX11;
@@ -2783,9 +2783,9 @@ impl State {
             self.active = at;
         }
         self.after_tab_change();
-        let state = if pinned { "Pinned" } else { "Unpinned" };
+        let title = self.tabs[self.active].title();
         self.status
-            .set_message(Some(format!("{state} {}", self.tabs[self.active].title())));
+            .set_message(Some(nn_shared::host::pin_state(pinned, &title)));
     }
 
     /// Steps the active tab through the colours, wrapping back to none.
@@ -2801,7 +2801,7 @@ impl State {
     fn close_tab(&mut self) {
         if self.tabs[self.active].pinned {
             self.status
-                .set_message(Some("This tab is pinned — unpin it to close it".into()));
+                .set_message(Some(nn_shared::host::tab_pinned().to_string()));
             return;
         }
         // Before the tab goes: a `--wait` caller is blocked on this path, and
@@ -2868,12 +2868,8 @@ impl State {
         for group in written {
             self.clear_group_dirty(group);
         }
-        let message = if failed > 0 {
-            format!("Saved {saved} file(s), {failed} failed")
-        } else {
-            format!("Saved {saved} file(s)")
-        };
-        self.status.set_message(Some(message));
+        self.status
+            .set_message(Some(nn_shared::host::saved_files(saved, failed)));
         self.update_title();
     }
 
@@ -2901,9 +2897,8 @@ impl State {
             .filter(|&&i| self.tabs[i].editor.doc.is_dirty())
             .count();
         if dirty > 0 {
-            self.status.set_message(Some(format!(
-                "{dirty} unsaved tab(s) — save or close them first"
-            )));
+            self.status
+                .set_message(Some(nn_shared::host::unsaved_tabs(dirty)));
             return;
         }
         // Back to front, so the indices of the tabs still to remove stay valid.
@@ -9762,6 +9757,33 @@ impl nn_shared::host::Host for State {
         State::convert_encoding(self, encoding);
     }
 
+    fn save_all(&mut self) {
+        State::save_all(self);
+    }
+
+    fn pin_tab(&mut self) {
+        State::pin_tab(self);
+    }
+
+    fn close_tabs(&mut self, keep: KeepTabs) {
+        // The two predicates that read a tab are collected first: the closure is
+        // handed to a method that borrows the tabs mutably.
+        let active = self.active;
+        let pinned: Vec<bool> = self.tabs.iter().map(|tab| tab.pinned).collect();
+        let dirty: Vec<bool> = self
+            .tabs
+            .iter()
+            .map(|tab| tab.editor.doc.is_dirty())
+            .collect();
+        State::close_tabs_where(self, |index| match keep {
+            KeepTabs::ActiveOnly => index == active,
+            KeepTabs::FromActive => index >= active,
+            KeepTabs::UpToActive => index <= active,
+            KeepTabs::Pinned => pinned.get(index).copied().unwrap_or(false),
+            KeepTabs::Dirty => dirty.get(index).copied().unwrap_or(false),
+        });
+    }
+
     fn about(&mut self) {
         self.about.open();
     }
@@ -9864,23 +9886,9 @@ impl nn_shared::host::Host for State {
                     .ok();
             }
             Action::ExportShortcuts => self.export_prompt(),
-            Action::SaveAll => self.save_all(),
             Action::Print => self.open_print_preview(),
             Action::PrintNow => self.print_now(),
-            Action::PinTab => self.pin_tab(),
             Action::TabColour => self.cycle_tab_colour(),
-            Action::CloseOthers => {
-                let active = self.active;
-                self.close_tabs_where(|index| index == active);
-            }
-            Action::CloseToLeft => {
-                let active = self.active;
-                self.close_tabs_where(|index| index >= active);
-            }
-            Action::CloseToRight => {
-                let active = self.active;
-                self.close_tabs_where(|index| index <= active);
-            }
             Action::CopyPath => self.copy_path(),
             Action::OpenContainingFolder => self.open_containing_folder(),
             Action::OpenInDefaultViewer => self.open_in_default_viewer(),
@@ -9909,18 +9917,6 @@ impl nn_shared::host::Host for State {
             }
             // The predicate is read off a snapshot rather than off `self`, because
             // `close_tabs_where` needs `self` mutably while it asks.
-            Action::CloseAllButPinned => {
-                let keep: Vec<bool> = self.tabs.iter().map(|tab| tab.pinned).collect();
-                self.close_tabs_where(|index| keep[index]);
-            }
-            Action::CloseAllUnchanged => {
-                let keep: Vec<bool> = self
-                    .tabs
-                    .iter()
-                    .map(|tab| tab.editor.doc.is_dirty())
-                    .collect();
-                self.close_tabs_where(|index| keep[index]);
-            }
             Action::MoveToTrash => self.move_to_trash(),
             Action::LoadSession => {
                 let initial = nn_app::paths::config_file("session.txt")
