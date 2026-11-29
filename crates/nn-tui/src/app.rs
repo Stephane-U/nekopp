@@ -291,6 +291,11 @@ pub struct Tab {
     /// another file and ran the command again meant to start over, not to select
     /// from a place they cannot see.
     select_anchor: Option<usize>,
+    /// The corner a column block grows from, as a line and a column.
+    ///
+    /// On the tab for the reason [`Tab::select_anchor`] is: a rectangle is an
+    /// intent about one document, and a terminal has no click to clear it.
+    block_anchor: Option<(usize, usize)>,
     /// The document revision this tab was last seen at.
     ///
     /// Compared with `doc.revision()` at the top of a frame: a difference means
@@ -333,6 +338,7 @@ impl Tab {
             pinned: false,
             colour: TabColour::None,
             select_anchor: None,
+            block_anchor: None,
             group: fresh_group(),
             mirror_rev,
             desired_row: None,
@@ -466,6 +472,12 @@ pub struct App {
     /// loop takes it: a keystroke handler that wrote to stdout directly would be
     /// a second writer of the frame's own stream.
     clipboard: Option<String>,
+    /// Whether `Shift` and an arrow select a rectangle rather than a run.
+    ///
+    /// The window's column mode, and a mode of the shell rather than of a tab,
+    /// which is where the window keeps it too: it decides what the arrow keys
+    /// mean, and it survives a switch of document for the same reason.
+    column_mode: bool,
     /// The catalogue the labels are drawn through, kept so the bar can be
     /// rebuilt for a new recent list without reading the language off the disk
     /// again.
@@ -664,6 +676,7 @@ impl App {
             menus: Menus::new(&Keymap::default(), &[]),
             strip_menu: StripMenu::default(),
             clipboard: None,
+            column_mode: false,
             catalog: None,
             session: Session::default(),
             prefs: Prefs::new(),
@@ -1493,10 +1506,10 @@ impl App {
             Key::Down => self.moved(Motion::LineDown, false),
             Key::Left => self.moved(Motion::CharLeft, false),
             Key::Right => self.moved(Motion::CharRight, false),
-            Key::ExtendUp => self.moved(Motion::LineUp, true),
-            Key::ExtendDown => self.moved(Motion::LineDown, true),
-            Key::ExtendLeft => self.moved(Motion::CharLeft, true),
-            Key::ExtendRight => self.moved(Motion::CharRight, true),
+            Key::ExtendUp => self.extended(Motion::LineUp),
+            Key::ExtendDown => self.extended(Motion::LineDown),
+            Key::ExtendLeft => self.extended(Motion::CharLeft),
+            Key::ExtendRight => self.extended(Motion::CharRight),
             Key::WordLeft => self.moved(Motion::WordLeft, false),
             Key::WordRight => self.moved(Motion::WordRight, false),
             Key::LineStart => self.moved(Motion::LineStart, false),
@@ -2422,8 +2435,41 @@ impl App {
 
     /// Moves the caret, recording the motion on the way.
     fn moved(&mut self, motion: Motion, extend: bool) {
+        // A motion that does not extend is a new intent, so a half-finished
+        // rectangle is dropped rather than completed from a corner the reader
+        // has left behind. The window's rule, and the reason it has one.
+        if !extend {
+            self.tab_mut().block_anchor = None;
+        }
         self.record(Recorded::Move(motion, extend));
         self.editor().move_caret(motion, extend);
+    }
+
+    /// Extends the selection by `motion`, as a rectangle when column mode is
+    /// on.
+    ///
+    /// The window's `extend_block`: the block needs two corners, so the first
+    /// extending motion puts one down where the caret stood and every one after
+    /// it rebuilds the rectangle from them. A selection per line rather than
+    /// one run is what makes a keystroke land on every line of the block, which
+    /// is what column editing is.
+    fn extended(&mut self, motion: Motion) {
+        if !self.column_mode {
+            self.moved(motion, true);
+            return;
+        }
+        let anchor = match self.tab().block_anchor {
+            Some(anchor) => anchor,
+            None => {
+                let anchor = self.editor().caret_point();
+                self.tab_mut().block_anchor = Some(anchor);
+                anchor
+            }
+        };
+        self.record(Recorded::Move(motion, false));
+        self.editor().move_caret(motion, false);
+        let caret = self.editor().caret_point();
+        self.editor().select_block(anchor, caret);
     }
 
     /// Starts a recording, or stops the one running.
@@ -2944,6 +2990,10 @@ impl App {
             || !self.settings.wrap
             || self.view_cols == 0
             || self.editor().selections.len() > 1
+            // A rectangle is a matter of lines and columns, and a row of a
+            // wrapped line is neither: column mode moves by line so that the
+            // block it grows is the one `select_block` can describe.
+            || self.column_mode
         {
             return false;
         }
@@ -4699,6 +4749,50 @@ impl nn_shared::host::Host for App {
                     nn_shared::host::no_further_occurrence()
                 };
                 self.say(said, !skipped);
+            }
+            // Column mode, which changes what `Shift` and an arrow mean rather
+            // than doing anything to the text: the sentence is the only sign it
+            // is on, as the mode itself is invisible until a selection is made.
+            Action::ColumnMode => {
+                self.column_mode = !self.column_mode;
+                let said = if self.column_mode {
+                    "Column mode on"
+                } else {
+                    "Column mode off"
+                };
+                self.say(said, false);
+                // Leaving the mode takes the half-drawn rectangle with it: a
+                // corner that outlived the mode would put a block on screen the
+                // reader did not ask for the next time they held `Shift`.
+                if !self.column_mode {
+                    self.tab_mut().block_anchor = None;
+                }
+            }
+            // The Edit menu's "Begin/End Select in Column Mode": the first run
+            // puts the corner down, the second reports the block it would make.
+            // The window's row does not select either -- the rectangle is drawn
+            // by `Shift` and an arrow -- and its words are the window's.
+            Action::BeginEndSelectColumn => {
+                let (line, column) = self.editor().caret_point();
+                match self.tab().block_anchor {
+                    None => {
+                        self.tab_mut().block_anchor = Some((line, column));
+                        self.say(
+                            "column select from here: move, then run it again",
+                            false,
+                        );
+                    }
+                    Some((from_line, from_column)) => {
+                        let said = format!(
+                            "column block {}:{} to {}:{}",
+                            from_line + 1,
+                            from_column + 1,
+                            line + 1,
+                            column + 1
+                        );
+                        self.say(&said, false);
+                    }
+                }
             }
             Action::MultiSelectUndo => {
                 let dropped = self.editor().undo_multi_select();
@@ -7362,6 +7456,78 @@ mod tests {
         assert_eq!(next.message(), Some("Added the next occurrence"));
         next.run(Action::MultiSelectNext(mode));
         assert_eq!(next.message(), Some("No further occurrence"));
+    }
+
+    #[test]
+    fn column_mode_makes_a_shift_arrow_select_a_rectangle() {
+        let mut app = app("abc\nabc\nabc\n");
+        app.run(Action::ColumnMode);
+        assert_eq!(app.message(), Some("Column mode on"));
+        // The first extending motion puts the corner down where the caret stood,
+        // and the block grows from there.
+        app.handle(Key::ExtendDown);
+        app.handle(Key::ExtendDown);
+        app.handle(Key::ExtendRight);
+        assert_eq!(app.tab().block_anchor, Some((0, 0)));
+        assert_eq!(app.tab().editor.caret_count(), 3);
+        assert_eq!(app.tab().editor.selected_text(), "a\na\na");
+        // A keystroke lands on every line of the block, which is what column
+        // editing is.
+        app.handle(Key::Char('X'));
+        assert_eq!(app.tab().editor.doc.text(), "Xbc\nXbc\nXbc\n");
+        // With wrapping on as well: a row of a wrapped line is not a line, so
+        // the vertical motion is the block's rather than the row walk's.
+        let mut wrapped = self::app("abc\nabc\n");
+        wrapped.settings_mut().wrap = true;
+        wrapped.apply_settings();
+        wrapped.run(Action::ColumnMode);
+        wrapped.handle(Key::ExtendDown);
+        assert_eq!(wrapped.tab().editor.caret_count(), 2);
+        assert_eq!(wrapped.tab().editor.selected_text(), "");
+        wrapped.handle(Key::ExtendRight);
+        assert_eq!(wrapped.tab().editor.selected_text(), "a\na");
+    }
+
+    #[test]
+    fn turning_column_mode_off_drops_the_corner_and_shift_selects_a_run_again() {
+        let mut app = app("abc\nabc\n");
+        app.run(Action::ColumnMode);
+        app.handle(Key::ExtendDown);
+        assert!(app.tab().block_anchor.is_some());
+        // A plain motion is a new intent: the corner goes.
+        app.handle(Key::Left);
+        assert_eq!(app.tab().block_anchor, None);
+        app.run(Action::ColumnMode);
+        assert_eq!(app.message(), Some("Column mode off"));
+        // And with the mode off `Shift` and an arrow are a run again: the first
+        // line and its break, four characters, rather than a column.
+        let mut run = self::app("abc\nabc\n");
+        run.handle(Key::ExtendDown);
+        assert_eq!(run.tab().editor.selected_text(), "abc\n");
+    }
+
+    #[test]
+    fn the_column_select_row_puts_the_corner_down_and_says_where_it_is() {
+        let mut app = app("abc\ndef\n");
+        // The row is the window's: it puts a corner down, and it is column mode
+        // that makes a `Shift` press grow a rectangle from it.
+        app.run(Action::ColumnMode);
+        app.run(Action::BeginEndSelectColumn);
+        assert_eq!(
+            app.message(),
+            Some("column select from here: move, then run it again")
+        );
+        assert_eq!(app.tab().block_anchor, Some((0, 0)));
+        // The corner survives an extending motion, which is the one that draws
+        // the rectangle: it is a plain motion that drops it, here as in the
+        // window, so the row is the one that puts a corner down before the
+        // `Shift` presses rather than after them.
+        app.handle(Key::ExtendDown);
+        app.handle(Key::ExtendRight);
+        assert_eq!(app.tab().editor.selected_text(), "a\nd");
+        app.run(Action::BeginEndSelectColumn);
+        assert_eq!(app.message(), Some("column block 1:1 to 2:2"));
+        assert_eq!(app.tab().block_anchor, Some((0, 0)));
     }
 
     #[test]

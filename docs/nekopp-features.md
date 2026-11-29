@@ -378,6 +378,18 @@ window's two `Add Caret` rows live in its right-click menu, which this shell has
 for the tab strip and not yet for the text: the commands are bindable, so a
 chord set in the preferences reaches them.
 
+**Column mode** is the window's: `Column Mode...` in the Edit menu turns `Shift`
+and an arrow into a rectangle rather than a run, and the row says which way it
+went because the mode itself is invisible until something is selected. The block
+is one selection per line, so a keystroke lands on every line it covers -- a `Z`
+over three lines replaces the first character of each of them -- and every line
+shows its own caret, which is what the window draws. The corner the block grows
+from survives a `Shift` press and is dropped by a plain move; with wrapping on
+the mode moves by line rather than by screen row, because a row of a wrapped
+line is not a line a rectangle can name. `Begin/End Select in Column Mode` puts
+that corner down before the `Shift` presses, which is the window's row to the
+letter, and `Column Editor...` is a dialog this shell has not got.
+
 **The playground** runs in cells, in two tiers chosen from the environment rather
 than from a preference row: plain, the page, the furniture and the kitten in
 ASCII and box drawing, and colour, the same shapes with per-cell RGB when the
@@ -395,9 +407,9 @@ above it already own.
 
 **What is not there yet** says so: a row that the terminal has not converted
 answers `not in the terminal yet` with the command's own name, so a reader can
-tell a refusal from a key that never arrived. The groups still waiting are
-column mode with its block selection, the clipboard history, and the rows that
-arrange the window rather than the text.
+tell a refusal from a key that never arrived. The groups still waiting are the
+column editor's dialog, the clipboard history, and the rows that arrange the
+window rather than the text.
 
 **The view marks** are the six "Show Symbol" rows a cell can carry: spaces and
 tabs, the end of a line, the indent guide, non-printing characters, control
