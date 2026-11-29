@@ -17,6 +17,10 @@ renderer and the widgets, `nn-tui` the cell grid and the escape sequences, and
 `nn-shared` the decisions both front-ends make -- the action table, the menu
 tree, the keymap, the settings list and the sentences on the status bar.
 
+Neko++ is written and maintained by Stéphane Urdy, who wrote this reference as
+well. The copyright line at the top of every source file names him, and the
+program is under the GNU General Public License, version 3.
+
 This document is the source of truth for the feature inventory, and it is also
 served, section by section, by the `npp-mcp` Model Context Protocol server that
 ships beside it (`crates/nn-mcp`). That is why the headings are stable and why

@@ -380,6 +380,7 @@ def build_html(markdown, title):
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
+<meta name="author" content="St&#233;phane Urdy"/>
 <title>%s</title>
 <link rel="stylesheet" href="%s"/>
 </head>
@@ -387,6 +388,7 @@ def build_html(markdown, title):
 <section class="title-page">
   <p class="title-kicker">Neko++</p>
   <h1 class="title">%s</h1>
+  <p class="title-author">St&#233;phane Urdy</p>
   <p class="title-subtitle">Every feature, menu row and key binding, read from the source.</p>
   <div class="title-abstract">%s</div>
   <p class="title-meta">npp %s &middot; generated from docs/nekopp-features.md</p>

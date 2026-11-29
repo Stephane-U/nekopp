@@ -108,6 +108,15 @@ h1.title {
   page-break-before: avoid;
 }
 
+/* Who wrote it, under the title: a reference that names its author is a
+ * document with someone behind it rather than a manual that appeared. */
+.title-author {
+  font-size: 13pt;
+  letter-spacing: 0.04em;
+  color: #8fb6a8;
+  margin: 0 0 6mm 0;
+}
+
 .title-subtitle {
   font-size: 12.5pt;
   line-height: 1.5;

@@ -132,6 +132,11 @@ so a harness can sort, dedupe, re-indent or convert a file without a display.
 | `plugins/` | the example plugins and their own workspace |
 | `packaging/`, `debian/` | the desktop entry, the icons, the package build |
 
+## Author
+
+Neko++ is written and maintained by Stéphane Urdy, who wrote the reference in
+`docs/` as well.
+
 ## Licence
 
 GNU General Public License, version 3, and not "or later": the whole text is
