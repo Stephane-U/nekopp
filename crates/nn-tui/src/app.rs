@@ -44,6 +44,7 @@ use nn_shared::completion::{
 use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
 use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
+use nn_shared::marks::{self, Lines};
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::hits_noun;
@@ -4293,6 +4294,82 @@ impl nn_shared::host::Host for App {
         self.tab_mut().editor.doc.clear_bookmarks();
     }
 
+    fn bookmark_lines(&mut self, command: Lines) {
+        let doc = &self.tab().editor.doc;
+        let marked = marks::marked(doc);
+        if marked.is_empty() && command != Lines::Inverse {
+            self.say(marks::none(), true);
+            return;
+        }
+        let count = marked.len();
+        match command {
+            // The text leaves as the escape the loop writes, and a terminal may
+            // ignore it, so the sentence names what was taken rather than
+            // promising a paste that works everywhere -- which is what `Copy
+            // Path` says too.
+            Lines::Copy | Lines::Cut => {
+                let text = marks::text_of(&self.tab().editor.doc, &marked);
+                self.clipboard = Some(text);
+                let verb = if command == Lines::Cut {
+                    "Cut"
+                } else {
+                    "Copied"
+                };
+                let said = format!("{verb} {count} bookmarked line(s)");
+                if command == Lines::Cut {
+                    let edits = marks::removal_edits(&self.tab().editor.doc, &marked);
+                    self.edit(|ed| {
+                        ed.replace_ranges(&edits);
+                        true
+                    });
+                }
+                self.say(&said, false);
+            }
+            // The one row the terminal cannot answer: `OSC 52` carries text out
+            // and a terminal does not answer a question about what it holds, so a
+            // paste has to come from the terminal's own paste key, which types
+            // the block into the program.
+            Lines::Paste => {
+                self.say(
+                    "paste to bookmarked lines: the terminal's own paste key, usually Ctrl+Shift+V",
+                    false,
+                );
+            }
+            Lines::Remove => {
+                let edits = marks::removal_edits(&self.tab().editor.doc, &marked);
+                self.edit(|ed| {
+                    ed.replace_ranges(&edits);
+                    true
+                });
+                let said = format!("Removed {count} bookmarked line(s)");
+                self.say(&said, false);
+            }
+            Lines::RemoveUnmarked => {
+                let drop = marks::others(&self.tab().editor.doc, &marked);
+                let edits = marks::removal_edits(&self.tab().editor.doc, &drop);
+                self.edit(|ed| {
+                    ed.replace_ranges(&edits);
+                    true
+                });
+                // The count is the lines that were kept rather than the lines
+                // that went: the document's last line is an empty one with no
+                // break, and a number that counted it would be a number the reader
+                // could not find on the screen.
+                let said = format!("Kept {count} bookmarked line(s)");
+                self.say(&said, false);
+            }
+            Lines::Inverse => {
+                let lines = self.tab().editor.doc.len_lines();
+                for line in 0..lines {
+                    self.tab_mut().editor.doc.toggle_bookmark(line);
+                }
+                let now = marks::marked(&self.tab().editor.doc).len();
+                let said = format!("{now} of {lines} line(s) bookmarked");
+                self.say(&said, false);
+            }
+        }
+    }
+
     fn fold_all(&mut self) {
         self.fold_with(Document::fold_all);
     }
@@ -5972,6 +6049,45 @@ mod tests {
         app.handle(Key::Ctrl('z'));
         let rows = drawn(&mut app, 40, 6);
         assert!(rows[0].contains("one two one"), "{:?}", rows);
+    }
+
+    #[test]
+    fn the_bookmarked_line_rows_cut_copy_keep_and_invert() {
+        let text = "one\ntwo\nthree\nfour\n";
+        let mut app = app(text);
+        // The rows that need a bookmark say so, in the window's words.
+        app.run(Action::RemoveBookmarkedLines);
+        assert_eq!(app.message(), Some("No bookmarked lines"));
+        app.tab_mut().editor.doc.toggle_bookmark(1);
+        app.tab_mut().editor.doc.toggle_bookmark(3);
+        // A copy takes the two lines and leaves the document alone.
+        app.run(Action::CopyBookmarkedLines);
+        assert_eq!(app.clipboard.as_deref(), Some("two\nfour"));
+        assert_eq!(app.message(), Some("Copied 2 bookmarked line(s)"));
+        assert_eq!(app.tab().editor.doc.text(), text);
+        // A cut takes them out, break and all, so no blank row is left behind.
+        app.run(Action::CutBookmarkedLines);
+        assert_eq!(app.message(), Some("Cut 2 bookmarked line(s)"));
+        assert_eq!(app.tab().editor.doc.text(), "one\nthree\n");
+        // Keeping the marked lines drops every other one.
+        let mut app = self::app("one\ntwo\nthree\nfour\n");
+        app.tab_mut().editor.doc.toggle_bookmark(1);
+        app.run(Action::RemoveNonBookmarkedLines);
+        assert_eq!(app.message(), Some("Kept 1 bookmarked line(s)"));
+        assert_eq!(app.tab().editor.doc.text(), "two\n");
+        // Inverting turns every line's mark round, and the bar counts what is
+        // left marked: four lines and the empty one after the last break.
+        let mut app = self::app("one\ntwo\nthree\nfour\n");
+        app.tab_mut().editor.doc.toggle_bookmark(1);
+        app.run(Action::InverseBookmarks);
+        assert_eq!(app.message(), Some("4 of 5 line(s) bookmarked"));
+        assert!(!app.tab().editor.doc.is_bookmarked(1));
+        assert!(app.tab().editor.doc.is_bookmarked(0));
+        // The paste row cannot read a terminal's clipboard back, and says where
+        // the paste key is instead of doing nothing.
+        app.run(Action::PasteToBookmarkedLines);
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("paste key"), "{said}");
     }
 
     #[test]

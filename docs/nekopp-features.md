@@ -363,6 +363,20 @@ opened in. One rule of the terminal's strip outlives a sort: a pinned tab stays
 in front, because `Pin Tab` puts the next pin after the pinned ones, and a
 pinned tab sent to the middle would leave that insertion in the middle too.
 
+**The bookmarked lines.** The Search menu's ten-row `Bookmark` submenu is the
+window's: toggle, next, previous, clear, and the six rows that work on the lines
+carrying a bookmark. A dot in the margin is the mark, and the six line rows cut,
+copy, remove, keep only the marked ones, invert every line's mark, and paste
+onto them. The arithmetic -- where a removed line ends, so that taking one out
+leaves no blank row behind, and which pasted row lands on which bookmark -- is
+shared with the window, so the two programs delete a line the same way and a
+paste with more rows than there are bookmarks stops at the last one in both.
+What each keeps is its own: the window its clipboard and its repaint, the
+terminal `OSC 52` and the sentence on the bar, because a cell grid has no dialog
+to put a count in. `Paste to (Replace) Bookmarked Lines` is the one row the
+terminal cannot finish: it writes to the clipboard and cannot read it back, so
+it says where the paste key is rather than doing nothing.
+
 **Keys.** The window's default keymap is the terminal's: `Ctrl+B` on a brace,
 `F3` and `Shift+F3` through the matches, `F2` through bookmarks, `Ctrl+G` to a
 line. What the window does with a mouse or a function key the terminal does with

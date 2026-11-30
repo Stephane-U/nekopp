@@ -234,6 +234,14 @@ pub trait Host {
     /// Unmarks every line of the document in front.
     fn clear_bookmarks(&mut self);
 
+    /// Runs one of the six rows that work on the lines carrying a bookmark.
+    ///
+    /// What each row does to the document is [`crate::marks`]'s to say -- where a
+    /// removed line ends, which rows a paste lands on -- and each shell keeps
+    /// only the part it alone can do: the window its clipboard and its repaint,
+    /// the terminal `OSC 52` and the sentence on the bar.
+    fn bookmark_lines(&mut self, command: crate::marks::Lines);
+
     /// Collapses every block that can be collapsed.
     fn fold_all(&mut self);
 
@@ -820,6 +828,14 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::NextBookmark => host.next_bookmark(),
         Action::PrevBookmark => host.previous_bookmark(),
         Action::ClearBookmarks => host.clear_bookmarks(),
+        Action::CutBookmarkedLines => host.bookmark_lines(crate::marks::Lines::Cut),
+        Action::CopyBookmarkedLines => host.bookmark_lines(crate::marks::Lines::Copy),
+        Action::PasteToBookmarkedLines => host.bookmark_lines(crate::marks::Lines::Paste),
+        Action::RemoveBookmarkedLines => host.bookmark_lines(crate::marks::Lines::Remove),
+        Action::RemoveNonBookmarkedLines => {
+            host.bookmark_lines(crate::marks::Lines::RemoveUnmarked)
+        }
+        Action::InverseBookmarks => host.bookmark_lines(crate::marks::Lines::Inverse),
         Action::FoldAll => host.fold_all(),
         Action::UnfoldAll => host.unfold_all(),
         Action::FoldToggle => host.toggle_fold(),
@@ -917,13 +933,11 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::Copy
             | Action::CopyAllFilePaths
             | Action::CopyAllFilenames
-            | Action::CopyBookmarkedLines
             | Action::CopyDirPath
             | Action::CopyFilename
             | Action::CopyPath
             | Action::CopyStyled(..)
             | Action::Cut
-            | Action::CutBookmarkedLines
             | Action::DebugInfo
             | Action::DefineLanguage
             | Action::Delete
@@ -950,7 +964,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::InsertDateTimeCustom
             | Action::InsertDateTimeLong
             | Action::InsertDateTimeShort
-            | Action::InverseBookmarks
             | Action::JumpDown(..)
             | Action::JumpUp(..)
             | Action::Language(..)
@@ -979,7 +992,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::OpenUdlFolder
             | Action::Paste
             | Action::PasteClipboard(..)
-            | Action::PasteToBookmarkedLines
             | Action::PostIt
             | Action::Print
             | Action::PrintNow
@@ -987,8 +999,6 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ProjectPanel(..)
             | Action::RedactSelection
             | Action::RefreshFolder
-            | Action::RemoveBookmarkedLines
-            | Action::RemoveNonBookmarkedLines
             | Action::Rename
             | Action::Run
             | Action::RunSaved(..)
@@ -1195,6 +1205,17 @@ mod tests {
         }
         fn previous_bookmark(&mut self) {
             self.note("previous bookmark");
+        }
+        fn bookmark_lines(&mut self, command: crate::marks::Lines) {
+            let name = match command {
+                crate::marks::Lines::Cut => "cut marked",
+                crate::marks::Lines::Copy => "copy marked",
+                crate::marks::Lines::Paste => "paste to marked",
+                crate::marks::Lines::Remove => "remove marked",
+                crate::marks::Lines::RemoveUnmarked => "keep marked",
+                crate::marks::Lines::Inverse => "invert marks",
+            };
+            self.note(name);
         }
         fn clear_bookmarks(&mut self) {
             self.note("clear bookmarks");
@@ -1807,6 +1828,25 @@ mod tests {
         assert_eq!(no_further_occurrence(), "No further occurrence");
         assert_eq!(caret_dropped(), "Dropped the last caret");
         assert_eq!(one_caret_left(), "Only one caret left");
+    }
+
+    #[test]
+    fn the_six_bookmarked_line_rows_reach_their_own_operation() {
+        // Six commands, one operation: the rows differ in the answer to what
+        // happens to the marked lines, and that answer is the argument.
+        let cases = [
+            (Action::CutBookmarkedLines, "cut marked"),
+            (Action::CopyBookmarkedLines, "copy marked"),
+            (Action::PasteToBookmarkedLines, "paste to marked"),
+            (Action::RemoveBookmarkedLines, "remove marked"),
+            (Action::RemoveNonBookmarkedLines, "keep marked"),
+            (Action::InverseBookmarks, "invert marks"),
+        ];
+        for (action, expected) in cases {
+            let mut host = Recorder::default();
+            run(action, &mut host);
+            assert_eq!(host.calls, [expected.to_string()], "{action:?}");
+        }
     }
 
     #[test]

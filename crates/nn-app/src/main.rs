@@ -58,6 +58,7 @@ use nn_shared::completion::{function_items, path_items, pooled_items, word_items
 use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
 use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
+use nn_shared::marks::{self, Lines};
 use nn_shared::results::{files_noun, hits_noun};
 use winit::platform::startup_notify::{EventLoopExtStartupNotify, WindowAttributesExtStartupNotify};
 use winit::platform::x11::WindowAttributesExtX11;
@@ -453,17 +454,6 @@ enum MultiCommand {
     Skip,
     /// Drop the last caret added.
     Undo,
-}
-
-/// Which bookmarked-line operation a Search menu row stands for.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum BookmarkCommand {
-    Cut,
-    Copy,
-    Paste,
-    Remove,
-    RemoveUnmarked,
-    Inverse,
 }
 
 /// The next match of `needle` at or after `from`, or before it going backwards.
@@ -6564,28 +6554,24 @@ impl State {
     }
 
     /// Runs one of the bookmarked-line operations.
-    fn bookmark_lines(&mut self, command: BookmarkCommand) {
-        let editor = &self.tabs[self.active].editor;
-        let doc = &editor.doc;
-        let count = doc.len_lines();
-        let marked: Vec<usize> = (0..count).filter(|&line| doc.is_bookmarked(line)).collect();
-        if marked.is_empty() && command != BookmarkCommand::Inverse {
-            self.status
-                .set_message(Some("No bookmarked lines".into()));
+    fn bookmark_lines(&mut self, command: Lines) {
+        let doc = &self.tabs[self.active].editor.doc;
+        let marked = marks::marked(doc);
+        if marked.is_empty() && command != Lines::Inverse {
+            self.status.set_message(Some(marks::none().into()));
             return;
         }
         match command {
-            BookmarkCommand::Cut | BookmarkCommand::Copy => {
-                let text: Vec<String> = marked.iter().map(|&line| doc.line(line)).collect();
-                let text = text.join("\n");
-                if command == BookmarkCommand::Cut {
+            Lines::Cut | Lines::Copy => {
+                let text = marks::text_of(doc, &marked);
+                if command == Lines::Cut {
                     self.copy_to_clipboard(text);
                     self.remove_lines(&marked);
                 } else {
                     self.copy_to_clipboard(text);
                 }
             }
-            BookmarkCommand::Paste => {
+            Lines::Paste => {
                 let pasted = self
                     .clipboard
                     .as_mut()
@@ -6594,27 +6580,16 @@ impl State {
                 if pasted.is_empty() {
                     return;
                 }
-                let lines: Vec<&str> = pasted.lines().collect();
-                // One pasted line per bookmarked line, in order. A paste with more
-                // lines than there are bookmarks stops at the last bookmark rather
-                // than inventing lines to put the rest on.
-                let edits: Vec<(std::ops::Range<usize>, String)> = marked
-                    .iter()
-                    .zip(lines.iter())
-                    .map(|(&line, text)| {
-                        let start = doc.line_to_char(line);
-                        (start..start + doc.line_len(line), (*text).to_string())
-                    })
-                    .collect();
+                let edits = marks::paste_edits(doc, &marked, &pasted);
                 self.after_edit(|ed| ed.replace_ranges(&edits));
             }
-            BookmarkCommand::Remove => self.remove_lines(&marked),
-            BookmarkCommand::RemoveUnmarked => {
-                let keep: Vec<usize> = (0..count).filter(|&line| doc.is_bookmarked(line)).collect();
-                self.keep_lines(&keep);
+            Lines::Remove => self.remove_lines(&marked),
+            Lines::RemoveUnmarked => {
+                let drop = marks::others(doc, &marked);
+                self.remove_lines(&drop);
             }
-            BookmarkCommand::Inverse => {
-                for line in 0..count {
+            Lines::Inverse => {
+                for line in 0..doc.len_lines() {
                     self.tabs[self.active].editor.doc.toggle_bookmark(line);
                 }
             }
@@ -6658,32 +6633,8 @@ impl State {
     /// Deletes the given lines, bottom up so the offsets stay valid.
     fn remove_lines(&mut self, lines: &[usize]) {
         let doc = &self.tabs[self.active].editor.doc;
-        let mut edits: Vec<(std::ops::Range<usize>, String)> = lines
-            .iter()
-            .rev()
-            .map(|&line| {
-                // The whole line including its break, so removing it does not
-                // leave a blank line behind.
-                let range = doc.line_range(line);
-                let end = if range.end < doc.len_chars() {
-                    range.end + 1
-                } else {
-                    range.end
-                };
-                range.start..end
-            })
-            .map(|range| (range, String::new()))
-            .collect();
-        edits.sort_by_key(|(range, _)| range.start);
+        let edits = marks::removal_edits(doc, lines);
         self.after_edit(|ed| ed.replace_ranges(&edits));
-    }
-
-    /// Keeps only the given lines, dropping every other one.
-    fn keep_lines(&mut self, keep: &[usize]) {
-        let doc = &self.tabs[self.active].editor.doc;
-        let count = doc.len_lines();
-        let drop: Vec<usize> = (0..count).filter(|line| !keep.contains(line)).collect();
-        self.remove_lines(&drop);
     }
 
     /// Finds the next character at or after a code point.
@@ -9570,6 +9521,10 @@ impl nn_shared::host::Host for State {
         self.tab_mut().editor.doc.clear_bookmarks();
     }
 
+    fn bookmark_lines(&mut self, command: Lines) {
+        State::bookmark_lines(self, command);
+    }
+
     fn open_preferences(&mut self) {
         self.open_prefs();
     }
@@ -10003,14 +9958,6 @@ impl nn_shared::host::Host for State {
             Action::JumpUp(style) => self.jump_mark(style, false),
             Action::JumpDown(style) => self.jump_mark(style, true),
             Action::CopyStyled(style) => self.copy_styled(style),
-            Action::CutBookmarkedLines => self.bookmark_lines(BookmarkCommand::Cut),
-            Action::CopyBookmarkedLines => self.bookmark_lines(BookmarkCommand::Copy),
-            Action::PasteToBookmarkedLines => self.bookmark_lines(BookmarkCommand::Paste),
-            Action::RemoveBookmarkedLines => self.bookmark_lines(BookmarkCommand::Remove),
-            Action::RemoveNonBookmarkedLines => {
-                self.bookmark_lines(BookmarkCommand::RemoveUnmarked)
-            }
-            Action::InverseBookmarks => self.bookmark_lines(BookmarkCommand::Inverse),
             Action::FindCharInRange => {
                 self.prompt.open(PromptKind::FindChar, "");
             }
