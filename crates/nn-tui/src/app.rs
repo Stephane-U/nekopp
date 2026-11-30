@@ -3777,7 +3777,28 @@ impl App {
         // Where the caret ended up on the screen, which is where the completion
         // list hangs from: only the line the caret is on can answer that, and
         // only once it has been drawn.
-        let (caret_cell, last_line) = self.draw_pane(grid, self.tab(), view);
+        let (mut caret_cell, mut last_line) = self.draw_pane(grid, self.tab(), view);
+        // A caret the frame could not fit costs another pass. With wrapping on,
+        // a line is several rows, so the one line the reveal moves by can free
+        // fewer rows than the caret's line needs -- an empty line after a long
+        // one, which is exactly what Enter makes. Without this the caret would
+        // be off the bottom until the next keystroke or the next tick, and the
+        // reader would be typing somewhere they cannot see. The pane is drawn
+        // again while the caret's line is the last one it started or past it --
+        // a line cut at the bottom counts, which is how a long line hides a
+        // caret on its last segment. A pane pass is a rectangle of cells, and at
+        // most a screenful of them can be needed, because each moves the top
+        // past one line.
+        let mut passes = 0;
+        while wrap && caret_cell.is_none() && caret_line + 1 >= last_line && passes < text_rows {
+            passes += 1;
+            let top = self.tab().scroll_line + 1;
+            self.tab_mut().scroll_line = top;
+            self.tab_mut().scroll_seg = 0;
+            view.scroll_line = top;
+            view.scroll_seg = 0;
+            (caret_cell, last_line) = self.draw_pane(grid, self.tab(), view);
+        }
         self.tab_mut().visible_until = last_line;
         // The divider last of the three, so neither pane can paint over it.
         if let Some(bar) = split::divider(self.split, area) {
@@ -4068,8 +4089,15 @@ impl App {
         }
         if caret_line >= self.tab_mut().visible_until {
             self.tab_mut().scroll_line = if rows > 0 && caret_line < self.tab_mut().visible_until + rows {
-                self.tab_mut().visible_until
+                // One line past the bottom: the view moves one line, which is
+                // what a reader pressing Enter on the last row expects. Putting
+                // the first line the frame had no room for at the top instead
+                // scrolls a whole screen, and every line above the caret -- the
+                // paragraph being written -- disappears from view.
+                self.tab_mut().scroll_line + 1
             } else {
+                // A jump: the caret's line is a screen or more away, so the
+                // least that can show it is the caret's line at the bottom.
                 (caret_line + 1).saturating_sub(rows)
             };
             self.tab_mut().scroll_seg = 0;
@@ -10237,6 +10265,68 @@ mod tests {
         quiet.handle(Key::Char('x'));
         quiet.settings_mut().autosave_seconds = 0;
         assert_eq!(quiet.snapshot_in(), None);
+    }
+
+    /// Enter on the last visible row moves the view by one row, not by a screen.
+    ///
+    /// The wrapped reveal had two cases, and the near one -- a caret one line
+    /// past the bottom -- was answered with the first line the last frame had no
+    /// room for, which is a screenful down. Pressing Enter at the bottom then
+    /// hid every line the reader had been looking at.
+    #[test]
+    fn enter_on_the_last_visible_row_scrolls_by_one_row_not_by_a_screen() {
+        let text: String = (1..=60).map(|i| format!("line {i:02}\n")).collect();
+        for wrap in [false, true] {
+            let mut app = app(&text);
+            app.settings_mut().wrap = wrap;
+            // One frame first, so the view knows which lines fit: fourteen rows
+            // are thirteen lines of text and the status row.
+            drawn(&mut app, 40, 14);
+            let top = app.tab().scroll_line;
+            // The caret to the last line of those thirteen, which is the row
+            // Enter is pressed on when the complaint happens.
+            for _ in 0..12 {
+                app.handle(Key::Down);
+            }
+            drawn(&mut app, 40, 14);
+            assert_eq!(app.tab().scroll_line, top, "thirteen lines fit, wrap {wrap}");
+            app.handle(Key::Enter);
+            drawn(&mut app, 40, 14);
+            assert_eq!(
+                app.tab().scroll_line,
+                top + 1,
+                "the view moved by a screen, wrap {wrap}"
+            );
+        }
+    }
+
+
+    /// The caret is drawn in the frame the edit makes, even below a long line.
+    ///
+    /// Nine short lines, then one that takes four rows of forty columns, then
+    /// the empty line the file ends with -- which is the shape Enter leaves
+    /// behind at the end of a wrapped line. The reveal moves the view by one
+    /// line, which frees one row where the caret's line needs four, so the pane
+    /// is drawn again until the caret lands: the reader must not be typing
+    /// somewhere they cannot see.
+    #[test]
+    fn the_caret_is_drawn_in_the_frame_that_follows_a_long_wrapped_line() {
+        let mut text: String = (1..=9).map(|i| format!("line {i:02}\n")).collect();
+        text.push_str(&"y".repeat(150));
+        text.push('\n');
+        let mut app = app(&text);
+        app.settings_mut().wrap = true;
+        // Ten rows of text and the status row.
+        drawn(&mut app, 40, 11);
+        for _ in 0..10 {
+            app.handle(Key::Down);
+        }
+        let mut grid = Grid::new(40, 11);
+        app.draw(&mut grid);
+        assert!(
+            caret_cell(&grid).is_some(),
+            "the caret is off the bottom of the screen"
+        );
     }
 
 }

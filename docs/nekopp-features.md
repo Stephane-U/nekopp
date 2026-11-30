@@ -330,6 +330,17 @@ the screen really did change. There is no acceleration to buy in a terminal --
 what decides the speed is how few bytes are written -- so the difference writer is
 the design and not a later optimisation.
 
+**The view follows the caret by the least that will do it.** A caret that steps
+off the bottom moves the text up by one line rather than by a screen: pressing
+Enter on the last row is how a paragraph is written, and answering it with a
+jump would hide every line above the caret. With wrapping on a line is several
+rows, so the line that leaves the top can free fewer rows than the caret's line
+needs -- an empty line after a long one, which is exactly what Enter makes -- and
+the pane is drawn again until the caret lands, because a reader must not be
+typing somewhere they cannot see. A jump is the other case: Go to Line and a
+search hit put the caret's line at the bottom, which is the least that can show
+it.
+
 **The furniture.** The tab strip with its pin mark and its colours, the split
 view both ways round and turned a quarter, the menu bar and its thirteen
 dropdowns with the window's labels, shortcut column, dim disabled rows, check
