@@ -82,6 +82,9 @@
 //!   one line each entry is drawn as.
 //! * [`shortcuts`] -- the shortcut editor's rows, its cursor, and the rule that
 //!   binds a chord, from the two columns of text the dialog shows.
+//! * [`nppshortcuts`] -- a Notepad++ `shortcuts.xml`: the command numbers the
+//!   editor can honour, the file it writes back, and the check that says how
+//!   many of a file's entries this build has.
 //!
 //! The one dispatcher comes next; it is still in `nn-app` while the shape of what
 //! the terminal needs is being learned from the terminal.
@@ -108,6 +111,7 @@ pub mod shortcuts;
 pub mod summary;
 pub mod symbols;
 pub mod menu;
+pub mod nppshortcuts;
 pub mod paths;
 pub mod tabcolour;
 pub mod theme;

@@ -7009,21 +7009,12 @@ impl State {
     /// shortcut naming a command this build does not have is the one thing that
     /// silently disappears on import.
     fn validate_shortcuts(&mut self, path: &Path) {
-        if !path.is_file() {
-            self.status
-                .set_message(Some(format!("No such file: {}", path.display())));
-            return;
-        }
-        let import = nppimport::Import::read(path);
-        let message = if import.keymap.is_empty() && import.skipped == 0 {
-            format!("{}: no shortcuts found", path.display())
-        } else {
-            format!(
-                "{}: {} shortcut(s), {} not recognised",
-                path.display(),
-                import.keymap.len(),
-                import.skipped
-            )
+        // The count and the sentences are `nn-shared`'s, so the terminal's row
+        // answers with the same words: both shells check a file the import will
+        // accept, and a second wording would be a second opinion about it.
+        let message = match nppimport::check(path) {
+            Ok(check) => check.summary(path),
+            Err(said) => said,
         };
         self.status.set_message(Some(message));
     }

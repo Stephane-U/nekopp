@@ -53,6 +53,10 @@ pub enum Kind {
     MacroRepeat,
     /// The text to write at the caret's column on every selected line.
     ColumnText,
+    /// Where to write the keymap as a `shortcuts.xml`.
+    ExportShortcuts,
+    /// Which `shortcuts.xml` to check.
+    ValidateShortcuts,
 }
 
 impl Kind {
@@ -70,6 +74,8 @@ impl Kind {
             // The window's label, which asks for the text rather than for text and
             // a column: the column is the caret's, so the dialog has one question.
             Kind::ColumnText => "Insert at column:",
+            Kind::ExportShortcuts => "Export to:",
+            Kind::ValidateShortcuts => "shortcuts.xml:",
         }
     }
 }
@@ -109,9 +115,19 @@ impl Prompt {
     /// is asked again about a different line every time, and a number left over
     /// from the last time is a number the reader has to delete first.
     pub fn open(&mut self, kind: Kind) {
+        self.open_with(kind, "");
+    }
+
+    /// Opens the prompt with `text` already in the field, the caret after it.
+    ///
+    /// A path few people can type -- the configuration directory -- is a field
+    /// worth filling in, and the window fills this one too: what it asks for is
+    /// an edit of a path, not a path from memory.
+    pub fn open_with(&mut self, kind: Kind, text: &str) {
         self.open = Some(kind);
         self.text.clear();
-        self.caret = 0;
+        self.text.push_str(text);
+        self.caret = self.text.chars().count();
         self.answer = None;
     }
 
@@ -247,6 +263,29 @@ mod tests {
         prompt.handle(Key::Enter);
         prompt.open(Kind::Open);
         assert_eq!(prompt.take_answer(), None);
+    }
+
+    #[test]
+    fn a_prompt_opened_with_a_path_can_be_edited_from_its_end() {
+        let mut prompt = Prompt::new();
+        prompt.open_with(Kind::ExportShortcuts, "/tmp/shortcuts.xml");
+        // Typing lands after the path rather than replacing it: the field is
+        // there to be edited, which is the whole reason for filling it in.
+        type_in(&mut prompt, "z");
+        assert!(prompt.handle(Key::Backspace));
+        assert!(prompt.handle(Key::Enter));
+        assert_eq!(
+            prompt.take_answer(),
+            Some((Kind::ExportShortcuts, "/tmp/shortcuts.xml".to_string()))
+        );
+        // Opening the next one empty leaves it empty, so a path is not carried
+        // from a command to the next.
+        prompt.open(Kind::ValidateShortcuts);
+        prompt.handle(Key::Enter);
+        assert_eq!(
+            prompt.take_answer(),
+            Some((Kind::ValidateShortcuts, String::new()))
+        );
     }
 
     #[test]

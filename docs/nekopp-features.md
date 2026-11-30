@@ -473,11 +473,20 @@ to pretend otherwise. A binding is written as it is made rather than when the
 box closes, so a terminal closed in between has not lost it, and the line under
 the text says `shortcuts saved` once.
 
+**The two shortcut rows** are the window's, down to the bytes: "Export
+Shortcuts..." writes the file from the same writer, and "Validate shortcuts.xml"
+in the Run menu reads one with the same reader the import uses, so a file that
+checks clean here is a file the import will accept. Export asks `Export to:` with
+the configuration directory's own `shortcuts.xml` already in the field, because a
+path nobody can type is a field worth filling in; the check asks for the file and
+counts two things, the entries this build has and the ones it does not, which is
+the only warning worth having before an import quietly drops them.
+
 **Two refusals, and they are not the same promise.** A row the terminal has not
 converted answers `not in the terminal yet` with the command's own name, so a
 reader can tell a refusal from a key that never arrived; the groups still
-waiting are the UDL and theme imports, the shortcut export and validation, and
-the rows that arrange the window rather than the text. A row a cell grid can
+waiting are the UDL and theme imports, and the rows that arrange the window
+rather than the text. A row a cell grid can
 never carry answers with the thing it wanted instead, so that nobody waits for
 it: `Always
 On Top` and `Toggle Full Screen Mode` say the terminal owns the window's frame,

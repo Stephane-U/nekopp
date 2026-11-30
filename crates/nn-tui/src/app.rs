@@ -2072,6 +2072,8 @@ impl App {
             PromptKind::FindInFiles => self.find_in_files(text.trim()),
             PromptKind::Workspace => self.adopt_workspace(text.trim()),
             PromptKind::MacroRepeat => self.run_macro_multiple(text.trim()),
+            PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
+            PromptKind::ValidateShortcuts => self.check_shortcuts(text.trim()),
             // The one prompt whose answer is not trimmed: leading spaces are
             // often the whole reason for asking, since the row exists to line
             // a column of text up.
@@ -2081,6 +2083,48 @@ impl App {
                 }
             }
         }
+    }
+
+    /// Writes the keymap where the prompt said, and says what went.
+    ///
+    /// The bytes are `nn_shared::nppshortcuts`', so the file the terminal writes
+    /// is the file the window writes; what a shell adds is the sentence, which is
+    /// the export's own summary. It counts the commands Notepad++ has no number
+    /// for rather than letting them disappear quietly: a binding that is silently
+    /// left out is one the reader would find missing later, in another program.
+    fn export_shortcuts(&mut self, path: &str) {
+        if path.is_empty() {
+            return;
+        }
+        let keymap = self.settings.keymap.clone();
+        let where_to = std::path::Path::new(path);
+        match nn_shared::nppshortcuts::write_shortcuts(&keymap, where_to) {
+            Ok(export) => {
+                let said = export.summary();
+                self.say(&said, false);
+            }
+            Err(error) => {
+                let said = format!("Cannot write {path}: {error}");
+                self.say(&said, true);
+            }
+        }
+    }
+
+    /// Checks a `shortcuts.xml` and says what it holds.
+    ///
+    /// The same reader the import uses, so a file that checks here is a file the
+    /// import will accept, and the count of entries this build does not have is
+    /// the one thing worth saying before it is imported.
+    fn check_shortcuts(&mut self, path: &str) {
+        if path.is_empty() {
+            return;
+        }
+        let path = std::path::Path::new(path);
+        let (said, failed) = match nn_shared::nppshortcuts::check(path) {
+            Ok(checked) => (checked.summary(path), false),
+            Err(said) => (said, true),
+        };
+        self.say(&said, failed);
     }
 
     /// Starts a blank document with no name, in a tab of its own.
@@ -4932,6 +4976,18 @@ impl nn_shared::host::Host for App {
             // terminal rebinds only what it can send, and the box says which keys
             // those are by refusing the rest.
             Action::ShortcutMapper => self.shortcuts.open(&self.settings.keymap),
+            // The two rows that trade the keymap with Notepad++. The file's shape
+            // is `nn_shared::nppshortcuts`', so what is here is the prompt and the
+            // sentence: the same two in the window, from the same place.
+            Action::ExportShortcuts => {
+                let default = nn_core::paths::config_file("shortcuts.xml")
+                    .map(|path| path.display().to_string())
+                    .unwrap_or_default();
+                self.prompt.open_with(PromptKind::ExportShortcuts, &default);
+            }
+            Action::ValidateShortcuts => {
+                self.prompt.open(PromptKind::ValidateShortcuts);
+            }
             // The two rows that take text out, taking what the window takes:
             // the selection, or the caret's line. The text leaves as the escape
             // the loop writes, and a terminal may ignore it, so the sentence
@@ -5831,6 +5887,83 @@ mod tests {
         assert_eq!(app.message(), None);
     }
 
+    /// A file of this test's own, in a folder of its own.
+    fn scratch_file(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("npp-tui-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a folder");
+        dir.join("shortcuts.xml")
+    }
+
+    /// Types `text` into the prompt that is up.
+    fn type_in(app: &mut App, text: &str) {
+        for ch in text.chars() {
+            app.handle(Key::Char(ch));
+        }
+    }
+
+    #[test]
+    fn the_export_row_asks_where_and_writes_the_file_the_window_writes() {
+        let mut app = app("one\n");
+        app.run(Action::ExportShortcuts);
+        let rows = drawn(&mut app, 200, 30).join("\n");
+        assert!(rows.contains("Export to:"), "{rows}");
+        // The field starts at the file the window offers, which is where a reader
+        // would want to write it; the test edits it to a file of its own, because
+        // the configuration directory of whoever runs the suite is not its
+        // business.
+        let default = nn_core::paths::config_file("shortcuts.xml")
+            .map(|path| path.display().to_string())
+            .unwrap_or_default();
+        for _ in 0..default.chars().count() {
+            app.handle(Key::Backspace);
+        }
+        let path = scratch_file("export");
+        type_in(&mut app, &path.display().to_string());
+        app.handle(Key::Enter);
+        // The bytes are the shared writer's, so the terminal's file is the
+        // window's file, and the sentence is the export's own summary.
+        let export = nn_shared::nppshortcuts::render_shortcuts(&app.settings.keymap);
+        let written = std::fs::read_to_string(&path).expect("the file was written");
+        assert_eq!(written, export.text);
+        assert_eq!(app.message(), Some(export.summary().as_str()));
+        let _ = std::fs::remove_dir_all(path.parent().expect("a folder"));
+    }
+
+    #[test]
+    fn the_validation_row_counts_what_the_file_names_and_says_which_it_does_not() {
+        let mut app = app("one\n");
+        let path = scratch_file("check");
+        std::fs::write(
+            &path,
+            concat!(
+                "<NotepadPlus><InternalCommands>",
+                r#"<ScintKey menuCmdID="41005" Ctrl="yes" Alt="no" Shift="no" Key="83" />"#,
+                r#"<ScintKey menuCmdID="43001" Ctrl="no" Alt="yes" Shift="no" Key="70" />"#,
+                r#"<ScintKey menuCmdID="99999" Ctrl="yes" Alt="no" Shift="no" Key="71" />"#,
+                "</InternalCommands></NotepadPlus>",
+            ),
+        )
+        .expect("the file");
+        app.run(Action::ValidateShortcuts);
+        let rows = drawn(&mut app, 200, 30).join("\n");
+        assert!(rows.contains("shortcuts.xml:"), "{rows}");
+        type_in(&mut app, &path.display().to_string());
+        app.handle(Key::Enter);
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.ends_with(": 2 shortcut(s), 1 not recognised"), "{said}");
+        assert!(said.starts_with(&path.display().to_string()), "{said}");
+        // A file that is not there is the one thing worth refusing, and it says
+        // which file rather than counting nothing.
+        app.run(Action::ValidateShortcuts);
+        let missing = path.with_file_name("gone.xml");
+        type_in(&mut app, &missing.display().to_string());
+        app.handle(Key::Enter);
+        let said = app.message().unwrap_or_default().to_string();
+        assert_eq!(said, format!("No such file: {}", missing.display()));
+        let _ = std::fs::remove_dir_all(path.parent().expect("a folder"));
+    }
+
     /// A plugin folder of this test's own, so the one on the machine is never
     /// read and a folder of the developer's own plugins cannot change a screen.
     fn plugin_dir(name: &str) -> std::path::PathBuf {
@@ -6024,10 +6157,10 @@ mod tests {
         // A command this shell has not converted names itself, from the
         // action's own label, so a menu row added in the window says the right
         // words here.
-        app.run(Action::ExportShortcuts);
+        app.run(Action::ImportTheme);
         assert_eq!(
             app.message(),
-            Some("Export Shortcuts: not in the terminal yet")
+            Some("Import Theme: not in the terminal yet")
         );
     }
 
@@ -6891,10 +7024,10 @@ mod tests {
     #[test]
     fn a_command_the_shell_has_not_got_says_so_and_a_row_it_can_never_have_says_why() {
         let mut app = app("x\n");
-        // The searches, the function list, the clipboard history and the
-        // shortcut mapper have arrived; the export has not, and that is a debt
-        // the sentence names as one.
-        app.run(Action::ExportShortcuts);
+        // The searches, the function list, the clipboard history, the shortcut
+        // mapper and the two shortcuts rows have arrived; the theme import has
+        // not, and that is a debt the sentence names as one.
+        app.run(Action::ImportTheme);
         let message = app.message().unwrap_or_default();
         assert!(message.contains("not in the terminal yet"), "{message}");
         // A row a cell grid can never carry is not a debt: every one of them
