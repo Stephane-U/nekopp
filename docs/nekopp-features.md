@@ -341,6 +341,12 @@ typing somewhere they cannot see. A jump is the other case: Go to Line and a
 search hit put the caret's line at the bottom, which is the least that can show
 it.
 
+**A document shorter than the pane never scrolls.** A frame that ran out of lines
+leaves empty rows below the document, and the line an Enter makes lands in them:
+nothing there has left the screen, so the top line stays where it is. Reading the
+end of the document as the end of the screen scrolled an empty buffer one row per
+Enter, which looked like every new line hiding the one before it.
+
 **The furniture.** The tab strip with its pin mark and its colours, the split
 view both ways round and turned a quarter, the menu bar and its thirteen
 dropdowns with the window's labels, shortcut column, dim disabled rows, check

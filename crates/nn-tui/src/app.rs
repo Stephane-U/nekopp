@@ -259,7 +259,9 @@ pub struct Tab {
     ///
     /// The next frame uses it to decide how far to follow a caret that has left
     /// the screen, which is a question the line number alone cannot answer once
-    /// one line can take several rows.
+    /// one line can take several rows. A frame that ran out of lines rather than
+    /// of rows had room for a screenful more, so it says so: the document ends
+    /// before the bottom of the pane, and nothing there has left the screen.
     visible_until: usize,
     /// Whether the file is read again whenever it changes on disk.
     ///
@@ -3777,7 +3779,8 @@ impl App {
         // Where the caret ended up on the screen, which is where the completion
         // list hangs from: only the line the caret is on can answer that, and
         // only once it has been drawn.
-        let (mut caret_cell, mut last_line) = self.draw_pane(grid, self.tab(), view);
+        let (mut caret_cell, mut last_line, mut filled) =
+            self.draw_pane(grid, self.tab(), view);
         // A caret the frame could not fit costs another pass. With wrapping on,
         // a line is several rows, so the one line the reveal moves by can free
         // fewer rows than the caret's line needs -- an empty line after a long
@@ -3797,9 +3800,20 @@ impl App {
             self.tab_mut().scroll_seg = 0;
             view.scroll_line = top;
             view.scroll_seg = 0;
-            (caret_cell, last_line) = self.draw_pane(grid, self.tab(), view);
+            (caret_cell, last_line, filled) = self.draw_pane(grid, self.tab(), view);
         }
-        self.tab_mut().visible_until = last_line;
+        // A pane that ran out of rows knows where the screen ends; one that ran
+        // out of lines has nothing below the document to hide, so its screen
+        // ends a screenful past its top. Saying the former in the second case is
+        // what made Enter scroll a document that was still mostly empty: the
+        // caret's new line looked like the first one past the bottom when the
+        // bottom was rows of nothing.
+        let until = if filled {
+            last_line
+        } else {
+            self.tab().scroll_line + text_rows
+        };
+        self.tab_mut().visible_until = until;
         // The divider last of the three, so neither pane can paint over it.
         if let Some(bar) = split::divider(self.split, area) {
             let glyph = if self.split == Split::Vertical {
@@ -4152,14 +4166,16 @@ impl App {
     ///
     /// Answers where the pane's caret landed on the screen -- which is where a
     /// box hangs from, and `None` when the caret is off the screen or the pane
-    /// has no caret to show -- and the first line the frame had no room for, so
-    /// that the pane in front can follow a caret that has left the screen.
+    /// has no caret to show -- the first line the frame had no room for, and
+    /// whether it stopped for want of rows or for want of lines. That last one
+    /// is the difference between a screen that ends below the text and a
+    /// document that ends above the screen.
     fn draw_pane(
         &self,
         grid: &mut Grid,
         tab: &Tab,
         view: Viewport,
-    ) -> (Option<(usize, usize)>, usize) {
+    ) -> (Option<(usize, usize)>, usize, bool) {
         // Every row is painted edge to edge, in the two tones the windowed
         // editor uses for the same strips. Leaving the cells past the end of a
         // line alone would let the terminal's own background through, and it
@@ -4235,7 +4251,11 @@ impl App {
             line += 1;
             skip = 0;
         }
-        (caret_cell, line)
+        // Whether the pane stopped because it ran out of rows or because it ran
+        // out of lines: the first means the next line is off the screen, the
+        // second that there are empty rows below the document, and a caret
+        // moving into them has not gone anywhere.
+        (caret_cell, line, row >= view.bottom)
     }
 
     /// Puts the line on the screen, from its first visible row, and answers how
@@ -10300,6 +10320,41 @@ mod tests {
         }
     }
 
+
+    /// Enter in a document shorter than the pane does not move the view.
+    ///
+    /// A frame that ran out of lines instead of rows leaves empty rows below
+    /// the document, and the line an Enter makes lands in them: there is
+    /// nothing to scroll towards, so the top line stays where it is. Reading
+    /// the end of the document as the end of the screen scrolled a three-line
+    /// file up one row per Enter, and the first line left the screen while a
+    /// dozen rows of it were still blank -- the GUI never does that, because
+    /// its viewport asks about rows and not about lines.
+    #[test]
+    fn enter_in_a_document_shorter_than_the_pane_does_not_scroll_the_view() {
+        for wrap in [false, true] {
+            let mut app = app("one\ntwo\nthree\n");
+            app.settings_mut().wrap = wrap;
+            // Twelve rows of text and the status row.
+            drawn(&mut app, 40, 13);
+            // The caret onto the empty line the file ends with, which is where
+            // a document that is still being written grows.
+            for _ in 0..3 {
+                app.handle(Key::Down);
+            }
+            assert_eq!(app.tab().editor.caret_line(), 3, "wrap {wrap}");
+            for press in 1..=6 {
+                app.handle(Key::Enter);
+                let rows = drawn(&mut app, 40, 13);
+                assert_eq!(app.tab().scroll_line, 0, "press {press}, wrap {wrap}");
+                assert!(
+                    rows[0].contains("one"),
+                    "press {press}, wrap {wrap}: {:?}",
+                    rows[0]
+                );
+            }
+        }
+    }
 
     /// The caret is drawn in the frame the edit makes, even below a long line.
     ///
