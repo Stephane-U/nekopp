@@ -2842,6 +2842,26 @@ impl App {
         });
     }
 
+    /// Hands `url` to the desktop, and says what came back.
+    ///
+    /// The window's answer to a Help row is the browser window itself, which is
+    /// why it writes nothing; a terminal's browser opens on another screen, so the
+    /// line under the text names the address. A browser that would not start is
+    /// the one failure that has to be said, or the row would look like a keystroke
+    /// that did nothing.
+    fn open_page(&mut self, url: &str) {
+        match nn_shared::desktop::open_url(url) {
+            Ok(()) => {
+                let said = nn_shared::host::opened_page(url);
+                self.say(&said, false);
+            }
+            Err(error) => {
+                let said = nn_shared::host::cannot_open_browser(&error);
+                self.say(&said, true);
+            }
+        }
+    }
+
     /// Re-lexes from `line` down, which is all an edit can have changed.
     fn refresh_from(&mut self, line: usize) {
         // Through one binding: the highlighter writes spans into the document it
@@ -4971,6 +4991,18 @@ impl nn_shared::host::Host for App {
                 };
                 self.say(said, !dropped);
             }
+            // The Help menu's five page rows. A terminal opens a browser as
+            // readily as a window does, and the address is the same one the
+            // window would open because both ask `nn_shared::links`.
+            action @ (Action::HomePage
+            | Action::ProjectPage
+            | Action::OnlineManual
+            | Action::Forum
+            | Action::License) => {
+                if let Some(url) = nn_shared::links::page_of(action) {
+                    self.open_page(url);
+                }
+            }
             // Handing the folder to the desktop is the window's own call, from
             // the crate that decides which program opens a folder.
             Action::OpenContainingFolder => {
@@ -6693,6 +6725,40 @@ mod tests {
         assert_eq!(grid.get(row, column).tone, Tone::Menu);
         let (row, column) = label_cell(&grid, "Word wrap");
         assert_eq!(grid.get(row, column).tone, Tone::MenuHover);
+    }
+
+    #[test]
+    fn a_help_row_that_opens_a_page_is_not_drawn_as_a_row_that_cannot() {
+        let mut app = app("one\n");
+        // The Help menu is the twelfth in the bar, and its first row is the
+        // command line; two presses down -- the second skips the separator -- are
+        // the project's home page.
+        app.handle(Key::Function(9));
+        for _ in 0..12 {
+            app.handle(Key::Right);
+        }
+        app.handle(Key::Down);
+        app.handle(Key::Down);
+        let mut grid = Grid::new(120, 30);
+        app.draw(&mut grid);
+        let label_cell = |grid: &Grid, needle: &str| -> (usize, usize) {
+            for row in 0..grid.height() {
+                let text: String = (0..grid.width()).map(|column| grid.get(row, column).ch).collect();
+                if let Some(at) = text.find(needle) {
+                    let column = text.get(..at).unwrap_or_default().chars().count();
+                    return (row, column);
+                }
+            }
+            panic!("{needle} is not drawn");
+        };
+        // A page row is one the terminal runs, so it keeps the menu's ink and the
+        // cursor's highlight still lands on it: adding one of these five actions to
+        // the refusal table would grey it, or drop it from the menu, and either is
+        // a row a reader would stop reaching for.
+        let (row, column) = label_cell(&grid, "Neko++ Home");
+        assert_eq!(grid.get(row, column).tone, Tone::MenuHover);
+        let (row, column) = label_cell(&grid, "Neko++ Issues");
+        assert_eq!(grid.get(row, column).tone, Tone::Menu);
     }
 
     #[test]

@@ -7134,7 +7134,7 @@ impl State {
     fn open_page(&mut self, url: &str) {
         if let Err(err) = nn_app::desktop::open_url(url) {
             self.status
-                .set_message(Some(format!("Could not open a browser: {err}")));
+                .set_message(Some(nn_shared::host::cannot_open_browser(&err)));
         }
     }
 
@@ -7372,7 +7372,7 @@ impl State {
             .replace("$(CURRENT_WORD)", &percent_encode(needle));
         if let Err(err) = nn_app::desktop::open_url(&url) {
             self.status
-                .set_message(Some(format!("Could not open a browser: {err}")));
+                .set_message(Some(nn_shared::host::cannot_open_browser(&err)));
         }
     }
 
@@ -8870,7 +8870,7 @@ impl State {
                 .set_message(Some(format!("{}: {url}", kind.label()))),
             Err(error) => self
                 .status
-                .set_message(Some(format!("Could not open a browser: {error}"))),
+                .set_message(Some(nn_shared::host::cannot_open_browser(&error))),
         }
     }
 
@@ -9975,11 +9975,18 @@ impl nn_shared::host::Host for State {
             Action::FocusTab(index) => self.focus_tab(index),
             Action::CommandLineArgs => self.command_line_args(),
             Action::DebugInfo => self.debug_info(),
-            Action::HomePage => self.open_page(nn_app::links::HOME),
-            Action::ProjectPage => self.open_page(nn_app::links::ISSUES),
-            Action::OnlineManual => self.open_page(nn_app::links::MANUAL),
-            Action::Forum => self.open_page(nn_app::links::community()),
-            Action::License => self.open_page(nn_app::links::LICENCE),
+            // The five page rows ask one table which address they open, because
+            // the terminal asks the same table and a second copy of it here
+            // would be a second copy to get wrong.
+            action @ (Action::HomePage
+            | Action::ProjectPage
+            | Action::OnlineManual
+            | Action::Forum
+            | Action::License) => {
+                if let Some(url) = nn_shared::links::page_of(action) {
+                    self.open_page(url);
+                }
+            }
             Action::ShowWhitespace => {
                 let on = !self.view.show_whitespace();
                 self.view.set_show_whitespace(on);

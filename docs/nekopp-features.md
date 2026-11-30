@@ -462,6 +462,15 @@ while a row whose conversion is still to come keeps the ordinary ink; the
 highlight still moves onto a dim row and Enter still answers with its reason,
 because a grey label is a hint and not the whole story.
 
+**The Help menu opens pages.** Its five link rows -- `Neko++ Home`, `Neko++
+Issues`, the online user manual, `Neko++ Community (LinkedIn)` and the licence --
+open in the terminal's browser, at the address the window opens, because the two
+read them from one table rather than from a copy each. The window's answer to
+these rows is the browser itself, which is why it writes nothing; a terminal's
+browser opens on another screen, so the line under the text names the address it
+asked for. A browser that will not start is the one thing that has to be said, in
+the window's own words, or the row would look like a keystroke that did nothing.
+
 **The view marks** are the six "Show Symbol" rows a cell can carry: spaces and
 tabs, the end of a line, the indent guide, non-printing characters, control
 characters, and the soft break of a wrapped line. The window draws them as quads

@@ -15,67 +15,36 @@
 
 //! Where the Help menu goes.
 //!
-//! The addresses live here rather than at the four `open_page` calls in
-//! `main.rs`, because a link is the one thing in the program that a window
-//! cannot show you is wrong: it either opens a browser or it does not, and the
-//! only way to check a string is to read it. From a module, a test can.
-//!
-//! `HOME`, `ISSUES` and `MANUAL` are this project's pages. `community` is the
-//! About box's LinkedIn address, taken from there rather than copied, so the two
-//! cannot drift apart.
+//! The addresses moved to [`nn_shared::links`] when the terminal's Help menu
+//! began opening them too: the window and the terminal draw the same menu, and two
+//! lists of five addresses would be two chances to publish the wrong page. What is
+//! left here is the name the window calls them by, so the four `open_page` calls in
+//! `main.rs` and the About box keep reading the way they did.
 
-/// The project's home: the repository, whose README says how to build it.
-pub const HOME: &str = "https://github.com/Stephane-U/nekopp";
-/// Where a bug report or a question goes.
-pub const ISSUES: &str = "https://github.com/Stephane-U/nekopp/issues";
-/// The reference document, rendered by GitHub from the markdown the PDF is built
-/// from.
-pub const MANUAL: &str =
-    "https://github.com/Stephane-U/nekopp/blob/main/docs/nekopp-features.md";
-
-/// The licence: the GNU project's own page for the GPLv3, which is the text in
-/// `LICENSE` and the one an offline copy cannot show.
-pub const LICENCE: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
-
-/// The community row: where the author can be reached.
-pub fn community() -> &'static str {
-    crate::about::link_url()
-}
+pub use nn_shared::links::{community, HOME, ISSUES, LICENCE, MANUAL};
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nn_shared::action::Action;
 
     #[test]
-    fn every_page_is_https_on_this_project() {
-        for url in [HOME, ISSUES, MANUAL] {
-            assert!(
-                url.starts_with("https://github.com/Stephane-U/nekopp"),
-                "{url}"
-            );
-        }
-        assert!(community().starts_with("https://"), "{}", community());
-        assert!(LICENCE.starts_with("https://"), "{LICENCE}");
-    }
-
-    #[test]
-    fn the_licence_row_opens_the_gpl() {
-        // The source tree's `LICENSE` is the same document, but a window cannot
-        // open a file at a path it does not know, and a link that pointed at a
-        // Notepad++ page would be a copy of somebody else's terms.
-        assert_eq!(LICENCE, "https://www.gnu.org/licenses/gpl-3.0.html");
-    }
-
-    #[test]
-    fn the_manual_is_the_reference_the_pdf_is_built_from() {
-        assert!(
-            MANUAL.ends_with("/blob/main/docs/nekopp-features.md"),
-            "{MANUAL}"
+    fn the_window_opens_the_pages_the_terminal_opens() {
+        // A re-export that named a copy would be the second list this module was
+        // folded away to avoid; comparing them is the only way to see it is not.
+        assert_eq!(HOME, nn_shared::links::page_of(Action::HomePage).unwrap());
+        assert_eq!(
+            ISSUES,
+            nn_shared::links::page_of(Action::ProjectPage).unwrap()
         );
-    }
-
-    #[test]
-    fn the_community_link_is_the_about_box_link() {
-        assert_eq!(community(), crate::about::link_url());
+        assert_eq!(
+            MANUAL,
+            nn_shared::links::page_of(Action::OnlineManual).unwrap()
+        );
+        assert_eq!(community(), nn_shared::links::page_of(Action::Forum).unwrap());
+        assert_eq!(
+            LICENCE,
+            nn_shared::links::page_of(Action::License).unwrap()
+        );
     }
 }

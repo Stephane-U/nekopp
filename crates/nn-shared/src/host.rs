@@ -647,6 +647,25 @@ pub fn cannot_open(err: &dyn std::fmt::Display) -> String {
     format!("Cannot open: {err}")
 }
 
+/// What the bar says after a page was handed to the desktop.
+///
+/// The window's answer to a Help row is the browser itself, which is why it says
+/// nothing; a terminal's browser is another program on another screen, so the line
+/// under the text names the address it asked for. That is the same reason
+/// [`tab_colour`] exists.
+pub fn opened_page(url: &str) -> String {
+    format!("Opening {url}")
+}
+
+/// What the bar says when no browser could be started.
+///
+/// The window said this in three places and the terminal was about to say it in a
+/// fourth, in slightly different words; the sentence is here so that a reader who
+/// has seen it once has seen all of it.
+pub fn cannot_open_browser(err: &dyn std::fmt::Display) -> String {
+    format!("Could not open a browser: {err}")
+}
+
 /// What the bar says after the tab's colour was stepped to `colour`.
 ///
 /// The window answers this row by painting the tab, which is its whole answer;
@@ -1751,6 +1770,23 @@ mod tests {
             "Cannot open folder: no such program"
         );
         assert_eq!(cannot_open(&"nope"), "Cannot open: nope");
+    }
+
+    #[test]
+    fn the_sentence_a_page_row_gets_in_the_terminal() {
+        // The window opens the browser and stops there; the terminal names the
+        // address, because the browser it started is on another screen.
+        let url = crate::links::MANUAL;
+        assert_eq!(
+            opened_page(url),
+            format!("Opening {url}"),
+            "the address is in the line"
+        );
+        assert_eq!(
+            cannot_open_browser(&"no browser"),
+            "Could not open a browser: no browser",
+            "the window's wording, so the two do not differ"
+        );
     }
 
     #[test]

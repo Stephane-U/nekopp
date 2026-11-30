@@ -74,6 +74,8 @@
 //!   lines they are, what taking one out leaves behind, and how a paste lands.
 //! * [`completion`] -- the completion list: which words are offered for a
 //!   prefix, what accepting a row inserts, and how the cursor wraps.
+//! * [`links`] -- the Help menu's five addresses, and which row opens which: a
+//!   string nothing can check by looking at it, so a test has to.
 //!
 //! The one dispatcher comes next; it is still in `nn-app` while the shape of what
 //! the terminal needs is being learned from the terminal.
@@ -90,6 +92,7 @@ pub mod hint;
 pub mod host;
 pub mod i18n;
 pub mod keymap;
+pub mod links;
 pub mod prefs;
 pub mod results;
 pub mod session;
