@@ -390,8 +390,12 @@ menu it lives on rather than by its chord.
 
 **The clipboard.** A terminal has no clipboard of its own, so the rows that put
 something there write `OSC 52`, which the terminal either honours or ignores:
-`Copy Path` in the strip's menu, and `Cut`, `Copy` and the Edit menu's `Delete`
-over the text. A copy takes the selection, or the caret's line when nothing is
+`Copy Path` in the strip's menu, the four rows that hand over a file's name or
+path -- the current file, or every open file one per line -- and `Cut`, `Copy`
+and the Edit menu's `Delete` over the text. The four are composed in
+`nn_shared::paths`, so the bytes on the clipboard are the bytes the window would
+have put there, and a buffer with no file is skipped rather than named after its
+tab. A copy takes the selection, or the caret's line when nothing is
 selected, and the sentence on the bar names what was taken rather than promising
 a paste that works everywhere. Text comes back the other way, through the
 terminal's own paste key: the shell asks for bracketed paste, so the block

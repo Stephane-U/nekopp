@@ -4832,6 +4832,42 @@ impl nn_shared::host::Host for App {
                     self.say(&text, false);
                 }
             },
+            // The four rows that hand a name or a path over. `nn_shared::paths`
+            // composes what goes, so the bytes on the clipboard are the bytes the
+            // window would have put there; what is left here is the terminal's
+            // clipboard and the sentence.
+            action @ (Action::CopyFilename | Action::CopyDirPath) => {
+                let whole = matches!(action, Action::CopyDirPath);
+                match self.tab().editor.doc.path().map(|path| path.to_path_buf()) {
+                    Some(path) => {
+                        let text = nn_shared::paths::one(&path, whole);
+                        let said = nn_shared::host::copied_text(&text);
+                        self.clipboard = Some(text);
+                        self.say(&said, false);
+                    }
+                    None => {
+                        let text = nn_shared::host::no_file().to_string();
+                        self.say(&text, false);
+                    }
+                }
+            }
+            // Every open document at once, one per line. A buffer that has no file
+            // is skipped rather than named after its tab: the row promises a list
+            // of files, and a name that is not one would be pasted somewhere and
+            // found wrong there.
+            action @ (Action::CopyAllFilenames | Action::CopyAllFilePaths) => {
+                let whole = matches!(action, Action::CopyAllFilePaths);
+                let paths = self.tabs.iter().filter_map(|tab| tab.editor.doc.path());
+                let lines = nn_shared::paths::all(paths, whole);
+                if lines.is_empty() {
+                    let said = nn_shared::host::no_saved_files().to_string();
+                    self.say(&said, false);
+                } else {
+                    let said = nn_shared::host::copied_files(lines.len());
+                    self.clipboard = Some(lines.join("\n"));
+                    self.say(&said, false);
+                }
+            }
             // The two rows that take text out, taking what the window takes:
             // the selection, or the caret's line. The text leaves as the escape
             // the loop writes, and a terminal may ignore it, so the sentence
@@ -7662,6 +7698,55 @@ mod tests {
         let mut unnamed = self::app("one\n");
         unnamed.run(Action::CopyPath);
         assert_eq!(unnamed.message(), Some("This tab has no file"));
+        assert_eq!(unnamed.take_clipboard(), None);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_four_path_rows_hand_over_a_name_or_a_path_and_skip_what_has_no_file() {
+        let path = temp("copy-name.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        // The fixture's name carries the process id, so the expected name is read
+        // from the path rather than written down twice.
+        let name = path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .expect("a file name");
+        let mut app = App::open(Some(&path)).expect("open");
+        // The name row copies the file's name, which is what makes it worth having
+        // beside the path row: pasting a whole path where a name was wanted is the
+        // mistake these four rows exist to avoid.
+        app.run(Action::CopyFilename);
+        assert_eq!(app.take_clipboard(), Some(name.clone()));
+        assert_eq!(app.message(), Some(format!("Copied {name}").as_str()));
+        app.run(Action::CopyDirPath);
+        assert_eq!(
+            app.take_clipboard(),
+            Some(path.display().to_string()),
+            "the path row copies the path"
+        );
+        assert_eq!(app.message(), Some(format!("Copied {}", path.display()).as_str()));
+        // A second tab with no file is skipped rather than named after its tab:
+        // the row promises a list of files, and a name that is not one would be
+        // pasted somewhere and found wrong there.
+        app.run(Action::New);
+        app.run(Action::CopyAllFilenames);
+        assert_eq!(app.take_clipboard(), Some(name.clone()));
+        assert_eq!(app.message(), Some("Copied 1 file name(s)"));
+        app.run(Action::CopyAllFilePaths);
+        assert_eq!(
+            app.take_clipboard(),
+            Some(path.display().to_string()),
+            "one line, and the unsaved tab is not one of them"
+        );
+        // Nothing saved is open at all: the rows say so instead of handing the
+        // terminal an empty escape, which a paste would read as an empty clipboard.
+        let mut unnamed = self::app("one\n");
+        unnamed.run(Action::CopyFilename);
+        assert_eq!(unnamed.message(), Some("This tab has no file"));
+        assert_eq!(unnamed.take_clipboard(), None);
+        unnamed.run(Action::CopyAllFilenames);
+        assert_eq!(unnamed.message(), Some("No saved files are open"));
         assert_eq!(unnamed.take_clipboard(), None);
         let _ = std::fs::remove_file(&path);
     }

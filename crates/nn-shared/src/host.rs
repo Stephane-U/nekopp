@@ -629,7 +629,30 @@ pub fn select_from_here() -> &'static str {
 /// terminal to, with `OSC 52`. One sentence either way, because what the row
 /// promises is the same thing.
 pub fn copied(path: &Path) -> String {
-    format!("Copied {}", path.display())
+    copied_text(&path.display().to_string())
+}
+
+/// What the bar says after some text was put on the clipboard.
+///
+/// The text is named rather than counted, because the row that copies a name and
+/// the row that copies a path both end here and the answer to "which one did it
+/// copy" is the text itself.
+pub fn copied_text(text: &str) -> String {
+    format!("Copied {text}")
+}
+
+/// What the bar says after every open file went on the clipboard at once.
+///
+/// The noun is plural whatever the count, the way the window has always written it:
+/// `file name(s)` is one string for both cases, and a reader who has seen it once
+/// should not meet a second spelling.
+pub fn copied_files(count: usize) -> String {
+    format!("Copied {count} file name(s)")
+}
+
+/// What the bar says when every row that copies a path finds nothing to copy.
+pub fn no_saved_files() -> &'static str {
+    "No saved files are open"
 }
 
 /// What the bar says after the desktop was handed a path to open.
@@ -1770,6 +1793,11 @@ mod tests {
             "Cannot open folder: no such program"
         );
         assert_eq!(cannot_open(&"nope"), "Cannot open: nope");
+        // The four path rows end in one of three sentences, and the window and the
+        // terminal read them from here: a name or a path, a count, or nothing saved.
+        assert_eq!(copied_text("notes.txt"), "Copied notes.txt");
+        assert_eq!(copied_files(2), "Copied 2 file name(s)");
+        assert_eq!(no_saved_files(), "No saved files are open");
     }
 
     #[test]

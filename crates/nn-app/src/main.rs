@@ -7234,16 +7234,12 @@ impl State {
     fn copy_path_part(&mut self, whole_path: bool) {
         let Some(path) = self.tab().editor.doc.path().map(Path::to_path_buf) else {
             self.status
-                .set_message(Some("This document has no file yet".into()));
+                .set_message(Some(nn_shared::host::no_file().into()));
             return;
         };
-        let text = if whole_path {
-            path.display().to_string()
-        } else {
-            path.file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_else(|| path.display().to_string())
-        };
+        let text = nn_shared::paths::one(&path, whole_path);
+        self.status
+            .set_message(Some(nn_shared::host::copied_text(&text)));
         self.copy_to_clipboard(text);
     }
 
@@ -7253,27 +7249,20 @@ impl State {
     /// about files, and a name that is not a file would be a lie in a list the
     /// user is about to paste somewhere.
     fn copy_all_paths(&mut self, whole_path: bool) {
-        let mut lines: Vec<String> = Vec::new();
-        for tab in &self.tabs {
-            let Some(path) = tab.editor.doc.path() else {
-                continue;
-            };
-            lines.push(if whole_path {
-                path.display().to_string()
-            } else {
-                path.file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| path.display().to_string())
-            });
-        }
+        let paths: Vec<&Path> = self
+            .tabs
+            .iter()
+            .filter_map(|tab| tab.editor.doc.path())
+            .collect();
+        let lines = nn_shared::paths::all(paths, whole_path);
         if lines.is_empty() {
-            self.status.set_message(Some("No saved files are open".into()));
+            self.status
+                .set_message(Some(nn_shared::host::no_saved_files().into()));
             return;
         }
-        let count = lines.len();
+        let said = nn_shared::host::copied_files(lines.len());
         self.copy_to_clipboard(lines.join("\n"));
-        self.status
-            .set_message(Some(format!("Copied {count} file name(s)")));
+        self.status.set_message(Some(said));
     }
 
     /// Inserts an empty line above or below the caret's line.

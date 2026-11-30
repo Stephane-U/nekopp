@@ -76,6 +76,8 @@
 //!   prefix, what accepting a row inserts, and how the cursor wraps.
 //! * [`links`] -- the Help menu's five addresses, and which row opens which: a
 //!   string nothing can check by looking at it, so a test has to.
+//! * [`paths`] -- what the four "copy a path" rows hand over: a name or a path,
+//!   for one document or for every open one, one per line.
 //!
 //! The one dispatcher comes next; it is still in `nn-app` while the shape of what
 //! the terminal needs is being learned from the terminal.
@@ -100,6 +102,7 @@ pub mod settings;
 pub mod summary;
 pub mod symbols;
 pub mod menu;
+pub mod paths;
 pub mod tabcolour;
 pub mod theme;
 pub mod marks;
