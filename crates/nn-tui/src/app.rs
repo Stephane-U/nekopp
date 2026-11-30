@@ -6659,6 +6659,43 @@ mod tests {
     }
 
     #[test]
+    fn a_row_the_terminal_can_never_run_is_drawn_dim_before_anyone_presses_enter() {
+        let mut app = app("one\n");
+        // The View menu: its first row is the window's frame, its eleventh is a
+        // command this shell answers, and its thirteenth is another one.
+        app.handle(Key::Function(9));
+        app.handle(Key::Right);
+        app.handle(Key::Right);
+        app.handle(Key::Right);
+        app.handle(Key::Down);
+        for _ in 0..10 {
+            app.handle(Key::Down);
+        }
+        let mut grid = Grid::new(60, 30);
+        app.draw(&mut grid);
+        let label_cell = |grid: &Grid, needle: &str| -> (usize, usize) {
+            for row in 0..grid.height() {
+                let text: String = (0..grid.width()).map(|column| grid.get(row, column).ch).collect();
+                if let Some(at) = text.find(needle) {
+                    let column = text.get(..at).unwrap_or_default().chars().count();
+                    return (row, column);
+                }
+            }
+            panic!("{needle} is not drawn");
+        };
+        // The frame rows cannot arrive and say so in grey; a row that works keeps
+        // the menu's own ink; and the row under the cursor is lit whatever it is,
+        // which is the strip's rule as well: the highlight says where the cursor
+        // is, not whether the row can run.
+        let (row, column) = label_cell(&grid, "Always on Top");
+        assert_eq!(grid.get(row, column).tone, Tone::MenuDim);
+        let (row, column) = label_cell(&grid, "Hide Lines");
+        assert_eq!(grid.get(row, column).tone, Tone::Menu);
+        let (row, column) = label_cell(&grid, "Word wrap");
+        assert_eq!(grid.get(row, column).tone, Tone::MenuHover);
+    }
+
+    #[test]
     fn a_command_the_shell_has_not_got_says_so_and_a_row_it_can_never_have_says_why() {
         let mut app = app("x\n");
         // The searches and the function list have arrived; the column editor's

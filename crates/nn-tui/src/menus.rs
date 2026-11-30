@@ -487,7 +487,21 @@ impl Menus {
                 }
                 continue;
             }
-            let tone = if lit { Tone::MenuHover } else { Tone::Menu };
+            // A row this front-end can never run is drawn dim, so a reader sees
+            // before pressing that it is not for a terminal -- and a lit row is
+            // drawn as a lit row, which is the strip's own rule: the highlight
+            // says where the cursor is, and the sentence that comes back on Enter
+            // is where the reason is. Everything a refusal does not name is a
+            // conversion still to come and keeps the ordinary ink, so the two
+            // kinds are told apart without pressing anything.
+            let refused = crate::refusal::why(item.action).is_some();
+            let tone = if lit {
+                Tone::MenuHover
+            } else if refused {
+                Tone::MenuDim
+            } else {
+                Tone::Menu
+            };
             let background = if lit { Tone::MenuHover } else { Tone::Menu };
             for column in left + 1..left + box_width - 1 {
                 grid.put(at, column, ' ', background);

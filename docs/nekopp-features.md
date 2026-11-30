@@ -456,7 +456,11 @@ answer with one sentence for all of them, and it names `Multi-select All` as the
 nearest row worth having, which is the truth: a cell carries one tone for a
 match, and selecting every occurrence is what the styles are for. Printing says
 it is the window's: a page is a rectangle of paper with margins, and a terminal
-has a screen of cells with none.
+has a screen of cells with none. In the dropdown those rows are drawn dim, so
+the menu says which ones are not for a terminal before anyone presses Enter,
+while a row whose conversion is still to come keeps the ordinary ink; the
+highlight still moves onto a dim row and Enter still answers with its reason,
+because a grey label is a hint and not the whole story.
 
 **The view marks** are the six "Show Symbol" rows a cell can carry: spaces and
 tabs, the end of a line, the indent guide, non-printing characters, control
