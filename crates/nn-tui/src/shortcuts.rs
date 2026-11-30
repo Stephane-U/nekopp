@@ -21,10 +21,15 @@
 //! from a terminal key to a chord.
 //!
 //! A terminal can only deliver some chords, so only those are bindable here: a
-//! control letter, `Ctrl+Space`, the paging pair and the function keys. A plain
-//! character is refused rather than bound to nothing -- this shell gives every
-//! printable key to the document, so a command bound to `j` would never run, and
-//! a mapper that accepted it would be lying.
+//! control letter, `Ctrl+Space`, the paging pair, the function keys, and the two
+//! shapes `Alt` takes -- `Alt` and a letter, which arrives as `ESC` then the
+//! letter, and `Ctrl+Alt` and a letter, which arrives as `ESC` then the control
+//! byte. A plain character is refused rather than bound to nothing -- this shell
+//! gives every printable key to the document, so a command bound to `j` would
+//! never run, and a mapper that accepted it would be lying. `Ctrl+Shift` and a
+//! letter is refused for the same reason from the other end: the terminal puts
+//! the same byte on the wire for it as for `Ctrl` alone, so the shell could not
+//! tell which one a user had pressed.
 //!
 //! Edits are written by the caller as they are made: leaving the box with a chord
 //! half-captured cannot lose a binding that has already been pressed.
@@ -56,6 +61,12 @@ pub fn chord_of(key: Key) -> Option<Chord> {
             key: KeyName::Space,
         },
         Key::Ctrl(ch) => Chord::from_char(ch, true, false, false),
+        // The two shapes `Alt` takes on the wire, and the reason twenty-six of
+        // the window's commands are reachable in a terminal at all: the window
+        // binds `Ctrl+Alt+K` and a terminal writes it as `ESC` then `Ctrl+K`,
+        // and `Alt` alone as `ESC` then the letter.
+        Key::Alt(ch) => Chord::from_char(ch, false, false, true),
+        Key::CtrlAlt(ch) => Chord::from_char(ch, true, false, true),
         // The two chords that carry a modifier a letter cannot: a terminal sends
         // `Ctrl+PageDown` as a sequence, so the pair is named here and looked up
         // like any other binding.
@@ -356,6 +367,25 @@ mod tests {
         assert!(shortcuts.is_open());
         shortcuts.handle(Key::Escape);
         assert!(!shortcuts.is_open());
+    }
+
+    #[test]
+    fn the_two_alt_shapes_are_chords_this_shell_can_bind() {
+        // `Alt` and a letter, and `Ctrl+Alt` and a letter: the two shapes a
+        // terminal writes with an escape. Without them the window's
+        // `Ctrl+Alt+K` for the playground could not be pressed here at all.
+        assert_eq!(
+            chord_of(Key::Alt('f')),
+            Some(Chord::from_char('f', false, false, true))
+        );
+        assert_eq!(
+            chord_of(Key::CtrlAlt('k')),
+            Some(Chord::from_char('k', true, false, true))
+        );
+        // A chord a terminal cannot send is still refused rather than guessed
+        // at, which is what keeps the mapper's table honest.
+        assert_eq!(chord_of(Key::Char('j')), None);
+        assert_eq!(chord_of(Key::Escape), None);
     }
 
     #[test]

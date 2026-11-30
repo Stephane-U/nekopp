@@ -1605,6 +1605,21 @@ impl App {
             // to nothing does nothing: typing the control character it stands
             // for would be the one answer nobody wants.
             Key::Ctrl(_) => {}
+            // `Alt` and `Ctrl+Alt` reach a terminal as an escape followed by a
+            // byte, which is the same thing a lone `Escape` and typing leave
+            // behind. The keymap was asked above, so what arrives here is a
+            // chord nothing is bound to: it is read as the two keys it could
+            // have been, which is what the shell did before it could tell them
+            // apart, and it keeps `Escape` closing a box for a user who types
+            // straight after it.
+            Key::Alt(ch) => {
+                self.handle(Key::Escape);
+                self.handle(Key::Char(ch));
+            }
+            Key::CtrlAlt(ch) => {
+                self.handle(Key::Escape);
+                self.handle(Key::Ctrl(ch));
+            }
             Key::CtrlPageUp | Key::CtrlPageDown => {}
             Key::Function(_) | Key::ShiftFunction(_) | Key::CtrlFunction(_) => {}
         }
@@ -6350,6 +6365,26 @@ mod tests {
         app.handle(Key::Escape);
         assert!(drawn(&mut app, 80, 24).join("\n").contains("UTF-8"));
         assert_eq!(app.tabs[0].editor.doc.text(), "one\ntwo\n");
+    }
+
+    #[test]
+    fn the_chord_the_menu_prints_opens_the_playground_and_an_unbound_alt_does_not_type() {
+        // `Ctrl+Alt+K` is the chord the View menu shows beside the row, and
+        // `ESC` then `Ctrl+K` is what a terminal sends for it. Before the shell
+        // read that shape the press did nothing at all.
+        // The helper is named before the binding shadows it.
+        let make = app;
+        let mut app = app("one\n");
+        app.handle(Key::CtrlAlt('k'));
+        let text = drawn(&mut app, 80, 24).join("\n");
+        assert!(text.contains("Esc leaves"), "{text}");
+        app.handle(Key::Escape);
+        // Nothing is bound to a plain `Alt+f`, so the two keys it could have
+        // been are what happens -- and the second is the letter, which is what
+        // the shell did before it could tell the shapes apart.
+        let mut fresh = make("");
+        fresh.handle(Key::Alt('f'));
+        assert_eq!(fresh.tabs[0].editor.doc.text(), "f");
     }
 
     #[test]

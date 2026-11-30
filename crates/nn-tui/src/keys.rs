@@ -69,6 +69,17 @@ pub enum Key {
     ExtendRight,
     /// `Ctrl` and a letter, lowercased.
     Ctrl(char),
+    /// `Alt` and a letter, which a terminal sends as `ESC` then the letter:
+    /// `ESC f` is what `xterm` writes for `Alt+F`. `Alt` on its own is one of
+    /// the two modifiers a terminal has no byte for, so this is the only shape
+    /// it takes -- and it is the same bytes a lone `Escape` followed by typing
+    /// leaves, which is why the shell asks the keymap before it believes it.
+    Alt(char),
+    /// `Ctrl` and `Alt` and a letter: `ESC` then the control byte, `ESC 0x0b`
+    /// for `Ctrl+Alt+K`. The window binds twenty-six commands to chords of this
+    /// shape, and this is what a terminal puts on the wire for every one of
+    /// them.
+    CtrlAlt(char),
     /// `F1` through `F12`. `F9` opens the menus, as it does in Midnight
     /// Commander, and `F10` does the same for hands trained on Notepad++.
     Function(u8),
@@ -90,7 +101,21 @@ pub fn parse(bytes: &[u8]) -> Option<(Key, usize)> {
     match first {
         // The escape that is a key of its own rather than the start of one.
         0x1b if bytes.len() == 1 => Some((Key::Escape, 1)),
-        0x1b => sequence(bytes),
+        0x1b => match *bytes.get(1)? {
+            b'[' | b'O' => sequence(bytes),
+            // `ESC` and a printable byte is `Alt` and that key: the terminals
+            // that send a chord with `Meta` held write it this way.
+            byte @ 0x20..=0x7e => {
+                Some((Key::Alt((byte as char).to_ascii_lowercase()), 2))
+            }
+            // `ESC` and a control byte is `Ctrl` and `Alt` and the letter that
+            // byte stands for: `ESC 0x0b` is `Ctrl+Alt+K`.
+            byte @ 0x01..=0x1a => {
+                let letter = (b'a' + byte - 1) as char;
+                Some((Key::CtrlAlt(letter), 2))
+            }
+            _ => None,
+        },
         b'\r' | b'\n' => Some((Key::Enter, 1)),
         b'\t' => Some((Key::Tab, 1)),
         // A keyboard sends `Ctrl+Space` as NUL, which is why the range below
@@ -114,7 +139,9 @@ pub fn parse(bytes: &[u8]) -> Option<(Key, usize)> {
     }
 }
 
-/// A sequence that starts with `ESC`, which in practice is always `ESC [`.
+/// A sequence that starts with `ESC`, which here is always `ESC [` or `ESC O`:
+/// the two shapes a terminal uses for a key no letter stands for. `ESC` before
+/// a letter or a control byte is `Alt` and that key, and is read in [`parse`].
 fn sequence(bytes: &[u8]) -> Option<(Key, usize)> {
     // `ESC O H` and friends: the keys that move the cursor in "application
     // cursor" mode, which some terminals use for Home and End.
@@ -362,12 +389,29 @@ mod tests {
     fn a_sequence_nobody_bound_is_refused_rather_than_guessed_at() {
         assert_eq!(parse(b"\x1b[Z"), None);
         assert_eq!(parse(b"\x1b[99~"), None);
-        assert_eq!(parse(b"\x1bQ"), None);
+        assert_eq!(parse(b"\x1bOZ"), None);
         // An escape on its own is the Escape key, which is what closes a dialog.
         assert_eq!(one(b"\x1b"), (Key::Escape, 1));
         // A truncated sequence is not a key either: the caller skips its first
         // byte rather than waiting for bytes that are not coming.
         assert_eq!(parse(b"\x1b["), None);
+    }
+
+    #[test]
+    fn alt_arrives_as_an_escape_and_the_key_it_was_held_with() {
+        // The terminals that send a chord with `Meta` held write it as `ESC`
+        // and the key. `Alt+F` is `ESC f`, and the letter is folded the same
+        // way a control byte is, so `ESC F` is the same chord.
+        assert_eq!(one(b"\x1bf"), (Key::Alt('f'), 2));
+        assert_eq!(one(b"\x1bF"), (Key::Alt('f'), 2));
+        // `Ctrl+Alt+K` is `ESC` then the byte `Ctrl+K` is, which is what makes
+        // the twenty-six chords of that shape reachable here at all.
+        assert_eq!(one(b"\x1b\x0b"), (Key::CtrlAlt('k'), 2));
+        assert_eq!(one(b"\x1b\x01"), (Key::CtrlAlt('a'), 2));
+        // The three shapes that are not an Alt chord are still what they were.
+        assert_eq!(one(b"\x1b"), (Key::Escape, 1));
+        assert_eq!(one(b"\x1b[A"), (Key::Up, 3));
+        assert_eq!(one(b"\x1b[12;2~"), (Key::ShiftFunction(2), 7));
     }
 
     #[test]
