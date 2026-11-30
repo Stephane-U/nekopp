@@ -428,7 +428,11 @@ from survives a `Shift` press and is dropped by a plain move; with wrapping on
 the mode moves by line rather than by screen row, because a row of a wrapped
 line is not a line a rectangle can name. `Begin/End Select in Column Mode` puts
 that corner down before the `Shift` presses, which is the window's row to the
-letter, and `Column Editor...` is a dialog this shell has not got.
+letter. `Column Editor...` asks the window's one question -- `Insert at column:`
+-- and writes the answer at the caret's column on every line the selection
+covers, as one undo step; a line too short to reach the column takes the text at
+its end rather than being padded out to it, because the padding would be an edit
+nobody asked for.
 
 **The playground** runs in cells, in two tiers chosen from the environment rather
 than from a preference row: plain, the page, the furniture and the kitten in
@@ -448,8 +452,8 @@ above it already own.
 **Two refusals, and they are not the same promise.** A row the terminal has not
 converted answers `not in the terminal yet` with the command's own name, so a
 reader can tell a refusal from a key that never arrived; the groups still
-waiting are the column editor's dialog, the clipboard history, and the rows that
-arrange the window rather than the text. A row a cell grid can never carry
+waiting are the clipboard history's ten rows, the shortcut mapper's dialog and
+the rows that arrange the window rather than the text. A row a cell grid can never carry
 answers with the thing it wanted instead, so that nobody waits for it: `Always
 On Top` and `Toggle Full Screen Mode` say the terminal owns the window's frame,
 `Post-It` says a terminal opens one window and not two, `Toggle Toolbar` says

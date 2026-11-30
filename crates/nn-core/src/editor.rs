@@ -723,6 +723,34 @@ impl Editor {
         self.desired_col = None;
     }
 
+    /// Inserts `text` at the caret's column on every line the selection covers.
+    ///
+    /// The column is counted in characters from the line's start, which is the
+    /// number `caret_column` reports; a line too short to reach it gets the text at
+    /// its end rather than padded out to the column, because the padding would be an
+    /// edit nobody asked for. Returns how many lines were written, which is what the
+    /// caller's sentence, if it has one, counts.
+    ///
+    /// This is the Column Editor's whole answer: with one caret and one line it
+    /// inserts into that line, and with a column block selected it writes the same
+    /// text on every line of the block, which is the thing the dialog exists for.
+    pub fn insert_at_column(&mut self, text: &str) -> usize {
+        if text.is_empty() || self.doc.is_read_only() {
+            return 0;
+        }
+        let column = self.caret_column();
+        let (first, last) = self.selected_lines();
+        let mut edits = Vec::with_capacity(last - first + 1);
+        for line in first..=last {
+            let start = self.doc.line_to_char(line);
+            let at = start + column.min(self.doc.line_len(line));
+            edits.push((at..at, text.to_string()));
+        }
+        let count = edits.len();
+        self.replace_ranges(&edits);
+        count
+    }
+
     /// Replaces several ranges at once, as a single undo group.
     ///
     /// Ranges must be sorted and non-overlapping. They are applied back to front
@@ -1918,6 +1946,43 @@ mod tests {
 
     fn editor(text: &str) -> Editor {
         Editor::new(Document::from_text(text))
+    }
+
+    #[test]
+    fn a_column_insert_writes_on_every_selected_line_at_the_caret_s_column() {
+        let mut ed = editor("one\ntwo\nthree\nfour\n");
+        // The caret is at the first character inside "three" and the selection
+        // reaches the first character inside "four", so two lines are written: the
+        // line the caret is on and the one the selection reaches.
+        let from = ed.doc.line_to_char(2) + 1;
+        let to = ed.doc.line_to_char(3) + 1;
+        ed.select_range(from..to);
+        assert_eq!(ed.caret_column(), 1);
+        assert_eq!(ed.insert_at_column(">"), 2);
+        assert_eq!(ed.doc.text(), "one\ntwo\nt>hree\nf>our\n");
+        // One undo step for the pair, which is what the window's dialog leaves.
+        ed.undo();
+        assert_eq!(ed.doc.text(), "one\ntwo\nthree\nfour\n");
+    }
+
+    #[test]
+    fn a_line_shorter_than_the_column_gets_the_text_at_its_end() {
+        let mut ed = editor("ab\nabcd\n");
+        // The caret's column is four, at the end of the second line. The first line
+        // is two characters long, so it takes the text after `ab` rather than being
+        // padded out to reach column four -- padding would be an edit nobody asked
+        // for, and the column is a place in the text rather than in the screen.
+        let from = ed.doc.line_to_char(0);
+        let to = ed.doc.line_to_char(1) + 4;
+        ed.select_range(from..to);
+        assert_eq!(ed.caret_column(), 4);
+        assert_eq!(ed.insert_at_column("!"), 2);
+        assert_eq!(ed.doc.text(), "ab!\nabcd!\n");
+        // Nothing typed is nothing to write, and an empty answer must not be
+        // recorded as an edit the reader has to undo.
+        assert_eq!(ed.insert_at_column(""), 0);
+        assert!(ed.undo(), "the empty answer recorded nothing");
+        assert_eq!(ed.doc.text(), "ab\nabcd\n");
     }
 
     #[test]

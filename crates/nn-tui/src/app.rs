@@ -2060,6 +2060,14 @@ impl App {
             PromptKind::FindInFiles => self.find_in_files(text.trim()),
             PromptKind::Workspace => self.adopt_workspace(text.trim()),
             PromptKind::MacroRepeat => self.run_macro_multiple(text.trim()),
+            // The one prompt whose answer is not trimmed: leading spaces are
+            // often the whole reason for asking, since the row exists to line
+            // a column of text up.
+            PromptKind::ColumnText => {
+                if !text.is_empty() {
+                    self.edit(|ed| ed.insert_at_column(&text) > 0);
+                }
+            }
         }
     }
 
@@ -4868,6 +4876,10 @@ impl nn_shared::host::Host for App {
                     self.say(&said, false);
                 }
             }
+            // The Column Editor asks one question, as it does in the window: the
+            // text. The column is the caret's, and the lines are the selection's,
+            // so the edit is `Editor::insert_at_column` in both shells.
+            Action::ColumnEditor => self.prompt.open(PromptKind::ColumnText),
             // The two rows that take text out, taking what the window takes:
             // the selection, or the caret's line. The text leaves as the escape
             // the loop writes, and a terminal may ignore it, so the sentence
@@ -6800,9 +6812,9 @@ mod tests {
     #[test]
     fn a_command_the_shell_has_not_got_says_so_and_a_row_it_can_never_have_says_why() {
         let mut app = app("x\n");
-        // The searches and the function list have arrived; the column editor's
-        // dialog has not, and that is a debt the sentence names as one.
-        app.run(Action::ColumnEditor);
+        // The searches and the function list have arrived; the clipboard history has
+        // not, and that is a debt the sentence names as one.
+        app.run(Action::ClipboardHistory);
         let message = app.message().unwrap_or_default();
         assert!(message.contains("not in the terminal yet"), "{message}");
         // A row a cell grid can never carry is not a debt: every one of them
@@ -7700,6 +7712,40 @@ mod tests {
         assert_eq!(unnamed.message(), Some("This tab has no file"));
         assert_eq!(unnamed.take_clipboard(), None);
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_column_editor_asks_for_the_text_and_writes_it_at_the_caret_s_column() {
+        let mut app = app("one\ntwo\n");
+        // Two lines selected, with the caret at the end of the second: column three,
+        // which is the end of both.
+        app.editor().select_range(0..7);
+        // The row opens a prompt rather than doing anything, and the prompt is the
+        // window's question word for word.
+        app.run(Action::ColumnEditor);
+        assert!(app.prompt.is_open(), "the dialog did not open");
+        let mut grid = Grid::new(40, 12);
+        app.draw(&mut grid);
+        // The question is drawn somewhere above the status line, so the whole frame
+        // is read rather than the row it was assumed to be on.
+        let mut rows: Vec<String> = Vec::new();
+        for row in 0..grid.height() {
+            rows.push((0..grid.width()).map(|column| grid.get(row, column).ch).collect());
+        }
+        assert!(
+            rows.iter().any(|row| row.contains("Insert at column:")),
+            "{rows:?}"
+        );
+        // Typing the text and pressing Enter is the whole answer, and it writes on
+        // every line the selection covers, as one undo step.
+        for ch in "!".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert!(!app.prompt.is_open(), "the dialog stayed open");
+        assert_eq!(app.tab().editor.doc.text(), "one!\ntwo!\n");
+        app.run(Action::Undo);
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\n");
     }
 
     #[test]

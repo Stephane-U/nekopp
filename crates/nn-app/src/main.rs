@@ -3520,17 +3520,11 @@ impl State {
         if text.is_empty() {
             return;
         }
-        let editor = &self.tabs[self.active].editor;
-        let column = editor.caret_column();
-        let (first, last) = editor.selected_lines();
-        let mut edits = Vec::with_capacity(last - first + 1);
-        for line in first..=last {
-            let start = editor.doc.line_to_char(line);
-            let at = start + column.min(editor.doc.line_len(line));
-            edits.push((at..at, text.to_string()));
-        }
+        // The edit is the editor's, so the terminal's Column Editor writes the same
+        // text on the same lines: the dialog is a prompt in both shells, and only
+        // the prompt is theirs.
         self.after_edit(|ed| {
-            ed.replace_ranges(&edits);
+            ed.insert_at_column(text);
         });
     }
 

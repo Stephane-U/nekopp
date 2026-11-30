@@ -51,6 +51,8 @@ pub enum Kind {
     Workspace,
     /// How many times to play the recorded macro.
     MacroRepeat,
+    /// The text to write at the caret's column on every selected line.
+    ColumnText,
 }
 
 impl Kind {
@@ -65,6 +67,9 @@ impl Kind {
             Kind::FindInFiles => "Find in files:",
             Kind::Workspace => "Folder:",
             Kind::MacroRepeat => "Play macro times:",
+            // The window's label, which asks for the text rather than for text and
+            // a column: the column is the caret's, so the dialog has one question.
+            Kind::ColumnText => "Insert at column:",
         }
     }
 }
@@ -297,6 +302,7 @@ mod tests {
             (Kind::GotoLine, "Go to line:"),
             (Kind::Workspace, "Folder:"),
             (Kind::MacroRepeat, "Play macro times:"),
+            (Kind::ColumnText, "Insert at column:"),
         ] {
             prompt.open(kind);
             assert!(drawn(&prompt, 20).starts_with(label));
