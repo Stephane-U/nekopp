@@ -39,6 +39,7 @@ mod plugins;
 mod paramhint;
 mod prefs;
 mod prompt;
+mod refusal;
 mod results;
 mod screen;
 mod split;

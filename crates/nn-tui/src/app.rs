@@ -5005,7 +5005,14 @@ impl nn_shared::host::Host for App {
             // writing it down a second time.
             other => {
                 let label = other.label();
-                self.say(&format!("{label}: not in the terminal yet"), true);
+                // Two refusals, and they are not the same promise: `refusal`
+                // names the rows a cell grid can never carry, and everything
+                // else here is a conversion still to come.
+                let said = match crate::refusal::why(other) {
+                    Some(reason) => format!("{label}: {reason}"),
+                    None => format!("{label}: not in the terminal yet"),
+                };
+                self.say(&said, true);
             }
         }
     }
@@ -5855,10 +5862,14 @@ mod tests {
         // The same counts the window puts on its status line, from the shared
         // sentence rather than a second count written here.
         assert_eq!(app.message(), Some("3 lines, 3 words, 14 characters"));
-        // A command this shell has not got names itself, from the action's own
-        // label, so a menu row added in the window says the right words here.
-        app.run(Action::ZoomIn);
-        assert_eq!(app.message(), Some("Zoom In: not in the terminal yet"));
+        // A command this shell has not converted names itself, from the
+        // action's own label, so a menu row added in the window says the right
+        // words here.
+        app.run(Action::ClipboardHistory);
+        assert_eq!(
+            app.message(),
+            Some("Clipboard History: not in the terminal yet")
+        );
     }
 
     #[test]
@@ -6648,13 +6659,46 @@ mod tests {
     }
 
     #[test]
-    fn a_command_the_shell_has_not_got_says_so() {
+    fn a_command_the_shell_has_not_got_says_so_and_a_row_it_can_never_have_says_why() {
         let mut app = app("x\n");
-        // The searches and the function list have arrived; the document map
-        // has not.
-        app.run(Action::DocumentMap);
+        // The searches and the function list have arrived; the column editor's
+        // dialog has not, and that is a debt the sentence names as one.
+        app.run(Action::ColumnEditor);
         let message = app.message().unwrap_or_default();
         assert!(message.contains("not in the terminal yet"), "{message}");
+        // A row a cell grid can never carry is not a debt: every one of them
+        // says what it wanted instead of promising a conversion.
+        for action in [
+            Action::AlwaysOnTop,
+            Action::FullScreen,
+            Action::PostIt,
+            Action::ToggleToolbar,
+            Action::ToggleMinimap,
+            Action::DocumentMap,
+            Action::ZoomIn,
+            Action::ZoomOut,
+            Action::ZoomReset,
+            Action::ZoomSync,
+            Action::Mark,
+            Action::MarkAll,
+            Action::StyleAll(0),
+            Action::StyleOne(0),
+            Action::ClearStyle(0),
+            Action::ClearAllStyles,
+            Action::JumpUp(None),
+            Action::JumpDown(Some(0)),
+            Action::CopyStyled(None),
+            Action::Print,
+            Action::PrintNow,
+        ] {
+            app.run(action);
+            let message = app.message().unwrap_or_default().to_string();
+            assert!(message.contains(": "), "{action:?}: {message}");
+            assert!(
+                !message.contains("not in the terminal yet"),
+                "{action:?}: {message}"
+            );
+        }
     }
 
     /// A document with four declarations, one of them nested.

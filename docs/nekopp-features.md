@@ -441,11 +441,22 @@ kitten's three-dimensional shear, drag and drop from a file manager, print
 preview, and the accessibility tree, which the terminal and the screen reader
 above it already own.
 
-**What is not there yet** says so: a row that the terminal has not converted
-answers `not in the terminal yet` with the command's own name, so a reader can
-tell a refusal from a key that never arrived. The groups still waiting are the
-column editor's dialog, the clipboard history, and the rows that arrange the
-window rather than the text.
+**Two refusals, and they are not the same promise.** A row the terminal has not
+converted answers `not in the terminal yet` with the command's own name, so a
+reader can tell a refusal from a key that never arrived; the groups still
+waiting are the column editor's dialog, the clipboard history, and the rows that
+arrange the window rather than the text. A row a cell grid can never carry
+answers with the thing it wanted instead, so that nobody waits for it: `Always
+On Top` and `Toggle Full Screen Mode` say the terminal owns the window's frame,
+`Post-It` says a terminal opens one window and not two, `Toggle Toolbar` says
+there is no icon bar in a cell grid, `Document Map` says there is no column
+beside the text for a map of it, and the four zoom rows say the terminal decides
+how large a character is. The nine rows that live on the five highlight styles
+answer with one sentence for all of them, and it names `Multi-select All` as the
+nearest row worth having, which is the truth: a cell carries one tone for a
+match, and selecting every occurrence is what the styles are for. Printing says
+it is the window's: a page is a rectangle of paper with margins, and a terminal
+has a screen of cells with none.
 
 **The view marks** are the six "Show Symbol" rows a cell can carry: spaces and
 tabs, the end of a line, the indent guide, non-printing characters, control
