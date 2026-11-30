@@ -78,6 +78,8 @@
 //!   string nothing can check by looking at it, so a test has to.
 //! * [`paths`] -- what the four "copy a path" rows hand over: a name or a path,
 //!   for one document or for every open one, one per line.
+//! * [`clipboard`] -- the ten-entry history: what counts as a new entry, and the
+//!   one line each entry is drawn as.
 //!
 //! The one dispatcher comes next; it is still in `nn-app` while the shape of what
 //! the terminal needs is being learned from the terminal.
@@ -85,6 +87,7 @@
 pub mod about;
 pub mod action;
 pub mod catalogue;
+pub mod clipboard;
 pub mod color;
 pub mod completion;
 pub mod context;

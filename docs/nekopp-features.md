@@ -406,6 +406,17 @@ its contents, which a terminal does not, so `Ctrl+V` says where the paste key
 is instead. Text is still selected and copied by the terminal above the editor,
 which is what a reader of a terminal expects.
 
+**The clipboard history** is the last ten things this program copied, newest
+first, with a copy identical to the newest not recorded twice: pressing copy on
+the same line should not fill the list with it. `Clipboard History` opens it as a
+box in the middle of the screen -- the window opens a popup at the caret -- and
+the four keys that move it, take a row and put it away are taken, so a reader who
+kept typing after opening it is typing into the document. A pick is pasted, which
+is to say inserted as text and not as keystrokes: one undo step, and a stored
+newline stays a newline. The rule is `nn_shared::clipboard`'s, so the two shells
+remember the same entries in the same order, and an empty history says
+`Nothing has been copied yet` rather than opening a box with no rows in it.
+
 **Extra carets** are the window's multi-edit, drawn as the window draws them:
 every caret is a caret-coloured cell and every selected occurrence is lit, so a
 keystroke that lands in four places is visible in four. `Multi-select All` and
@@ -452,8 +463,8 @@ above it already own.
 **Two refusals, and they are not the same promise.** A row the terminal has not
 converted answers `not in the terminal yet` with the command's own name, so a
 reader can tell a refusal from a key that never arrived; the groups still
-waiting are the clipboard history's ten rows, the shortcut mapper's dialog and
-the rows that arrange the window rather than the text. A row a cell grid can never carry
+waiting are the shortcut mapper's dialog, the UDL and theme imports, and the
+rows that arrange the window rather than the text. A row a cell grid can never carry
 answers with the thing it wanted instead, so that nobody waits for it: `Always
 On Top` and `Toggle Full Screen Mode` say the terminal owns the window's frame,
 `Post-It` says a terminal opens one window and not two, `Toggle Toolbar` says

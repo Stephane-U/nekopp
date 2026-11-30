@@ -655,6 +655,15 @@ pub fn no_saved_files() -> &'static str {
     "No saved files are open"
 }
 
+/// What the bar says when the clipboard history is asked for and is empty.
+///
+/// The history is what this program copied, not what the system clipboard holds, so
+/// a fresh session really has nothing to show: a popup or a box with no rows would
+/// look like a broken command, and this says which one it is.
+pub fn nothing_copied_yet() -> &'static str {
+    "Nothing has been copied yet"
+}
+
 /// What the bar says after the desktop was handed a path to open.
 pub fn opened(path: &Path) -> String {
     format!("Opened {}", path.display())

@@ -37,6 +37,7 @@ mod palette;
 mod playground;
 mod plugins;
 mod paramhint;
+mod picker;
 mod prefs;
 mod prompt;
 mod refusal;

@@ -63,6 +63,7 @@ use crate::menus::Menus;
 use crate::stripmenu::StripMenu;
 use crate::paramhint::ParamHint;
 use crate::palette::{self, Palette, Tone};
+use crate::picker::{Picker, Step as PickerStep};
 use crate::playground::Playground;
 use crate::plugins::Plugins;
 use crate::prefs::Prefs;
@@ -466,6 +467,13 @@ pub struct App {
     menus: Menus,
     /// The tab's own menu, hanging under the strip.
     strip_menu: StripMenu,
+    /// The last ten things this program copied, newest first.
+    ///
+    /// The terminal's clipboard cannot be read back, so the list is what the shell
+    /// itself handed out; `nn_shared::clipboard` holds the rule both shells keep.
+    history: nn_shared::clipboard::History,
+    /// The list of those entries, when a reader asked to see them.
+    picker: Picker,
     /// Text the terminal should put on the clipboard, waiting to be written.
     ///
     /// The clipboard is the terminal's, not the shell's, so the escape has to go
@@ -676,6 +684,8 @@ impl App {
             view_rows: 0,
             menus: Menus::new(&Keymap::default(), &[]),
             strip_menu: StripMenu::default(),
+            history: nn_shared::clipboard::History::new(),
+            picker: Picker::new(),
             clipboard: None,
             column_mode: false,
             catalog: None,
@@ -1310,6 +1320,29 @@ impl App {
                 self.run_prompt(kind, text);
             }
             return;
+        }
+        // The clipboard history is a palette for the same reason the character
+        // grid is: it takes the keys that move it, take a row and put it away, and
+        // a reader who opened it and then kept typing is typing into the document.
+        // The pick is a paste, so it goes through the same path a pasted block does
+        // -- text rather than keystrokes, one step to undo.
+        if self.picker.is_open() {
+            let rows = self.history.len();
+            match self.picker.handle(key, rows) {
+                PickerStep::Passed => {}
+                PickerStep::Moved => return,
+                PickerStep::Chosen(index) => {
+                    self.picker.close();
+                    if let Some(text) = self.history.get(index).map(str::to_string) {
+                        self.paste(&text);
+                    }
+                    return;
+                }
+                PickerStep::Closed => {
+                    self.say("clipboard history closed", false);
+                    return;
+                }
+            }
         }
         // The character grid is a palette and not a dialog, which is the window's
         // rule for the same panel: it takes the four arrows, `Enter` and `Escape`,
@@ -2850,6 +2883,16 @@ impl App {
         });
     }
 
+    /// Hands `text` to the terminal's clipboard and remembers it.
+    ///
+    /// One place rather than five: an entry that reached the terminal but not the
+    /// history would be a copy the list cannot give back, and five assignments are
+    /// five chances for the next row to forget the second half.
+    fn copy(&mut self, text: String) {
+        self.history.remember(&text);
+        self.clipboard = Some(text);
+    }
+
     /// Hands `url` to the desktop, and says what came back.
     ///
     /// The window's answer to a Help row is the browser window itself, which is
@@ -3336,6 +3379,11 @@ impl App {
         // above it because the menu is what a reader reaches for when the table
         // has not got what they came for.
         self.charset.draw(grid);
+        // The clipboard list sits at the same level: it is drawn over the text and
+        // under the menus, and only one of the two boxes can be open at a time
+        // because each takes the keys the other would.
+
+        self.picker.draw(grid, self.history.entries());
         // The menus last: a dropdown is an overlay, and the bar takes the top
         // row only while it is up. Midnight Commander's bar behaves the same
         // way, which is where a terminal user expects to find it.
@@ -4337,7 +4385,7 @@ impl nn_shared::host::Host for App {
             // Path` says too.
             Lines::Copy | Lines::Cut => {
                 let text = marks::text_of(&self.tab().editor.doc, &marked);
-                self.clipboard = Some(text);
+                self.copy(text);
                 let verb = if command == Lines::Cut {
                     "Cut"
                 } else {
@@ -4831,7 +4879,7 @@ impl nn_shared::host::Host for App {
             Action::CopyPath => match self.tab().editor.doc.path() {
                 Some(path) => {
                     let path = path.to_path_buf();
-                    self.clipboard = Some(path.display().to_string());
+                    self.copy(path.display().to_string());
                     let text = nn_shared::host::copied(&path);
                     self.say(&text, false);
                 }
@@ -4850,7 +4898,7 @@ impl nn_shared::host::Host for App {
                     Some(path) => {
                         let text = nn_shared::paths::one(&path, whole);
                         let said = nn_shared::host::copied_text(&text);
-                        self.clipboard = Some(text);
+                        self.copy(text);
                         self.say(&said, false);
                     }
                     None => {
@@ -4872,8 +4920,26 @@ impl nn_shared::host::Host for App {
                     self.say(&said, false);
                 } else {
                     let said = nn_shared::host::copied_files(lines.len());
-                    self.clipboard = Some(lines.join("\n"));
+                    self.copy(lines.join("\n"));
                     self.say(&said, false);
+                }
+            }
+            // The history's ten rows. The window shows them as a popup at the
+            // caret; this shell shows a box in the middle of the screen. A terminal
+            // can write its clipboard and not read it, so the entries are the ones
+            // this program put there -- the same list the window keeps, from
+            // `nn_shared::clipboard`.
+            Action::ClipboardHistory => {
+                if self.history.is_empty() {
+                    let said = nn_shared::host::nothing_copied_yet().to_string();
+                    self.say(&said, false);
+                } else {
+                    self.picker.open();
+                }
+            }
+            Action::PasteClipboard(index) => {
+                if let Some(text) = self.history.get(index).map(str::to_string) {
+                    self.paste(&text);
                 }
             }
             // The Column Editor asks one question, as it does in the window: the
@@ -4899,7 +4965,7 @@ impl nn_shared::host::Host for App {
                 } else {
                     let verb = if cut { "Cut" } else { "Copied" };
                     let said = App::took_said(verb, selected, &text);
-                    self.clipboard = Some(text);
+                    self.copy(text);
                     // A cut takes the selection away too. With nothing selected
                     // the line is copied and stays where it is, which is what
                     // the window's cut does as well: there its delete has
@@ -5945,10 +6011,10 @@ mod tests {
         // A command this shell has not converted names itself, from the
         // action's own label, so a menu row added in the window says the right
         // words here.
-        app.run(Action::ClipboardHistory);
+        app.run(Action::ShortcutMapper);
         assert_eq!(
             app.message(),
-            Some("Clipboard History: not in the terminal yet")
+            Some("Shortcut Mapper: not in the terminal yet")
         );
     }
 
@@ -6812,9 +6878,9 @@ mod tests {
     #[test]
     fn a_command_the_shell_has_not_got_says_so_and_a_row_it_can_never_have_says_why() {
         let mut app = app("x\n");
-        // The searches and the function list have arrived; the clipboard history has
-        // not, and that is a debt the sentence names as one.
-        app.run(Action::ClipboardHistory);
+        // The searches, the function list and the clipboard history have arrived;
+        // the shortcut mapper has not, and that is a debt the sentence names as one.
+        app.run(Action::ShortcutMapper);
         let message = app.message().unwrap_or_default();
         assert!(message.contains("not in the terminal yet"), "{message}");
         // A row a cell grid can never carry is not a debt: every one of them
@@ -7712,6 +7778,47 @@ mod tests {
         assert_eq!(unnamed.message(), Some("This tab has no file"));
         assert_eq!(unnamed.take_clipboard(), None);
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_history_keeps_what_was_copied_and_a_row_of_it_pastes_back() {
+        let mut app = app("one\ntwo\n");
+        // Nothing copied yet: the row says so rather than opening an empty box.
+        app.run(Action::ClipboardHistory);
+        assert_eq!(app.message(), Some("Nothing has been copied yet"));
+        assert!(!app.picker.is_open());
+        // A copy of everything, then a copy of the first line: two entries, newest
+        // first, and the same line copied twice would not be a third.
+        app.run(Action::SelectAll);
+        app.run(Action::Copy);
+        assert_eq!(app.history.entries(), ["one\ntwo\n"]);
+        app.editor().goto_line(0);
+        app.run(Action::SelectLine);
+        app.run(Action::Copy);
+        assert_eq!(app.history.entries(), ["one", "one\ntwo\n"]);
+        app.run(Action::Copy);
+        assert_eq!(app.history.len(), 2, "a repeat is not an entry");
+        // The caret goes to the end with nothing selected, so what a paste inserts
+        // is the entry and nothing else.
+        let end = app.tab().editor.doc.len_chars();
+        app.editor().set_caret(end);
+        // The row opens the box, its first row is the newest entry, and `Enter`
+        // pastes it as one step -- the paste path, not a run of keystrokes.
+        app.run(Action::ClipboardHistory);
+        assert!(app.picker.is_open());
+        app.handle(Key::Enter);
+        assert!(!app.picker.is_open(), "the box stayed open after the pick");
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\none");
+        // The same thing through the action the window's popup rows carry, and the
+        // second row of the list is the copy before it.
+        // Pasted text is text: one undo takes the whole entry back, which is what
+        // separates this from typing the same characters by hand.
+        app.run(Action::Undo);
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\n");
+        // And the same pick through the action the window's popup rows carry: the
+        // entry arrives at the caret rather than replacing the document.
+        app.run(Action::PasteClipboard(1));
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\none\ntwo\n");
     }
 
     #[test]

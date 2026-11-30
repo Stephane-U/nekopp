@@ -129,13 +129,6 @@ const REPAINT_TRIES: u8 = 5;
 /// visit mixes in the visit count and the clock.
 const PLAYGROUND_SEED: u64 = 0x5EED_1CA7_2D0B_90F1;
 
-/// How many clipboard entries the history keeps.
-///
-/// Ten is Notepad++'s own default and it is the right order of magnitude: enough
-/// to recover from a copy you did not mean to make, few enough that the popup is
-/// a glance rather than a list to read.
-const CLIPBOARD_HISTORY: usize = 10;
-
 /// Where verbose backups are written.
 ///
 /// Inside the configuration directory rather than beside the file, which is the
@@ -810,8 +803,9 @@ struct State {
     ///
     /// A ring rather than a full history: the point is to recover the thing you
     /// copied two copies ago, and a list long enough to need scrolling would be a
-    /// worse way to find it than the file it came from.
-    clipboard_history: Vec<String>,
+    /// worse way to find it than the file it came from. The ring and its rule live
+    /// in `nn_shared::clipboard`, because the terminal keeps the same list.
+    clipboard_history: nn_shared::clipboard::History,
     /// The recorded keystrokes, if any.
     recorder: Macro,
     /// The `(tab, revision)` the function list was last scanned at, so a frame
@@ -1848,7 +1842,7 @@ impl State {
             column_mode: false,
             result_cursor: None,
             pending_hash: None,
-            clipboard_history: Vec::new(),
+            clipboard_history: nn_shared::clipboard::History::new(),
             symbols_key: (usize::MAX, u64::MAX),
             smart_key: (usize::MAX, u64::MAX, String::new()),
             recorder: Macro::new(),
@@ -4435,10 +4429,7 @@ impl State {
         if text.is_empty() {
             return;
         }
-        if self.clipboard_history.first() != Some(&text) {
-            self.clipboard_history.insert(0, text.clone());
-            self.clipboard_history.truncate(CLIPBOARD_HISTORY);
-        }
+        self.clipboard_history.remember(&text);
         if let Some(clipboard) = &mut self.clipboard {
             if let Err(err) = clipboard.set_text(text) {
                 eprintln!("npp: clipboard write failed: {err}");
@@ -7400,25 +7391,20 @@ impl State {
     fn show_clipboard_history(&mut self) {
         if self.clipboard_history.is_empty() {
             self.status
-                .set_message(Some("Nothing has been copied yet".into()));
+                .set_message(Some(nn_shared::host::nothing_copied_yet().into()));
             return;
         }
         let entries: Vec<nn_app::context::Entry> = self
             .clipboard_history
+            .entries()
             .iter()
             .enumerate()
             .map(|(index, text)| {
-                // One line per row: a multi-line copy would otherwise push the
-                // popup off the screen and hide the entries below it.
-                let label = text.lines().next().unwrap_or("").trim();
-                let label = if label.chars().count() > 60 {
-                    let cut: String = label.chars().take(59).collect();
-                    format!("{cut}\u{2026}")
-                } else {
-                    label.to_string()
-                };
+                // One line per row, cut to fit: a multi-line copy would otherwise
+                // push the popup off the screen and hide the entries below it. The
+                // cut is the terminal's too, from one function.
                 nn_app::context::Entry::labelled(
-                    label,
+                    nn_shared::clipboard::label(text),
                     Action::PasteClipboard(index),
                     true,
                 )
@@ -9917,7 +9903,7 @@ impl nn_shared::host::Host for State {
             }
             Action::ClipboardHistory => self.show_clipboard_history(),
             Action::PasteClipboard(index) => {
-                if let Some(text) = self.clipboard_history.get(index).cloned() {
+                if let Some(text) = self.clipboard_history.get(index).map(str::to_string) {
                     self.after_edit(|ed| ed.insert(&text));
                 }
             }
