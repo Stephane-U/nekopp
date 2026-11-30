@@ -502,12 +502,12 @@ fn percent_encode(text: &str) -> String {
 /// `Ctrl+Shift++` on any layout where `+` needs shift, and a binding that only
 /// fired on some layouts would be a trap.
 fn chord_of(
-    event: &winit::event::KeyEvent,
+    logical_key: &winit::keyboard::Key,
     ctrl: bool,
     shift: bool,
     alt: bool,
 ) -> Option<Chord> {
-    let key = match &event.logical_key {
+    let key = match logical_key {
         Key::Character(c) => return Some(Chord::from_char(c.chars().next()?, ctrl, shift, alt)),
         Key::Named(named) => match named {
             NamedKey::Space => KeyName::Space,
@@ -4373,7 +4373,7 @@ impl State {
         if self.shortcuts.is_capturing() {
             if matches!(event.logical_key, Key::Named(NamedKey::Escape)) {
                 self.shortcuts.cancel_capture();
-            } else if let Some(chord) = chord_of(event, ctrl, shift, alt) {
+            } else if let Some(chord) = chord_of(&event.logical_key, ctrl, shift, alt) {
                 if self.shortcuts.capture(chord) {
                     self.prefs.set_keymap(self.shortcuts.keymap().clone());
                     self.apply_settings();
@@ -5080,7 +5080,7 @@ impl State {
         // Every command the menu can invoke is looked up here rather than
         // matched arm by arm, so a rebinding in the settings file reaches the
         // keyboard and the menu at once.
-        if let Some(chord) = chord_of(event, ctrl, shift, alt) {
+        if let Some(chord) = chord_of(&event.logical_key, ctrl, shift, alt) {
             if let Some(action) = self.settings.keymap.lookup(&chord) {
                 self.run(action);
                 return;
@@ -10739,4 +10739,91 @@ fn request_for(args: &nn_app::cli::Args) -> nn_app::single::Request {
         request.wait = true;
     }
     request
+}
+
+#[cfg(test)]
+mod key_audit {
+    use super::*;
+    use winit::keyboard::{Key, NamedKey};
+
+    /// The logical key a window reports for `chord`, or `None` for a name no
+    /// keyboard has.
+    ///
+    /// Shift is part of the character a key produces rather than of the key, so
+    /// the letter is upper-cased here: `Ctrl+Shift+S` arrives as `S` beside a set
+    /// `ctrl`, and a test that handed over a lower-case `s` would be testing a
+    /// key no layout sends. Punctuation keeps the character it has, because
+    /// `Chord::from_char` drops shift for it.
+    fn reported(chord: Chord) -> Option<Key> {
+        Some(match chord.key {
+            KeyName::Char(c) => {
+                let c = if chord.shift {
+                    c.to_ascii_uppercase()
+                } else {
+                    c
+                };
+                Key::Character(c.to_string().into())
+            }
+            KeyName::Function(1) => Key::Named(NamedKey::F1),
+            KeyName::Function(2) => Key::Named(NamedKey::F2),
+            KeyName::Function(3) => Key::Named(NamedKey::F3),
+            KeyName::Function(4) => Key::Named(NamedKey::F4),
+            KeyName::Function(5) => Key::Named(NamedKey::F5),
+            KeyName::Function(6) => Key::Named(NamedKey::F6),
+            KeyName::Function(7) => Key::Named(NamedKey::F7),
+            KeyName::Function(8) => Key::Named(NamedKey::F8),
+            KeyName::Function(9) => Key::Named(NamedKey::F9),
+            KeyName::Function(10) => Key::Named(NamedKey::F10),
+            KeyName::Function(11) => Key::Named(NamedKey::F11),
+            KeyName::Function(12) => Key::Named(NamedKey::F12),
+            KeyName::Function(_) => return None,
+            KeyName::Space => Key::Named(NamedKey::Space),
+            KeyName::Tab => Key::Named(NamedKey::Tab),
+            KeyName::Enter => Key::Named(NamedKey::Enter),
+            KeyName::Escape => Key::Named(NamedKey::Escape),
+            KeyName::Backspace => Key::Named(NamedKey::Backspace),
+            KeyName::Delete => Key::Named(NamedKey::Delete),
+            KeyName::Up => Key::Named(NamedKey::ArrowUp),
+            KeyName::Down => Key::Named(NamedKey::ArrowDown),
+            KeyName::Left => Key::Named(NamedKey::ArrowLeft),
+            KeyName::Right => Key::Named(NamedKey::ArrowRight),
+            KeyName::Home => Key::Named(NamedKey::Home),
+            KeyName::End => Key::Named(NamedKey::End),
+            KeyName::PageUp => Key::Named(NamedKey::PageUp),
+            KeyName::PageDown => Key::Named(NamedKey::PageDown),
+        })
+    }
+
+    /// Every binding the window ships, pressed as the platform would press it.
+    ///
+    /// The terminal has the same audit and cannot share this half of it: what it
+    /// reads is bytes, and what the window reads is a key event, so the promise
+    /// that a chord arrives as itself has two proofs. This is the one that would
+    /// have caught `Ctrl+H` being read as a Backspace.
+    #[test]
+    fn every_default_chord_arrives_in_the_window_as_itself() {
+        let keymap = Keymap::default();
+        assert!(!keymap.bindings().is_empty(), "the window ships no chords");
+        for (chord, action) in keymap.bindings() {
+            let key = reported(*chord).unwrap_or_else(|| {
+                panic!("{action:?} holds {}, which no keyboard reports", chord.render())
+            });
+            assert_eq!(
+                chord_of(&key, chord.ctrl, chord.shift, chord.alt),
+                Some(*chord),
+                "{action:?} holds {}, which the window reads as something else",
+                chord.render()
+            );
+        }
+    }
+
+    /// A chord is the same chord whichever case the character arrives in, which
+    /// is what makes the audit above independent of the layout.
+    #[test]
+    fn a_letter_reaches_the_keymap_in_either_case() {
+        let lower = chord_of(&Key::Character("s".into()), true, true, false);
+        let upper = chord_of(&Key::Character("S".into()), true, true, false);
+        assert_eq!(lower, upper, "the case of the character changed the chord");
+        assert!(lower.is_some(), "`Ctrl+Shift+S` was read as nothing");
+    }
 }

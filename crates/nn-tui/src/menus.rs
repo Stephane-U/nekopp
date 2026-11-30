@@ -94,6 +94,7 @@ impl Menus {
             catalog: None,
         };
         menus.add_split_rows();
+        menus.add_rows_for_the_chords_a_terminal_cannot_send();
         menus
     }
 
@@ -108,6 +109,70 @@ impl Menus {
     /// would look, and they are the only rows the terminal adds to the tree: the
     /// chord column stays empty for them, because a chord no terminal can send
     /// would be a promise this front-end cannot keep.
+    /// Puts a row in the tree for every command whose chord a terminal cannot
+    /// send, because a menu is the only way left to run it.
+    ///
+    /// The window reaches these three by key and has never needed a row: it hears
+    /// `Ctrl+Tab`, `Ctrl+Shift+L` and `Ctrl+Alt` with an arrow. A terminal sends
+    /// `0x09` for the first, which is the Tab key; `Ctrl+L` for the second, which
+    /// is the same byte as the line above and would be one command or the other;
+    /// and a sequence this shell refuses for the third, because the modifier
+    /// arrives inside the escape rather than beside it. Each row goes where the
+    /// window keeps its neighbours, not into a menu of the terminal's own, so a
+    /// reader who knows where Notepad++ keeps the peeker looks in the same place.
+    fn add_rows_for_the_chords_a_terminal_cannot_send(&mut self) {
+        self.add_row("Window", None, Action::DocumentList, Action::DocumentPeeker);
+        self.add_row(
+            "Edit",
+            Some("Line Operations"),
+            Action::DuplicateLine,
+            Action::SelectLine,
+        );
+        self.add_row(
+            "Edit",
+            None,
+            Action::MultiSelectSkip,
+            Action::AddCaretAbove,
+        );
+        self.add_row(
+            "Edit",
+            None,
+            Action::AddCaretAbove,
+            Action::AddCaretBelow,
+        );
+    }
+
+    /// One row, after `neighbour`, in `menu`'s dropdown or in the submenu of it
+    /// called `under`.
+    ///
+    /// `after` is an action rather than an index because the rows of these menus
+    /// are the shared tree's and their positions are not this file's to count.
+    fn add_row(&mut self, menu: &str, under: Option<&str>, after: Action, row: Action) {
+        let Some(dropdown) = self
+            .menus
+            .iter_mut()
+            .find(|dropdown| dropdown.english == menu)
+        else {
+            return;
+        };
+        let items = match under {
+            Some(name) => match dropdown
+                .items
+                .iter_mut()
+                .find(|item| item.english == name && !item.children.is_empty())
+            {
+                Some(parent) => &mut parent.children,
+                None => return,
+            },
+            None => &mut dropdown.items,
+        };
+        let at = items
+            .iter()
+            .position(|item| item.action == after)
+            .map_or(items.len(), |index| index + 1);
+        items.insert(at, Item::new(row.label(), row));
+    }
+
     fn add_split_rows(&mut self) {
         let Some(view) = self
             .menus
@@ -219,6 +284,12 @@ impl Menus {
     /// Read by the drawing code and by the tests, which is why it is a slice of
     /// the tree rather than a string: a caller that wants the bar as text joins
     /// it, and a caller that wants to know how wide a title is asks the tree.
+    /// The dropdowns, for the audit that reads the shortcut column.
+    #[cfg(test)]
+    pub fn tree(&self) -> &[nn_shared::menu::Menu] {
+        &self.menus
+    }
+
     pub fn titles(&self) -> Vec<&str> {
         self.menus
             .iter()

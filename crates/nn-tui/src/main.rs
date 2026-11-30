@@ -26,6 +26,8 @@
 //! been resized is noticed while the editor is idle rather than at the next key.
 
 mod about;
+#[cfg(test)]
+mod audit;
 mod app;
 mod charset;
 mod complete;

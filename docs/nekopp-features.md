@@ -545,6 +545,31 @@ while a row whose conversion is still to come keeps the ordinary ink; the
 highlight still moves onto a dim row and Enter still answers with its reason,
 because a grey label is a hint and not the whole story.
 
+**The shortcut audit.** A chord can fail in five places -- the keymap can bind a
+key no terminal sends, the parser can read the byte as another key, the lookup
+can land on another command, the menu can print a chord that does not fire, and
+the command can turn out to be one this shell has not got -- and only the last
+of them is visible. Each is a test in `crates/nn-tui/src/audit.rs`, and each
+reads the real keymap, the real parser and the real menu tree: the twenty-nine
+chords a terminal has no byte for are written down, so is every command a test
+must not press, and the tests press all seventy-four bindings and hold the menu
+to printing a chord exactly where that key exists. What the audit found is fixed
+rather than recorded. `Ctrl+Alt+T` flips the theme by brightness, `Ctrl+Alt+D`
+inserts the stamp, `Ctrl+Alt+I` opens the find bar, and `F12` is
+distraction-free mode -- the strip and the status row go and the text takes
+their row. Four rows the window reached by a chord no terminal sends now stand
+where the window keeps their neighbours: `Document Peeker` in Window,
+`Select Line` in Line Operations, and `Add Caret Above` and `Add Caret Below` in
+Edit. The window has its own half of the audit, in `crates/nn-app/src/main.rs`:
+every default chord is handed to `chord_of` as the key event a platform reports,
+and has to come back as the chord it was written as, which is the test that
+would have caught `Ctrl+H` being read as a Backspace. Two commands are still a
+debt, and the list is pinned so it cannot grow quietly: `Ctrl+Alt+B` is the tab
+layout, whose two other layouts are a strip of more than one row, and
+`Ctrl+Alt+H` is the change history, a list of the edits a tab has lived through
+that the core does not keep.
+
+
 **The Help menu opens pages.** Its five link rows -- `Neko++ Home`, `Neko++
 Issues`, the online user manual, `Neko++ Community (LinkedIn)` and the licence --
 open in the terminal's browser, at the address the window opens, because the two

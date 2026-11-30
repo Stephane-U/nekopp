@@ -469,6 +469,14 @@ pub struct App {
     menus: Menus,
     /// The tab's own menu, hanging under the strip.
     strip_menu: StripMenu,
+    /// Whether the screen is the document and nothing else.
+    ///
+    /// The window's distraction-free mode without the part a terminal cannot
+    /// have: there is no toolbar to hide and no menu bar to keep off the screen,
+    /// so what goes is the strip and the status row, and the text takes the row
+    /// the status was on. The way back is the key that got here, because a mode
+    /// that hides its own menu has to be leavable without it.
+    distraction_free: bool,
     /// The last ten things this program copied, newest first.
     ///
     /// The terminal's clipboard cannot be read back, so the list is what the shell
@@ -709,6 +717,7 @@ impl App {
             view_rows: 0,
             menus: Menus::new(&Keymap::default(), &[], Erase::CtrlH),
             strip_menu: StripMenu::default(),
+            distraction_free: false,
             history: nn_shared::clipboard::History::new(),
             picker: Picker::new(),
             clipboard: None,
@@ -807,6 +816,20 @@ impl App {
     #[cfg(test)]
     pub fn set_playground_colour(&mut self, colour: bool) {
         self.playground_colour = colour;
+    }
+
+    /// Puts the default settings in force, for a test that must not read the
+    /// settings file of whoever runs the suite.
+    #[cfg(test)]
+    pub fn use_default_settings(&mut self) {
+        self.settings = Settings::default();
+        self.apply_settings();
+    }
+
+    /// Runs a command, for the audit that checks every one of them answers.
+    #[cfg(test)]
+    pub fn probe(&mut self, action: Action) {
+        self.run(action);
     }
 
     /// Puts the settings that change how the program looks into force.
@@ -3380,7 +3403,9 @@ impl App {
         // The strip is drawn only when there is more than one document to name,
         // which is the window's rule, and only on a screen tall enough to spare
         // the row: two documents and two rows is a shell with nowhere to type.
-        let strip = self.tabs.len() > 1 && height >= 3;
+        // Distraction-free mode is the screen with no furniture, and the strip is
+        // the first of it.
+        let strip = self.tabs.len() > 1 && height >= 3 && !self.distraction_free;
         // The bottom of the screen, counted upwards: the results list sits on the
         // status row and the prompt or the find bar sits above it. A list is a
         // convenience over the document, so it never takes more than half the
@@ -3408,7 +3433,15 @@ impl App {
             dock,
             list: (results_rows > 0).then(|| (block_top + find_rows, results_rows)),
             bar_row: (find_rows > 0).then_some(block_top),
-            status_row: height - 1,
+            // One past the last row rather than on it, in distraction-free mode:
+            // the row the status was on is a row of text. The count is what the
+            // text area is measured from, so it is the only place the difference
+            // has to be written down.
+            status_row: if self.distraction_free {
+                height
+            } else {
+                height - 1
+            },
         };
         let status_row = layout.status_row;
         // The area the panes share: under the strip, above whatever is stacked
@@ -3542,7 +3575,9 @@ impl App {
                 self.find.draw(grid, row, width);
             }
         }
-        self.draw_status(grid, status_row, width);
+        if !self.distraction_free {
+            self.draw_status(grid, status_row, width);
+        }
         // The completion list over the text: it is the answer to a chord the
         // reader pressed and it has to be readable, but it is a box beside the
         // caret rather than a mode, so a dropdown or the preferences dialog
@@ -4971,6 +5006,50 @@ impl nn_shared::host::Host for App {
     }
     fn own(&mut self, action: Action) {
         match action {
+            // The window's `Ctrl+Alt+T`, by brightness rather than by identity:
+            // the theme in force may be one of the imported ones, which is
+            // neither of the two built-ins, and a toggle that did nothing there
+            // would be the one chord a reader stops trusting.
+            Action::ToggleTheme => {
+                let next = if self.theme.background.luminance() < 128 {
+                    nn_shared::theme::ThemeChoice::Light
+                } else {
+                    nn_shared::theme::ThemeChoice::Dark
+                };
+                self.settings.theme = next;
+                self.apply_theme();
+                let said = format!("theme: {}", next.label());
+                self.say(&said, false);
+            }
+            // `Ctrl+Alt+D`: the window's own stamp, from the one function that
+            // writes it, so the two front-ends paste the same shape of date.
+            Action::InsertDateTime => {
+                let stamp = nn_core::local_stamp(nn_core::now_secs());
+                let line = self.editor().caret_line();
+                self.record(Recorded::Insert(stamp.clone()));
+                self.editor().insert(&stamp);
+                self.refresh_from(line);
+                let said = format!("inserted {stamp}");
+                self.say(&said, false);
+            }
+            // `Ctrl+Alt+I`, which the window answers with a bar that searches as
+            // the query is typed. The find bar is that bar: it refreshes on every
+            // keystroke, so opening it and typing is the search.
+            Action::IncrementalSearch => self.open_find(),
+            // The window's `F12`, less the parts a terminal has not got: there is
+            // no toolbar and no menu bar drawn here, so the strip and the status
+            // row are the whole of the furniture. The sentence is the window's
+            // own, because it says the same thing about the same mode -- the way
+            // out is the key that came in.
+            Action::DistractionFree => {
+                self.distraction_free = !self.distraction_free;
+                let text = if self.distraction_free {
+                    "Distraction Free Mode"
+                } else {
+                    "Normal mode"
+                };
+                self.say(text, false);
+            }
             // The three Show Symbol rows that only change how a line is drawn, and
             // that a terminal can draw: a space, a tab, the end of a line, and a
             // rule at each level of indentation. Picking one is the whole edit, as
