@@ -1,3 +1,38 @@
+npp (0.5.0) unstable; urgency=medium
+
+  * Add a second front-end: `npp-tui`, a native editor for a terminal. Same
+    document model, same lexers, same search engine, same command table, same
+    menu tree, same keymap, same settings file, same colours. It is its own
+    crate and its own binary, so a machine that cannot open a window does not
+    link `wgpu`.
+  * Share the engine rather than a copy of it. The commands live in `nn-shared`
+    and `nn-core`, and one `match` runs a command for both programs, so a
+    command added to the window is a compile error in the terminal until the
+    terminal answers it, instead of a row that quietly does nothing.
+  * Draw by difference: each frame is compared with the previous one and only
+    the cells that changed are written. A whole screen of cells is written once
+    at start-up -- 8,697 bytes at 140x40 -- and a keystroke costs 268 bytes.
+    Six hundred keystrokes cost 0.02 to 0.04 seconds of CPU.
+  * Carry the furniture in characters: the tab strip with its pin mark and its
+    colours, the split view both ways round and turned a quarter, the menu bar
+    and its thirteen dropdowns with the window's labels, shortcut column, dim
+    rows, check marks and rules, the find bar, Find in Files and its results
+    panel, the function list, the folder tree, completion, the parameter hint,
+    bookmarks, folding, macros, the style configurator, the shortcut mapper,
+    the plugin manager, the preferences dialog with the same rows, and the
+    About box.
+  * Convert every command, the four imports among them: a Notepad++
+    configuration directory, a `stylers.xml`, a plugin `.wasm`, and the two
+    `shortcuts.xml` rows. A row a cell grid can never carry answers with the
+    thing it wanted instead of promising a conversion -- the window's frame,
+    the icon bar, the minimap, the four zoom rows, printing and the five
+    highlight styles -- and nothing in the menu is still waiting for one.
+  * Keep the window as it was: this release moves no pixel. The screenshot
+    matrix that guards its layout is compared against the previous build every
+    time, and the differences are none.
+
+ -- Neko++ maintainers <npp@example.invalid>  Mon, 30 Nov 2026 00:00:00 +0100
+
 npp (0.4.0) unstable; urgency=medium
 
   * Draw the window at the density the display reports. A 4K panel whose desktop
