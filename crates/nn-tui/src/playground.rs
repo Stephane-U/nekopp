@@ -79,85 +79,111 @@ const QUIET: f32 = 0.4;
 /// below this the cell is left as the page had it.
 const VISIBLE: f32 = 0.34;
 
-/// The kitten, front on: the picture, with the marks a mood changes.
+/// The kitten, drawn: four cats, one for each kind of thing she is doing.
 ///
 /// `nn_core` sends her as a few dozen boxes turned in the page, and a screen of
 /// characters has no way to show a turn: filled in, the boxes came out as a
 /// block with two dots in it, which reads as a cat only to somebody who already
-/// knows one is there. So the cat is drawn rather than projected, in the four
-/// strokes a terminal has always used for a cat: two ears, a muzzle and a pair
-/// of whiskers over four thin legs.
+/// knows one is there. So the cat is drawn rather than projected, in the
+/// characters a terminal has always used for one -- two ears, a face, whiskers,
+/// four thin legs -- and drawn four times, because a cat curled up asleep and a
+/// cat flat out after a speck of dust are not the same shape.
 ///
-/// Small on purpose, because a small animal is what she is, and drawn in ASCII
-/// rather than in blocks because the lines are what make the face: a cat made
-/// of cells is a silhouette with nothing to read, while `/\\_/\\` is a cat to
-/// anybody who has ever seen one.
-///
-/// `E`, `N` and `T` are the cells a mood repaints: an eye, her nose and her
-/// tail. Everything else is the same cat whatever she is doing, which is the
-/// whole reason a cell can afford a face at all.
-const KITTEN_ART: [&str; 6] = [
-    r"  /\_/\  ",
-    r" ( E.E ) ",
-    r"  > N <  ",
-    r" /|   |\ ",
-    r"(_|___|_)",
-    r"   TTT   ",
+/// `E` is the cell a mood repaints: an eye, twice, one either side of the bridge
+/// of her nose. Everything else is the pose's own drawing, which is the whole
+/// reason a cell can afford a face at all.
+const SIT: [&str; 5] = [
+    r" /\_/\",
+    r"( E.E )",
+    r" > ^ <",
+    r" /   \",
+    r"(_/ \_)",
 ];
 
-/// What her face is doing: the two eyes, the nose between the whiskers, and the
-/// three cells of her tail.
+/// Curled up, and no whisker row: asleep, there is nothing out to look at.
+const REST: [&str; 4] = [
+    r" /\_/\",
+    r"( E.E )",
+    r" /   \",
+    r"(_/ \_)",
+];
+
+/// Flat out, with the marks her speed leaves in the air behind her.
+const RUN: [&str; 4] = [
+    r" /\_/\",
+    r"( E.E)   =3",
+    r" /|  \__",
+    r"  / \",
+];
+
+/// Paw out, tail up, and a spark off whatever she has just batted.
+const PLAY: [&str; 4] = [
+    r" /\_/\",
+    r"(=E.E=)  .o",
+    r" /   \  /)",
+    r"(_/ \_)  |",
+];
+
+/// How wide her head and body are, whatever pose she is in.
+///
+/// The middle of her boxes is where she is centred, and every pose has the same
+/// seven cells of animal in its first columns with only the marks she throws off
+/// to the right of them. Centring on the pose's whole width would slide her
+/// sideways every time a mood changed.
+const BODY: f32 = 7.0;
+
+/// The pose she is drawn in: what a mood looks like on a screen of characters.
+///
+/// Sleep curls up, because that is what sleeping looks like; a run takes the
+/// fastest line of the four; and batting, swatting and pouncing are the pose
+/// with a paw out. Everything else stands, which is most of a cat's day.
+fn pose(mood: Mood) -> &'static [&'static str] {
+    match mood {
+        Mood::Sleep => &REST,
+        Mood::Chase | Mood::Dash | Mood::Zoomies | Mood::Climb | Mood::Swoop => &RUN,
+        Mood::Pounce | Mood::Bat | Mood::Swat => &PLAY,
+        _ => &SIT,
+    }
+}
+
+/// Her two eyes, which are the one thing a pose does not decide.
 ///
 /// The moods are `nn_core`'s own, so this is the window's cat rather than a
 /// second animal with a similar name: the state machine that decides she is
-/// chasing dust is the one that decides her eyes are shut to a line for it.
-fn marks(mood: Mood, shut: bool, tail: f32) -> (char, char, &'static str) {
-    let eye = if shut {
-        // Sleep, a wash, and the frames of a blink: the same cell, closed.
-        '-'
-    } else {
-        match mood {
-            // At speed the eyes close to a line and the mouth opens. Climb and
-            // swoop are in the list because a cat going up a wall at a run is
-            // not doing anything at a walk.
-            Mood::Chase | Mood::Dash | Mood::Zoomies | Mood::Climb | Mood::Swoop => '^',
-            // A pounce is the one moment her eyes are round.
-            Mood::Pounce => 'O',
-            // Batting, swatting and sitting: eyes open, looking at it.
-            _ => 'o',
-        }
-    };
-    // The nose is the mouth as well -- a cat drawn this small has one mark for
-    // both -- so it opens when she is running and rests when she is not.
-    let nose = match mood {
-        Mood::Chase | Mood::Dash | Mood::Zoomies | Mood::Climb | Mood::Swoop | Mood::Pounce => 'o',
-        // Asleep the muzzle is still, and a `^` there would read as a cat
-        // muttering in her sleep.
-        Mood::Sleep => '.',
-        _ => '^',
-    };
-    // The tail waves on the simulation's own clock, one cell at a time: a cell
-    // cannot show a curve, but four positions read as a tail that is moving.
-    const TAILS: [&str; 4] = ["~~~", "~~-", "~~\\", "~~/"];
-    let turn = std::f32::consts::TAU / 4.0;
-    let step = (tail.rem_euclid(std::f32::consts::TAU) / turn) as usize;
-    (eye, nose, TAILS[step % TAILS.len()])
+/// chasing dust is the one that decides her eyes are screwed up for it.
+fn eyes(mood: Mood, shut: bool) -> (char, char) {
+    if shut {
+        // Sleep, a wash, and the frames of a blink: the same two cells, closed.
+        return ('-', '-');
+    }
+    match mood {
+        // At speed the eyes narrow in, which is the face of a cat going
+        // somewhere fast. Climb and swoop are in the list because a cat going up
+        // a wall at a run is not doing anything at a walk.
+        Mood::Chase | Mood::Dash | Mood::Zoomies | Mood::Climb | Mood::Swoop => ('>', '<'),
+        // Pawing at it is the delighted face: two eyes up in a smile.
+        Mood::Pounce | Mood::Bat | Mood::Swat => ('^', '^'),
+        // Walking, sitting, perched and looking at something: eyes open.
+        _ => ('o', 'o'),
+    }
 }
 
-/// What a character of [`KITTEN_ART`] is drawn in, once the mood has been put
-/// where it belongs.
+/// What a character of a pose is drawn in, once the mood has been put where it
+/// belongs.
 ///
-/// `None` for a blank and for the three placeholders, which are not characters
-/// at all: an eye is drawn in the eye's shade whatever glyph it is, so the marks
-/// a mood changes carry their shade with them rather than being read back off
-/// the screen.
+/// `None` for a blank and for `E`, which is not a character at all: an eye is
+/// drawn in the eye's shade whatever glyph it is, so the mark a mood changes
+/// carries its shade with it rather than being read back off the screen.
 fn art_shade(ch: char) -> Option<Shade> {
     match ch {
-        // Whiskers, a shade lighter than the animal they belong to.
-        '>' | '<' => Some(Shade::FurLight),
-        // The line the cat is drawn with: ears, muzzle, legs, body, and the
-        // little bridge between her eyes.
+        // Whiskers, and the marks a run leaves in the air: a shade lighter than
+        // the animal they belong to.
+        '>' | '<' | '=' | '3' | 'o' => Some(Shade::FurLight),
+        // The line the cat is drawn with: ears, face, legs, body, the bridge
+        // between her eyes, and the spark she is batting.
         '/' | '\\' | '|' | '(' | ')' | '_' | '.' => Some(Shade::Fur),
+        // Her nose, with a whisker either side of it.
+        '^' => Some(Shade::Nose),
         _ => None,
     }
 }
@@ -339,10 +365,9 @@ impl Playground {
         let Some((middle_x, middle_y)) = middle_of(frame.blocks.as_slice()) else {
             return;
         };
-        let wide = KITTEN_ART.first().map_or(0, |row| row.chars().count()) as f32;
         self.picture(
             grid,
-            middle_x - wide / 2.0,
+            middle_x - BODY / 2.0,
             middle_y - 1.0,
             self.world.kitten(),
             frame.dim,
@@ -360,15 +385,20 @@ impl Playground {
         // thing a cat does with a paw over her face.
         let shut = cat.blink > 0.5
             || matches!(cat.mood, Mood::Sleep | Mood::Groom | Mood::Clean);
-        let (eye, nose, wave) = marks(cat.mood, shut, cat.tail);
-        let tall = KITTEN_ART.len() as f32;
-        let wide = KITTEN_ART.first().map_or(0, |row| row.chars().count());
+        let (first_eye, second_eye) = eyes(cat.mood, shut);
+        let art = pose(cat.mood);
+        let tall = art.len() as f32;
+        let wide = art
+            .iter()
+            .map(|row| row.chars().count())
+            .max()
+            .unwrap_or(0);
         // She is a drawing of a cat rather than a cat-shaped block, so the cells
         // she is drawn on are hers and the page keeps out of them: a card seen
         // between her ears would turn the face into somebody else's sentence.
         // The window makes the same promise by drawing her as a solid animal,
         // and it costs a box of spaces against a screen of them.
-        for down in 0..KITTEN_ART.len() {
+        for down in 0..art.len() {
             let y = bottom + (tall - 1.0) - down as f32;
             for across in 0..wide {
                 if let Some((row, column)) = cell(grid, left + across as f32, y) {
@@ -376,19 +406,19 @@ impl Playground {
                 }
             }
         }
-        let mut tail_at = 0;
-        for (down, row) in KITTEN_ART.iter().enumerate() {
-            // The first row of the picture is the top of her head, and the grid
+        let mut eye_at = 0;
+        for (down, row) in art.iter().enumerate() {
+            // The first row of the drawing is the top of her head, and the grid
             // counts upwards: the ears are the last cells drawn, not the first.
             let y = bottom + (tall - 1.0) - down as f32;
             for (across, art) in row.chars().enumerate() {
                 let marked = match art {
-                    'E' => Some((eye, Shade::Eye)),
-                    'N' => Some((nose, Shade::Nose)),
-                    'T' => {
-                        let ch = wave.chars().nth(tail_at).unwrap_or('~');
-                        tail_at += 1;
-                        Some((ch, Shade::FurDark))
+                    // Her eyes, left and then right, one either side of the
+                    // bridge of her nose.
+                    'E' => {
+                        let ch = if eye_at == 0 { first_eye } else { second_eye };
+                        eye_at += 1;
+                        Some((ch, Shade::Eye))
                     }
                     other => art_shade(other).map(|shade| (other, shade)),
                 };
@@ -401,9 +431,9 @@ impl Playground {
         // Asleep, and only then: two z's over her head, which is the one thing
         // that says a still cat is sleeping rather than sitting.
         if cat.mood == Mood::Sleep {
-            let top = bottom + tall;
-            self.mark(grid, left + 7.0, top, 'z', Shade::FurLight, dim);
-            self.mark(grid, left + 8.0, top + 1.0, 'z', Shade::FurLight, dim);
+            let face = bottom + (tall - 1.0) - 1.0;
+            self.mark(grid, left + 8.0, face, 'z', Shade::FurLight, dim);
+            self.mark(grid, left + 9.0, face + 1.0, 'z', Shade::FurLight, dim);
         }
     }
 
@@ -576,11 +606,10 @@ mod tests {
     }
 
     /// One frame of the kitten, on a screen of her own, in the given mood.
-    fn picture_text(play: &Playground, mood: Mood, shut: bool, tail: f32) -> String {
+    fn picture_text(play: &Playground, mood: Mood, shut: bool) -> String {
         let mut cat = Kitten::new(30.0, 8.0);
         cat.mood = mood;
         cat.blink = if shut { 1.0 } else { 0.0 };
-        cat.tail = tail;
         let mut grid = Grid::new(80, 24);
         play.picture(&mut grid, 30.0, 8.0, &cat, 0.0);
         (0..24)
@@ -591,102 +620,124 @@ mod tests {
 
     #[test]
     fn the_kitten_is_a_small_cat_rather_than_a_block() {
-        let text = picture_text(&playground(), Mood::Sit, false, 0.0);
+        let text = picture_text(&playground(), Mood::Sit, false);
         // The marks that say cat at a glance, in the order an animal is built:
-        // ears, then eyes, then the tail under her feet. The order is the thing
-        // that catches a picture drawn upside down.
+        // ears, then eyes, then the nose between the whiskers, then the paws she
+        // stands on. The order is the thing that catches a picture drawn upside
+        // down.
         let ears = text.find("/\\_/\\").expect("no ears");
-        let eyes = text.find('o').expect("no eyes");
+        let eyes = text.find("o.o").expect("no eyes");
         let nose = text.find('^').expect("no nose");
-        let tail = text.find("~~~").expect("no tail");
-        assert!(ears < eyes && eyes < nose && nose < tail, "{text}");
-        // Small: six rows and nine cells, and the whole cat is in them.
+        let paws = text.find("(_/ \\_)").expect("no paws");
+        assert!(ears < eyes && eyes < nose && nose < paws, "{text}");
+        // Small: five rows and seven cells, and the whole cat is in them.
         let rows: Vec<&str> = text.lines().filter(|line| !line.trim().is_empty()).collect();
-        assert_eq!(rows.len(), 6, "{text}");
+        assert_eq!(rows.len(), 5, "{text}");
         // Drawn in the characters a terminal has, not in blocks: the lines are
         // what make the face, and a silhouette has nothing to read.
         assert!(!text.contains('█'), "{text}");
-        // The face everybody knows, over four thin legs and a body.
+        // The face everybody knows, over four thin legs and a pair of paws.
         assert!(text.contains("( o.o )"), "{text}");
         assert!(text.contains("> ^ <"), "{text}");
-        assert!(text.contains(" /|   |\\ "), "{text}");
-        assert!(text.contains("(_|___|_)"), "{text}");
+        assert!(text.contains(" /   \\"), "{text}");
     }
 
     #[test]
     fn her_face_says_what_she_is_doing() {
         // Sitting: eyes open, muzzle at rest.
-        let sitting = picture_text(&playground(), Mood::Sit, false, 0.0);
+        let sitting = picture_text(&playground(), Mood::Sit, false);
         assert!(sitting.contains("( o.o )"), "{sitting}");
         assert!(sitting.contains("> ^ <"), "{sitting}");
-        // At a run: eyes screwed up and the mouth open, panting.
-        let running = picture_text(&playground(), Mood::Chase, false, 0.0);
-        assert!(running.contains("( ^.^ )"), "{running}");
-        assert!(running.contains("> o <"), "{running}");
+        // At a run: eyes narrowed in, and the marks her speed leaves behind.
+        let running = picture_text(&playground(), Mood::Chase, false);
+        assert!(running.contains("( >.<)"), "{running}");
+        assert!(running.contains("=3"), "{running}");
         assert!(!running.contains("( o.o )"), "{running}");
-        // A pounce is the one moment her eyes are round.
-        let pounce = picture_text(&playground(), Mood::Pounce, false, 0.0);
-        assert!(pounce.contains("( O.O )"), "{pounce}");
-        assert!(pounce.contains("> o <"), "{pounce}");
-        // Asleep: eyes shut, muzzle asleep, and two z's over her head.
-        let asleep = picture_text(&playground(), Mood::Sleep, true, 0.0);
+        // Pawing at something: delighted eyes, her tail up, a spark off it.
+        let playing = picture_text(&playground(), Mood::Bat, false);
+        assert!(playing.contains("(=^.^=)"), "{playing}");
+        assert!(playing.contains(".o"), "{playing}");
+        assert!(playing.contains("/)"), "{playing}");
+        // Asleep: curled up, eyes shut, no whisker row, and two z's over her.
+        let asleep = picture_text(&playground(), Mood::Sleep, true);
         assert!(asleep.contains("( -.- )"), "{asleep}");
-        assert!(asleep.contains("> . <"), "{asleep}");
+        assert!(!asleep.contains("> ^ <"), "{asleep}");
         assert_eq!(asleep.matches('z').count(), 2, "{asleep}");
-        // A blink is the same eyes without the sleep: no z's, muzzle as usual.
-        let blink = picture_text(&playground(), Mood::Sit, true, 0.0);
+        // A blink is the same eyes without the sleep: no z's, whiskers as usual.
+        let blink = picture_text(&playground(), Mood::Sit, true);
         assert!(blink.contains("( -.- )"), "{blink}");
         assert_eq!(blink.matches('z').count(), 0, "{blink}");
         assert!(blink.contains("> ^ <"), "{blink}");
         // Washing her face is a paw over the eyes, which is the same two cells
         // and no sleep.
-        let washing = picture_text(&playground(), Mood::Groom, false, 0.0);
+        let washing = picture_text(&playground(), Mood::Groom, false);
         assert!(washing.contains("( -.- )"), "{washing}");
         assert_eq!(washing.matches('z').count(), 0, "{washing}");
     }
 
     #[test]
-    fn her_tail_waves_on_the_simulation_s_clock() {
+    fn every_kind_of_mood_gets_one_of_four_cats() {
+        // Four poses, and a mood only chooses between them: what a cat is doing
+        // is a shape on the screen, not just a face in it.
         let play = playground();
-        let mut seen = Vec::new();
-        for quarter in 0..4 {
-            let phase = quarter as f32 * std::f32::consts::FRAC_PI_2;
-            let text = picture_text(&play, Mood::Sit, false, phase);
-            let row = text
-                .lines()
-                .find(|line| line.contains("~~"))
-                .expect("no tail");
-            seen.push(row.trim().to_string());
+        let mut drawn = Vec::new();
+        for mood in [Mood::Sit, Mood::Sleep, Mood::Chase, Mood::Pounce] {
+            let text = picture_text(&play, mood, false);
+            if !drawn.contains(&text) {
+                drawn.push(text);
+            }
         }
-        seen.sort();
-        seen.dedup();
-        assert!(seen.len() >= 3, "the tail never moved: {seen:?}");
+        assert_eq!(drawn.len(), 4, "two moods drew the same cat");
+        // And the moods that are the same kind of thing share one of them.
+        for fast in [Mood::Dash, Mood::Zoomies, Mood::Climb, Mood::Swoop] {
+            assert_eq!(
+                picture_text(&play, fast, false),
+                picture_text(&play, Mood::Chase, false),
+                "{fast:?} is not drawn as a run"
+            );
+        }
+        for pawing in [Mood::Swat, Mood::Pounce] {
+            assert_eq!(
+                picture_text(&play, pawing, false),
+                picture_text(&play, Mood::Bat, false),
+                "{pawing:?} is not drawn with a paw out"
+            );
+        }
+        for calm in [Mood::Wander, Mood::Follow, Mood::Perch] {
+            assert_eq!(
+                picture_text(&play, calm, false),
+                picture_text(&play, Mood::Sit, false),
+                "{calm:?} is not drawn standing"
+            );
+        }
     }
 
     #[test]
     fn she_stands_where_the_simulation_puts_her_feet() {
         // The middle of her boxes is a line above the ledge, so the paws are the
         // cells under it. On a 24-row screen with her middle at 12, the top of her
-        // head is row 7, the legs are row 10 and the tail is the row below them.
+        // head is row 8 and the paws are row 12.
         let play = playground();
         let mut grid = Grid::new(80, 24);
         play.kitten(&mut grid, &standing(40.0, 12.0));
         let text: Vec<String> = (0..24)
             .map(|row| (0..80).map(|c| grid.get(row, c).ch).collect())
             .collect();
-        assert!(text[7].contains("/\\_/\\"), "{text:#?}");
-        assert!(text[10].contains(" /|   |\\ "), "{text:#?}");
-        assert!(text[11].contains("(_|___|_)"), "{text:#?}");
-        assert!(text[12].contains("~~~"), "{text:#?}");
-        // And she is not one cell wide: the head is nine cells of ears, at the
-        // column her middle names.
-        assert_eq!(text[7].find("/\\_/\\"), Some(38), "{text:#?}");
+        assert!(text[8].contains("/\\_/\\"), "{text:#?}");
+        assert!(text[9].contains("( o.o )"), "{text:#?}");
+        assert!(text[11].contains(" /   \\"), "{text:#?}");
+        assert!(text[12].contains("(_/ \\_)"), "{text:#?}");
+        // And she is not one cell wide: the head is five cells of ears, at the
+        // column her middle names, with the nose under the bridge of it.
+        assert_eq!(text[8].find("/\\_/\\"), Some(38), "{text:#?}");
+        assert_eq!(text[9].find('o'), Some(39), "{text:#?}");
+        assert_eq!(text[10].find('^'), Some(40), "{text:#?}");
     }
 
     #[test]
     fn both_tiers_draw_the_same_cat_in_their_own_ink() {
         let mut cat = Kitten::new(30.0, 8.0);
-        cat.mood = Mood::Chase;
+        cat.mood = Mood::Sit;
         let mut plain = Grid::new(80, 24);
         playground().picture(&mut plain, 30.0, 8.0, &cat, 0.0);
         let mut colour = Grid::new(80, 24);

@@ -453,9 +453,14 @@ than it can do. `NO_COLOR` turns the colour tier off and `NPP_PLAYGROUND` answer
 either way. There are no image protocols, which is the only thing in a terminal
 that would be genuinely accelerated. The kitten itself is drawn rather than
 projected: a box turned in the page has no character to stand for it, so what
-walks there is the cat a terminal has always drawn, two ears and a pair of
-whiskers, with the moods `nn_core` already decides showing in her eyes, her nose
-and the wave of her tail -- small, because a small animal is what she is.
+walks there is the cat a terminal has always drawn -- two ears, whiskers around
+the nose, four thin legs -- in four poses, because a cat curled up asleep and a
+cat flat out after a speck of dust are not the same shape. Standing is most of a
+cat's day and covers walking, sitting and perching; sleeping curls her up with
+two z's over her head; a run narrows her eyes and leaves marks in the air behind
+her; and batting, swatting and pouncing are the pose with a paw out and a spark
+off what she has just hit. The eyes are the one part of the drawing a mood still
+repaints, and a blink shuts them.
 
 **What a terminal cannot do.** The icon toolbar and its tooltips are not there.
 Neither are the rows that need pixels to be themselves: the window scale, the
