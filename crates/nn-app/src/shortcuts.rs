@@ -30,6 +30,7 @@
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics};
 use glyphon::{TextArea, TextBounds};
+use nn_shared::shortcuts::{List, CAPTURE_HINT, HINT};
 
 use crate::keymap::{Chord, Keymap};
 use crate::menu::Action;
@@ -44,22 +45,12 @@ use crate::theme::{Theme, ToGpu};
 const WIDTH: f32 = 520.0;
 /// Padding inside the frame.
 const PADDING: f32 = 14.0;
-/// The column the chords start at, in characters.
-const VALUE_COLUMN: usize = 26;
-/// How many rows fit before the list scrolls.
-const MAX_VISIBLE: usize = 16;
 
 /// The modal shortcut list.
 pub struct Shortcuts {
-    open: bool,
-    /// Index into [`Action::BINDABLE`].
-    selected: usize,
-    /// The first visible index, so a long list can scroll.
-    scroll: usize,
-    /// Whether the next chord is bound to the selected row.
-    capturing: bool,
-    /// The keymap being edited. The caller reads this back after a change.
-    keymap: Keymap,
+    /// The rows, the cursor and the rule that binds a chord: everything the dialog
+    /// decides, which `nn_shared::shortcuts` decides for the terminal too.
+    list: List,
     title: Buffer,
     title_shaped: bool,
     body: Buffer,
@@ -79,11 +70,7 @@ impl Shortcuts {
     /// Builds a closed dialog.
     pub fn new(metrics: Metrics, family: Family<'static>, char_width: f32) -> Self {
         Self {
-            open: false,
-            selected: 0,
-            scroll: 0,
-            capturing: false,
-            keymap: Keymap::default(),
+            list: List::new(),
             title: Buffer::new_empty(metrics),
             title_shaped: false,
             body: Buffer::new_empty(metrics),
@@ -124,42 +111,37 @@ impl Shortcuts {
 
     /// Opens the dialog on a copy of `keymap`.
     pub fn open(&mut self, keymap: &Keymap) {
-        self.keymap = keymap.clone();
-        self.selected = 0;
-        self.scroll = 0;
-        self.capturing = false;
-        self.open = true;
+        self.list.open(keymap);
     }
 
     /// Closes the dialog, discarding nothing: the caller already has the edits.
     pub fn close(&mut self) {
-        self.open = false;
-        self.capturing = false;
+        self.list.close();
     }
 
     /// Whether the dialog is showing.
     pub fn is_open(&self) -> bool {
-        self.open
+        self.list.is_open()
     }
 
     /// The keymap as edited so far.
     pub fn keymap(&self) -> &Keymap {
-        &self.keymap
+        self.list.keymap()
     }
 
     /// Whether the next chord will be bound to the selected row.
     pub fn is_capturing(&self) -> bool {
-        self.capturing
+        self.list.is_capturing()
     }
 
     /// The highlighted command.
     pub fn selected(&self) -> Action {
-        Action::BINDABLE[self.selected.min(Action::BINDABLE.len() - 1)]
+        self.list.selected()
     }
 
     /// The highlighted index.
     pub fn selected_index(&self) -> usize {
-        self.selected
+        self.list.selected_index()
     }
 
     /// Records the window size, so the dialog can centre itself.
@@ -169,12 +151,12 @@ impl Shortcuts {
 
     /// How many rows are on screen at once.
     pub fn visible_rows(&self) -> usize {
-        MAX_VISIBLE.min(Action::BINDABLE.len())
+        self.list.visible_rows()
     }
 
     /// The first visible index.
     pub fn scroll(&self) -> usize {
-        self.scroll
+        self.list.scroll()
     }
 
     /// Moves the highlight by `delta`, clamping at both ends and scrolling to
@@ -183,37 +165,22 @@ impl Shortcuts {
     /// Clamping rather than wrapping, for the same reason the preferences list
     /// clamps: a list with a first and a last row should stop at them.
     pub fn move_selection(&mut self, delta: isize) {
-        let last = Action::BINDABLE.len() as isize - 1;
-        self.selected = (self.selected as isize + delta).clamp(0, last) as usize;
-        self.scroll_to_selection();
+        self.list.move_selection(delta);
     }
 
     /// Highlights `index`, for a click.
     pub fn set_selected(&mut self, index: usize) {
-        if index < Action::BINDABLE.len() {
-            self.selected = index;
-            self.scroll_to_selection();
-        }
-    }
-
-    /// Scrolls the minimum amount that puts the selection back on screen.
-    fn scroll_to_selection(&mut self) {
-        let visible = self.visible_rows();
-        if self.selected < self.scroll {
-            self.scroll = self.selected;
-        } else if self.selected >= self.scroll + visible {
-            self.scroll = self.selected + 1 - visible;
-        }
+        self.list.set_selected(index);
     }
 
     /// Starts waiting for a chord.
     pub fn begin_capture(&mut self) {
-        self.capturing = true;
+        self.list.begin_capture();
     }
 
     /// Stops waiting for a chord without binding anything.
     pub fn cancel_capture(&mut self) {
-        self.capturing = false;
+        self.list.cancel_capture();
     }
 
     /// Binds `chord` to the selected command.
@@ -223,13 +190,7 @@ impl Shortcuts {
     /// refusing the rebind would leave the user with no way to take a chord
     /// back from a command they no longer use.
     pub fn capture(&mut self, chord: Chord) -> bool {
-        self.capturing = false;
-        let action = self.selected();
-        if self.keymap.lookup(&chord) == Some(action) {
-            return false;
-        }
-        self.keymap.set(action, chord);
-        true
+        self.list.capture(chord)
     }
 
     /// Removes the selected command's chord.
@@ -237,22 +198,12 @@ impl Shortcuts {
     /// Returns whether the keymap changed, so a command that was already
     /// unbound does not trigger a write.
     pub fn unbind_selected(&mut self) -> bool {
-        let action = self.selected();
-        if self.keymap.display(action).is_empty() {
-            return false;
-        }
-        self.keymap.unbind(action);
-        true
+        self.list.unbind_selected()
     }
 
     /// The chord drawn on the right of `action`, or a dash when it has none.
     pub fn value(&self, action: Action) -> String {
-        let chord = self.keymap.display(action);
-        if chord.is_empty() {
-            "-".to_string()
-        } else {
-            chord
-        }
+        self.list.value(action)
     }
 
     /// The width the dialog occupies.
@@ -287,7 +238,7 @@ impl Shortcuts {
 
     /// The row index under `(x, y)` in window pixels.
     pub fn row_at(&self, x: f32, y: f32) -> Option<usize> {
-        if !self.open {
+        if !self.list.is_open() {
             return None;
         }
         let (left, top) = self.origin();
@@ -302,13 +253,13 @@ impl Shortcuts {
         if row >= self.visible_rows() {
             return None;
         }
-        let index = self.scroll + row;
+        let index = self.list.scroll() + row;
         (index < Action::BINDABLE.len()).then_some(index)
     }
 
     /// Shapes the title, the rows, and the hint if they changed.
     pub fn prepare(&mut self, font_system: &mut FontSystem) {
-        if !self.open {
+        if !self.list.is_open() {
             return;
         }
         // The title is a constant, so it is shaped once and never again.
@@ -323,17 +274,9 @@ impl Shortcuts {
             self.title_shaped = true;
         }
 
-        let mut text = String::new();
-        text.push_str(&pad("Command", VALUE_COLUMN));
-        text.push_str("Shortcut");
-        for index in self.scroll..self.scroll + self.visible_rows() {
-            let Some(action) = Action::BINDABLE.get(index) else {
-                break;
-            };
-            text.push('\n');
-            text.push_str(&pad(&action.label(), VALUE_COLUMN));
-            text.push_str(&self.value(*action));
-        }
+        // The heading and the rows are the shared list's text, so the two shells
+        // show the same table: the window shapes it and the terminal writes cells.
+        let text = self.list.lines().join("\n");
         if text != self.body_shaped {
             self.body.set_text(
                 &text,
@@ -359,7 +302,7 @@ impl Shortcuts {
 
     /// Queues the frame, the selected row, and the capture marker.
     pub fn push_quads(&self, quads: &mut QuadRenderer, theme: &Theme) {
-        if !self.open {
+        if !self.list.is_open() {
             return;
         }
         let (left, top) = self.origin();
@@ -373,7 +316,7 @@ impl Shortcuts {
         quads.push(left, top, 1.0, height, border);
         quads.push(left + width - 1.0, top, 1.0, height, border);
 
-        let row = (self.selected - self.scroll) as f32;
+        let row = (self.list.selected_index() - self.list.scroll()) as f32;
         let row_top = self.rows_top() + row * self.line_height();
         quads.push(
             left + 1.0,
@@ -384,14 +327,14 @@ impl Shortcuts {
         );
         // A capture in progress gets a caret-coloured edge, so the row that is
         // waiting for a key is not just the row that happens to be highlighted.
-        if self.capturing {
+        if self.list.is_capturing() {
             quads.push(left + 1.0, row_top, 3.0, self.line_height(), theme.caret.to_linear());
         }
     }
 
     /// The text areas: the title, the rows, and the hint.
     pub fn text_areas<'a>(&'a self, theme: &Theme) -> Vec<TextArea<'a>> {
-        if !self.open {
+        if !self.list.is_open() {
             return Vec::new();
         }
         let (left, top) = self.origin();
@@ -439,10 +382,10 @@ impl Shortcuts {
 
     /// The hint line under the rows.
     pub fn hint(&self) -> &'static str {
-        if self.capturing {
-            "Press a key to bind it   Esc cancel"
+        if self.list.is_capturing() {
+            CAPTURE_HINT
         } else {
-            "Up/Down select   Enter rebind   Del unbind   Esc close"
+            HINT
         }
     }
 
@@ -452,69 +395,12 @@ impl Shortcuts {
     }
 }
 
-/// Pads `text` with spaces to `column` characters.
-///
-/// The font is monospace, so padding to a fixed column lines the values up
-/// without a second layout.
-fn pad(text: &str, column: usize) -> String {
-    let mut out = String::with_capacity(column);
-    out.push_str(text);
-    for _ in text.chars().count()..column {
-        out.push(' ');
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn dialog() -> Shortcuts {
         Shortcuts::new(Metrics::new(15.0, 20.0), Family::Monospace, 8.0)
-    }
-
-    fn chord(text: &str) -> Chord {
-        Chord::parse(text).expect("chord parses")
-    }
-
-    #[test]
-    fn a_new_dialog_is_closed() {
-        assert!(!dialog().is_open());
-    }
-
-    #[test]
-    fn opening_copies_the_keymap() {
-        let mut shortcuts = dialog();
-        let keymap = Keymap::default();
-        shortcuts.open(&keymap);
-        assert!(shortcuts.is_open());
-        assert_eq!(shortcuts.keymap(), &keymap);
-    }
-
-    #[test]
-    fn the_first_row_is_the_first_bindable_command() {
-        assert_eq!(dialog().selected(), Action::BINDABLE[0]);
-    }
-
-    #[test]
-    fn selection_clamps_at_both_ends() {
-        let mut shortcuts = dialog();
-        shortcuts.open(&Keymap::default());
-        shortcuts.move_selection(-1);
-        assert_eq!(shortcuts.selected_index(), 0);
-        shortcuts.move_selection(1000);
-        assert_eq!(shortcuts.selected_index(), Action::BINDABLE.len() - 1);
-    }
-
-    #[test]
-    fn the_selection_scrolls_into_view() {
-        let mut shortcuts = dialog();
-        shortcuts.open(&Keymap::default());
-        let visible = shortcuts.visible_rows();
-        shortcuts.move_selection(visible as isize + 2);
-        assert_eq!(shortcuts.scroll(), 3);
-        shortcuts.move_selection(-1000);
-        assert_eq!(shortcuts.scroll(), 0);
     }
 
     #[test]
@@ -565,67 +451,6 @@ mod tests {
     }
 
     #[test]
-    fn capturing_binds_the_next_chord() {
-        let mut shortcuts = dialog();
-        shortcuts.open(&Keymap::default());
-        shortcuts.set_selected(0);
-        shortcuts.begin_capture();
-        assert!(shortcuts.is_capturing());
-        assert!(shortcuts.capture(chord("F7")));
-        assert!(!shortcuts.is_capturing());
-        assert_eq!(shortcuts.keymap().lookup(&chord("F7")), Some(Action::BINDABLE[0]));
-    }
-
-    #[test]
-    fn capturing_the_chord_a_command_already_holds_changes_nothing() {
-        let mut shortcuts = dialog();
-        shortcuts.open(&Keymap::default());
-        shortcuts.set_selected(0);
-        let held = shortcuts.keymap().display(Action::BINDABLE[0]);
-        assert!(!shortcuts.capture(chord(&held)));
-    }
-
-    #[test]
-    fn capturing_a_chord_takes_it_from_its_old_command() {
-        let mut shortcuts = dialog();
-        shortcuts.open(&Keymap::default());
-        shortcuts.set_selected(0);
-        assert!(shortcuts.capture(chord("Ctrl+D")));
-        assert_eq!(shortcuts.keymap().lookup(&chord("Ctrl+D")), Some(Action::BINDABLE[0]));
-        assert_eq!(shortcuts.keymap().display(Action::DuplicateLine), "");
-    }
-
-    #[test]
-    fn cancelling_capture_binds_nothing() {
-        let mut shortcuts = dialog();
-        shortcuts.open(&Keymap::default());
-        let before = shortcuts.keymap().clone();
-        shortcuts.begin_capture();
-        shortcuts.cancel_capture();
-        assert!(!shortcuts.is_capturing());
-        assert_eq!(shortcuts.keymap(), &before);
-    }
-
-    #[test]
-    fn unbinding_removes_the_chord() {
-        let mut shortcuts = dialog();
-        shortcuts.open(&Keymap::default());
-        shortcuts.set_selected(0);
-        assert!(shortcuts.unbind_selected());
-        assert_eq!(shortcuts.keymap().display(Action::BINDABLE[0]), "");
-        assert_eq!(shortcuts.value(Action::BINDABLE[0]), "-");
-    }
-
-    #[test]
-    fn unbinding_an_unbound_command_reports_no_change() {
-        let mut shortcuts = dialog();
-        shortcuts.open(&Keymap::default());
-        shortcuts.set_selected(0);
-        assert!(shortcuts.unbind_selected());
-        assert!(!shortcuts.unbind_selected());
-    }
-
-    #[test]
     fn the_dialog_is_centred_in_the_window() {
         let mut shortcuts = dialog();
         shortcuts.set_viewport(1000.0, 800.0);
@@ -648,19 +473,5 @@ mod tests {
         assert!(shortcuts.hint().contains("rebind"));
         shortcuts.begin_capture();
         assert!(shortcuts.hint().contains("Press a key"));
-    }
-
-    #[test]
-    fn padding_fills_to_the_column() {
-        assert_eq!(pad("abc", 6), "abc   ");
-        assert_eq!(pad("abcdef", 3), "abcdef");
-    }
-
-    #[test]
-    fn every_bindable_command_has_a_label() {
-        for action in Action::BINDABLE {
-            assert!(!action.label().is_empty());
-            assert!(!action.label().contains('_'));
-        }
     }
 }

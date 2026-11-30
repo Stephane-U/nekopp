@@ -460,12 +460,26 @@ kitten's three-dimensional shear, drag and drop from a file manager, print
 preview, and the accessibility tree, which the terminal and the screen reader
 above it already own.
 
+**The Shortcut Mapper** is the window's dialog as a box of cells: the same
+commands in the same order, the same two columns, and the same rule that one
+chord means one command, so binding a chord another command holds takes it away
+from that command. `Up` and `Down` walk the rows, `Enter` waits for a chord,
+`Del` takes one away and `Esc` closes; the hint under the rows says so, and
+changes to `Press a key to bind it` while a chord is being waited for. What it
+offers is what a terminal can deliver -- a control letter, `Ctrl+Space`, the
+paging pair and the function keys -- because every printable key belongs to the
+document, so a command bound to a plain `j` would never run and the box refuses
+to pretend otherwise. A binding is written as it is made rather than when the
+box closes, so a terminal closed in between has not lost it, and the line under
+the text says `shortcuts saved` once.
+
 **Two refusals, and they are not the same promise.** A row the terminal has not
 converted answers `not in the terminal yet` with the command's own name, so a
 reader can tell a refusal from a key that never arrived; the groups still
-waiting are the shortcut mapper's dialog, the UDL and theme imports, and the
-rows that arrange the window rather than the text. A row a cell grid can never carry
-answers with the thing it wanted instead, so that nobody waits for it: `Always
+waiting are the UDL and theme imports, the shortcut export and validation, and
+the rows that arrange the window rather than the text. A row a cell grid can
+never carry answers with the thing it wanted instead, so that nobody waits for
+it: `Always
 On Top` and `Toggle Full Screen Mode` say the terminal owns the window's frame,
 `Post-It` says a terminal opens one window and not two, `Toggle Toolbar` says
 there is no icon bar in a cell grid, `Document Map` says there is no column
@@ -3322,6 +3336,12 @@ A chord means one thing. Binding a chord that is already taken removes it from
 the previous command, so the keymap cannot contain a chord with two meanings and
 the editor cannot have a command that fires or does not fire depending on the
 order of a linear scan.
+
+Both front-ends show the same list: the window as a dialog and the terminal as a
+box of cells, with the same commands in the same order and the same rules. The
+terminal offers only the chords it can send -- a control letter, `Ctrl+Space`,
+the paging pair and the function keys -- because a printable key belongs to the
+document, and a binding on one would be a key that never fires.
 
 Motions, typing and the modal widgets are deliberately not bindable. They are not
 commands with a name, and a user who rebinds `Ctrl+D` should not lose

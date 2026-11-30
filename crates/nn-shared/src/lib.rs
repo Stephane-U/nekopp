@@ -80,6 +80,8 @@
 //!   for one document or for every open one, one per line.
 //! * [`clipboard`] -- the ten-entry history: what counts as a new entry, and the
 //!   one line each entry is drawn as.
+//! * [`shortcuts`] -- the shortcut editor's rows, its cursor, and the rule that
+//!   binds a chord, from the two columns of text the dialog shows.
 //!
 //! The one dispatcher comes next; it is still in `nn-app` while the shape of what
 //! the terminal needs is being learned from the terminal.
@@ -102,6 +104,7 @@ pub mod prefs;
 pub mod results;
 pub mod session;
 pub mod settings;
+pub mod shortcuts;
 pub mod summary;
 pub mod symbols;
 pub mod menu;

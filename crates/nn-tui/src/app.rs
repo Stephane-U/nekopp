@@ -71,6 +71,7 @@ use crate::prompt::{Kind as PromptKind, Prompt};
 use crate::results::{Results, Step};
 use crate::screen::Grid;
 use crate::split::{self, Rect, Split};
+use crate::shortcuts::{chord_of, Shortcuts};
 use crate::styles::Styles;
 use crate::symbols::Symbols;
 use crate::workspace::Workspace;
@@ -508,6 +509,9 @@ pub struct App {
     /// The Style Configurator, which edits the same settings file from the other
     /// end: the window's dialog and this one write the same `style` lines.
     styles: Styles,
+    /// The Shortcut Mapper, which edits the same keymap the preferences dialog
+    /// shows: both write the `shortcut` lines of the settings file.
+    shortcuts: Shortcuts,
     /// Whether the playground may paint a colour in every cell here.
     ///
     /// Asked of the terminal once, at startup: the answer is a property of the
@@ -707,6 +711,7 @@ impl App {
             workspace: Workspace::new(),
             charset: Charset::new(),
             about: AboutBox::new(),
+            shortcuts: Shortcuts::new(),
             prompt: Prompt::new(),
             complete: Completion::new(),
             hint: ParamHint::new(),
@@ -1252,6 +1257,23 @@ impl App {
             }
             return;
         }
+        // The Shortcut Mapper, the fifth modal box. What it binds is written down
+        // as it is bound rather than when the box closes: the chord a reader has
+        // just pressed is in force the moment the box is gone, and a terminal that
+        // was closed in between would otherwise lose it.
+        if self.shortcuts.is_open() {
+            if self.shortcuts.handle(key) {
+                self.settings.keymap = self.shortcuts.keymap().clone();
+                self.settings.save();
+                // The lookup is the settings' copy, so the chord fires on the next
+                // press rather than on the next start.
+                self.apply_settings();
+            }
+            if !self.shortcuts.is_open() && self.shortcuts.take_edited() {
+                self.say("shortcuts saved", false);
+            }
+            return;
+        }
         // The About box, the fourth modal: it owns the keyboard while it is up, so
         // a letter typed at it does not land in the document behind it.
         if self.about.is_open() {
@@ -1579,53 +1601,10 @@ impl App {
     /// this shell answers itself -- a binding on one of those would take typing
     /// away from a user who had bound it by accident.
     fn chord_action(&self, key: Key) -> Option<Action> {
-        let chord = match key {
-            // A space is the one key whose chord is not spelled as a character:
-            // the keymap says `Space`, and folding the two spellings together
-            // here is what lets `Ctrl+Space` reach word completion.
-            Key::Ctrl(' ') => Chord {
-                ctrl: true,
-                shift: false,
-                alt: false,
-                key: KeyName::Space,
-            },
-            Key::Ctrl(ch) => Chord::from_char(ch, true, false, false),
-            // The two chords that carry a modifier a letter cannot: a terminal
-            // sends `Ctrl+PageDown` as a sequence, so the pair is named here and
-            // looked up like any other binding.
-            Key::CtrlPageUp | Key::CtrlPageDown => Chord {
-                ctrl: true,
-                shift: false,
-                alt: false,
-                key: if key == Key::CtrlPageUp {
-                    KeyName::PageUp
-                } else {
-                    KeyName::PageDown
-                },
-            },
-            Key::Function(number) => Chord {
-                ctrl: false,
-                shift: false,
-                alt: false,
-                key: KeyName::Function(number),
-            },
-            // The two function-key chords a terminal can send with the modifier
-            // held: `Shift+F2` is the previous bookmark and `Ctrl+F2` puts one
-            // on the caret's line, both of them the window's own bindings.
-            Key::ShiftFunction(number) => Chord {
-                ctrl: false,
-                shift: true,
-                alt: false,
-                key: KeyName::Function(number),
-            },
-            Key::CtrlFunction(number) => Chord {
-                ctrl: true,
-                shift: false,
-                alt: false,
-                key: KeyName::Function(number),
-            },
-            _ => return None,
-        };
+        // The table of what a terminal can bind is the Shortcut Mapper's, so the
+        // chords it captures are exactly the chords that fire: a copy here would
+        // let the box bind a key the shell never asks about.
+        let chord = chord_of(key)?;
         self.keymap.lookup(&chord)
     }
 
@@ -3396,6 +3375,9 @@ impl App {
         // The Style Configurator sits at the same level, and the two can never be
         // open together: a modal box is the only thing a keystroke reaches.
         self.styles.draw(grid, &self.theme);
+        // The Shortcut Mapper at the same level, and it cannot be open with the
+        // other box either: a modal box is the only thing a keystroke reaches.
+        self.shortcuts.draw(grid);
         self.plugins.draw(grid);
         // And the About box at the same level: it is a box with nothing behind it
         // that can be reached, so it is drawn last.
@@ -4946,6 +4928,10 @@ impl nn_shared::host::Host for App {
             // text. The column is the caret's, and the lines are the selection's,
             // so the edit is `Editor::insert_at_column` in both shells.
             Action::ColumnEditor => self.prompt.open(PromptKind::ColumnText),
+            // The mapper, which is the window's dialog with the same rows. A
+            // terminal rebinds only what it can send, and the box says which keys
+            // those are by refusing the rest.
+            Action::ShortcutMapper => self.shortcuts.open(&self.settings.keymap),
             // The two rows that take text out, taking what the window takes:
             // the selection, or the caret's line. The text leaves as the escape
             // the loop writes, and a terminal may ignore it, so the sentence
@@ -5818,6 +5804,33 @@ mod tests {
         // `Styles::handle` covers the close on its own.
     }
 
+    #[test]
+    fn the_shortcut_mapper_opens_from_its_menu_row_and_takes_every_key() {
+        let mut app = app("one\ntwo\n");
+        app.run(Action::ShortcutMapper);
+        let text = drawn(&mut app, 100, 30).join("\n");
+        assert!(text.contains(" Shortcut Mapper "), "{text}");
+        // The same two columns and the same first command the window shows, from
+        // the shared list, plus the hint under the rows.
+        assert!(text.contains("Command"), "{text}");
+        let first = nn_shared::action::Action::BINDABLE[0].label();
+        assert!(text.contains(&first), "{text}");
+        // Modal: an arrow walks the rows and a letter is not an edit.
+        let before = caret(&app);
+        app.handle(Key::Down);
+        app.handle(Key::Char('x'));
+        assert_eq!(app.tabs[0].editor.doc.text(), "one\ntwo\n");
+        assert_eq!(caret(&app), before, "the arrow moved the caret");
+        app.handle(Key::Escape);
+        assert!(!drawn(&mut app, 100, 30)
+            .join("\n")
+            .contains(" Shortcut Mapper "));
+        // Nothing was bound, so nothing was written: closing a box that changed
+        // nothing leaves the settings file alone, as it must for a suite that
+        // runs on a machine with a file of its own.
+        assert_eq!(app.message(), None);
+    }
+
     /// A plugin folder of this test's own, so the one on the machine is never
     /// read and a folder of the developer's own plugins cannot change a screen.
     fn plugin_dir(name: &str) -> std::path::PathBuf {
@@ -6011,10 +6024,10 @@ mod tests {
         // A command this shell has not converted names itself, from the
         // action's own label, so a menu row added in the window says the right
         // words here.
-        app.run(Action::ShortcutMapper);
+        app.run(Action::ExportShortcuts);
         assert_eq!(
             app.message(),
-            Some("Shortcut Mapper: not in the terminal yet")
+            Some("Export Shortcuts: not in the terminal yet")
         );
     }
 
@@ -6878,9 +6891,10 @@ mod tests {
     #[test]
     fn a_command_the_shell_has_not_got_says_so_and_a_row_it_can_never_have_says_why() {
         let mut app = app("x\n");
-        // The searches, the function list and the clipboard history have arrived;
-        // the shortcut mapper has not, and that is a debt the sentence names as one.
-        app.run(Action::ShortcutMapper);
+        // The searches, the function list, the clipboard history and the
+        // shortcut mapper have arrived; the export has not, and that is a debt
+        // the sentence names as one.
+        app.run(Action::ExportShortcuts);
         let message = app.message().unwrap_or_default();
         assert!(message.contains("not in the terminal yet"), "{message}");
         // A row a cell grid can never carry is not a debt: every one of them

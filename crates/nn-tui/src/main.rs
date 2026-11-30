@@ -43,6 +43,7 @@ mod prompt;
 mod refusal;
 mod results;
 mod screen;
+mod shortcuts;
 mod split;
 mod stripmenu;
 mod styles;
