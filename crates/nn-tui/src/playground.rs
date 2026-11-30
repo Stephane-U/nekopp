@@ -17,9 +17,11 @@
 //!
 //! The simulation is `nn_core::playground`'s and is not touched: it was written
 //! in cells, with an orthographic camera and one unit to a line of text, so what
-//! this file owns is the flattening -- a card becomes the character it was
-//! carrying at the cell its centre names, a box of the kitten becomes a run of
-//! cells in the shade it was given, and a glow becomes one punctuation mark.
+//! this file owns is the flattening -- a card becomes the character it was carrying
+//! at the cell its centre names, a glow becomes one punctuation mark, and the
+//! kitten is drawn rather than flattened: a box turned in the page has no shape
+//! on a screen of cells, so the cat is a picture of a cat standing where the
+//! boxes put her feet.
 //!
 //! Two tiers, decided when the mode opens. The plain one draws the page in the
 //! theme's own tones, so it costs what any other screen costs and reads the same
@@ -34,7 +36,7 @@
 //! the kitten follows no pointer and every key that is not `Esc` counts as the
 //! user being there.
 
-use nn_core::playground::{Card, Frame, Glow, Input, Playground as World, Shade};
+use nn_core::playground::{Block, Card, Frame, Glow, Input, Playground as World, Shade};
 use nn_shared::color::{mix, rainbow, Rgb};
 use nn_shared::theme::{shade_colour, Theme};
 
@@ -76,41 +78,69 @@ const QUIET: f32 = 0.4;
 /// below this the cell is left as the page had it.
 const VISIBLE: f32 = 0.34;
 
-/// How much bigger the kitten is drawn than the page.
+/// The kitten, front on, as the picture itself.
 ///
-/// One unit is one line of text, and she is two and a quarter of them tall: three
-/// cells, which is a cat-shaped smudge and nothing more. The window can spend
-/// pixels on her; a screen of characters has to spend cells, so she is drawn at
-/// twice her size -- five cells, where a body, a head and a tail can be told
-/// apart -- and the page keeps its own scale.
-const KITTEN_SCALE: f32 = 2.0;
+/// `nn_core` sends her as a few dozen boxes turned in the page, and a screen of
+/// characters has no way to show a turn: flattened, the boxes came out as a
+/// block with two dots in it, which reads as a cat only to somebody who already
+/// knows one is there. So the cat is drawn rather than projected -- a solid
+/// body, since she is opaque and the page should not show through her, with the
+/// marks that say cat at a glance: two ears, two eyes, a nose, a mouth, three
+/// whiskers a side, and the tail curled under the paws she sits on.
+///
+/// The shape is the characters and the colour is the shade, which is why both
+/// tiers draw the same table: one fills each cell with an ink, the other with the
+/// theme's own tone, and neither can move an ear.
+const KITTEN_ART: [&str; 9] = [
+    r"    /\_____/\    ",
+    r"   /█████████\   ",
+    r"  /███████████\  ",
+    r" (████●███●████) ",
+    r"  ██████^██████  ",
+    r"-██████---██████-",
+    r"  █████████████  ",
+    r"    ███   ███    ",
+    r"     ~~~~~~~     ",
+];
 
-/// The character a shade of the kitten is drawn with.
+/// How long between one blink and the next, and how long the blink lasts.
 ///
-/// Fur is a solid block, the dark side a darker one, and the light side a lighter
-/// one, which is the whole of the three-dimensional shear a terminal can keep: the
-/// window's boxes are turned in the page, and a screen of characters has no room
-/// to show it.
-fn shade_char(shade: Shade) -> char {
-    match shade {
-        Shade::Fur => '█',
-        Shade::FurDark => '▓',
-        Shade::FurLight => '▒',
-        Shade::Nose => '●',
-        Shade::Eye => 'o',
+/// A cat sits still with her eyes open for seconds at a time, and a picture that
+/// never moved would read as a glyph rather than as an animal. Four seconds is
+/// slow enough not to be a twitch, and often enough to be seen while a card goes
+/// past. The blink comes at the end of the wait rather than at its start, so the
+/// mode opens on a cat looking back at the reader instead of on one mid-blink.
+const BLINK_EVERY: f32 = 3.7;
+const BLINK_FOR: f32 = 0.14;
+
+/// What a character of [`KITTEN_ART`] is drawn in.
+///
+/// `None` for a blank: the picture is mostly air, and a cell the cat does not
+/// cover is left to the page behind her.
+fn art_shade(ch: char) -> Option<Shade> {
+    match ch {
+        '●' => Some(Shade::Eye),
+        '^' => Some(Shade::Nose),
+        '-' | '_' => Some(Shade::FurLight),
+        '~' => Some(Shade::FurDark),
+        '█' | '/' | '\\' | '(' | ')' | '|' => Some(Shade::Fur),
+        _ => None,
     }
 }
 
 /// The tone a shade is drawn in, chosen so the kitten reads as one animal rather
-/// than as a pattern: a bright block, a dimmer one, and the two marks that are
-/// meant to be found.
+/// than as a pattern: a solid body, one shade dimmer for everything that is a
+/// line, and a spot of colour where her nose is.
+///
+/// Every one of them is drawn on the page's own background, which is the point:
+/// two of the theme's tones carry a background of their own, and a body made of
+/// them would be a highlighted block with a cat-shaped hole in the page rather
+/// than a cat sitting on it.
 fn shade_tone(shade: Shade) -> Tone {
     match shade {
-        Shade::Fur => Tone::MenuHover,
-        Shade::FurDark => Tone::MenuBorder,
-        Shade::FurLight => Tone::Gutter,
-        Shade::Nose => Tone::String,
-        Shade::Eye => Tone::Text,
+        Shade::Fur => Tone::Text,
+        Shade::FurDark | Shade::FurLight | Shade::Eye => Tone::Comment,
+        Shade::Nose => Tone::Number,
     }
 }
 
@@ -259,58 +289,44 @@ impl Playground {
         grid.put(row, column, card.ch, tone);
     }
 
-    /// The kitten, as the cells her boxes cover.
+    /// The kitten, drawn where the simulation says she stands.
     ///
-    /// The boxes are turned in the page and a screen of characters cannot show
-    /// that, so what is left is the silhouette: every cell she reaches is hers, and
-    /// when two boxes reach the same cell the one nearer the front wins -- the nose
-    /// over the muzzle, the chest over the body -- because that is the order a
-    /// reader would see if the page had depth to it. She is drawn at
-    /// [`KITTEN_SCALE`], since a cat three cells tall is a smudge.
+    /// Only her place comes from the boxes: a screen of characters cannot show a
+    /// box turned in the page, so what is drawn is [`KITTEN_ART`] -- the cat a
+    /// reader recognises, on the same cell the simulation has her feet on. The
+    /// middle of her boxes is a little above the line she stands on, which is why
+    /// the picture grows up from below it: anchored on her centre she would walk
+    /// on air.
+    ///
+    /// She blinks, and she sleeps with her eyes shut. Both are the same mark on
+    /// the same two cells, and nothing else in the picture moves, which is the
+    /// whole of the animation a terminal can be given for free.
     fn kitten(&self, grid: &mut Grid, frame: &Frame) {
-        // Grown about her own middle rather than about the page's corner: the
-        // simulation has already said which cell she stands on, and scaling that
-        // too would walk her off the top of the screen.
-        let middle = match frame.blocks.split_first() {
-            Some((first, rest)) => {
-                let sum = rest.iter().fold((first.pos[0], first.pos[1]), |sum, block| {
-                    (sum.0 + block.pos[0], sum.1 + block.pos[1])
-                });
-                let count = frame.blocks.len() as f32;
-                (sum.0 / count, sum.1 / count)
-            }
-            None => return,
+        let Some((middle_x, middle_y)) = middle_of(frame.blocks.as_slice()) else {
+            return;
         };
-        let mut cells: Vec<(i32, i32, f32, Shade)> = Vec::new();
-        for block in &frame.blocks {
-            // Each box is drawn at its own size, and never smaller than one cell:
-            // a nose is a cell because a cell is the smallest mark there is, and
-            // the ears are one each, which is what tells a cat from a rectangle.
-            let half = (block.size[0] * KITTEN_SCALE / 2.0).max(0.5);
-            let tall = (block.size[1] * KITTEN_SCALE / 2.0).max(0.5);
-            let centre_x = middle.0 + (block.pos[0] - middle.0) * KITTEN_SCALE;
-            let centre_y = middle.1 + (block.pos[1] - middle.1) * KITTEN_SCALE;
-            let first = (centre_x - half).floor() as i32;
-            let last = (centre_x + half).ceil() as i32;
-            let bottom = (centre_y - tall).floor() as i32;
-            let top = (centre_y + tall).ceil() as i32;
-            for y in bottom..top {
-                for x in first..last {
-                    match cells.iter_mut().find(|one| one.0 == x && one.1 == y) {
-                        // Nearer the front wins; a tie keeps what was drawn first,
-                        // which is the darker fur and reads as an outline.
-                        Some(one) if block.pos[2] > one.2 => {
-                            *one = (x, y, block.pos[2], block.shade);
-                        }
-                        Some(_) => {}
-                        None => cells.push((x, y, block.pos[2], block.shade)),
-                    }
-                }
-            }
-        }
-        for (x, y, _, shade) in cells {
-            if let Some((row, column)) = cell(grid, x as f32, y as f32) {
-                let ch = shade_char(shade);
+        let phase = frame.time.rem_euclid(BLINK_EVERY);
+        let shut = frame.asleep || phase >= BLINK_EVERY - BLINK_FOR;
+        let tall = KITTEN_ART.len() as f32;
+        let wide = KITTEN_ART.first().map_or(0, |row| row.chars().count()) as f32;
+        // Her feet are a line under the middle of her boxes, and the picture grows
+        // up from there.
+        let bottom = middle_y - 1.0;
+        let left = middle_x - wide / 2.0;
+        for (down, row) in KITTEN_ART.iter().enumerate() {
+            // The first row of the picture is the top of her head, and the grid
+            // counts upwards: the ears are the last cells drawn, not the first.
+            let y = bottom + (tall - 1.0) - down as f32;
+            for (across, art) in row.chars().enumerate() {
+                let Some(shade) = art_shade(art) else {
+                    continue;
+                };
+                // A shut eye keeps the eye's shade: it is the same cell looking
+                // back at the page, closed.
+                let ch = if shut && art == '●' { '-' } else { art };
+                let Some((row, column)) = cell(grid, left + across as f32, y) else {
+                    continue;
+                };
                 if self.colour {
                     // The same five colours the window lights her with, from the
                     // definition both front-ends share.
@@ -381,6 +397,20 @@ impl Playground {
 
 /// The cell a point of the page falls on, with the page's own axes: `x` right,
 /// `y` up from the bottom.
+/// The middle of a set of boxes, in cells: where the kitten is.
+///
+/// The mean of her boxes rather than the mean of her extremities: the tail is a
+/// long way behind the rump, and a picture anchored on the average of everything
+/// would walk with its feet in front of the animal.
+fn middle_of(blocks: &[Block]) -> Option<(f32, f32)> {
+    let (first, rest) = blocks.split_first()?;
+    let sum = rest.iter().fold((first.pos[0], first.pos[1]), |sum, block| {
+        (sum.0 + block.pos[0], sum.1 + block.pos[1])
+    });
+    let count = blocks.len() as f32;
+    Some((sum.0 / count, sum.1 / count))
+}
+
 fn cell(grid: &Grid, x: f32, y: f32) -> Option<(usize, usize)> {
     if !x.is_finite() || !y.is_finite() || x < 0.0 || y < 0.0 {
         return None;
@@ -439,41 +469,113 @@ mod tests {
         assert!(text.lines().last().unwrap_or_default().contains("Esc leaves"));
     }
 
-    #[test]
-    fn the_kitten_is_something_bigger_than_one_cell() {
-        let mut play = playground();
-        play.step(0.1, [80, 24]);
+    /// A frame with the kitten standing on a cell of its own, at `x` and `y`.
+    ///
+    /// One box is enough: she is drawn where the boxes put her feet, and a test
+    /// that wants to read her picture should not depend on where a seeded page
+    /// happened to walk her.
+    fn standing(x: f32, y: f32) -> Frame {
+        Frame {
+            cards: Vec::new(),
+            blocks: vec![Block {
+                pos: [x, y, 0.0],
+                size: [2.0, 2.5, 2.0],
+                yaw: 0.0,
+                shade: Shade::Fur,
+            }],
+            glows: Vec::new(),
+            time: 0.0,
+            camera: nn_core::playground::camera::Camera::default(),
+            dim: 0.0,
+            label: String::new(),
+            asleep: false,
+        }
+    }
 
-        let text = screen(&play);
-        // She is blocks and marks, and a cat is more than one cell of either: the
-        // shades are told apart by character, which is all a plain screen has.
-        let fur = text
-            .chars()
-            .filter(|ch| "█▓▒●".contains(*ch))
-            .count();
-        assert!(fur > 8, "{fur} cells of fur\n{text}");
-        // And she is on the page rather than off its edge.
-        assert!(text.contains("●"), "no nose\n{text}");
+    /// The kitten alone, on a screen of her own.
+    fn kitten_text(play: &Playground, frame: &Frame) -> String {
+        let mut grid = Grid::new(80, 24);
+        play.kitten(&mut grid, frame);
+        (0..24)
+            .map(|row| (0..80).map(|c| grid.get(row, c).ch).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 
     #[test]
-    fn the_colour_tier_gives_the_kitten_her_own_colours_and_the_plain_one_none() {
-        let mut plain = playground();
-        plain.step(0.1, [80, 24]);
-        assert!(inks(&plain).is_empty(), "the plain tier painted a colour");
+    fn the_kitten_is_a_cat_rather_than_a_block() {
+        let play = playground();
+        let text = kitten_text(&play, &standing(40.0, 12.0));
+        // The marks that say cat at this size, in the order an animal is built:
+        // ears, then eyes, then the tail under her feet. A block with two dots in
+        // it was what the boxes came out as, and the order is the thing that
+        // catches a picture drawn upside down.
+        let ears = text.find("/\\_____/\\").expect("no ears");
+        let eyes = text.find('●').expect("no eyes");
+        let nose = text.find('^').expect("no nose");
+        let tail = text.find("~~~~~~~").expect("no tail");
+        assert!(ears < eyes && eyes < nose && nose < tail, "{text}");
+        // Two eyes, a nose and a mouth, which is the face a smudge cannot fake,
+        // and the whiskers either side of it.
+        assert_eq!(text.matches('●').count(), 2, "{text}");
+        assert!(text.contains("██████---██████"), "{text}");
+        // And the legs she stands on, with the tail curled under them.
+        assert!(text.contains("███   ███"), "{text}");
+    }
 
-        let mut colour = in_colour();
-        colour.step(0.1, [80, 24]);
-        let inks = inks(&colour);
-        assert!(inks.len() > 8, "{} cells in colour", inks.len());
-        // The kitten is the same five colours the window lights her with, which
-        // is the point of the definition living in `nn-shared`.
-        let fur = shade_colour(Shade::Fur, &Theme::DARK);
-        let nose = shade_colour(Shade::Nose, &Theme::DARK);
-        assert!(inks.contains(&fur), "no fur in {}", inks.len());
-        assert!(inks.contains(&nose), "no nose");
-        // And a coloured page is characters too: it is the same page, not another.
-        assert!(screen(&colour).contains("●"));
+    #[test]
+    fn a_blink_and_a_sleep_are_the_same_closed_eye() {
+        let play = playground();
+        let open = kitten_text(&play, &standing(40.0, 12.0));
+        assert!(open.contains('●'), "{open}");
+        // Mid-blink: the same two cells, closed. Nothing else in the picture
+        // moves, which is what makes the blink read as a blink.
+        let mut blinking = standing(40.0, 12.0);
+        blinking.time = BLINK_EVERY - BLINK_FOR / 2.0;
+        let shut = kitten_text(&play, &blinking);
+        assert!(!shut.contains('●'), "{shut}");
+        assert!(shut.contains("(████-███-████)"), "{shut}");
+        // Asleep is the same mark, held.
+        let mut asleep = standing(40.0, 12.0);
+        asleep.asleep = true;
+        assert_eq!(kitten_text(&play, &asleep), shut);
+        // And back up again on the next frame after the blink, which is also the
+        // frame the mode opens on.
+        let mut after = standing(40.0, 12.0);
+        after.time = BLINK_EVERY;
+        assert!(kitten_text(&play, &after).contains('●'));
+    }
+
+    #[test]
+    fn both_tiers_draw_the_same_cat_in_their_own_ink() {
+        let frame = standing(40.0, 12.0);
+        let mut plain = Grid::new(80, 24);
+        playground().kitten(&mut plain, &frame);
+        let mut colour = Grid::new(80, 24);
+        in_colour().kitten(&mut colour, &frame);
+        // The shape is the picture, so the two tiers cannot disagree about it:
+        // only the ink under it differs.
+        for row in 0..24 {
+            for column in 0..80 {
+                assert_eq!(
+                    plain.get(row, column).ch,
+                    colour.get(row, column).ch,
+                    "the two tiers disagree at {row}, {column}"
+                );
+            }
+        }
+        // And the coloured one lit her with the window's own five colours, the
+        // eye among them, which is what the plain tier cannot do.
+        let mut found = Vec::new();
+        for row in 0..24 {
+            for column in 0..80 {
+                if let Some(ink) = colour.get(row, column).ink {
+                    found.push(ink);
+                }
+            }
+        }
+        assert!(found.contains(&shade_colour(Shade::Eye, &Theme::DARK)));
+        assert!(found.contains(&shade_colour(Shade::Nose, &Theme::DARK)));
     }
 
     #[test]
@@ -503,11 +605,16 @@ mod tests {
             "a plain page: {plain_paint} bytes, then {plain} a second; \
              a coloured one: {colour_paint}, then {colour}"
         );
-        // The first frame writes the screen; a second of moving writes a fraction
-        // of one, and the colour tier is not the more expensive of the two by more
-        // than the extra frames it asks for.
-        assert!(plain < plain_paint, "{plain} against {plain_paint}");
-        assert!(colour < colour_paint, "{colour} against {colour_paint}");
+        // The first frame writes the screen. A second of moving writes about two
+        // of them, and the cat is most of the difference: every row she climbs
+        // repaints the strip she left and the strip she arrived on, which is
+        // fifteen cells apiece. What the number is here to catch is the other
+        // thing -- a frame that rewrites the whole screen rather than the part of
+        // it that changed, which would be forty screens a second.
+        assert!(plain < plain_paint * 4, "{plain} against {plain_paint}");
+        assert!(colour < colour_paint * 4, "{colour} against {colour_paint}");
+        // And the colour tier is not the more expensive of the two by more than
+        // the extra frames it asks for.
         assert!(colour < plain * 2, "{colour} against {plain}");
     }
 
