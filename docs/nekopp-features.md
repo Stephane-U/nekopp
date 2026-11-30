@@ -451,7 +451,11 @@ ASCII and box drawing, and colour, the same shapes with per-cell RGB when the
 terminal reports 24-bit colour and is not one of the consoles that reports more
 than it can do. `NO_COLOR` turns the colour tier off and `NPP_PLAYGROUND` answers
 either way. There are no image protocols, which is the only thing in a terminal
-that would be genuinely accelerated.
+that would be genuinely accelerated. The kitten itself is drawn rather than
+projected: a box turned in the page has no character to stand for it, so what
+walks there is the cat a terminal has always drawn, two ears and a pair of
+whiskers, with the moods `nn_core` already decides showing in her eyes, her nose
+and the wave of her tail -- small, because a small animal is what she is.
 
 **What a terminal cannot do.** The icon toolbar and its tooltips are not there.
 Neither are the rows that need pixels to be themselves: the window scale, the
