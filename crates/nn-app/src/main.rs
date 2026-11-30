@@ -1597,46 +1597,58 @@ impl State {
         let mut session = Session::load();
         let langs = load_langs();
         let plugins = load_plugins();
+        // Restoring is best-effort: a file that has been moved or deleted since
+        // the last run is skipped, not reported. The session comes back whatever
+        // the command line said -- a file named on the launch line is one more
+        // tab, not the whole window -- because closing a window full of
+        // documents and reopening it from a file manager used to leave one tab
+        // standing and every other one gone.
         let mut tabs: Vec<Tab> = Vec::new();
-        let mut active = 0;
-        match &path {
-            Some(p) => {
-                // The first file gets the window, so it is opened here rather
-                // than through `open_path`. A name that is not there yet is a
-                // blank page of that name, and it is not a recent file until
-                // the first save puts it on disk: `npp notes.txt` in a fresh
-                // directory is the usual way to start writing something new.
-                let existed = p.exists();
-                let doc = Document::open(p).unwrap_or_else(|err| {
-                    eprintln!("npp: cannot open {}: {err}", p.display());
-                    Document::new()
-                });
-                if existed {
-                    session.push_recent(p);
-                }
-                tabs.push(Tab::new(doc, &langs));
+        for saved in &session.tabs {
+            if let Ok(doc) = Document::from_file(&saved.path) {
+                let mut tab = Tab::new(doc, &langs);
+                tab.editor.goto_position(saved.line, saved.column);
+                tab.pinned = saved.pinned;
+                tab.colour = saved.colour;
+                tabs.push(tab);
             }
-            None => {
-                // Restoring is best-effort: a file that has been moved or
-                // deleted since the last run is skipped, not reported.
-                for saved in &session.tabs {
-                    if let Ok(doc) = Document::from_file(&saved.path) {
-                        let mut tab = Tab::new(doc, &langs);
-                        tab.editor.goto_position(saved.line, saved.column);
-                        tab.pinned = saved.pinned;
-                        tab.colour = saved.colour;
-                        tabs.push(tab);
+        }
+        // Pinned tabs go to the front, which is where the strip keeps them. The
+        // session records the order they were in, and a file that was pinned
+        // last run must not come back in the middle. Before the named file is
+        // added, because that one is not pinned.
+        tabs.sort_by_key(|tab| !tab.pinned);
+        let mut active = session.active.min(tabs.len().saturating_sub(1));
+        if let Some(p) = &path {
+            // `npp notes.txt` in a fresh directory is the usual way to start
+            // writing something new, so a name that is not there yet is a blank
+            // page of that name and not a recent file until the first save puts
+            // it on disk.
+            let existed = p.exists();
+            let absolute = nn_app::paths::absolute(p);
+            match tabs
+                .iter()
+                .position(|tab| tab.editor.doc.path() == Some(absolute.as_path()))
+            {
+                // Already open from the session: the file the user asked for is
+                // the one to put in front, not a second tab on it.
+                Some(index) => active = index,
+                None => {
+                    let doc = Document::open(p).unwrap_or_else(|err| {
+                        eprintln!("npp: cannot open {}: {err}", p.display());
+                        Document::new()
+                    });
+                    if existed {
+                        session.push_recent(p);
                     }
-                }
-                // Pinned tabs go to the front, which is where the strip keeps
-                // them. The session records the order they were in, and a file
-                // that was pinned last run must not come back in the middle.
-                tabs.sort_by_key(|tab| !tab.pinned);
-                active = session.active.min(tabs.len().saturating_sub(1));
-                if tabs.is_empty() {
-                    tabs.push(Tab::new(Document::new(), &langs));
+                    tabs.push(Tab::new(doc, &langs));
+                    active = tabs.len() - 1;
                 }
             }
+        }
+        if tabs.is_empty() {
+            tabs.push(Tab::new(Document::new(), &langs));
+            active = 0;
         }
         let find = FindBar::new(
             ui.metrics(),
@@ -10007,6 +10019,12 @@ impl nn_shared::host::Host for State {
     }
 
     fn quit(&mut self) {
+        // The snapshot goes first, for the reason a window close takes one:
+        // leaving through the menu is not a decision to throw unsaved work away.
+        // Without this, an exit made within the autosave interval cost the last
+        // few seconds of typing, and a buffer edited and closed quickly was gone
+        // for good.
+        self.snapshot_now();
         // The session is written before the process goes, as it always was: the
         // next start reopens the tabs this one had.
         self.save_session();

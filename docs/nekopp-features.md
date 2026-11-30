@@ -2556,6 +2556,12 @@ tab was active. The format is line-oriented and deliberately dumb: a keyword, a
 space, and the rest of the line, with numbers before paths so a path containing
 spaces needs no quoting.
 
+A file named on the command line is one more tab, not the whole window: the
+session reopens beside it, with the named file in front, and a name the session
+already holds is not opened twice. Both front-ends read the same rule from
+`Session::launch_paths`, so a window closed with nine documents open comes back
+with all nine whether it was reopened from the launcher or from a file manager.
+
 The file is written when the editor exits and by "Save Session..." at any time.
 Both write the same format, so a named session is a file a user can keep, copy
 between machines, or check into a repository, and the resume file is just the
@@ -2574,9 +2580,13 @@ because a directory is full loses more than it protects.
 
 While the editor runs, a timer writes every modified buffer -- and only the
 modified ones -- into the application's snapshot directory, seven seconds apart
-by default. The snapshot is a list plus one file per buffer, and it is pruned
-when the editor closes cleanly, so its presence at startup means the last run did
-not.
+by default. The snapshot is a list plus one file per buffer, pruned as buffers
+become clean, and the same write happens when the window closes and when File >
+Exit leaves: leaving is not a decision to throw the work away, and a menu exit
+that took no snapshot would cost whatever was typed since the last tick. It is
+cleared when nothing is unsaved, and it is read once at startup and then
+replaced, so a run that ended cleanly with unsaved buffers still offers them
+back.
 
 On startup a snapshot that is not empty is offered for recovery: each buffer is
 restored as an unnamed document with its original path remembered for the first

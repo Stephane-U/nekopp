@@ -100,6 +100,31 @@ impl Session {
         self.recent.truncate(MAX_RECENT);
     }
 
+    /// The tabs a launch opens, in strip order, for a command line that named
+    /// `named`.
+    ///
+    /// The session comes back whatever the command line said: a file named on
+    /// the launch line is one more tab, not the whole window. Naming a file used
+    /// to mean that file and nothing else -- the session's tabs were read only
+    /// when the command line was empty -- so closing a window full of documents
+    /// and reopening it from a file manager left one tab standing, which is not
+    /// what the window before it had shown.
+    ///
+    /// The path last, so the file the user asked for is the one in front, and
+    /// only when the session does not already hold it: two tabs on one file are
+    /// two buffers writing over each other.
+    pub fn launch_paths(&self, named: Option<&Path>) -> Vec<PathBuf> {
+        let mut paths: Vec<PathBuf> = self.tabs.iter().map(|tab| tab.path.clone()).collect();
+        let Some(named) = named else {
+            return paths;
+        };
+        let named = nn_core::paths::absolute(named);
+        if !paths.contains(&named) {
+            paths.push(named);
+        }
+        paths
+    }
+
     /// Parses the on-disk format.
     ///
     /// Unknown keywords and malformed lines are skipped rather than rejected:
@@ -201,6 +226,80 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A session of two tabs, for the launch tests.
+    fn two_tabs() -> Session {
+        Session {
+            recent: Vec::new(),
+            tabs: vec![
+                SessionTab {
+                    path: PathBuf::from("/tmp/one.rs"),
+                    line: 0,
+                    column: 0,
+                    pinned: false,
+                    colour: TabColour::None,
+                },
+                SessionTab {
+                    path: PathBuf::from("/tmp/two.rs"),
+                    line: 0,
+                    column: 0,
+                    pinned: false,
+                    colour: TabColour::None,
+                },
+            ],
+            active: 1,
+        }
+    }
+
+    #[test]
+    fn a_file_on_the_command_line_joins_the_session_rather_than_replacing_it() {
+        let session = two_tabs();
+        // Naming a file adds a tab: the two the session remembers are still
+        // there, in the order they were in, and the named one is last because it
+        // is the one that goes in front.
+        let paths = session.launch_paths(Some(Path::new("/tmp/three.rs")));
+        assert_eq!(
+            paths,
+            vec![
+                PathBuf::from("/tmp/one.rs"),
+                PathBuf::from("/tmp/two.rs"),
+                PathBuf::from("/tmp/three.rs"),
+            ]
+        );
+        // A name the session already holds is not opened twice, and it keeps the
+        // place the session gave it.
+        let paths = session.launch_paths(Some(Path::new("/tmp/one.rs")));
+        assert_eq!(
+            paths,
+            vec![PathBuf::from("/tmp/one.rs"), PathBuf::from("/tmp/two.rs")]
+        );
+        // Relative and absolute spellings of one file are one tab: the name is
+        // resolved before it is compared, so `notes.txt` and the session's
+        // `/home/me/notes.txt` are the same file when that is where it stands.
+        let here = std::env::current_dir().expect("a directory");
+        let mut local = Session::default();
+        local.tabs.push(SessionTab {
+            path: here.join("notes.txt"),
+            line: 0,
+            column: 0,
+            pinned: false,
+            colour: TabColour::None,
+        });
+        assert_eq!(local.launch_paths(Some(Path::new("notes.txt"))).len(), 1);
+    }
+
+    #[test]
+    fn an_empty_command_line_opens_the_session_as_it_was() {
+        let session = two_tabs();
+        assert_eq!(session.launch_paths(None), vec![PathBuf::from("/tmp/one.rs"), PathBuf::from("/tmp/two.rs")]);
+        // And no session and no name is an empty list, which each front-end
+        // answers with one blank page.
+        assert!(Session::default().launch_paths(None).is_empty());
+        assert_eq!(
+            Session::default().launch_paths(Some(Path::new("/tmp/new.rs"))),
+            vec![PathBuf::from("/tmp/new.rs")]
+        );
+    }
 
     #[test]
     fn an_empty_session_round_trips() {

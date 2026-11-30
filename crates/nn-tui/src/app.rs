@@ -649,37 +649,99 @@ pub struct App {
 }
 
 impl App {
-    /// Opens `path`, or a buffer named `[No Name]` when there is none.
+    /// Opens the tabs this launch shows: the session's, and `path` when the
+    /// command line named one.
     pub fn open(path: Option<&Path>) -> std::io::Result<Self> {
-        // `Document::open` rather than `from_file`, because the name on the
-        // command line means what it means in the File menu: a file that is not
-        // there is a blank page for it, and its first save creates the file.
-        // Absolute for the reason the typed path is: `notes.txt` and
-        // `./notes.txt` are one file, and a second tab on it would be a second
-        // buffer writing over the first.
-        let doc = match path {
-            Some(path) => Document::open(absolute(path))?,
-            None => Document::new(),
-        };
-        let mut app = App::with_document(doc);
-        // The recent list and the tabs, read once. Writing happens at exit,
-        // which is when the window writes it too -- so a shell that is killed
-        // rather than quit loses the same thing the window would.
-        app.session = Session::load();
-        match path {
+        // Read once, here, rather than in `open_with`: the session file is the
+        // one thing a launch has to take from the machine it starts on.
+        Self::open_with(path, Session::load())
+    }
+
+    /// The same, with the session already in hand.
+    ///
+    /// The seam is for the tests, which must not read the session of whoever
+    /// runs the suite: since a named file reopens the session beside it, every
+    /// test that opens one would otherwise inherit the developer's tabs.
+    pub fn open_with(path: Option<&Path>, session: Session) -> std::io::Result<Self> {
+        let mut app = App::with_document(Document::new());
+        app.session = session;
+        app.launch_tabs(path)?;
+        if let Some(path) = path {
             // The file the command line named is a recent one, as it is in the
             // window: it is the last file this shell was asked to open. A name
             // that is not on the disk is skipped by `record_recent`, because a
             // buffer for a file that has never been written is not somewhere the
             // user has been.
-            Some(path) => app.record_recent(&absolute(path)),
-            // Naming a file means that file and nothing else, which is the
-            // window's rule: the session's tabs are reopened only when the
-            // command line asked for none.
-            None => app.restore_tabs(),
+            app.record_recent(&absolute(path));
         }
         app.rebuild_menus();
         Ok(app)
+    }
+
+    /// The tabs a launch opens: the session's, then the file on the command line
+    /// if the session has not got it.
+    ///
+    /// The session comes back whatever the command line said. Naming a file used
+    /// to mean that file and nothing else -- the session's tabs were reopened
+    /// only when the command line was empty -- so closing a shell full of
+    /// documents and reopening it from a file manager left one tab standing,
+    /// which is not what the shell before it had shown. The window had the same
+    /// rule and the same fault; both now read `Session::launch_paths`.
+    ///
+    /// A session entry whose file has gone is skipped, as it always was, and one
+    /// the session names twice is opened once: two tabs on one file are two
+    /// buffers writing over each other. The named file is not skipped -- a name
+    /// that cannot be read is the launch's answer, because it is what the user
+    /// asked for.
+    fn launch_tabs(&mut self, named: Option<&Path>) -> std::io::Result<()> {
+        let named = named.map(absolute);
+        let mut tabs: Vec<Tab> = Vec::new();
+        for path in self.session.launch_paths(named.as_deref()) {
+            if tabs
+                .iter()
+                .any(|tab| tab.editor.doc.path() == Some(path.as_path()))
+            {
+                continue;
+            }
+            let is_named = named.as_deref() == Some(path.as_path());
+            // `open` rather than `from_file` for the named file: a name that is
+            // not there yet is a blank page for it, and its first save creates
+            // the file. A session entry is the other way round -- a file that is
+            // gone is not a tab to reopen.
+            let doc = if is_named {
+                Document::open(&path)?
+            } else {
+                match Document::from_file(&path) {
+                    Ok(doc) => doc,
+                    Err(_) => continue,
+                }
+            };
+            let mut tab = Tab::new(doc);
+            // Where the caret was, in the units the core counts in: a zero-based
+            // line, and a column of characters. Looked up by path rather than by
+            // position, because an entry that was skipped would shift every later
+            // one by a row.
+            if let Some(saved) = self.session.tabs.iter().find(|saved| saved.path == path) {
+                tab.editor.goto_position(saved.line, saved.column);
+                tab.pinned = saved.pinned;
+                tab.colour = saved.colour;
+            }
+            tabs.push(tab);
+        }
+        if tabs.is_empty() {
+            tabs.push(Tab::new(Document::new()));
+        }
+        // The file the command line named is the one in front, because it is what
+        // the user asked to see; the session's own active index otherwise.
+        self.active = match &named {
+            Some(path) => tabs
+                .iter()
+                .position(|tab| tab.editor.doc.path() == Some(path.as_path()))
+                .unwrap_or(tabs.len() - 1),
+            None => self.session.active.min(tabs.len() - 1),
+        };
+        self.tabs = tabs;
+        Ok(())
     }
 
     /// Writes the session, for the loop that is leaving.
@@ -1167,46 +1229,6 @@ impl App {
         }
         self.session.push_recent(path);
         self.rebuild_menus();
-    }
-
-    /// Reopens the tabs the session remembers, and puts the one that was in
-    /// front back in front.
-    ///
-    /// The window's rule, one for one. A file that has been moved or deleted
-    /// since the last run is skipped rather than reported -- a session is a
-    /// convenience, and refusing to start over a stale entry would cost more
-    /// than the tab it lost -- and a session that restores nothing leaves the
-    /// blank page the shell was built with.
-    fn restore_tabs(&mut self) {
-        let mut tabs: Vec<Tab> = Vec::new();
-        for saved in &self.session.tabs {
-            // Two tabs on one file would be two buffers writing over each other,
-            // which is what `open_path` refuses; a session written by hand, or by
-            // two front-ends at once, should not get past that either.
-            if tabs
-                .iter()
-                .any(|tab| tab.editor.doc.path() == Some(saved.path.as_path()))
-            {
-                continue;
-            }
-            // `from_file` rather than `open`: a file that is gone is skipped, and
-            // a name that was never written is not a tab to reopen.
-            let Ok(doc) = Document::from_file(&saved.path) else {
-                continue;
-            };
-            let mut tab = Tab::new(doc);
-            // The caret goes back where it was, in the units the core counts in:
-            // a zero-based line, and a column of characters.
-            tab.editor.goto_position(saved.line, saved.column);
-            tab.pinned = saved.pinned;
-            tab.colour = saved.colour;
-            tabs.push(tab);
-        }
-        if tabs.is_empty() {
-            return;
-        }
-        self.active = self.session.active.min(tabs.len() - 1);
-        self.tabs = tabs;
     }
 
     /// The session as it stands: every tab with a file, and the index that was
@@ -5649,7 +5671,7 @@ mod tests {
         std::fs::write(dir.join("main.rs"), "x\n").expect("write");
         let path = dir.join("notes.txt");
         std::fs::write(&path, "open ./ma\n").expect("write");
-        let mut app = App::open(Some(&path)).expect("open");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
         app.handle(Key::LineEnd);
         app.run(Action::CompletePath);
         assert!(app.complete.is_open(), "a directory row was offered");
@@ -5662,7 +5684,7 @@ mod tests {
         assert_eq!(app.tab().editor.doc.text(), "open ./main.rs\n");
         // A caret with nothing before it on the line offers nothing, and says
         // nothing: an empty list is a closed list.
-        let mut plain = App::open(Some(&path)).expect("open");
+        let mut plain = App::open_with(Some(&path), Session::default()).expect("open");
         plain.tabs[0].editor.goto_position(0, 4);
         plain.run(Action::CompletePath);
         assert!(!plain.complete.is_open());
@@ -5908,7 +5930,7 @@ mod tests {
     fn the_line_ending_rows_say_what_the_next_save_will_write() {
         let path = temp("encoding-eol.txt");
         std::fs::write(&path, "one\r\ntwo\r\n").expect("write");
-        let mut app = App::open(Some(&path)).expect("open");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
         // The bar's own indicator already says which the file turned out to be.
         assert!(drawn(&mut app, 80, 4)[3].contains("CRLF"), "the file opened CRLF");
         app.run(Action::EolUnix);
@@ -5927,7 +5949,7 @@ mod tests {
         // written in, the one byte becomes the one character it stands for.
         let latin = temp("encoding-latin1.txt");
         std::fs::write(&latin, [0xE9u8]).expect("write");
-        let mut opened = App::open(Some(&latin)).expect("open");
+        let mut opened = App::open_with(Some(&latin), Session::default()).expect("open");
         opened.run(Action::EncodingSet(Encoding::CodePage(
             nn_core::codepage::CodePage::Windows1252,
         )));
@@ -7102,7 +7124,7 @@ mod tests {
     fn saving_one_view_clears_the_unsaved_mark_on_both() {
         let path = temp("clone-save.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open(Some(&path)).expect("open");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
         app.run(Action::CloneToOtherView);
         app.handle(Key::Char('!'));
         drawn(&mut app, 40, 6);
@@ -7286,7 +7308,7 @@ mod tests {
     #[test]
     fn find_in_files_lists_what_it_found_and_says_where_it_looked() {
         let dir = search_folder("find_in_files_lists_what_it_found_and_says_where_it_looked");
-        let mut app = App::open(Some(&dir.join("one.txt"))).expect("open");
+        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
         prompt(&mut app, Action::FindInFiles, "needle");
         // The folder holding the document is the one searched, which is what the
         // bar says and what makes the panel's short rows readable.
@@ -7315,7 +7337,7 @@ mod tests {
         // the prompt's whole syntax, and the window's.
         let other = temp("search-elsewhere.txt");
         std::fs::write(&other, "no needle here\n").expect("write");
-        let mut app = App::open(Some(&other)).expect("open");
+        let mut app = App::open_with(Some(&other), Session::default()).expect("open");
         let typed = format!("needle in {}", dir.display());
         prompt(&mut app, Action::FindInFiles, &typed);
         let message = app.message().unwrap_or_default().to_string();
@@ -7328,7 +7350,7 @@ mod tests {
     #[test]
     fn a_hit_is_opened_where_the_match_is_and_puts_the_list_away() {
         let dir = search_folder("a_hit_is_opened_where_the_match_is_and_puts_the_list_away");
-        let mut app = App::open(Some(&dir.join("one.txt"))).expect("open");
+        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
         prompt(&mut app, Action::FindInFiles, "needle");
         // The second row is the match in the other file: Enter opens it in a tab
         // of its own -- not a second one for a file already open -- and puts the
@@ -7348,7 +7370,7 @@ mod tests {
     #[test]
     fn next_and_previous_search_result_walk_the_hits_and_wrap() {
         let dir = search_folder("next_and_previous_search_result_walk_the_hits_and_wrap");
-        let mut app = App::open(Some(&dir.join("one.txt"))).expect("open");
+        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
         // Nothing to step through before a search, and the bar says so.
         app.run(Action::NextSearchResult);
         assert_eq!(app.message(), Some("no search results yet"));
@@ -7374,7 +7396,7 @@ mod tests {
     #[test]
     fn the_results_list_comes_back_from_the_menu_with_the_same_search() {
         let dir = search_folder("the_results_list_comes_back_from_the_menu_with_the_same_search");
-        let mut app = App::open(Some(&dir.join("one.txt"))).expect("open");
+        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
         app.run(Action::SearchResultsWindow);
         assert_eq!(app.message(), Some("no search results yet"));
         prompt(&mut app, Action::FindInFiles, "needle");
@@ -7708,7 +7730,7 @@ mod tests {
     #[test]
     fn the_workspace_dock_lists_the_folder_beside_the_text() {
         let dir = workspace_folder("dock");
-        let mut app = App::open(Some(&dir.join("one.txt"))).expect("open");
+        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
         app.run(Action::FolderAsWorkspace);
         assert!(app.workspace.is_open());
         let rows = drawn(&mut app, 60, 12);
@@ -7738,7 +7760,7 @@ mod tests {
     #[test]
     fn a_folder_row_opens_where_it_stands_and_a_file_row_opens_a_tab() {
         let dir = workspace_folder("rows");
-        let mut app = App::open(Some(&dir.join("one.txt"))).expect("open");
+        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
         app.run(Action::FolderAsWorkspace);
         // A folder nobody has opened yet, one level in: `Enter` opens it, and
         // the dock stays up because the reader is still walking it.
@@ -7760,7 +7782,7 @@ mod tests {
     #[test]
     fn a_letter_narrows_the_dock_and_never_reaches_the_document() {
         let dir = workspace_folder("filter");
-        let mut app = App::open(Some(&dir.join("one.txt"))).expect("open");
+        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
         app.run(Action::FolderAsWorkspace);
         let all = app.workspace.row_count();
         let text = app.tab().editor.doc.text();
@@ -7920,7 +7942,7 @@ mod tests {
     fn saving_writes_the_file_and_clears_the_mark() {
         let path = std::env::temp_dir().join(format!("npp-tui-save-{}.txt", std::process::id()));
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open(Some(&path)).expect("open");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
         app.handle(Key::LineEnd);
         app.handle(Key::Char('!'));
         assert!(app.tab().editor.doc.is_dirty());
@@ -7972,7 +7994,7 @@ mod tests {
     fn a_name_that_is_not_there_opens_a_blank_page_for_it() {
         let path = temp("not-yet.txt");
         let _ = std::fs::remove_file(&path);
-        let app = App::open(Some(&path)).expect("a missing name is not an error");
+        let app = App::open_with(Some(&path), Session::default()).expect("a missing name is not an error");
         assert_eq!(app.tab().editor.doc.path(), Some(path.as_path()));
         assert!(!app.tab().editor.doc.is_dirty(), "the blank page started dirty");
         assert_eq!(app.tab().editor.doc.text().as_str(), "");
@@ -8024,7 +8046,7 @@ mod tests {
     fn new_gives_a_blank_page_in_a_tab_of_its_own() {
         let path = temp("new.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open(Some(&path)).expect("open");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
         app.run(Action::New);
         assert_eq!(app.tab().editor.doc.path(), None);
         assert_eq!(app.tab().editor.doc.text().as_str(), "");
@@ -8055,7 +8077,7 @@ mod tests {
         let second = temp("tab-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         app.handle(Key::Char('X'));
         // Opening while the buffer is dirty used to be refused; a tab is the
         // answer that loses nothing, and it is the window's.
@@ -8082,7 +8104,7 @@ mod tests {
         let second = temp("paint-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         let mut grid = Grid::new(60, 4);
         app.draw(&mut grid);
@@ -8114,7 +8136,7 @@ mod tests {
         let second = temp("strip-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         // One document is no strip at all, so its first line is on row nought.
         let rows = drawn(&mut app, 40, 4);
         assert!(rows[0].starts_with("1  one"), "{:?}", rows);
@@ -8159,7 +8181,7 @@ mod tests {
         let second = temp("pin-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         // The second tab is in front, so it is the one that gets pinned.
         app.run(Action::PinTab);
@@ -8189,7 +8211,7 @@ mod tests {
         for (path, text) in [(&first, "one\n"), (&second, "two\n"), (&third, "three\n")] {
             std::fs::write(path, text).expect("write");
         }
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         prompt(&mut app, Action::Open, &third.display().to_string());
         assert_eq!(app.tabs.len(), 3);
@@ -8201,7 +8223,7 @@ mod tests {
         assert_eq!(app.tabs.len(), 1);
         assert!(app.tabs[0].pinned);
         // Close To Left keeps the tab in front and what stands to its right.
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         prompt(&mut app, Action::Open, &third.display().to_string());
         app.handle(Key::CtrlPageUp);
@@ -8209,7 +8231,7 @@ mod tests {
         assert_eq!(app.tabs.len(), 2);
         assert_eq!(app.tabs[0].editor.doc.path(), Some(second.as_path()));
         // Close To Right keeps the tab in front and what stands to its left.
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         prompt(&mut app, Action::Open, &third.display().to_string());
         app.handle(Key::CtrlPageUp);
@@ -8218,7 +8240,7 @@ mod tests {
         assert_eq!(app.tabs[1].editor.doc.path(), Some(second.as_path()));
         // Closing the last one leaves a blank page, because a pane always holds
         // a document.
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         app.run(Action::CloseAll);
         assert_eq!(app.tabs.len(), 1);
@@ -8234,7 +8256,7 @@ mod tests {
         let second = temp("dirty-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         // The edit goes in the tab that Close Others would drop, since the tab
         // in front is the one it keeps.
         app.handle(Key::Char('!'));
@@ -8249,7 +8271,7 @@ mod tests {
         );
         // Close All But Pinned never dooms the pinned tab, not even when it is
         // the one holding an edit.
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         app.handle(Key::Char('!'));
         app.run(Action::PinTab);
@@ -8266,7 +8288,7 @@ mod tests {
         let second = temp("save-all-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         // The edit is in the second tab; the first one is saved as it was.
         app.handle(Key::Char('!'));
@@ -8371,7 +8393,7 @@ mod tests {
     fn copy_path_hands_the_path_to_the_terminal_and_says_which() {
         let path = temp("copy-path.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open(Some(&path)).expect("open");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
         app.run(Action::CopyPath);
         assert_eq!(
             app.message(),
@@ -8477,7 +8499,7 @@ mod tests {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .expect("a file name");
-        let mut app = App::open(Some(&path)).expect("open");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
         // The name row copies the file's name, which is what makes it worth having
         // beside the path row: pasting a whole path where a name was wanted is the
         // mistake these four rows exist to avoid.
@@ -8769,7 +8791,7 @@ mod tests {
     fn a_pin_and_a_colour_survive_the_session_file() {
         let path = temp("strip-session.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open(Some(&path)).expect("open");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
         app.run(Action::PinTab);
         app.tab_mut().colour = TabColour::Purple;
         let session = app.session_now();
@@ -8783,7 +8805,7 @@ mod tests {
     fn a_pinned_tab_refuses_to_close_on_its_own() {
         let path = temp("pinned-close.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open(Some(&path)).expect("open");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
         app.run(Action::PinTab);
         app.run(Action::CloseTab);
         assert_eq!(app.tabs.len(), 1, "a pinned tab closed anyway");
@@ -9126,7 +9148,7 @@ mod tests {
             ],
             active: 2,
         };
-        restored.restore_tabs();
+        restored.launch_tabs(None).expect("open");
         assert_eq!(restored.tabs.len(), 2, "the missing file is skipped");
         assert_eq!(restored.tabs[0].editor.doc.path(), Some(first.as_path()));
         assert_eq!(restored.tabs[1].editor.doc.path(), Some(second.as_path()));
@@ -9150,11 +9172,70 @@ mod tests {
             active: 0,
             ..Session::default()
         };
-        empty.restore_tabs();
+        empty.launch_tabs(None).expect("open");
         assert_eq!(empty.tabs.len(), 1);
         assert_eq!(empty.tab().editor.doc.path(), None);
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn a_file_on_the_command_line_reopens_the_session_beside_it() {
+        let first = temp("launch-a.txt");
+        let second = temp("launch-b.txt");
+        let named = temp("launch-c.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        std::fs::write(&named, "three\n").expect("write");
+        let mut shell = app("");
+        shell.session = Session {
+            recent: Vec::new(),
+            tabs: vec![
+                SessionTab {
+                    path: first.clone(),
+                    line: 0,
+                    column: 0,
+                    pinned: true,
+                    colour: TabColour::None,
+                },
+                SessionTab {
+                    path: second.clone(),
+                    line: 0,
+                    column: 0,
+                    pinned: false,
+                    colour: TabColour::None,
+                },
+            ],
+            active: 1,
+        };
+        shell.launch_tabs(Some(&named)).expect("open");
+        // Three tabs: the session's two and the file that was asked for, which
+        // is the one in front.
+        assert_eq!(shell.tabs.len(), 3);
+        assert_eq!(shell.tabs[0].editor.doc.path(), Some(first.as_path()));
+        assert_eq!(shell.tabs[1].editor.doc.path(), Some(second.as_path()));
+        assert_eq!(shell.tabs[2].editor.doc.path(), Some(named.as_path()));
+        assert_eq!(shell.active, 2);
+        // A name the session already holds is not opened a second time, and it
+        // is still the tab in front.
+        let mut again = app("");
+        again.session = Session {
+            recent: Vec::new(),
+            tabs: vec![SessionTab {
+                path: second.clone(),
+                line: 0,
+                column: 0,
+                pinned: false,
+                colour: TabColour::None,
+            }],
+            active: 0,
+        };
+        again.launch_tabs(Some(&second)).expect("open");
+        assert_eq!(again.tabs.len(), 1, "one file is one tab");
+        assert_eq!(again.active, 0);
+        for path in [&first, &second, &named] {
+            let _ = std::fs::remove_file(path);
+        }
     }
 
     #[test]
@@ -9163,7 +9244,7 @@ mod tests {
         let second = temp("now-b.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         app.tabs[1].editor.goto_position(0, 2);
         // A buffer with no file has nothing to reopen, so it is not written --
@@ -9213,7 +9294,7 @@ mod tests {
         let second = temp("again-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         assert_eq!(app.tabs.len(), 2);
         // The same file again: no third tab, and the one that has it comes
@@ -9233,7 +9314,7 @@ mod tests {
         let second = temp("close-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open(Some(&first)).expect("open");
+        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         // A dirty buffer is refused: there is no save prompt behind it.
         app.handle(Key::Char('!'));
@@ -9288,7 +9369,7 @@ mod tests {
         assert!(message.contains("nothing to reload"), "{message}");
         let path = temp("reload.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open(Some(&path)).expect("open");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
         std::fs::write(&path, "two\nthree\n").expect("rewrite");
         app.run(Action::Reload);
         assert_eq!(app.tab().editor.doc.text().as_str(), "two\nthree\n");
