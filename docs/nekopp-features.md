@@ -502,10 +502,18 @@ names that difference instead of claiming an import nobody would see:
 refusals and sentence are `nn_shared::nppconfig`, so the window imports the same
 three files with the same code and honours all four of them.
 
+**Import plugin(s)** copies a `.wasm` into the plugin folder, with the same
+function the window calls, and says what arrived: `Imported one.wasm: 2
+command(s)`. The folder is the list of what is installed, so the reload that
+follows puts the plugin's commands on the Plugins menu, switched off until the
+manager or the settings switch it on -- the same rule a first start follows. The
+count is every command the folder offers, which is what the window counts.
+
 **Two refusals, and they are not the same promise.** A row the terminal has not
 converted answers `not in the terminal yet` with the command's own name, so a
-reader can tell a refusal from a key that never arrived; what still waits is the
-plugin import, plus the rows that arrange the window rather than the text. A row a cell grid can
+reader can tell a refusal from a key that never arrived. No row of the menu needs
+that answer today: every command is either a command here or says why a cell grid
+cannot carry it. The arm stays where it is, because the window's menu grows. A row a cell grid can
 never carry answers with the thing it wanted instead, so that nobody waits for
 it: `Always
 On Top` and `Toggle Full Screen Mode` say the terminal owns the window's frame,

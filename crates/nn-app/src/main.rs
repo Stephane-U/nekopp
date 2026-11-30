@@ -7048,41 +7048,32 @@ impl State {
     /// the editor looks, and a plugin that lived somewhere else would vanish the
     /// next time the user tidied their downloads.
     fn import_plugin(&mut self, path: &Path) {
-        if !path.is_file() {
-            self.status
-                .set_message(Some(format!("No such file: {}", path.display())));
-            return;
-        }
         let Some(dir) = nn_app::paths::config_file("plugins") else {
             return;
         };
-        if let Err(err) = std::fs::create_dir_all(&dir) {
-            self.status
-                .set_message(Some(format!("Cannot create {}: {err}", dir.display())));
-            return;
-        }
-        let Some(name) = path.file_name() else {
-            return;
+        // The copy is `nn_core::plugin`'s, because the terminal imports the same
+        // way and three refusals worded twice would drift.
+        let name = match nn_core::plugin::install(path, &dir) {
+            Ok(target) => target
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            Err(said) => {
+                self.status.set_message(Some(said));
+                return;
+            }
         };
-        let target = dir.join(name);
-        if let Err(err) = std::fs::copy(path, &target) {
-            self.status
-                .set_message(Some(format!("Cannot copy to {}: {err}", target.display())));
-            return;
-        }
-        self.plugins = load_plugins();
-        self.sync_plugin_menu();
+        // Through the reload rather than around it: a plugin that was running
+        // before the copy keeps running, which is what this row used to lose.
+        self.reload_plugins();
         let commands: usize = self
             .plugins
             .inventory()
             .iter()
             .map(|entry| entry.commands.len())
             .sum();
-        self.status.set_message(Some(format!(
-            "Imported {}: {} command(s)",
-            name.to_string_lossy(),
-            commands
-        )));
+        self.status
+            .set_message(Some(nn_shared::host::imported_plugin(&name, commands)));
     }
 
     /// Puts a theme into every view and re-syncs the palettes.

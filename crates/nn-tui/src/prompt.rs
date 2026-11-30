@@ -61,6 +61,8 @@ pub enum Kind {
     ImportTheme,
     /// Which Notepad++ configuration directory to take the settings from.
     ImportNotepad,
+    /// Which `.wasm` to copy into the plugin folder.
+    ImportPlugin,
 }
 
 impl Kind {
@@ -86,6 +88,9 @@ impl Kind {
             // The window's label, which asks for a directory without pretending
             // the answer is always one: either of the three files is taken too.
             Kind::ImportNotepad => "Import from:",
+            // The window's label, which says a file is wanted rather than a
+            // folder: there is one plugin per file.
+            Kind::ImportPlugin => "Import plugin from:",
         }
     }
 }

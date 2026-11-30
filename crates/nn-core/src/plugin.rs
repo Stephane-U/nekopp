@@ -621,6 +621,28 @@ fn probe(path: &Path, stem: &str) -> Result<(String, Vec<String>), String> {
     Ok((plugin.name().to_owned(), plugin.commands().to_vec()))
 }
 
+/// Copies the plugin at `from` into `dir`, making the folder if it is not
+/// there, and answers the path the file took.
+///
+/// The folder is the list of what is installed, so an import is a copy and
+/// nothing else: whether the new file runs is the settings' business, and a
+/// plugin that arrived switched off is what a first start does anyway. The
+/// three refusals name what could not be done rather than returning the error,
+/// because the caller has one line on a status bar to say it in.
+pub fn install(from: &Path, dir: &Path) -> Result<PathBuf, String> {
+    let missing = || format!("No such file: {}", from.display());
+    if !from.is_file() {
+        return Err(missing());
+    }
+    std::fs::create_dir_all(dir)
+        .map_err(|err| format!("Cannot create {}: {err}", dir.display()))?;
+    let name = from.file_name().ok_or_else(missing)?;
+    let target = dir.join(name);
+    std::fs::copy(from, &target)
+        .map_err(|err| format!("Cannot copy to {}: {err}", target.display()))?;
+    Ok(target)
+}
+
 /// The plugin a settings line switches on, if it is one.
 ///
 /// The line is `plugin <name>`: the keyword, a space, and a name that may hold
@@ -900,6 +922,31 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn installing_a_plugin_copies_it_into_a_folder_it_makes() {
+        let from = folder("npp-install-source");
+        let source = from.join("half-width.wasm");
+        std::fs::write(&source, fixture::module()).expect("the module");
+        let into = std::env::temp_dir().join("npp-install-plugins");
+        let _ = std::fs::remove_dir_all(&into);
+        let target = install(&source, &into).expect("the copy");
+        assert_eq!(target, into.join("half-width.wasm"));
+        assert_eq!(std::fs::read(&target).expect("the copy"), fixture::module());
+        // And the folder that was not there is now the list of one plugin.
+        let plugins = Plugins::discover(&into);
+        assert_eq!(plugins.available(), 1);
+        let _ = std::fs::remove_dir_all(&from);
+        let _ = std::fs::remove_dir_all(&into);
+    }
+
+    #[test]
+    fn installing_a_file_that_is_not_there_is_refused_by_name() {
+        let into = std::env::temp_dir().join("npp-install-missing");
+        let said = install(Path::new("/nonexistent/gone.wasm"), &into)
+            .expect_err("no such file");
+        assert_eq!(said, "No such file: /nonexistent/gone.wasm");
     }
 
     #[test]

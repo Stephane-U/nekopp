@@ -2097,6 +2097,7 @@ impl App {
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
+            PromptKind::ImportPlugin => self.import_plugin(text.trim()),
             PromptKind::ValidateShortcuts => self.check_shortcuts(text.trim()),
             // The one prompt whose answer is not trimmed: leading spaces are
             // often the whole reason for asking, since the row exists to line
@@ -2186,6 +2187,42 @@ impl App {
             self.apply_settings();
         }
         let said = import.summary(nppconfig::Honoured::TERMINAL);
+        self.say(&said, false);
+    }
+
+    /// Copies a `.wasm` into the plugin folder and says what arrived.
+    ///
+    /// The copy is `nn_core::plugin`'s and the sentence `nn_shared::host`'s, so
+    /// this row does exactly what the window's does. What follows the copy is the
+    /// terminal's own: the folder is the list of what is installed, so one reload
+    /// puts the new file's commands on the Plugins menu, and the plugins that were
+    /// running stay running because the reload is handed the settings' names.
+    fn import_plugin(&mut self, path: &str) {
+        if path.is_empty() {
+            return;
+        }
+        let Some(dir) = nn_core::paths::config_file("plugins") else {
+            return;
+        };
+        let name = match nn_core::plugin::install(std::path::Path::new(path), &dir) {
+            Ok(target) => target
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            Err(said) => {
+                self.say(&said, true);
+                return;
+            }
+        };
+        self.plugins.reload(&self.settings.enabled_plugins);
+        self.sync_plugin_menu();
+        let commands: usize = self
+            .plugins
+            .inventory()
+            .iter()
+            .map(|entry| entry.commands.len())
+            .sum();
+        let said = nn_shared::host::imported_plugin(&name, commands);
         self.say(&said, false);
     }
 
@@ -5076,6 +5113,9 @@ impl nn_shared::host::Host for App {
                 self.prompt
                     .open_with(PromptKind::ImportNotepad, &nppconfig::default_dir())
             }
+            // A file, so the field opens empty: a terminal has no file dialog to
+            // start the reader in, and a guessed path would be a path to correct.
+            Action::ImportPlugin => self.prompt.open(PromptKind::ImportPlugin),
             // The two rows that take text out, taking what the window takes:
             // the selection, or the caret's line. The text leaves as the escape
             // the loop writes, and a terminal may ignore it, so the sentence
@@ -6161,6 +6201,58 @@ mod tests {
     }
 
     #[test]
+    fn the_plugin_row_copies_the_file_into_the_folder_and_names_it() {
+        // The third test that writes outside the source tree: it needs a
+        // configuration folder of its own, because that is where the copy goes.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = std::env::temp_dir().join(format!("npp-tui-plugin-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).expect("a folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        // The app's plugin host reads the same folder the copy lands in, which is
+        // what a restart would do.
+        let plugins = home.join("npp").join("plugins");
+        let mut app = app("one\n");
+        app.set_plugins(Plugins::new(Some(plugins.clone()), &[]));
+        // A file of this test's own. The bytes are not a module, so the reload
+        // counts no commands: what is under test is the copy and the sentence,
+        // and loading a module has tests of its own in `nn-core`.
+        let dir = std::env::temp_dir().join(format!("npp-tui-plugin-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let source = dir.join("one.wasm");
+        std::fs::write(&source, b"\0asm").expect("the file");
+        app.run(Action::ImportPlugin);
+        let rows = drawn(&mut app, 120, 30).join("\n");
+        assert!(rows.contains("Import plugin from:"), "{rows}");
+        type_in(&mut app, &source.display().to_string());
+        app.handle(Key::Enter);
+        assert_eq!(
+            std::fs::read(plugins.join("one.wasm")).expect("the copy"),
+            b"\0asm"
+        );
+        assert_eq!(app.message(), Some("Imported one.wasm: 0 command(s)"));
+        // A path that is not there is refused in the shared words, which name it.
+        app.run(Action::ImportPlugin);
+        let missing = dir.join("gone.wasm");
+        type_in(&mut app, &missing.display().to_string());
+        app.handle(Key::Enter);
+        assert_eq!(
+            app.message(),
+            Some(format!("No such file: {}", missing.display()).as_str())
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&home);
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+    }
+
+    #[test]
     fn the_validation_row_counts_what_the_file_names_and_says_which_it_does_not() {
         let mut app = app("one\n");
         let path = scratch_file("check");
@@ -6378,20 +6470,12 @@ mod tests {
     }
 
     #[test]
-    fn the_summary_is_the_window_s_sentence_and_the_rest_still_says_it_has_not_arrived() {
+    fn the_summary_is_the_window_s_sentence() {
         let mut app = app("one two\nthree\n");
         app.run(Action::Summary);
         // The same counts the window puts on its status line, from the shared
         // sentence rather than a second count written here.
         assert_eq!(app.message(), Some("3 lines, 3 words, 14 characters"));
-        // A command this shell has not converted names itself, from the
-        // action's own label, so a menu row added in the window says the right
-        // words here.
-        app.run(Action::ImportPlugin);
-        assert_eq!(
-            app.message(),
-            Some("Import Plugin: not in the terminal yet")
-        );
     }
 
     #[test]
@@ -7252,13 +7336,28 @@ mod tests {
     }
 
     #[test]
-    fn a_command_the_shell_has_not_got_says_so_and_a_row_it_can_never_have_says_why() {
+    fn no_row_of_the_menu_is_waiting_for_a_conversion_any_more() {
         let mut app = app("x\n");
-        // Everything the menu carries has been converted except the plugin
-        // import, which is a debt the sentence names as one.
-        app.run(Action::ImportPlugin);
-        let message = app.message().unwrap_or_default();
-        assert!(message.contains("not in the terminal yet"), "{message}");
+        // The rows that were the last debts. Each of them is a prompt, a box or
+        // a command now, so none of them answers with the sentence that named a
+        // conversion to come. The arm that says it stays where it is: it is what
+        // a row added to the window's menu answers until this shell catches up.
+        for action in [
+            Action::ImportPlugin,
+            Action::ImportNotepad,
+            Action::ImportTheme,
+            Action::ExportShortcuts,
+            Action::ValidateShortcuts,
+            Action::ShortcutMapper,
+            Action::ManagePlugins,
+        ] {
+            app.run(action);
+            let message = app.message().unwrap_or_default().to_string();
+            assert!(
+                !message.contains("not in the terminal yet"),
+                "{action:?}: {message}"
+            );
+        }
         // A row a cell grid can never carry is not a debt: every one of them
         // says what it wanted instead of promising a conversion.
         for action in [

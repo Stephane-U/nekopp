@@ -655,6 +655,15 @@ pub fn no_saved_files() -> &'static str {
     "No saved files are open"
 }
 
+/// What the bar says after a plugin file was copied into the plugin folder.
+///
+/// The count is every command the folder's plugins offer, which is what the
+/// window has always counted: the point of the line is that the file is in and
+/// the menu has grown, not an audit of one module.
+pub fn imported_plugin(name: &str, commands: usize) -> String {
+    format!("Imported {name}: {commands} command(s)")
+}
+
 /// What the bar says when the clipboard history is asked for and is empty.
 ///
 /// The history is what this program copied, not what the system clipboard holds, so
@@ -1094,6 +1103,14 @@ pub fn run(action: Action, host: &mut impl Host) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_imported_plugin_is_named_with_its_count() {
+        assert_eq!(
+            imported_plugin("half-width.wasm", 2),
+            "Imported half-width.wasm: 2 command(s)"
+        );
+    }
 
     /// A host that writes down what it was asked to do.
     #[derive(Debug, Default, PartialEq, Eq)]
