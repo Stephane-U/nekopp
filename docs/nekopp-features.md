@@ -570,6 +570,19 @@ layout, whose two other layouts are a strip of more than one row, and
 that the core does not keep.
 
 
+**The search floats where it is asked to.** "Floating Search" is one row in the
+preferences dialog and it used to be a promise the terminal did not keep: the
+setting was written to the file and the bar stayed docked above the status row,
+which is a preference that does nothing. It is a framed box now, in the top
+right corner of the text, and it takes no row at all -- that is the whole of
+what floating means here, and the lines it used to cost go back to the document.
+The rows inside the box are the bar's own, drawn by the same two functions, so
+the pattern, the nine marks and the count are where they were and mean what they
+meant. The box is 72 cells wide at most and always leaves eight cells of text
+visible beside it, because a search box that covered the lines it is searching
+would be a bar with extra steps; a terminal too narrow to hold the marks in that
+width gets no box rather than one whose rows are written over each other.
+
 **The Help menu opens pages.** Its five link rows -- `Neko++ Home`, `Neko++
 Issues`, the online user manual, `Neko++ Community (LinkedIn)` and the licence --
 open in the terminal's browser, at the address the window opens, because the two

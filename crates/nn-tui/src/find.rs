@@ -54,7 +54,15 @@ use nn_shared::i18n::Catalog;
 
 use crate::keys::Key;
 use crate::palette::Tone;
-use crate::screen::Grid;
+use crate::screen::{draw_frame, Grid};
+use crate::split::Rect;
+
+/// How wide the floating search is: the marks, the count and enough pattern to
+/// see what is being searched for.
+const FLOAT_WIDTH: usize = 72;
+
+/// The columns of text left visible beside a floating search box.
+const KEEP_VISIBLE: usize = 8;
 
 /// How many hits the bar counts before it stops.
 ///
@@ -150,6 +158,17 @@ pub struct Find {
     /// that costs one is a keystroke a reader feels.
     stale: bool,
     catalog: Option<Catalog>,
+    /// Whether the search is drawn as a box over the text rather than as a band
+    /// above the status row.
+    ///
+    /// The window's "Floating Search" preference, which used to be offered here
+    /// and honoured nowhere: the row was in the preferences dialog, the setting
+    /// was written to the file, and a reader who turned it on saw the bar stay
+    /// exactly where it was. In a cell grid the honest counterpart is a small
+    /// framed box in the corner of the text, which is what the window's floating
+    /// Search window is -- less the tabs and the transparency, which are things
+    /// a pointer does.
+    floating: bool,
 }
 
 impl Find {
@@ -178,6 +197,7 @@ impl Find {
             replaced: false,
             stale: true,
             catalog: None,
+            floating: false,
         }
     }
 
@@ -186,10 +206,22 @@ impl Find {
         self.open
     }
 
+    /// Whether the search floats over the text instead of taking a row.
+    pub fn floating(&self) -> bool {
+        self.floating
+    }
+
+    /// Moves the search between the two presentations, keeping the pattern, the
+    /// marks and the matches: what moves is where it is drawn.
+    pub fn set_floating(&mut self, on: bool) {
+        self.floating = on;
+    }
+
     /// How many rows the bar takes: the pattern, and the replacement when the
-    /// replace row is up.
+    /// replace row is up. A floating search takes none -- that is the whole of
+    /// what floating means here -- and the text keeps the rows.
     pub fn rows(&self) -> usize {
-        if !self.open {
+        if !self.open || self.floating {
             0
         } else if self.replace {
             2
@@ -671,9 +703,58 @@ impl Find {
     /// Draws the bar's rows from `row` down: the pattern, and the replacement
     /// when the replace row is up.
     pub fn draw(&self, grid: &mut Grid, row: usize, width: usize) {
-        self.draw_find_row(grid, row, width);
+        self.draw_find_row(grid, row, 0, width, Tone::StatusBar);
         if self.replace {
-            self.draw_replace_row(grid, row + 1, width);
+            self.draw_replace_row(grid, row + 1, 0, width, Tone::StatusBar);
+        }
+    }
+
+    /// Draws the search as a box over the text, the way the window's floating
+    /// Search window floats.
+    ///
+    /// Hugging the top right corner of `area`, which is where a reader's eye
+    /// already is for the tab strip and where the box covers the end of the
+    /// lines rather than their beginnings. The rows inside are the bar's own,
+    /// drawn by the same two functions, so a mark means the same thing in both
+    /// presentations and there is no second copy to drift.
+    pub fn draw_floating(&self, grid: &mut Grid, area: Rect) {
+        if !self.open || !self.floating {
+            return;
+        }
+        // Wide enough for the marks and a little of the pattern, and never wider
+        // than the text with a strip of it still visible beside the box: a search
+        // box that covered every row would be a bar with extra steps, and the
+        // point of floating is that the text stays readable around it.
+        let width = FLOAT_WIDTH.min(area.cols.saturating_sub(KEEP_VISIBLE));
+        // Counted here rather than read from `rows`, which is zero for a floating
+        // search by definition: that zero is what gives the row back to the text,
+        // and reading it back would draw an empty box.
+        let drawn = if self.replace { 2 } else { 1 };
+        let height = drawn + 2;
+        // A box narrower than the marks plus a few cells of pattern is not worth
+        // drawing -- the marks are the search's controls, and clipping them would
+        // hide the way to turn one on. Nothing is drawn there rather than a box
+        // whose rows are written over each other, which is what a band on a
+        // forty-column terminal already did.
+        if width < MARKS_W + 16 || area.rows < height + 1 {
+            return;
+        }
+        let left = area.left + area.cols - width;
+        let top = area.top;
+        draw_frame(grid, left, top, width, height);
+        let caption: String = self
+            .tr("Find:")
+            .trim_end_matches(':')
+            .chars()
+            .take(width - 4)
+            .collect();
+        grid.text(top, left + 1, &caption, Tone::MenuHover);
+        // The interior, one cell in from the frame on every side: the same two
+        // drawers the band uses, so a mark means the same thing in both.
+        let interior = width - 2;
+        self.draw_find_row(grid, top + 1, left + 1, interior, Tone::Menu);
+        if self.replace {
+            self.draw_replace_row(grid, top + 2, left + 1, interior, Tone::Menu);
         }
     }
 
@@ -682,20 +763,20 @@ impl Find {
     /// The commands are measured rather than assumed, because their words are
     /// translated: a language whose `Replace All` is twice as long still ends on
     /// the last column but one, and the field gives up the room instead.
-    fn draw_replace_row(&self, grid: &mut Grid, row: usize, width: usize) {
-        for column in 0..width {
-            grid.put(row, column, ' ', Tone::StatusBar);
+    fn draw_replace_row(&self, grid: &mut Grid, row: usize, left: usize, width: usize, base: Tone) {
+        for column in left..left + width {
+            grid.put(row, column, ' ', base);
         }
         let label = self.tr("Replace:");
-        let at = grid.text(row, 0, label, Tone::StatusBar) + 1;
+        let at = grid.text(row, left, label, base) + 1;
         let all_label = self.tr("Replace All");
         let replace_label = self.tr("Replace");
-        let all_at = width.saturating_sub(1 + all_label.chars().count());
+        let all_at = left + width.saturating_sub(1 + all_label.chars().count());
         let replace_at = all_at.saturating_sub(BUTTON_GAP + replace_label.chars().count());
         let field_end = replace_at.saturating_sub(1).max(at);
         let room = field_end.saturating_sub(at);
         let field: String = self.replacement.chars().take(room).collect();
-        grid.text(row, at, &field, Tone::StatusBar);
+        grid.text(row, at, &field, base);
         if self.focus == Focus::Replacement {
             let column = at + field.chars().count();
             if column < field_end {
@@ -722,23 +803,25 @@ impl Find {
     /// The pattern takes what is left after the seven marks and the count, which
     /// are pinned to the right: a long pattern loses its tail rather than the
     /// number that says whether the search found anything.
-    fn draw_find_row(&self, grid: &mut Grid, row: usize, width: usize) {
-        for column in 0..width {
-            grid.put(row, column, ' ', Tone::StatusBar);
+    fn draw_find_row(&self, grid: &mut Grid, row: usize, left: usize, width: usize, base: Tone) {
+        for column in left..left + width {
+            grid.put(row, column, ' ', base);
         }
+        // The label and the count are placed from the row's own left edge, so a
+        // box and a band say the same thing at the same offset inside themselves.
         let label = self.tr("Find:");
-        let at = grid.text(row, 0, label, Tone::StatusBar) + 1;
+        let at = grid.text(row, left, label, base) + 1;
         let (count, alert) = self.count();
         // The counter keeps a fixed width so that the marks do not jump about as
         // a count changes from `no match` to `1/2` and back while typing.
         let count_w = COUNT_W.max(count.chars().count() + 1);
-        let marks_at = width.saturating_sub(count_w + MARKS_W);
+        let marks_at = left + width.saturating_sub(count_w + MARKS_W);
         let field_end = marks_at.saturating_sub(1).max(at);
         // The field runs from `at` to the mark before the marks, so the count
         // and the marks keep their places however long the pattern is.
         let room = field_end.saturating_sub(at);
         let query: String = self.query.chars().take(room).collect();
-        grid.text(row, at, &query, Tone::StatusBar);
+        grid.text(row, at, &query, base);
         if self.focus == Focus::Query {
             // The caret, where the next character goes: the same block the text
             // area draws, so the two read as one editor.
@@ -778,8 +861,8 @@ impl Find {
         for (at, (mark, on, focus)) in columns.into_iter().zip(marks) {
             self.draw_mark(grid, row, at, mark, on, self.focus == focus);
         }
-        let tone = if alert { Tone::Alert } else { Tone::StatusBar };
-        grid.text(row, width - count.chars().count() - 1, &count, tone);
+        let tone = if alert { Tone::Alert } else { base };
+        grid.text(row, left + width - count.chars().count() - 1, &count, tone);
     }
 
     /// One mark, lit when it is on, greyed when it is off, and underlined by the
@@ -857,6 +940,74 @@ mod tests {
         for ch in text.chars() {
             bar.handle(Key::Char(ch), editor);
         }
+    }
+
+    #[test]
+    fn a_floating_search_takes_no_row_and_draws_itself_in_a_box() {
+        let mut editor = editor("one two one\n");
+        let mut bar = Find::new();
+        bar.open(&editor);
+        type_in(&mut bar, &mut editor, "one");
+        // Docked: one row above the status line, and the count is on it. The
+        // count is relative to the caret, which is on the first line, so the
+        // pattern's matches are still ahead of it: none behind, two in front.
+        assert_eq!(bar.rows(), 1);
+        let mut band = Grid::new(60, 3);
+        bar.draw(&mut band, 0, 60);
+        let row: String = (0..60).map(|column| band.get(0, column).ch).collect();
+        assert!(row.starts_with("Find: one"), "{row:?}");
+        assert!(row.trim_end().ends_with("0/2"), "{row:?}");
+        // Floating: no row at all -- that is what gives it back to the document --
+        // and the same row of content inside a frame instead.
+        bar.set_floating(true);
+        assert_eq!(bar.rows(), 0);
+        let mut boxed = Grid::new(60, 6);
+        bar.set_floating(false);
+        let area = Rect {
+            top: 0,
+            left: 0,
+            rows: 6,
+            cols: 60,
+        };
+        bar.set_floating(true);
+        bar.draw_floating(&mut boxed, area);
+        let frame: Vec<String> = (0..3)
+            .map(|row| (0..60).map(|column| boxed.get(row, column).ch).collect())
+            .collect();
+        assert!(frame[0].contains('\u{250c}'), "{frame:?}");
+        assert!(frame[0].contains("Find"), "the caption is on the rule: {frame:?}");
+        assert!(frame[1].trim_start().starts_with('\u{2502}'), "{frame:?}");
+        assert!(frame[2].contains('\u{2518}'), "{frame:?}");
+        // The pattern, the marks and the count came with it, at the box's own
+        // offset rather than the screen's.
+        assert!(frame[1].contains("Find: one"), "{frame:?}");
+        assert!(frame[1].contains("Aa"), "{frame:?}");
+        assert!(frame[1].contains("0/2"), "{frame:?}");
+        // A closed bar floats nowhere, and a search wider than the text it
+        // floats over is left undrawn rather than written off the screen.
+        bar.close();
+        let mut empty = Grid::new(60, 6);
+        bar.set_floating(true);
+        bar.draw_floating(&mut empty, area);
+        let drawn: String = (0..6)
+            .map(|row| (0..60).map(|column| empty.get(row, column).ch).collect::<String>())
+            .collect();
+        assert!(drawn.trim().is_empty(), "{drawn:?}");
+        bar.open(&editor);
+        let mut narrow = Grid::new(24, 6);
+        let small = Rect {
+            top: 0,
+            left: 0,
+            rows: 6,
+            cols: 24,
+        };
+        bar.draw_floating(&mut narrow, small);
+        let drawn: String = (0..6)
+            .map(|row| (0..24).map(|column| narrow.get(row, column).ch).collect::<String>())
+            .collect();
+        // Too narrow to hold the marks: nothing is drawn rather than a box whose
+        // rows are written over each other.
+        assert!(drawn.trim().is_empty(), "{drawn:?}");
     }
 
     #[test]

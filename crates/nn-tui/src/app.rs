@@ -901,6 +901,10 @@ impl App {
     /// is drawn with, so they are built once here rather than looked up per cell.
     fn apply_settings(&mut self) {
         self.apply_theme();
+        // Where the search is drawn, not what it searches: the pattern, the marks
+        // and the matches are untouched by the preference, which is what the
+        // window's own `set_floating` says too.
+        self.find.set_floating(self.settings.find_floating);
         self.apply_language();
         self.keymap = self.settings.keymap.clone();
         self.bind_focus_other();
@@ -3596,6 +3600,15 @@ impl App {
             } else {
                 self.find.draw(grid, row, width);
             }
+        }
+        // The search as a box over the text, when that is the presentation the
+        // preferences asked for: `find.rows()` is zero there, so the rows went to
+        // the document and this puts the box back over them. Drawn here, under
+        // the other floating boxes and under the menus, because a search is not
+        // modal -- Find Next is only worth having if the text can still be
+        // edited behind it.
+        if self.find.floating() && self.find.is_open() {
+            self.find.draw_floating(grid, area);
         }
         if !self.distraction_free {
             self.draw_status(grid, status_row, width);
@@ -6716,6 +6729,45 @@ mod tests {
         );
         assert_eq!(app.tab().editor.doc.text(), "changed\n");
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_floating_search_takes_no_row_and_floats_over_the_text() {
+        let mut app = app("one two one\ntwo one\n");
+        // The preference the dialog offers, put in force the way the dialog does.
+        app.settings.find_floating = true;
+        app.apply_settings();
+        app.run(Action::Find);
+        for ch in "one".chars() {
+            app.handle(Key::Char(ch));
+        }
+        let rows = drawn(&mut app, 100, 6);
+        // No band above the status row: the last text row is still the line
+        // before it, and the status row is where it always was.
+        assert!(
+            rows.iter().all(|row| !row.starts_with("Find:")),
+            "{:?}",
+            rows
+        );
+        assert!(rows[5].contains("Ln 1, Col 1"), "{:?}", rows);
+        // The box is over the text, in the top right corner, carrying the pattern
+        // and the count the band would have carried.
+        assert!(rows[0].contains("Find"), "{:?}", rows);
+        assert!(rows[0].contains('\u{250c}'), "{:?}", rows);
+        assert!(rows[1].contains("Find: one"), "{:?}", rows);
+        assert!(rows[1].contains("0/3"), "{:?}", rows);
+        // And the text behind it is still there on the left of the box.
+        assert!(rows[0].starts_with("1  one two one"), "{:?}", rows);
+        // Turning it off puts the band back and gives the box up.
+        app.settings.find_floating = false;
+        app.apply_settings();
+        let rows = drawn(&mut app, 100, 6);
+        assert!(rows.iter().any(|row| row.starts_with("Find: one")), "{:?}", rows);
+        assert!(
+            rows.iter().all(|row| !row.contains('\u{250c}')),
+            "{:?}",
+            rows
+        );
     }
 
     #[test]
