@@ -499,6 +499,10 @@
             <Item id="Playground" name="Speeltuin"/>
             <Item id="Playground After" name="Speeltuin na"/>
             <Item id="Never" name="Nooit"/>
+                <Item id="Cancel" name="Annuleren"/>
+                <Item id="Don't Save" name="Niet opslaan"/>
+                <Item id="Save changes to %s?" name="Wijzigingen in %s opslaan?"/>
+                <Item id="Save this new file?" name="Dit nieuwe bestand opslaan?"/>
             </Main>
         </Menu>
     </Native-Langue>

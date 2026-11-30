@@ -499,6 +499,10 @@
             <Item id="Playground" name="遊樂場"/>
             <Item id="Playground After" name="遊樂場延遲"/>
             <Item id="Never" name="永不"/>
+                <Item id="Cancel" name="取消"/>
+                <Item id="Don't Save" name="不儲存"/>
+                <Item id="Save changes to %s?" name="要儲存對 %s 的變更嗎？"/>
+                <Item id="Save this new file?" name="要儲存這個新檔案嗎？"/>
             </Main>
         </Menu>
     </Native-Langue>

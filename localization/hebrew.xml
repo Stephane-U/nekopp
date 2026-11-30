@@ -502,6 +502,10 @@
             <Item id="Playground" name="מגרש משחקים"/>
             <Item id="Playground After" name="מגרש משחקים לאחר"/>
             <Item id="Never" name="לעולם לא"/>
+                <Item id="Cancel" name="ביטול"/>
+                <Item id="Don't Save" name="לא לשמור"/>
+                <Item id="Save changes to %s?" name="לשמור שינויים ב-%s?"/>
+                <Item id="Save this new file?" name="לשמור את הקובץ החדש הזה?"/>
             </Main>
         </Menu>
     </Native-Langue>

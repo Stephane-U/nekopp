@@ -499,6 +499,10 @@
             <Item id="Playground" name="놀이터"/>
             <Item id="Playground After" name="놀이터 지연"/>
             <Item id="Never" name="안 함"/>
+                <Item id="Cancel" name="취소"/>
+                <Item id="Don't Save" name="저장 안 함"/>
+                <Item id="Save changes to %s?" name="%s의 변경 사항을 저장하시겠습니까?"/>
+                <Item id="Save this new file?" name="이 새 파일을 저장하시겠습니까?"/>
             </Main>
         </Menu>
     </Native-Langue>

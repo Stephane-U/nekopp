@@ -499,6 +499,10 @@
             <Item id="Playground" name="Ігровий майданчик"/>
             <Item id="Playground After" name="Ігровий майданчик через"/>
             <Item id="Never" name="Ніколи"/>
+                <Item id="Cancel" name="Скасувати"/>
+                <Item id="Don't Save" name="Не зберігати"/>
+                <Item id="Save changes to %s?" name="Зберегти зміни в %s?"/>
+                <Item id="Save this new file?" name="Зберегти цей новий файл?"/>
             </Main>
         </Menu>
     </Native-Langue>

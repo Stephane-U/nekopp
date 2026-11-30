@@ -499,6 +499,10 @@
             <Item id="Playground" name="Terrain de jeu"/>
             <Item id="Playground After" name="Terrain de jeu après"/>
             <Item id="Never" name="Jamais"/>
+                <Item id="Cancel" name="Annuler"/>
+                <Item id="Don't Save" name="Ne pas enregistrer"/>
+                <Item id="Save changes to %s?" name="Enregistrer les modifications apportées à %s ?"/>
+                <Item id="Save this new file?" name="Enregistrer ce nouveau fichier ?"/>
             </Main>
         </Menu>
     </Native-Langue>

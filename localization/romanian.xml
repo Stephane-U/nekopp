@@ -499,6 +499,10 @@
             <Item id="Playground" name="Loc de joacă"/>
             <Item id="Playground After" name="Loc de joacă după"/>
             <Item id="Never" name="Niciodată"/>
+                <Item id="Cancel" name="Anulează"/>
+                <Item id="Don't Save" name="Nu salva"/>
+                <Item id="Save changes to %s?" name="Salvați modificările în %s?"/>
+                <Item id="Save this new file?" name="Salvați acest fișier nou?"/>
             </Main>
         </Menu>
     </Native-Langue>

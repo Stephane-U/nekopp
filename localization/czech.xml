@@ -499,6 +499,10 @@
             <Item id="Playground" name="Hřiště"/>
             <Item id="Playground After" name="Hřiště po"/>
             <Item id="Never" name="Nikdy"/>
+                <Item id="Cancel" name="Zrušit"/>
+                <Item id="Don't Save" name="Neukládat"/>
+                <Item id="Save changes to %s?" name="Uložit změny v souboru %s?"/>
+                <Item id="Save this new file?" name="Uložit tento nový soubor?"/>
             </Main>
         </Menu>
     </Native-Langue>

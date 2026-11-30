@@ -42,6 +42,7 @@ mod coverage_tests {
         labels.extend(crate::about::AboutBox::labels());
         labels.extend(crate::pluginlist::PluginList::labels());
         labels.extend(crate::toolbar::labels());
+        labels.extend(nn_shared::host::close_prompt_labels());
         labels.sort_unstable();
         labels.dedup();
         labels

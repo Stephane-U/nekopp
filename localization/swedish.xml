@@ -499,6 +499,10 @@
             <Item id="Playground" name="Lekplats"/>
             <Item id="Playground After" name="Lekplats efter"/>
             <Item id="Never" name="Aldrig"/>
+                <Item id="Cancel" name="Avbryt"/>
+                <Item id="Don't Save" name="Spara inte"/>
+                <Item id="Save changes to %s?" name="Spara ändringar i %s?"/>
+                <Item id="Save this new file?" name="Spara den här nya filen?"/>
             </Main>
         </Menu>
     </Native-Langue>

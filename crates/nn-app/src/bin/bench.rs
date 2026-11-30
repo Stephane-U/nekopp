@@ -28,7 +28,7 @@
 //!
 //! Flags are order-independent: `fold`, `menu`, `wrap`, `bookmarks`, `light`,
 //! `recent`, `block`, `lines`, `sorted`, `results`, `brace`, `funcs`, `smart`,
-//! `complete`, `prefs`, `carets`, `context`, `tabmenu`, `peeker`, and
+//! `complete`, `prefs`, `carets`, `context`, `tabmenu`, `peeker`, `confirm`, and
 //! `find=PATTERN` / `tabs=N`.
 
 use std::path::{Path, PathBuf};
@@ -64,6 +64,7 @@ struct Flags {
     smart: bool,
     complete: bool,
     prefs: bool,
+    confirm: bool,
     styles: bool,
     shortcuts: bool,
     settings: Option<String>,
@@ -118,6 +119,7 @@ use std::time::Instant;
 use nn_app::plugin::Context;
 use nn_app::themes;
 use nn_app::{
+    Confirm,
     Browser, Catalog, ChangeHistory, ChangeRow, CharPanel, Chrome, CompletionPopup, ContextMenu,
     AboutBox, DocumentPeeker,
     EditorView, FindBar, FindDialog, FolderPanel,
@@ -178,6 +180,7 @@ fn main() {
             "smart" => flags.smart = true,
             "complete" => flags.complete = true,
             "prefs" => flags.prefs = true,
+            "confirm" => flags.confirm = true,
             "styles" => flags.styles = true,
             "shortcuts" => flags.shortcuts = true,
             "settings" => flags.settings = value,
@@ -363,6 +366,11 @@ fn main() {
         cosmic_text::Metrics::new(15.0, 20.0),
         cosmic_text::Family::Monospace,
         view.char_width(),
+    );
+    let mut confirm = Confirm::new(
+        nn_app::renderer::UiMetrics::default().metrics(),
+        cosmic_text::Family::Monospace,
+        8.0,
     );
     let mut about = AboutBox::new(
         cosmic_text::Metrics::new(15.0, 20.0),
@@ -719,6 +727,14 @@ fn main() {
         });
         prefs.set_selected(2);
     }
+    if flags.confirm {
+        // The close question, asked the way the window asks it: the sentence
+        // with the file's name in it, and the three answers in their order.
+        confirm.ask(
+            &nn_shared::host::SAVE_CHANGES.replacen("%s", "notes.txt", 1),
+            &nn_shared::host::CLOSE_ANSWERS,
+        );
+    }
     if flags.prefs_lang {
         // The Language row, with the list the editor would have found.
         prefs.set_languages(&Catalog::languages(None));
@@ -999,6 +1015,7 @@ fn main() {
             &mut context,
             &mut peeker,
             &mut about,
+            &mut confirm,
             &mut prefs,
             &mut plugin_list,
             &mut print,
@@ -1270,6 +1287,7 @@ fn main() {
             &mut context,
             &mut peeker,
             &mut about,
+            &mut confirm,
             &mut prefs,
             &mut plugin_list,
             &mut print,
@@ -1289,17 +1307,17 @@ fn main() {
 
     report(
         "idle",
-        measure(&device, &queue, &target, &mut renderer, &mut editor, &mut highlighter, &mut view, &mut find, &mut dialog, &mut tab_bar, &mut menu, &mut toolbar, &mut prompt, &mut status, &mut results, &mut history, &mut charset, &mut functions, &mut workspace, &mut complete, &mut param_hint, &mut tooltip, &mut context, &mut peeker, &mut about, &mut prefs, &mut plugin_list, &mut print, &mut styles, &mut shortcuts, &mut browser, &mut playground, &chrome, nn_app::renderer::UI_LINE_HEIGHT, cursor_y, width, height, frames, |_, _| {}),
+        measure(&device, &queue, &target, &mut renderer, &mut editor, &mut highlighter, &mut view, &mut find, &mut dialog, &mut tab_bar, &mut menu, &mut toolbar, &mut prompt, &mut status, &mut results, &mut history, &mut charset, &mut functions, &mut workspace, &mut complete, &mut param_hint, &mut tooltip, &mut context, &mut peeker, &mut about, &mut confirm, &mut prefs, &mut plugin_list, &mut print, &mut styles, &mut shortcuts, &mut browser, &mut playground, &chrome, nn_app::renderer::UI_LINE_HEIGHT, cursor_y, width, height, frames, |_, _| {}),
     );
     report(
         "scroll",
-        measure(&device, &queue, &target, &mut renderer, &mut editor, &mut highlighter, &mut view, &mut find, &mut dialog, &mut tab_bar, &mut menu, &mut toolbar, &mut prompt, &mut status, &mut results, &mut history, &mut charset, &mut functions, &mut workspace, &mut complete, &mut param_hint, &mut tooltip, &mut context, &mut peeker, &mut about, &mut prefs, &mut plugin_list, &mut print, &mut styles, &mut shortcuts, &mut browser, &mut playground, &chrome, nn_app::renderer::UI_LINE_HEIGHT, cursor_y, width, height, frames, |ed, _| {
+        measure(&device, &queue, &target, &mut renderer, &mut editor, &mut highlighter, &mut view, &mut find, &mut dialog, &mut tab_bar, &mut menu, &mut toolbar, &mut prompt, &mut status, &mut results, &mut history, &mut charset, &mut functions, &mut workspace, &mut complete, &mut param_hint, &mut tooltip, &mut context, &mut peeker, &mut about, &mut confirm, &mut prefs, &mut plugin_list, &mut print, &mut styles, &mut shortcuts, &mut browser, &mut playground, &chrome, nn_app::renderer::UI_LINE_HEIGHT, cursor_y, width, height, frames, |ed, _| {
             ed.scroll_lines(1);
         }),
     );
     report(
         "type",
-        measure(&device, &queue, &target, &mut renderer, &mut editor, &mut highlighter, &mut view, &mut find, &mut dialog, &mut tab_bar, &mut menu, &mut toolbar, &mut prompt, &mut status, &mut results, &mut history, &mut charset, &mut functions, &mut workspace, &mut complete, &mut param_hint, &mut tooltip, &mut context, &mut peeker, &mut about, &mut prefs, &mut plugin_list, &mut print, &mut styles, &mut shortcuts, &mut browser, &mut playground, &chrome, nn_app::renderer::UI_LINE_HEIGHT, cursor_y, width, height, frames, |ed, hl| {
+        measure(&device, &queue, &target, &mut renderer, &mut editor, &mut highlighter, &mut view, &mut find, &mut dialog, &mut tab_bar, &mut menu, &mut toolbar, &mut prompt, &mut status, &mut results, &mut history, &mut charset, &mut functions, &mut workspace, &mut complete, &mut param_hint, &mut tooltip, &mut context, &mut peeker, &mut about, &mut confirm, &mut prefs, &mut plugin_list, &mut print, &mut styles, &mut shortcuts, &mut browser, &mut playground, &chrome, nn_app::renderer::UI_LINE_HEIGHT, cursor_y, width, height, frames, |ed, hl| {
             let line = ed.doc.char_to_line(ed.caret());
             ed.insert("x");
             hl.highlight_from(&mut ed.doc, line);
@@ -1407,6 +1425,7 @@ fn measure(
     context: &mut ContextMenu,
     peeker: &mut DocumentPeeker,
     about: &mut AboutBox,
+    confirm: &mut Confirm,
     prefs: &mut Preferences,
     plugin_list: &mut PluginList,
     print: &mut PrintPreview,
@@ -1455,6 +1474,7 @@ fn measure(
             context,
             peeker,
             about,
+            confirm,
             prefs,
             plugin_list,
             print,

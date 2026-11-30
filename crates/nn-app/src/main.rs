@@ -24,7 +24,7 @@ use std::sync::Arc;
 
 use nn_app::{
     AboutBox, Action, Browser, BrowserKind, Catalog, ChangeHistory, ChangeRow, CharPanel, Chord, Chrome,
-    CompletionMode,
+    CompletionMode, Confirm,
     CompletionPopup, ContextMenu,
     DocumentPeeker, EditorView, Entry, FileDialog,
     FindBar, FindDialog, FolderPanel, FunctionList, Gpu, Import,
@@ -697,6 +697,9 @@ struct State {
     context_layout: Option<Vec<String>>,
     peeker: DocumentPeeker,
     about: AboutBox,
+    /// The question box: "Save changes?" and any other sentence a row has to
+    /// ask before it acts.
+    confirm: Confirm,
     /// Whether the pointer is on the About box's link.
     ///
     /// Tracked so the cursor is only changed when it crosses the link's edge:
@@ -717,6 +720,20 @@ struct State {
     incremental_anchor: Option<(usize, usize, f32)>,
     /// The user's preferences, as last applied.
     settings: Settings,
+    /// The loaded translation, kept so a sentence assembled here can be
+    /// translated before it is drawn.
+    ///
+    /// The widgets keep their own: this copy is for the words only this file
+    /// says, like the question a close asks. `None` is English.
+    catalog: Option<Catalog>,
+    /// Whether the document in front should be closed once it has been saved.
+    ///
+    /// A "Save" answer to the close question ends in a Save As prompt for an
+    /// untitled buffer, and the save happens from the dialog's callback several
+    /// events later -- so the intent has to be remembered across them. Cleared
+    /// on every other path, so a cancelled Save As does not close the next file
+    /// that is saved.
+    close_after_save: bool,
     /// What the desktop said about its colour scheme, when it said anything.
     ///
     /// `None` means no portal, no session bus, or a desktop with no preference.
@@ -1732,6 +1749,11 @@ impl State {
             cosmic_text::Family::Monospace,
             view.char_width(),
         );
+        let confirm = Confirm::new(
+            ui.metrics(),
+            cosmic_text::Family::Monospace,
+            view.char_width(),
+        );
         let context = ContextMenu::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
@@ -1823,6 +1845,7 @@ impl State {
             context_layout: None,
             peeker,
             about,
+            confirm,
             link_hover: false,
             prefs,
             plugin_list,
@@ -1832,6 +1855,8 @@ impl State {
             browser,
             incremental_anchor: None,
             settings: Settings::default(),
+            catalog: None,
+            close_after_save: false,
             system_light: None,
             renderer,
             playground,
@@ -2135,6 +2160,7 @@ impl State {
             },
             None => None,
         };
+        self.catalog = catalog.clone();
         self.menu.set_catalog(catalog.clone());
         self.plugin_list.set_catalog(catalog.clone());
         self.prefs.set_catalog(catalog.clone());
@@ -2143,7 +2169,28 @@ impl State {
         self.find.set_catalog(catalog.clone());
         self.find_dialog.set_catalog(catalog.clone());
         self.about.set_catalog(catalog.clone());
+        self.confirm.set_catalog(catalog.clone());
         self.toolbar.set_catalog(catalog);
+    }
+
+    /// The translation of `english`, or the English itself with no language
+    /// loaded.
+    ///
+    /// The widgets translate their own labels; this is for the sentences this
+    /// file writes, like the one a close has to ask.
+    fn tr(&self, english: &str) -> String {
+        self.catalog
+            .as_ref()
+            .map(|catalog| catalog.tr(english).to_string())
+            .unwrap_or_else(|| english.to_string())
+    }
+
+    /// The translation of `english` with its `%s` filled in by `argument`.
+    fn tr_with(&self, english: &str, argument: &str) -> String {
+        self.catalog
+            .as_ref()
+            .map(|catalog| catalog.tr_with(english, argument))
+            .unwrap_or_else(|| english.replacen("%s", argument, 1))
     }
 
     /// Applies the dialog's settings and redraws, without writing the file.
@@ -2777,12 +2824,43 @@ impl State {
     }
 
     /// Closes the active tab, keeping at least one open.
+    ///
+    /// A document with unsaved changes is asked about first: the buffer in the
+    /// tab is the only place that text exists, and a Close that dropped it
+    /// silently would be the one command in the window that destroys work
+    /// without saying so. Everything else ends at [`App::close_tab_now`], so a
+    /// clean document closes on one keystroke as it always has.
     fn close_tab(&mut self) {
         if self.tabs[self.active].pinned {
             self.status
                 .set_message(Some(nn_shared::host::tab_pinned().to_string()));
             return;
         }
+        if !self.tabs[self.active].editor.doc.is_dirty() {
+            self.close_tab_now();
+            return;
+        }
+        let question = match self.tabs[self.active].editor.doc.path() {
+            Some(path) => {
+                let name = path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| path.display().to_string());
+                self.tr_with(nn_shared::host::SAVE_CHANGES, &name)
+            }
+            None => self.tr(nn_shared::host::SAVE_NEW_FILE),
+        };
+        self.confirm
+            .ask(&question, &nn_shared::host::CLOSE_ANSWERS);
+        self.window.request_redraw();
+    }
+
+    /// The rest of a close: the tab goes, and the pane it was in tidies up.
+    ///
+    /// Split out of [`App::close_tab`] because the answer to the question
+    /// arrives several events later, and a close that had to be asked about has
+    /// to finish the same way an unasked one does.
+    fn close_tab_now(&mut self) {
         // Before the tab goes: a `--wait` caller is blocked on this path, and
         // the path is only readable while the tab still exists.
         if let Some(path) = self.tabs[self.active].editor.doc.path() {
@@ -2818,6 +2896,46 @@ impl State {
             }
         }
         self.after_tab_change();
+    }
+
+    /// Answers the question box.
+    fn answer_confirm(&mut self, index: usize) {
+        self.confirm.close();
+        match close_answer(index) {
+            CloseAnswer::Save => self.save_then_close(),
+            CloseAnswer::Discard => self.close_tab_now(),
+            CloseAnswer::Stay => {}
+        }
+        self.window.request_redraw();
+    }
+
+    /// Saves the document in front, then closes it.
+    ///
+    /// An untitled buffer has nowhere to be written yet, so the answer is a Save
+    /// As prompt with the close remembered: the write happens from the dialog's
+    /// callback, which knows nothing about the question that opened it.
+    fn save_then_close(&mut self) {
+        if self.tab().editor.doc.path().is_none() {
+            self.close_after_save = true;
+            self.save_as_prompt();
+            return;
+        }
+        self.save_active();
+        if self.tab().editor.doc.is_dirty() {
+            // The write failed, so the tab stays: closing it now would be the
+            // loss the question was asked to prevent.
+            let name = self
+                .tab()
+                .editor
+                .doc
+                .path()
+                .map(|path| path.display().to_string())
+                .unwrap_or_default();
+            self.status
+                .set_message(Some(format!("save failed: {name}")));
+            return;
+        }
+        self.close_tab_now();
     }
 
     /// Saves every tab that has a path, and reports how many were written.
@@ -3826,6 +3944,7 @@ impl State {
             &mut self.context,
             &mut self.peeker,
             &mut self.about,
+            &mut self.confirm,
             &mut self.prefs,
             &mut self.plugin_list,
             &mut self.print,
@@ -4200,6 +4319,7 @@ impl State {
         self.context.set_metrics(metrics);
         self.peeker.set_metrics(metrics);
         self.about.set_metrics(metrics);
+        self.confirm.set_metrics(metrics);
         self.prefs.set_metrics(metrics);
         self.plugin_list.set_metrics(metrics);
         self.print.set_metrics(metrics);
@@ -4847,10 +4967,57 @@ impl State {
         self.window.request_redraw();
     }
 
+    /// Routes a keystroke to the question box.
+    ///
+    /// Answered from the keyboard because the command that opened it was a
+    /// keystroke: a dialog that could only be clicked would make the user leave
+    /// the keyboard to finish something they started on it. The first letter of
+    /// a label reaches its button, which is the habit an `Alt`-less message box
+    /// taught, and the labels are translated, so the letters are read off them.
+    fn handle_confirm_key(&mut self, event: &winit::event::KeyEvent, shift: bool) {
+        match &event.logical_key {
+            Key::Named(NamedKey::Escape) => {
+                let index = self.confirm.cancel_index();
+                self.answer_confirm(index);
+            }
+            Key::Named(NamedKey::Enter) => {
+                let index = self.confirm.chosen();
+                self.answer_confirm(index);
+            }
+            Key::Named(NamedKey::Tab) => {
+                self.confirm.move_chosen(if shift { -1 } else { 1 });
+                self.window.request_redraw();
+            }
+            Key::Named(NamedKey::ArrowRight) => {
+                self.confirm.move_chosen(1);
+                self.window.request_redraw();
+            }
+            Key::Named(NamedKey::ArrowLeft) => {
+                self.confirm.move_chosen(-1);
+                self.window.request_redraw();
+            }
+            Key::Character(typed) => {
+                let Some(letter) = typed.chars().next() else {
+                    return;
+                };
+                if let Some(index) = self.confirm.answer_for(letter) {
+                    self.answer_confirm(index);
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// Routes a keystroke to the path prompt.
     fn handle_prompt_key(&mut self, event: &winit::event::KeyEvent, ctrl: bool) {
         match &event.logical_key {
-            Key::Named(NamedKey::Escape) => self.prompt.close(),
+            Key::Named(NamedKey::Escape) => {
+                // A Save As opened on the way to a close is that whole close: a
+                // cancelled path means the tab stays, so the intent goes with
+                // the dialog rather than waiting to close whatever saves next.
+                self.close_after_save = false;
+                self.prompt.close();
+            }
             Key::Named(NamedKey::Enter) => self.submit_prompt(),
             Key::Named(NamedKey::Backspace) => self.prompt.backspace(),
             Key::Named(NamedKey::Delete) => self.prompt.delete(),
@@ -4997,6 +5164,15 @@ impl State {
         // sheet.
         if self.print.is_open() {
             self.handle_print_key(event);
+            return;
+        }
+
+        // The question box is asked before everything else: it is the answer to
+        // the command the user just ran, and a keystroke aimed at it must not
+        // reach the document behind it -- `S` for Save would otherwise type an
+        // `S` into the buffer it is asking about.
+        if self.confirm.is_open() {
+            self.handle_confirm_key(event, shift);
             return;
         }
 
@@ -5423,6 +5599,20 @@ impl State {
         // dismisses -- on the button because that is what the button says, and
         // anywhere else because that is what people try when they cannot find
         // the button.
+        // The question box is drawn over everything, so it takes the click
+        // first. A click on a button answers it; a click anywhere else does
+        // nothing, because "anywhere else" on a dialog this small is as likely
+        // to be a slip of the pointer as a refusal, and Cancel is one button
+        // away when a refusal is meant.
+        if self.confirm.is_open() {
+            if let Some(index) = self.confirm.hit(x as f32, y as f32, line_height) {
+                self.answer_confirm(index);
+            }
+            self.dragging = false;
+            self.window.request_redraw();
+            return;
+        }
+
         if self.about.is_open() {
             if self.about.link_hit(x as f32, y as f32, line_height) {
                 self.open_page(nn_app::about::link_url());
@@ -8327,8 +8517,10 @@ impl State {
                 }
             },
             // A cancellation is the user's answer, not a failure, and says
-            // nothing that needs reporting.
-            Outcome::Cancelled => {}
+            // nothing that needs reporting -- but it is an answer to the
+            // question that opened the dialog, so a close waiting on this path
+            // waits no longer.
+            Outcome::Cancelled => self.close_after_save = false,
             Outcome::Failed(err) => {
                 // The portal was there a moment ago and is not now, or refused.
                 // Falling back means the command still works; the message says
@@ -8384,6 +8576,16 @@ impl State {
             Err(err) => eprintln!("npp: cannot save {}: {err}", path.display()),
         }
         self.update_title();
+        // A close that answered "Save" on an untitled buffer is waiting for
+        // this path. The document is on disk now, so the tab can go -- but only
+        // if the write actually happened, because a failed Save As has to leave
+        // the text where the user can still rescue it.
+        if self.close_after_save {
+            self.close_after_save = false;
+            if !self.tabs[self.active].editor.doc.is_dirty() {
+                self.close_tab_now();
+            }
+        }
     }
 
     /// Opens the prompt for where to write a `shortcuts.xml`.
@@ -9036,6 +9238,7 @@ impl State {
     fn modal_open(&self) -> bool {
         self.browser.is_open()
             || self.about.is_open()
+            || self.confirm.is_open()
             || self.prefs.is_open()
             || self.print.is_open()
             || self.styles.is_open()
@@ -10069,6 +10272,35 @@ impl From<accesskit_winit::Event> for UserEvent {
     }
 }
 
+/// What an answer to a question box asks for.
+///
+/// The box hands back the index of the button that was pressed, and the words
+/// behind those buttons live in [`nn_shared::host::CLOSE_ANSWERS`], so the
+/// meaning of each index is spelled out once here rather than matched on
+/// wherever an answer arrives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CloseAnswer {
+    /// Write the document, then close it.
+    Save,
+    /// Close it without writing.
+    Discard,
+    /// Leave it open: Cancel, and anything the box cannot name.
+    Stay,
+}
+
+/// What the `index`th button of the close question asks for.
+///
+/// The unknown index is [`CloseAnswer::Stay`] on purpose: the box is built from
+/// a constant list today, and a future question with fewer buttons must not be
+/// able to close a document by falling off the end of this match.
+fn close_answer(index: usize) -> CloseAnswer {
+    match index {
+        0 => CloseAnswer::Save,
+        1 => CloseAnswer::Discard,
+        _ => CloseAnswer::Stay,
+    }
+}
+
 /// The winit application.
 struct App {
     state: Option<State>,
@@ -10843,5 +11075,42 @@ mod key_audit {
         let upper = chord_of(&Key::Character("S".into()), true, true, false);
         assert_eq!(lower, upper, "the case of the character changed the chord");
         assert!(lower.is_some(), "`Ctrl+Shift+S` was read as nothing");
+    }
+}
+
+#[cfg(test)]
+mod close_question {
+    use super::*;
+
+    /// The three answers the close question asks in are read back as what they
+    /// mean, so a pressed button cannot save when it said discard.
+    #[test]
+    fn the_answers_mean_save_discard_and_stay() {
+        let answers = nn_shared::host::CLOSE_ANSWERS;
+        assert_eq!(answers.len(), 3);
+        assert_eq!(close_answer(0), CloseAnswer::Save);
+        assert_eq!(close_answer(1), CloseAnswer::Discard);
+        // Cancel, and any index a shorter question could not have named.
+        assert_eq!(close_answer(2), CloseAnswer::Stay);
+        assert_eq!(close_answer(9), CloseAnswer::Stay);
+    }
+
+    /// The answer a stray Enter gives is the one that keeps the work, and the
+    /// one Escape gives is the way out -- never the destructive one.
+    #[test]
+    fn enter_never_lands_on_discard() {
+        assert_eq!(close_answer(0), CloseAnswer::Save);
+        let escape = nn_shared::host::CLOSE_ANSWERS.len() - 1;
+        assert_eq!(close_answer(escape), CloseAnswer::Stay);
+    }
+
+    /// The question names the file, and the `%s` of the English sentence is
+    /// where the name goes whatever the language puts around it.
+    #[test]
+    fn the_question_carries_the_document_name() {
+        let question = nn_shared::host::SAVE_CHANGES.replacen("%s", "notes.txt", 1);
+        assert_eq!(question, "Save changes to notes.txt?");
+        // An untitled buffer is asked about without a name at all.
+        assert!(!nn_shared::host::SAVE_NEW_FILE.contains("%s"));
     }
 }

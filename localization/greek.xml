@@ -499,6 +499,10 @@
             <Item id="Playground" name="Χώρος παιχνιδιού"/>
             <Item id="Playground After" name="Χώρος παιχνιδιού μετά"/>
             <Item id="Never" name="Ποτέ"/>
+                <Item id="Cancel" name="Άκυρο"/>
+                <Item id="Don't Save" name="Να μη γίνει αποθήκευση"/>
+                <Item id="Save changes to %s?" name="Αποθήκευση αλλαγών στο %s;"/>
+                <Item id="Save this new file?" name="Αποθήκευση αυτού του νέου αρχείου;"/>
             </Main>
         </Menu>
     </Native-Langue>

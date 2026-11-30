@@ -499,6 +499,10 @@
             <Item id="Playground" name="Parque infantil"/>
             <Item id="Playground After" name="Parque infantil depois"/>
             <Item id="Never" name="Nunca"/>
+                <Item id="Cancel" name="Cancelar"/>
+                <Item id="Don't Save" name="Não guardar"/>
+                <Item id="Save changes to %s?" name="Guardar alterações em %s?"/>
+                <Item id="Save this new file?" name="Guardar este novo ficheiro?"/>
             </Main>
         </Menu>
     </Native-Langue>

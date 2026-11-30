@@ -594,6 +594,33 @@ pub fn unsaved_tabs(dirty: usize) -> String {
     format!("{dirty} unsaved tab(s) — save or close them first")
 }
 
+/// The question asked before a document with unsaved changes leaves the
+/// window, with `%s` standing for the document's name.
+pub const SAVE_CHANGES: &str = "Save changes to %s?";
+
+/// The same question for a buffer that has no name yet: there is no name to
+/// put in [`SAVE_CHANGES`], and asking about a file called `new` would be
+/// asking about the word this program happens to draw in the tab strip.
+pub const SAVE_NEW_FILE: &str = "Save this new file?";
+
+/// The answers to the close question, in the order a person expects: the one
+/// Enter takes, the one that throws the work away, and the way out.
+///
+/// The destructive answer is second and never first, because the chosen answer
+/// is the one a stray Enter gives.
+pub const CLOSE_ANSWERS: [&str; 3] = ["Save", "Don't Save", "Cancel"];
+
+/// Every label the close question can draw, for the translation coverage test.
+pub fn close_prompt_labels() -> Vec<&'static str> {
+    vec![
+        SAVE_CHANGES,
+        SAVE_NEW_FILE,
+        CLOSE_ANSWERS[0],
+        CLOSE_ANSWERS[1],
+        CLOSE_ANSWERS[2],
+    ]
+}
+
 /// What the bar says when the tab in front is pinned and was asked to close.
 pub fn tab_pinned() -> &'static str {
     "This tab is pinned — unpin it to close it"

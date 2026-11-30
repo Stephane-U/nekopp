@@ -303,6 +303,19 @@ impl Catalog {
         }
     }
 
+    /// The translation of `english` with `%s` replaced by `argument`.
+    ///
+    /// The placeholder is in the file rather than a sentence assembled from a
+    /// translated prefix and a name, because word order belongs to the
+    /// language: "Save changes to %s?" is "Änderungen an %s speichern?" in
+    /// German, and glueing a translated phrase onto a name would put the name
+    /// in the wrong place in half the languages. A pattern with no `%s` comes
+    /// back unchanged, so a file that has not caught up still reads as a
+    /// sentence rather than as a broken one.
+    pub fn tr_with(&self, english: &str, argument: &str) -> String {
+        self.tr(english).replacen("%s", argument, 1)
+    }
+
     /// Whether the catalog has a translation for `english`.
     ///
     /// The difference between "this language spells it that way" and "this
@@ -592,6 +605,29 @@ mod tests {
     #[test]
     fn the_language_names_itself() {
         assert_eq!(french().name(), "Francais");
+    }
+
+    #[test]
+    fn a_placeholder_takes_the_argument_and_keeps_its_place() {
+        // The shipped file rather than the fixture above: the point of the
+        // placeholder is that every translation carries its own copy of the
+        // sentence, so the test has to read one that was actually translated.
+        let catalog = Catalog::load(None, "french.xml").expect("the bundled French");
+        // The name goes where the language put the `%s`, not where English put
+        // it: French writes "Enregistrer les modifications apportées à x ?".
+        assert_eq!(
+            catalog.tr_with(crate::host::SAVE_CHANGES, "notes.txt"),
+            "Enregistrer les modifications apportées à notes.txt ?"
+        );
+        // A label with no `%s` comes back whole rather than losing the argument
+        // to a pattern that never asked for one.
+        assert_eq!(catalog.tr_with("Edit", "notes.txt"), "Édition");
+        // And a name that itself contains `%s` is inserted once, not expanded
+        // twice: the placeholder belongs to the sentence, not to the argument.
+        assert_eq!(
+            catalog.tr_with(crate::host::SAVE_NEW_FILE, "%s"),
+            "Enregistrer ce nouveau fichier ?"
+        );
     }
 
     #[test]

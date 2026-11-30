@@ -29,6 +29,7 @@ pub mod charset;
 pub mod chrome;
 pub mod cli;
 pub mod complete;
+pub mod confirm;
 // The completion list's decisions -- when it opens, how the cursor wraps, what
 // a word row inserts -- moved to `nn-shared::completion` in the hundred-and-
 // forty-first pass, because the terminal front-end shows the same list over the
@@ -91,6 +92,7 @@ pub mod vector;
 pub mod view;
 
 pub use about::AboutBox;
+pub use confirm::Confirm;
 pub use api::Call as ApiCall;
 pub use browser::Browser;
 pub use changelog::{ChangeHistory, Row as ChangeRow};

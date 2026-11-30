@@ -499,6 +499,10 @@
             <Item id="Playground" name="Legeplads"/>
             <Item id="Playground After" name="Legeplads efter"/>
             <Item id="Never" name="Aldrig"/>
+                <Item id="Cancel" name="Annuller"/>
+                <Item id="Don't Save" name="Gem ikke"/>
+                <Item id="Save changes to %s?" name="Gem ændringer i %s?"/>
+                <Item id="Save this new file?" name="Gem denne nye fil?"/>
             </Main>
         </Menu>
     </Native-Langue>

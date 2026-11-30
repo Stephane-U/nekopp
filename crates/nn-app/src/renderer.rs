@@ -30,6 +30,7 @@ use crate::chrome::Chrome;
 use crate::complete::{CompletionPopup, ParamHint};
 use crate::context::ContextMenu;
 use crate::about::AboutBox;
+use crate::confirm::Confirm;
 use crate::peeker::DocumentPeeker;
 use crate::findbar::FindBar;
 use crate::finddialog::FindDialog;
@@ -265,6 +266,7 @@ impl Renderer {
         context: &mut ContextMenu,
         peeker: &mut DocumentPeeker,
         about: &mut AboutBox,
+        confirm: &mut Confirm,
         prefs: &mut Preferences,
         plugin_list: &mut PluginList,
         print: &mut PrintPreview,
@@ -441,6 +443,8 @@ impl Renderer {
         peeker.prepare(&mut self.font_system);
         about.set_viewport(width, height);
         about.prepare(&mut self.font_system, &theme);
+        confirm.set_viewport(width, height);
+        confirm.prepare(&mut self.font_system, &theme);
         prefs.set_viewport(width, height);
         prefs.prepare(&mut self.font_system);
         plugin_list.set_viewport(width, height);
@@ -628,6 +632,9 @@ impl Renderer {
         // The About box is a dialog, so it goes above the peeker and below the
         // print preview, which is the only thing that covers a whole window.
         about.push_quads(&mut self.overlay, ui, &theme);
+        // The question box answers a keystroke the moment it is asked, so it
+        // goes above every other dialog: nothing may be clicked through it.
+        confirm.push_quads(&mut self.overlay, ui, &theme);
         // The print preview covers the whole window, so it goes above every
         // other overlay: nothing should be visible through a sheet of paper.
         print.push_quads(&mut self.overlay, &theme);
@@ -775,6 +782,7 @@ impl Renderer {
         menu_areas.extend(context.text_areas(ui, &theme));
         menu_areas.extend(peeker.text_areas(ui, &theme));
         menu_areas.extend(about.text_areas(ui, &theme));
+        menu_areas.extend(confirm.text_areas(ui, &theme));
         if !shortcuts.is_open() {
             menu_areas.extend(prefs.text_areas(&theme));
             menu_areas.extend(plugin_list.text_areas(&theme));

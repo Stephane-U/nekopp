@@ -499,6 +499,10 @@
             <Item id="Playground" name="遊び場"/>
             <Item id="Playground After" name="遊び場の遅延"/>
             <Item id="Never" name="なし"/>
+                <Item id="Cancel" name="キャンセル"/>
+                <Item id="Don't Save" name="保存しない"/>
+                <Item id="Save changes to %s?" name="%s への変更を保存しますか？"/>
+                <Item id="Save this new file?" name="この新しいファイルを保存しますか？"/>
             </Main>
         </Menu>
     </Native-Langue>

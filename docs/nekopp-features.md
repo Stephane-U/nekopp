@@ -600,6 +600,13 @@ visible beside it, because a search box that covered the lines it is searching
 would be a bar with extra steps; a terminal too narrow to hold the marks in that
 width gets no box rather than one whose rows are written over each other.
 
+**A close that would lose text is refused rather than asked.** The window
+opens a question with three answers; the terminal has no box for one yet, so
+`Ctrl+W` on a buffer with unsaved changes prints
+`unsaved changes: Ctrl+S saves them first` and leaves the tab where it is.
+Refusing is the safe half of the window's behaviour, so no text is lost in
+either front-end, and the question itself is still to come.
+
 **The unsaved buffers survive a quit.** The window's snapshot is the terminal's:
 the same manifest, the same directory, the same seven-second timer and the same
 write on the way out, because the format moved to `nn-shared` when the terminal
@@ -699,6 +706,17 @@ user wants when exporting a fragment without renaming the document.
 the active document, everything but the pinned ones, everything to the left,
 everything to the right, and everything with no unsaved changes. "Move to
 Recycle Bin" uses the XDG trash, so the file is recoverable.
+
+A single "Close" asks before it throws anything away. A document with unsaved
+changes opens a question -- `Save changes to notes.txt?`, or
+`Save this new file?` for a buffer with no name -- answered by Save, Don't Save
+and Cancel: Enter takes Save, Escape and the last button take Cancel, `S`, `D`
+and `C` reach the three directly, and the destructive answer is never the
+chosen one, so a stray Enter cannot discard the work. An answer of Save over an
+untitled buffer opens Save As and closes the tab once the path is known; a Save
+As that is cancelled closes nothing. A clean document closes on the keystroke
+without a question. The five bulk closes above still refuse a set that holds
+unsaved work rather than asking once per document.
 
 "Load Session" and "Save Session" write the same file the editor uses for its
 own resume, which makes a session a document rather than a hidden state.
