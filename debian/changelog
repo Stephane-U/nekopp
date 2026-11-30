@@ -30,6 +30,10 @@ npp (0.5.0) unstable; urgency=medium
   * Keep the window as it was: this release moves no pixel. The screenshot
     matrix that guards its layout is compared against the previous build every
     time, and the differences are none.
+  * Install all three programs, with a man page each: `npp`, the window;
+    `npp-tui`, the same editor in a terminal; and `npp-mcp`, the reference and
+    the headless commands served over the Model Context Protocol. A machine
+    with no display needs only the second, and a client needs only the third.
 
  -- Neko++ maintainers <npp@example.invalid>  Mon, 30 Nov 2026 00:00:00 +0100
 

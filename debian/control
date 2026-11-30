@@ -29,3 +29,7 @@ Description: GPU-rendered Notepad++ workalike
  .
  It renders through wgpu, so it runs on Vulkan, on OpenGL, or on a software
  rasteriser when neither is available.
+ .
+ The package also installs two programs that need no display: npp-tui, the same
+ editor drawn in a terminal, and npp-mcp, which serves the feature reference and
+ the headless commands over the Model Context Protocol on standard input.

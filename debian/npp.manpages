@@ -1,1 +1,3 @@
 debian/npp.1
+debian/npp-tui.1
+debian/npp-mcp.1

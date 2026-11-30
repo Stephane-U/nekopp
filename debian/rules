@@ -26,13 +26,15 @@ override_dh_auto_configure:
 	# Nothing to configure. Cargo reads Cargo.toml and Cargo.lock.
 
 override_dh_auto_build:
-	cargo build --offline --release --bin npp
+	cargo build --offline --release --bin npp --bin npp-tui --bin npp-mcp
 
 override_dh_auto_test:
 	cargo test --offline
 
 override_dh_auto_install:
 	install -D -m 755 target/release/npp debian/npp/usr/bin/npp
+	install -D -m 755 target/release/npp-tui debian/npp/usr/bin/npp-tui
+	install -D -m 755 target/release/npp-mcp debian/npp/usr/bin/npp-mcp
 	install -D -m 644 LICENSE debian/npp/usr/share/doc/npp/LICENSE
 	install -D -m 644 packaging/npp.desktop \
 		debian/npp/usr/share/applications/npp.desktop

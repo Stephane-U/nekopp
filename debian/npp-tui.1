@@ -1,0 +1,63 @@
+.TH NPP-TUI 1 "November 2026" "Neko++ 0.5.0" "User Commands"
+.SH NAME
+npp-tui \- the Neko++ editor in a terminal
+.SH SYNOPSIS
+.B npp-tui
+.RI [ file ]
+.SH DESCRIPTION
+.B npp-tui
+is the second front-end of Neko++, and the same editor: the same document model,
+the same lexers, the same search, the same commands and the same menus, drawn in
+cells instead of pixels. It needs no display and no GPU, which is what makes it
+usable in a console or over
+.BR ssh .
+.PP
+The settings, the colours and the control chords are the windowed editor's, from
+the file named under FILES, so a user who knows one program knows the other. The
+menu bar is reached with
+.BR F9 ;
+it holds the same tree as the window's, in the same order, with the same words,
+and it says so on the status bar when a row belongs to the window alone.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Print the usage text, with the keys this build answers, and exit.
+.TP
+.BR \-V ", " \-\-version
+Print the version and exit.
+.SH KEYS
+.TP
+.B F9
+The menus, and every command they offer.
+.TP
+.B Ctrl+F
+The find bar; Enter walks the matches.
+.TP
+.B Ctrl+Q
+Quit, pressed twice when there are unsaved changes.
+.PP
+Arrows, Home, End, Page Up and Page Down move the caret. Shift with an arrow
+extends the selection, and Ctrl with Left or Right moves by the word. Every other
+chord is the one in the settings file, which is the windowed editor's list; a
+chord bound to a command this shell has not got answers on the bar rather than
+doing nothing.
+.SH FILES
+.TP
+.I ~/.config/npp/settings.txt
+Settings, the same file the windowed editor reads and writes.
+.TP
+.I ~/.config/npp/
+Session, recent files, macros, user-defined languages and installed plugins.
+.SH SEE ALSO
+.BR npp (1),
+.BR npp-mcp (1)
+.SH LICENCE
+Neko++ is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, version 3 of the License.
+.PP
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+PURPOSE. See the GNU General Public License for more details.
+.SH AUTHOR
+Stéphane Urdy <fafanito76@gmail.com>, 2026.

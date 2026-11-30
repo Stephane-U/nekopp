@@ -1,0 +1,58 @@
+.TH NPP-MCP 1 "November 2026" "Neko++ 0.5.0" "User Commands"
+.SH NAME
+npp-mcp \- the Neko++ feature reference, served over the Model Context Protocol
+.SH SYNOPSIS
+.B npp-mcp
+.SH DESCRIPTION
+.B npp-mcp
+answers questions about Neko++ to a program. It reads one JSON-RPC object per
+line on standard input and writes one object per line on standard output, with no
+headers and no framing beyond the newline, for protocol revision 2024-11-05. It
+takes no arguments: a client starts it and talks over a pipe.
+.PP
+The answers come from the feature reference that is compiled into the binary, so
+they cannot disagree with the program or with the PDF built from the same
+markdown. It also runs the editor's WebAssembly plugins, from the folder and the
+.B plugin
+lines in the settings file, so a plugin switched off in the manager is switched
+off here.
+.PP
+Everything that is not protocol goes to standard error, including one startup
+line that names the version and the counts it loaded.
+.SH TOOLS
+Ten tools are published. The four a caller usually reaches for:
+\fBsearch_features\fR ranks the sections of the reference against a query,
+\fBget_section\fR returns one of them as markdown, \fBlist_shortcuts\fR returns
+the default keymap, and \fBrun_command\fR takes text in and gives text back with
+no window involved. \fBlive_call\fR is the other half: it forwards a call to the
+editor that is already open, which is how a client reaches the caret, the
+selection and the open tabs.
+.SH ENVIRONMENT
+.TP
+.B NPP_BIN
+The editor binary \fBlive_call\fR forwards to. Without it the server looks beside
+its own executable and then on
+.BR PATH .
+.TP
+.B XDG_CONFIG_HOME
+Where the settings folder is. The default is
+.IR ~/.config .
+.SH EXAMPLES
+One request, one answer:
+.PP
+.nf
+printf '%s\\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | npp-mcp
+.fi
+.SH SEE ALSO
+.BR npp (1),
+.BR npp-tui (1)
+.SH LICENCE
+Neko++ is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, version 3 of the License.
+.PP
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+PURPOSE. See the GNU General Public License for more details.
+.SH AUTHOR
+Stéphane Urdy <fafanito76@gmail.com>, 2026.

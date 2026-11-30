@@ -36,8 +36,9 @@ appdir="$root/target/appimage/npp.AppDir"
 
 export PATH=/opt/DEV/rust/cargo/bin:$PATH
 
-echo "==> building release binary"
-cargo build --release --manifest-path "$root/Cargo.toml" --bin npp
+echo "==> building release binaries"
+cargo build --release --manifest-path "$root/Cargo.toml" \
+    --bin npp --bin npp-tui --bin npp-mcp
 
 echo "==> assembling AppDir"
 rm -rf "$appdir"
@@ -45,6 +46,8 @@ mkdir -p "$appdir/usr/bin" "$appdir/usr/share/applications" \
     "$appdir/usr/share/icons/hicolor/256x256/apps" \
     "$appdir/usr/share/licenses/npp"
 install -m 755 "$root/target/release/npp" "$appdir/usr/bin/npp"
+install -m 755 "$root/target/release/npp-tui" "$appdir/usr/bin/npp-tui"
+install -m 755 "$root/target/release/npp-mcp" "$appdir/usr/bin/npp-mcp"
 install -m 755 "$here/AppRun" "$appdir/AppRun"
 install -m 644 "$here/npp.desktop" "$appdir/npp.desktop"
 install -m 644 "$here/npp.desktop" "$appdir/usr/share/applications/npp.desktop"
