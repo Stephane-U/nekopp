@@ -111,6 +111,7 @@ pub mod shortcuts;
 pub mod summary;
 pub mod symbols;
 pub mod menu;
+pub mod nppconfig;
 pub mod nppshortcuts;
 pub mod paths;
 pub mod tabcolour;

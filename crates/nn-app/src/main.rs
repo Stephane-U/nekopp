@@ -42,7 +42,8 @@ use nn_app::context;
 use nn_app::plugin::Context;
 use nn_app::renderer::UiMetrics;
 use nn_app::layout::{self, Rect};
-use nn_app::nppimport;
+use nn_shared::nppconfig::{self, Honoured};
+use nn_shared::nppshortcuts;
 use nn_app::themes;
 use nn_core::backup::BackupMode;
 use nn_core::fold::BraceFolder;
@@ -7009,7 +7010,7 @@ impl State {
         // The count and the sentences are `nn-shared`'s, so the terminal's row
         // answers with the same words: both shells check a file the import will
         // accept, and a second wording would be a second opinion about it.
-        let message = match nppimport::check(path) {
+        let message = match nppshortcuts::check(path) {
             Ok(check) => check.summary(path),
             Err(said) => said,
         };
@@ -8402,7 +8403,7 @@ impl State {
             return;
         }
         let keymap = self.settings.keymap.clone();
-        match nppimport::write_shortcuts(&keymap, Path::new(path)) {
+        match nppshortcuts::write_shortcuts(&keymap, Path::new(path)) {
             Ok(export) => self.status.set_message(Some(export.summary())),
             Err(err) => self
                 .status
@@ -8414,7 +8415,7 @@ impl State {
     /// Opens the prompt for a Notepad++ configuration directory.
     fn import_prompt(&mut self) {
         self.prompt
-            .open(PromptKind::ImportNotepad, &nppimport::default_dir());
+            .open(PromptKind::ImportNotepad, &nppconfig::default_dir());
         self.window.request_redraw();
     }
 
@@ -8429,7 +8430,7 @@ impl State {
         }
         let import = Import::read(Path::new(path));
         let mut settings = self.settings.clone();
-        if import.apply(&mut settings) > 0 {
+        if import.apply(&mut settings, Honoured::EVERYTHING) > 0 {
             self.prefs.set_settings(settings);
             self.apply_settings();
         }
@@ -8454,7 +8455,8 @@ impl State {
             }
             self.sync_palette();
         }
-        self.status.set_message(Some(import.summary()));
+        self.status
+            .set_message(Some(import.summary(Honoured::EVERYTHING)));
         self.window.request_redraw();
     }
 

@@ -1194,7 +1194,7 @@ fn main() {
     if flags.export_shortcuts {
         // The same call the menu item makes, printed rather than written so the
         // dump can be diffed against a previous build.
-        let export = nn_app::nppimport::render_shortcuts(&nn_app::Keymap::default());
+        let export = nn_shared::nppshortcuts::render_shortcuts(&nn_app::Keymap::default());
         println!("{}", export.summary());
         print!("{}", export.text);
     }

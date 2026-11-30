@@ -59,6 +59,8 @@ pub enum Kind {
     ValidateShortcuts,
     /// Which `stylers.xml` to take the colours from.
     ImportTheme,
+    /// Which Notepad++ configuration directory to take the settings from.
+    ImportNotepad,
 }
 
 impl Kind {
@@ -81,6 +83,9 @@ impl Kind {
             // The window's words, which say where the colours come from rather
             // than what kind of file it wants.
             Kind::ImportTheme => "Import theme from:",
+            // The window's label, which asks for a directory without pretending
+            // the answer is always one: either of the three files is taken too.
+            Kind::ImportNotepad => "Import from:",
         }
     }
 }

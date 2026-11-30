@@ -491,12 +491,21 @@ refusals are shared too -- a file that cannot be read says why, and one with no
 `GlobalStyles` element says what it was missing -- so the two shells cannot
 disagree about what is wrong with a theme file.
 
+**Import from** takes a whole Notepad++ configuration directory, or any of the
+three files inside it, and keeps what a cell grid can use: the colours named by
+`config.xml`'s dark-mode flag, the tab width, and the shortcuts. The font size is
+left where it was, because a terminal's font is the terminal's, and
+`userDefineLang.xml` is read and counted but not kept, because a user-defined
+language needs a lexer registry this shell has no counterpart for. The sentence
+names that difference instead of claiming an import nobody would see:
+`Imported theme, tab width (font and 1 language for the window)`. Reader,
+refusals and sentence are `nn_shared::nppconfig`, so the window imports the same
+three files with the same code and honours all four of them.
+
 **Two refusals, and they are not the same promise.** A row the terminal has not
 converted answers `not in the terminal yet` with the command's own name, so a
 reader can tell a refusal from a key that never arrived; what still waits is the
-Notepad++ configuration import -- which carries the user-defined languages this
-shell has no lexer registry for -- and the plugin import, plus the rows that
-arrange the window rather than the text. A row a cell grid can
+plugin import, plus the rows that arrange the window rather than the text. A row a cell grid can
 never carry answers with the thing it wanted instead, so that nobody waits for
 it: `Always
 On Top` and `Toggle Full Screen Mode` say the terminal owns the window's frame,

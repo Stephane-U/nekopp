@@ -50,7 +50,6 @@ pub mod layout;
 pub mod links;
 pub mod menu;
 pub mod minimap;
-pub mod nppimport;
 pub mod palette;
 pub mod playground;
 pub mod pluginlist;
@@ -106,7 +105,8 @@ pub use keymap::{Chord, KeyName, Keymap};
 pub use layout::{Split, DIVIDER, MIN_PANE};
 pub use menu::{Action, BrowserKind, MatchMode, MenuBar, PluginMenu, Sort, WindowSort};
 pub use minimap::Minimap;
-pub use nppimport::{Export, Import};
+pub use nn_shared::nppconfig::Import;
+pub use nn_shared::nppshortcuts::Export;
 pub use palette::Palette;
 // The keymap moved to `nn-shared` in the hundred-and-eleventh pass: a chord is
 // a decision, and the terminal front-end has to show the same ones in the same

@@ -45,6 +45,7 @@ use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
 use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
 use nn_shared::marks::{self, Lines};
+use nn_shared::nppconfig;
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::hits_noun;
@@ -2095,6 +2096,7 @@ impl App {
             PromptKind::MacroRepeat => self.run_macro_multiple(text.trim()),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
+            PromptKind::ImportNotepad => self.import_notepad(text.trim()),
             PromptKind::ValidateShortcuts => self.check_shortcuts(text.trim()),
             // The one prompt whose answer is not trimmed: leading spaces are
             // often the whole reason for asking, since the row exists to line
@@ -2158,6 +2160,32 @@ impl App {
         self.palette = Palette::of(&theme);
         self.theme = theme;
         let said = nn_shared::theme::imported(path);
+        self.say(&said, false);
+    }
+
+    /// Takes what a Notepad++ installation had, and says what the terminal
+    /// kept.
+    ///
+    /// The reader is the window's -- `nn_shared::nppconfig` -- so the two
+    /// shells cannot disagree about what a `config.xml` says. What they differ
+    /// on is what they can do with the answer, and that is passed in rather
+    /// than assumed: a terminal's font belongs to the terminal, and a
+    /// user-defined language needs a lexer registry no cell grid has, so the
+    /// import writes the colours, the tab width and the keymap and leaves those
+    /// two for the window. The sentence names the difference instead of
+    /// claiming an import the reader would not see.
+    fn import_notepad(&mut self, path: &str) {
+        if path.is_empty() {
+            return;
+        }
+        let import = nppconfig::Import::read(std::path::Path::new(path));
+        let mut settings = self.settings.clone();
+        if import.apply(&mut settings, nppconfig::Honoured::TERMINAL) > 0 {
+            self.settings = settings;
+            self.settings.save();
+            self.apply_settings();
+        }
+        let said = import.summary(nppconfig::Honoured::TERMINAL);
         self.say(&said, false);
     }
 
@@ -5042,6 +5070,12 @@ impl nn_shared::host::Host for App {
             // A `stylers.xml` is read by `nn-shared`'s own parser, so what the
             // terminal owes is the question and the palette that follows it.
             Action::ImportTheme => self.prompt.open(PromptKind::ImportTheme),
+            // A directory, or any of the three files inside it: the shared
+            // reader takes either, so the field does not have to say which.
+            Action::ImportNotepad => {
+                self.prompt
+                    .open_with(PromptKind::ImportNotepad, &nppconfig::default_dir())
+            }
             // The two rows that take text out, taking what the window takes:
             // the selection, or the caret's line. The text leaves as the escape
             // the loop writes, and a terminal may ignore it, so the sentence
@@ -5270,6 +5304,11 @@ mod tests {
     use crate::screen::Frame;
     use nn_shared::action::MatchMode;
     use nn_shared::theme::ThemeChoice;
+
+    /// Held by the tests that write a settings file, because the settings file
+    /// is one path in the environment and two of them writing at once is a race
+    /// that reads as a failure somewhere else.
+    static SETTINGS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     /// The caret, as a line and a column.
     fn caret(app: &App) -> (usize, usize) {
@@ -5979,12 +6018,12 @@ mod tests {
 
     #[test]
     fn the_theme_row_takes_the_colours_from_a_file_and_keeps_its_path() {
-        // The one test in this binary that touches the environment, because the
-        // row saves the settings: it takes the lock and points the configuration
-        // directory at a folder of its own, so the file of whoever runs the suite
-        // is never written, then puts everything back.
-        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _guard = LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        // This row saves the settings, so it takes the lock and points the
+        // configuration directory at a folder of its own: the file of whoever
+        // runs the suite is never written, and everything is put back after.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let home = std::env::temp_dir().join(format!("npp-tui-theme-home-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&home);
         std::fs::create_dir_all(&home).expect("a folder");
@@ -6053,6 +6092,72 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn the_configuration_row_takes_what_a_terminal_can_use_and_leaves_the_rest() {
+        // The other test that writes a settings file: it holds the same lock and
+        // keeps the file in a folder of its own.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = std::env::temp_dir().join(format!("npp-tui-config-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).expect("a folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let mut app = app("one\n");
+        let font = app.settings.font_size;
+        // A Notepad++ directory of this test's own: light mode, a four-column
+        // tab, a font size, and one user-defined language.
+        let dir = std::env::temp_dir().join(format!("npp-tui-config-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a folder");
+        std::fs::write(
+            dir.join("config.xml"),
+            concat!(
+                r#"<GUIConfig name="DarkMode" enable="no" />"#,
+                r#"<GUIConfig name="TabSettings" tabSize="4" />"#,
+                r#"<WidgetStyle name="Default Style" fontSize="12" />"#,
+            ),
+        )
+        .expect("the configuration");
+        std::fs::write(
+            dir.join("userDefineLang.xml"),
+            concat!(
+                r#"<UserLang name="Logfile" ext="log">"#,
+                r#"<KeywordLists><Keywords name="Keywords1">ERROR</Keywords></KeywordLists>"#,
+                "</UserLang>",
+            ),
+        )
+        .expect("the language");
+        app.run(Action::ImportNotepad);
+        let rows = drawn(&mut app, 120, 30).join("\n");
+        assert!(rows.contains("Import from:"), "{rows}");
+        type_in(&mut app, &dir.display().to_string());
+        app.handle(Key::Enter);
+        // The colours and the tab width are the terminal's to use.
+        assert_eq!(app.settings.theme, ThemeChoice::Light);
+        assert_eq!(app.settings.tab_width, 4);
+        // The font is not: a terminal's font is the terminal's, so the setting
+        // keeps the number it had instead of taking one this shell cannot draw.
+        assert_eq!(app.settings.font_size, font);
+        let said = app.message().unwrap_or_default().to_string();
+        assert_eq!(
+            said,
+            "Imported theme, tab width (font and 1 language for the window)"
+        );
+        // And what was kept went to the settings file this test named.
+        let written = std::fs::read_to_string(home.join("npp").join("settings.txt"))
+            .expect("the settings file");
+        assert!(written.contains("tab_width 4"), "{written}");
+        assert!(written.contains(&format!("font_size {font}")), "{written}");
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&home);
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]
@@ -6282,10 +6387,10 @@ mod tests {
         // A command this shell has not converted names itself, from the
         // action's own label, so a menu row added in the window says the right
         // words here.
-        app.run(Action::ImportNotepad);
+        app.run(Action::ImportPlugin);
         assert_eq!(
             app.message(),
-            Some("Import Notepad: not in the terminal yet")
+            Some("Import Plugin: not in the terminal yet")
         );
     }
 
@@ -7149,11 +7254,9 @@ mod tests {
     #[test]
     fn a_command_the_shell_has_not_got_says_so_and_a_row_it_can_never_have_says_why() {
         let mut app = app("x\n");
-        // The searches, the function list, the clipboard history, the shortcut
-        // mapper, the two shortcuts rows and the theme import have arrived; the
-        // Notepad++ configuration import has not, and that is a debt the sentence
-        // names as one.
-        app.run(Action::ImportNotepad);
+        // Everything the menu carries has been converted except the plugin
+        // import, which is a debt the sentence names as one.
+        app.run(Action::ImportPlugin);
         let message = app.message().unwrap_or_default();
         assert!(message.contains("not in the terminal yet"), "{message}");
         // A row a cell grid can never carry is not a debt: every one of them
