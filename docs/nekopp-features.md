@@ -583,6 +583,18 @@ visible beside it, because a search box that covered the lines it is searching
 would be a bar with extra steps; a terminal too narrow to hold the marks in that
 width gets no box rather than one whose rows are written over each other.
 
+**The unsaved buffers survive a quit.** The window's snapshot is the terminal's:
+the same manifest, the same directory, the same seven-second timer and the same
+write on the way out, because the format moved to `nn-shared` when the terminal
+started honouring it. `Ctrl+Q` on a buffer with unsaved changes warns once, and
+the second press ends the session -- and now leaves the text behind, so the next
+start offers it back on the bar as `Restored 1 unsaved buffer(s) from the last
+session`, in the window's own sentence. The timer is the same preference, so an
+autosave interval set in either front-end is in force in both, and turning it
+off clears the snapshot in both. A file named on the command line keeps the
+front and the recovered buffers queue behind it, which is the window's rule: the
+name is what the user asked to see.
+
 **The Help menu opens pages.** Its five link rows -- `Neko++ Home`, `Neko++
 Issues`, the online user manual, `Neko++ Community (LinkedIn)` and the licence --
 open in the terminal's browser, at the address the window opens, because the two
@@ -2593,19 +2605,25 @@ because a directory is full loses more than it protects.
 
 While the editor runs, a timer writes every modified buffer -- and only the
 modified ones -- into the application's snapshot directory, seven seconds apart
-by default. The snapshot is a list plus one file per buffer, pruned as buffers
-become clean, and the same write happens when the window closes and when File >
-Exit leaves: leaving is not a decision to throw the work away, and a menu exit
-that took no snapshot would cost whatever was typed since the last tick. It is
-cleared when nothing is unsaved, and it is read once at startup and then
-replaced, so a run that ended cleanly with unsaved buffers still offers them
-back.
+by default and by the same interval in both front-ends. The snapshot is a list
+plus one file per buffer, pruned as buffers become clean, and the same write
+happens on the way out: when the window closes, when File > Exit leaves, and
+when `Ctrl+Q` ends a terminal session. Leaving is not a decision to throw the
+work away, and an exit that took no snapshot would cost whatever was typed since
+the last tick. It is cleared by the next write that finds nothing unsaved, by
+turning autosave off, and by a restore, so a run that ended with unsaved buffers
+offers them back exactly once.
 
-On startup a snapshot that is not empty is offered for recovery: each buffer is
-restored as an unnamed document with its original path remembered for the first
-save. A buffer whose file has changed on disk since the snapshot is offered
-anyway and the difference is reported, because the alternative is deciding on the
-user's behalf which copy is more valuable.
+On startup a snapshot that is not empty is offered for recovery. Each buffer
+comes back with the text it was snapshotted at, at the caret it had, and with
+its path when the file is still there -- an entry the session has already
+reopened is filled in rather than opened twice, and one whose file has since
+been deleted comes back untitled, so the path is lost and the text is not. A
+buffer whose text already matches its file comes back clean, or the unsaved mark
+would outlive the work it marks. A buffer whose file has changed on disk since
+the snapshot is offered anyway and the difference is reported, because the
+alternative is deciding on the user's behalf which copy is more valuable. The
+manifest is read once and then cleared.
 
 The distinction from a backup matters. A backup writes into the user's own
 directory, which is why it is opt-in; a snapshot writes only into ours, and it is

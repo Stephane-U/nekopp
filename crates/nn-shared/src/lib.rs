@@ -85,6 +85,9 @@
 //! * [`nppshortcuts`] -- a Notepad++ `shortcuts.xml`: the command numbers the
 //!   editor can honour, the file it writes back, and the check that says how
 //!   many of a file's entries this build has.
+//! * [`snapshot`] -- the unsaved buffers, written beside the settings while the
+//!   editor runs: the manifest, the per-buffer files, and how long until the
+//!   next one is due.
 //!
 //! The one dispatcher comes next; it is still in `nn-app` while the shape of what
 //! the terminal needs is being learned from the terminal.
@@ -106,6 +109,7 @@ pub mod links;
 pub mod prefs;
 pub mod results;
 pub mod session;
+pub mod snapshot;
 pub mod settings;
 pub mod shortcuts;
 pub mod summary;

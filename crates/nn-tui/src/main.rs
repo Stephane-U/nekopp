@@ -127,6 +127,12 @@ fn run(path: Option<PathBuf>) -> std::io::Result<()> {
         // frame; the editor is not, and one `Instant` per iteration is the whole
         // cost of asking.
         app.advance();
+        // The unsaved buffers, every interval the settings name. Asked of the app
+        // rather than kept here, because the interval, the dirty flags and both
+        // panes are the app's: the loop only owns the clock.
+        if app.snapshot_in() == Some(std::time::Duration::ZERO) {
+            app.save_snapshot();
+        }
         frame.set_palette(app.palette());
         app.draw(frame.grid());
         terminal.write(frame.render())?;
@@ -193,6 +199,11 @@ fn run(path: Option<PathBuf>) -> std::io::Result<()> {
         }
     }
     terminal.close();
+    // The unsaved text first, then the tabs it was open in. Leaving through
+    // `Ctrl+Q` is not a decision to throw work away, and an exit made within the
+    // interval used to cost the last few seconds of typing -- the one thing this
+    // shell kept in memory alone.
+    app.save_snapshot();
     // The recent files this session touched and the tabs it has open, written
     // once, on the way out, as the window writes them: a shell that is killed
     // rather than quit loses the same thing the window would.

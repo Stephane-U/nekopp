@@ -348,6 +348,21 @@ impl Tab {
             desired_row: None,
         }
     }
+
+    /// Lexes the whole document again, folding included.
+    ///
+    /// For a document whose text was replaced under the styles rather than
+    /// edited through the editor: a reload from the disk, and the buffers a
+    /// snapshot brings back. A large file is left as it is, which is what
+    /// [`Tab::new`] does with one and for the same reason -- the pass is O(file)
+    /// and the pause is not worth it.
+    fn relex(&mut self) {
+        if self.editor.doc.is_large() {
+            return;
+        }
+        self.highlighter.highlight_all(&mut self.editor.doc);
+        BraceFolder.apply(&mut self.editor.doc);
+    }
 }
 
 /// What one poll did to one tab.
@@ -381,10 +396,7 @@ fn poll_tab(tab: &mut Tab) -> Polled {
     if tab.editor.doc.reload().is_err() {
         return Polled::Nothing;
     }
-    if !tab.editor.doc.is_large() {
-        tab.highlighter.highlight_all(&mut tab.editor.doc);
-        BraceFolder.apply(&mut tab.editor.doc);
-    }
+    tab.relex();
     let caret = tab.editor.caret();
     tab.editor.set_caret(caret);
     Polled::Reloaded
@@ -645,16 +657,52 @@ pub struct App {
     /// Set once `Ctrl+Q` has been pressed with unsaved changes, so the second
     /// press means what the first one warned about.
     quit_armed: bool,
+    /// When the unsaved buffers were last written to the snapshot directory.
+    ///
+    /// The window's field, and its meaning: a buffer is copied out every
+    /// [`Settings::autosave_seconds`], and a quit takes one whatever the
+    /// interval says. Unsaved text is the work a crash actually costs, and
+    /// until this existed the terminal kept that work in memory alone.
+    last_snapshot: std::time::Instant,
+    /// The autosave interval as it was when the timer was last read.
+    ///
+    /// Kept so the one moment worth acting on can be told from every later
+    /// one: turning autosave off has to take the snapshot with it, and a
+    /// setting that is already zero is not the setting being turned off.
+    autosave_was: u32,
     quit: bool,
 }
 
 impl App {
-    /// Opens the tabs this launch shows: the session's, and `path` when the
-    /// command line named one.
+    /// Opens the tabs this launch shows: the session's, the unsaved buffers the
+    /// last run left behind, and `path` when the command line named one.
     pub fn open(path: Option<&Path>) -> std::io::Result<Self> {
-        // Read once, here, rather than in `open_with`: the session file is the
-        // one thing a launch has to take from the machine it starts on.
-        Self::open_with(path, Session::load())
+        let mut app = Self::open_with(path, Session::load())?;
+        // The unsaved buffers of the last run come back after the session and
+        // before anything is drawn, which is the window's order and its reason:
+        // a buffer the session has already reopened is replaced rather than
+        // opened twice.
+        //
+        // Read here rather than in `open_with`, for the reason the session is:
+        // it is the one thing a launch takes from the machine it starts on, and
+        // no test may inherit the buffers of whoever runs the suite.
+        if app.settings.autosave_seconds == 0 {
+            // Off means off. A snapshot left by the last run is stale, and
+            // restoring it would be the feature running while it is switched
+            // off, so it goes -- the window clears it on the same setting.
+            nn_shared::snapshot::Snapshot::clear();
+            return Ok(app);
+        }
+        if let Some(dir) = nn_shared::snapshot::Snapshot::dir() {
+            let snapshot = nn_shared::snapshot::Snapshot::load();
+            if app.restore_snapshot(&snapshot, &dir, path.is_some()) > 0 {
+                // Read once. Leaving the manifest would restore the same
+                // buffers again on the next launch, on top of whatever the user
+                // has done since.
+                nn_shared::snapshot::Snapshot::clear();
+            }
+        }
+        Ok(app)
     }
 
     /// The same, with the session already in hand.
@@ -753,6 +801,159 @@ impl App {
         self.session_now().save();
     }
 
+    /// How long until the next snapshot of the unsaved buffers.
+    ///
+    /// The window's timer, asked the same way and answered by the same rule in
+    /// `nn_shared::snapshot`: `None` when the feature is off or there is nothing
+    /// unsaved, which is the loop's answer not to wake for it, and a zero wait
+    /// when the interval has already elapsed.
+    pub fn snapshot_in(&self) -> Option<std::time::Duration> {
+        nn_shared::snapshot::autosave_wait(
+            self.settings.autosave_seconds,
+            self.any_dirty(),
+            self.last_snapshot.elapsed(),
+        )
+    }
+
+    /// Whether any buffer in either pane has unsaved changes.
+    ///
+    /// Both panes, because a split hides half the open files from every command
+    /// that says "all documents", and one edited buffer behind the other one is
+    /// still work a crash would cost.
+    fn any_dirty(&self) -> bool {
+        let here = self.tabs.iter().any(|tab| tab.editor.doc.is_dirty());
+        let there = self
+            .other
+            .as_ref()
+            .is_some_and(|pane| pane.tabs.iter().any(|tab| tab.editor.doc.is_dirty()));
+        here || there
+    }
+
+    /// Writes every modified buffer into the snapshot directory.
+    ///
+    /// The window's function, and its reasons: only the modified ones, because a
+    /// clean buffer is already on disk; the text before the manifest, so a crash
+    /// between the two leaves a manifest naming a file that is not there, which
+    /// the restore skips, rather than one naming files that were never written.
+    ///
+    /// Called by the loop, not by [`App::handle`]: a keystroke handler that wrote
+    /// to the disk would put a document's whole text through the allocator on the
+    /// press that ends a line.
+    pub fn save_snapshot(&mut self) {
+        self.last_snapshot = std::time::Instant::now();
+        let second = self
+            .other
+            .as_ref()
+            .map(|pane| pane.tabs.iter())
+            .into_iter()
+            .flatten();
+        let mut entries = Vec::new();
+        for tab in self.tabs.iter().chain(second) {
+            if !tab.editor.doc.is_dirty() {
+                continue;
+            }
+            let index = entries.len();
+            if nn_shared::snapshot::Snapshot::write_buffer(index, &tab.editor.doc.text()).is_err() {
+                continue;
+            }
+            let caret = tab.editor.caret();
+            let line = tab.editor.doc.char_to_line(caret);
+            let column = caret - tab.editor.doc.line_to_char(line);
+            entries.push(nn_shared::snapshot::SnapshotEntry {
+                path: tab.editor.doc.path().map(Path::to_path_buf),
+                line,
+                column,
+                file: nn_shared::snapshot::Snapshot::file_name(index),
+            });
+        }
+        if entries.is_empty() {
+            // Nothing unsaved, so any snapshot on disk is stale. Clearing it here
+            // is what stops a clean exit from restoring buffers already saved.
+            nn_shared::snapshot::Snapshot::clear();
+            return;
+        }
+        nn_shared::snapshot::Snapshot { entries }.save();
+    }
+
+    /// Reopens the buffers a previous run left unsaved, and answers how many.
+    ///
+    /// The window's restore, in the same order and with the same rules. A buffer
+    /// whose file the session has already reopened is replaced in place rather
+    /// than opened twice, because the session and the snapshot describe the same
+    /// tab and two copies of one file is how an edit gets lost. A buffer whose
+    /// file has since been deleted comes back untitled: the path is lost, which
+    /// is a nuisance, and the text is not, which is the promise.
+    ///
+    /// The directory is a parameter rather than read from the settings here, so
+    /// a test can hand over a temporary one: the suite must never read, write or
+    /// clear the snapshot of whoever runs it.
+    fn restore_snapshot(
+        &mut self,
+        snapshot: &nn_shared::snapshot::Snapshot,
+        dir: &Path,
+        named: bool,
+    ) -> usize {
+        if snapshot.is_empty() {
+            return 0;
+        }
+        // A fresh start opens one empty buffer. It is not something the user
+        // asked for, so it goes once there is something real to show instead.
+        let placeholder = self.tabs.len() == 1
+            && self.tabs[0].editor.doc.path().is_none()
+            && !self.tabs[0].editor.doc.is_dirty()
+            && self.tabs[0].editor.doc.len_chars() == 0;
+        let mut restored = 0;
+        for entry in &snapshot.entries {
+            let Ok(text) = nn_shared::snapshot::Snapshot::read_buffer_in(dir, &entry.file) else {
+                continue;
+            };
+            let existing = entry.path.as_ref().and_then(|path| {
+                self.tabs
+                    .iter()
+                    .position(|tab| tab.editor.doc.path() == Some(path.as_path()))
+            });
+            if let Some(index) = existing {
+                let tab = &mut self.tabs[index];
+                tab.editor.doc.set_text(&text);
+                // The snapshot holds buffers that were dirty when it was taken,
+                // but the file may have been saved since -- by this program in
+                // another window, or by anything else. A buffer whose text
+                // already matches its file comes back clean, or the marker would
+                // be permanent and the snapshot would never empty.
+                tab.editor.doc.mark_clean_if_unchanged();
+                tab.relex();
+                tab.editor.goto_position(entry.line, entry.column);
+                restored += 1;
+                continue;
+            }
+            let mut doc = entry
+                .path
+                .as_ref()
+                .and_then(|path| Document::from_file(path).ok())
+                .unwrap_or_else(Document::new);
+            doc.set_text(&text);
+            doc.mark_clean_if_unchanged();
+            let mut tab = Tab::new(doc);
+            tab.editor.goto_position(entry.line, entry.column);
+            self.tabs.push(tab);
+            restored += 1;
+        }
+        if restored == 0 {
+            return 0;
+        }
+        if placeholder {
+            self.tabs.remove(0);
+        }
+        // A file named on the command line is the one the user asked to see, so
+        // the recovered buffers queue behind it instead of taking the front.
+        if !named {
+            self.active = self.tabs.len() - 1;
+        }
+        let message = format!("Restored {restored} unsaved buffer(s) from the last session");
+        self.say(&message, false);
+        restored
+    }
+
     /// Tells the app what its terminal sends for the key marked Backspace.
     ///
     /// Called by the shell as soon as the tty is open, because the menus print
@@ -769,6 +970,12 @@ impl App {
 
     /// Wraps a document that is already in memory.
     pub fn with_document(doc: Document) -> Self {
+        // Read once, so the interval on disk is both the setting in force and
+        // the one the timer starts from: read twice, a settings file written
+        // between the two calls would make the first reading look like a
+        // change the user had just made.
+        let settings = Settings::load();
+        let autosave = settings.autosave_seconds;
         let mut app = App {
             tabs: vec![Tab::new(doc)],
             active: 0,
@@ -807,7 +1014,7 @@ impl App {
             prompt: Prompt::new(),
             complete: Completion::new(),
             hint: ParamHint::new(),
-            settings: Settings::load(),
+            settings,
             keymap: Keymap::default(),
             // The usual terminal until the shell says otherwise, which it does
             // once the tty is open -- before anything is drawn.
@@ -822,6 +1029,8 @@ impl App {
             show_wrap_symbol: false,
             message: None,
             quit_armed: false,
+            last_snapshot: std::time::Instant::now(),
+            autosave_was: autosave,
             quit: false,
         };
         // Before the first frame, so a terminal started twice reads the same way,
@@ -912,6 +1121,15 @@ impl App {
         // the colours stepped by hand: it is the whole palette, and the window
         // resolves the two in the same order.
         self.apply_saved_theme();
+        // Turning autosave off has to take the snapshot with it. Leaving it
+        // behind would restore buffers on the next launch that the user had
+        // already decided not to keep. Only the change matters: a setting that
+        // was already zero is not a user turning it off, and clearing on every
+        // launch would be this shell deleting a file it did not write.
+        if self.autosave_was != 0 && self.settings.autosave_seconds == 0 {
+            nn_shared::snapshot::Snapshot::clear();
+        }
+        self.autosave_was = self.settings.autosave_seconds;
     }
 
     /// Puts the theme an imported `stylers.xml` holds onto the screen.
@@ -9851,4 +10069,174 @@ mod tests {
         assert_eq!(grid.get(0, 6).tone, Tone::Function);
         assert_eq!(grid.get(0, 10).tone, Tone::Operator);
     }
+    /// A snapshot directory for one test, with the buffers a run would write in
+    /// it.
+    ///
+    /// Never the user's own: the restore takes its directory as a parameter,
+    /// which is the seam that keeps this suite from reading, writing or clearing
+    /// the buffers of whoever runs it.
+    fn snapshot_dir(name: &str) -> std::path::PathBuf {
+        let dir = temp(&format!("snapshot-{name}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        dir
+    }
+
+    /// One entry of a manifest, pointed at a file in [`snapshot_dir`].
+    fn snapshot_entry(path: Option<&Path>, file: &str) -> nn_shared::snapshot::SnapshotEntry {
+        nn_shared::snapshot::SnapshotEntry {
+            path: path.map(Path::to_path_buf),
+            line: 0,
+            column: 0,
+            file: file.to_string(),
+        }
+    }
+
+    #[test]
+    fn an_untitled_buffer_comes_back_with_its_text_its_caret_and_its_mark() {
+        let dir = snapshot_dir("untitled");
+        // Written by the call the run makes, so the bytes are the ones a restore
+        // would find on disk.
+        nn_shared::snapshot::Snapshot::write_buffer_in(&dir, "0.txt", "one\ntwo\nthree\n")
+            .expect("write");
+        let mut entry = snapshot_entry(None, "0.txt");
+        entry.line = 2;
+        entry.column = 3;
+        let snapshot = nn_shared::snapshot::Snapshot {
+            entries: vec![entry],
+        };
+        let mut app = app("");
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.restore_snapshot(&snapshot, &dir, false), 1);
+        // The empty buffer a fresh start opens is not a document, so it goes.
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.tab().editor.doc.text().as_str(), "one\ntwo\nthree\n");
+        assert!(
+            app.tab().editor.doc.is_dirty(),
+            "a recovered buffer is unsaved work, and says so"
+        );
+        assert_eq!(caret(&app), (2, 3), "the caret came back with it");
+        assert_eq!(
+            app.message(),
+            Some("Restored 1 unsaved buffer(s) from the last session")
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_buffer_the_session_reopened_is_replaced_rather_than_opened_twice() {
+        let dir = snapshot_dir("existing");
+        let path = temp("snapshot-existing.txt");
+        std::fs::write(&path, "saved\n").expect("write");
+        nn_shared::snapshot::Snapshot::write_buffer_in(&dir, "0.txt", "unsaved edit\n")
+            .expect("write");
+        let snapshot = nn_shared::snapshot::Snapshot {
+            entries: vec![snapshot_entry(Some(&path), "0.txt")],
+        };
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        assert_eq!(app.restore_snapshot(&snapshot, &dir, true), 1);
+        assert_eq!(app.tabs.len(), 1, "one tab, not two copies of one file");
+        assert_eq!(app.tab().editor.doc.text().as_str(), "unsaved edit\n");
+        assert!(app.tab().editor.doc.is_dirty());
+        // A snapshot whose text already matches the file comes back clean: the
+        // mark would otherwise be permanent and the snapshot would never empty.
+        nn_shared::snapshot::Snapshot::write_buffer_in(&dir, "1.txt", "saved\n").expect("write");
+        let same = nn_shared::snapshot::Snapshot {
+            entries: vec![snapshot_entry(Some(&path), "1.txt")],
+        };
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        assert_eq!(app.restore_snapshot(&same, &dir, true), 1);
+        assert!(!app.tab().editor.doc.is_dirty(), "the text matches the file");
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_buffer_whose_file_is_gone_comes_back_untitled() {
+        let dir = snapshot_dir("gone");
+        let path = temp("snapshot-gone.txt");
+        let _ = std::fs::remove_file(&path);
+        nn_shared::snapshot::Snapshot::write_buffer_in(&dir, "0.txt", "the only copy\n")
+            .expect("write");
+        let snapshot = nn_shared::snapshot::Snapshot {
+            entries: vec![snapshot_entry(Some(&path), "0.txt")],
+        };
+        let mut app = app("");
+        assert_eq!(app.restore_snapshot(&snapshot, &dir, false), 1);
+        assert_eq!(app.tab().editor.doc.text().as_str(), "the only copy\n");
+        assert_eq!(app.tab().editor.doc.path(), None, "the path is lost");
+        assert!(app.tab().editor.doc.is_dirty(), "the text is not");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn restored_buffers_queue_behind_the_file_the_command_line_named() {
+        let dir = snapshot_dir("named");
+        let first = temp("snapshot-named-first.txt");
+        let second = temp("snapshot-named-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        nn_shared::snapshot::Snapshot::write_buffer_in(&dir, "0.txt", "draft\n").expect("write");
+        let snapshot = nn_shared::snapshot::Snapshot {
+            entries: vec![snapshot_entry(None, "0.txt")],
+        };
+        // A name on the command line is the file the user asked to see, so the
+        // recovered buffer goes behind it rather than taking the front.
+        let mut app = App::with_document(Document::from_file(&first).expect("first"));
+        app.tabs.push(Tab::new(Document::from_file(&second).expect("second")));
+        app.active = 0;
+        assert_eq!(app.restore_snapshot(&snapshot, &dir, true), 1);
+        assert_eq!(app.tabs.len(), 3);
+        assert_eq!(app.active, 0, "the named file keeps the front");
+        // With no name, the recovered buffer is the one to show: it is the work
+        // that would have been lost.
+        let mut app = App::with_document(Document::from_file(&first).expect("first"));
+        app.tabs.push(Tab::new(Document::from_file(&second).expect("second")));
+        app.active = 0;
+        assert_eq!(app.restore_snapshot(&snapshot, &dir, false), 1);
+        assert_eq!(app.tabs.len(), 3);
+        assert_eq!(app.active, 2, "the recovered buffer is in front");
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_entry_whose_text_is_not_there_is_skipped() {
+        let dir = snapshot_dir("missing");
+        let snapshot = nn_shared::snapshot::Snapshot {
+            entries: vec![snapshot_entry(None, "9.txt")],
+        };
+        let mut app = app("kept\n");
+        assert_eq!(app.restore_snapshot(&snapshot, &dir, false), 0);
+        // Nothing was restored, so the document in front is untouched and the
+        // bar says nothing about a restore that did not happen.
+        assert_eq!(app.tab().editor.doc.text().as_str(), "kept\n");
+        assert_eq!(app.message(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_snapshot_timer_is_the_interval_and_only_while_something_is_dirty() {
+        let mut clean = app("text\n");
+        assert_eq!(clean.snapshot_in(), None, "nothing unsaved, nothing to write");
+        clean.handle(Key::Char('x'));
+        let wait = clean.snapshot_in().expect("a dirty buffer wants a snapshot");
+        let interval = std::time::Duration::from_secs(u64::from(Settings::default().autosave_seconds));
+        assert!(wait <= interval, "{wait:?}");
+        assert!(wait > interval - std::time::Duration::from_secs(1), "{wait:?}");
+        // A split hides half the documents from most commands, and an edit in the
+        // pane behind is still work a crash would cost.
+        let mut split = app("text\n");
+        let mut behind = Tab::new(Document::new());
+        behind.editor.doc.set_text("edited\n");
+        split.other = Some(Pane::new(behind));
+        assert!(split.snapshot_in().is_some(), "the other pane counts");
+        // Off is off, whatever the buffers hold.
+        let mut quiet = app("text\n");
+        quiet.handle(Key::Char('x'));
+        quiet.settings_mut().autosave_seconds = 0;
+        assert_eq!(quiet.snapshot_in(), None);
+    }
+
 }

@@ -71,7 +71,12 @@ pub mod settings;
 pub mod shortcuts;
 #[cfg(target_os = "linux")]
 pub mod single;
-pub mod snapshot;
+// Moved to `nn-shared::snapshot` in the two-hundred-and-sixteenth pass, for the
+// reason `session` moved: the terminal writes and reads the same manifest, and
+// a second copy of the format would be a second way for the two front-ends to
+// disagree about where unsaved text goes. The re-export keeps every caller and
+// every test path in this crate spelled the way it was.
+pub use nn_shared::snapshot;
 #[cfg(target_os = "linux")]
 pub mod startup;
 pub mod statusbar;

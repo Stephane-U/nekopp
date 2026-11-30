@@ -65,7 +65,7 @@ pub struct Snapshot {
 impl Snapshot {
     /// The file the manifest is stored in.
     pub fn path() -> Option<PathBuf> {
-        crate::paths::config_file("snapshot.txt")
+        nn_core::paths::config_file("snapshot.txt")
     }
 
     /// The directory the buffer files live in.
@@ -74,7 +74,7 @@ impl Snapshot {
     /// itself, so a restore can clear it wholesale without touching the settings
     /// or the session.
     pub fn dir() -> Option<PathBuf> {
-        crate::paths::config_file("snapshot")
+        nn_core::paths::config_file("snapshot")
     }
 
     /// Reads the manifest, or an empty one when there is none.
@@ -102,7 +102,7 @@ impl Snapshot {
         let Some(path) = Self::path() else {
             return;
         };
-        crate::paths::write(&path, &self.render());
+        nn_core::paths::write(&path, &self.render());
         if let Some(dir) = Self::dir() {
             let keep: Vec<&str> = self.entries.iter().map(|e| e.file.as_str()).collect();
             let _ = Self::prune_in(&dir, &keep);
