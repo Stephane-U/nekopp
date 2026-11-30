@@ -78,7 +78,9 @@ pub enum Key {
     /// `Ctrl` and `Alt` and a letter: `ESC` then the control byte, `ESC 0x0b`
     /// for `Ctrl+Alt+K`. The window binds twenty-six commands to chords of this
     /// shape, and this is what a terminal puts on the wire for every one of
-    /// them.
+    /// them. A space is the one other key of this shape -- `Ctrl+Alt+Space`
+    /// arrives as `ESC` and NUL -- and it is carried here because the path
+    /// completion chord is spelled with it.
     CtrlAlt(char),
     /// `F1` through `F12`. `F9` opens the menus, as it does in Midnight
     /// Commander, and `F10` does the same for hands trained on Notepad++.
@@ -103,6 +105,10 @@ pub fn parse(bytes: &[u8]) -> Option<(Key, usize)> {
         0x1b if bytes.len() == 1 => Some((Key::Escape, 1)),
         0x1b => match *bytes.get(1)? {
             b'[' | b'O' => sequence(bytes),
+            // `ESC` and NUL, which is `Ctrl+Alt+Space`: the path completion
+            // chord, and the only one of the twenty-six `Ctrl+Alt` shapes whose
+            // key is not a letter.
+            0x00 => Some((Key::CtrlAlt(' '), 2)),
             // `ESC` and a printable byte is `Alt` and that key: the terminals
             // that send a chord with `Meta` held write it this way.
             byte @ 0x20..=0x7e => {
@@ -408,6 +414,9 @@ mod tests {
         // the twenty-six chords of that shape reachable here at all.
         assert_eq!(one(b"\x1b\x0b"), (Key::CtrlAlt('k'), 2));
         assert_eq!(one(b"\x1b\x01"), (Key::CtrlAlt('a'), 2));
+        // A space is the one key of that shape that is not a letter: the path
+        // completion chord is `ESC` and NUL.
+        assert_eq!(one(b"\x1b\x00"), (Key::CtrlAlt(' '), 2));
         // The three shapes that are not an Alt chord are still what they were.
         assert_eq!(one(b"\x1b"), (Key::Escape, 1));
         assert_eq!(one(b"\x1b[A"), (Key::Up, 3));

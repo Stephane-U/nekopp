@@ -66,6 +66,15 @@ pub fn chord_of(key: Key) -> Option<Chord> {
         // binds `Ctrl+Alt+K` and a terminal writes it as `ESC` then `Ctrl+K`,
         // and `Alt` alone as `ESC` then the letter.
         Key::Alt(ch) => Chord::from_char(ch, false, false, true),
+        // `Ctrl+Alt+Space` is the one chord of that shape whose key is not a
+        // letter: the keymap says `Space` and the key arrives as NUL behind an
+        // escape, so the two spellings are folded together here as well.
+        Key::CtrlAlt(' ') => Chord {
+            ctrl: true,
+            shift: false,
+            alt: true,
+            key: KeyName::Space,
+        },
         Key::CtrlAlt(ch) => Chord::from_char(ch, true, false, true),
         // The two chords that carry a modifier a letter cannot: a terminal sends
         // `Ctrl+PageDown` as a sequence, so the pair is named here and looked up
@@ -104,6 +113,46 @@ pub fn chord_of(key: Key) -> Option<Chord> {
         _ => return None,
     };
     Some(chord)
+}
+
+/// Whether a terminal can put `chord` on the wire, which is the same question
+/// as whether this shell can ever fire it.
+///
+/// The shapes are exactly the ones [`chord_of`] can build out of a key that
+/// [`parse`](crate::keys::parse) can return, and nothing else. A terminal has a
+/// byte for `Ctrl` and a letter and no byte at all for the difference between
+/// `Ctrl+S` and `Ctrl+Shift+S`; it sends the same `0x13` for both. A row that
+/// printed `Ctrl+Shift+S` would therefore be advertising a chord that runs
+/// Save, not Save As, which is why the menu asks this before it prints one. The
+/// window hears the key itself and has no such question to answer.
+pub fn deliverable(chord: &Chord) -> bool {
+    let (ctrl, shift, alt) = (chord.ctrl, chord.shift, chord.alt);
+    match chord.key {
+        // A letter is the only key a terminal carries a modifier with: `Ctrl`
+        // as a control byte, `Alt` as an escape before it, `Ctrl+Alt` as both
+        // at once. Anything held on top of those arrives as one of the three.
+        KeyName::Char(ch) if ch.is_ascii_alphabetic() => {
+            matches!(
+                (ctrl, shift, alt),
+                (true, false, false) | (false, false, true) | (true, false, true)
+            )
+        }
+        // `Ctrl+Space` is NUL and `Ctrl+Alt+Space` an escape and NUL, which is
+        // how word completion and path completion reach here.
+        KeyName::Space => matches!((ctrl, shift, alt), (true, false, false) | (true, false, true)),
+        // The paging pair, whose modifier a terminal spells in the sequence
+        // rather than in a byte.
+        KeyName::PageUp | KeyName::PageDown => ctrl && !shift && !alt,
+        // A function key carries no modifier, or one of the two a sequence can
+        // say: `;2` for Shift and `;5` for Ctrl.
+        KeyName::Function(_) => {
+            matches!((ctrl, shift, alt), (false, false, false) | (false, true, false) | (true, false, false))
+        }
+        // An arrow, a digit, the comma Preferences sits on: these arrive as
+        // themselves with no modifier attached, so no chord of that shape has
+        // bytes a user could press.
+        _ => false,
+    }
 }
 
 /// The mapper's state and the box it draws.
@@ -382,10 +431,44 @@ mod tests {
             chord_of(Key::CtrlAlt('k')),
             Some(Chord::from_char('k', true, false, true))
         );
+        // The space of that shape keeps the keymap's own spelling, so the path
+        // completion chord is the one the window binds rather than a second one.
+        assert_eq!(
+            chord_of(Key::CtrlAlt(' ')),
+            Chord::parse("Ctrl+Alt+Space")
+        );
         // A chord a terminal cannot send is still refused rather than guessed
         // at, which is what keeps the mapper's table honest.
         assert_eq!(chord_of(Key::Char('j')), None);
         assert_eq!(chord_of(Key::Escape), None);
+    }
+
+    #[test]
+    fn only_the_chords_a_terminal_can_send_are_deliverable() {
+        let chord = |text: &str| Chord::parse(text).expect("a chord");
+        // The three shapes a letter carries a modifier in.
+        assert!(deliverable(&chord("Ctrl+S")));
+        assert!(deliverable(&chord("Alt+F")));
+        assert!(deliverable(&chord("Ctrl+Alt+K")));
+        // A terminal puts the same byte on the wire for `Ctrl+Shift+S` as for
+        // `Ctrl+S`, so the shifted spelling is not a chord it can send.
+        assert!(!deliverable(&chord("Ctrl+Shift+S")));
+        assert!(!deliverable(&chord("Ctrl+Alt+Shift+V")));
+        // The two space chords, and the paging pair, which travel in a sequence.
+        assert!(deliverable(&chord("Ctrl+Space")));
+        assert!(deliverable(&chord("Ctrl+Alt+Space")));
+        assert!(!deliverable(&chord("Ctrl+Shift+Space")));
+        assert!(deliverable(&chord("Ctrl+PageDown")));
+        // A function key carries no modifier, or `Shift` or `Ctrl`.
+        assert!(deliverable(&chord("F3")));
+        assert!(deliverable(&chord("Shift+F2")));
+        assert!(deliverable(&chord("Ctrl+F2")));
+        assert!(!deliverable(&chord("Alt+F2")));
+        // Everything else arrives as itself: a comma, an arrow, a bracket.
+        assert!(!deliverable(&chord("Ctrl+,")));
+        assert!(!deliverable(&chord("Ctrl+Shift+Up")));
+        assert!(!deliverable(&chord("Ctrl+Alt+Up")));
+        assert!(!deliverable(&chord("Ctrl+[")));
     }
 
     #[test]

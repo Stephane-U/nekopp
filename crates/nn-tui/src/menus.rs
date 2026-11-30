@@ -33,12 +33,13 @@
 use nn_core::plugin::Inventory;
 use nn_shared::action::Action;
 use nn_shared::i18n::Catalog;
-use nn_shared::keymap::Keymap;
+use nn_shared::keymap::{Chord, Keymap};
 use nn_shared::menu::{menus, Contents, Item, Menu};
 
 use crate::keys::Key;
 use crate::palette::Tone;
 use crate::screen::Grid;
+use crate::shortcuts::deliverable;
 
 /// The character drawn on a row that opens a submenu.
 const ARROW: char = '▸';
@@ -566,15 +567,33 @@ impl Menus {
 /// column would be, and a chord beside it would read as the chord for opening
 /// the submenu -- the windowed front-end draws it the same way, from the same
 /// table.
+///
+/// A row whose chord this front-end cannot be sent leaves the column empty, for
+/// the reason the split rows do: a chord no terminal can send is a promise it
+/// cannot keep. `Ctrl+Shift+S` is the clearest of them -- a terminal puts the
+/// same byte on the wire for it as for `Ctrl+S`, so printing it beside Save As
+/// would promise a user that the press saves a copy when it saves.
 fn fill_shortcuts(keymap: &Keymap, items: &mut [Item]) {
     for item in items {
         if item.separator || !item.children.is_empty() {
             item.shortcut.clear();
         } else {
-            item.shortcut = keymap.display(item.action);
+            item.shortcut = match chord_for(keymap, item.action) {
+                Some(chord) if deliverable(&chord) => keymap.display(item.action),
+                _ => String::new(),
+            };
         }
         fill_shortcuts(keymap, &mut item.children);
     }
+}
+
+/// The chord `action` holds, which is the one its row would print.
+fn chord_for(keymap: &Keymap, action: Action) -> Option<Chord> {
+    keymap
+        .bindings()
+        .iter()
+        .find(|(_, bound)| *bound == action)
+        .map(|(chord, _)| *chord)
 }
 
 #[cfg(test)]
@@ -625,6 +644,25 @@ mod tests {
             .find(|item| !item.children.is_empty())
             .expect("File has a submenu");
         assert_eq!(submenu.shortcut, "");
+    }
+
+    #[test]
+    fn a_chord_the_terminal_cannot_send_is_not_printed_beside_its_row() {
+        let menus = bar();
+        let file = &menus.menus[0].items;
+        let row = |action: Action| {
+            file.iter()
+                .find(|item| item.action == action)
+                .expect("the row is in the File menu")
+        };
+        // `Ctrl+Shift+S` reaches a terminal as the byte `Ctrl+S` is, so the row
+        // keeps its space empty rather than promising a chord that saves.
+        assert_eq!(row(Action::SaveAs).shortcut, "");
+        assert_eq!(row(Action::Exit).shortcut, "");
+        // The chords a terminal does send are still printed, including the two
+        // shapes that arrive behind an escape.
+        assert_eq!(row(Action::Save).shortcut, "Ctrl+S");
+        assert_eq!(row(Action::Reload).shortcut, "Ctrl+Alt+R");
     }
 
     /// One row of a plugin folder, as the host would report it.
