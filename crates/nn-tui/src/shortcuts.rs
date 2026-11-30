@@ -37,7 +37,7 @@
 use nn_shared::keymap::{Chord, KeyName};
 use nn_shared::shortcuts::{List, CAPTURE_HINT, HINT};
 
-use crate::keys::Key;
+use crate::keys::{Erase, Key};
 use crate::palette::Tone;
 use crate::screen::{draw_frame, Grid};
 
@@ -125,13 +125,24 @@ pub fn chord_of(key: Key) -> Option<Chord> {
 /// printed `Ctrl+Shift+S` would therefore be advertising a chord that runs
 /// Save, not Save As, which is why the menu asks this before it prints one. The
 /// window hears the key itself and has no such question to answer.
-pub fn deliverable(chord: &Chord) -> bool {
+pub fn deliverable(chord: &Chord, erase: Erase) -> bool {
     let (ctrl, shift, alt) = (chord.ctrl, chord.shift, chord.alt);
     match chord.key {
         // A letter is the only key a terminal carries a modifier with: `Ctrl`
         // as a control byte, `Alt` as an escape before it, `Ctrl+Alt` as both
         // at once. Anything held on top of those arrives as one of the three.
         KeyName::Char(ch) if ch.is_ascii_alphabetic() => {
+            // `Ctrl+H` is the one letter whose control byte is also a key of its
+            // own: on a terminal whose Backspace is `^H` the press is a
+            // Backspace, and printing the chord beside Replace would promise
+            // something that key cannot do.
+            if erase == Erase::Backspace
+                && ctrl
+                && !alt
+                && ch.eq_ignore_ascii_case(&'h')
+            {
+                return false;
+            }
             matches!(
                 (ctrl, shift, alt),
                 (true, false, false) | (false, false, true) | (true, false, true)
@@ -446,29 +457,36 @@ mod tests {
     #[test]
     fn only_the_chords_a_terminal_can_send_are_deliverable() {
         let chord = |text: &str| Chord::parse(text).expect("a chord");
+        let erase = Erase::CtrlH;
         // The three shapes a letter carries a modifier in.
-        assert!(deliverable(&chord("Ctrl+S")));
-        assert!(deliverable(&chord("Alt+F")));
-        assert!(deliverable(&chord("Ctrl+Alt+K")));
+        assert!(deliverable(&chord("Ctrl+S"), erase));
+        assert!(deliverable(&chord("Alt+F"), erase));
+        assert!(deliverable(&chord("Ctrl+Alt+K"), erase));
         // A terminal puts the same byte on the wire for `Ctrl+Shift+S` as for
         // `Ctrl+S`, so the shifted spelling is not a chord it can send.
-        assert!(!deliverable(&chord("Ctrl+Shift+S")));
-        assert!(!deliverable(&chord("Ctrl+Alt+Shift+V")));
+        assert!(!deliverable(&chord("Ctrl+Shift+S"), erase));
+        assert!(!deliverable(&chord("Ctrl+Alt+Shift+V"), erase));
         // The two space chords, and the paging pair, which travel in a sequence.
-        assert!(deliverable(&chord("Ctrl+Space")));
-        assert!(deliverable(&chord("Ctrl+Alt+Space")));
-        assert!(!deliverable(&chord("Ctrl+Shift+Space")));
-        assert!(deliverable(&chord("Ctrl+PageDown")));
+        assert!(deliverable(&chord("Ctrl+Space"), erase));
+        assert!(deliverable(&chord("Ctrl+Alt+Space"), erase));
+        assert!(!deliverable(&chord("Ctrl+Shift+Space"), erase));
+        assert!(deliverable(&chord("Ctrl+PageDown"), erase));
         // A function key carries no modifier, or `Shift` or `Ctrl`.
-        assert!(deliverable(&chord("F3")));
-        assert!(deliverable(&chord("Shift+F2")));
-        assert!(deliverable(&chord("Ctrl+F2")));
-        assert!(!deliverable(&chord("Alt+F2")));
+        assert!(deliverable(&chord("F3"), erase));
+        assert!(deliverable(&chord("Shift+F2"), erase));
+        assert!(deliverable(&chord("Ctrl+F2"), erase));
+        assert!(!deliverable(&chord("Alt+F2"), erase));
         // Everything else arrives as itself: a comma, an arrow, a bracket.
-        assert!(!deliverable(&chord("Ctrl+,")));
-        assert!(!deliverable(&chord("Ctrl+Shift+Up")));
-        assert!(!deliverable(&chord("Ctrl+Alt+Up")));
-        assert!(!deliverable(&chord("Ctrl+[")));
+        assert!(!deliverable(&chord("Ctrl+,"), erase));
+        assert!(!deliverable(&chord("Ctrl+Shift+Up"), erase));
+        assert!(!deliverable(&chord("Ctrl+Alt+Up"), erase));
+        assert!(!deliverable(&chord("Ctrl+["), erase));
+        // `Ctrl+H` arrives on a terminal whose Backspace is `0x7f`, and does not
+        // on one whose Backspace is `^H` -- where `Ctrl+Alt+H` still does,
+        // because that one is an escape and then the byte.
+        assert!(deliverable(&chord("Ctrl+H"), erase));
+        assert!(!deliverable(&chord("Ctrl+H"), Erase::Backspace));
+        assert!(deliverable(&chord("Ctrl+Alt+H"), Erase::Backspace));
     }
 
     #[test]

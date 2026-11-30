@@ -77,6 +77,19 @@ impl Terminal {
         Ok(terminal)
     }
 
+    /// What this terminal sends for the key marked Backspace.
+    ///
+    /// `Ctrl+H` and `Backspace` are the same byte on the wire, so the parser has
+    /// to be told which one this terminal means by it. The tty knows: its erase
+    /// character is the byte its Backspace key writes, and it is `0x7f` on
+    /// everything modern -- which leaves `0x08` to the chord.
+    pub fn erase(&self) -> crate::keys::Erase {
+        match self.saved.c_cc[libc::VERASE] {
+            0x08 => crate::keys::Erase::Backspace,
+            _ => crate::keys::Erase::CtrlH,
+        }
+    }
+
     /// The size of the window, in cells.
     pub fn size(&self) -> (usize, usize) {
         // SAFETY: `winsize` is a plain C struct that the ioctl fills in.

@@ -36,7 +36,7 @@ use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, Keymap};
 use nn_shared::menu::{menus, Contents, Item, Menu};
 
-use crate::keys::Key;
+use crate::keys::{Erase, Key};
 use crate::palette::Tone;
 use crate::screen::Grid;
 use crate::shortcuts::deliverable;
@@ -79,13 +79,13 @@ impl Menus {
     /// knows the File menu's rows are in the order Notepad++ puts them. A new
     /// recent file therefore means a new tree, which is what the shell rebuilds
     /// when its list changes.
-    pub fn new(keymap: &Keymap, recent: &[String]) -> Self {
+    pub fn new(keymap: &Keymap, recent: &[String], erase: Erase) -> Self {
         let mut menus = menus(Contents {
             recent,
             ..Contents::default()
         });
         for menu in &mut menus {
-            fill_shortcuts(keymap, &mut menu.items);
+            fill_shortcuts(keymap, &mut menu.items, erase);
         }
         let mut menus = Menus {
             menus,
@@ -573,17 +573,17 @@ impl Menus {
 /// cannot keep. `Ctrl+Shift+S` is the clearest of them -- a terminal puts the
 /// same byte on the wire for it as for `Ctrl+S`, so printing it beside Save As
 /// would promise a user that the press saves a copy when it saves.
-fn fill_shortcuts(keymap: &Keymap, items: &mut [Item]) {
+fn fill_shortcuts(keymap: &Keymap, items: &mut [Item], erase: Erase) {
     for item in items {
         if item.separator || !item.children.is_empty() {
             item.shortcut.clear();
         } else {
             item.shortcut = match chord_for(keymap, item.action) {
-                Some(chord) if deliverable(&chord) => keymap.display(item.action),
+                Some(chord) if deliverable(&chord, erase) => keymap.display(item.action),
                 _ => String::new(),
             };
         }
-        fill_shortcuts(keymap, &mut item.children);
+        fill_shortcuts(keymap, &mut item.children, erase);
     }
 }
 
@@ -602,7 +602,7 @@ mod tests {
     use crate::screen::Grid;
 
     fn bar() -> Menus {
-        Menus::new(&Keymap::default(), &[])
+        Menus::new(&Keymap::default(), &[], Erase::CtrlH)
     }
 
     /// A catalogue written in this editor's own schema: one file, no ids.

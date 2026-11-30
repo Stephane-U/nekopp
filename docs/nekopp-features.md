@@ -386,7 +386,12 @@ menu the arrows traverse, a letter jumps to a row, `Enter` runs it and `Escape`
 closes. `Ctrl+Shift` and `Alt` are the two modifiers a terminal cannot send at
 all -- it sends `ESC` before the key, and this shell reads that `ESC` as a key of
 its own -- so a row whose chord has `Alt` in it is reachable here through the
-menu it lives on rather than by its chord.
+menu it lives on rather than by its chord. One byte is two keys: `0x08` is
+`Ctrl+H` on a terminal whose Backspace sends `0x7f`, which is nearly all of
+them, and a Backspace on one set to `stty erase ^H`, which has no `Ctrl+H` to
+give. The shell asks the tty which it is, once, as the editor opens: there the
+byte deletes a character, and Replace's row leaves the chord column empty rather
+than promising a key that terminal cannot send.
 
 **The clipboard.** A terminal has no clipboard of its own, so the rows that put
 something there write `OSC 52`, which the terminal either honours or ignores:

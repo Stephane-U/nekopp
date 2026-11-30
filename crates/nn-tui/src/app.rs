@@ -59,7 +59,7 @@ use crate::charset::{Charset, Step as CharsetStep};
 use crate::complete::{Completion, Step as CompleteStep};
 use crate::docs::Docs;
 use crate::find::Find;
-use crate::keys::Key;
+use crate::keys::{Erase, Key};
 use crate::menus::Menus;
 use crate::stripmenu::StripMenu;
 use crate::paramhint::ParamHint;
@@ -596,6 +596,12 @@ pub struct App {
     /// an action on every press and a linear scan of a hundred bindings per
     /// press is work the reader would feel as latency.
     keymap: Keymap,
+    /// Which of the two keys the byte `0x08` is, which is the one thing the
+    /// keymap cannot answer on its own: see [`crate::keys::Erase`].
+    ///
+    /// A terminal whose Backspace is `^H` has no `Ctrl+H` to send, so the chord
+    /// column of the menus has to know before it prints Replace's.
+    erase: Erase,
     /// The escapes the screen is painted with, built from the theme the settings
     /// name.
     palette: Palette,
@@ -677,6 +683,20 @@ impl App {
         self.session_now().save();
     }
 
+    /// Tells the app what its terminal sends for the key marked Backspace.
+    ///
+    /// Called by the shell as soon as the tty is open, because the menus print
+    /// `Ctrl+H` beside Replace only where that key exists: on a terminal whose
+    /// Backspace is `^H` the byte is a Backspace and the row would be a promise
+    /// the chord cannot keep.
+    pub fn set_erase(&mut self, erase: Erase) {
+        if self.erase == erase {
+            return;
+        }
+        self.erase = erase;
+        self.rebuild_menus();
+    }
+
     /// Wraps a document that is already in memory.
     pub fn with_document(doc: Document) -> Self {
         let mut app = App {
@@ -687,7 +707,7 @@ impl App {
             focused_second: false,
             view_cols: 0,
             view_rows: 0,
-            menus: Menus::new(&Keymap::default(), &[]),
+            menus: Menus::new(&Keymap::default(), &[], Erase::CtrlH),
             strip_menu: StripMenu::default(),
             history: nn_shared::clipboard::History::new(),
             picker: Picker::new(),
@@ -718,6 +738,9 @@ impl App {
             hint: ParamHint::new(),
             settings: Settings::load(),
             keymap: Keymap::default(),
+            // The usual terminal until the shell says otherwise, which it does
+            // once the tty is open -- before anything is drawn.
+            erase: Erase::CtrlH,
             palette: Palette::of(&nn_shared::theme::Theme::DARK),
             theme: nn_shared::theme::Theme::DARK,
             show_whitespace: false,
@@ -906,7 +929,7 @@ impl App {
                 None => path.display().to_string(),
             })
             .collect();
-        let mut menus = Menus::new(&self.keymap, &recent);
+        let mut menus = Menus::new(&self.keymap, &recent, self.erase);
         menus.set_catalog(self.catalog.clone());
         menus.set_plugins(&self.plugins.inventory());
         self.menus = menus;

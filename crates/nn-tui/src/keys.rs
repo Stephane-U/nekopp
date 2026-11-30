@@ -93,12 +93,32 @@ pub enum Key {
     CtrlFunction(u8),
 }
 
+/// What this terminal sends for the byte `0x08`.
+///
+/// `Ctrl+H` is `0x08` and so is `Backspace`, which is the one chord in the whole
+/// keymap whose byte another key already owns. Which of the two a press is
+/// depends on the character the tty has as its erase key: the terminals nearly
+/// everybody has send `0x7f` for the key marked Backspace and leave `0x08` to
+/// the chord, while one set to `stty erase ^H` sends `0x08` for it and has no
+/// `Ctrl+H` to give. [`crate::term::Terminal::erase`] asks the tty, so the answer
+/// is the terminal's rather than this file's guess.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Erase {
+    /// `Backspace` arrives as `0x7f`, so `0x08` is `Ctrl+H`.
+    #[default]
+    CtrlH,
+    /// `Backspace` arrives as `0x08`, which leaves `Ctrl+H` unsendable.
+    Backspace,
+}
+
 /// Reads one key from the front of `bytes`, and how many bytes it took.
 ///
 /// `None` when the bytes there are not a key this shell knows: the caller drops
 /// one byte and tries again, so a sequence from a keyboard nobody designed for
 /// this editor cannot wedge the loop.
-pub fn parse(bytes: &[u8]) -> Option<(Key, usize)> {
+///
+/// `erase` decides the one byte that is two keys, `0x08` -- see [`Erase`].
+pub fn parse(bytes: &[u8], erase: Erase) -> Option<(Key, usize)> {
     let first = *bytes.first()?;
     match first {
         // The escape that is a key of its own rather than the start of one.
@@ -128,7 +148,19 @@ pub fn parse(bytes: &[u8]) -> Option<(Key, usize)> {
         // starts at one: it is `Ctrl+@` to a terminal and the completion chord to
         // every editor that has one.
         0x00 => Some((Key::Ctrl(' '), 1)),
-        0x7f | 0x08 => Some((Key::Backspace, 1)),
+        0x7f => Some((Key::Backspace, 1)),
+        // `Ctrl+H` and `Backspace` at once: the terminal's erase character says
+        // which of the two this is, and a shell that read it as a Backspace
+        // whatever the terminal said would be an editor where `Ctrl+H` -- the
+        // Replace chord, and the row the Search menu prints -- silently ate a
+        // character instead of opening the bar.
+        0x08 => Some((
+            match erase {
+                Erase::CtrlH => Key::Ctrl('h'),
+                Erase::Backspace => Key::Backspace,
+            },
+            1,
+        )),
         0x01..=0x1a => {
             let letter = (b'a' + first - 1) as char;
             Some((Key::Ctrl(letter), 1))
@@ -324,7 +356,7 @@ mod tests {
     use super::*;
 
     fn one(bytes: &[u8]) -> (Key, usize) {
-        parse(bytes).expect("a key")
+        parse(bytes, Erase::CtrlH).expect("a key")
     }
 
     #[test]
@@ -339,6 +371,22 @@ mod tests {
         // Ctrl+S is 0x13, which is where the control bytes come from.
         assert_eq!(one(b"\x13"), (Key::Ctrl('s'), 1));
         assert_eq!(one(b"\x11"), (Key::Ctrl('q'), 1));
+    }
+
+    #[test]
+    fn one_byte_is_both_ctrl_h_and_backspace_and_the_terminal_says_which() {
+        // The usual terminal: Backspace is `0x7f`, and `0x08` is the chord.
+        assert_eq!(parse(b"\x08", Erase::CtrlH), Some((Key::Ctrl('h'), 1)));
+        assert_eq!(parse(b"\x7f", Erase::CtrlH), Some((Key::Backspace, 1)));
+        // A terminal whose Backspace is `^H` sends the same byte for it, and
+        // there the byte is a Backspace: the chord is one it cannot send.
+        assert_eq!(parse(b"\x08", Erase::Backspace), Some((Key::Backspace, 1)));
+        assert_eq!(parse(b"\x7f", Erase::Backspace), Some((Key::Backspace, 1)));
+        // `Ctrl+Alt+H` is an escape and then the byte, which is unambiguous.
+        assert_eq!(
+            parse(b"\x1b\x08", Erase::Backspace),
+            Some((Key::CtrlAlt('h'), 2))
+        );
     }
 
     #[test]
@@ -372,7 +420,7 @@ mod tests {
         assert_eq!(one(b"\x1b[1;5Q"), (Key::CtrlFunction(2), 6));
         // A modifier this shell does not act on is a key it does not know,
         // rather than a key it guesses at.
-        assert!(parse(b"\x1b[12;3~").is_none());
+        assert!(parse(b"\x1b[12;3~", Erase::CtrlH).is_none());
     }
 
     #[test]
@@ -393,14 +441,14 @@ mod tests {
 
     #[test]
     fn a_sequence_nobody_bound_is_refused_rather_than_guessed_at() {
-        assert_eq!(parse(b"\x1b[Z"), None);
-        assert_eq!(parse(b"\x1b[99~"), None);
-        assert_eq!(parse(b"\x1bOZ"), None);
+        assert_eq!(parse(b"\x1b[Z", Erase::CtrlH), None);
+        assert_eq!(parse(b"\x1b[99~", Erase::CtrlH), None);
+        assert_eq!(parse(b"\x1bOZ", Erase::CtrlH), None);
         // An escape on its own is the Escape key, which is what closes a dialog.
         assert_eq!(one(b"\x1b"), (Key::Escape, 1));
         // A truncated sequence is not a key either: the caller skips its first
         // byte rather than waiting for bytes that are not coming.
-        assert_eq!(parse(b"\x1b["), None);
+        assert_eq!(parse(b"\x1b[", Erase::CtrlH), None);
     }
 
     #[test]

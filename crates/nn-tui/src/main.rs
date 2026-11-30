@@ -116,6 +116,10 @@ fn run(path: Option<PathBuf>) -> std::io::Result<()> {
     // read can hold. Keys never wait here -- they are acted on as they come,
     // unless they are the beginning of a marker that the next byte completes.
     let mut pending: Vec<u8> = Vec::new();
+    // Which of the two keys the byte `0x08` is, asked once: the tty's erase
+    // character does not change while the editor is up.
+    let erase = terminal.erase();
+    app.set_erase(erase);
     loop {
         // The playground is a clock as well as a screen, so it is stepped once per
         // frame; the editor is not, and one `Instant` per iteration is the whole
@@ -161,7 +165,7 @@ fn run(path: Option<PathBuf>) -> std::io::Result<()> {
                 keys::Paste::Marker | keys::Paste::Body => break,
                 keys::Paste::No => {}
             }
-            match keys::parse(&pending[at..]) {
+            match keys::parse(&pending[at..], erase) {
                 Some((key, used)) => {
                     at += used;
                     app.handle(key);
