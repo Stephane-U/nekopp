@@ -795,6 +795,27 @@ impl App {
         self.apply_language();
         self.keymap = self.settings.keymap.clone();
         self.bind_focus_other();
+        // The imported theme last, because a file wins over the theme choice and
+        // the colours stepped by hand: it is the whole palette, and the window
+        // resolves the two in the same order.
+        self.apply_saved_theme();
+    }
+
+    /// Puts the theme an imported `stylers.xml` holds onto the screen.
+    ///
+    /// Read from the file every time rather than cached beside the palette, so an
+    /// edit to it takes effect on the next start without a second import. A path
+    /// that no longer resolves leaves the theme choice alone: a user who deleted
+    /// the file does not need to be told about it on every launch.
+    fn apply_saved_theme(&mut self) {
+        let Some(path) = self.settings.theme_path.clone() else {
+            return;
+        };
+        let Some(theme) = nn_shared::theme::saved_theme(&path) else {
+            return;
+        };
+        self.palette = Palette::of(&theme);
+        self.theme = theme;
     }
 
     /// Binds `Focus on Another View` to `F6`, unless something else already runs
@@ -2073,6 +2094,7 @@ impl App {
             PromptKind::Workspace => self.adopt_workspace(text.trim()),
             PromptKind::MacroRepeat => self.run_macro_multiple(text.trim()),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
+            PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ValidateShortcuts => self.check_shortcuts(text.trim()),
             // The one prompt whose answer is not trimmed: leading spaces are
             // often the whole reason for asking, since the row exists to line
@@ -2108,6 +2130,35 @@ impl App {
                 self.say(&said, true);
             }
         }
+    }
+
+    /// Takes the colours from a `stylers.xml` and keeps its path.
+    ///
+    /// The path rather than the colours, so editing the file and starting again
+    /// picks the edit up; a file that has gone missing since leaves the built-in
+    /// theme alone, which is what the window does. Both refusals are
+    /// `nn-shared`'s, so the two shells say the same thing about the same file.
+    fn import_theme(&mut self, path: &str) {
+        if path.is_empty() {
+            return;
+        }
+        let path = std::path::Path::new(path);
+        let theme = match nn_shared::theme::read_stylers(path) {
+            Ok(theme) => theme,
+            Err(said) => {
+                self.say(&said, true);
+                return;
+            }
+        };
+        self.settings.theme_path = Some(path.display().to_string());
+        self.settings.save();
+        // Straight onto the screen rather than at the next settings change: the
+        // file is the whole answer, and a box that closed on an unchanged page
+        // would look like a refusal.
+        self.palette = Palette::of(&theme);
+        self.theme = theme;
+        let said = nn_shared::theme::imported(path);
+        self.say(&said, false);
     }
 
     /// Checks a `shortcuts.xml` and says what it holds.
@@ -4988,6 +5039,9 @@ impl nn_shared::host::Host for App {
             Action::ValidateShortcuts => {
                 self.prompt.open(PromptKind::ValidateShortcuts);
             }
+            // A `stylers.xml` is read by `nn-shared`'s own parser, so what the
+            // terminal owes is the question and the palette that follows it.
+            Action::ImportTheme => self.prompt.open(PromptKind::ImportTheme),
             // The two rows that take text out, taking what the window takes:
             // the selection, or the caret's line. The text leaves as the escape
             // the loop writes, and a terminal may ignore it, so the sentence
@@ -5908,19 +5962,12 @@ mod tests {
         app.run(Action::ExportShortcuts);
         let rows = drawn(&mut app, 200, 30).join("\n");
         assert!(rows.contains("Export to:"), "{rows}");
-        // The field starts at the file the window offers, which is where a reader
-        // would want to write it; the test edits it to a file of its own, because
-        // the configuration directory of whoever runs the suite is not its
-        // business.
-        let default = nn_core::paths::config_file("shortcuts.xml")
-            .map(|path| path.display().to_string())
-            .unwrap_or_default();
-        for _ in 0..default.chars().count() {
-            app.handle(Key::Backspace);
-        }
+        // Escape rather than Enter: the field holds the machine's own
+        // configuration directory, and a suite must not write there. The write
+        // is the same function the answer calls, one line below.
+        app.handle(Key::Escape);
         let path = scratch_file("export");
-        type_in(&mut app, &path.display().to_string());
-        app.handle(Key::Enter);
+        app.export_shortcuts(&path.display().to_string());
         // The bytes are the shared writer's, so the terminal's file is the
         // window's file, and the sentence is the export's own summary.
         let export = nn_shared::nppshortcuts::render_shortcuts(&app.settings.keymap);
@@ -5928,6 +5975,84 @@ mod tests {
         assert_eq!(written, export.text);
         assert_eq!(app.message(), Some(export.summary().as_str()));
         let _ = std::fs::remove_dir_all(path.parent().expect("a folder"));
+    }
+
+    #[test]
+    fn the_theme_row_takes_the_colours_from_a_file_and_keeps_its_path() {
+        // The one test in this binary that touches the environment, because the
+        // row saves the settings: it takes the lock and points the configuration
+        // directory at a folder of its own, so the file of whoever runs the suite
+        // is never written, then puts everything back.
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let home = std::env::temp_dir().join(format!("npp-tui-theme-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).expect("a folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let mut app = app("one\n");
+        app.run(Action::ImportTheme);
+        let rows = drawn(&mut app, 120, 30).join("\n");
+        assert!(rows.contains("Import theme from:"), "{rows}");
+        let before = app.palette().sgr(Tone::Keyword).to_string();
+        // A file of this test's own: a dark page and one keyword colour that is
+        // nothing like the built-in one, so the change is visible in the escape
+        // the screen writes rather than only in the settings.
+        let dir = std::env::temp_dir().join(format!("npp-tui-theme-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let path = dir.join("stylers.xml");
+        std::fs::write(
+            &path,
+            concat!(
+                "<NotepadPlus><GlobalStyles>",
+                r#"<WidgetStyle name="GlobalStyles" fgColor="C0C0C0" bgColor="101820" />"#,
+                "</GlobalStyles><LexerStyles><LexerType name=\"c\"><WordsStyle name=\"KEYWORD\" ",
+                r#"fgColor="FF00AA" bgColor="101820" />"#,
+                "</LexerType></LexerStyles></NotepadPlus>",
+            ),
+        )
+        .expect("the file");
+        type_in(&mut app, &path.display().to_string());
+        app.handle(Key::Enter);
+        assert_eq!(
+            app.settings.theme_path.as_deref(),
+            Some(path.display().to_string().as_str())
+        );
+        assert_ne!(
+            app.palette().sgr(Tone::Keyword),
+            before,
+            "the palette kept the old escape"
+        );
+        let said = app.message().unwrap_or_default().to_string();
+        assert_eq!(said, format!("Theme imported from {}", path.display()));
+        // And it survives a settings change, because the file is read again
+        // rather than remembered: this is what a restart does.
+        app.apply_settings();
+        assert_eq!(
+            app.palette().sgr(Tone::Keyword),
+            Palette::of(&nn_shared::theme::read_stylers(&path).expect("the file"))
+                .sgr(Tone::Keyword)
+        );
+        // A file that is not there is refused in the shared words, which name it.
+        app.run(Action::ImportTheme);
+        let missing = dir.join("gone.xml");
+        type_in(&mut app, &missing.display().to_string());
+        app.handle(Key::Enter);
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.starts_with("Cannot read "), "{said}");
+        assert!(said.contains("gone.xml"), "{said}");
+        // And the file it wrote went to the folder this test named, which is the
+        // whole point of the lock at the top.
+        let written = home.join("npp").join("settings.txt");
+        let text = std::fs::read_to_string(&written).expect("the settings file");
+        assert!(text.contains(&format!("theme_path {}", path.display())), "{text}");
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -6157,10 +6282,10 @@ mod tests {
         // A command this shell has not converted names itself, from the
         // action's own label, so a menu row added in the window says the right
         // words here.
-        app.run(Action::ImportTheme);
+        app.run(Action::ImportNotepad);
         assert_eq!(
             app.message(),
-            Some("Import Theme: not in the terminal yet")
+            Some("Import Notepad: not in the terminal yet")
         );
     }
 
@@ -7025,9 +7150,10 @@ mod tests {
     fn a_command_the_shell_has_not_got_says_so_and_a_row_it_can_never_have_says_why() {
         let mut app = app("x\n");
         // The searches, the function list, the clipboard history, the shortcut
-        // mapper and the two shortcuts rows have arrived; the theme import has
-        // not, and that is a debt the sentence names as one.
-        app.run(Action::ImportTheme);
+        // mapper, the two shortcuts rows and the theme import have arrived; the
+        // Notepad++ configuration import has not, and that is a debt the sentence
+        // names as one.
+        app.run(Action::ImportNotepad);
         let message = app.message().unwrap_or_default();
         assert!(message.contains("not in the terminal yet"), "{message}");
         // A row a cell grid can never carry is not a debt: every one of them

@@ -37,6 +37,8 @@
 //! desktop goes dark at sunset expects the editor to follow, and a user who
 //! picked a named theme expects it to stay put whatever the desktop does.
 
+use std::path::Path;
+
 use crate::color::{mix, Rgb};
 
 /// One theme the user can pick.
@@ -914,6 +916,39 @@ pub fn from_stylers(xml: &str) -> Option<Theme> {
     Some(theme)
 }
 
+/// The theme a `stylers.xml` at `path` holds.
+///
+/// Two refusals, worded once because both front-ends run the same row: a file
+/// that cannot be read says which and why, and a file with no `GlobalStyles`
+/// element says what was missing. A half-parsed theme would be worse than no
+/// theme at all, because a user would have no way to tell which colours came
+/// from where.
+pub fn read_stylers(path: &Path) -> Result<Theme, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|error| format!("Cannot read {}: {error}", path.display()))?;
+    from_stylers(&text).ok_or_else(|| {
+        format!(
+            "{}: no GlobalStyles element, so no colours to take",
+            path.display()
+        )
+    })
+}
+
+/// The theme a saved `stylers.xml` holds, when the path still resolves.
+///
+/// Read from the file every time rather than cached: the file is the user's, and
+/// an edit to it should take effect on the next start without a second import. A
+/// path that no longer resolves gives `None`, which leaves the built-in theme
+/// alone -- there is nothing to report to a user who deleted the file on purpose.
+pub fn saved_theme(path: &str) -> Option<Theme> {
+    read_stylers(Path::new(path)).ok()
+}
+
+/// The sentence a finished import says, shared so the two shells word it once.
+pub fn imported(path: &Path) -> String {
+    format!("Theme imported from {}", path.display())
+}
+
 impl Theme {
     /// The colour for a syntax style.
     ///
@@ -961,6 +996,59 @@ mod theme_tests {
         </LexerType>
     </LexerStyles>
 </NotepadPlus>"#;
+
+    /// A file of this test's own, holding `text`.
+    fn scratch(name: &str, text: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "npp-theme-{name}-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let path = dir.join("stylers.xml");
+        std::fs::write(&path, text).expect("the file");
+        path
+    }
+
+    #[test]
+    fn reading_a_stylers_file_gives_the_theme_and_names_its_path() {
+        let path = scratch("read", STYLERS);
+        let theme = read_stylers(&path).expect("the file has a GlobalStyles element");
+        assert_eq!(theme.background, Rgb::new(0x10, 0x18, 0x20));
+        // The sentence names the file it came from, which is the only thing a
+        // reader needs to know afterwards.
+        let said = imported(&path);
+        assert_eq!(said, format!("Theme imported from {}", path.display()));
+        // And the startup reader agrees with the loud one.
+        assert_eq!(
+            saved_theme(&path.display().to_string()).map(|theme| theme.background),
+            Some(Rgb::new(0x10, 0x18, 0x20))
+        );
+        let _ = std::fs::remove_dir_all(path.parent().expect("a folder"));
+    }
+
+    #[test]
+    fn a_stylers_file_that_is_missing_or_has_no_global_styles_is_refused_by_name() {
+        let missing = std::env::temp_dir().join("npp-theme-gone/stylers.xml");
+        let said = read_stylers(&missing).expect_err("no file");
+        assert!(said.starts_with("Cannot read "), "{said}");
+        assert!(said.contains("stylers.xml"), "{said}");
+        // A file with no `GlobalStyles` element is refused for what it lacks
+        // rather than parsed into half a theme.
+        let path = scratch("bare", "<NotepadPlus></NotepadPlus>");
+        let said = read_stylers(&path).expect_err("no colours");
+        assert_eq!(
+            said,
+            format!(
+                "{}: no GlobalStyles element, so no colours to take",
+                path.display()
+            )
+        );
+        // Which is the quiet reader's answer too: nothing to show.
+        assert_eq!(saved_theme(&path.display().to_string()), None);
+        let _ = std::fs::remove_dir_all(path.parent().expect("a folder"));
+    }
 
     #[test]
     fn a_theme_file_supplies_the_colours_it_names() {

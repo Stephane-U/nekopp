@@ -482,11 +482,21 @@ path nobody can type is a field worth filling in; the check asks for the file an
 counts two things, the entries this build has and the ones it does not, which is
 the only warning worth having before an import quietly drops them.
 
+**Import style theme(s)** takes a `stylers.xml` in the terminal as it does in the
+window: the colours are read by the same parser, the file's path is written to
+the settings, and `Theme imported from` names it. What is remembered is the path
+rather than the colours, so editing the file and starting again picks the edit
+up, and a file that has gone missing since leaves the theme choice alone. Both
+refusals are shared too -- a file that cannot be read says why, and one with no
+`GlobalStyles` element says what it was missing -- so the two shells cannot
+disagree about what is wrong with a theme file.
+
 **Two refusals, and they are not the same promise.** A row the terminal has not
 converted answers `not in the terminal yet` with the command's own name, so a
-reader can tell a refusal from a key that never arrived; the groups still
-waiting are the UDL and theme imports, and the rows that arrange the window
-rather than the text. A row a cell grid can
+reader can tell a refusal from a key that never arrived; what still waits is the
+Notepad++ configuration import -- which carries the user-defined languages this
+shell has no lexer registry for -- and the plugin import, plus the rows that
+arrange the window rather than the text. A row a cell grid can
 never carry answers with the thing it wanted instead, so that nobody waits for
 it: `Always
 On Top` and `Toggle Full Screen Mode` say the terminal owns the window's frame,

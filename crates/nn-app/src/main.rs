@@ -2186,10 +2186,7 @@ impl State {
         let Some(path) = self.settings.theme_path.clone() else {
             return;
         };
-        let Some(theme) = std::fs::read_to_string(&path)
-            .ok()
-            .and_then(|text| nn_app::theme::from_stylers(&text))
-        else {
+        let Some(theme) = nn_shared::theme::saved_theme(&path) else {
             return;
         };
         self.view.set_theme(theme);
@@ -7027,26 +7024,21 @@ impl State {
     /// half-parsed theme would be worse than none, because the user would have
     /// no way to tell which colours came from where.
     fn import_theme(&mut self, path: &Path) {
-        let text = match std::fs::read_to_string(path) {
-            Ok(text) => text,
-            Err(err) => {
-                self.status
-                    .set_message(Some(format!("Cannot read {}: {err}", path.display())));
+        // The reading, both refusals and the sentence are `nn-shared`'s, so the
+        // terminal's row answers with the same words: one file format, one
+        // opinion about what is wrong with it.
+        let theme = match nn_shared::theme::read_stylers(path) {
+            Ok(theme) => theme,
+            Err(said) => {
+                self.status.set_message(Some(said));
                 return;
             }
-        };
-        let Some(theme) = nn_app::theme::from_stylers(&text) else {
-            self.status.set_message(Some(format!(
-                "{}: no GlobalStyles element, so no colours to take",
-                path.display()
-            )));
-            return;
         };
         self.settings.theme_path = Some(path.display().to_string());
         self.settings.save();
         self.apply_theme(theme);
         self.status
-            .set_message(Some(format!("Theme imported from {}", path.display())));
+            .set_message(Some(nn_shared::theme::imported(path)));
     }
 
     /// Copies a plugin file into the plugins directory and loads it.

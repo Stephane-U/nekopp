@@ -57,6 +57,8 @@ pub enum Kind {
     ExportShortcuts,
     /// Which `shortcuts.xml` to check.
     ValidateShortcuts,
+    /// Which `stylers.xml` to take the colours from.
+    ImportTheme,
 }
 
 impl Kind {
@@ -76,6 +78,9 @@ impl Kind {
             Kind::ColumnText => "Insert at column:",
             Kind::ExportShortcuts => "Export to:",
             Kind::ValidateShortcuts => "shortcuts.xml:",
+            // The window's words, which say where the colours come from rather
+            // than what kind of file it wants.
+            Kind::ImportTheme => "Import theme from:",
         }
     }
 }
