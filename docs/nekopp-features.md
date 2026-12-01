@@ -1231,6 +1231,20 @@ else is under "Character sets", grouped by script the way Notepad++ groups them:
 pages to KOI8-R and TIS-620. A file that does not decode cleanly is reported,
 not silently mangled.
 
+The set is guessed when a file opens, in this order: a byte-order mark, then
+whether the bytes are valid UTF-8, then what the file says about itself, then
+ISO 8859-1 as the last resort that can read any byte. What a file says about
+itself is the XML declaration (`<?xml version="1.0" encoding="ISO-8859-15"?>`)
+or an HTML `meta` element, in either spelling -- `<meta charset="windows-1252">`
+and the older `content="text/html; charset=..."` -- read from the first kilobyte,
+because a declaration is ASCII whatever the body is and has to be readable
+before the body is decoded. A declaration never overrides bytes that are valid
+UTF-8: a header can be wrong, and bytes cannot. A declared set this build has no
+table for -- `shift_jis`, `gb2312` -- leaves the ISO 8859-1 fallback in place
+rather than guessing at a set it cannot write. `ISO-8859-15`, `iso_8859_15`,
+`latin9` and `cp1252` are all read, because a document writes whichever spelling
+its editor wrote.
+
 - ANSI
 - UTF-8
 - UTF-8-BOM

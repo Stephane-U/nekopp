@@ -88,10 +88,32 @@ impl Encoding {
         if std::str::from_utf8(bytes).is_ok() {
             return Encoding::Utf8;
         }
-        // ISO 8859-1 rather than a guess: every byte maps to a character, so the
-        // file opens and the user can then pick the right set from the menu. A
-        // guess that is wrong is worse than a fallback that is obviously wrong.
+        // Text that is not valid UTF-8 falls back to ISO 8859-1 -- every byte
+        // maps to a character, so the file always opens -- unless the file says
+        // otherwise about itself. A declaration is a statement; the fallback is
+        // a guess.
+        if let Some(declared) = Encoding::declared(bytes) {
+            return declared;
+        }
         Encoding::CodePage(CodePage::Iso8859_1)
+    }
+
+    /// The encoding a document declares about itself in its first bytes.
+    ///
+    /// XML says it in the declaration -- `<?xml version="1.0"
+    /// encoding="ISO-8859-1"?>` -- and HTML in a `meta` element. Both are
+    /// written in ASCII whatever the rest of the file is, which is the whole
+    /// point: the declaration has to be readable before the body can be
+    /// decoded. `None` when there is no declaration, or when it names a set this
+    /// build has no table for -- guessing the wrong set is worse than saying the
+    /// obvious one.
+    pub fn declared(bytes: &[u8]) -> Option<Encoding> {
+        // The declaration is in the first kilobyte or it is nowhere: no real
+        // document spends more than that before it says what it is.
+        let head = bytes.get(..bytes.len().min(1024))?;
+        let text = String::from_utf8_lossy(head).to_ascii_lowercase();
+        let name = xml_declaration_encoding(&text).or_else(|| meta_charset(&text))?;
+        encoding_by_name(&name)
     }
 
     /// Decodes `bytes` into text, borrowing them when they need no change.
@@ -175,6 +197,108 @@ impl Encoding {
     }
 }
 
+/// The `encoding` of an XML declaration at the start of `text`.
+fn xml_declaration_encoding(text: &str) -> Option<String> {
+    let rest = text.trim_start_matches(['\u{feff}', ' ', '\t', '\r', '\n']);
+    let rest = rest.strip_prefix("<?xml")?;
+    let end = rest.find("?>")?;
+    let declaration = rest.get(..end)?;
+    attribute_value(declaration, "encoding")
+}
+
+/// The charset of the first `meta` element in `text` that names one.
+///
+/// Both spellings are read: `<meta charset="...">` and the older
+/// `<meta http-equiv="Content-Type" content="text/html; charset=...">`, which
+/// carries it inside an attribute value.
+fn meta_charset(text: &str) -> Option<String> {
+    let mut at = 0;
+    while let Some(found) = text.get(at..)?.find("<meta") {
+        let start = at + found;
+        let end = start + text.get(start..)?.find('>')?;
+        let tag = text.get(start..end)?;
+        if let Some(value) = attribute_value(tag, "charset") {
+            return Some(value);
+        }
+        at = end;
+    }
+    None
+}
+
+/// The value of the attribute called `name` in `tag`, quoted or not.
+///
+/// `tag` is lowercase, because its caller lowercased it: HTML attribute names
+/// are case-insensitive and this build has one copy of the search, not two.
+fn attribute_value(tag: &str, name: &str) -> Option<String> {
+    let at = tag.find(name)?;
+    let rest = tag.get(at + name.len()..)?.trim_start();
+    let rest = rest.strip_prefix('=')?.trim_start();
+    let first = rest.chars().next()?;
+    if first == '"' || first == '\'' {
+        let body = rest.get(1..)?;
+        let end = body.find(first)?;
+        return Some(body.get(..end)?.to_string());
+    }
+    let value: String = rest
+        .chars()
+        .take_while(|ch| !ch.is_whitespace() && *ch != '>' && *ch != ';')
+        .collect();
+    (!value.is_empty()).then_some(value)
+}
+
+/// The set `name` declares, under the spellings documents use.
+fn encoding_by_name(name: &str) -> Option<Encoding> {
+    let wanted = normalise_name(name);
+    match wanted.as_str() {
+        "utf8" | "ascii" | "usascii" | "ansix341968" => return Some(Encoding::Utf8),
+        "utf16" | "utf16le" => return Some(Encoding::Utf16Le),
+        "utf16be" => return Some(Encoding::Utf16Be),
+        _ => {}
+    }
+    let wanted = match wanted.as_str() {
+        // The one page whose name is spelled out beside its number.
+        "oemus" | "cp437" | "ibm437" => "oem437".to_string(),
+        // ISO 8859-1 under the number IBM gave it, which some documents use.
+        "cp819" | "ibm819" => "iso88591".to_string(),
+        "latin1" | "l1" => "iso88591".to_string(),
+        "latin2" | "l2" => "iso88592".to_string(),
+        "latin9" => "iso885915".to_string(),
+        other => other.to_string(),
+    };
+    if let Some(page) = page_named(&wanted) {
+        return Some(Encoding::CodePage(page));
+    }
+    // `cp1252` and `ibm850` are the same sets under the names a browser or an
+    // editor is as likely to write as the one this build lists.
+    if let Some(rest) = wanted.strip_prefix("cp").or_else(|| wanted.strip_prefix("ibm")) {
+        for prefix in ["oem", "windows", "mac"] {
+            if let Some(page) = page_named(&format!("{prefix}{rest}")) {
+                return Some(Encoding::CodePage(page));
+            }
+        }
+    }
+    None
+}
+
+/// The page whose name normalises to `wanted`.
+fn page_named(wanted: &str) -> Option<CodePage> {
+    CodePage::ALL
+        .into_iter()
+        .find(|page| normalise_name(page.name()) == wanted)
+}
+
+/// `name` with everything but its letters and digits removed, lowercased.
+///
+/// `ISO-8859-15`, `iso_8859_15` and `ISO 8859-15` are one set written three
+/// ways, and a document writes whichever its editor wrote.
+fn normalise_name(name: &str) -> String {
+    let head = name.split(':').next().unwrap_or(name);
+    head.chars()
+        .filter(|ch| ch.is_ascii_alphanumeric())
+        .map(|ch| ch.to_ascii_lowercase())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -196,6 +320,68 @@ mod tests {
         assert_eq!(
             Encoding::detect(&[0xE9, 0xFF]),
             Encoding::CodePage(CodePage::Iso8859_1)
+        );
+    }
+
+    /// A declaration is ASCII even when the body is not, which is why it can be
+    /// read before the body has been decoded.
+    #[test]
+    fn a_file_that_is_not_utf8_is_read_as_the_set_it_declares() {
+        let xml = b"<?xml version=\"1.0\" encoding=\"ISO-8859-15\"?><a>\xA4</a>";
+        assert_eq!(
+            Encoding::detect(xml),
+            Encoding::CodePage(CodePage::Iso8859_15)
+        );
+        // The one character that tells ISO 8859-15 from ISO 8859-1: a euro at
+        // 0xA4, where 8859-1 has a currency sign.
+        assert!(Encoding::detect(xml).decode(xml).contains('\u{20ac}'));
+        let html =
+            b"<html><head><meta charset=\"windows-1252\"></head><body>\x93hi\x94</body></html>";
+        assert_eq!(
+            Encoding::detect(html),
+            Encoding::CodePage(CodePage::Windows1252)
+        );
+        // Windows-1252 puts curly quotes in the C1 range.
+        assert!(Encoding::detect(html).decode(html).contains('\u{201c}'));
+        // The older spelling carries the charset inside an attribute value.
+        let older = b"<meta http-equiv=\"Content-Type\" content=\"text/html; charset=ISO-8859-2\">\xB1";
+        assert_eq!(
+            Encoding::detect(older),
+            Encoding::CodePage(CodePage::Iso8859_2)
+        );
+    }
+
+    #[test]
+    fn a_declaration_does_not_override_bytes_that_are_utf8() {
+        // A file that is valid UTF-8 is UTF-8 whatever its `meta` says: the
+        // bytes are the declaration, and a header can be wrong.
+        let text = "<meta charset=\"iso-8859-1\">é";
+        assert_eq!(Encoding::detect(text.as_bytes()), Encoding::Utf8);
+    }
+
+    #[test]
+    fn a_declaration_this_build_cannot_read_falls_back_to_latin1() {
+        let unknown = b"<meta charset=\"shift_jis\">\xFF";
+        assert_eq!(
+            Encoding::detect(unknown),
+            Encoding::CodePage(CodePage::Iso8859_1)
+        );
+        // And a declared set is found under the spellings editors write.
+        for name in ["iso-8859-1", "ISO_8859-1", "latin1", "cp819"] {
+            let bytes = format!("<meta charset=\"{name}\">").into_bytes();
+            assert_eq!(
+                Encoding::declared(&bytes),
+                Some(Encoding::CodePage(CodePage::Iso8859_1)),
+                "{name}"
+            );
+        }
+        assert_eq!(
+            Encoding::declared(b"<meta charset=\"cp1252\">"),
+            Some(Encoding::CodePage(CodePage::Windows1252))
+        );
+        assert_eq!(
+            Encoding::declared(b"<meta charset=\"utf-8\">"),
+            Some(Encoding::Utf8)
         );
     }
 
