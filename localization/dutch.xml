@@ -463,6 +463,8 @@
                 <Item id="Indent Using" name="Inspringen met"/>
                 <Item id="Backspace Unindents" name="Backspace vermindert inspringing"/>
                 <Item id="Auto-Indent" name="Automatisch inspringen"/>
+                <Item id="File Status Check" name="Bestandsstatus controleren"/>
+                <Item id="Scroll After Reload" name="Scrollen na herladen"/>
                 <Item id="Character code:" name="Tekencode:"/>
                 <Item id="Import theme from:" name="Thema importeren uit:"/>
                 <Item id="Off" name="Uit"/>

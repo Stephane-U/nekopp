@@ -64,7 +64,7 @@ const TITLE: &str = "Preferences";
 /// The hint line under the rows.
 const HINT: &str = "Up/Down  Left/Right  Enter open  Esc close";
 // The rows themselves moved to `nn-shared` in the hundred-and-fourteenth pass:
-// which twenty-three settings the dialog offers, what each is called and which of
+// which twenty-five settings the dialog offers, what each is called and which of
 // them step rather than switch are the same decisions in a terminal, and a
 // second list would have drifted at the first new setting. What a row holds is
 // still the window's, and stays in this file.

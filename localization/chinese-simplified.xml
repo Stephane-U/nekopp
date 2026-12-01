@@ -419,6 +419,8 @@
                 <Item id="Indent Using" name="缩进方式"/>
                 <Item id="Backspace Unindents" name="退格键减少缩进"/>
                 <Item id="Auto-Indent" name="自动缩进"/>
+                <Item id="File Status Check" name="文件状态检查"/>
+                <Item id="Scroll After Reload" name="重新加载后滚动"/>
                 <Item id="Load session:" name="加载会话:"/>
                 <Item id="Save as:" name="另存为:"/>
                 <Item id="Save a copy as:" name="另存副本为:"/>

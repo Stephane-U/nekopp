@@ -476,6 +476,8 @@
                 <Item id="Indent Using" name="Відступ за допомогою"/>
                 <Item id="Backspace Unindents" name="Backspace зменшує відступ"/>
                 <Item id="Auto-Indent" name="Автовідступ"/>
+                <Item id="File Status Check" name="Перевірка стану файлу"/>
+                <Item id="Scroll After Reload" name="Прокрутити після перезавантаження"/>
                 <Item id="Import from:" name="Імпорт з:"/>
                 <Item id="Import plugin from:" name="Імпорт плагіна з:"/>
                 <Item id="Import theme from:" name="Імпорт теми з:"/>

@@ -454,6 +454,8 @@
                 <Item id="Indent Using" name="Wcięcie za pomocą"/>
                 <Item id="Backspace Unindents" name="Backspace usuwa wcięcie"/>
                 <Item id="Auto-Indent" name="Automatyczne wcięcie"/>
+                <Item id="File Status Check" name="Sprawdzanie stanu pliku"/>
+                <Item id="Scroll After Reload" name="Przewiń po przeładowaniu"/>
                 <Item id="Volatile Find" name="Ulotne wyszukiwanie"/>
                 <Item id="Search URL:" name="URL wyszukiwania:"/>
                 <Item id="Run Multiple Macros" name="Uruchom wiele makr"/>

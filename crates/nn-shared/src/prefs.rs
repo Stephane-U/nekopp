@@ -15,7 +15,7 @@
 
 //! The rows of the preferences dialog.
 //!
-//! The dialog is the same dialog in both front-ends: same twenty-three
+//! The dialog is the same dialog in both front-ends: same twenty-five
 //! settings in the same order, because a user who has learned where Tab Width
 //! sits should find it there whichever one they opened. So the order, the
 //! labels and -- the part that matters more -- which rows are switches, which
@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 23;
+pub const ROWS: usize = 25;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +43,10 @@ pub enum Row {
     /// What Enter puts at the start of the next line.
     AutoIndent,
     Wrap,
+    /// Which open documents are checked for a change on disk.
+    FileStatus,
+    /// Whether a reload scrolls to the end of the document.
+    ScrollAfterReload,
     Minimap,
     Toolbar,
     FunctionList,
@@ -72,6 +76,8 @@ impl Row {
         Row::BackspaceUnindents,
         Row::AutoIndent,
         Row::Wrap,
+        Row::FileStatus,
+        Row::ScrollAfterReload,
         Row::Minimap,
         Row::Toolbar,
         Row::FunctionList,
@@ -103,6 +109,10 @@ impl Row {
             Row::BackspaceUnindents => "Backspace Unindents",
             Row::AutoIndent => "Auto-Indent",
             Row::Wrap => "Word Wrap",
+            // The manual's name for the pair, kept short enough for the dialog:
+            // the label says what is checked, and the values say how much.
+            Row::FileStatus => "File Status Check",
+            Row::ScrollAfterReload => "Scroll After Reload",
             Row::Minimap => "Minimap",
             Row::Toolbar => "Toolbar",
             Row::FunctionList => "Function List",
@@ -133,6 +143,7 @@ impl Row {
             self,
             Row::BackspaceUnindents
                 | Row::Wrap
+                | Row::ScrollAfterReload
                 | Row::Minimap
                 | Row::Toolbar
                 | Row::FunctionList
@@ -198,6 +209,8 @@ pub fn value_of(
         Row::BackspaceUnindents => on_off(settings.backspace_unindents),
         Row::AutoIndent => tr(settings.auto_indent.label()).to_string(),
         Row::Wrap => on_off(settings.wrap),
+        Row::FileStatus => tr(settings.file_status.label()).to_string(),
+        Row::ScrollAfterReload => on_off(settings.scroll_after_reload),
         Row::Minimap => on_off(settings.minimap),
         Row::Toolbar => on_off(settings.toolbar),
         Row::FunctionList => on_off(settings.function_list),
@@ -304,6 +317,19 @@ pub fn adjust(
             settings.auto_indent = all[next];
         }
         Row::Wrap => settings.wrap = !settings.wrap,
+        // Three values, and none of them is an off position of the others, so
+        // it steps rather than toggles -- `Disable` on a switch would read as
+        // the off state of a feature that is really a choice of scope.
+        Row::FileStatus => {
+            let all = crate::settings::FileStatus::ALL;
+            let at = all
+                .iter()
+                .position(|mode| *mode == settings.file_status)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+            settings.file_status = all[next];
+        }
+        Row::ScrollAfterReload => settings.scroll_after_reload = !settings.scroll_after_reload,
         Row::Minimap => settings.minimap = !settings.minimap,
         Row::Toolbar => settings.toolbar = !settings.toolbar,
         Row::FunctionList => settings.function_list = !settings.function_list,
@@ -544,6 +570,56 @@ mod tests {
             value_of(&settings, Row::Autosave, &languages, &shouted),
             "30 s",
         );
+    }
+
+    #[test]
+    fn the_file_status_row_steps_through_three_modes() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // The build checked every open document before the row existed, and a
+        // settings file with no line for it keeps that.
+        assert_eq!(settings.file_status, crate::settings::FileStatus::All);
+        assert_eq!(
+            value_of(&settings, Row::FileStatus, &languages, &identity),
+            "All documents",
+        );
+        assert!(adjust(&mut settings, Row::FileStatus, -1, &languages));
+        assert_eq!(settings.file_status, crate::settings::FileStatus::Current);
+        assert_eq!(
+            value_of(&settings, Row::FileStatus, &languages, &identity),
+            "This document",
+        );
+        assert!(adjust(&mut settings, Row::FileStatus, -1, &languages));
+        assert_eq!(settings.file_status, crate::settings::FileStatus::Off);
+        assert_eq!(
+            value_of(&settings, Row::FileStatus, &languages, &identity),
+            "Disable",
+        );
+        // Clamped, not wrapped: `All documents` from `Disable` is one press
+        // away, and a wrap would take two.
+        assert!(!adjust(&mut settings, Row::FileStatus, -1, &languages));
+        assert!(adjust(&mut settings, Row::FileStatus, 1, &languages));
+        assert_eq!(settings.file_status, crate::settings::FileStatus::Current);
+    }
+
+    #[test]
+    fn the_scroll_after_reload_row_is_a_switch() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        assert!(!settings.scroll_after_reload);
+        assert_eq!(
+            value_of(&settings, Row::ScrollAfterReload, &languages, &identity),
+            "Off",
+        );
+        assert!(adjust(&mut settings, Row::ScrollAfterReload, 1, &languages));
+        assert!(settings.scroll_after_reload);
+        assert_eq!(
+            value_of(&settings, Row::ScrollAfterReload, &languages, &identity),
+            "On",
+        );
+        // The direction is ignored, which is what a switch row is.
+        assert!(adjust(&mut settings, Row::ScrollAfterReload, -1, &languages));
+        assert!(!settings.scroll_after_reload);
     }
 
     #[test]

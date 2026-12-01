@@ -2327,9 +2327,20 @@ impl State {
     /// say otherwise, so the file is flagged and the decision is theirs — which
     /// is the whole difference between noticing a change and losing an edit.
     fn poll_disk(&mut self) {
+        let mode = self.settings.file_status;
+        if mode == nn_shared::settings::FileStatus::Off {
+            return;
+        }
+        let follow = self.settings.scroll_after_reload;
+        // The tab in front is at this offset of the flat list: `all_tabs` walks
+        // the focused pane first, and `self.active` indexes that pane.
+        let front = self.active;
         let mut reloaded = 0;
         let mut conflicts = 0;
-        for tab in self.all_tabs() {
+        for (index, tab) in self.all_tabs().enumerate() {
+            if !polls_disk(mode, index, front) {
+                continue;
+            }
             match tab.editor.doc.disk_change() {
                 DiskChange::None => continue,
                 DiskChange::Conflict => {
@@ -2354,6 +2365,10 @@ impl State {
                 // The caret may now be past the end of a shorter file.
                 let caret = tab.editor.caret();
                 tab.editor.set_caret(caret);
+                if follow {
+                    let total = tab.editor.doc.visible_line_count();
+                    tab.editor.viewport.scroll_to_bottom(total);
+                }
                 println!(
                     "npp: reloaded {} (changed on disk)",
                     tab.editor.doc.display_name()
@@ -11359,6 +11374,35 @@ fn request_for(args: &nn_app::cli::Args) -> nn_app::single::Request {
         request.wait = true;
     }
     request
+}
+
+/// Whether the document at `index` of the open list is one the setting asks
+/// about, where `front` is the index of the tab in front.
+///
+/// The list walks the focused pane first, so `front` is `State::active` and the
+/// other pane's documents sit behind it whatever their count.
+fn polls_disk(mode: nn_shared::settings::FileStatus, index: usize, front: usize) -> bool {
+    match mode {
+        nn_shared::settings::FileStatus::Off => false,
+        nn_shared::settings::FileStatus::Current => index == front,
+        nn_shared::settings::FileStatus::All => true,
+    }
+}
+
+#[cfg(test)]
+mod disk_poll {
+    use super::*;
+
+    /// The three scopes the preferences row offers, over a strip of three
+    /// documents with the second one in front.
+    #[test]
+    fn the_mode_decides_which_documents_are_asked_about() {
+        use nn_shared::settings::FileStatus;
+        let asked = |mode| (0..3).filter(|&i| polls_disk(mode, i, 1)).collect::<Vec<_>>();
+        assert_eq!(asked(FileStatus::Off), Vec::<usize>::new());
+        assert_eq!(asked(FileStatus::Current), vec![1]);
+        assert_eq!(asked(FileStatus::All), vec![0, 1, 2]);
+    }
 }
 
 #[cfg(test)]

@@ -443,6 +443,8 @@
                 <Item id="Indent Using" name="Indentare cu"/>
                 <Item id="Backspace Unindents" name="Backspace dezindentează"/>
                 <Item id="Auto-Indent" name="Indentare automată"/>
+                <Item id="File Status Check" name="Verificarea stării fișierului"/>
+                <Item id="Scroll After Reload" name="Derulează după reîncărcare"/>
                 <Item id="lines:" name="linii:"/>
                 <Item id="length:" name="lungime:"/>
                 <Item id="LARGE" name="MARE"/>

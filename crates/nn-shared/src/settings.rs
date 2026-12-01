@@ -269,6 +269,52 @@ pub use crate::theme::ThemeChoice;
 
 // What is left of this choice's own behaviour is the colours, and the colours
 // are the catalogue's: `themes::palette_of` reads them.
+/// Which open documents are watched for a change on disk.
+///
+/// A poll, not a watch: one `stat` per document per second costs microseconds
+/// and holds no descriptor open, which is the trade the disk check already
+/// made. This only decides how many documents it is asked about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FileStatus {
+    /// Check nothing. The buffer is what the reader edits, and the file is read
+    /// again only when it is opened.
+    Off,
+    /// Check the document in front.
+    Current,
+    /// Check every open document, which is what this build did before the
+    /// choice existed.
+    #[default]
+    All,
+}
+
+impl FileStatus {
+    /// Every value, in the order the dialog steps through them.
+    pub const ALL: [FileStatus; 3] = [FileStatus::Off, FileStatus::Current, FileStatus::All];
+
+    /// The word the settings file holds.
+    pub fn key(self) -> &'static str {
+        match self {
+            FileStatus::Off => "off",
+            FileStatus::Current => "current",
+            FileStatus::All => "all",
+        }
+    }
+
+    /// Reads a keyword back, or `None` when it is not one of ours.
+    pub fn from_key(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.key() == text)
+    }
+
+    /// The label the preferences dialog shows.
+    pub fn label(self) -> &'static str {
+        match self {
+            FileStatus::Off => "Disable",
+            FileStatus::Current => "This document",
+            FileStatus::All => "All documents",
+        }
+    }
+}
+
 /// Everything the user can change that survives a restart.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
@@ -300,6 +346,17 @@ pub struct Settings {
     pub auto_indent: AutoIndent,
     /// Whether long lines wrap.
     pub wrap: bool,
+    /// Which open documents are checked for a change on disk.
+    ///
+    /// Every open document by default, which is what this build did before the
+    /// choice existed: a build that rewrites a header while it is open in a tab
+    /// behind the one being edited is the case the poll is for.
+    pub file_status: FileStatus,
+    /// Whether a reload scrolls to the end of the document.
+    ///
+    /// Off by default. On, the tail of a log that another program is appending
+    /// to stays at its newest line without the reader pressing anything.
+    pub scroll_after_reload: bool,
     /// Whether the minimap is shown.
     pub minimap: bool,
     /// Whether the toolbar is shown.
@@ -459,6 +516,8 @@ impl Default for Settings {
             backspace_unindents: false,
             auto_indent: AutoIndent::Advanced,
             wrap: false,
+            file_status: FileStatus::All,
+            scroll_after_reload: false,
             minimap: true,
             toolbar: true,
             function_list: false,
@@ -568,6 +627,10 @@ impl Settings {
                     settings.auto_indent = AutoIndent::from_key(value).unwrap_or_default()
                 }
                 "wrap" => settings.wrap = value == "on",
+                "file_status" => {
+                    settings.file_status = FileStatus::from_key(value).unwrap_or_default()
+                }
+                "scroll_after_reload" => settings.scroll_after_reload = value == "on",
                 "minimap" => settings.minimap = value == "on",
                 "toolbar" => settings.toolbar = value == "on",
                 "function_list" => settings.function_list = value == "on",
@@ -706,6 +769,11 @@ impl Settings {
         ));
         out.push_str(&format!("auto_indent {}\n", self.auto_indent.key()));
         out.push_str(&format!("wrap {}\n", on_off(self.wrap)));
+        out.push_str(&format!("file_status {}\n", self.file_status.key()));
+        out.push_str(&format!(
+            "scroll_after_reload {}\n",
+            on_off(self.scroll_after_reload)
+        ));
         out.push_str(&format!("minimap {}\n", on_off(self.minimap)));
         out.push_str(&format!("function_list {}\n", on_off(self.function_list)));
         out.push_str(&format!("volatile_find {}\n", on_off(self.volatile_find)));
@@ -840,6 +908,8 @@ mod tests {
             font_size: 22.0,
             tab_width: 8,
             wrap: true,
+            file_status: FileStatus::Current,
+            scroll_after_reload: true,
             minimap: false,
             toolbar: false,
             function_list: true,

@@ -50,7 +50,7 @@
 //! * [`theme`] -- the themes: the fifty choices with their labels and keys, the
 //!   forty-nine colours each resolves to, and the sixteen of those a user may
 //!   override by hand.
-//! * [`prefs`] -- the twenty-three rows of the preferences dialog, in order, with
+//! * [`prefs`] -- the twenty-five rows of the preferences dialog, in order, with
 //!   what each is called and whether it switches, steps or opens a dialog.
 //! * [`settings`] -- the settings file: the struct, its defaults, the parser and
 //!   the writer, plus the values a row can hold -- the tab strip's three

@@ -468,6 +468,8 @@
                 <Item id="Indent Using" name="כניסה באמצעות"/>
                 <Item id="Backspace Unindents" name="Backspace מפחית כניסה"/>
                 <Item id="Auto-Indent" name="כניסה אוטומטית"/>
+                <Item id="File Status Check" name="בדיקת מצב הקובץ"/>
+                <Item id="Scroll After Reload" name="גלילה לאחר טעינה מחדש"/>
                 <Item id="lines:" name="שורות:"/>
                 <Item id="Ln:" name="שו׳:"/>
                 <Item id="Rename to:" name="שינוי שם ל:"/>

@@ -455,6 +455,8 @@
                 <Item id="Indent Using" name="Girinti şekli"/>
                 <Item id="Backspace Unindents" name="Backspace girintiyi azaltır"/>
                 <Item id="Auto-Indent" name="Otomatik girinti"/>
+                <Item id="File Status Check" name="Dosya durumu denetimi"/>
+                <Item id="Scroll After Reload" name="Yeniden yüklemeden sonra kaydır"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="System dialog" name="Sistem iletişim kutusu"/>
                 <Item id="Split on:" name="Şuna göre böl:"/>

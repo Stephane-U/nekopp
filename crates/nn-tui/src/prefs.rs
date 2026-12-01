@@ -15,12 +15,12 @@
 
 //! The preferences dialog.
 //!
-//! The same twenty-three rows, in the same order, offering the same values as
+//! The same twenty-five rows, in the same order, offering the same values as
 //! the window's -- because the rows, the values and the steps between them are
 //! all in `nn-shared`, and this file is only what is left when the drawing is a
 //! grid of cells instead of a shader: a box, a lit row, and four keys.
 //!
-//! Two of the twenty-three are the window's alone and are shown as such rather
+//! Two of the twenty-five are the window's alone and are shown as such rather
 //! than hidden. A terminal has no font to size and no window to scale, but a
 //! user who opens both dialogs should find the same list in the same order, and
 //! a row that quietly disappeared from one of them would be a worse answer than

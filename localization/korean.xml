@@ -462,6 +462,8 @@
                 <Item id="Indent Using" name="들여쓰기 방식"/>
                 <Item id="Backspace Unindents" name="백스페이스로 들여쓰기 해제"/>
                 <Item id="Auto-Indent" name="자동 들여쓰기"/>
+                <Item id="File Status Check" name="파일 상태 확인"/>
+                <Item id="Scroll After Reload" name="다시 로드 후 스크롤"/>
                 <Item id="Import theme from:" name="테마를 가져올 위치:"/>
                 <Item id="File Dialog" name="파일 대화 상자"/>
                 <Item id="New Document: EOL" name="새 문서: 줄 끝 문자"/>

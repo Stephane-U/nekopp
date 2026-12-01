@@ -448,6 +448,8 @@
                 <Item id="Indent Using" name="Sisennys"/>
                 <Item id="Backspace Unindents" name="Askelpalautin poistaa sisennyksen"/>
                 <Item id="Auto-Indent" name="Automaattinen sisennys"/>
+                <Item id="File Status Check" name="Tiedoston tilan tarkistus"/>
+                <Item id="Scroll After Reload" name="Vieritä uudelleenlatauksen jälkeen"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Go to line:" name="Siirry riville:"/>
                 <Item id="Built-in browser" name="Sisäinen selain"/>

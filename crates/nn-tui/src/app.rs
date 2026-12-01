@@ -51,7 +51,7 @@ use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::hits_noun;
 use nn_shared::session::{Session, SessionTab};
-use nn_shared::settings::Settings;
+use nn_shared::settings::{FileStatus, Settings};
 use nn_shared::tabcolour::TabColour;
 use unicode_width::UnicodeWidthChar;
 
@@ -443,6 +443,16 @@ enum Polled {
     Reloaded,
     /// The file changed under unsaved edits, which were kept.
     Conflict,
+}
+
+/// Puts `tab`'s view on its last line, for a reader who asked a reload to
+/// follow the end of the file.
+///
+/// The caret is left where it was: a reload is not a jump, and a caret moved out
+/// from under a hand that is typing is worse than a tail that stops following.
+fn scroll_to_end(tab: &mut Tab) {
+    let total = tab.editor.doc.visible_line_count();
+    tab.editor.viewport.scroll_to_bottom(total);
 }
 
 /// Re-reads `tab`'s file if it changed on disk, and says what it found.
@@ -1622,21 +1632,44 @@ impl App {
     /// file is flagged instead -- unless the tab is monitored, where the newest
     /// bytes are the whole point of watching.
     fn poll_disk(&mut self) {
+        let mode = self.settings.file_status;
+        if mode == FileStatus::Off {
+            return;
+        }
+        let follow = self.settings.scroll_after_reload;
+        let active = self.active;
         let mut reloaded = 0usize;
         let mut conflicts = 0usize;
-        for tab in &mut self.tabs {
+        for (index, tab) in self.tabs.iter_mut().enumerate() {
+            if mode == FileStatus::Current && index != active {
+                continue;
+            }
             match poll_tab(tab) {
                 Polled::Nothing => {}
-                Polled::Reloaded => reloaded += 1,
+                Polled::Reloaded => {
+                    reloaded += 1;
+                    if follow {
+                        scroll_to_end(tab);
+                    }
+                }
                 Polled::Conflict => conflicts += 1,
             }
         }
         if let Some(pane) = &mut self.other {
-            for tab in &mut pane.tabs {
-                match poll_tab(tab) {
-                    Polled::Nothing => {}
-                    Polled::Reloaded => reloaded += 1,
-                    Polled::Conflict => conflicts += 1,
+            // `This document` means the one in front, and the other pane's tabs
+            // are behind it however few of them there are.
+            if mode == FileStatus::All {
+                for tab in &mut pane.tabs {
+                    match poll_tab(tab) {
+                        Polled::Nothing => {}
+                        Polled::Reloaded => {
+                            reloaded += 1;
+                            if follow {
+                                scroll_to_end(tab);
+                            }
+                        }
+                        Polled::Conflict => conflicts += 1,
+                    }
                 }
             }
         }
@@ -8348,6 +8381,63 @@ mod tests {
             app.message()
         );
         assert_eq!(app.tab().editor.doc.text(), "changed\n");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_file_status_mode_decides_which_documents_are_read_again() {
+        let first = temp("mode-first.txt");
+        let second = temp("mode-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = app("scratch\n");
+        assert!(app.show_file(&first));
+        assert!(app.show_file(&second));
+        // The second document is in front, so `This document` is about it.
+        assert_eq!(app.active, 2);
+        std::fs::write(&first, "one changed\n").expect("write");
+        std::fs::write(&second, "two changed\n").expect("write");
+
+        // `Disable` reads nothing, however the files moved.
+        app.settings_mut().file_status = FileStatus::Off;
+        app.poll_disk();
+        assert_eq!(app.tabs[1].editor.doc.text(), "one\n");
+        assert_eq!(app.tabs[2].editor.doc.text(), "two\n");
+        assert_eq!(app.message(), None);
+
+        // `This document` reads the one in front and leaves the rest alone.
+        app.settings_mut().file_status = FileStatus::Current;
+        app.poll_disk();
+        assert_eq!(app.tabs[2].editor.doc.text(), "two changed\n");
+        assert_eq!(app.tabs[1].editor.doc.text(), "one\n");
+
+        // `All documents` reads that one too.
+        app.settings_mut().file_status = FileStatus::All;
+        app.poll_disk();
+        assert_eq!(app.tabs[1].editor.doc.text(), "one changed\n");
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn a_reload_can_follow_the_end_of_the_file() {
+        let path = temp("followed.txt");
+        let mut long = String::new();
+        for line in 0..200 {
+            long.push_str(&format!("line {line}\n"));
+        }
+        std::fs::write(&path, &long).expect("write");
+        let mut app = app("");
+        app.load(Document::from_file(&path).expect("open"));
+        // The view is on the first line after an open.
+        assert_eq!(app.tab().editor.viewport.first_line, 0);
+        std::fs::write(&path, format!("{long}tail\n")).expect("write");
+        app.settings_mut().scroll_after_reload = true;
+        app.poll_disk();
+        assert!(
+            app.tab().editor.viewport.first_line > 0,
+            "the view stayed at the top"
+        );
         let _ = std::fs::remove_file(&path);
     }
 

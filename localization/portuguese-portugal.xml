@@ -449,6 +449,8 @@
                 <Item id="Indent Using" name="Indentar com"/>
                 <Item id="Backspace Unindents" name="Backspace desindenta"/>
                 <Item id="Auto-Indent" name="Indentação automática"/>
+                <Item id="File Status Check" name="Verificação do estado do ficheiro"/>
+                <Item id="Scroll After Reload" name="Deslocar após recarregar"/>
                 <Item id="Ln:" name="Linha:"/>
                 <Item id="lines:" name="linhas:"/>
                 <Item id="Volatile Find" name="Localização volátil"/>

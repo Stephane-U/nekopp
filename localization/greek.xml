@@ -469,6 +469,8 @@
                 <Item id="Indent Using" name="Εσοχή με"/>
                 <Item id="Backspace Unindents" name="Backspace μειώνει την εσοχή"/>
                 <Item id="Auto-Indent" name="Αυτόματη εσοχή"/>
+                <Item id="File Status Check" name="Έλεγχος κατάστασης αρχείου"/>
+                <Item id="Scroll After Reload" name="Κύλιση μετά την επαναφόρτωση"/>
                 <Item id="Play macro times:" name="Πλήθος εκτελέσεων μακροεντολής:"/>
                 <Item id="Preferences" name="Προτιμήσεις"/>
                 <Item id="Volatile Find" name="Πτητική εύρεση"/>

@@ -478,6 +478,8 @@
                 <Item id="Indent Using" name="Отступ с помощью"/>
                 <Item id="Backspace Unindents" name="Backspace уменьшает отступ"/>
                 <Item id="Auto-Indent" name="Автоотступ"/>
+                <Item id="File Status Check" name="Проверка состояния файла"/>
+                <Item id="Scroll After Reload" name="Прокрутка после перезагрузки"/>
                 <Item id="Export to:" name="Экспорт в:"/>
             <Item id="Count" name="Подсчитать"/>
             <Item id="Find All in Current Document" name="Найти всё в текущем документе"/>
