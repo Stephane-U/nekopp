@@ -1091,6 +1091,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::RunSaved(..)
             | Action::SaveCopyAs
             | Action::SaveMacro
+            | Action::PlaySavedMacro(..)
             | Action::SaveSession
             | Action::SearchOnInternet
             | Action::SelectAndFindNext

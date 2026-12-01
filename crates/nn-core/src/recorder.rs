@@ -63,6 +63,147 @@ pub enum Step {
     Redo,
 }
 
+impl Step {
+    /// The token this step is written as in a settings file.
+    ///
+    /// One token per step, so a macro is one line: `insert:hi;move:line-end:0`.
+    /// A token never contains a semicolon or a line break of its own -- the text
+    /// of an `Insert` is escaped -- because the settings file is read a line at a
+    /// time and a recording can type both.
+    pub fn token(&self) -> String {
+        match self {
+            Step::Insert(text) => format!("insert:{}", escape(text)),
+            Step::Overwrite(c) => format!("overwrite:{}", escape(&c.to_string())),
+            Step::Backspace => "backspace".to_string(),
+            Step::Delete => "delete".to_string(),
+            Step::DeleteSelection => "delete-selection".to_string(),
+            Step::Move(motion, extend) => {
+                format!("move:{}:{}", motion_token(*motion), u8::from(*extend))
+            }
+            Step::SelectAll => "select-all".to_string(),
+            Step::Undo => "undo".to_string(),
+            Step::Redo => "redo".to_string(),
+        }
+    }
+
+    /// The step a token stands for, or `None` when it names nothing here.
+    ///
+    /// A token this build does not know is dropped rather than guessed at: a
+    /// settings file written by a newer release should lose the steps this one
+    /// cannot replay, not replay them as something else.
+    pub fn from_token(token: &str) -> Option<Step> {
+        match token {
+            "backspace" => return Some(Step::Backspace),
+            "delete" => return Some(Step::Delete),
+            "delete-selection" => return Some(Step::DeleteSelection),
+            "select-all" => return Some(Step::SelectAll),
+            "undo" => return Some(Step::Undo),
+            "redo" => return Some(Step::Redo),
+            _ => {}
+        }
+        let (kind, rest) = token.split_once(':')?;
+        match kind {
+            "insert" => Some(Step::Insert(unescape(rest))),
+            "overwrite" => {
+                let text = unescape(rest);
+                let mut chars = text.chars();
+                let c = chars.next()?;
+                // A second character would mean the token was written wrong, and
+                // an overwrite of two characters is not a step this editor has.
+                chars.next().is_none().then_some(Step::Overwrite(c))
+            }
+            "move" => {
+                let (motion, extend) = rest.rsplit_once(':')?;
+                let motion = motion_from(motion)?;
+                let extend = match extend {
+                    "0" => false,
+                    "1" => true,
+                    _ => return None,
+                };
+                Some(Step::Move(motion, extend))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// The token for a motion, which is the key name the API already uses.
+fn motion_token(motion: Motion) -> &'static str {
+    match motion {
+        Motion::CharLeft => "char-left",
+        Motion::CharRight => "char-right",
+        Motion::LineUp => "line-up",
+        Motion::LineDown => "line-down",
+        Motion::WordLeft => "word-left",
+        Motion::WordRight => "word-right",
+        Motion::LineStart => "line-start",
+        Motion::LineEnd => "line-end",
+        Motion::DocStart => "doc-start",
+        Motion::DocEnd => "doc-end",
+        Motion::PageUp => "page-up",
+        Motion::PageDown => "page-down",
+    }
+}
+
+/// The motion a token names, or `None`.
+fn motion_from(token: &str) -> Option<Motion> {
+    let motion = match token {
+        "char-left" => Motion::CharLeft,
+        "char-right" => Motion::CharRight,
+        "line-up" => Motion::LineUp,
+        "line-down" => Motion::LineDown,
+        "word-left" => Motion::WordLeft,
+        "word-right" => Motion::WordRight,
+        "line-start" => Motion::LineStart,
+        "line-end" => Motion::LineEnd,
+        "doc-start" => Motion::DocStart,
+        "doc-end" => Motion::DocEnd,
+        "page-up" => Motion::PageUp,
+        "page-down" => Motion::PageDown,
+        _ => return None,
+    };
+    Some(motion)
+}
+
+/// `text` with the four characters a token cannot carry written as escapes.
+fn escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            ';' => out.push_str("\\;"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// The reverse of [`escape`].
+fn unescape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            out.push(ch);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('r') => out.push('\r'),
+            Some('t') => out.push('\t'),
+            Some(other) => out.push(other),
+            // A trailing backslash is what a hand-edited file can leave behind;
+            // keeping it is kinder than dropping the character it was meant to
+            // stand for.
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
 /// A recorded sequence of steps.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Macro {
@@ -148,6 +289,124 @@ impl Macro {
     }
 }
 
+/// A recording as a value to keep: the steps, stopped and ready to play.
+impl Macro {
+    /// A macro made of `steps`, with no recording in progress.
+    pub fn from_steps(steps: Vec<Step>) -> Self {
+        Macro {
+            steps,
+            recording: false,
+        }
+    }
+}
+
+/// The macros a user saved, in the order they saved them.
+///
+/// A saved macro is its steps and nothing else. There is no name: a recording
+/// happens to the document in front of the user, and the only thing the menu can
+/// honestly say about it afterwards is which one it is and how much it does. The
+/// menu is therefore positional, like the recent file list, and saving the same
+/// recording twice replaces it rather than adding a second identical row.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SavedMacros {
+    macros: Vec<Vec<Step>>,
+}
+
+impl SavedMacros {
+    /// How many are saved.
+    pub fn len(&self) -> usize {
+        self.macros.len()
+    }
+
+    /// Whether none are saved.
+    pub fn is_empty(&self) -> bool {
+        self.macros.is_empty()
+    }
+
+    /// The steps of the `index`th saved macro.
+    pub fn get(&self, index: usize) -> Option<&[Step]> {
+        self.macros.get(index).map(Vec::as_slice)
+    }
+
+    /// The rows the Macro menu shows, in order.
+    pub fn labels(&self) -> Vec<String> {
+        self.macros
+            .iter()
+            .enumerate()
+            .map(|(index, steps)| {
+                let count = steps.len();
+                let noun = if count == 1 { "step" } else { "steps" };
+                format!("Macro {} ({count} {noun})", index + 1)
+            })
+            .collect()
+    }
+
+    /// Adds `steps`, replacing an identical macro so the menu cannot grow
+    /// duplicates of the same recording.
+    pub fn add(&mut self, steps: Vec<Step>) {
+        if steps.is_empty() {
+            return;
+        }
+        self.macros.retain(|saved| *saved != steps);
+        self.macros.push(steps);
+    }
+
+    /// Reads a `macro` line of a settings file.
+    ///
+    /// The value is the steps' tokens separated by `;`, with a `;` inside an
+    /// inserted text written as `\;`. A token this build does not know is
+    /// dropped, and a line whose tokens all name nothing adds no row.
+    pub fn parse_line(&mut self, value: &str) {
+        let steps: Vec<Step> = split_tokens(value)
+            .into_iter()
+            .filter_map(Step::from_token)
+            .collect();
+        if steps.is_empty() {
+            return;
+        }
+        self.macros.push(steps);
+    }
+
+    /// Renders the `macro` lines for a settings file.
+    pub fn render(&self) -> String {
+        let mut out = String::new();
+        for steps in &self.macros {
+            out.push_str("macro ");
+            for (index, step) in steps.iter().enumerate() {
+                if index > 0 {
+                    out.push(';');
+                }
+                out.push_str(&step.token());
+            }
+            out.push('\n');
+        }
+        out
+    }
+}
+
+/// `text` split at the semicolons that are not escaped ones.
+fn split_tokens(text: &str) -> Vec<&str> {
+    let mut tokens = Vec::new();
+    let mut start = 0;
+    let mut escaped = false;
+    for (index, ch) in text.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' => escaped = true,
+            ';' => {
+                tokens.push(&text[start..index]);
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    tokens.push(&text[start..]);
+    tokens
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -219,6 +478,100 @@ mod tests {
         let mut ed = editor("");
         assert_eq!(m.play(&mut ed), 0);
         assert_eq!(ed.doc.text(), "");
+    }
+
+    #[test]
+    fn every_step_reads_back_from_its_token() {
+        let steps = [
+            Step::Insert("hi".into()),
+            Step::Overwrite('x'),
+            Step::Backspace,
+            Step::Delete,
+            Step::DeleteSelection,
+            Step::Move(Motion::LineEnd, false),
+            Step::Move(Motion::WordLeft, true),
+            Step::SelectAll,
+            Step::Undo,
+            Step::Redo,
+        ];
+        for step in steps {
+            let token = step.token();
+            assert_eq!(Step::from_token(&token), Some(step), "{token}");
+        }
+        // A token nothing here knows is dropped rather than guessed at.
+        assert_eq!(Step::from_token("frobnicate:1"), None);
+        assert_eq!(Step::from_token("move:sideways:0"), None);
+        assert_eq!(Step::from_token("move:line-end:2"), None);
+        // An overwrite is one character; two would be a token written wrong.
+        assert_eq!(Step::from_token("overwrite:ab"), None);
+    }
+
+    #[test]
+    fn a_token_carries_the_text_a_recording_typed() {
+        // A recording can type the three characters a line-oriented file cannot
+        // hold, and it can type the separator itself.
+        let typed = "a;b\\c\nd\te";
+        let token = Step::Insert(typed.to_string()).token();
+        assert!(!token.contains('\n'), "{token}");
+        assert_eq!(Step::from_token(&token), Some(Step::Insert(typed.to_string())));
+        // Which is what makes a whole macro one readable settings line.
+        let mut saved = SavedMacros::default();
+        saved.add(vec![Step::Insert(typed.to_string()), Step::Backspace]);
+        let rendered = saved.render();
+        assert_eq!(rendered.lines().count(), 1, "{rendered}");
+        let mut read_back = SavedMacros::default();
+        read_back.parse_line(rendered.trim_start_matches("macro ").trim_end());
+        assert_eq!(read_back, saved);
+        // Two steps, and the text arrived whole.
+        assert_eq!(read_back.len(), 1);
+        assert_eq!(read_back.get(0), Some(saved.get(0).unwrap()));
+    }
+
+    #[test]
+    fn a_saved_macro_is_labelled_by_where_it_stands() {
+        let mut saved = SavedMacros::default();
+        assert!(saved.is_empty());
+        saved.add(vec![Step::Insert("a".into())]);
+        saved.add(vec![Step::Insert("b".into()), Step::Backspace]);
+        assert_eq!(saved.len(), 2);
+        assert_eq!(
+            saved.labels(),
+            vec![
+                "Macro 1 (1 step)".to_string(),
+                "Macro 2 (2 steps)".to_string(),
+            ]
+        );
+        // Saving the same recording again replaces it rather than adding a
+        // second identical row, and a record with no steps is not a macro.
+        saved.add(vec![Step::Insert("a".into())]);
+        assert_eq!(saved.len(), 2);
+        saved.add(Vec::new());
+        assert_eq!(saved.len(), 2);
+        assert_eq!(saved.get(2), None);
+    }
+
+    #[test]
+    fn a_line_of_unknown_tokens_adds_no_macro() {
+        let mut saved = SavedMacros::default();
+        saved.parse_line("frobnicate:1;nonsense");
+        assert!(saved.is_empty());
+        // And one that names something is kept, with the rest dropped.
+        saved.parse_line("insert:a;nonsense");
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved.get(0), Some(&[Step::Insert("a".into())][..]));
+    }
+
+    #[test]
+    fn a_macro_made_of_steps_plays_like_a_recording() {
+        let made = Macro::from_steps(vec![
+            Step::Insert("ab".into()),
+            Step::Move(Motion::LineEnd, false),
+            Step::Insert("!".into()),
+        ]);
+        assert!(!made.is_recording());
+        let mut ed = editor("xy");
+        assert_eq!(made.play(&mut ed), 3);
+        assert_eq!(ed.doc.text(), "abxy!");
     }
 
     #[test]

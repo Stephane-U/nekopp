@@ -998,7 +998,7 @@ impl App {
             focused_second: false,
             view_cols: 0,
             view_rows: 0,
-            menus: Menus::new(&Keymap::default(), &[], Erase::CtrlH),
+            menus: Menus::new(&Keymap::default(), &[], &[], Erase::CtrlH),
             strip_menu: StripMenu::default(),
             distraction_free: false,
             history: nn_shared::clipboard::History::new(),
@@ -1252,7 +1252,8 @@ impl App {
                 None => path.display().to_string(),
             })
             .collect();
-        let mut menus = Menus::new(&self.keymap, &recent, self.erase);
+        let macros = self.settings.macros.labels();
+        let mut menus = Menus::new(&self.keymap, &recent, &macros, self.erase);
         menus.set_catalog(self.catalog.clone());
         menus.set_plugins(&self.plugins.inventory());
         self.menus = menus;
@@ -3113,6 +3114,43 @@ impl App {
         self.refresh_from(from);
         let message = format!("macro played, {steps} steps");
         self.say(&message, false);
+    }
+
+    /// Saves the recording into the settings, and puts its row in the Macro menu.
+    ///
+    /// The steps are what is saved. Until this pass the row was a name with
+    /// nothing behind it -- "Macro (5 steps)" went into the *Run* menu as a
+    /// command line -- so choosing it tried to run a program called `Macro` and
+    /// the recording was gone at the next start.
+    fn save_macro(&mut self) {
+        if self.recorder.is_empty() {
+            self.say("nothing recorded to save", true);
+            return;
+        }
+        self.settings.macros.add(self.recorder.steps().to_vec());
+        self.settings.save();
+        self.rebuild_menus();
+        let count = self.settings.macros.len();
+        self.say(&format!("Macro {count} saved to the Macro menu"), false);
+    }
+
+    /// Plays the `index`th saved macro.
+    fn play_saved_macro(&mut self, index: usize) {
+        let Some(steps) = self.settings.macros.get(index).map(<[Recorded]>::to_vec) else {
+            self.say("that macro is no longer saved", true);
+            return;
+        };
+        let saved = Macro::from_steps(steps);
+        let (played, from) = {
+            let tab = &mut self.tabs[self.active];
+            let before = tab.editor.caret_line();
+            let played = saved.play(&mut tab.editor);
+            let after = tab.editor.caret_line();
+            tab.editor.ensure_caret_visible();
+            (played, before.min(after))
+        };
+        self.refresh_from(from);
+        self.say(&format!("Macro {} played, {played} steps", index + 1), false);
     }
 
     /// Plays the recorded macro a number of times.
@@ -5852,6 +5890,8 @@ impl nn_shared::host::Host for App {
                     }
                 }
             }
+            Action::SaveMacro => self.save_macro(),
+            Action::PlaySavedMacro(index) => self.play_saved_macro(index),
             // Everything else here is a command this shell has not got. A terminal
             // opens no dialog and arranges no toolbar, and a key that does nothing
             // at all is a key a reader presses twice. The words come from the
@@ -8121,6 +8161,63 @@ mod tests {
         app.run(Action::StopRecording);
         assert_eq!(app.message(), Some("not recording"));
         assert!(app.recorder.steps().is_empty());
+    }
+
+    #[test]
+    fn a_saved_macro_keeps_its_steps_and_plays_them_back() {
+        let mut app = app("\n");
+        app.run(Action::ToggleRecording);
+        app.handle(Key::Char('a'));
+        app.handle(Key::Char('b'));
+        app.run(Action::StopRecording);
+        app.run(Action::SaveMacro);
+        // The steps are in the settings, not a name in the Run menu.
+        assert_eq!(app.settings.macros.len(), 1);
+        // One `Insert` per keystroke, because that is what was recorded: the
+        // replay is what joins them, not the file.
+        assert_eq!(
+            app.settings.macros.get(0),
+            Some(
+                &[
+                    Recorded::Insert("a".to_string()),
+                    Recorded::Insert("b".to_string()),
+                ][..]
+            )
+        );
+        assert_eq!(app.message(), Some("Macro 1 saved to the Macro menu"));
+        // And the row is in the Macro menu, labelled by what it does and
+        // carrying the index that plays it.
+        let labels: Vec<String> = app
+            .menus
+            .tree()
+            .iter()
+            .find(|menu| menu.english == "Macro")
+            .map(|menu| menu.items.iter().map(|item| item.english.clone()).collect())
+            .expect("the Macro menu");
+        assert!(labels.iter().any(|row| row == "Macro 1 (2 steps)"), "{labels:?}");
+        assert!(
+            app.menus
+                .tree()
+                .iter()
+                .any(|menu| menu.items.iter().any(|item| item.action == Action::PlaySavedMacro(0)))
+        );
+        // Choosing it plays the recording, into whatever document is in front.
+        app.tab_mut().editor.doc = Document::from_text("\n");
+        app.run(Action::PlaySavedMacro(0));
+        // Inserted at the caret, which a fresh document puts at the start.
+        assert_eq!(app.tab().editor.doc.text(), "\nab");
+        assert_eq!(app.message(), Some("Macro 1 played, 2 steps"));
+        // A row that outlived its macro says so rather than doing nothing.
+        app.run(Action::PlaySavedMacro(7));
+        assert_eq!(app.message(), Some("that macro is no longer saved"));
+    }
+
+    #[test]
+    fn saving_nothing_says_so_and_adds_no_row() {
+        let mut app = app("x\n");
+        app.run(Action::SaveMacro);
+        assert_eq!(app.message(), Some("nothing recorded to save"));
+        assert!(app.settings.macros.is_empty());
     }
 
     #[test]

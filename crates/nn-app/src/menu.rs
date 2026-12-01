@@ -47,7 +47,7 @@ pub use nn_shared::action::{Action, BrowserKind, MatchMode, Sort, WindowSort};
 // `MenuBar`, the shaped buffers, the panel arithmetic -- plus the two passes that
 // fill a column from outside: the keymap's chords and the catalogue's labels.
 pub use nn_shared::menu::{
-    LANGUAGE_MENU, PLUGIN_MENU, RUN_MENU,
+    LANGUAGE_MENU, MACRO_MENU, PLUGIN_MENU, RUN_MENU,
     edit_items, encoding_items, file_items, help_items, language_items,
     line_operation_items, macro_items, multi_select_items, row_items, run_items,
     same_rows, search_items, settings_items, tools_items, view_items, window_items,
@@ -449,6 +449,18 @@ impl MenuBar {
             return;
         }
         self.menus[0].items = items;
+        relabel(self.catalog.as_ref(), &mut self.menus);
+        self.refresh_shortcuts();
+        self.close();
+    }
+
+    /// Replaces the saved macros shown in the Macro menu.
+    pub fn set_macros(&mut self, labels: &[String]) {
+        let items = macro_items(labels);
+        if same_rows(&self.menus[MACRO_MENU].items, &items) {
+            return;
+        }
+        self.menus[MACRO_MENU].items = items;
         relabel(self.catalog.as_ref(), &mut self.menus);
         self.refresh_shortcuts();
         self.close();

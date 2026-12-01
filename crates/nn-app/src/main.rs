@@ -2229,6 +2229,7 @@ impl State {
         }
         self.settings = settings;
         self.sync_runs();
+        self.sync_macros();
         self.apply_language();
         self.apply_saved_theme();
         self.reload_context_layout();
@@ -2567,6 +2568,11 @@ impl State {
 
     /// Pushes the recent file list into the File menu.
     /// Points the Run menu at the saved commands.
+    fn sync_macros(&mut self) {
+        let labels = self.settings.macros.labels();
+        self.menu.set_macros(&labels);
+    }
+
     fn sync_runs(&mut self) {
         let labels: Vec<String> = self
             .settings
@@ -7108,12 +7114,34 @@ impl State {
                 .set_message(Some("Nothing recorded to save".into()));
             return;
         }
-        let label = format!("Macro ({} steps)", self.recorder.len());
-        self.settings.runs.add(RunCommand::new(label));
+        // The steps, not a name: a row that plays nothing is worse than no row,
+        // and the row's own label already says which macro it is.
+        self.settings.macros.add(self.recorder.steps().to_vec());
         self.settings.save();
-        self.sync_runs();
-        self.status
-            .set_message(Some("Macro saved to the Run menu".into()));
+        self.sync_macros();
+        let count = self.settings.macros.len();
+        self.status.set_message(Some(format!(
+            "Macro {count} saved to the Macro menu"
+        )));
+    }
+
+    /// Plays the `index`th saved macro.
+    ///
+    /// A row can outlive its macro -- the settings file is the user's, and a
+    /// hand-edited one can remove a line -- so an index that names nothing says so
+    /// rather than doing nothing.
+    fn play_saved_macro(&mut self, index: usize) {
+        let Some(steps) = self.settings.macros.get(index).map(<[Step]>::to_vec) else {
+            self.status
+                .set_message(Some("That macro is no longer saved".into()));
+            return;
+        };
+        let saved = Macro::from_steps(steps);
+        let played = self.run_macro(&saved);
+        self.status.set_message(Some(format!(
+            "Macro {} played, {played} steps",
+            index + 1
+        )));
     }
 
     /// Plays the recorded macro a number of times.
@@ -8360,16 +8388,28 @@ impl State {
             eprintln!("npp: no macro recorded");
             return;
         }
-        let steps = self.recorder.len();
+        let recorded = self.recorder.clone();
+        let steps = self.run_macro(&recorded);
+        println!("npp: macro played, {steps} steps");
+    }
+
+    /// Plays `recorded` against the document in front, and answers how many steps
+    /// ran.
+    ///
+    /// One runner for the recording and for the macros the settings keep, so a
+    /// saved macro re-lexes and re-folds exactly what a fresh recording does --
+    /// anything else would leave the colours of a saved replay one document
+    /// behind.
+    fn run_macro(&mut self, recorded: &Macro) -> usize {
         let tab = &mut self.tabs[self.active];
         let before = tab.editor.caret_line();
-        self.recorder.play(&mut tab.editor);
+        let steps = recorded.play(&mut tab.editor);
         tab.highlighter.highlight_from(&mut tab.editor.doc, before);
         tab.folder.apply_from(&mut tab.editor.doc, before);
         tab.editor.ensure_caret_visible();
         self.update_title();
         self.window.request_redraw();
-        println!("npp: macro played, {steps} steps");
+        steps
     }
 
     /// Grows a column block by one motion step.
@@ -10132,6 +10172,7 @@ impl nn_shared::host::Host for State {
                 self.prompt.open(PromptKind::ValidateShortcuts, "");
             }
             Action::SaveMacro => self.save_macro(),
+            Action::PlaySavedMacro(index) => self.play_saved_macro(index),
             Action::FocusTab(index) => self.focus_tab(index),
             Action::CommandLineArgs => self.command_line_args(),
             Action::DebugInfo => self.debug_info(),

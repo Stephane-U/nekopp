@@ -236,6 +236,7 @@ pub fn action_from_name(name: &str) -> Option<Action> {
 }
 
 pub const LANGUAGE_MENU: usize = 5;
+pub const MACRO_MENU: usize = 8;
 pub const RUN_MENU: usize = 9;
 pub const PLUGIN_MENU: usize = 10;
 
@@ -253,6 +254,8 @@ pub struct Contents<'a> {
     pub recent: &'a [String],
     /// The saved run commands, in the order the user saved them.
     pub runs: &'a [String],
+    /// The saved macros, in the order the user saved them.
+    pub macros: &'a [String],
     /// The user-defined languages, in the order the folder listing gave them.
     pub languages: &'a [String],
     /// The themes, in the order the preference row steps through them.
@@ -311,7 +314,7 @@ pub fn menus(contents: Contents<'_>) -> Vec<Menu> {
         Menu {
             title: "Macro".to_string(),
             english: "Macro",
-            items: macro_items(),
+            items: macro_items(contents.macros),
         },
         Menu {
             title: "Run".to_string(),
@@ -736,15 +739,28 @@ pub fn tools_items() -> Vec<Item> {
     items
 }
 
-/// The rows of the Macro menu.
-pub fn macro_items() -> Vec<Item> {
-    vec![
+/// The rows of the Macro menu, including the macros the user saved.
+///
+/// A saved row is labelled by where it stands and how many steps it holds -- the
+/// same shape Notepad++ uses for its own list, minus the name, because a
+/// recording has none. The rows come after the commands, as the saved run
+/// commands do, so the five commands that are always there do not move down the
+/// menu the first time somebody saves one.
+pub fn macro_items(saved: &[String]) -> Vec<Item> {
+    let mut items = vec![
         Item::new("Start Recording", Action::ToggleRecording),
         Item::new("Stop Recording", Action::StopRecording),
         Item::new("Playback", Action::PlayMacro),
         Item::new("Save Current Recorded Macro...", Action::SaveMacro),
         Item::new("Run a Macro Multiple Times...", Action::RunMacroMultiple),
-    ]
+    ];
+    if !saved.is_empty() {
+        items.push(Item::separator());
+        for (index, label) in saved.iter().enumerate() {
+            items.push(Item::new(label.clone(), Action::PlaySavedMacro(index)));
+        }
+    }
+    items
 }
 
 /// The rows of the Window menu.

@@ -610,6 +610,8 @@ pub enum Action {
     StopRecording,
     /// Save the recorded macro into the Run menu's list.
     SaveMacro,
+    /// Play the `n`th saved macro.
+    PlaySavedMacro(usize),
     /// Play the recorded macro a number of times.
     RunMacroMultiple,
     /// Show the list of open documents.
@@ -965,6 +967,7 @@ impl Action {
             Action::ValidateShortcuts => "validate_shortcuts",
             Action::StopRecording => "stop_recording",
             Action::SaveMacro => "save_macro",
+            Action::PlaySavedMacro(_) => "play_saved_macro",
             Action::RunMacroMultiple => "run_macro_multiple",
             Action::WindowsList => "windows_list",
             Action::FocusTab(_) => "focus_tab",

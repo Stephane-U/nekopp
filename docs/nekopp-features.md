@@ -1449,14 +1449,15 @@ anything a person could not, and it inherits undo grouping and caret clamping.
 
 Recording replaces the previous macro rather than appending, because a recorder
 that silently appended would be impossible to reason about. "Save Current
-Recorded Macro..." writes a macro to the Run menu as a command, and "Run a Macro
-Multiple Times..." asks for a count.
+Recorded Macro..." keeps the macro's steps and puts it in the Macro menu as a
+row of its own, and "Run a Macro Multiple Times..." asks for a count.
 
 - Start Recording (`Ctrl+Shift+R`)
 - Stop Recording
 - Playback (`Ctrl+Shift+P`)
 - Save Current Recorded Macro...
 - Run a Macro Multiple Times...
+- The saved macros, one row each, below a separator
 
 ### Run
 
@@ -1992,7 +1993,7 @@ make: undo grouping, caret clamping, selection normalisation, read-only refusal.
 | Start Recording (`Ctrl+Shift+R`) | Begins a new recording, discarding the old one |
 | Stop Recording | Ends it, keeping the steps |
 | Playback (`Ctrl+Shift+P`) | Replays the steps once |
-| Save Current Recorded Macro... | Writes the macro into the Run menu as a command |
+| Save Current Recorded Macro... | Keeps the macro and adds a row for it to the Macro menu |
 | Run a Macro Multiple Times... | Asks for a count and replays that many times |
 
 Recording replaces the previous macro rather than appending. A recorder that
@@ -2000,9 +2001,15 @@ silently appended would be impossible to reason about: the third recording of a
 session would contain edits from the first. The status bar shows the step count
 while recording, so it is visible that something is being captured.
 
-Saving a macro turns it into a Run-menu command, which is Notepad++'s model: the
-saved macro is a command line, and it is stored in the settings file with the
-other saved commands.
+Saving a macro keeps its recorded steps, and the steps go to the settings file
+one token each, so a saved macro is still a macro when the editor is started
+again. It was a Run-menu command line before this pass, which lost the steps: the
+command it wrote named the macro and the number of steps it had, and running the
+row asked the shell for a program called `Macro 1 (3 steps)`. The rows it adds
+sit below a separator, so the five commands above them never move, and saving the
+same recording twice replaces the row instead of adding a second one. The label
+says how long the macro is -- `Macro 1 (3 steps)` -- because a row is the only
+place a reader can see what a saved macro contains.
 
 ## Languages and Syntax Highlighting
 
@@ -3556,6 +3563,7 @@ able to fix in an editor when it goes wrong.
 | `volatile_find` | `on`, `off` | `on` |
 | `style <slot> #RRGGBB` | one line per overridden style slot | none |
 | `run <command>` | one line per saved Run command | none |
+| `macro <steps>` | one line per saved macro, steps separated by `;` | none |
 | `tab_layout` | `horizontal`, `multiline`, `vertical` | `horizontal` |
 | `backup` | `none`, `simple`, `verbose` | `none` |
 | `backup_keep` | count | `10` |

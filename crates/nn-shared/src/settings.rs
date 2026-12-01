@@ -37,6 +37,7 @@
 
 use nn_core::backup::BackupMode;
 use nn_core::paths;
+use nn_core::recorder::SavedMacros;
 use nn_core::run::RunList;
 
 use crate::color::Rgb;
@@ -277,6 +278,11 @@ pub struct Settings {
     pub styles: Vec<(Slot, Rgb)>,
     /// The commands saved in the Run menu.
     pub runs: RunList,
+    /// The macros the user saved, played from the Macro menu.
+    ///
+    /// Saved with their steps, not as a name: a row that says "Macro 1" and does
+    /// nothing when it is chosen is worse than no row at all.
+    pub macros: SavedMacros,
     /// How the tab strip arranges its tabs.
     pub tab_layout: TabLayout,
     /// What to do with a file's previous contents when it is saved over.
@@ -372,6 +378,7 @@ impl Default for Settings {
             keymap: Keymap::default(),
             styles: Vec::new(),
             runs: RunList::default(),
+            macros: SavedMacros::default(),
             tab_layout: TabLayout::Horizontal,
             backup_mode: BackupMode::None,
             backup_keep: 10,
@@ -478,6 +485,7 @@ impl Settings {
                     }
                 }
                 "run" => settings.runs.parse_line(value),
+                "macro" => settings.macros.parse_line(value),
                 "tab_layout" => {
                     settings.tab_layout = TabLayout::from_key(value).unwrap_or_default()
                 }
@@ -640,6 +648,7 @@ impl Settings {
         out.push_str(&format!("rest {}\n", on_off(self.rest_enabled)));
         out.push_str(&format!("rest_port {}\n", self.rest_port));
         out.push_str(&self.runs.render());
+        out.push_str(&self.macros.render());
         out.push_str(&self.keymap.render());
         out
     }
@@ -999,12 +1008,22 @@ mod tests {
     #[test]
     fn a_run_line_round_trips() {
         let mut settings = Settings::default();
+        settings.macros.parse_line("insert:hi;backspace");
+        settings
+            .macros
+            .parse_line("insert:a\\;b;move:line-end:0;insert:!");
         settings.runs.parse_line("cargo build --release");
         settings.runs.parse_line("!make -j8");
         let text = settings.render();
         assert!(text.contains("\nrun cargo build --release\n"), "{text}");
         assert!(text.contains("\nrun !make -j8\n"), "{text}");
         assert_eq!(Settings::parse(&text).runs, settings.runs);
+        // The saved macros come back with their steps, escaping and all: a `;`
+        // typed by the recording has to survive the round trip.
+        let read_back = Settings::parse(&text);
+        assert_eq!(read_back.macros, settings.macros);
+        assert_eq!(read_back.macros.len(), 2);
+        assert!(text.contains("macro insert:a\\;b"), "{text}");
     }
 
     #[test]
