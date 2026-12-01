@@ -51,13 +51,14 @@ use nn_core::run::{RunCommand, RunContext};
 use nn_core::{
     file_stamp, lines, now_secs, path_prefix, prefix_range,
     parse_query, scan_symbols, split_replacement,
-    CLikeLexer, ConfigLexer, DiskChange, Document, Editor, Encoding, EolMode, FindInFiles,
-    Highlighter, Lexer, Macro, Motion, PlainLexer, Projects, Step, Tree, Typed, UdlSet,
+    DiskChange, Document, Editor, Encoding, EolMode, FindInFiles, Highlighter, Macro, Motion,
+    Projects, Step, Tree, Typed, UdlSet,
     MAX_CANDIDATES, MAX_REPEAT,
 };
 use nn_shared::completion::{function_items, path_items, pooled_items, word_items};
 use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
+use nn_shared::language::Language;
 use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
 use nn_shared::marks::{self, Lines};
 use nn_shared::results::{files_noun, hits_noun};
@@ -242,56 +243,6 @@ fn save_langs(langs: &UdlSet) {
     nn_app::paths::write(&path, &langs.render());
 }
 
-/// The language a document opens with, and the one Save As re-reads.
-///
-/// A user-defined language wins over a built-in one: it is the more specific
-/// claim, and a user who wrote one for `.log` meant it. Otherwise the decision
-/// is `nn_core`'s -- name, extension, then the `#!` line -- so the terminal
-/// picks the same language for the same file without a second table.
-fn tab_language(langs: &UdlSet, path: Option<&Path>, head: &str) -> Language {
-    match path.and_then(|path| langs.by_extension(path)) {
-        Some(index) => Language::Udl(index),
-        None => match path.and_then(|path| nn_core::lang_for_path(path, head)) {
-            Some(index) => Language::Spec(index),
-            None => Language::BuiltIn,
-        },
-    }
-}
-
-/// Which lexer highlights a document.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Language {
-    /// No highlighting at all.
-    Plain,
-    /// The built-in C-like lexer, which is what a document gets by default.
-    BuiltIn,
-    /// Built-in language `n` of `LANGS`, described by its table.
-    Spec(usize),
-    /// User-defined language `n`.
-    Udl(usize),
-}
-
-/// The lexer for a language choice.
-///
-/// An index past the end of the set falls back to the built-in lexer rather
-/// than panicking: a language can disappear when a configuration is re-imported,
-/// and a tab that pointed at it should lose its colours rather than take the
-/// window down.
-fn lexer_for(langs: &UdlSet, language: Language) -> Box<dyn Lexer> {
-    match language {
-        Language::Plain => Box::new(PlainLexer),
-        Language::BuiltIn => Box::new(CLikeLexer),
-        Language::Spec(index) => match nn_core::LANGS.get(index) {
-            Some(spec) => Box::new(ConfigLexer::new(spec)),
-            None => Box::new(CLikeLexer),
-        },
-        Language::Udl(index) => match langs.get(index) {
-            Some(udl) => Box::new(udl.lexer()),
-            None => Box::new(CLikeLexer),
-        },
-    }
-}
-
 struct Tab {
     editor: Editor,
     highlighter: Highlighter,
@@ -371,8 +322,8 @@ impl Tab {
         // `#!` line. One line of one file, read once, at the moment the file is
         // opened: it is not on any path a keystroke takes.
         let head = editor.doc.line(0);
-        let language = tab_language(langs, editor.doc.path(), &head);
-        let mut highlighter = Highlighter::new(lexer_for(langs, language));
+        let language = Language::for_path(langs, editor.doc.path(), &head);
+        let mut highlighter = Highlighter::new(language.lexer(langs));
         let folder = BraceFolder;
         if !editor.doc.is_large() {
             highlighter.highlight_all(&mut editor.doc);
@@ -403,7 +354,7 @@ impl Tab {
             return;
         }
         self.language = language;
-        self.highlighter.set_lexer(lexer_for(langs, language));
+        self.highlighter.set_lexer(language.lexer(langs));
         if !self.editor.doc.is_large() {
             self.highlighter.highlight_all(&mut self.editor.doc);
         }
@@ -431,18 +382,7 @@ impl Tab {
     /// language rather than the language: the definitions can be reloaded while
     /// the tab is open, and the name has to be looked up in the current ones.
     fn language_name(&self, langs: &UdlSet) -> String {
-        match self.language {
-            Language::Plain => "Plain Text".to_string(),
-            Language::BuiltIn => "C-like".to_string(),
-            Language::Spec(index) => nn_core::LANGS
-                .get(index)
-                .map(|spec| spec.name.to_string())
-                .unwrap_or_else(|| "C-like".to_string()),
-            Language::Udl(index) => match langs.get(index) {
-                Some(udl) => udl.name.clone(),
-                None => "User Defined".to_string(),
-            },
-        }
+        self.language.name(langs)
     }
 
     /// The title as the tab strip shows it.
@@ -1677,6 +1617,15 @@ impl State {
                 tab.editor.goto_position(saved.line, saved.column);
                 tab.pinned = saved.pinned;
                 tab.colour = saved.colour;
+                // The language the tab was highlighted with, when its name is
+                // still one this build knows. A language that has gone leaves
+                // the extension's answer in place, which is what the file would
+                // have opened as on its own.
+                if let Some(language) = saved.language.as_deref() {
+                    if let Some(language) = Language::by_name(&langs, language) {
+                        tab.set_language(&langs, language);
+                    }
+                }
                 tabs.push(tab);
             }
         }
@@ -2995,6 +2944,7 @@ impl State {
                 column: tab.editor.caret_column(),
                 pinned: tab.pinned,
                 colour: tab.colour,
+                language: Some(tab.language.name(&self.langs)),
             });
         }
         if let Some(other) = &self.other {
@@ -3008,6 +2958,7 @@ impl State {
                     column: tab.editor.caret_column(),
                     pinned: tab.pinned,
                     colour: tab.colour,
+                    language: Some(tab.language.name(&self.langs)),
                 });
             }
         }
@@ -11782,57 +11733,5 @@ mod close_question {
         assert_eq!(question, "Save changes to notes.txt?");
         // An untitled buffer is asked about without a name at all.
         assert!(!nn_shared::host::SAVE_NEW_FILE.contains("%s"));
-    }
-}
-
-#[cfg(test)]
-mod opening_language {
-    use super::*;
-
-    /// The language with this name, as the Language menu would choose it.
-    fn spec(name: &str) -> Language {
-        Language::Spec(nn_core::lang_by_name(name).expect("a language with that name"))
-    }
-
-    /// The window reads the same three declarations the terminal does: the
-    /// name, the extension, and the `#!` line, in that order.
-    #[test]
-    fn a_name_an_extension_and_a_first_line_each_can_decide() {
-        let langs = UdlSet::new();
-        assert_eq!(
-            tab_language(&langs, Some(Path::new("/x/Makefile")), ""),
-            spec("Makefile")
-        );
-        assert_eq!(
-            tab_language(&langs, Some(Path::new("/x/a.rs")), ""),
-            spec("Rust")
-        );
-        assert_eq!(
-            tab_language(&langs, Some(Path::new("/x/tool")), "#!/usr/bin/env python3"),
-            spec("Python")
-        );
-        // An untitled buffer, and a file nothing names, are highlighted as code.
-        assert_eq!(tab_language(&langs, None, "#!/bin/sh"), Language::BuiltIn);
-        assert_eq!(
-            tab_language(&langs, Some(Path::new("/x/notes")), ""),
-            Language::BuiltIn
-        );
-    }
-
-    /// A user-defined language is the more specific claim, so it wins over the
-    /// name and over the first line.
-    #[test]
-    fn a_user_defined_language_wins() {
-        let mut langs = UdlSet::new();
-        let udl = nn_core::Udl::parse(r#"<UserLang name="Log" ext="log" />"#).remove(0);
-        let index = langs.add(udl);
-        assert_eq!(
-            tab_language(&langs, Some(Path::new("/x/a.log")), ""),
-            Language::Udl(index)
-        );
-        assert_eq!(
-            tab_language(&langs, Some(Path::new("/x/Makefile.log")), "#!/bin/sh"),
-            Language::Udl(index)
-        );
     }
 }

@@ -44,6 +44,15 @@ pub struct SessionTab {
     pub pinned: bool,
     /// The colour the tab was painted with.
     pub colour: TabColour,
+    /// The language the tab was highlighted with, by name, or `None` when it
+    /// was never written down.
+    ///
+    /// A name rather than an index, because a user-defined language can be
+    /// added, renamed or removed between two runs while a built-in one cannot
+    /// move: a name that has gone leaves the extension's answer in place, which
+    /// is the language the file would have opened as anyway. `None` is every
+    /// session written before this field existed.
+    pub language: Option<String>,
 }
 
 /// What survives a restart.
@@ -161,6 +170,7 @@ impl Session {
                         column,
                         pinned: false,
                         colour: TabColour::None,
+                        language: None,
                     });
                 }
                 "tab2" => {
@@ -183,6 +193,42 @@ impl Session {
                         column,
                         pinned: pinned == "1",
                         colour: TabColour::from_key(colour).unwrap_or(TabColour::None),
+                        language: None,
+                    });
+                }
+                // `tab2` plus the language the tab was highlighted with. The
+                // name is escaped because a name can hold a space -- `Plain
+                // Text` is one of them -- and the path after it is the field
+                // that may hold spaces, so the name cannot.
+                "tab3" => {
+                    let mut parts = rest.splitn(6, ' ');
+                    let (
+                        Some(line),
+                        Some(column),
+                        Some(pinned),
+                        Some(colour),
+                        Some(language),
+                        Some(path),
+                    ) = (
+                        parts.next(),
+                        parts.next(),
+                        parts.next(),
+                        parts.next(),
+                        parts.next(),
+                        parts.next(),
+                    ) else {
+                        continue;
+                    };
+                    let (Ok(line), Ok(column)) = (line.parse(), column.parse()) else {
+                        continue;
+                    };
+                    session.tabs.push(SessionTab {
+                        path: PathBuf::from(path),
+                        line,
+                        column,
+                        pinned: pinned == "1",
+                        colour: TabColour::from_key(colour).unwrap_or(TabColour::None),
+                        language: unescape(language),
                     });
                 }
                 "active" => {
@@ -210,17 +256,39 @@ impl Session {
         }
         for tab in &self.tabs {
             out.push_str(&format!(
-                "tab2 {} {} {} {} {}\n",
+                "tab3 {} {} {} {} {} {}\n",
                 tab.line,
                 tab.column,
                 u8::from(tab.pinned),
                 tab.colour.key(),
+                escape(tab.language.as_deref()),
                 tab.path.to_string_lossy()
             ));
         }
         out.push_str(&format!("active {}\n", self.active));
         out
     }
+}
+
+/// The session's spelling of a language name: no spaces, and `-` for none.
+///
+/// Percent escapes rather than quoting, because the line is split on spaces: a
+/// name with a space in it -- `Plain Text` is one of the two the editor itself
+/// hands out -- would otherwise be read as two fields and the path would start
+/// in the middle of a language.
+fn escape(name: Option<&str>) -> String {
+    match name {
+        None => "-".to_string(),
+        Some(name) => name.replace('%', "%25").replace(' ', "%20"),
+    }
+}
+
+/// The name [`escape`] wrote, or `None` for the `-` that means there was none.
+fn unescape(field: &str) -> Option<String> {
+    if field == "-" {
+        return None;
+    }
+    Some(field.replace("%20", " ").replace("%25", "%"))
 }
 
 #[cfg(test)]
@@ -238,6 +306,7 @@ mod tests {
                     column: 0,
                     pinned: false,
                     colour: TabColour::None,
+                    language: None,
                 },
                 SessionTab {
                     path: PathBuf::from("/tmp/two.rs"),
@@ -245,6 +314,7 @@ mod tests {
                     column: 0,
                     pinned: false,
                     colour: TabColour::None,
+                    language: None,
                 },
             ],
             active: 1,
@@ -284,6 +354,7 @@ mod tests {
             column: 0,
             pinned: false,
             colour: TabColour::None,
+            language: None,
         });
         assert_eq!(local.launch_paths(Some(Path::new("notes.txt"))).len(), 1);
     }
@@ -318,6 +389,7 @@ mod tests {
                     column: 4,
                     pinned: true,
                     colour: TabColour::Yellow,
+                    language: Some("Rust".to_string()),
                 },
                 SessionTab {
                     path: PathBuf::from("/tmp/b.rs"),
@@ -325,6 +397,7 @@ mod tests {
                     column: 0,
                     pinned: false,
                     colour: TabColour::None,
+                    language: None,
                 },
             ],
             active: 1,
@@ -342,11 +415,17 @@ mod tests {
                 column: 2,
                 pinned: true,
                 colour: TabColour::Purple,
+                language: Some("Plain Text".to_string()),
             }],
             active: 0,
         };
         let text = session.render();
-        assert!(text.contains("\ntab2 1 2 1 purple /tmp/a.rs\n"), "{text}");
+        // `Plain Text` has a space in it, so the name is escaped and the path
+        // after it needs no quoting of its own.
+        assert!(
+            text.contains("\ntab3 1 2 1 purple Plain%20Text /tmp/a.rs\n"),
+            "{text}"
+        );
         assert_eq!(Session::parse(&text), session);
     }
 
@@ -359,6 +438,24 @@ mod tests {
         assert_eq!(session.tabs[0].line, 5);
         assert!(!session.tabs[0].pinned);
         assert_eq!(session.tabs[0].colour, TabColour::None);
+        // The language is the one thing that line cannot carry, so the tab
+        // opens as whatever its extension says.
+        assert_eq!(session.tabs[0].language, None);
+        // The five-field line is the same story with a pin and a colour on it.
+        let session = Session::parse("tab2 0 0 0 none /tmp/a.rs\n");
+        assert_eq!(session.tabs[0].language, None);
+    }
+
+    #[test]
+    fn a_tab3_line_carries_the_language_and_a_dash_is_no_language() {
+        let session = Session::parse("tab3 0 0 0 none - /tmp/a.rs\n");
+        assert_eq!(session.tabs[0].language, None);
+        assert_eq!(session.tabs[0].path, PathBuf::from("/tmp/a.rs"));
+        // A name with the escape character in it survives being escaped twice.
+        let session = Session::parse("tab3 0 0 0 none 100%25%20sure /tmp/a.rs\n");
+        assert_eq!(session.tabs[0].language.as_deref(), Some("100% sure"));
+        // And a short line is skipped rather than half read.
+        assert!(Session::parse("tab3 0 0 0 none\n").tabs.is_empty());
     }
 
     #[test]
@@ -384,11 +481,13 @@ mod tests {
                 column: 7,
                 pinned: false,
                 colour: TabColour::None,
+                language: Some("My Language".to_string()),
             }],
             active: 0,
         };
         let parsed = Session::parse(&session.render());
         assert_eq!(parsed.tabs[0].path, PathBuf::from("/tmp/my notes.txt"));
+        assert_eq!(parsed.tabs[0].language.as_deref(), Some("My Language"));
         assert_eq!(parsed.tabs[0].line, 3);
     }
 
@@ -471,6 +570,7 @@ mod tests {
                 column: 2,
                 pinned: true,
                 colour: TabColour::Blue,
+                language: Some("It's 100%".to_string()),
             }],
             active: 0,
         };

@@ -91,6 +91,9 @@
 //! * [`mru`] -- the order the open documents were last in front, which is what
 //!   the Document List shows: a stamp per tab, and the list of indices the
 //!   order puts them in.
+//! * [`language`] -- which lexer highlights a document: the four answers, the
+//!   order they are tried in, the name each menu shows, and the way back from
+//!   that name, which is what a session file carries.
 //!
 //! The one dispatcher comes next; it is still in `nn-app` while the shape of what
 //! the terminal needs is being learned from the terminal.
@@ -109,6 +112,7 @@ pub mod hint;
 pub mod host;
 pub mod i18n;
 pub mod keymap;
+pub mod language;
 pub mod links;
 pub mod prefs;
 pub mod results;

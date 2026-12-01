@@ -281,7 +281,8 @@ Configuration lives where the platform says it should:
 |---|---|
 | `settings.txt` | every preference, the keymap, the Run menu, the print setup |
 | `api.yaml` | what the REST listener serves, as described under "Over HTTP" |
-| `session.txt` | the recent file list, the open tabs, their carets and colours |
+| `session.txt` | the recent file list, the open tabs, their carets, their colours
+and their languages |
 | `plugins/` | one `.wasm` file per plugin |
 | `backup/` | timestamped copies, when verbose backups are on |
 | `snapshot/` | the unsaved buffers written by the autosave timer |
@@ -2982,10 +2983,19 @@ have not saved yet.
 ### Session
 
 `session.txt` holds the recent file list (ten entries, most recent first) and
-the open tabs with their carets, their pinned state and their colour, plus which
-tab was active. The format is line-oriented and deliberately dumb: a keyword, a
-space, and the rest of the line, with numbers before paths so a path containing
-spaces needs no quoting.
+the open tabs with their carets, their pinned state, their colour and their
+language, plus which tab was active. The format is line-oriented and
+deliberately dumb: a keyword, a space, and the rest of the line, with numbers
+before paths so a path containing spaces needs no quoting.
+
+The language is written by name -- `Rust`, `Plain Text`, the name a language file
+gave itself -- and read back by name, because a name is what survives a restart:
+the built-in table is compiled in, but a user-defined language can be added,
+renamed or removed between two runs, and an index would then point at somebody
+else's language. A name nothing answers to now leaves the extension's answer in
+place, which is the language the file would have opened as on its own. A name
+holding a space is percent-escaped, since the field after it is the path and the
+path is the one thing allowed to hold spaces.
 
 A file named on the command line is one more tab, not the whole window: the
 session reopens beside it, with the named file in front, and a name the session

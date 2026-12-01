@@ -34,8 +34,8 @@ use nn_core::paths::absolute;
 use nn_core::plugin::Context;
 use nn_core::symbols::scan;
 use nn_core::{
-    parse_query, path_prefix, prefix_range, split_replacement, CLikeLexer, ConfigLexer, Document, Editor, Encoding,
-    EolMode, FindInFiles, DiskChange, Typed, Highlighter, Lexer, Macro, Motion, PlainLexer,
+    parse_query, path_prefix, prefix_range, split_replacement, Document, Editor, Encoding,
+    EolMode, FindInFiles, DiskChange, Typed, Highlighter, Macro, Motion,
     Step as Recorded, Tree, UdlSet, MAX_CANDIDATES, MAX_REPEAT,
 };
 use nn_shared::action::{Action, WindowSort};
@@ -44,6 +44,7 @@ use nn_shared::completion::{
 };
 use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
+use nn_shared::language::Language;
 use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
 use nn_shared::marks::{self, Lines};
 use nn_shared::nppconfig;
@@ -338,70 +339,12 @@ pub struct Tab {
     stamp: u64,
 }
 
-/// Which lexer highlights a document.
-///
-/// The window's four answers, in the terminal: a user-defined language wins over
-/// a built-in one for the same file, because it is the more specific claim -- a
-/// user who wrote one for `.log` meant it -- and `Plain` is the row that turns
-/// highlighting off.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Language {
-    /// The built-in C-like lexer, which is what a document gets by default.
-    BuiltIn,
-    /// No highlighting at all.
-    Plain,
-    /// Built-in language `n` of `nn_core::LANGS`.
-    Spec(usize),
-    /// User-defined language `n`.
-    Udl(usize),
-}
-
-/// The language a document opens with, and the one Save As re-reads.
-///
-/// The order is the window's, and the reason is the same: a user-defined
-/// language that claims the extension comes first, then `nn_core` decides from
-/// the name, the extension and the `#!` line, so the two shells pick the same
-/// language for the same file without a second table.
-fn tab_language(langs: &UdlSet, doc: &Document) -> Language {
-    if let Some(index) = doc.path().and_then(|path| langs.by_extension(path)) {
-        return Language::Udl(index);
-    }
-    let head = doc.line(0);
-    match doc
-        .path()
-        .and_then(|path| nn_core::lang_for_path(path, &head))
-    {
-        Some(index) => Language::Spec(index),
-        None => Language::BuiltIn,
-    }
-}
-
 impl Tab {
-    /// The name of this tab's language, as the language menus show it.
-    ///
-    /// The user-defined set is passed in because a tab stores an index rather
-    /// than a name: the definitions can be reloaded while the tab is open, and
-    /// the name has to be read out of the current ones.
-    fn language_name(&self, langs: &UdlSet) -> String {
-        match self.language {
-            Language::BuiltIn => "C-like".to_string(),
-            Language::Plain => "Plain Text".to_string(),
-            Language::Spec(index) => nn_core::LANGS
-                .get(index)
-                .map(|spec| spec.name.to_string())
-                .unwrap_or_else(|| "C-like".to_string()),
-            Language::Udl(index) => match langs.get(index) {
-                Some(udl) => udl.name.clone(),
-                None => "User Defined".to_string(),
-            },
-        }
-    }
-
     /// A tab on `doc`, highlighted unless the file is too large to be worth it.
     fn new(doc: Document, langs: &UdlSet) -> Self {
         let mut editor = Editor::new(doc);
-        let language = tab_language(langs, &editor.doc);
-        let mut highlighter = Highlighter::new(lexer_for(langs, language));
+        let language = Language::for_document(langs, &editor.doc);
+        let mut highlighter = Highlighter::new(language.lexer(langs));
         // A large file opens unhighlighted for the same reason it does in the
         // windowed editor: the pass is O(file) and the pause is not worth it.
         if !editor.doc.is_large() {
@@ -441,7 +384,7 @@ impl Tab {
             return;
         }
         self.language = language;
-        self.highlighter = Highlighter::new(lexer_for(langs, language));
+        self.highlighter = Highlighter::new(language.lexer(langs));
         if !self.editor.doc.is_large() {
             self.highlighter.highlight_all(&mut self.editor.doc);
             BraceFolder.apply(&mut self.editor.doc);
@@ -1087,6 +1030,15 @@ impl App {
                 tab.editor.goto_position(saved.line, saved.column);
                 tab.pinned = saved.pinned;
                 tab.colour = saved.colour;
+                // The language the tab was highlighted with, when its name is
+                // still one this build knows. A language that has gone leaves
+                // the extension's answer in place, which is what the file would
+                // have opened as on its own.
+                if let Some(language) = saved.language.as_deref() {
+                    if let Some(language) = Language::by_name(&self.langs, language) {
+                        tab.set_language(&self.langs, language);
+                    }
+                }
             }
             tabs.push(tab);
         }
@@ -1461,7 +1413,7 @@ impl App {
     fn sync_indent(&mut self) {
         // The two values a language can override are asked for by name; the two
         // that are about the keystroke come straight from the settings.
-        let name = self.tab().language_name(&self.langs);
+        let name = self.tab().language.name(&self.langs);
         let (width, using) = self.settings.indentation(Some(&name));
         let indent = nn_core::Indent {
             width: usize::from(width),
@@ -1888,6 +1840,7 @@ impl App {
                 column: tab.editor.caret_column(),
                 pinned: tab.pinned,
                 colour: tab.colour,
+                language: Some(tab.language.name(&self.langs)),
             });
         }
         session.active = active.min(session.tabs.len().saturating_sub(1));
@@ -4057,7 +4010,7 @@ impl App {
         if !self.settings.auto_close_tags {
             return None;
         }
-        let name = self.tab().language_name(&self.langs);
+        let name = self.tab().language.name(&self.langs);
         if !nn_core::tags::closes_tags(Some(&name)) {
             return None;
         }
@@ -4493,7 +4446,7 @@ impl App {
                 // without anyone asking.
                 let langs = self.langs.clone();
                 let tab = self.tab_mut();
-                let language = tab_language(&langs, &tab.editor.doc);
+                let language = Language::for_document(&langs, &tab.editor.doc);
                 tab.set_language(&langs, language);
                 self.refresh_all();
                 self.record_recent(&path);
@@ -6015,21 +5968,6 @@ fn save_langs(langs: &UdlSet) {
 /// the C-like lexer rather than a panic. A language can disappear when a
 /// configuration is imported, and a tab pointing at it should lose its colours
 /// rather than take the shell down.
-fn lexer_for(langs: &UdlSet, language: Language) -> Box<dyn Lexer> {
-    match language {
-        Language::Plain => Box::new(PlainLexer),
-        Language::BuiltIn => Box::new(CLikeLexer),
-        Language::Spec(index) => match nn_core::LANGS.get(index) {
-            Some(spec) => Box::new(ConfigLexer::new(spec)),
-            None => Box::new(CLikeLexer),
-        },
-        Language::Udl(index) => match langs.get(index) {
-            Some(udl) => Box::new(udl.lexer()),
-            None => Box::new(CLikeLexer),
-        },
-    }
-}
-
 /// What this shell does when a command from the shared table is run.
 ///
 /// The two shells answer these through their own operations rather than in the
@@ -6492,7 +6430,7 @@ impl nn_shared::host::Host for App {
     fn open_preferences(&mut self) {
         // The two per-language rows are about the language of the document in
         // front, which is the one the reader is looking at.
-        let name = self.tab().language_name(&self.langs);
+        let name = self.tab().language.name(&self.langs);
         self.prefs.set_language(Some(&name));
         self.prefs.open();
     }
@@ -8659,7 +8597,7 @@ mod tests {
         app.editor().set_caret(0);
         // `Rust` is the language the file opened as, and the default width is
         // four: this is the row the override is for.
-        assert_eq!(app.tab().language_name(&app.langs), "Rust");
+        assert_eq!(app.tab().language.name(&app.langs), "Rust");
         app.settings_mut().tab_width = 4;
         app.sync_indent();
         app.handle(Key::Tab);
@@ -11866,6 +11804,44 @@ mod tests {
     }
 
     #[test]
+    fn the_language_a_tab_was_highlighted_with_survives_the_session() {
+        let path = temp("language-session.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut shell = App::open_from(Some(&path), Session::default(), true).expect("open");
+        // A `.txt` opens as the built-in lexer; the reader picks Rust by hand,
+        // which is the whole point of a Language menu.
+        let rust = nn_core::lang_by_name("Rust").expect("a language");
+        shell.run(Action::LanguageBuiltIn(rust));
+        assert_eq!(shell.tab().language.name(&shell.langs), "Rust");
+        let session = shell.session_now();
+        assert_eq!(session.tabs[0].language.as_deref(), Some("Rust"));
+        // The file is a `.txt`, so the extension would answer `C-like`: the name
+        // in the session is what brings Rust back.
+        let mut restored = self::app("");
+        restored.session = session;
+        restored.launch_tabs(None).expect("open");
+        assert_eq!(restored.tab().language.name(&restored.langs), "Rust");
+        // A name nothing answers to leaves the extension's answer in place
+        // rather than a tab with no colours.
+        let mut stale = self::app("");
+        stale.session = Session {
+            tabs: vec![SessionTab {
+                path: path.clone(),
+                line: 0,
+                column: 0,
+                pinned: false,
+                colour: TabColour::None,
+                language: Some("Klingon".to_string()),
+            }],
+            active: 0,
+            ..Session::default()
+        };
+        stale.launch_tabs(None).expect("open");
+        assert_eq!(stale.tab().language.name(&stale.langs), "C-like");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
     fn the_tabs_a_session_remembers_come_back_in_order_with_their_carets() {
         let first = temp("restore-a.txt");
         let second = temp("restore-b.txt");
@@ -11881,6 +11857,7 @@ mod tests {
                     column: 1,
                     pinned: true,
                     colour: TabColour::Yellow,
+                    language: None,
                 },
                 // A file that is gone is skipped, and the tabs after it still
                 // open: a stale entry is a convenience lost, not an error.
@@ -11890,6 +11867,7 @@ mod tests {
                     column: 0,
                     pinned: false,
                     colour: TabColour::None,
+                    language: None,
                 },
                 SessionTab {
                     path: second.clone(),
@@ -11897,6 +11875,7 @@ mod tests {
                     column: 0,
                     pinned: false,
                     colour: TabColour::None,
+                    language: None,
                 },
             ],
             active: 2,
@@ -11921,6 +11900,7 @@ mod tests {
                 column: 0,
                 pinned: false,
                 colour: TabColour::None,
+                language: None,
             }],
             active: 0,
             ..Session::default()
@@ -11950,6 +11930,7 @@ mod tests {
                     column: 0,
                     pinned: true,
                     colour: TabColour::None,
+                    language: None,
                 },
                 SessionTab {
                     path: second.clone(),
@@ -11957,6 +11938,7 @@ mod tests {
                     column: 0,
                     pinned: false,
                     colour: TabColour::None,
+                    language: None,
                 },
             ],
             active: 1,
@@ -11980,6 +11962,7 @@ mod tests {
                 column: 0,
                 pinned: false,
                 colour: TabColour::None,
+                language: None,
             }],
             active: 0,
         };
