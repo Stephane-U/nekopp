@@ -64,7 +64,7 @@ pub use document::{
     Style, BOOKMARK, FOLD_LEVEL_BASE, FOLD_LEVEL_HEADERFLAG, FOLD_LEVEL_NUMBERMASK,
     FOLD_LEVEL_WHITEFLAG, LARGE_FILE_CHARS, STYLE_DEFAULT,
 };
-pub use editor::{Editor, Motion, Typed};
+pub use editor::{AutoIndent, Editor, Indent, Motion, Typed};
 pub use codepage::CodePage;
 pub use encoding::Encoding;
 pub use eol::EolMode;

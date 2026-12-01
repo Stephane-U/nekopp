@@ -434,6 +434,9 @@
                 <Item id="Window Scale" name="視窗縮放"/>
                 <Item id="Follow the display" name="跟隨螢幕"/>
                 <Item id="Tab Width" name="定位字元寬度"/>
+                <Item id="Indent Using" name="縮排方式"/>
+                <Item id="Backspace Unindents" name="退格鍵減少縮排"/>
+                <Item id="Auto-Indent" name="自動縮排"/>
                 <Item id="Find" name="尋找"/>
                 <Item id="Find:" name="尋找:"/>
                 <Item id="Save session as:" name="工作階段另存新檔:"/>

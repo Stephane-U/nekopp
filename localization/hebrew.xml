@@ -463,6 +463,9 @@
                 <Item id="Character code:" name="קידוד תווים:"/>
                 <Item id="Shortcuts" name="קיצורי דרך"/>
                 <Item id="Tab Width" name="רוחב טאב"/>
+                <Item id="Indent Using" name="כניסה באמצעות"/>
+                <Item id="Backspace Unindents" name="Backspace מפחית כניסה"/>
+                <Item id="Auto-Indent" name="כניסה אוטומטית"/>
                 <Item id="lines:" name="שורות:"/>
                 <Item id="Ln:" name="שו׳:"/>
                 <Item id="Rename to:" name="שינוי שם ל:"/>

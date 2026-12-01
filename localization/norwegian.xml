@@ -469,6 +469,9 @@
                 <Item id="Find:" name="Søk:"/>
                 <Item id="Search URL:" name="Søke-URL:"/>
                 <Item id="Tab Width" name="Tabulatorbredde"/>
+                <Item id="Indent Using" name="Innrykk med"/>
+                <Item id="Backspace Unindents" name="Tilbake-tasten rykker inn"/>
+                <Item id="Auto-Indent" name="Automatisk innrykk"/>
                 <Item id="Character code:" name="Tegnkode:"/>
                 <Item id="bad regex" name="ugyldig regulært uttrykk"/>
                 <Item id="Toolbar" name="Verktøylinje"/>

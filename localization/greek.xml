@@ -464,6 +464,9 @@
                 <Item id="New Document: Language" name="Νέο έγγραφο: γλώσσα"/>
                 <Item id="System dialog" name="Παράθυρο διαλόγου συστήματος"/>
                 <Item id="Tab Width" name="Πλάτος στηλοθέτη"/>
+                <Item id="Indent Using" name="Εσοχή με"/>
+                <Item id="Backspace Unindents" name="Backspace μειώνει την εσοχή"/>
+                <Item id="Auto-Indent" name="Αυτόματη εσοχή"/>
                 <Item id="Play macro times:" name="Πλήθος εκτελέσεων μακροεντολής:"/>
                 <Item id="Preferences" name="Προτιμήσεις"/>
                 <Item id="Volatile Find" name="Πτητική εύρεση"/>

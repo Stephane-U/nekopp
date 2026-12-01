@@ -471,6 +471,9 @@
                 <Item id="Hash file:" name="Файл хешу:"/>
                 <Item id="Date time format:" name="Формат дати й часу:"/>
                 <Item id="Tab Width" name="Ширина табуляції"/>
+                <Item id="Indent Using" name="Відступ за допомогою"/>
+                <Item id="Backspace Unindents" name="Backspace зменшує відступ"/>
+                <Item id="Auto-Indent" name="Автовідступ"/>
                 <Item id="Import from:" name="Імпорт з:"/>
                 <Item id="Import plugin from:" name="Імпорт плагіна з:"/>
                 <Item id="Import theme from:" name="Імпорт теми з:"/>

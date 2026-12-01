@@ -210,6 +210,56 @@ impl FileDialog {
     }
 }
 
+/// What the Enter key puts at the start of the next line.
+///
+/// Defined in `nn_core`, because the editor is what puts it there and the
+/// settings are read on the way in; re-exported here so a caller reading a
+/// setting has one import for all of them.
+pub use nn_core::editor::AutoIndent;
+
+/// What the Tab key types.
+///
+/// Notepad++ calls the pair `Indent Using`, and the two choices are a literal
+/// tab character or as many spaces as the next tab stop needs. The setting is
+/// about what is typed from now on, never about what is already in the file:
+/// converting existing tabs is `Edit > Blank Operations`, and doing it silently
+/// while a setting changes would rewrite a document the user did not open to
+/// edit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum IndentUsing {
+    /// Spaces, up to the next tab stop.
+    #[default]
+    Space,
+    /// The tab character itself.
+    Tab,
+}
+
+impl IndentUsing {
+    /// Every choice, in the order the preferences dialog steps them.
+    pub const ALL: [IndentUsing; 2] = [IndentUsing::Space, IndentUsing::Tab];
+
+    /// The keyword written to the settings file.
+    pub fn key(self) -> &'static str {
+        match self {
+            IndentUsing::Space => "space",
+            IndentUsing::Tab => "tab",
+        }
+    }
+
+    /// Reads a keyword back, or `None` when it is not one of ours.
+    pub fn from_key(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|using| using.key() == text)
+    }
+
+    /// The label shown in the preferences dialog, which is the manual's.
+    pub fn label(self) -> &'static str {
+        match self {
+            IndentUsing::Space => "Space characters",
+            IndentUsing::Tab => "Tab character",
+        }
+    }
+}
+
 // The themes a document can be drawn in moved to `nn-shared` in the
 // hundred-and-thirteenth pass: which themes exist, what they are called and
 // the keyword each is stored as are decisions both front-ends have to make
@@ -238,6 +288,16 @@ pub struct Settings {
     pub ui_scale: f32,
     /// How many columns a tab occupies.
     pub tab_width: u16,
+    /// What the Tab key types: spaces up to the next stop, or a tab.
+    pub indent_using: IndentUsing,
+    /// Whether Backspace over a line's leading indentation goes back a stop.
+    ///
+    /// Off by default, because it is off in Notepad++ and because a Backspace
+    /// that removes four characters where one was expected is a surprise the
+    /// first time it happens on text that only looked like indentation.
+    pub backspace_unindents: bool,
+    /// What Enter puts at the start of the next line.
+    pub auto_indent: AutoIndent,
     /// Whether long lines wrap.
     pub wrap: bool,
     /// Whether the minimap is shown.
@@ -395,6 +455,9 @@ impl Default for Settings {
             font_size: 15.0,
             ui_scale: 0.0,
             tab_width: 4,
+            indent_using: IndentUsing::Space,
+            backspace_unindents: false,
+            auto_indent: AutoIndent::Advanced,
             wrap: false,
             minimap: true,
             toolbar: true,
@@ -496,6 +559,13 @@ impl Settings {
                     if let Ok(width) = value.parse::<u16>() {
                         settings.tab_width = width.clamp(MIN_TAB_WIDTH, MAX_TAB_WIDTH);
                     }
+                }
+                "indent_using" => {
+                    settings.indent_using = IndentUsing::from_key(value).unwrap_or_default()
+                }
+                "backspace_unindents" => settings.backspace_unindents = value == "on",
+                "auto_indent" => {
+                    settings.auto_indent = AutoIndent::from_key(value).unwrap_or_default()
                 }
                 "wrap" => settings.wrap = value == "on",
                 "minimap" => settings.minimap = value == "on",
@@ -629,6 +699,12 @@ impl Settings {
         out.push_str(&format!("font_size {}\n", self.font_size));
         out.push_str(&format!("ui_scale {}\n", self.ui_scale));
         out.push_str(&format!("tab_width {}\n", self.tab_width));
+        out.push_str(&format!("indent_using {}\n", self.indent_using.key()));
+        out.push_str(&format!(
+            "backspace_unindents {}\n",
+            if self.backspace_unindents { "on" } else { "off" }
+        ));
+        out.push_str(&format!("auto_indent {}\n", self.auto_indent.key()));
         out.push_str(&format!("wrap {}\n", on_off(self.wrap)));
         out.push_str(&format!("minimap {}\n", on_off(self.minimap)));
         out.push_str(&format!("function_list {}\n", on_off(self.function_list)));
@@ -777,6 +853,27 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(Settings::parse(&settings.render()), settings);
+    }
+
+    #[test]
+    fn the_indentation_settings_round_trip_by_name() {
+        let settings = Settings {
+            tab_width: 2,
+            indent_using: IndentUsing::Tab,
+            backspace_unindents: true,
+            auto_indent: AutoIndent::Basic,
+            ..Settings::default()
+        };
+        let text = settings.render();
+        assert!(text.contains("indent_using tab\n"), "{text}");
+        assert!(text.contains("backspace_unindents on\n"), "{text}");
+        assert!(text.contains("auto_indent basic\n"), "{text}");
+        assert_eq!(Settings::parse(&text), settings);
+        // A word that names no mode falls back to the default rather than
+        // failing the whole file: one bad line does not lose the rest.
+        let odd = Settings::parse("indent_using middle\nauto_indent always\n");
+        assert_eq!(odd.indent_using, IndentUsing::Space);
+        assert_eq!(odd.auto_indent, AutoIndent::Advanced);
     }
 
     #[test]

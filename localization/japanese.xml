@@ -419,6 +419,9 @@
                 <Item id="Save session as:" name="セッションを名前を付けて保存:"/>
                 <Item id="Load session:" name="セッションを読み込む:"/>
                 <Item id="Tab Width" name="タブ幅"/>
+                <Item id="Indent Using" name="インデント方法"/>
+                <Item id="Backspace Unindents" name="Backspace でインデント解除"/>
+                <Item id="Auto-Indent" name="自動インデント"/>
                 <Item id="Toolbar" name="ツールバー"/>
                 <Item id="Import theme from:" name="テーマのインポート元:"/>
                 <Item id="Hash file:" name="ファイルのハッシュ:"/>

@@ -447,6 +447,9 @@
                 <Item id="Split on:" name="Rozdělit podle:"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Tab Width" name="Šířka tabulátoru"/>
+                <Item id="Indent Using" name="Odsazení pomocí"/>
+                <Item id="Backspace Unindents" name="Backspace odsadí zpět"/>
+                <Item id="Auto-Indent" name="Automatické odsazení"/>
                 <Item id="Col:" name="Sloupec:"/>
                 <Item id="Folder:" name="Složka:"/>
                 <Item id="Run Multiple Macros" name="Spustit více maker"/>

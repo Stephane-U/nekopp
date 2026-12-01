@@ -443,6 +443,9 @@
                 <Item id="lines:" name="riviä:"/>
                 <Item id="Col:" name="Sarake:"/>
                 <Item id="Tab Width" name="Sarkaimen leveys"/>
+                <Item id="Indent Using" name="Sisennys"/>
+                <Item id="Backspace Unindents" name="Askelpalautin poistaa sisennyksen"/>
+                <Item id="Auto-Indent" name="Automaattinen sisennys"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Go to line:" name="Siirry riville:"/>
                 <Item id="Built-in browser" name="Sisäinen selain"/>

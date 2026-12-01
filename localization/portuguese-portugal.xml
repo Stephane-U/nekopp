@@ -444,6 +444,9 @@
                 <Item id="Insert at column:" name="Inserir na coluna:"/>
                 <Item id="Go to line:" name="Ir para a linha:"/>
                 <Item id="Tab Width" name="Largura da tabulação"/>
+                <Item id="Indent Using" name="Indentar com"/>
+                <Item id="Backspace Unindents" name="Backspace desindenta"/>
+                <Item id="Auto-Indent" name="Indentação automática"/>
                 <Item id="Ln:" name="Linha:"/>
                 <Item id="lines:" name="linhas:"/>
                 <Item id="Volatile Find" name="Localização volátil"/>

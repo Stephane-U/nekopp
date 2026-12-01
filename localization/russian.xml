@@ -473,6 +473,9 @@
                 <Item id="Date time format:" name="Формат даты и времени:"/>
                 <Item id="Play macro times:" name="Число выполнений макроса:"/>
                 <Item id="Tab Width" name="Ширина табуляции"/>
+                <Item id="Indent Using" name="Отступ с помощью"/>
+                <Item id="Backspace Unindents" name="Backspace уменьшает отступ"/>
+                <Item id="Auto-Indent" name="Автоотступ"/>
                 <Item id="Export to:" name="Экспорт в:"/>
             <Item id="Count" name="Подсчитать"/>
             <Item id="Find All in Current Document" name="Найти всё в текущем документе"/>

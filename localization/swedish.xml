@@ -464,6 +464,9 @@
                 <Item id="Sync Horizontal Scroll" name="Synkronisera vågrät rullning"/>
                 <Item id="System dialog" name="Systemdialog"/>
                 <Item id="Tab Width" name="Tabulatorbredd"/>
+                <Item id="Indent Using" name="Indrag med"/>
+                <Item id="Backspace Unindents" name="Backsteg avindenterar"/>
+                <Item id="Auto-Indent" name="Automatisk indentering"/>
                 <Item id="Character code:" name="Teckenkod:"/>
                 <Item id="Font Size" name="Teckenstorlek"/>
                 <Item id="Window Scale" name="Fönsterskala"/>

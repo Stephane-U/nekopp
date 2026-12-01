@@ -2447,6 +2447,21 @@ impl State {
         }
     }
 
+    /// Puts the indentation preferences into the editor in front.
+    ///
+    /// Called on every key rather than only when the dialog closes: a tab opened
+    /// after a change is a new editor with the defaults, and one assignment here
+    /// is cheaper than remembering every place an editor is built.
+    fn sync_indent(&mut self) {
+        let indent = nn_core::Indent {
+            width: usize::from(self.settings.tab_width),
+            space: self.settings.indent_using == nn_shared::settings::IndentUsing::Space,
+            backspace_unindents: self.settings.backspace_unindents,
+            auto: self.settings.auto_indent,
+        };
+        self.tab_mut().editor.set_indentation(indent);
+    }
+
     /// Whether the focus came back a moment ago, close enough that a key
     /// arriving now is the one that took it away.
     fn switched_in(&self) -> bool {
@@ -5313,6 +5328,10 @@ impl State {
         if self.switched_in() {
             return;
         }
+        // The editor types with the preferences as they stand, not as they were
+        // when its tab opened: one struct copy per keystroke is nothing beside
+        // the edit it enables, and this is the one place every key goes through.
+        self.sync_indent();
         // The playground takes the keyboard before anything else. It is a whole
         // window rather than a layer over one, so a keystroke aimed at the room
         // must not reach the document behind it -- and Escape, which is the only
@@ -5525,7 +5544,8 @@ impl State {
                         self.line_op(lines::indent);
                     }
                 } else {
-                    self.edit(Step::Insert("    ".into()), |ed| ed.insert("    "))
+                    let text = self.tab().editor.indent_text();
+                    self.edit(Step::Insert(text.clone()), |ed| ed.insert(&text))
                 }
             }
             // A control chord that got this far is not text. AltGr arrives as

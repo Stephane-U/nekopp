@@ -199,11 +199,89 @@ fn target_of(
     }
 }
 
+/// What the Enter key puts at the start of the next line.
+///
+/// Three values rather than a switch, because the middle one is what most
+/// editors do and the third is what Notepad++ does: `Basic` copies the line's
+/// indentation, `Advanced` also opens a level after an opening bracket. The
+/// setting exists because the advanced form is right for code and wrong for
+/// prose, and the two used to be one behaviour.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AutoIndent {
+    /// Nothing: the next line starts where a new document starts.
+    None,
+    /// The indentation of the line the caret is on, copied as it stands.
+    Basic,
+    /// The same, plus one level when the caret sits after an opening bracket.
+    #[default]
+    Advanced,
+}
+
+impl AutoIndent {
+    /// Every choice, in the order the preferences dialog steps them.
+    pub const ALL: [AutoIndent; 3] =
+        [AutoIndent::None, AutoIndent::Basic, AutoIndent::Advanced];
+
+    /// The keyword written to the settings file.
+    pub fn key(self) -> &'static str {
+        match self {
+            AutoIndent::None => "none",
+            AutoIndent::Basic => "basic",
+            AutoIndent::Advanced => "advanced",
+        }
+    }
+
+    /// Reads a keyword back, or `None` when it is not one of ours.
+    pub fn from_key(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.key() == text)
+    }
+
+    /// The label shown in the preferences dialog.
+    pub fn label(self) -> &'static str {
+        match self {
+            AutoIndent::None => "None",
+            AutoIndent::Basic => "Basic",
+            AutoIndent::Advanced => "Advanced",
+        }
+    }
+}
+
+/// What the Tab, Enter and Backspace keys do, as the preferences describe them.
+///
+/// Kept on the editor rather than read from the settings by every caller,
+/// because the editor is the piece that types: a keystroke is one call, and a
+/// settings lookup inside it would be a second source of truth for the width a
+/// tab stops at -- the front-ends already pass that width to the view.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Indent {
+    /// The width of a tab stop, in columns.
+    pub width: usize,
+    /// Whether Tab types spaces up to the next stop rather than a tab.
+    pub space: bool,
+    /// Whether Backspace over leading indentation goes back a whole stop.
+    pub backspace_unindents: bool,
+    /// What Enter puts at the start of the next line.
+    pub auto: AutoIndent,
+}
+
+impl Default for Indent {
+    fn default() -> Self {
+        Self {
+            width: 4,
+            space: true,
+            backspace_unindents: false,
+            auto: AutoIndent::Advanced,
+        }
+    }
+}
+
 /// A document plus everything the user is doing to it.
 #[derive(Debug)]
 pub struct Editor {
     /// The text and its per-line state.
     pub doc: Document,
+    /// How this editor indents what the user types.
+    indent: Indent,
     /// The carets.
     pub selections: Selections,
     /// The scroll window.
@@ -228,6 +306,7 @@ impl Editor {
     pub fn new(doc: Document) -> Self {
         Self {
             doc,
+            indent: Indent::default(),
             selections: Selections::single(0),
             viewport: Viewport::default(),
             overwrite: false,
@@ -235,6 +314,16 @@ impl Editor {
             desired_col: None,
             marks: Default::default(),
         }
+    }
+
+    /// How this editor indents, as the preferences hold it.
+    pub fn indentation(&self) -> Indent {
+        self.indent
+    }
+
+    /// Swaps in what the preferences say, on a settings change.
+    pub fn set_indentation(&mut self, indent: Indent) {
+        self.indent = indent;
     }
 
     // ---- caret ----------------------------------------------------------
@@ -850,11 +939,16 @@ impl Editor {
 
     /// The indent the next line should start with.
     ///
-    /// The current line's leading whitespace, plus one level when the caret sits
-    /// just after an opening bracket. Notepad++'s behaviour, minus the part
-    /// where it guesses the language's indent width: four spaces is what the Tab
-    /// key inserts, so it is what Enter inserts too.
+    /// Three answers, as `Preferences > Indentation` describes them. `None` is
+    /// the empty string, `Basic` copies the current line's leading whitespace,
+    /// and `Advanced` -- Notepad++'s behaviour -- also opens a level when the
+    /// caret sits just after an opening bracket. The level is the tab stop the
+    /// settings name, typed the way `Indent Using` says, so a file indented with
+    /// spaces does not gain a tab because the bracket rule fired.
     pub fn auto_indent(&self) -> String {
+        if self.indent.auto == AutoIndent::None {
+            return String::new();
+        }
         let line = self.caret_line();
         let start = self.doc.line_to_char(line);
         let before = self.doc.slice(start..self.caret());
@@ -862,12 +956,42 @@ impl Editor {
             .chars()
             .take_while(|c| *c == ' ' || *c == '\t')
             .collect();
-        let trimmed = before.trim_end();
-        if trimmed.ends_with('{') || trimmed.ends_with('(') || trimmed.ends_with('[') {
-            format!("{indent}    ")
+        let opens = before.trim_end().ends_with('{')
+            || before.trim_end().ends_with('(')
+            || before.trim_end().ends_with('[');
+        if self.indent.auto == AutoIndent::Advanced && opens {
+            format!("{indent}{}", self.indent_unit())
         } else {
             indent
         }
+    }
+
+    /// One level of indentation, typed the way the settings say.
+    fn indent_unit(&self) -> String {
+        if self.indent.space {
+            " ".repeat(self.indent.width.max(1))
+        } else {
+            "\t".to_string()
+        }
+    }
+
+    /// What the Tab key types here: a tab, or spaces up to the next stop.
+    ///
+    /// The stop is counted from the line's start, not from the caret's own
+    /// offset, because a tab stop is a column of the page: with a width of four,
+    /// a caret at column one is three spaces from the next stop, and the same
+    /// caret after two characters is two. A line holding a tab therefore lands on
+    /// the stop the tab already reached.
+    pub fn indent_text(&self) -> String {
+        if !self.indent.space {
+            return "\t".to_string();
+        }
+        let width = self.indent.width.max(1);
+        let line = self.caret_line();
+        let start = self.doc.line_to_char(line);
+        let column = display_width(&self.doc, start, self.caret(), width);
+        let spaces = width - (column % width);
+        " ".repeat(spaces)
     }
 
     /// The word the caret is on, or the selection when there is one.
@@ -876,7 +1000,7 @@ impl Editor {
     /// occurrence of the word you are standing on. A selection wins, so selecting
     /// a phrase highlights the phrase rather than the word around it.
     ///
-    /// The word ending at the caret is preferred over the one starting at it, so
+/// The word ending at the caret is preferred over the one starting at it, so
     /// that standing just after `foo` highlights `foo` and not the next token.
     pub fn highlight_word(&self) -> Option<Range<usize>> {
         let primary = self.selections.primary();
@@ -1465,9 +1589,50 @@ impl Editor {
         let sel = self.selections.primary();
         if !sel.is_empty() {
             self.delete_range(sel.range());
-        } else if sel.caret > 0 {
-            self.delete_range(sel.caret - 1..sel.caret);
+            return;
         }
+        if sel.caret == 0 {
+            return;
+        }
+        // Over a line's own indentation, `Backspace Unindents` takes the line
+        // back to the previous tab stop instead of eating one space. Only where
+        // the caret is still inside the whitespace the line starts with: after
+        // the first word, a Backspace is a Backspace.
+        if self.indent.backspace_unindents {
+            if let Some(range) = self.unindent_range() {
+                self.delete_range(range);
+                return;
+            }
+        }
+        self.delete_range(sel.caret - 1..sel.caret);
+    }
+
+    /// The run a Backspace over indentation should take, when it should.
+    ///
+    /// From the previous tab stop, or from the start of the leading whitespace
+    /// when that is nearer: pressing Backspace twice goes back two stops and
+    /// stops at the margin rather than deleting the line's first character. A
+    /// tab standing in that run goes with it, because it is what a stop is.
+    fn unindent_range(&self) -> Option<Range<usize>> {
+        let width = self.indent.width.max(1);
+        let line = self.caret_line();
+        let start = self.doc.line_to_char(line);
+        let caret = self.caret();
+        let before = self.doc.slice(start..caret);
+        if !before.chars().all(|ch| ch == ' ' || ch == '\t') {
+            return None;
+        }
+        let column = display_width(&self.doc, start, caret, width);
+        if column == 0 {
+            return None;
+        }
+        // Back to the stop below this column, but no further than the margin.
+        let target = (column - 1) / width * width;
+        let mut at = caret;
+        while at > start && display_width(&self.doc, start, at - 1, width) >= target {
+            at -= 1;
+        }
+        Some(at..caret)
     }
 
     /// Deletes the selection, or the character after the caret.
@@ -1959,6 +2124,27 @@ fn map_mark(pos: usize, range: &Range<usize>, new_len: usize) -> usize {
     } else {
         range.start + new_len
     }
+}
+
+/// The display column `to` stands at, counted from `from`.
+///
+/// A tab jumps to the next stop and every other character takes one column: the
+/// editor has no glyph widths, because a width is a font's answer and this is the
+/// piece that owns the text. A wide glyph therefore counts as one here, which is
+/// consistent with the column the status bar prints and is what an indent rule
+/// needs -- it is counting the whitespace in front of a line, and whitespace is
+/// one column a character.
+fn display_width(doc: &Document, from: usize, to: usize, width: usize) -> usize {
+    let width = width.max(1);
+    let mut column = 0;
+    for index in from..to {
+        match doc.char_at(index) {
+            Some('\t') => column = (column / width + 1) * width,
+            Some(_) => column += 1,
+            None => break,
+        }
+    }
+    column
 }
 
 #[cfg(test)]
@@ -2870,6 +3056,129 @@ mod tests {
         let mut ed = editor("  abc");
         ed.set_caret(4);
         assert_eq!(ed.auto_indent(), "  ");
+    }
+
+    #[test]
+    fn auto_indent_none_puts_nothing_on_the_next_line() {
+        let mut ed = editor("    if x {");
+        ed.set_caret(10);
+        ed.set_indentation(Indent {
+            auto: AutoIndent::None,
+            ..Indent::default()
+        });
+        assert_eq!(ed.auto_indent(), "");
+    }
+
+    #[test]
+    fn auto_indent_basic_keeps_the_indent_without_opening_a_level() {
+        let mut ed = editor("    if x {");
+        ed.set_caret(10);
+        ed.set_indentation(Indent {
+            auto: AutoIndent::Basic,
+            ..Indent::default()
+        });
+        assert_eq!(ed.auto_indent(), "    ");
+    }
+
+    #[test]
+    fn the_level_advanced_auto_indent_opens_is_typed_the_way_a_tab_is() {
+        let mut ed = editor("if x {");
+        ed.set_caret(6);
+        ed.set_indentation(Indent {
+            space: false,
+            ..Indent::default()
+        });
+        assert_eq!(ed.auto_indent(), "\t");
+    }
+
+    #[test]
+    fn a_tab_types_spaces_up_to_the_next_stop() {
+        let mut ed = editor("abc");
+        // The stop is a column of the page, so the count shrinks one per
+        // character typed: four at the margin, then three, two, one.
+        for (caret, spaces) in [(0, "    "), (1, "   "), (2, "  "), (3, " ")] {
+            ed.set_caret(caret);
+            assert_eq!(ed.indent_text(), spaces, "caret at {caret}");
+        }
+        // A line that already holds a tab starts on the stop the tab reached.
+        let mut ed = editor("\tx");
+        ed.set_caret(1);
+        assert_eq!(ed.indent_text(), "    ");
+    }
+
+    #[test]
+    fn indent_using_tab_types_a_tab_whatever_the_column_is() {
+        let mut ed = editor("ab");
+        ed.set_caret(1);
+        ed.set_indentation(Indent {
+            space: false,
+            ..Indent::default()
+        });
+        assert_eq!(ed.indent_text(), "\t");
+    }
+
+    #[test]
+    fn the_tab_width_is_what_a_stop_is() {
+        let mut ed = editor("ab");
+        ed.set_caret(0);
+        ed.set_indentation(Indent {
+            width: 8,
+            ..Indent::default()
+        });
+        assert_eq!(ed.indent_text(), "        ");
+    }
+
+    #[test]
+    fn backspace_over_indentation_goes_back_a_whole_stop() {
+        let mut ed = editor("      abc");
+        ed.set_caret(6);
+        ed.set_indentation(Indent {
+            backspace_unindents: true,
+            ..Indent::default()
+        });
+        ed.backspace();
+        assert_eq!(ed.doc.text(), "    abc");
+        assert_eq!(ed.caret(), 4);
+        // From the stop itself the press goes to the margin, not to column
+        // three: the run it takes is the indentation, not half of it.
+        ed.backspace();
+        assert_eq!(ed.doc.text(), "abc");
+        assert_eq!(ed.caret(), 0);
+        // At the margin there is nothing left to unindent.
+        ed.backspace();
+        assert_eq!(ed.doc.text(), "abc");
+    }
+
+    #[test]
+    fn an_unindent_takes_a_tab_with_it() {
+        let mut ed = editor("\t\tx");
+        ed.set_caret(2);
+        ed.set_indentation(Indent {
+            backspace_unindents: true,
+            ..Indent::default()
+        });
+        ed.backspace();
+        assert_eq!(ed.doc.text(), "\tx");
+    }
+
+    #[test]
+    fn backspace_after_the_first_word_deletes_one_character() {
+        let mut ed = editor("    ab");
+        ed.set_caret(6);
+        ed.set_indentation(Indent {
+            backspace_unindents: true,
+            ..Indent::default()
+        });
+        ed.backspace();
+        assert_eq!(ed.doc.text(), "    a");
+    }
+
+    #[test]
+    fn backspace_eats_one_space_when_unindenting_is_off() {
+        let mut ed = editor("      abc");
+        ed.set_caret(6);
+        ed.backspace();
+        assert_eq!(ed.doc.text(), "     abc");
     }
 
     #[test]

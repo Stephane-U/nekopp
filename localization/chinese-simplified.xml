@@ -415,6 +415,9 @@
                 <Item id="Built-in browser" name="内置浏览器"/>
                 <Item id="Col:" name="列:"/>
                 <Item id="Tab Width" name="制表符宽度"/>
+                <Item id="Indent Using" name="缩进方式"/>
+                <Item id="Backspace Unindents" name="退格键减少缩进"/>
+                <Item id="Auto-Indent" name="自动缩进"/>
                 <Item id="Load session:" name="加载会话:"/>
                 <Item id="Save as:" name="另存为:"/>
                 <Item id="Save a copy as:" name="另存副本为:"/>

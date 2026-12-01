@@ -440,6 +440,9 @@
                 <Item id="Zoom In" name="Ingrandisci"/>
                 <Item id="Insert at column:" name="Inserisci alla colonna:"/>
                 <Item id="Tab Width" name="Larghezza tabulazione"/>
+                <Item id="Indent Using" name="Rientro con"/>
+                <Item id="Backspace Unindents" name="Backspace riduce il rientro"/>
+                <Item id="Auto-Indent" name="Rientro automatico"/>
                 <Item id="length:" name="lunghezza:"/>
                 <Item id="Minimap" name="Minimappa"/>
                 <Item id="Edit..." name="Modifica..."/>

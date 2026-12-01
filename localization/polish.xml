@@ -450,6 +450,9 @@
                 <Item id="System dialog" name="Systemowe okno dialogowe"/>
                 <Item id="Verbose" name="Szczegółowy"/>
                 <Item id="Tab Width" name="Szerokość tabulatora"/>
+                <Item id="Indent Using" name="Wcięcie za pomocą"/>
+                <Item id="Backspace Unindents" name="Backspace usuwa wcięcie"/>
+                <Item id="Auto-Indent" name="Automatyczne wcięcie"/>
                 <Item id="Volatile Find" name="Ulotne wyszukiwanie"/>
                 <Item id="Search URL:" name="URL wyszukiwania:"/>
                 <Item id="Run Multiple Macros" name="Uruchom wiele makr"/>

@@ -2794,6 +2794,9 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Font Size | Pixels, clamped to a sane range | 15 |
 | Window Scale | Follow the display, ×1.5, ×1.75, ×2 | Follow the display |
 | Tab Width | Columns, clamped | 4 |
+| Indent Using | Space characters or Tab character | Space characters |
+| Backspace Unindents | On or off | Off |
+| Auto-Indent | None, Basic, Advanced | Advanced |
 | Word Wrap | On or off | Off |
 | Minimap | On or off | On |
 | Toolbar | On or off | On |
@@ -2810,6 +2813,20 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | New Document: Language | None, or one of the built-in languages | None |
 | Language | English or one of the 23 bundled localisations | English |
 | Shortcuts | Opens the shortcut mapper | -- |
+
+The four indentation rows are the manual's Indentation page. Tab Width is the
+width of a tab stop; Indent Using decides what the Tab key types there, either
+spaces up to the next stop or a tab character of its own. Backspace Unindents
+makes Backspace over a line's leading whitespace go back a whole stop instead of
+one character, and stop at the margin rather than eating the first character.
+Auto-Indent decides what Enter puts at the start of the next line: nothing,
+the indentation of the line being left, or -- Advanced, the default and what
+Notepad++ does -- that indentation plus one level when the line ends just after
+`{`, `(` or `[`. The level it adds is typed the way Indent Using says, so a file
+indented with spaces does not gain a tab because a bracket opened.
+
+Per-language tab settings are not implemented: one set of four values applies to
+every document.
 
 The three New Document rows are what every blank page is created with: the
 document New makes, the one the window opens at startup, and the one that takes

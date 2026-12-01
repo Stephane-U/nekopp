@@ -15,16 +15,16 @@
 
 //! The preferences dialog.
 //!
-//! The same seventeen rows, in the same order, offering the same values as the
-//! window's -- because the rows, the values and the steps between them are all
-//! in `nn-shared`, and this file is only what is left when the drawing is a grid
-//! of cells instead of a shader: a box, a lit row, and four keys.
+//! The same twenty-three rows, in the same order, offering the same values as
+//! the window's -- because the rows, the values and the steps between them are
+//! all in `nn-shared`, and this file is only what is left when the drawing is a
+//! grid of cells instead of a shader: a box, a lit row, and four keys.
 //!
-//! Two of the seventeen are the window's alone and are shown as such rather than
-//! hidden. A terminal has no font to size and no window to scale, but a user who
-//! opens both dialogs should find the same list in the same order, and a row
-//! that quietly disappeared from one of them would be a worse answer than a row
-//! that says it does not apply.
+//! Two of the twenty-three are the window's alone and are shown as such rather
+//! than hidden. A terminal has no font to size and no window to scale, but a
+//! user who opens both dialogs should find the same list in the same order, and
+//! a row that quietly disappeared from one of them would be a worse answer than
+//! a row that says it does not apply.
 
 use nn_shared::i18n::{Catalog, Language};
 use nn_shared::prefs::{self, Row, ROWS};
@@ -414,15 +414,21 @@ fn draw_box(grid: &mut Grid, left: usize, top: usize, width: usize, height: usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nn_shared::settings::{AutoIndent, IndentUsing};
 
-    /// The index of the Language row, which is the row that steps through the
-    /// installed translations. Derived rather than typed, because a row added
-    /// above it would make a fixed number point at something else.
-    fn language_row() -> usize {
+    /// The index of `row` in the dialog. Derived rather than typed, because a
+    /// row added above it would make a fixed number point at something else.
+    fn row_of(row: Row) -> usize {
         Row::ALL
             .iter()
-            .position(|row| *row == Row::Language)
-            .expect("the Language row")
+            .position(|each| *each == row)
+            .expect("a row of the dialog")
+    }
+
+    /// The index of the Language row, which is the row that steps through the
+    /// installed translations.
+    fn language_row() -> usize {
+        row_of(Row::Language)
     }
 
     fn dialog() -> Prefs {
@@ -493,6 +499,63 @@ mod tests {
         prefs.set_selected(1);
         prefs.handle(Key::Right, &mut settings);
         assert_eq!(settings.font_size, Settings::default().font_size);
+    }
+
+    #[test]
+    fn the_indent_using_row_steps_between_its_two_words() {
+        let mut prefs = dialog();
+        let mut settings = Settings::default();
+        prefs.set_selected(row_of(Row::IndentUsing));
+        assert_eq!(prefs.value(&settings, Row::IndentUsing), "Space characters");
+        prefs.handle(Key::Right, &mut settings);
+        assert_eq!(settings.indent_using, IndentUsing::Tab);
+        assert_eq!(prefs.value(&settings, Row::IndentUsing), "Tab character");
+        // Two values, so it stops at the ends rather than wrapping.
+        prefs.handle(Key::Right, &mut settings);
+        assert_eq!(settings.indent_using, IndentUsing::Tab);
+        prefs.handle(Key::Left, &mut settings);
+        assert_eq!(settings.indent_using, IndentUsing::Space);
+    }
+
+    #[test]
+    fn the_auto_indent_row_steps_through_the_three_modes() {
+        let mut prefs = dialog();
+        let mut settings = Settings::default();
+        prefs.set_selected(row_of(Row::AutoIndent));
+        assert_eq!(prefs.value(&settings, Row::AutoIndent), "Advanced");
+        prefs.handle(Key::Left, &mut settings);
+        assert_eq!(settings.auto_indent, AutoIndent::Basic);
+        prefs.handle(Key::Left, &mut settings);
+        assert_eq!(settings.auto_indent, AutoIndent::None);
+        prefs.handle(Key::Left, &mut settings);
+        assert_eq!(settings.auto_indent, AutoIndent::None);
+        prefs.handle(Key::Right, &mut settings);
+        assert_eq!(settings.auto_indent, AutoIndent::Basic);
+    }
+
+    #[test]
+    fn the_three_indentation_rows_are_drawn_with_the_values_they_hold() {
+        let mut prefs = dialog();
+        let settings = Settings::default();
+        prefs.set_selected(row_of(Row::AutoIndent));
+        let text = screen(&prefs, &settings);
+        assert!(text.contains("Indent Using"), "{text}");
+        assert!(text.contains("Space characters"), "{text}");
+        assert!(text.contains("Backspace Unindents"), "{text}");
+        assert!(text.contains("Auto-Indent"), "{text}");
+        assert!(text.contains("Advanced"), "{text}");
+    }
+
+    #[test]
+    fn backspace_unindents_is_a_switch() {
+        let mut prefs = dialog();
+        let mut settings = Settings::default();
+        prefs.set_selected(row_of(Row::BackspaceUnindents));
+        assert_eq!(prefs.value(&settings, Row::BackspaceUnindents), "Off");
+        prefs.handle(Key::Enter, &mut settings);
+        assert!(settings.backspace_unindents);
+        assert_eq!(prefs.value(&settings, Row::BackspaceUnindents), "On");
+        assert!(prefs.picker.is_none(), "a switch opened a list");
     }
 
     #[test]
@@ -624,7 +687,7 @@ mod tests {
     fn enter_still_steps_a_row_that_has_no_list() {
         let mut prefs = dialog();
         let mut settings = Settings::default();
-        prefs.set_selected(4); // word wrap, a switch
+        prefs.set_selected(row_of(Row::Wrap)); // a switch
         let before = settings.wrap;
         prefs.handle(Key::Enter, &mut settings);
         assert_ne!(settings.wrap, before);

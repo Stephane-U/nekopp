@@ -1386,6 +1386,22 @@ impl App {
         self.run(action);
     }
 
+    /// Puts the indentation preferences into the editor in front.
+    ///
+    /// Called from the key handler rather than from `apply_settings` alone: the
+    /// dialog writes the settings and then calls it, but a tab opened afterwards
+    /// is a new editor with the defaults, and one line here is a great deal
+    /// simpler than remembering every place a tab is built.
+    fn sync_indent(&mut self) {
+        let indent = nn_core::Indent {
+            width: usize::from(self.settings.tab_width),
+            space: self.settings.indent_using == nn_shared::settings::IndentUsing::Space,
+            backspace_unindents: self.settings.backspace_unindents,
+            auto: self.settings.auto_indent,
+        };
+        self.editor().set_indentation(indent);
+    }
+
     /// Puts the settings that change how the program looks into force.
     ///
     /// Everything else a setting can change -- a backup, an autosave, a run
@@ -2137,6 +2153,11 @@ impl App {
         // document behind it would be an edit made to a document the reader cannot
         // see. A colour it stepped has to reach the screen on the same press, which
         // is why the theme is resolved again rather than when the box closes.
+        // The editor types with the preferences as they stand, not as they were
+        // when its tab opened: one struct copy per keystroke is nothing beside
+        // the edit it enables, and a tab opened before a change would otherwise
+        // keep typing the old way until it was reopened.
+        self.sync_indent();
         if self.styles.is_open() {
             if self.styles.handle(key, &mut self.settings, &self.theme) {
                 self.apply_theme();
@@ -2451,7 +2472,7 @@ impl App {
                 self.refresh_from(line);
             }
             Key::Tab => {
-                let text = "    ".to_string();
+                let text = self.editor().indent_text();
                 self.record(Recorded::Insert(text.clone()));
                 self.editor().insert(&text);
                 self.refresh_from(line);
@@ -7467,6 +7488,47 @@ mod tests {
         assert_eq!(row[8], '中', "{row:?}");
         assert_eq!(row[9], '\0', "{row:?}");
         assert_eq!(row[10], 'y', "{row:?}");
+    }
+
+    #[test]
+    fn tab_types_what_the_indentation_settings_say() {
+        let mut spaces = app("ab\n");
+        spaces.handle(Key::Tab);
+        assert_eq!(spaces.tab().editor.doc.text().as_str(), "    ab\n");
+        // `Indent Using: Tab characters` types the tab itself, at any column.
+        let mut tabs = app("ab\n");
+        tabs.settings_mut().indent_using = nn_shared::settings::IndentUsing::Tab;
+        tabs.handle(Key::Tab);
+        assert_eq!(tabs.tab().editor.doc.text().as_str(), "\tab\n");
+    }
+
+    #[test]
+    fn backspace_takes_back_a_whole_stop_when_the_settings_say_so() {
+        // Off, which is the default: the press eats one space of the six.
+        let mut one = app("      ab\n");
+        one.tabs[one.active].editor.set_caret(6);
+        one.handle(Key::Backspace);
+        assert_eq!(one.tab().editor.doc.text().as_str(), "     ab\n");
+        // On: the press goes back to the stop at column four.
+        let mut two = app("      ab\n");
+        two.settings_mut().backspace_unindents = true;
+        two.tabs[two.active].editor.set_caret(6);
+        two.handle(Key::Backspace);
+        assert_eq!(two.tab().editor.doc.text().as_str(), "    ab\n");
+        assert_eq!(two.tab().editor.caret(), 4);
+    }
+
+    #[test]
+    fn enter_puts_on_the_next_line_what_auto_indent_says() {
+        let mut none = app("if x {\n");
+        none.settings_mut().auto_indent = nn_core::AutoIndent::None;
+        none.tabs[none.active].editor.set_caret(7);
+        none.handle(Key::Char('a'));
+        none.handle(Key::Enter);
+        none.handle(Key::Char('b'));
+        // None: the newline and nothing else, where Advanced would have opened
+        // a level under the `{`.
+        assert_eq!(none.tab().editor.doc.text().as_str(), "if x {\na\nb");
     }
 
     #[test]

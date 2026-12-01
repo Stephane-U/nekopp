@@ -409,6 +409,9 @@
                 <Item id="On" name="Activado"/>
                 <Item id="Zoom Out" name="Alejar"/>
                 <Item id="Tab Width" name="Ancho del tabulador"/>
+                <Item id="Indent Using" name="Sangría con"/>
+                <Item id="Backspace Unindents" name="Retroceso desangra"/>
+                <Item id="Auto-Indent" name="Sangría automática"/>
                 <Item id="Hash file:" name="Archivo de suma de verificación:"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Arriba/Abajo  Izquierda/Derecha  Intro  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Arriba/Abajo  Izquierda/Derecha  Intro abre  Esc cierra"/>

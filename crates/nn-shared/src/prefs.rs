@@ -15,18 +15,19 @@
 
 //! The rows of the preferences dialog.
 //!
-//! The dialog is the same dialog in both front-ends: same twenty settings in
-//! the same order, because a user who has learned where Tab Width sits should
-//! find it there whichever one they opened. So the order, the labels and -- the
-//! part that matters more -- which rows are switches, which step through a value
-//! and which open another dialog are decisions made once, here.
+//! The dialog is the same dialog in both front-ends: same twenty-three
+//! settings in the same order, because a user who has learned where Tab Width
+//! sits should find it there whichever one they opened. So the order, the
+//! labels and -- the part that matters more -- which rows are switches, which
+//! step through a value and which open another dialog are decisions made once,
+//! here.
 //!
 //! What a row *holds* is not here. That is the settings themselves, which are
 //! still the window's while the shape of what the terminal needs is being
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 20;
+pub const ROWS: usize = 23;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +36,12 @@ pub enum Row {
     FontSize,
     UiScale,
     TabWidth,
+    /// What the Tab key types: spaces up to the next stop, or a tab.
+    IndentUsing,
+    /// Whether Backspace over leading indentation goes back a whole stop.
+    BackspaceUnindents,
+    /// What Enter puts at the start of the next line.
+    AutoIndent,
     Wrap,
     Minimap,
     Toolbar,
@@ -61,6 +68,9 @@ impl Row {
         Row::FontSize,
         Row::UiScale,
         Row::TabWidth,
+        Row::IndentUsing,
+        Row::BackspaceUnindents,
+        Row::AutoIndent,
         Row::Wrap,
         Row::Minimap,
         Row::Toolbar,
@@ -86,6 +96,12 @@ impl Row {
             Row::FontSize => "Font Size",
             Row::UiScale => "Window Scale",
             Row::TabWidth => "Tab Width",
+            // The manual's three rows, in the order its Indentation page lists
+            // them: the width, what a Tab types, what a Backspace takes back,
+            // and what Enter puts on the next line.
+            Row::IndentUsing => "Indent Using",
+            Row::BackspaceUnindents => "Backspace Unindents",
+            Row::AutoIndent => "Auto-Indent",
             Row::Wrap => "Word Wrap",
             Row::Minimap => "Minimap",
             Row::Toolbar => "Toolbar",
@@ -115,7 +131,8 @@ impl Row {
     pub fn is_switch(self) -> bool {
         matches!(
             self,
-            Row::Wrap
+            Row::BackspaceUnindents
+                | Row::Wrap
                 | Row::Minimap
                 | Row::Toolbar
                 | Row::FunctionList
@@ -177,6 +194,9 @@ pub fn value_of(
             }
         }
         Row::TabWidth => format!("{}", settings.tab_width),
+        Row::IndentUsing => tr(settings.indent_using.label()).to_string(),
+        Row::BackspaceUnindents => on_off(settings.backspace_unindents),
+        Row::AutoIndent => tr(settings.auto_indent.label()).to_string(),
         Row::Wrap => on_off(settings.wrap),
         Row::Minimap => on_off(settings.minimap),
         Row::Toolbar => on_off(settings.toolbar),
@@ -261,6 +281,27 @@ pub fn adjust(
             let width = settings.tab_width as i32 + delta;
             settings.tab_width =
                 width.clamp(MIN_TAB_WIDTH as i32, MAX_TAB_WIDTH as i32) as u16;
+        }
+        // Two and three values that both dialogs name, so they step rather than
+        // switch: `Off` for `Tab character` would be a lie about what the key does.
+        Row::IndentUsing => {
+            let all = crate::settings::IndentUsing::ALL;
+            let at = all
+                .iter()
+                .position(|using| *using == settings.indent_using)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+            settings.indent_using = all[next];
+        }
+        Row::BackspaceUnindents => settings.backspace_unindents = !settings.backspace_unindents,
+        Row::AutoIndent => {
+            let all = crate::settings::AutoIndent::ALL;
+            let at = all
+                .iter()
+                .position(|mode| *mode == settings.auto_indent)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+            settings.auto_indent = all[next];
         }
         Row::Wrap => settings.wrap = !settings.wrap,
         Row::Minimap => settings.minimap = !settings.minimap,

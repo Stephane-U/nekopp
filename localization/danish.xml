@@ -467,6 +467,9 @@
                 <Item id="Find:" name="Søg:"/>
                 <Item id="Search URL:" name="Søge-URL:"/>
                 <Item id="Tab Width" name="Tabulatorbredde"/>
+                <Item id="Indent Using" name="Indrykning med"/>
+                <Item id="Backspace Unindents" name="Tilbage-tasten rykker ind"/>
+                <Item id="Auto-Indent" name="Automatisk indrykning"/>
                 <Item id="Character code:" name="Tegnkode:"/>
                 <Item id="On" name="Til"/>
                 <Item id="Print" name="Udskriv"/>

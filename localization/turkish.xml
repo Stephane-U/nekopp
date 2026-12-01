@@ -451,6 +451,9 @@
                 <Item id="Go to line:" name="Satıra git:"/>
                 <Item id="Sel:" name="Seçim:"/>
                 <Item id="Tab Width" name="Sekme genişliği"/>
+                <Item id="Indent Using" name="Girinti şekli"/>
+                <Item id="Backspace Unindents" name="Backspace girintiyi azaltır"/>
+                <Item id="Auto-Indent" name="Otomatik girinti"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="System dialog" name="Sistem iletişim kutusu"/>
                 <Item id="Split on:" name="Şuna göre böl:"/>

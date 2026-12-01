@@ -439,6 +439,9 @@
                 <Item id="Print" name="Imprimer"/>
                 <Item id="Insert at column:" name="Insérer à la colonne :"/>
                 <Item id="Tab Width" name="Largeur de tabulation"/>
+                <Item id="Indent Using" name="Indentation avec"/>
+                <Item id="Backspace Unindents" name="Retour arrière désindente"/>
+                <Item id="Auto-Indent" name="Indentation automatique"/>
                 <Item id="Ln:" name="Ligne :"/>
                 <Item id="lines:" name="lignes :"/>
                 <Item id="length:" name="longueur :"/>
