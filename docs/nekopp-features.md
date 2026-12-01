@@ -1141,6 +1141,16 @@ of the changed files is reloaded, unless it has unsaved changes of its own. A
 regex replacement expands its groups, so `^(\w+): (\w+)$ => $2 ($1)` turns
 `name: Ada` into `Ada (name)`.
 
+In HTML and XML, typing the `>` of an opening tag writes its partner and leaves
+the caret between the two: `<div>` becomes `<div></div>`. A closing tag, a
+comment, a declaration, a tag that closes itself and the twelve void elements
+(`<br>`, `<img>`, `<hr>` and their nine relatives) are left alone, because each of
+them either has its end already or needs none. The switch is `Auto-Close Tags` in
+the preferences, and it is off for every other language whatever it says: a
+`Vec<T>` in Rust is not a tag. Brackets and quotes are paired in both front-ends
+by the same rule -- a `(` writes `()`, a `)` in front of a `)` steps over it
+instead of doubling it -- which the terminal learned in this release.
+
 "Go to Matching Brace" jumps between the bracket under the caret and its
 partner, using the highlighter's styles so a brace inside a string does not
 count. "Select All In-between {} [] or ()" selects the text between the
@@ -2863,6 +2873,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Word Wrap | On or off | Off |
 | File Status Check | Disable, This document, All documents | All documents |
 | Scroll After Reload | On or off: whether a reload follows the end of the file | Off |
+| Auto-Close Tags | On or off: whether a `>` typed in HTML or XML writes the closing tag | On |
 | Search Hidden Folders | On or off: whether find-in-files walks into folders whose name starts with a dot | Off |
 | Search Depth | How many folders deep find-in-files walks, 1 to 64 | 24 |
 | Minimap | On or off | On |

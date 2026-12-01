@@ -450,6 +450,7 @@
                 <Item id="Same as default" name="Comme la valeur par défaut"/>
                 <Item id="File Status Check" name="Vérification du statut des fichiers"/>
                 <Item id="Scroll After Reload" name="Défiler après rechargement"/>
+                <Item id="Auto-Close Tags" name="Fermeture auto des balises"/>
                 <Item id="Search Hidden Folders" name="Chercher dans les dossiers cachés"/>
                 <Item id="Search Depth" name="Profondeur de recherche"/>
                 <Item id="Ln:" name="Ligne :"/>

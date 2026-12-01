@@ -26,6 +26,7 @@ pub mod editor;
 pub mod encoding;
 pub mod eol;
 pub mod findinfiles;
+pub mod tags;
 pub mod codepage;
 pub mod fold;
 pub mod hash;
@@ -70,6 +71,7 @@ pub use codepage::CodePage;
 pub use encoding::Encoding;
 pub use eol::EolMode;
 pub use findinfiles::{parse_query, split_query, split_replacement, FindInFiles, Hit, Query, Replaced};
+pub use tags::closing_tag;
 pub use highlighter::Highlighter;
 pub use lang::{
     by_key as lang_by_key, by_name as lang_by_name, for_extension as lang_for_extension,

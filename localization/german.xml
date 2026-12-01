@@ -476,6 +476,7 @@
                 <Item id="Same as default" name="Wie Standard"/>
                 <Item id="File Status Check" name="Dateistatus prüfen"/>
                 <Item id="Scroll After Reload" name="Nach Neuladen scrollen"/>
+                <Item id="Auto-Close Tags" name="Tags automatisch schließen"/>
                 <Item id="Search Hidden Folders" name="In verborgenen Ordnern suchen"/>
                 <Item id="Search Depth" name="Suchtiefe"/>
                 <Item id="Shortcuts" name="Tastenkürzel"/>

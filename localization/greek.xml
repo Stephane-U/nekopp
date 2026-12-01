@@ -476,6 +476,7 @@
                 <Item id="Same as default" name="Ίδιο με το προεπιλεγμένο"/>
                 <Item id="File Status Check" name="Έλεγχος κατάστασης αρχείου"/>
                 <Item id="Scroll After Reload" name="Κύλιση μετά την επαναφόρτωση"/>
+                <Item id="Auto-Close Tags" name="Αυτόματο κλείσιμο ετικετών"/>
                 <Item id="Search Hidden Folders" name="Αναζήτηση σε κρυφούς φακέλους"/>
                 <Item id="Search Depth" name="Βάθος αναζήτησης"/>
                 <Item id="Play macro times:" name="Πλήθος εκτελέσεων μακροεντολής:"/>

@@ -445,6 +445,7 @@
                 <Item id="Same as default" name="同預設值"/>
                 <Item id="File Status Check" name="檔案狀態檢查"/>
                 <Item id="Scroll After Reload" name="重新載入後捲動"/>
+                <Item id="Auto-Close Tags" name="自動閉合標籤"/>
                 <Item id="Search Hidden Folders" name="搜尋隱藏資料夾"/>
                 <Item id="Search Depth" name="搜尋深度"/>
                 <Item id="Find" name="尋找"/>

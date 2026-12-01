@@ -395,6 +395,12 @@ pub struct Settings {
     pub search_hidden: bool,
     /// How many folders deep find-in-files walks.
     pub search_depth: u8,
+    /// Whether typing `>` in an HTML or an XML document writes the closing tag.
+    ///
+    /// On, which is the manual's default for the two markup languages and the
+    /// reason the switch exists at all: it is off for every other language
+    /// whatever this says, because a `Vec<T>` is not a tag.
+    pub auto_close_tags: bool,
     /// Whether a reload scrolls to the end of the document.
     ///
     /// Off by default. On, the tail of a log that another program is appending
@@ -610,6 +616,7 @@ impl Default for Settings {
             file_status: FileStatus::All,
             search_hidden: false,
             search_depth: 24,
+            auto_close_tags: true,
             scroll_after_reload: false,
             minimap: true,
             toolbar: true,
@@ -745,6 +752,7 @@ impl Settings {
                     settings.file_status = FileStatus::from_key(value).unwrap_or_default()
                 }
                 "search_hidden" => settings.search_hidden = value == "on",
+                "auto_close_tags" => settings.auto_close_tags = value == "on",
                 "search_depth" => {
                     if let Ok(depth) = value.parse::<u8>() {
                         settings.search_depth = depth.clamp(MIN_SEARCH_DEPTH, MAX_SEARCH_DEPTH);
@@ -910,6 +918,10 @@ impl Settings {
         out.push_str(&format!("file_status {}\n", self.file_status.key()));
         out.push_str(&format!("search_hidden {}\n", on_off(self.search_hidden)));
         out.push_str(&format!("search_depth {}\n", self.search_depth));
+        out.push_str(&format!(
+            "auto_close_tags {}\n",
+            on_off(self.auto_close_tags)
+        ));
         out.push_str(&format!(
             "scroll_after_reload {}\n",
             on_off(self.scroll_after_reload)
@@ -1122,6 +1134,7 @@ mod tests {
             file_status: FileStatus::Current,
             search_hidden: true,
             search_depth: 5,
+            auto_close_tags: false,
             scroll_after_reload: true,
             minimap: false,
             toolbar: false,

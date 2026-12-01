@@ -455,6 +455,7 @@
                 <Item id="Same as default" name="Sama kuin oletus"/>
                 <Item id="File Status Check" name="Tiedoston tilan tarkistus"/>
                 <Item id="Scroll After Reload" name="Vieritä uudelleenlatauksen jälkeen"/>
+                <Item id="Auto-Close Tags" name="Sulje tagit automaattisesti"/>
                 <Item id="Search Hidden Folders" name="Etsi piilotetuista kansioista"/>
                 <Item id="Search Depth" name="Haun syvyys"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>

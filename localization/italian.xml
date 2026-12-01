@@ -452,6 +452,7 @@
                 <Item id="Same as default" name="Come il predefinito"/>
                 <Item id="File Status Check" name="Controllo stato file"/>
                 <Item id="Scroll After Reload" name="Scorri dopo il ricaricamento"/>
+                <Item id="Auto-Close Tags" name="Chiusura automatica dei tag"/>
                 <Item id="Search Hidden Folders" name="Cerca nelle cartelle nascoste"/>
                 <Item id="Search Depth" name="Profondità di ricerca"/>
                 <Item id="length:" name="lunghezza:"/>

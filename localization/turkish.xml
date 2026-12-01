@@ -462,6 +462,7 @@
                 <Item id="Same as default" name="Varsayılanla aynı"/>
                 <Item id="File Status Check" name="Dosya durumu denetimi"/>
                 <Item id="Scroll After Reload" name="Yeniden yüklemeden sonra kaydır"/>
+                <Item id="Auto-Close Tags" name="Etiketleri otomatik kapat"/>
                 <Item id="Search Hidden Folders" name="Gizli klasörlerde ara"/>
                 <Item id="Search Depth" name="Arama derinliği"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>

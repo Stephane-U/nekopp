@@ -5662,6 +5662,22 @@ impl State {
                 } else {
                     self.edit(Step::Insert(text.to_string()), |ed| ed.insert(text));
                 }
+                // A `>` in markup writes the partner of the tag it closed, as one
+                // undo step with the `>` itself and one move back inside the pair.
+                if c == '>' {
+                    if let Some(tag) = self.closing_tag_now() {
+                        let inside = format!("{text}{tag}");
+                        self.recorder.record(Step::Insert(inside.clone()));
+                        self.recorder.record(Step::Move(Motion::CharLeft, false));
+                        if self.recorder.is_recording() {
+                            self.status.set_recording(Some(self.recorder.len()));
+                        }
+                        self.after_edit(|ed| {
+                            ed.insert(&tag);
+                            ed.move_caret(Motion::CharLeft, false);
+                        });
+                    }
+                }
             }
             Typed::Skip => {
                 // The closer is already there: step over it instead of doubling
@@ -5693,6 +5709,23 @@ impl State {
         if c == '(' {
             self.follow_param_hint();
         }
+    }
+
+    /// The closing tag a `>` just called for, when the document is markup and the
+    /// switch is on.
+    ///
+    /// `None` for every other language, which is why the check is here and not in
+    /// the rule: a `Vec<T>` in Rust is not a tag, and the rule cannot know that
+    /// from the text in front of it.
+    fn closing_tag_now(&self) -> Option<String> {
+        if !self.settings.auto_close_tags {
+            return None;
+        }
+        let name = self.tab().language_name(&self.langs);
+        if !nn_core::tags::closes_tags(Some(&name)) {
+            return None;
+        }
+        nn_core::tags::closing_tag_at(&self.tab().editor.doc, self.tab().editor.caret())
     }
 
     /// Handles a key while the completion popup is open.

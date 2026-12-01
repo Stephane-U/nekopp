@@ -35,7 +35,7 @@ use nn_core::plugin::Context;
 use nn_core::symbols::scan;
 use nn_core::{
     parse_query, path_prefix, prefix_range, split_replacement, CLikeLexer, ConfigLexer, Document, Editor, Encoding,
-    EolMode, FindInFiles, DiskChange, Highlighter, Lexer, Macro, Motion, PlainLexer,
+    EolMode, FindInFiles, DiskChange, Typed, Highlighter, Lexer, Macro, Motion, PlainLexer,
     Step as Recorded, Tree, UdlSet, MAX_CANDIDATES, MAX_REPEAT,
 };
 use nn_shared::action::{Action, WindowSort};
@@ -2531,9 +2531,52 @@ impl App {
         let line = self.editor().caret_line();
         match key {
             Key::Char(ch) => {
-                let text = ch.to_string();
-                self.record(Recorded::Insert(text.clone()));
-                self.editor().insert(&text);
+                // The same three answers the window's typing gets: a bracket or a
+                // quote is written as a pair, a closer that is already there is
+                // stepped over, and everything else is written as it comes. One
+                // rule in `Editor::typed`, so the two front-ends cannot drift.
+                let typed = self.editor().typed(ch);
+                let text = match typed {
+                    Typed::Skip => None,
+                    Typed::Pair(close) => Some(format!("{ch}{close}")),
+                    Typed::Plain => Some(ch.to_string()),
+                };
+                match (typed, text) {
+                    (Typed::Skip, _) => {
+                        self.record(Recorded::Move(Motion::CharRight, false));
+                        self.editor().move_caret(Motion::CharRight, false);
+                    }
+                    (Typed::Pair(_), Some(pair)) => {
+                        // Two recorded steps, as the window records them: the pair,
+                        // then the move back between its halves.
+                        self.record(Recorded::Insert(pair.clone()));
+                        self.record(Recorded::Move(Motion::CharLeft, false));
+                        self.editor().insert(&pair);
+                        self.editor().move_caret(Motion::CharLeft, false);
+                    }
+                    (_, Some(text)) => {
+                        self.record(Recorded::Insert(text.clone()));
+                        self.editor().insert(&text);
+                    }
+                    (_, None) => {}
+                }
+                // A `>` in markup writes the partner of the tag it closed, which
+                // is one more insertion and one more move: a macro that replays it
+                // has to replay both halves.
+                if ch == '>' {
+                    if let Some(tag) = self.closing_tag_now() {
+                        self.record(Recorded::Insert(tag.clone()));
+                        let before = self.editor().caret();
+                        self.editor().insert(&tag);
+                        // Back inside the pair, one character at a time so that
+                        // the recorded steps are the moves a replayed macro makes.
+                        for _ in 0..tag.chars().count() {
+                            self.record(Recorded::Move(Motion::CharLeft, false));
+                            self.editor().move_caret(Motion::CharLeft, false);
+                        }
+                        debug_assert_eq!(self.editor().caret(), before);
+                    }
+                }
                 self.refresh_from(line);
             }
             Key::Enter => {
@@ -3976,6 +4019,23 @@ impl App {
             }
         }
         reloaded
+    }
+
+    /// The closing tag a `>` just called for, when the document is markup and the
+    /// switch is on.
+    ///
+    /// `None` for every other language, which is why the check is here and not in
+    /// the rule: a `Vec<T>` in Rust is not a tag, and the rule cannot know that
+    /// from the text in front of it.
+    fn closing_tag_now(&self) -> Option<String> {
+        if !self.settings.auto_close_tags {
+            return None;
+        }
+        let name = self.tab().language_name(&self.langs);
+        if !nn_core::tags::closes_tags(Some(&name)) {
+            return None;
+        }
+        nn_core::tags::closing_tag_at(&self.tab().editor.doc, self.tab().editor.caret())
     }
 
     /// Brings the results list back, or says there is nothing to show.
@@ -10407,6 +10467,63 @@ mod tests {
             app.handle(Key::Char(ch));
         }
         app.handle(Key::Enter);
+    }
+
+    #[test]
+    fn a_bracket_and_a_quote_are_typed_as_a_pair() {
+        for (opener, expected) in [('(', "()"), ('[', "[]"), ('{', "{}"), ('"', "\"\""), ('\'', "''")]
+        {
+            let mut app = app("");
+            app.handle(Key::Char(opener));
+            // The pair is written and the caret sits between its halves, which is
+            // where the next character goes.
+            assert_eq!(app.tabs[0].editor.doc.text(), expected, "{opener}");
+            assert_eq!(app.tabs[0].editor.caret(), 1, "{opener}");
+            // A closer that is already in front of the caret is stepped over
+            // rather than doubled.
+            app.handle(Key::Char(expected.chars().nth(1).unwrap()));
+            assert_eq!(app.tabs[0].editor.doc.text(), expected, "{opener}");
+            assert_eq!(app.tabs[0].editor.caret(), 2, "{opener}");
+        }
+    }
+
+    #[test]
+    fn typing_a_tag_in_html_writes_its_partner_and_leaves_the_caret_inside() {
+        let path = temp("tags.html");
+        std::fs::write(&path, "").expect("write");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
+        for ch in "<div>".chars() {
+            app.handle(Key::Char(ch));
+        }
+        assert_eq!(app.tabs[0].editor.doc.text(), "<div></div>");
+        assert_eq!(app.tabs[0].editor.caret(), 5);
+        // A void element has no partner, and neither does a tag that closes
+        // itself or a closing tag.
+        for ch in "<br>".chars() {
+            app.handle(Key::Char(ch));
+        }
+        assert!(app.tabs[0].editor.doc.text().contains("<br>"), "{:?}", app.tabs[0].editor.doc.text());
+        assert!(!app.tabs[0].editor.doc.text().contains("<br></br>"));
+    }
+
+    #[test]
+    fn a_tag_is_only_closed_in_markup_and_only_when_the_switch_is_on() {
+        // A `<div>` in a text buffer is a `<div>` and nothing more: a `Vec<T>` in
+        // Rust must not sprout a `</T>`.
+        let mut app = app("");
+        for ch in "<div>".chars() {
+            app.handle(Key::Char(ch));
+        }
+        assert_eq!(app.tabs[0].editor.doc.text(), "<div>");
+
+        let path = temp("tags-off.html");
+        std::fs::write(&path, "").expect("write");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
+        app.settings_mut().auto_close_tags = false;
+        for ch in "<div>".chars() {
+            app.handle(Key::Char(ch));
+        }
+        assert_eq!(app.tabs[0].editor.doc.text(), "<div>");
     }
 
     #[test]

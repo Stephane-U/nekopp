@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 29;
+pub const ROWS: usize = 30;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,6 +51,8 @@ pub enum Row {
     FileStatus,
     /// Whether a reload scrolls to the end of the document.
     ScrollAfterReload,
+    /// Whether a `>` typed in HTML or XML writes the closing tag.
+    AutoCloseTags,
     /// Whether find-in-files walks into a folder whose name starts with a dot.
     SearchHiddenFolders,
     /// How many folders deep find-in-files walks.
@@ -88,6 +90,7 @@ impl Row {
         Row::Wrap,
         Row::FileStatus,
         Row::ScrollAfterReload,
+        Row::AutoCloseTags,
         Row::SearchHiddenFolders,
         Row::SearchDepth,
         Row::Minimap,
@@ -129,6 +132,7 @@ impl Row {
             // the label says what is checked, and the values say how much.
             Row::FileStatus => "File Status Check",
             Row::ScrollAfterReload => "Scroll After Reload",
+            Row::AutoCloseTags => "Auto-Close Tags",
             // The two rows a search of a tree is tuned with. Prefixed like the
             // New Document rows, and for the same reason: the label is the
             // only heading this one list has.
@@ -165,6 +169,7 @@ impl Row {
             Row::BackspaceUnindents
                 | Row::Wrap
                 | Row::ScrollAfterReload
+                | Row::AutoCloseTags
                 | Row::SearchHiddenFolders
                 | Row::Minimap
                 | Row::Toolbar
@@ -261,6 +266,7 @@ pub fn value_of_for(
         Row::Wrap => on_off(settings.wrap),
         Row::FileStatus => tr(settings.file_status.label()).to_string(),
         Row::ScrollAfterReload => on_off(settings.scroll_after_reload),
+        Row::AutoCloseTags => on_off(settings.auto_close_tags),
         Row::SearchHiddenFolders => on_off(settings.search_hidden),
         Row::SearchDepth => format!("{}", settings.search_depth),
         Row::Minimap => on_off(settings.minimap),
@@ -433,6 +439,7 @@ pub fn adjust_for(
             settings.file_status = all[next];
         }
         Row::ScrollAfterReload => settings.scroll_after_reload = !settings.scroll_after_reload,
+        Row::AutoCloseTags => settings.auto_close_tags = !settings.auto_close_tags,
         Row::SearchHiddenFolders => settings.search_hidden = !settings.search_hidden,
         Row::SearchDepth => {
             // One folder a press, and never below one: a walk that cannot

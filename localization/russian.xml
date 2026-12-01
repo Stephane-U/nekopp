@@ -485,6 +485,7 @@
                 <Item id="Same as default" name="Как по умолчанию"/>
                 <Item id="File Status Check" name="Проверка состояния файла"/>
                 <Item id="Scroll After Reload" name="Прокрутка после перезагрузки"/>
+                <Item id="Auto-Close Tags" name="Автозакрытие тегов"/>
                 <Item id="Search Hidden Folders" name="Искать в скрытых папках"/>
                 <Item id="Search Depth" name="Глубина поиска"/>
                 <Item id="Export to:" name="Экспорт в:"/>
