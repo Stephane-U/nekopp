@@ -2082,6 +2082,12 @@ delimiter pairs, and Notepad++ colours each separately, so the palette is the
 theme plus one colour per style index, built once per document rather than once
 per frame.
 
+Operators are one list here. A current file splits them into `Operators1` and
+`Operators2`, and the oldest files carry a single `Operators`; all three names
+are read, and the two lists are merged because this lexer paints every operator
+as the same punctuation style. A written-back language declares `Operators1`,
+the name its own `udlVersion="2.1"` implies.
+
 The one judgement call is contrast. A language file is written against *some*
 theme, usually Notepad++'s light default, and applying its colours unchanged on a
 dark theme produces text that cannot be read. The palette therefore enforces a

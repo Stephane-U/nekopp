@@ -172,8 +172,8 @@ impl Udl {
             let body = unescape(list.body);
             match name {
                 "Comments" => udl.read_comments(&body),
-                "Operators" => {
-                    udl.operators = body.chars().filter(|c| !c.is_whitespace()).collect();
+                "Operators" | "Operators1" | "Operators2" => {
+                    udl.read_operators(&body);
                 }
                 "Delimiters" => udl.read_delimiters(&body),
                 _ => {
@@ -200,6 +200,21 @@ impl Udl {
         }
 
         udl
+    }
+
+    /// Reads one of the operator lists.
+    ///
+    /// Notepad++ writes the operators as `Operators1` and `Operators2` and only
+    /// its oldest files carry the single `Operators`, so all three names are
+    /// read here and merged into one list. This lexer paints every operator as
+    /// the same punctuation style, which is why merging loses nothing: a
+    /// character in both lists would be drawn twice the same way.
+    fn read_operators(&mut self, body: &str) {
+        for ch in body.chars().filter(|ch| !ch.is_whitespace()) {
+            if !self.operators.contains(&ch) {
+                self.operators.push(ch);
+            }
+        }
     }
 
     /// Reads the six `Comments` slots.
@@ -304,7 +319,9 @@ fn style_slot(name: &str) -> Option<usize> {
         "COMMENTS" => slot::COMMENT,
         "LINE COMMENTS" => slot::LINE_COMMENT,
         "NUMBERS" => slot::NUMBER,
-        "OPERATORS" => slot::OPERATOR,
+        // Notepad++'s two operator sets share one slot here, for the reason
+        // `read_operators` gives.
+        "OPERATORS" | "OPERATORS1" | "OPERATORS2" => slot::OPERATOR,
         _ => {
             let (rest, first) = upper
                 .strip_prefix("KEYWORDS")
@@ -655,7 +672,7 @@ impl UdlSet {
                 .collect::<Vec<_>>()
                 .join(" ");
             out.push_str(&format!(
-                "            <Keywords name=\"Operators\">{}</Keywords>\n",
+                "            <Keywords name=\"Operators1\">{}</Keywords>\n",
                 crate::xml::escape(&operators)
             ));
 
@@ -708,7 +725,9 @@ fn slot_name(slot: usize) -> String {
         slot::COMMENT => "COMMENTS".into(),
         slot::LINE_COMMENT => "LINE COMMENTS".into(),
         slot::NUMBER => "NUMBERS".into(),
-        slot::OPERATOR => "OPERATORS".into(),
+        // The name a 2.1 file carries, and the one Notepad++ reads back: the
+        // single `OPERATORS` belongs to the oldest format.
+        slot::OPERATOR => "OPERATORS1".into(),
         other if (slot::KEYWORD1..slot::KEYWORD1 + 8).contains(&other) => {
             format!("KEYWORDS{}", other - slot::KEYWORD1 + 1)
         }
@@ -731,7 +750,7 @@ mod tests {
         </Settings>
         <KeywordLists>
             <Keywords name="Comments">00# 01 02/* 03*/ 04 05</Keywords>
-            <Keywords name="Operators">- + = &gt; &lt; [ ]</Keywords>
+            <Keywords name="Operators1">- + = &gt; &lt; [ ]</Keywords>
             <Keywords name="Delimiters">00&quot; 01&quot; 02' 03' 04 05 06 07</Keywords>
             <Keywords name="Keywords1">ERROR WARN</Keywords>
             <Keywords name="Keywords2">started stopped</Keywords>
@@ -816,6 +835,39 @@ mod tests {
         assert!(udl.operators.contains(&'<'));
         assert!(udl.operators.contains(&'='));
         assert!(!udl.operators.contains(&' '));
+    }
+
+    #[test]
+    fn both_operator_lists_of_a_current_file_become_one() {
+        let text = r#"<UserLang name="X" ext="x"><KeywordLists>
+            <Keywords name="Operators1">+ -</Keywords>
+            <Keywords name="Operators2">* / +</Keywords>
+        </KeywordLists></UserLang>"#;
+        let udl = Udl::parse(text).remove(0);
+        // Merged in the order they were read, and a character in both lists is
+        // not listed twice.
+        assert_eq!(udl.operators, vec!['+', '-', '*', '/']);
+        let styles = lex(&udl, "a*b");
+        assert_eq!(styles[1], style::OPERATOR);
+    }
+
+    #[test]
+    fn the_single_list_of_an_old_file_is_read_the_same_way() {
+        let text = r#"<UserLang name="X" ext="x"><KeywordLists>
+            <Keywords name="Operators">^ ~</Keywords>
+        </KeywordLists></UserLang>"#;
+        let udl = Udl::parse(text).remove(0);
+        assert_eq!(udl.operators, vec!['^', '~']);
+    }
+
+    #[test]
+    fn the_operator_colour_is_read_from_either_list() {
+        let text = r#"<UserLang name="X" ext="x">
+            <KeywordLists><Keywords name="Operators1">+</Keywords></KeywordLists>
+            <Styles><WordsStyle name="OPERATORS2" fgColor="569CD6" /></Styles>
+        </UserLang>"#;
+        let udl = Udl::parse(text).remove(0);
+        assert_eq!(udl.colours[slot::OPERATOR], Some(Rgb8::new(0x56, 0x9C, 0xD6)));
     }
 
     #[test]
@@ -1107,6 +1159,7 @@ mod tests {
         assert!(text.contains(r#"<UserLang name="Logfile" ext="log txt" udlVersion="2.1">"#));
         assert!(text.contains(r#"<Global caseIgnored="yes" />"#));
         assert!(text.contains(r#"<Keywords name="Comments">00# 02/* 03*/</Keywords>"#));
+        assert!(text.contains(r#"<Keywords name="Operators1">- + = &gt; &lt; [ ]</Keywords>"#));
         assert!(text.contains(r#"<Keywords name="Keywords1">ERROR WARN</Keywords>"#));
         assert!(text.contains(r#"<WordsStyle name="KEYWORDS1" fgColor="F44747" />"#));
         assert!(text.ends_with("</NotepadPlus>\n"));
