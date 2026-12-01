@@ -849,6 +849,20 @@ impl Editor {
         self.insert_each_column(|_| text.to_string())
     }
 
+    /// Hides the lines the selection covers, and says how many went.
+    ///
+    /// The caret goes to the first line hidden, because a caret inside a run
+    /// nobody can see is a caret the reader has lost: every Unhide All would
+    /// bring the lines back with the caret somewhere else in them.
+    pub fn hide_selected_lines(&mut self) -> usize {
+        let (first, last) = self.selected_lines();
+        let lines = self.doc.hide(first, last);
+        if lines > 0 {
+            self.set_caret(self.doc.line_to_char(first));
+        }
+        lines
+    }
+
     /// Writes a number at the caret's column on every line the selection covers.
     ///
     /// The same column and the same clamping as [`Editor::insert_at_column`];

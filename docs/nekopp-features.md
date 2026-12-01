@@ -1255,8 +1255,9 @@ rows are a Notepad++ habit that survives because it is faster than counting.
 
 "Word wrap" wraps long lines at the pane's width; the wrap is soft, so nothing
 is written to the file. "Focus on Another View" moves the keyboard to the other
-pane. "Hide Lines" folds away every foldable block the selection touches --
-nothing is deleted, and "Unfold All" brings it back.
+pane. "Hide Lines" hides exactly the lines the selection covers, whether or not
+anything there is foldable -- nothing is deleted, and "Unfold All" brings it
+back.
 
 The folding rows are described in "Folding". "Summary..." reports lines, words
 and characters for the document, and for the selection when there is one.
@@ -2183,18 +2184,23 @@ the whole file.
 | Unfold Current Level | The same, unfolding |
 | Fold Level 1-8 | Folds everything deeper than the chosen level |
 | Unfold Level 1-8 | Unfolds everything up to the chosen level |
-| Hide Lines | Folds every foldable block the selection touches |
+| Hide Lines | Hides exactly the lines the selection covers |
 
 A foldable line draws a box with a minus in the fold margin, and a folded one
 gains a vertical stroke; the block's other lines are not drawn. The caret cannot
 stay inside a folded block: a motion into one expands it, which is what stops a
 keystroke from editing text nobody can see.
 
-"Hide Lines" is the closest reversible equivalent of Notepad++'s row of the same
-name. Notepad++ hides exactly the selected lines; this build's fold model is
-block-based, so the selection's foldable blocks are collapsed instead. Nothing is
-deleted, and "Unfold All" brings it back. That is a deviation and it is stated
-here rather than papered over.
+"Hide Lines" hides exactly the selected lines, as Notepad++ does, and unlike a
+fold it needs nothing foldable to do it: a block of `#include`s or a table's rows
+has no fold header and still goes away. The runs are kept beside the fold state
+rather than inside it, because they answer a different question -- a fold is
+where the code's structure closes, a hidden run is where the reader stopped
+looking. A run that touches one already hidden merges with it, so a second press
+on the same lines reports there was nothing left to hide, and the caret moves to
+the first line hidden rather than staying inside a run nobody can see. Nothing is
+deleted: the file is unchanged, and "Unfold All" brings every run back along with
+every folded block.
 
 ## Macros
 

@@ -9393,17 +9393,10 @@ impl State {
     /// the selection touches. Nothing is deleted, and Unfold All brings it back.
     fn hide_lines(&mut self) {
         let tab = &mut self.tabs[self.active];
-        let (first, last) = tab.editor.selected_lines();
-        let mut folded = 0usize;
-        for line in first..=last {
-            if tab.editor.doc.is_foldable(line) && !tab.editor.doc.is_folded(line) {
-                tab.editor.doc.fold(line);
-                folded += 1;
-            }
-        }
+        let hidden = tab.editor.hide_selected_lines();
         tab.editor.ensure_caret_visible();
         self.status
-            .set_message(Some(nn_shared::host::hidden_blocks(folded)));
+            .set_message(Some(nn_shared::host::hidden_blocks(hidden)));
         self.window.request_redraw();
     }
 

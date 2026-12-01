@@ -138,6 +138,10 @@ pub struct Document {
     fold_depths: Vec<u16>,
     /// Per line: is the block that starts here collapsed?
     folded: Vec<bool>,
+    /// Runs the user hid with Hide Lines, as `(first, last)` line pairs, sorted
+    /// and never overlapping. Not a fold: nothing has to be foldable for a run
+    /// to hide, which is the whole difference between this and `folded`.
+    hidden: Vec<(usize, usize)>,
     /// Row (visible line) to `(document line, wrapped segment)`. Rebuilt lazily
     /// after a fold change, an edit, or a change of wrap width, and empty when
     /// there is nothing to say: with no wrapping and no collapsed block, row `n`
@@ -226,6 +230,7 @@ impl Document {
             lex_states: vec![0; lines],
             fold_depths: vec![0; lines],
             folded: vec![false; lines],
+            hidden: Vec::new(),
             rows: Vec::new(),
             row_of: Vec::new(),
             row_count: Vec::new(),
@@ -592,6 +597,7 @@ impl Document {
         self.lex_states = vec![0; self.rope.len_lines()];
         self.fold_depths = vec![0; self.rope.len_lines()];
         self.folded = vec![false; self.rope.len_lines()];
+        self.hidden.clear();
         let line_lens: Vec<u32> = (0..self.rope.len_lines())
             .map(|line| self.line_range(line).len() as u32)
             .collect();
@@ -797,6 +803,73 @@ impl Document {
 
     // ---- folding --------------------------------------------------------
 
+    /// Hides lines `first` to `last`, and says how many lines that is.
+    ///
+    /// Notepad++'s Hide Lines hides what the user selected, whether or not a
+    /// folder could close there -- a block of `#include`s or a table's rows has
+    /// nothing foldable in it. A run that touches one already hidden merges with
+    /// it, so hiding a line and then its neighbours leaves one run and one
+    /// Unhide All, and nothing here marks the document modified: which lines a
+    /// reader is looking at is not part of the file.
+    pub fn hide(&mut self, first: usize, last: usize) -> usize {
+        let lines = self.rope.len_lines();
+        if lines == 0 {
+            return 0;
+        }
+        let mut start = first.min(lines - 1);
+        let mut end = last.min(lines - 1).max(start);
+        // How much of the asked-for range was already hidden: the answer is the
+        // lines this press actually took away, so a second press over a run
+        // already hidden says there was nothing left to do.
+        let asked = end - start + 1;
+        let covered: usize = self
+            .hidden
+            .iter()
+            .map(|&(run_start, run_end)| {
+                let lo = run_start.max(start);
+                let hi = run_end.min(end);
+                if lo > hi { 0 } else { hi - lo + 1 }
+            })
+            .sum();
+        self.hidden.retain(|&(run_start, run_end)| {
+            let apart = run_end + 1 < start || run_start > end + 1;
+            if !apart {
+                start = start.min(run_start);
+                end = end.max(run_end);
+            }
+            apart
+        });
+        self.hidden.push((start, end));
+        self.hidden.sort_unstable();
+        self.rows_dirty = true;
+        self.revision = self.revision.wrapping_add(1);
+        asked.saturating_sub(covered)
+    }
+
+    /// Brings every hidden run back, and says whether there was one.
+    pub fn unhide_all(&mut self) -> bool {
+        if self.hidden.is_empty() {
+            return false;
+        }
+        self.hidden.clear();
+        self.rows_dirty = true;
+        self.revision = self.revision.wrapping_add(1);
+        true
+    }
+
+    /// The runs the reader has hidden, for a caller that has to say how many.
+    pub fn hidden_runs(&self) -> &[(usize, usize)] {
+        &self.hidden
+    }
+
+    /// The last line of the run starting at `line`, if one does.
+    fn hidden_end(&self, line: usize) -> Option<usize> {
+        self.hidden
+            .iter()
+            .find(|(start, _)| *start == line)
+            .map(|&(_, end)| end)
+    }
+
     /// Whether the block that starts at `line` is collapsed.
     pub fn is_folded(&self, line: usize) -> bool {
         self.folded.get(line).copied().unwrap_or(false)
@@ -807,6 +880,9 @@ impl Document {
     /// A block runs until the fold level drops back to `line`'s level, which is
     /// how Scintilla defines it. Returns `line` when nothing is foldable.
     pub fn fold_end(&self, line: usize) -> usize {
+        if let Some(end) = self.hidden_end(line) {
+            return end.max(line);
+        }
         let base = fold_number(self.fold_level(line));
         let mut end = line;
         let mut probe = line + 1;
@@ -854,8 +930,9 @@ impl Document {
 
     /// Expands every collapsed block.
     pub fn unfold_all(&mut self) {
-        if self.folded.iter().any(|&f| f) {
+        if self.folded.iter().any(|&f| f) || !self.hidden.is_empty() {
             self.folded.fill(false);
+            self.hidden.clear();
             self.rows_dirty = true;
             self.revision = self.revision.wrapping_add(1);
         }
@@ -916,8 +993,28 @@ impl Document {
         if !self.is_hidden(line) {
             return;
         }
-        // The hiding header is the nearest foldable line above with a block that
-        // spans `line`.
+        // A run the user hid brings that line back on its own, and the rest of
+        // the run stays where it was: revealing one line of a hidden block is
+        // what putting the caret there means.
+        if let Some(at) = self
+            .hidden
+            .iter()
+            .position(|&(start, end)| start <= line && line <= end)
+        {
+            let (start, end) = self.hidden.remove(at);
+            if start < line {
+                self.hidden.push((start, line - 1));
+            }
+            if line < end {
+                self.hidden.push((line + 1, end));
+            }
+            self.hidden.sort_unstable();
+            self.rows_dirty = true;
+            self.revision = self.revision.wrapping_add(1);
+            return;
+        }
+        // Otherwise the hiding header is the nearest foldable line above with a
+        // block that spans `line`.
         let mut probe = line;
         while probe > 0 {
             probe -= 1;
@@ -942,7 +1039,10 @@ impl Document {
         self.rows.clear();
         self.row_of.clear();
         self.row_count.clear();
-        if self.wrap_cols == 0 && !self.folded.iter().any(|&folded| folded) {
+        if self.wrap_cols == 0
+            && self.hidden.is_empty()
+            && !self.folded.iter().any(|&folded| folded)
+        {
             return;
         }
         let lines = self.rope.len_lines();
@@ -951,6 +1051,13 @@ impl Document {
         let wrap = self.wrap_cols;
         let mut line = 0;
         while line < lines {
+            // A hidden run is skipped whole, before its first line is given a
+            // row: the header of a folded block stays on screen, but a run the
+            // reader hid is meant to be gone, first line and all.
+            if let Some(end) = self.hidden_end(line) {
+                line = end + 1;
+                continue;
+            }
             let len = self.line_lens.get(line).copied().unwrap_or(0) as usize;
             let segments = if wrap == 0 {
                 1
@@ -1965,6 +2072,44 @@ mod tests {
         doc.unfold_all();
         assert_eq!(doc.visible_line_count(), 4);
         assert!(!doc.is_hidden_now(1));
+    }
+
+    #[test]
+    fn a_hidden_run_takes_its_lines_out_of_the_rows() {
+        let mut doc = Document::from_text("a\nb\nc\nd\ne\n");
+        // Nothing foldable anywhere: Hide Lines still hides what it is given.
+        assert_eq!(doc.hide(1, 3), 3);
+        // Six lines: "a", "b", "c", "d", "e" and the empty one after the last
+        // terminator. Three of them went, so three rows are left.
+        assert_eq!(doc.len_lines(), 6);
+        assert_eq!(doc.visible_line_count(), 3);
+        assert!(doc.is_hidden_now(2), "the run's middle");
+        assert!(!doc.is_hidden_now(0));
+        assert_eq!(doc.line_of_row(1), 4, "the row after the run");
+        // The same lines a second time is nothing new, which is the sentence the
+        // bar prints when there is nothing left to hide.
+        assert_eq!(doc.hide(1, 3), 0);
+        // A run that touches one already hidden merges with it.
+        assert_eq!(doc.hide(2, 4), 1, "only line four is new");
+        assert_eq!(doc.hidden_runs(), [(1, 4)]);
+        assert_eq!(doc.visible_line_count(), 2);
+        assert!(doc.unhide_all());
+        assert_eq!(doc.visible_line_count(), 6, "every line is back");
+        assert!(!doc.unhide_all(), "nothing left to bring back");
+    }
+
+    #[test]
+    fn a_line_put_back_out_of_a_hidden_run_leaves_the_rest_hidden() {
+        let mut doc = Document::from_text("a\nb\nc\nd\ne\n");
+        doc.hide(1, 3);
+        // Revealing the middle line splits the run rather than dropping it.
+        doc.reveal_line(2);
+        assert_eq!(doc.hidden_runs(), [(1, 1), (3, 3)]);
+        // Six lines less the two still hidden.
+        assert_eq!(doc.visible_line_count(), 4);
+        assert!(!doc.is_hidden_now(2));
+        // The line after a run is still the row that follows it.
+        assert_eq!(doc.fold_end(1), 1, "a one-line run ends where it starts");
     }
 
     #[test]

@@ -6103,17 +6103,9 @@ impl nn_shared::host::Host for App {
     }
 
     fn hide_lines(&mut self) {
-        let (first, last) = self.editor().selected_lines();
-        let mut folded = 0usize;
-        self.fold_with(|doc| {
-            for line in first..=last {
-                if doc.is_foldable(line) && !doc.is_folded(line) {
-                    doc.fold(line);
-                    folded += 1;
-                }
-            }
-        });
-        let text = nn_shared::host::hidden_blocks(folded);
+        let hidden = self.editor().hide_selected_lines();
+        self.refresh_from(0);
+        let text = nn_shared::host::hidden_blocks(hidden);
         self.say(&text, false);
     }
 
@@ -7639,28 +7631,31 @@ mod tests {
     }
 
     #[test]
-    fn hide_lines_closes_the_blocks_the_selection_touches() {
+    fn hide_lines_hides_what_the_selection_covers() {
         let mut block = app("fn a() {\n  one();\n  two();\n}\nfn b() {}\n");
-        // The whole document, which is the two blocks it holds: the second one
-        // opens and closes on its own line, so it has nothing to close.
+        // The whole document: five lines, folded or not. A block of includes or
+        // a table's rows has nothing foldable in it, and this hides it too,
+        // which is the manual's row rather than the folder's.
         block.run(Action::SelectAll);
         block.run(Action::HideLines);
         assert_eq!(
             block.message().unwrap_or_default(),
-            "Hid 1 block(s)",
-            "the bar counts what closed"
+            "Hid 5 block(s)",
+            "the bar counts the lines that went"
         );
         let rows = drawn(&mut block, 40, 8);
         assert!(!rows.iter().any(|row| row.contains("one()")), "{rows:?}");
-        // And a document with nothing foldable says so rather than doing nothing
-        // silently.
-        let mut plain = app("one\ntwo\n");
-        plain.run(Action::SelectAll);
-        plain.run(Action::HideLines);
+        // A second press over the same, already hidden, run has nothing to do.
+        block.run(Action::SelectAll);
+        block.run(Action::HideLines);
         assert_eq!(
-            plain.message().unwrap_or_default(),
+            block.message().unwrap_or_default(),
             "Nothing on these lines can be hidden"
         );
+        // Unhide All brings every run back, and the rows return with them.
+        block.run(Action::UnfoldAll);
+        let rows = drawn(&mut block, 40, 8);
+        assert!(rows.iter().any(|row| row.contains("one()")), "{rows:?}");
     }
 
     #[test]
