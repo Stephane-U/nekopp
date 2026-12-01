@@ -766,6 +766,13 @@ window, the same frame with the buttons bracketed in the terminal.
 "Load Session" and "Save Session" write the same file the editor uses for its
 own resume, which makes a session a document rather than a hidden state.
 
+"Rename" asks `Rename to:` with the current file name already in the field, and
+a bare name is taken beside the old file rather than under the working
+directory -- which is what a reader typing `notes.txt` means. An existing target
+is refused before the rename rather than after it. The terminal asks the same
+question with the same label and runs the same three steps: check, rename, and
+move the tab to the new name.
+
 - New (`Ctrl+N`)
 - Open... (`Ctrl+O`)
 - The recent files, one row each (up to ten), by file name
@@ -812,6 +819,11 @@ larger than the screen is made without holding a button.
 form, and a `strftime` pattern the user supplies once and reuses. The local time
 comes from the C library's time zone data rather than a date crate.
 
+All three are in the terminal, from the same `nn_core::datetime::format_local`,
+and the customized row opens on the pattern the settings file holds -- so a
+pattern written once in either front-end is the one the other starts from, and
+the answer is saved before the stamp is written.
+
 "Copy to Clipboard" copies the full path, the file name, the directory, or every
 open file's name or path -- one per line, in tab order.
 
@@ -823,6 +835,13 @@ testing a case-sensitive parser.
 
 "Line Operations" sorts, dedupes, trims, joins, splits and reorders lines; it is
 described in "Line Operations".
+
+"Split Lines" and the two blank-line rows are in the terminal as well. The split
+asks `Split on:` and starts on a comma, then runs `nn_core::lines::split` -- the
+same function the window calls -- so a delimiter of a space is a delimiter there
+too, and the pieces are trimmed the same way. The blank-line rows leave the caret
+where it was, which is what makes the second press add a second line rather than
+move.
 
 "Comment/Uncomment" uses the active language's own comment syntax, so `--` in a
 SQL file and `#` in a shell script, with block comments where the language
@@ -839,6 +858,12 @@ converting end-of-line runs to spaces, and converting between tabs and spaces.
 "On Selection" opens the selected text as a file, opens its folder, redacts it
 in place with a fixed-width mask, or searches the internet for it -- with an
 editable engine template.
+
+"Change Search Engine" is the row that edits that template: `Search URL:` opens
+on the address in force, with `%s` where the query goes, and the answer is
+written to the settings file as `search_engine` so the next search uses it. The
+terminal asks the same question on the same key, so a template changed in one
+front-end is the one the other searches with.
 
 Multi-select is the multi-caret feature: add every occurrence of the selection,
 or the next one, under one of four matching rules, then edit all of them at

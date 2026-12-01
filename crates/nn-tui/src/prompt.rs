@@ -69,6 +69,14 @@ pub enum Kind {
     SaveSessionFile,
     /// Which file to hash, when the digest is of a file rather than of text.
     HashFile,
+    /// What to split the selected lines on.
+    SplitLines,
+    /// The new name for the file in front.
+    Rename,
+    /// The pattern the date and time are written with.
+    DateTimeFormat,
+    /// The URL a Search on Internet asks, with the query where `%s` goes.
+    SearchEngine,
 }
 
 impl Kind {
@@ -105,6 +113,11 @@ impl Kind {
             // The window's label, which says file rather than text because the
             // other two digest commands already cover the text.
             Kind::HashFile => "Hash file:",
+            // The window's four labels, each one a question with one answer.
+            Kind::SplitLines => "Split on:",
+            Kind::Rename => "Rename to:",
+            Kind::DateTimeFormat => "Date time format:",
+            Kind::SearchEngine => "Search URL:",
         }
     }
 }

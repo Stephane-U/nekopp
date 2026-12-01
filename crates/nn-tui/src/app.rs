@@ -1704,6 +1704,80 @@ impl App {
         self.say(&said, false);
     }
 
+    /// Renames the file in front, and keeps the tab pointing at the new name.
+    ///
+    /// A bare name is taken as a name beside the old file rather than as a path
+    /// from the working directory, which is what a reader typing `notes.txt`
+    /// means. An existing target is refused before the rename, because a
+    /// rename over a file loses it on a file system that allows it.
+    fn rename_to(&mut self, name: &str) {
+        if name.is_empty() {
+            return;
+        }
+        let Some(old) = self.tab().editor.doc.path().map(Path::to_path_buf) else {
+            self.say("This tab has no file", false);
+            return;
+        };
+        let given = Path::new(name);
+        let target = if given.components().count() == 1 {
+            old.with_file_name(given)
+        } else {
+            given.to_path_buf()
+        };
+        if target == old {
+            return;
+        }
+        if target.exists() {
+            let said = format!("{} already exists", target.display());
+            self.say(&said, true);
+            return;
+        }
+        match std::fs::rename(&old, &target) {
+            Ok(()) => {
+                self.tab_mut().editor.doc.set_path(&target);
+                self.record_recent(&target);
+                let said = format!("Renamed to {}", target.display());
+                self.say(&said, false);
+            }
+            Err(error) => {
+                let said = format!("Cannot rename: {error}");
+                self.say(&said, true);
+            }
+        }
+    }
+
+    /// Inserts the date and time, written with `pattern`.
+    fn insert_stamp(&mut self, pattern: &str) {
+        let stamp = nn_core::datetime::format_local(nn_core::now_secs(), pattern);
+        let line = self.editor().caret_line();
+        self.record(Recorded::Insert(stamp.clone()));
+        self.editor().insert(&stamp);
+        self.refresh_from(line);
+        let said = format!("inserted {stamp}");
+        self.say(&said, false);
+    }
+
+    /// Puts a blank line above or below the caret's line, and leaves the caret
+    /// where it was.
+    fn insert_blank_line(&mut self, above: bool) {
+        let editor = &self.tabs[self.active].editor;
+        let line = editor.caret_line();
+        let at = if above {
+            editor.doc.line_to_char(line)
+        } else {
+            editor.doc.line_to_char(line) + editor.doc.line_len(line)
+        };
+        // The document refuses the write itself when it is read-only, so the
+        // flag is asked before the edit and the answer is whether the write was
+        // allowed at all.
+        let read_only = self.editor().doc.is_read_only();
+        self.edit(|ed| {
+            ed.select_range(at..at);
+            ed.insert("\n");
+            !read_only
+        });
+    }
+
     /// Digests a file on disk, read in one go.
     ///
     /// Read as bytes rather than as text: a line-ending conversion on the way in
@@ -2684,6 +2758,31 @@ impl App {
             PromptKind::ValidateShortcuts => self.check_shortcuts(text.trim()),
             PromptKind::LoadSession => self.load_session_from(text.trim()),
             PromptKind::SaveSessionFile => self.save_session_to(text.trim()),
+            // The delimiter is not trimmed: a space is a delimiter as much as a
+            // comma is, and the window reads the answer the same way.
+            PromptKind::SplitLines => {
+                if !text.is_empty() {
+                    self.edit(|ed| {
+                        ed.transform_lines_keeping_caret(|block| {
+                            nn_core::lines::split(block, &text)
+                        })
+                    });
+                }
+            }
+            PromptKind::Rename => self.rename_to(text.trim()),
+            PromptKind::DateTimeFormat => {
+                if !text.is_empty() {
+                    self.settings.datetime_format = text.clone();
+                    self.settings.save();
+                    self.insert_stamp(&text);
+                }
+            }
+            PromptKind::SearchEngine => {
+                if !text.trim().is_empty() {
+                    self.settings.search_engine = text.trim().to_string();
+                    self.settings.save();
+                }
+            }
             PromptKind::HashFile => {
                 if let Some(hash) = self.pending_hash.take() {
                     if !text.trim().is_empty() {
@@ -6094,6 +6193,40 @@ impl nn_shared::host::Host for App {
                 self.pending_hash = Some(hash);
                 self.prompt.open(PromptKind::HashFile);
             }
+            // The two rows that ask a question with a one-word answer, and the
+            // one that splits a block of lines: the answers are the window's,
+            // from `nn_core::lines` for the split.
+            Action::SplitLines => self.prompt.open_with(PromptKind::SplitLines, ","),
+            Action::Rename => {
+                let initial = self
+                    .tab()
+                    .editor
+                    .doc
+                    .path()
+                    .and_then(|path| path.file_name())
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                self.prompt.open_with(PromptKind::Rename, &initial);
+            }
+            // The three stamp rows: two fixed patterns and the one the reader
+            // wrote last, which is also the one the preference holds.
+            Action::InsertDateTimeShort => self.insert_stamp("%H:%M:%S"),
+            Action::InsertDateTimeLong => self.insert_stamp("%H:%M:%S  %Y-%m-%d"),
+            Action::InsertDateTimeCustom => {
+                let pattern = self.settings.datetime_format.clone();
+                self.prompt.open_with(PromptKind::DateTimeFormat, &pattern);
+            }
+            Action::InsertBlankAbove => self.insert_blank_line(true),
+            Action::InsertBlankBelow => self.insert_blank_line(false),
+            // The address a Search on Internet asks, kept in the settings file
+            // so the next search uses it -- the window's own key in that file.
+            Action::ChangeSearchEngine => {
+                let engine = self.settings.search_engine.clone();
+                self.prompt.open_with(PromptKind::SearchEngine, &engine);
+            }
+            // The placeholder row in an empty Plugins menu: the window draws it
+            // and does nothing when it is pressed, and so does this shell.
+            Action::NoOp => {}
             // The two rows that take text out, taking what the window takes:
             // the selection, or the caret's line. The text leaves as the escape
             // the loop writes, and a terminal may ignore it, so the sentence
@@ -11424,4 +11557,95 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_blank_line_rows_insert_above_and_below_the_caret() {
+        let mut app = app("one\ntwo\n");
+        app.run(Action::InsertBlankBelow);
+        assert_eq!(app.tab().editor.doc.text(), "one\n\ntwo\n");
+        // The caret is on the blank line the first press made, so a second press
+        // above it adds another one there rather than moving.
+        app.run(Action::InsertBlankAbove);
+        assert_eq!(app.tab().editor.doc.text(), "one\n\n\ntwo\n");
+    }
+
+    #[test]
+    fn the_split_row_asks_for_the_delimiter_and_splits_the_lines() {
+        let mut split = app("a,b\nc,d\n");
+        split.run(Action::SelectAll);
+        split.run(Action::SplitLines);
+        let rows = drawn(&mut split, 60, 10).join("\n");
+        assert!(rows.contains("Split on:"), "{rows}");
+        // The field starts on a comma, which is the delimiter this row exists
+        // for, so Enter alone is the usual answer.
+        split.handle(Key::Enter);
+        assert_eq!(split.tab().editor.doc.text(), "a\nb\nc\nd\n");
+        // A space is a delimiter like any other, and it is not trimmed away:
+        // the comma the field started on is taken back first.
+        let mut spaces = app("one two\n");
+        spaces.run(Action::SelectAll);
+        spaces.run(Action::SplitLines);
+        spaces.handle(Key::Backspace);
+        spaces.handle(Key::Char(' '));
+        spaces.handle(Key::Enter);
+        assert_eq!(spaces.tab().editor.doc.text(), "one\ntwo\n");
+    }
+
+    #[test]
+    fn the_rename_row_asks_with_the_current_name_and_renames_the_file() {
+        let old = temp("rename-old.txt");
+        std::fs::write(&old, "one\n").expect("the file");
+        let mut app = app("");
+        assert!(app.show_file(&old));
+        app.run(Action::Rename);
+        let rows = drawn(&mut app, 100, 10).join("\n");
+        assert!(rows.contains("Rename to:"), "{rows}");
+        assert!(rows.contains("rename-old.txt"), "{rows}");
+        app.handle(Key::Escape);
+        app.rename_to("rename-new.txt");
+        let new = old.with_file_name("rename-new.txt");
+        assert_eq!(
+            app.message(),
+            Some(format!("Renamed to {}", new.display()).as_str())
+        );
+        assert!(!old.exists(), "the old name is gone");
+        assert!(new.exists(), "the new name is there");
+        assert_eq!(app.tab().editor.doc.path(), Some(new.as_path()));
+        let _ = std::fs::remove_file(&new);
+    }
+
+    #[test]
+    fn the_three_stamp_rows_insert_the_date_and_time() {
+        let mut short = app("");
+        short.run(Action::InsertDateTimeShort);
+        // `HH:MM:SS`: the row is the short stamp, and the bar says what it put.
+        assert_eq!(short.tab().editor.doc.text().len(), 8);
+        assert!(short.message().unwrap_or("").starts_with("inserted "));
+        let mut long = app("");
+        long.run(Action::InsertDateTimeLong);
+        // `HH:MM:SS  YYYY-MM-DD`, with the window's two spaces between them.
+        assert_eq!(long.tab().editor.doc.text().len(), 20);
+        // The custom row opens on the pattern the preference holds, and that
+        // pattern is what a second press would use.
+        let mut custom = app("");
+        custom.settings_mut().datetime_format = "%Y".to_string();
+        custom.run(Action::InsertDateTimeCustom);
+        let rows = drawn(&mut custom, 60, 10).join("\n");
+        assert!(rows.contains("Date time format:"), "{rows}");
+        assert!(rows.contains("%Y"), "{rows}");
+    }
+
+    #[test]
+    fn the_search_engine_row_asks_for_the_address_it_searches_with() {
+        let mut app = app("one\n");
+        let stored = app.settings.search_engine.clone();
+        app.run(Action::ChangeSearchEngine);
+        let rows = drawn(&mut app, 120, 10).join("\n");
+        assert!(rows.contains("Search URL:"), "{rows}");
+        // The field opens on the address already in force, so the answer is a
+        // correction rather than a retype.
+        assert!(rows.contains(&stored), "{rows}");
+        // Escape rather than Enter: the answer saves the settings file, and a
+        // suite must not write the file of whoever runs it.
+        app.handle(Key::Escape);
+    }
 }
