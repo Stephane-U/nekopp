@@ -4984,13 +4984,9 @@ impl State {
             return;
         }
         let template = self.find.replacement.text().to_string();
-        let edits: Vec<_> = matches
-            .into_iter()
-            .map(|m| {
-                let text = search.expand(&self.tab().editor.doc, m.clone(), &template);
-                (m, text)
-            })
-            .collect();
+        // One copy of the document for the whole list rather than one per match.
+        let texts = search.expand_all(&self.tab().editor.doc, &matches, &template);
+        let edits: Vec<_> = matches.into_iter().zip(texts).collect();
         self.after_edit(|ed| ed.replace_ranges(&edits));
         self.refresh_find();
     }
@@ -8207,13 +8203,8 @@ impl State {
                 if matches.is_empty() {
                     continue;
                 }
-                let edits: Vec<_> = matches
-                    .into_iter()
-                    .map(|m| {
-                        let text = search.expand(&tab.editor.doc, m.clone(), &template);
-                        (m, text)
-                    })
-                    .collect();
+                let texts = search.expand_all(&tab.editor.doc, &matches, &template);
+                let edits: Vec<_> = matches.into_iter().zip(texts).collect();
                 replaced += edits.len();
                 files += 1;
                 tab.editor.replace_ranges(&edits);

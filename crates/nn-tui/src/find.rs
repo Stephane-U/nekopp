@@ -492,13 +492,11 @@ impl Find {
         if hits.is_empty() {
             return;
         }
-        let edits: Vec<(Range<usize>, String)> = hits
-            .into_iter()
-            .map(|hit| {
-                let text = search.expand(&editor.doc, hit.clone(), &self.replacement);
-                (hit, text)
-            })
-            .collect();
+        // One copy of the document for the whole list rather than one per match:
+        // a replace that copies the text it is rewriting turns a rewrite into a
+        // freeze as soon as the matches run into the thousands.
+        let texts = search.expand_all(&editor.doc, &hits, &self.replacement);
+        let edits: Vec<(Range<usize>, String)> = hits.into_iter().zip(texts).collect();
         editor.replace_ranges(&edits);
         self.replaced = true;
         self.refresh(editor, true);

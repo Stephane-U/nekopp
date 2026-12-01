@@ -283,6 +283,33 @@ impl Search {
         Some((out, matches.len()))
     }
 
+    /// The replacement text for every match in `matches`, in one pass.
+    ///
+    /// [`Search::expand`] copies the whole document for each call, so a Replace All
+    /// that maps over its matches copies the text once per match. This does the
+    /// same work with one copy of the document and one walk of the byte offsets,
+    /// which is what makes a replace across ten thousand matches a rewrite rather
+    /// than a freeze.
+    ///
+    /// `matches` are character ranges, the unit [`Search::find_all`] answers in,
+    /// and must be in order, which they are.
+    pub fn expand_all(
+        &self,
+        doc: &Document,
+        matches: &[Range<usize>],
+        replacement: &str,
+    ) -> Vec<String> {
+        let text = doc.text();
+        let mut mapper = ByteToChar::new(&text);
+        matches
+            .iter()
+            .map(|range| {
+                let bytes = mapper.byte_at(range.start)..mapper.byte_at(range.end);
+                self.expand_in_text(&text, bytes, replacement)
+            })
+            .collect()
+    }
+
     /// The replacement text for the match at `range` in `text`, expanding `$1`
     /// groups when the pattern is a regex.
     pub fn expand_in_text(&self, text: &str, range: Range<usize>, replacement: &str) -> String {
@@ -651,6 +678,36 @@ mod tests {
         // the backslash, which is what makes it the safe default.
         let d = doc(r"a\n b");
         assert_eq!(plain(r"\n").find_all(&d), vec![1..3]);
+    }
+
+    #[test]
+    fn expanding_a_whole_list_matches_expanding_one_at_a_time() {
+        // A pattern with a group and a document whose matches sit after
+        // multi-byte characters, which is where a byte-to-character walk that
+        // went backwards would show up as the wrong text.
+        let d = doc("caf\u{e9}: 12\nna\u{ef}ve: 3\nplain: 7\n");
+        let s = search(
+            r"^(\S+): (\d+)$",
+            SearchOptions {
+                mode: SearchMode::Regex,
+                ..Default::default()
+            },
+        );
+        let hits = s.find_all(&d);
+        assert_eq!(hits.len(), 3);
+        let one_at_a_time: Vec<String> = hits
+            .iter()
+            .map(|hit| s.expand(&d, hit.clone(), "$1=$2"))
+            .collect();
+        assert_eq!(s.expand_all(&d, &hits, "$1=$2"), one_at_a_time);
+        assert_eq!(
+            s.expand_all(&d, &hits, "$1=$2"),
+            vec!["caf\u{e9}=12", "na\u{ef}ve=3", "plain=7"]
+        );
+        // And the one-pass replace agrees with them.
+        let (text, count) = s.replace_in_text(&d.text(), "$1=$2").expect("matches");
+        assert_eq!(count, 3);
+        assert_eq!(text, "caf\u{e9}=12\nna\u{ef}ve=3\nplain=7\n");
     }
 
     #[test]
