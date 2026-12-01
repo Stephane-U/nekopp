@@ -1853,6 +1853,14 @@ replaces the whole pattern instead of landing in the middle of it, and an arrow
 key drops the selection again. Re-pointing a search at a new word is then one
 chord and one word, not a row of Backspaces.
 
+The four options that say *how* the pattern is read survive a restart: match
+case, whole word, the reading itself and wrap. They are written to the settings
+file when they change, which is once per press of a chip and never per keystroke,
+and the bar comes back the way it was left. `. matches newline` is not among
+them, because it is a detail of one pattern rather than a habit. The pattern and
+the replacement text are not kept either: a search is about the document in
+front of you, and the bar's own history holds the last twenty of each.
+
 Case-insensitivity is the default, which is what a user typing a word into a
 file expects. The counter turns red when there is no match, which is the only
 feedback a modal-less bar can give.
@@ -3592,6 +3600,10 @@ able to fix in an editor when it goes wrong.
 | `toolbar` | `on`, `off` | `on` |
 | `function_list` | `on`, `off` | `off` |
 | `volatile_find` | `on`, `off` | `on` |
+| `find_case` | `on`, `off`: the bar tells case apart | `off` |
+| `find_word` | `on`, `off`: whole words only | `off` |
+| `find_mode` | `normal`, `extended`, `regex` | `normal` |
+| `find_wrap` | `on`, `off`: a search past the end continues at the start | `on` |
 | `style <slot> #RRGGBB` | one line per overridden style slot | none |
 | `run <command>` | one line per saved Run command | none |
 | `macro <steps>` | one line per saved macro, steps separated by `;` | none |

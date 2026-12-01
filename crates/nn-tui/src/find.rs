@@ -297,6 +297,21 @@ impl Find {
         }
     }
 
+    /// The four options a restart should remember: case, whole word, mode and
+    /// wrap. `.` matching a newline is not among them, for the reason the
+    /// window's bar gives: it is a detail of one pattern, not a habit.
+    pub fn remembered(&self) -> (bool, bool, SearchMode, bool) {
+        (self.match_case, self.whole_word, self.mode, self.wrap)
+    }
+
+    /// Puts the four options a previous run remembered into the bar.
+    pub fn set_remembered(&mut self, case: bool, word: bool, mode: SearchMode, wrap: bool) {
+        self.match_case = case;
+        self.whole_word = word;
+        self.mode = mode;
+        self.wrap = wrap;
+    }
+
     /// Closes the bar, keeping the pattern and leaving the match selected.
     ///
     /// Closing is not cancelling: the caret stays on the match the last Enter
@@ -1121,6 +1136,32 @@ mod tests {
         let mut bar = Find::new();
         bar.open(&editor);
         assert_eq!(bar.count().0, "");
+    }
+
+    #[test]
+    fn the_four_options_are_reported_as_the_marks_stand() {
+        let mut editor = editor("one ONE\n");
+        let mut bar = Find::new();
+        // A fresh bar: case off, whole word off, plain reading, wrap on.
+        assert_eq!(bar.remembered(), (false, false, SearchMode::Normal, true));
+        bar.open(&editor);
+        // Tab walks the marks in the row's order: case, word, the three
+        // readings, then wrap.
+        for _ in 0..3 {
+            bar.handle(Key::Tab, &mut editor);
+            bar.handle(Key::Char(' '), &mut editor);
+        }
+        // The loop left the focus on a reading; walk past it to `.*`.
+        bar.handle(Key::Tab, &mut editor);
+        bar.handle(Key::Tab, &mut editor);
+        bar.handle(Key::Char(' '), &mut editor);
+        bar.handle(Key::Tab, &mut editor);
+        assert_eq!(bar.remembered(), (true, true, SearchMode::Regex, true));
+        bar.handle(Key::Char(' '), &mut editor);
+        assert_eq!(bar.remembered(), (true, true, SearchMode::Regex, false));
+        // And what a restart hands back goes in the same way.
+        bar.set_remembered(false, false, SearchMode::Normal, true);
+        assert_eq!(bar.remembered(), (false, false, SearchMode::Normal, true));
     }
 
     #[test]

@@ -1041,6 +1041,30 @@ impl FindBar {
         self.floating = on;
     }
 
+    /// Puts the four options a previous run remembered into the bar.
+    ///
+    /// Four rather than a whole [`SearchOptions`], because `.` matching a
+    /// newline is a regex detail the settings file does not keep: a value the
+    /// user set for one search should not be overwritten by a restart's default.
+    pub fn set_remembered(&mut self, case: bool, word: bool, mode: SearchMode, wrap: bool) {
+        self.options.case_sensitive = case;
+        self.options.whole_word = word;
+        self.options.mode = mode;
+        self.wrap = wrap;
+        self.stale = true;
+    }
+
+    /// The four options a restart should remember, in the order of
+    /// [`FindBar::set_remembered`].
+    pub fn remembered(&self) -> (bool, bool, SearchMode, bool) {
+        (
+            self.options.case_sensitive,
+            self.options.whole_word,
+            self.options.mode,
+            self.wrap,
+        )
+    }
+
     /// A button's word in the current language.
     ///
     /// The floating window draws the same buttons from its own shaped buffers,

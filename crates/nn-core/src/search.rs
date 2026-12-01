@@ -59,6 +59,30 @@ pub enum SearchMode {
     Regex,
 }
 
+impl SearchMode {
+    /// The word a settings file stores for this mode.
+    ///
+    /// A name rather than a number: the file is read by people, and a mode
+    /// inserted in the middle of the enum would renumber every saved file.
+    pub fn key(self) -> &'static str {
+        match self {
+            SearchMode::Normal => "normal",
+            SearchMode::Extended => "extended",
+            SearchMode::Regex => "regex",
+        }
+    }
+
+    /// The mode `key` names, if it names one.
+    pub fn from_key(key: &str) -> Option<SearchMode> {
+        match key.trim().to_ascii_lowercase().as_str() {
+            "normal" => Some(SearchMode::Normal),
+            "extended" => Some(SearchMode::Extended),
+            "regex" => Some(SearchMode::Regex),
+            _ => None,
+        }
+    }
+}
+
 /// Why a pattern could not be compiled.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchError(pub String);

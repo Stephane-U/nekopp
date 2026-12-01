@@ -39,6 +39,7 @@ use nn_core::backup::BackupMode;
 use nn_core::paths;
 use nn_core::recorder::SavedMacros;
 use nn_core::run::RunList;
+use nn_core::search::SearchMode;
 
 use crate::color::Rgb;
 use crate::keymap::Keymap;
@@ -258,6 +259,20 @@ pub struct Settings {
     /// the text could have used. On, the same search is drawn as a sheet with
     /// tabs -- the presentation Notepad++ ships.
     pub find_floating: bool,
+    /// Whether the find bar tells case apart, kept across a restart.
+    ///
+    /// The four find options are stored for the reason a search box keeps its
+    /// history: a reader who works in a case-sensitive codebase turns this on
+    /// once, and a program that forgets it every morning is a program that asks
+    /// the same question every morning.
+    pub find_case: bool,
+    /// Whether the find bar matches whole words only.
+    pub find_word: bool,
+    /// How the find bar reads its pattern.
+    pub find_mode: SearchMode,
+    /// Whether a search wrapping past the end of the document continues at the
+    /// start. On by default, as in Notepad++.
+    pub find_wrap: bool,
     /// Whether the playground can be opened, from the keyboard and by idling.
     ///
     /// On by default. It is a shortcut and a screensaver, not a mode the window
@@ -372,6 +387,10 @@ impl Default for Settings {
             toolbar: true,
             function_list: false,
             volatile_find: true,
+            find_case: false,
+            find_word: false,
+            find_mode: SearchMode::Normal,
+            find_wrap: true,
             find_floating: false,
             playground: true,
             playground_after: 0,
@@ -467,6 +486,12 @@ impl Settings {
                 "toolbar" => settings.toolbar = value == "on",
                 "function_list" => settings.function_list = value == "on",
                 "volatile_find" => settings.volatile_find = value == "on",
+                "find_case" => settings.find_case = value == "on",
+                "find_word" => settings.find_word = value == "on",
+                "find_mode" => {
+                    settings.find_mode = SearchMode::from_key(value).unwrap_or_default()
+                }
+                "find_wrap" => settings.find_wrap = value == "on",
                 "find_floating" => settings.find_floating = value == "on",
                 "playground" => settings.playground = value == "on",
                 "playground_after" => {
@@ -581,6 +606,10 @@ impl Settings {
         out.push_str(&format!("minimap {}\n", on_off(self.minimap)));
         out.push_str(&format!("function_list {}\n", on_off(self.function_list)));
         out.push_str(&format!("volatile_find {}\n", on_off(self.volatile_find)));
+        out.push_str(&format!("find_case {}\n", on_off(self.find_case)));
+        out.push_str(&format!("find_word {}\n", on_off(self.find_word)));
+        out.push_str(&format!("find_mode {}\n", self.find_mode.key()));
+        out.push_str(&format!("find_wrap {}\n", on_off(self.find_wrap)));
         out.push_str(&format!("find_floating {}\n", on_off(self.find_floating)));
         out.push_str(&format!("playground {}\n", on_off(self.playground)));
         out.push_str(&format!("playground_after {}\n", self.playground_after));
@@ -1024,6 +1053,37 @@ mod tests {
         assert_eq!(read_back.macros, settings.macros);
         assert_eq!(read_back.macros.len(), 2);
         assert!(text.contains("macro insert:a\\;b"), "{text}");
+    }
+
+    #[test]
+    fn the_find_options_round_trip() {
+        let mut settings = Settings::default();
+        // A fresh file: case off, whole word off, plain reading, wrap on.
+        assert!(!settings.find_case && !settings.find_word && settings.find_wrap);
+        assert_eq!(settings.find_mode, SearchMode::Normal);
+        settings.find_case = true;
+        settings.find_word = true;
+        settings.find_mode = SearchMode::Regex;
+        settings.find_wrap = false;
+        let text = settings.render();
+        assert!(text.contains("\nfind_case on\n"), "{text}");
+        assert!(text.contains("\nfind_mode regex\n"), "{text}");
+        assert!(text.contains("\nfind_wrap off\n"), "{text}");
+        let read_back = Settings::parse(&text);
+        assert!(read_back.find_case);
+        assert!(read_back.find_word);
+        assert_eq!(read_back.find_mode, SearchMode::Regex);
+        assert!(!read_back.find_wrap);
+        // A mode the file does not name falls back to the plain reading rather
+        // than to a guess.
+        assert_eq!(
+            Settings::parse("find_mode wildcard\n").find_mode,
+            SearchMode::Normal
+        );
+        assert_eq!(
+            Settings::parse("find_mode EXTENDED\n").find_mode,
+            SearchMode::Extended
+        );
     }
 
     #[test]

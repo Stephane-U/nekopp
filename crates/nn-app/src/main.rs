@@ -2226,6 +2226,12 @@ impl State {
         // The search keeps its pattern and options: the preference moves the
         // presentation, not the search.
         self.find.set_floating(settings.find_floating);
+        self.find.set_remembered(
+            settings.find_case,
+            settings.find_word,
+            settings.find_mode,
+            settings.find_wrap,
+        );
         self.menu.set_keymap(settings.keymap.clone());
         // Turning autosave off has to take the snapshot with it. Leaving it
         // behind would restore buffers on the next launch that the user had
@@ -4596,6 +4602,29 @@ impl State {
     /// because it changes as the user drags, and a range remembered from the
     /// click that turned the setting on would search a document that no longer
     /// matches the screen.
+    /// Writes the find bar's options into the settings, and to disk, when they
+    /// changed.
+    ///
+    /// This runs on every refresh, which is every keystroke, so it compares
+    /// first: four booleans and an enum cost nothing beside the search that just
+    /// ran, and a settings file written per keystroke would be a disk write per
+    /// letter typed.
+    fn remember_find_options(&mut self) {
+        let (case, word, mode, wrap) = self.find.remembered();
+        if self.settings.find_case == case
+            && self.settings.find_word == word
+            && self.settings.find_mode == mode
+            && self.settings.find_wrap == wrap
+        {
+            return;
+        }
+        self.settings.find_case = case;
+        self.settings.find_word = word;
+        self.settings.find_mode = mode;
+        self.settings.find_wrap = wrap;
+        self.settings.save();
+    }
+
     fn refresh_find(&mut self) {
         let active = self.active;
         let within = if self.find.in_selection {
@@ -4613,6 +4642,7 @@ impl State {
         };
         self.find
             .refresh_within(&self.tabs[active].editor.doc, within);
+        self.remember_find_options();
         let matches = self.find.matches.clone();
         let current = self.find.current_match();
         self.view.set_matches(matches, current);

@@ -1130,6 +1130,14 @@ impl App {
         // and the matches are untouched by the preference, which is what the
         // window's own `set_floating` says too.
         self.find.set_floating(self.settings.find_floating);
+        // The bar comes back the way it was left, which is what the window does
+        // with the same four values.
+        self.find.set_remembered(
+            self.settings.find_case,
+            self.settings.find_word,
+            self.settings.find_mode,
+            self.settings.find_wrap,
+        );
         self.apply_language();
         self.keymap = self.settings.keymap.clone();
         self.bind_focus_other();
@@ -1762,6 +1770,7 @@ impl App {
             if let Some(notice) = self.find.take_notice() {
                 self.say(&notice, false);
             }
+            self.remember_find_options();
             return;
         }
         // The completion list takes the five keys that walk or take a row and
@@ -2417,6 +2426,28 @@ impl App {
     /// number means, and what the bar says afterwards all belong here, because
     /// this is the piece that can open a file and the piece with a status line to
     /// answer on.
+    /// Writes the bar's four options into the settings, and to disk, when they
+    /// changed.
+    ///
+    /// Every key the bar takes calls this, so it compares first: four values
+    /// cost nothing, and a settings file written per keystroke would be a disk
+    /// write per letter typed.
+    fn remember_find_options(&mut self) {
+        let (case, word, mode, wrap) = self.find.remembered();
+        if self.settings.find_case == case
+            && self.settings.find_word == word
+            && self.settings.find_mode == mode
+            && self.settings.find_wrap == wrap
+        {
+            return;
+        }
+        self.settings.find_case = case;
+        self.settings.find_word = word;
+        self.settings.find_mode = mode;
+        self.settings.find_wrap = wrap;
+        self.settings.save();
+    }
+
     fn run_prompt(&mut self, kind: PromptKind, text: String) {
         match kind {
             // Counted from one, as the status bar counts, and clamped by the
@@ -7159,6 +7190,27 @@ mod tests {
         );
         assert_eq!(app.tab().editor.doc.text(), "changed\n");
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_find_bar_comes_back_with_the_options_it_was_left_with() {
+        // `one` and `ONE`: with case off the search finds both, with case on it
+        // finds one, and the count on the row is what tells them apart.
+        let mut app = app("one ONE\n");
+        app.run(Action::Find);
+        for ch in "one".chars() {
+            app.handle(Key::Char(ch));
+        }
+        let rows = drawn(&mut app, 100, 6);
+        assert!(rows.iter().any(|row| row.contains("/2")), "{:?}", rows);
+        app.handle(Key::Escape);
+        // The setting a previous run left behind, put in force the way the
+        // settings file puts it.
+        app.settings_mut().find_case = true;
+        app.apply_settings();
+        app.run(Action::Find);
+        let rows = drawn(&mut app, 100, 6);
+        assert!(rows.iter().any(|row| row.contains("/1")), "{:?}", rows);
     }
 
     #[test]
