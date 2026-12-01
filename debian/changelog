@@ -1,3 +1,27 @@
+npp (0.6.0) unstable; urgency=medium
+
+  * Find in Files takes the manual's filter clause -- `pattern in directory
+    filters *.rs !vendor` -- and two preferences for how far it walks: a switch
+    for folders whose name starts with a dot, and a depth from 1 to 64.
+  * Read a file in its own encoding. A UTF-16 or Windows-1252 document is
+    searched rather than skipped, and a file that only Windows-1252 gives a
+    character to -- a curly quote, an em dash, a euro sign -- opens as
+    Windows-1252 instead of showing an invisible control character.
+  * Replace in Files, the manual's reason for the dialog: the same query line
+    with `=> replacement` on its end, counted first and confirmed before it
+    writes, and written back with each file's own encoding and line endings.
+  * Replace All no longer copies the document once per match: 20,000 matches on
+    a 430 KB file went from 4.50 s to 7.9 ms.
+  * A regex `^` and `$` are the ends of a line, as the manual's examples assume,
+    rather than the ends of the whole document.
+  * Typing the `>` of a tag in HTML or XML writes its partner and leaves the
+    caret between the two; the terminal pairs brackets and quotes the way the
+    window always has.
+  * The preferences list scrolls to the row the cursor is on, so the rows at the
+    bottom are reachable on a twenty-four line terminal.
+
+ -- Stephane Urdy <fafanito76@gmail.com>  Sun, 07 Dec 2026 22:40:00 +0100
+
 npp (0.5.0) unstable; urgency=medium
 
   * Add a second front-end: `npp-tui`, a native editor for a terminal. Same
