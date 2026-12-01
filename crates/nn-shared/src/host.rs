@@ -121,6 +121,16 @@ pub trait Host {
     /// Empties the recent list.
     fn clear_recent(&mut self);
 
+    /// Opens the newest recent file that no tab holds.
+    ///
+    /// The list is newest first, so this walks it and takes the first path no tab
+    /// has. Reopening one that is already in front would be a row that did
+    /// nothing, which is the one thing a menu row must not do.
+    fn restore_recent(&mut self);
+
+    /// Opens every recent file that no tab holds.
+    fn open_all_recent(&mut self);
+
     /// Wraps long lines, or stops wrapping them, and remembers the choice.
     fn toggle_wrap(&mut self);
 
@@ -878,6 +888,8 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::PrevTab => host.previous_document(),
         Action::OpenRecent(index) => host.open_recent(index),
         Action::ClearRecent => host.clear_recent(),
+        Action::RestoreRecent => host.restore_recent(),
+        Action::OpenAllRecent => host.open_all_recent(),
         Action::ToggleWrap => host.toggle_wrap(),
         Action::SplitVertical => host.split_pane(Split::Vertical),
         Action::SplitHorizontal => host.split_pane(Split::Horizontal),
@@ -1202,6 +1214,12 @@ mod tests {
         fn clear_recent(&mut self) {
             self.note("clear recent");
         }
+        fn restore_recent(&mut self) {
+            self.note("restore recent");
+        }
+        fn open_all_recent(&mut self) {
+            self.note("open all recent");
+        }
         fn toggle_wrap(&mut self) {
             self.note("wrap");
         }
@@ -1469,6 +1487,8 @@ mod tests {
             (Action::PrevTab, "previous"),
             (Action::OpenRecent(3), "recent 3"),
             (Action::ClearRecent, "clear recent"),
+            (Action::RestoreRecent, "restore recent"),
+            (Action::OpenAllRecent, "open all recent"),
             (Action::Exit, "quit"),
         ];
         for (action, expected) in cases {

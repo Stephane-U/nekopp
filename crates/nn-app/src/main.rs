@@ -2632,6 +2632,18 @@ impl State {
         self.menu.set_runs(&labels);
     }
 
+    /// Whether either pane already has a tab on `path`.
+    ///
+    /// Both panes, because a file opened in the other one is just as open: a row
+    /// that reopened it there would be two buffers on one file.
+    fn panes_hold(&self, path: &std::path::Path) -> bool {
+        Self::tab_holding(&self.tabs, path).is_some()
+            || self
+                .other
+                .as_ref()
+                .is_some_and(|pane| Self::tab_holding(&pane.tabs, path).is_some())
+    }
+
     fn sync_recent(&mut self) {
         let names: Vec<String> = self
             .session
@@ -9737,6 +9749,44 @@ impl nn_shared::host::Host for State {
     fn clear_recent(&mut self) {
         self.session.recent.clear();
         self.sync_recent();
+    }
+
+    fn restore_recent(&mut self) {
+        // The newest entry no pane holds. A row that switched to a tab already in
+        // front would be a row that did nothing, and the list is newest first, so
+        // the first path that is not open is the file the row is named after.
+        let next = self
+            .session
+            .recent
+            .iter()
+            .find(|path| !self.panes_hold(path))
+            .cloned();
+        match next {
+            Some(path) => self.open_path(&path),
+            None => self
+                .status
+                .set_message(Some("Every recent file is open".to_string())),
+        }
+    }
+
+    fn open_all_recent(&mut self) {
+        let paths: Vec<std::path::PathBuf> = self
+            .session
+            .recent
+            .iter()
+            .filter(|path| !self.panes_hold(path))
+            .cloned()
+            .collect();
+        let count = paths.len();
+        for path in paths {
+            self.open_path(&path);
+        }
+        let message = match count {
+            0 => "Every recent file is open".to_string(),
+            1 => "Opened 1 recent file".to_string(),
+            n => format!("Opened {n} recent files"),
+        };
+        self.status.set_message(Some(message));
     }
 
     fn toggle_wrap(&mut self) {

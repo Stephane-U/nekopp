@@ -813,9 +813,17 @@ is refused before the rename rather than after it. The terminal asks the same
 question with the same label and runs the same three steps: check, rename, and
 move the tab to the new name.
 
+The last three rows of the block are the manual's three. "Restore Recent Closed
+File" opens the newest entry that no tab holds and "Open All Recent Files" opens
+every entry that no tab holds, so neither row can put a second buffer on a file
+already in front; the terminal says one line for the whole row -- `opened 2 recent
+files` -- rather than one per file. "Clear Recent" empties the list.
+
 - New (`Ctrl+N`)
 - Open... (`Ctrl+O`)
 - The recent files, one row each (up to ten), by file name
+- Restore Recent Closed File
+- Open All Recent Files
 - Clear Recent
 - Open Containing Folder
   - Explorer

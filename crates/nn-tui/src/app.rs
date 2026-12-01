@@ -5776,6 +5776,43 @@ impl nn_shared::host::Host for App {
         self.say("the recent list is empty", false);
     }
 
+    fn restore_recent(&mut self) {
+        // The newest entry no tab holds, for the window's reason: a row that
+        // switched to a tab already in front would be a row that did nothing.
+        let next = self
+            .session
+            .recent
+            .iter()
+            .find(|path| !self.has_tab(path.as_path()))
+            .cloned();
+        match next {
+            Some(path) => self.open_path(&path.display().to_string()),
+            None => self.say("every recent file is open", false),
+        }
+    }
+
+    fn open_all_recent(&mut self) {
+        let paths: Vec<PathBuf> = self
+            .session
+            .recent
+            .iter()
+            .filter(|path| !self.has_tab(path.as_path()))
+            .cloned()
+            .collect();
+        let count = paths.len();
+        for path in paths {
+            self.open_path(&path.display().to_string());
+        }
+        // One line for the row, not one per file: twenty tabs appearing and
+        // twenty sentences to read would bury each other.
+        let said = match count {
+            0 => "every recent file is open".to_string(),
+            1 => "opened 1 recent file".to_string(),
+            n => format!("opened {n} recent files"),
+        };
+        self.say(&said, false);
+    }
+
     fn toggle_wrap(&mut self) {
         App::toggle_wrap(self);
     }
@@ -11084,6 +11121,41 @@ mod tests {
         app.run(Action::ClearRecent);
         assert!(app.session.recent.is_empty());
         assert_eq!(app.message(), Some("the recent list is empty"));
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn the_two_reopen_rows_take_only_the_files_no_tab_holds() {
+        let first = temp("reopen-a.txt");
+        let second = temp("reopen-b.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = app("blank\n");
+        prompt(&mut app, Action::Open, &first.display().to_string());
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        // Both are open, so there is nothing to restore -- and the row says that
+        // rather than switching to a tab that is already in front.
+        let tabs = app.tabs.len();
+        app.run(Action::RestoreRecent);
+        assert_eq!(app.tabs.len(), tabs);
+        assert_eq!(app.message(), Some("every recent file is open"));
+        // Closed, the newest comes back by name.
+        app.run(Action::CloseTab);
+        app.run(Action::RestoreRecent);
+        assert_eq!(app.tab().editor.doc.path(), Some(second.as_path()));
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.starts_with("opened "), "{said}");
+        // And with both closed, the row that opens them all says how many, in
+        // one line rather than one per file.
+        app.run(Action::CloseTab);
+        app.run(Action::CloseTab);
+        app.run(Action::OpenAllRecent);
+        assert_eq!(app.message(), Some("opened 2 recent files"));
+        assert_eq!(app.tab().editor.doc.path(), Some(first.as_path()));
+        // A second press has nothing left to open.
+        app.run(Action::OpenAllRecent);
+        assert_eq!(app.message(), Some("every recent file is open"));
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
     }

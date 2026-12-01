@@ -1346,6 +1346,36 @@ mod tests {
     }
 
     #[test]
+    fn the_file_menu_carries_the_two_rows_that_reopen_the_list() {
+        // The manual's three rows, in its order, under the entries themselves:
+        // the newest closed file, all of them, then the one that empties the
+        // list. Without an entry the whole block is absent, because a row that
+        // opened nothing would be a row that did nothing.
+        let mut b = bar();
+        let before = flatten(&b.menus[0].items)
+            .iter()
+            .filter(|item| {
+                matches!(
+                    item.action,
+                    Action::RestoreRecent | Action::OpenAllRecent | Action::ClearRecent
+                )
+            })
+            .count();
+        assert_eq!(before, 0, "no list, no rows");
+        b.set_recent(&["one.txt".to_string(), "two.txt".to_string()]);
+        let rows = flatten(&b.menus[0].items);
+        let at = |action: Action| rows.iter().position(|item| item.action == action);
+        let restore = at(Action::RestoreRecent).expect("the restore row");
+        let all = at(Action::OpenAllRecent).expect("the open-all row");
+        let clear = at(Action::ClearRecent).expect("the clear row");
+        assert!(restore < all && all < clear, "{restore} {all} {clear}");
+        assert_eq!(rows[restore].english, "Restore Recent Closed File");
+        assert_eq!(rows[all].english, "Open All Recent Files");
+        // Each of the two answers the host call its name gives it.
+        assert!(find(&b.menus[0].items, Action::RestoreRecent).is_some());
+    }
+
+    #[test]
     fn a_submenu_row_is_a_heading_not_a_command() {
         let bar = submenu_bar();
         let item = &bar.menus[0].items[1];

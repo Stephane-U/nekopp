@@ -323,6 +323,10 @@ pub enum Action {
     /// Run the `n`th saved command.
     RunSaved(usize),
     ClearRecent,
+    /// Opens the newest recent file that no tab has.
+    RestoreRecent,
+    /// Opens every recent file that no tab has.
+    OpenAllRecent,
     ToggleRecording,
     PlayMacro,
     SortAsc,
@@ -717,6 +721,8 @@ impl Action {
             Action::Run => "run",
             Action::RunSaved(_) => "run_saved",
             Action::ClearRecent => "clear_recent",
+            Action::RestoreRecent => "restore_recent",
+            Action::OpenAllRecent => "open_all_recent",
             Action::ToggleRecording => "toggle_recording",
             Action::PlayMacro => "play_macro",
             Action::SortAsc => "sort_asc",
@@ -1037,6 +1043,8 @@ impl Action {
             "prev_bookmark" => Action::PrevBookmark,
             "clear_bookmarks" => Action::ClearBookmarks,
             "clear_recent" => Action::ClearRecent,
+            "restore_recent" => Action::RestoreRecent,
+            "open_all_recent" => Action::OpenAllRecent,
             "run" => Action::Run,
             "toggle_recording" => Action::ToggleRecording,
             "play_macro" => Action::PlayMacro,
@@ -1475,6 +1483,8 @@ impl Action {
         Action::PrevBookmark,
         Action::ClearBookmarks,
         Action::ClearRecent,
+        Action::RestoreRecent,
+        Action::OpenAllRecent,
         Action::Run,
         Action::ToggleRecording,
         Action::PlayMacro,

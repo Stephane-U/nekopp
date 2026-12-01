@@ -1117,6 +1117,19 @@ pub fn file_items(recent: &[String]) -> Vec<Item> {
         for (index, name) in recent.iter().enumerate() {
             items.push(Item::new(name.clone(), Action::OpenRecent(index)));
         }
+        // The manual's three rows about the list, in its order: the newest
+        // closed file, all of them, then the row that empties it. "Restore"
+        // names the file it will open in the row itself when the menu can show
+        // one; the submenu here is flat, so the row opens the newest that no tab
+        // holds.
+        items.push(Item::new(
+            "Restore Recent Closed File",
+            Action::RestoreRecent,
+        ));
+        items.push(Item::new(
+            "Open All Recent Files",
+            Action::OpenAllRecent,
+        ));
         items.push(Item::new("Clear Recent", Action::ClearRecent));
     }
     items.push(Item::separator());
