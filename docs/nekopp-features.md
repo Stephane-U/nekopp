@@ -1124,7 +1124,9 @@ into it. Two preferences decide how far the walk goes: a folder whose name
 starts with a dot is skipped unless "Search Hidden Folders" is on, and the walk
 stops below "Search Depth" levels, which is 24 by default. The directory in the
 clause is counted as the top of the search, so a depth of one reads that folder
-and the files in it. Hits
+and the files in it. A file is read the way opening it reads it, so a UTF-16 or
+Windows-1252 document is searched rather than skipped, and a file that is not
+text at all -- a PNG, an object file -- is passed over. Hits
 stream into the results panel as the walk proceeds, and clicking one opens the
 file at the line. "Find in Projects" runs the same search over every project
 root, with the same clauses.

@@ -26,9 +26,11 @@
 //! way to merge partial results into the panel — and the hit cap means the
 //! common case finishes in a few milliseconds anyway.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use crate::encoding::Encoding;
 use crate::search::{Search, SearchError, SearchOptions};
 
 /// One matching line.
@@ -258,11 +260,9 @@ impl FindInFiles {
         let Ok(bytes) = std::fs::read(path) else {
             return;
         };
-        // A file that is not UTF-8 is not text this editor can show, so it is
-        // not text it should report matches in.
-        let Ok(text) = String::from_utf8(bytes) else {
-            return;
-        };
+        let text = decode(&bytes);
+        // Not text at all: a code page maps every byte to some character, so
+        // detection alone cannot tell a saved note from a `.png`.
         if text.contains('\0') {
             return;
         }
@@ -294,6 +294,26 @@ impl FindInFiles {
             });
         }
     }
+}
+
+/// The text of a file, decoded the way opening it would decode it.
+///
+/// UTF-8 is the fast path, and it is the path every source file takes: the bytes
+/// are borrowed, not copied, and nothing is detected. A file that is not UTF-8 --
+/// a UTF-16 document, a Windows-1252 note -- is decoded with [`Encoding::detect`]
+/// and [`Encoding::decode`], the same two calls `Document::from_bytes` makes, so a
+/// hit opens where the panel says it does. Before this, such a file was skipped in
+/// silence, which reads as "the pattern is not in it" when the pattern is in it.
+///
+/// The UTF-8 byte-order mark is dropped first, because the editor drops it when it
+/// opens the file: keeping it would put a match at the start of line one one
+/// column to the right of where the document shows it.
+fn decode(bytes: &[u8]) -> Cow<'_, str> {
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    if let Ok(text) = std::str::from_utf8(bytes) {
+        return Cow::Borrowed(text);
+    }
+    Encoding::detect(bytes).decode(bytes)
 }
 
 /// What the find-in-files prompt's one line asks for.
@@ -506,6 +526,48 @@ mod tests {
             .unwrap();
         assert_eq!(hits.len(), 3);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_file_that_is_not_utf8_is_decoded_rather_than_skipped() {
+        let dir = temp_dir("encodings");
+        // A Windows-1252 note: `é` is one byte, so the file is not UTF-8.
+        std::fs::write(dir.join("note.txt"), b"caf\xe9 needle\n").unwrap();
+        // A UTF-16LE document with a byte-order mark, which detection reads
+        // from the first two bytes.
+        let mut utf16 = vec![0xff, 0xfe];
+        for unit in "needle\n".encode_utf16() {
+            utf16.extend_from_slice(&unit.to_le_bytes());
+        }
+        std::fs::write(dir.join("wide.txt"), &utf16).unwrap();
+        // A UTF-8 file with a byte-order mark: the mark is not text, so the
+        // match starts at column zero and not at column one.
+        let mut bom = vec![0xef, 0xbb, 0xbf];
+        bom.extend_from_slice(b"needle\n");
+        std::fs::write(dir.join("bom.txt"), &bom).unwrap();
+        // Bytes that are not text at all, with the pattern spelled out in them.
+        std::fs::write(dir.join("blob.bin"), b"\x00needle\x00\x01\x02").unwrap();
+
+        let mut hits = FindInFiles::new("needle", &dir).run().unwrap();
+        hits.sort_by(|a, b| a.path.cmp(&b.path));
+        let names: Vec<String> = hits
+            .iter()
+            .map(|hit| {
+                hit.path
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        assert_eq!(names, ["bom.txt", "note.txt", "wide.txt"]);
+        // The column is counted in characters of the decoded text, which is
+        // what the editor opens the file onto.
+        let note = hits.iter().find(|hit| hit.path.ends_with("note.txt")).unwrap();
+        assert_eq!(note.column, 5);
+        assert_eq!(note.text, "caf\u{e9} needle");
+        let bom = hits.iter().find(|hit| hit.path.ends_with("bom.txt")).unwrap();
+        assert_eq!(bom.column, 0);
     }
 
     #[test]
