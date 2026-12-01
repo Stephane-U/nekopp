@@ -34,7 +34,7 @@ use nn_core::paths::absolute;
 use nn_core::plugin::Context;
 use nn_core::symbols::scan;
 use nn_core::{
-    path_prefix, prefix_range, split_query, CLikeLexer, ConfigLexer, Document, Editor, Encoding,
+    parse_query, path_prefix, prefix_range, CLikeLexer, ConfigLexer, Document, Editor, Encoding,
     EolMode, FindInFiles, DiskChange, Highlighter, Lexer, Macro, Motion, PlainLexer,
     Step as Recorded, Tree, UdlSet, MAX_CANDIDATES, MAX_REPEAT,
 };
@@ -3831,12 +3831,17 @@ impl App {
     /// means the common case is over in a few milliseconds, and the alternative
     /// is a thread, a channel and a way to cancel, for the case where it is not.
     fn find_in_files(&mut self, typed: &str) {
-        let (pattern, directory) = split_query(typed, self.default_search_dir());
+        let query = parse_query(typed, self.default_search_dir());
+        let pattern = query.pattern;
+        let directory = query.directory;
         if pattern.is_empty() {
             self.say("find in files: type a pattern", true);
             return;
         }
-        match FindInFiles::new(&pattern, &directory).run() {
+        // The filters are the prompt's last clause: `*.rs !vendor`. Semicolons
+        // work too, which is how a settings file would have written them.
+        let search = FindInFiles::new(&pattern, &directory).with_filters(&query.filters.join(";"));
+        match search.run() {
             Ok(hits) => {
                 let message = format!(
                     "searched {}: {}",
@@ -9514,6 +9519,36 @@ mod tests {
         assert!(message.ends_with(": 2 hits"), "{message}");
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_file(&other);
+    }
+
+    #[test]
+    fn the_filter_clause_narrows_what_the_walk_reads() {
+        let dir = search_folder("the_filter_clause_narrows_what_the_walk_reads");
+        // A folder the filters exclude, holding a file that would otherwise be a
+        // hit, and a file the exclusions do not name.
+        std::fs::create_dir_all(dir.join("vendor")).expect("mkdir");
+        std::fs::write(dir.join("vendor/three.txt"), "needle in vendor\n").expect("write");
+        let mut app = App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
+
+        // Only `.txt` files, and not the ones under `vendor`: the two hits the
+        // folder had before, and nothing from the excluded folder.
+        let typed = format!("needle in {} filters *.txt !vendor", dir.display());
+        prompt(&mut app, Action::FindInFiles, &typed);
+        let message = app.message().unwrap_or_default().to_string();
+        assert!(message.ends_with(": 2 hits"), "{message}");
+
+        // Every file, which is the same two plus the one in `vendor`.
+        let typed = format!("needle in {}", dir.display());
+        prompt(&mut app, Action::FindInFiles, &typed);
+        let message = app.message().unwrap_or_default().to_string();
+        assert!(message.ends_with(": 3 hits"), "{message}");
+
+        // A filter that matches nothing searches nothing rather than everything.
+        let typed = format!("needle in {} filters *.rs", dir.display());
+        prompt(&mut app, Action::FindInFiles, &typed);
+        let message = app.message().unwrap_or_default().to_string();
+        assert!(message.ends_with(": 0 hits"), "{message}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

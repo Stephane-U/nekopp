@@ -50,7 +50,7 @@ use nn_core::fold::BraceFolder;
 use nn_core::run::{RunCommand, RunContext};
 use nn_core::{
     file_stamp, lines, now_secs, path_prefix, prefix_range,
-    scan_symbols, split_query,
+    parse_query, scan_symbols,
     CLikeLexer, ConfigLexer, DiskChange, Document, Editor, Encoding, EolMode, FindInFiles,
     Highlighter, Lexer, Macro, Motion, PlainLexer, Projects, Step, Tree, Typed, UdlSet,
     MAX_CANDIDATES, MAX_REPEAT,
@@ -8285,11 +8285,16 @@ impl State {
 
     /// Runs find-in-files and shows the results.
     fn find_in_files(&mut self, typed: &str) {
-        let (pattern, directory) = split_query(typed, self.default_search_dir());
+        let query = parse_query(typed, self.default_search_dir());
+        let pattern = query.pattern;
+        let directory = query.directory;
         if pattern.is_empty() {
             return;
         }
-        match FindInFiles::new(&pattern, &directory).run() {
+        // The filters are the prompt's last clause: `*.rs !vendor`. Semicolons
+        // work too, which is how a settings file would have written them.
+        let search = FindInFiles::new(&pattern, &directory).with_filters(&query.filters.join(";"));
+        match search.run() {
             Ok(hits) => {
                 println!(
                     "npp: {} hits for {:?} in {}",

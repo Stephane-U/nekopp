@@ -1111,13 +1111,19 @@ front-ends, so the same key lands on the same hit whichever one is running, and
 neither asks a bar to be open: they read the selection, or the word under the
 caret when there is none.
 
-"Find in Files" is one field with one optional suffix: `pattern in directory`.
-The directory half is only taken when it names a real directory, so a pattern
-that happens to contain " in " still searches for itself. The default directory
-is the active file's folder, because find-in-files means find in the files
-around this one. Hits stream into the results panel as the walk proceeds, and
-clicking one opens the file at the line. "Find in Projects" runs the same search
-over every project root.
+"Find in Files" is one field with two optional suffixes:
+`pattern in directory filters *.rs *.toml !vendor`. The directory half is only
+taken when it names a real directory, so a pattern that happens to contain
+" in " still searches for itself. The default directory is the active file's
+folder, because find-in-files means find in the files around this one. The
+filters clause comes last and its terms are separated by spaces, semicolons or
+commas; a term that starts with `!` is an exclusion and wins over the terms that
+name what to include, which is what `!vendor` or `!*.min.js` is for. An
+exclusion that names a directory prunes it whole, so the walk never descends
+into it. Hits
+stream into the results panel as the walk proceeds, and clicking one opens the
+file at the line. "Find in Projects" runs the same search over every project
+root, with the same clauses.
 
 "Go to Matching Brace" jumps between the bracket under the caret and its
 partner, using the highlighter's styles so a brace inside a string does not

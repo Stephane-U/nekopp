@@ -98,9 +98,15 @@ impl FindInFiles {
     }
 
     /// Sets the `*.rs;*.toml` filter list.
+    ///
+    /// A term that starts with `!` is an exclusion: `*.html !*.min.js` searches
+    /// the HTML files that are not minified, and `!vendor` skips a directory of
+    /// that name. Spaces, semicolons and commas all separate terms, because the
+    /// manual writes them with spaces and a settings file writes them with
+    /// semicolons.
     pub fn with_filters(mut self, filters: &str) -> Self {
         self.filters = filters
-            .split([';', ','])
+            .split([';', ',', ' '])
             .map(str::trim)
             .filter(|f| !f.is_empty())
             .map(str::to_string)
@@ -173,7 +179,7 @@ impl FindInFiles {
             };
             if meta.is_dir() {
                 let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if SKIP_DIRS.contains(&name) || name.starts_with('.') {
+                if SKIP_DIRS.contains(&name) || name.starts_with('.') || self.excluded(name) {
                     continue;
                 }
                 self.walk(&path, depth + 1, search, hits, seen);
@@ -187,12 +193,32 @@ impl FindInFiles {
     }
 
     /// Whether `path` passes the filter list.
+    ///
+    /// Two passes rather than one: an exclusion wins over an inclusion, so
+    /// `*.js !*.min.js` means what it reads. A list of exclusions alone --
+    /// `!vendor` -- searches everything else, which is the way a reader narrows a
+    /// tree without listing the extensions they want.
     fn matches_filter(&self, path: &Path) -> bool {
         if self.filters.is_empty() {
             return true;
         }
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        self.filters.iter().any(|f| glob_match(f, name))
+        if self.excluded(name) {
+            return false;
+        }
+        let mut includes = self.filters.iter().filter(|f| !f.starts_with('!')).peekable();
+        if includes.peek().is_none() {
+            return true;
+        }
+        includes.any(|f| glob_match(f, name))
+    }
+
+    /// Whether `name` matches one of the `!` terms.
+    fn excluded(&self, name: &str) -> bool {
+        self.filters
+            .iter()
+            .filter_map(|f| f.strip_prefix('!'))
+            .any(|f| glob_match(f, name))
     }
 
     fn scan_file(
@@ -250,12 +276,54 @@ impl FindInFiles {
     }
 }
 
+/// What the find-in-files prompt's one line asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Query {
+    /// The pattern, exactly as typed.
+    pub pattern: String,
+    /// Where to walk.
+    pub directory: PathBuf,
+    /// The `*.rs !vendor` filter list, empty when the prompt named none.
+    pub filters: Vec<String>,
+}
+
+/// Reads the find-in-files prompt's one line.
+///
+/// The syntax is the manual's two fields flattened into one, and the order is
+/// fixed so a pattern can contain either keyword:
+///
+/// ```text
+/// pattern in directory filters *.rs *.toml !vendor
+/// ```
+///
+/// The `filters` clause comes last and holds space-separated terms, so a pattern
+/// that contains ` filters ` still works as long as the clause is not last. The
+/// `in` half is only taken when it names a real directory, so a pattern that
+/// happens to contain ` in ` still searches for itself.
+pub fn parse_query(typed: &str, default_dir: PathBuf) -> Query {
+    let mut rest = typed.trim();
+    let mut filters: Vec<String> = Vec::new();
+    if let Some((head, tail)) = rest.rsplit_once(" filters ") {
+        let terms: Vec<String> = tail.split_whitespace().map(str::to_string).collect();
+        // A clause with nothing after it is not a clause: the word is probably
+        // part of what the reader is looking for.
+        if !terms.is_empty() {
+            filters = terms;
+            rest = head.trim();
+        }
+    }
+    let (pattern, directory) = split_query(rest, default_dir);
+    Query {
+        pattern,
+        directory,
+        filters,
+    }
+}
+
 /// Splits `pattern in directory` into its two halves.
 ///
-/// The directory half is only taken when it names a real directory, so a pattern
-/// that happens to contain " in " still searches for itself. This is the whole
-/// of the find-in-files prompt's syntax: one field, one optional suffix, no
-/// second dialog.
+/// Kept for callers that only want the two halves; [`parse_query`] is the whole
+/// of the prompt's syntax and is what the two front-ends read.
 pub fn split_query(typed: &str, default_dir: PathBuf) -> (String, PathBuf) {
     if let Some((pattern, dir)) = typed.rsplit_once(" in ") {
         let dir = dir.trim();
@@ -373,6 +441,86 @@ mod tests {
         let hits = FindInFiles::new("needle", &dir).run().unwrap();
         assert_eq!(hits.len(), 1);
         assert!(hits[0].path.ends_with("sub/deep.txt"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_exclamation_term_excludes_a_file_or_a_directory() {
+        let dir = temp_dir("exclude");
+        std::fs::create_dir_all(dir.join("vendor")).unwrap();
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(dir.join("vendor/lib.js"), "needle\n").unwrap();
+        std::fs::write(dir.join("src/app.js"), "needle\n").unwrap();
+        std::fs::write(dir.join("src/app.min.js"), "needle\n").unwrap();
+        std::fs::write(dir.join("src/app.html"), "needle\n").unwrap();
+
+        // An exclusion narrows an inclusion, and wins over it.
+        let hits = FindInFiles::new("needle", &dir)
+            .with_filters("*.js !*.min.js")
+            .run()
+            .unwrap();
+        let names: Vec<String> = hits
+            .iter()
+            .map(|hit| hit.path.file_name().unwrap().to_string_lossy().to_string())
+            .collect();
+        // `vendor/lib.js` is a JavaScript file the exclusions did not name, so it
+        // is still a hit: an exclusion narrows, it does not imply anything.
+        assert_eq!(names, ["app.js", "lib.js"], "{names:?}");
+
+        // A directory named by an exclusion is pruned whole, which is what
+        // `!vendor` is for.
+        let hits = FindInFiles::new("needle", &dir)
+            .with_filters("!vendor")
+            .run()
+            .unwrap();
+        let names: Vec<String> = hits
+            .iter()
+            .map(|hit| hit.path.file_name().unwrap().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(names, ["app.html", "app.js", "app.min.js"], "{names:?}");
+
+        // Spaces, semicolons and commas all separate terms.
+        let hits = FindInFiles::new("needle", &dir)
+            .with_filters("*.js;*.html !*.min.js")
+            .run()
+            .unwrap();
+        assert_eq!(hits.len(), 3);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_prompt_reads_a_pattern_a_directory_and_a_filter_clause() {
+        let dir = temp_dir("query");
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        let default = PathBuf::from("/tmp");
+
+        // The plain case is still just a pattern.
+        let query = parse_query("needle", default.clone());
+        assert_eq!(query.pattern, "needle");
+        assert_eq!(query.directory, default);
+        assert!(query.filters.is_empty());
+
+        // `in` takes a real directory, and `filters` takes the rest.
+        let typed = format!("needle in {} filters *.rs *.toml !vendor", dir.display());
+        let query = parse_query(&typed, default.clone());
+        assert_eq!(query.pattern, "needle");
+        assert_eq!(query.directory, dir);
+        assert_eq!(query.filters, ["*.rs", "*.toml", "!vendor"]);
+
+        // The clause comes last, and being last is what makes it one: the word
+        // inside the pattern is kept, and only the final ` filters ` is read as
+        // the clause.
+        let query = parse_query("filters in filters *.rs", default.clone());
+        assert_eq!(query.pattern, "filters in");
+        assert_eq!(query.filters, ["*.rs"]);
+        // And a `filters` with no trailing space is not a clause at all.
+        let query = parse_query("one filters", default.clone());
+        assert_eq!(query.pattern, "one filters");
+        assert!(query.filters.is_empty());
+        // A `filters` with nothing after it is part of the pattern.
+        let query = parse_query("filters", default.clone());
+        assert_eq!(query.pattern, "filters");
+        assert!(query.filters.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

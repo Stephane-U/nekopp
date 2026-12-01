@@ -69,7 +69,7 @@ pub use editor::{AutoIndent, Editor, Indent, Motion, Typed};
 pub use codepage::CodePage;
 pub use encoding::Encoding;
 pub use eol::EolMode;
-pub use findinfiles::{split_query, FindInFiles, Hit};
+pub use findinfiles::{parse_query, split_query, FindInFiles, Hit, Query};
 pub use highlighter::Highlighter;
 pub use lang::{
     by_key as lang_by_key, by_name as lang_by_name, for_extension as lang_for_extension,
