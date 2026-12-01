@@ -791,7 +791,7 @@ impl App {
             tabs.push(tab);
         }
         if tabs.is_empty() {
-            tabs.push(Tab::new(Document::new()));
+            tabs.push(self.blank_tab());
         }
         // The file the command line named is the one in front, because it is what
         // the user asked to see; the session's own active index otherwise.
@@ -2091,7 +2091,8 @@ impl App {
         if self.other.is_some() {
             return;
         }
-        self.other = Some(Pane::new(Tab::new(Document::new())));
+        let tab = self.blank_tab();
+        self.other = Some(Pane::new(tab));
         if self.split == Split::None {
             self.split = Split::Vertical;
         }
@@ -2619,8 +2620,37 @@ impl App {
     /// said about it because the bar already is -- the path becomes `[No Name]`
     /// and the count beside it goes up by one.
     fn new_document(&mut self) {
-        self.tabs.push(Tab::new(Document::new()));
+        let tab = self.blank_tab();
+        self.tabs.push(tab);
         self.active = self.tabs.len() - 1;
+    }
+
+    /// The lexer the New Document row asks for, when it asks for one.
+    ///
+    /// Named rather than indexed, because a language file dropped in the folder
+    /// moves every index after it: the settings hold a name for that reason.
+    fn new_language_lexer(&self) -> Option<Box<dyn Lexer>> {
+        let index = self
+            .settings
+            .new_language
+            .as_deref()
+            .and_then(nn_core::lang_by_name)?;
+        let spec = nn_core::LANGS.get(index)?;
+        Some(Box::new(ConfigLexer::new(spec)))
+    }
+
+    /// The tab a blank document opens in, in the configured language.
+    ///
+    /// Every empty document comes through here -- the blank page at startup, New,
+    /// and the tab that takes the place of the last one closed -- so the three
+    /// settings hold for all of them and not only for the one New makes.
+    fn blank_tab(&self) -> Tab {
+        let mut tab = Tab::new(nn_shared::prefs::new_document(&self.settings));
+        if let Some(lexer) = self.new_language_lexer() {
+            tab.highlighter = Highlighter::new(lexer);
+            tab.relex();
+        }
+        tab
     }
 
     /// Moves to the next or the previous document, wrapping around.
@@ -2685,7 +2715,8 @@ impl App {
     /// finish the same way an unasked one does.
     fn close_document_now(&mut self) {
         if self.tabs.len() == 1 {
-            self.load(Document::new());
+            let tab = self.blank_tab();
+            self.load_tab(tab);
             self.say("closed the last document", false);
             return;
         }
@@ -2777,7 +2808,8 @@ impl App {
         let closed = self.tabs.len();
         self.tabs.truncate(1);
         self.active = 0;
-        self.load(Document::new());
+        let tab = self.blank_tab();
+        self.load_tab(tab);
         self.say(&format!("closed {closed} documents"), false);
     }
 
@@ -2823,7 +2855,8 @@ impl App {
         // A pane always holds a document; the window opens a blank page for the
         // same reason.
         if self.tabs.is_empty() {
-            self.tabs.push(Tab::new(Document::new()));
+            let tab = self.blank_tab();
+            self.tabs.push(tab);
             self.active = 0;
         }
         let closed = doomed.len();
@@ -3429,7 +3462,16 @@ impl App {
     /// Scroll, the remembered row and the quit warning all belong to the document
     /// that was open, so a new one starts at its first line with nothing armed.
     fn load(&mut self, doc: Document) {
-        self.tabs[self.active] = Tab::new(doc);
+        self.load_tab(Tab::new(doc));
+    }
+
+    /// Puts an already built tab in the slot the document in front holds.
+    ///
+    /// Split out of [`App::load`] because a blank page is built as a tab, with the
+    /// preferences baked in, rather than as a document that then needs a lexer
+    /// swapped underneath it.
+    fn load_tab(&mut self, tab: Tab) {
+        self.tabs[self.active] = tab;
         self.quit_armed = false;
     }
 
@@ -7545,6 +7587,46 @@ mod tests {
         app.run(Action::SplitVertical);
         app.run(Action::Unsplit);
         assert_eq!(app.tabs.len(), 1);
+    }
+
+    /// The tone of `word` on the row it is drawn on, if that row is on screen.
+    fn tone_of(app: &mut App, word: &str) -> Option<Tone> {
+        let mut grid = Grid::new(60, 8);
+        app.draw(&mut grid);
+        for row in 0..8 {
+            let line: String = (0..60).map(|col| grid.get(row, col).ch).collect();
+            if let Some(at) = line.find(word) {
+                return Some(grid.get(row, at).tone);
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn a_new_document_takes_the_preferences_the_dialog_set() {
+        let mut app = app("one\n");
+        app.settings.new_eol = EolMode::CrLf;
+        app.settings.new_encoding = Encoding::Utf8Bom;
+        // The language by name, because that is what the settings hold and what a
+        // language file dropped in the folder cannot shift.
+        app.settings.new_language = Some("Haskell".to_string());
+        app.new_document();
+        let doc = &app.editor().doc;
+        assert_eq!(doc.eol(), EolMode::CrLf);
+        assert_eq!(doc.encoding(), Encoding::Utf8Bom);
+        // A brand new buffer has nothing to save, whatever it was created with.
+        assert!(!doc.is_dirty(), "a new buffer claims unsaved work");
+        // And it is coloured as the language the row names: `newtype` is a word
+        // Haskell's definition knows and the fallback lexer does not, so the tone
+        // is the one fact that tells the two apart.
+        type_in(&mut app, "newtype Foo = Foo");
+        assert_eq!(tone_of(&mut app, "newtype"), Some(Tone::Keyword));
+        // The same words in a buffer with no language set are drawn as plain
+        // code, which is what makes the assertion above about the setting.
+        let mut plain = self::tests::app("");
+        plain.new_document();
+        type_in(&mut plain, "newtype Foo = Foo");
+        assert_ne!(tone_of(&mut plain, "newtype"), Some(Tone::Keyword));
     }
 
     #[test]

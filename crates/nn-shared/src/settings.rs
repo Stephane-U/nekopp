@@ -39,6 +39,7 @@ use nn_core::backup::BackupMode;
 use nn_core::paths;
 use nn_core::recorder::SavedMacros;
 use nn_core::run::RunList;
+use nn_core::{Encoding, EolMode};
 use nn_core::search::SearchMode;
 
 use crate::color::Rgb;
@@ -273,6 +274,18 @@ pub struct Settings {
     /// Whether a search wrapping past the end of the document continues at the
     /// start. On by default, as in Notepad++.
     pub find_wrap: bool,
+    /// The line ending a new document starts with.
+    ///
+    /// `LF` rather than the platform's, because the editor runs on Linux, on a
+    /// terminal over SSH, and on the files people keep in git: a document that
+    /// began `CRLF` on this machine would be the odd one in every diff. The row
+    /// in Preferences exists for the reader who wants otherwise.
+    pub new_eol: EolMode,
+    /// The encoding a new document starts with.
+    pub new_encoding: Encoding,
+    /// The language a new document starts with, by name, or `None` for the
+    /// built-in lexer.
+    pub new_language: Option<String>,
     /// Whether the playground can be opened, from the keyboard and by idling.
     ///
     /// On by default. It is a shortcut and a screensaver, not a mode the window
@@ -387,6 +400,9 @@ impl Default for Settings {
             toolbar: true,
             function_list: false,
             volatile_find: true,
+            new_eol: EolMode::Lf,
+            new_encoding: Encoding::Utf8,
+            new_language: None,
             find_case: false,
             find_word: false,
             find_mode: SearchMode::Normal,
@@ -486,6 +502,17 @@ impl Settings {
                 "toolbar" => settings.toolbar = value == "on",
                 "function_list" => settings.function_list = value == "on",
                 "volatile_find" => settings.volatile_find = value == "on",
+                "new_eol" => settings.new_eol = EolMode::from_key(value).unwrap_or_default(),
+                "new_encoding" => {
+                    settings.new_encoding = Encoding::from_key(value).unwrap_or_default()
+                }
+                "new_language" => {
+                    settings.new_language = if value == "-" {
+                        None
+                    } else {
+                        Some(value.to_string())
+                    }
+                }
                 "find_case" => settings.find_case = value == "on",
                 "find_word" => settings.find_word = value == "on",
                 "find_mode" => {
@@ -606,6 +633,12 @@ impl Settings {
         out.push_str(&format!("minimap {}\n", on_off(self.minimap)));
         out.push_str(&format!("function_list {}\n", on_off(self.function_list)));
         out.push_str(&format!("volatile_find {}\n", on_off(self.volatile_find)));
+        out.push_str(&format!("new_eol {}\n", self.new_eol.key()));
+        out.push_str(&format!("new_encoding {}\n", self.new_encoding.key()));
+        out.push_str(&format!(
+            "new_language {}\n",
+            self.new_language.as_deref().unwrap_or("-")
+        ));
         out.push_str(&format!("find_case {}\n", on_off(self.find_case)));
         out.push_str(&format!("find_word {}\n", on_off(self.find_word)));
         out.push_str(&format!("find_mode {}\n", self.find_mode.key()));
@@ -1084,6 +1117,32 @@ mod tests {
             Settings::parse("find_mode EXTENDED\n").find_mode,
             SearchMode::Extended
         );
+    }
+
+    #[test]
+    fn the_new_document_preferences_round_trip() {
+        let mut settings = Settings::default();
+        // A fresh file writes Unix line endings, UTF-8, and no language: what a
+        // document gets when nobody asked for anything else.
+        assert_eq!(settings.new_eol, EolMode::Lf);
+        assert_eq!(settings.new_encoding, Encoding::Utf8);
+        assert_eq!(settings.new_language, None);
+        settings.new_eol = EolMode::CrLf;
+        settings.new_encoding = Encoding::CodePage(nn_core::codepage::CodePage::Iso8859_15);
+        settings.new_language = Some("Rust".to_string());
+        let text = settings.render();
+        assert!(text.contains("\nnew_eol crlf\n"), "{text}");
+        assert!(text.contains("\nnew_encoding iso885915\n"), "{text}");
+        assert!(text.contains("\nnew_language Rust\n"), "{text}");
+        let read_back = Settings::parse(&text);
+        assert_eq!(read_back.new_eol, EolMode::CrLf);
+        assert_eq!(
+            read_back.new_encoding,
+            Encoding::CodePage(nn_core::codepage::CodePage::Iso8859_15)
+        );
+        assert_eq!(read_back.new_language.as_deref(), Some("Rust"));
+        // `-` is how the file says "no language", which is not a language name.
+        assert_eq!(Settings::parse("new_language -\n").new_language, None);
     }
 
     #[test]

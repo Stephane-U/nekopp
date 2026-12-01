@@ -332,6 +332,24 @@ struct Tab {
     mirror_rev: u64,
 }
 
+/// A blank page in a tab, as Preferences > New Document describes it.
+///
+/// Every empty document comes through here -- the blank tab at startup, New, and
+/// the tab that takes the place of the last one closed -- so the three settings
+/// hold for all of them and not only for the one New makes. The language is set
+/// after the tab is built because that is what re-highlights.
+fn blank_tab(settings: &Settings, langs: &UdlSet) -> Tab {
+    let mut tab = Tab::new(nn_shared::prefs::new_document(settings), langs);
+    if let Some(index) = settings
+        .new_language
+        .as_deref()
+        .and_then(nn_core::lang_by_name)
+    {
+        tab.set_language(langs, Language::Spec(index));
+    }
+    tab
+}
+
 impl Tab {
     /// Opens `doc` and highlights it, unless it is too big to be worth it.
     ///
@@ -959,7 +977,7 @@ impl State {
         );
         tab_bar.set_layout(settings.tab_layout);
         Pane {
-            tabs: vec![Tab::new(Document::new(), &self.langs)],
+            tabs: vec![blank_tab(&settings, &self.langs)],
             active: 0,
             view,
             tab_bar,
@@ -1670,7 +1688,12 @@ impl State {
             }
         }
         if tabs.is_empty() {
-            tabs.push(Tab::new(Document::new(), &langs));
+            // The settings are read here because the window has not loaded them
+            // yet: the blank tab is the first thing built. One small file, once,
+            // at startup, and it is the same read `load_settings` does a moment
+            // later -- cheap enough that a blank page with the wrong line
+            // endings, until the first New, is the worse trade.
+            tabs.push(blank_tab(&Settings::load(), &langs));
             active = 0;
         }
         let find = FindBar::new(
@@ -2802,7 +2825,8 @@ impl State {
 
     /// Opens an empty document in a new tab.
     fn new_tab(&mut self) {
-        self.tabs.push(Tab::new(Document::new(), &self.langs));
+        let tab = blank_tab(&self.settings, &self.langs);
+        self.tabs.push(tab);
         self.active = self.tabs.len() - 1;
         self.after_tab_change();
     }
@@ -2905,7 +2929,7 @@ impl State {
             return;
         }
         if self.tabs.len() == 1 {
-            self.tabs[0] = Tab::new(Document::new(), &self.langs);
+            self.tabs[0] = blank_tab(&self.settings, &self.langs);
             self.active = 0;
         } else {
             self.tabs.remove(self.active);
@@ -3058,7 +3082,8 @@ impl State {
         }
         self.tabs.truncate(kept);
         if self.tabs.is_empty() {
-            self.tabs.push(Tab::new(Document::new(), &self.langs));
+            let tab = blank_tab(&self.settings, &self.langs);
+            self.tabs.push(tab);
         }
         self.active = 0;
         self.after_tab_change();

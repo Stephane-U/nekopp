@@ -459,6 +459,9 @@
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Πάνω/Κάτω  Αριστερά/Δεξιά  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Πάνω/Κάτω  Αριστερά/Δεξιά  Enter ανοίγει  Esc κλείνει"/>
                 <Item id="File Dialog" name="Παράθυρο διαλόγου αρχείων"/>
+                <Item id="New Document: EOL" name="Νέο έγγραφο: τέλος γραμμής"/>
+                <Item id="New Document: Encoding" name="Νέο έγγραφο: κωδικοποίηση"/>
+                <Item id="New Document: Language" name="Νέο έγγραφο: γλώσσα"/>
                 <Item id="System dialog" name="Παράθυρο διαλόγου συστήματος"/>
                 <Item id="Tab Width" name="Πλάτος στηλοθέτη"/>
                 <Item id="Play macro times:" name="Πλήθος εκτελέσεων μακροεντολής:"/>

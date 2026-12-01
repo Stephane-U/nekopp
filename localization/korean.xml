@@ -459,6 +459,9 @@
                 <Item id="Tab Width" name="탭 너비"/>
                 <Item id="Import theme from:" name="테마를 가져올 위치:"/>
                 <Item id="File Dialog" name="파일 대화 상자"/>
+                <Item id="New Document: EOL" name="새 문서: 줄 끝 문자"/>
+                <Item id="New Document: Encoding" name="새 문서: 인코딩"/>
+                <Item id="New Document: Language" name="새 문서: 언어"/>
                 <Item id="Hash file:" name="파일 해시:"/>
                 <Item id="Find in files:" name="파일에서 찾기:"/>
                 <Item id="Edit..." name="편집..."/>

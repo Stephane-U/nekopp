@@ -416,6 +416,9 @@
                 <Item id="Replace All" name="Erstat alle"/>
                 <Item id="Replace:" name="Erstat:"/>
                 <Item id="File Dialog" name="Fildialog"/>
+                <Item id="New Document: EOL" name="Nyt dokument: linjeafslutning"/>
+                <Item id="New Document: Encoding" name="Nyt dokument: tegnkodning"/>
+                <Item id="New Document: Language" name="Nyt dokument: sprog"/>
                 <Item id="Volatile Find" name="Flygtig søgning"/>
                 <Item id="Off" name="Fra"/>
                 <Item id="Go to line:" name="Gå til linje:"/>

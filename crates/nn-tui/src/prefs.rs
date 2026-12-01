@@ -82,6 +82,10 @@ impl Picker {
                 .iter()
                 .map(|choice| choice.label().to_string())
                 .collect(),
+            // The three New Document rows offer one plain list each, in the
+            // order the shared module answers for, so the label a list shows is
+            // the value that gets saved.
+            Row::NewEol | Row::NewEncoding | Row::NewLanguage => nn_shared::prefs::choices(row),
             _ => languages.iter().map(|(_, name)| name.clone()).collect(),
         };
         let selected = match row {
@@ -89,6 +93,9 @@ impl Picker {
                 .iter()
                 .position(|choice| *choice == settings.theme)
                 .unwrap_or(0),
+            Row::NewEol | Row::NewEncoding | Row::NewLanguage => {
+                nn_shared::prefs::choice_of(settings, row)
+            }
             _ => languages
                 .iter()
                 .position(|(file, _)| {
@@ -119,6 +126,9 @@ impl Picker {
                 if let Some(choice) = ThemeChoice::ALL.get(self.selected) {
                     settings.theme = *choice;
                 }
+            }
+            Row::NewEol | Row::NewEncoding | Row::NewLanguage => {
+                nn_shared::prefs::choose(settings, self.row, self.selected);
             }
             _ => {
                 if let Some((file, _)) = languages.get(self.selected) {
@@ -405,6 +415,16 @@ fn draw_box(grid: &mut Grid, left: usize, top: usize, width: usize, height: usiz
 mod tests {
     use super::*;
 
+    /// The index of the Language row, which is the row that steps through the
+    /// installed translations. Derived rather than typed, because a row added
+    /// above it would make a fixed number point at something else.
+    fn language_row() -> usize {
+        Row::ALL
+            .iter()
+            .position(|row| *row == Row::Language)
+            .expect("the Language row")
+    }
+
     fn dialog() -> Prefs {
         let mut prefs = Prefs::new();
         prefs.open();
@@ -577,7 +597,7 @@ mod tests {
             language: Some("french.xml".to_string()),
             ..Settings::default()
         };
-        prefs.set_selected(15); // the Language row
+        prefs.set_selected(language_row());
         prefs.handle(Key::Enter, &mut settings);
         let picker = prefs.picker.as_ref().expect("a list");
         assert_eq!(picker.items, ["English", "French"]);
@@ -628,7 +648,7 @@ mod tests {
         ]);
         let mut settings = Settings::default();
         assert_eq!(prefs.value(&settings, Row::Language), "English");
-        prefs.set_selected(15); // the Language row
+        prefs.set_selected(language_row());
         prefs.handle(Key::Right, &mut settings);
         assert_eq!(settings.language.as_deref(), Some("french.xml"));
         assert_eq!(prefs.value(&settings, Row::Language), "French");

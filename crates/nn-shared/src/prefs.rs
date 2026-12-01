@@ -15,7 +15,7 @@
 
 //! The rows of the preferences dialog.
 //!
-//! The dialog is the same dialog in both front-ends: same seventeen settings in
+//! The dialog is the same dialog in both front-ends: same twenty settings in
 //! the same order, because a user who has learned where Tab Width sits should
 //! find it there whichever one they opened. So the order, the labels and -- the
 //! part that matters more -- which rows are switches, which step through a value
@@ -26,7 +26,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 17;
+pub const ROWS: usize = 20;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,6 +46,10 @@ pub enum Row {
     Backup,
     Autosave,
     FileDialog,
+    /// What a new document is written with, and in.
+    NewEol,
+    NewEncoding,
+    NewLanguage,
     Language,
     Shortcuts,
 }
@@ -68,6 +72,9 @@ impl Row {
         Row::Backup,
         Row::Autosave,
         Row::FileDialog,
+        Row::NewEol,
+        Row::NewEncoding,
+        Row::NewLanguage,
         Row::Language,
         Row::Shortcuts,
     ];
@@ -90,6 +97,12 @@ impl Row {
             Row::Backup => "Backup on Save",
             Row::Autosave => "Autosave",
             Row::FileDialog => "File Dialog",
+            // Prefixed rather than given a page of their own: this dialog is one
+            // list, and three rows that belong together say so in their labels
+            // instead of in a heading the list does not have.
+            Row::NewEol => "New Document: EOL",
+            Row::NewEncoding => "New Document: Encoding",
+            Row::NewLanguage => "New Document: Language",
             Row::Language => "Language",
             Row::Shortcuts => "Shortcuts",
         }
@@ -129,7 +142,10 @@ impl Row {
     /// Stepping through fifty values to find Tokyo Night is a dialog you cannot
     /// use, and the same row with a list is a dialog you can.
     pub fn opens_picker(self) -> bool {
-        matches!(self, Row::Theme | Row::Language)
+        matches!(
+            self,
+            Row::Theme | Row::Language | Row::NewEol | Row::NewEncoding | Row::NewLanguage
+        )
     }
 }
 
@@ -191,6 +207,12 @@ pub fn value_of(
             .map(|(_, name)| name.clone())
             .unwrap_or_else(|| "English".to_string()),
         Row::FileDialog => tr(settings.file_dialog.label()).to_string(),
+        Row::NewEol => tr(settings.new_eol.label()).to_string(),
+        Row::NewEncoding => settings.new_encoding.name().to_string(),
+        Row::NewLanguage => match settings.new_language.as_deref() {
+            Some(name) => name.to_string(),
+            None => tr("None (Normal Text)").to_string(),
+        },
         Row::Shortcuts => tr("Edit..."),
     }
 }
@@ -299,11 +321,126 @@ pub fn adjust(
             let file = languages[next].0.clone();
             settings.language = if file.is_empty() { None } else { Some(file) };
         }
-        // Nothing to step through: the row opens a dialog instead.
+        // Nothing to step through: the row opens a list or a dialog instead.
+        Row::NewEol | Row::NewEncoding | Row::NewLanguage => {}
         Row::Shortcuts => {}
     }
     *settings != before
 }
+
+// ---- the three new-document lists -----------------------------------------
+
+/// Every encoding the New Document row offers.
+///
+/// The four the Encoding menu keeps at the top of the file list, then the 41
+/// code pages the Character sets submenu holds, in the same order: a settings
+/// file written by one list and read by the other has to agree about what an
+/// index means.
+pub fn encodings() -> Vec<Encoding> {
+    let mut all = vec![
+        Encoding::Utf8,
+        Encoding::Utf8Bom,
+        Encoding::Utf16Le,
+        Encoding::Utf16Be,
+    ];
+    all.extend(CodePage::ALL.into_iter().map(Encoding::CodePage));
+    all
+}
+
+/// The languages the New Document row offers: plain first, then the table.
+///
+/// Built-in languages only. A user-defined language is a file on disk that the
+/// preferences dialog does not read, and a list that changed length when a
+/// language file was dropped in a folder would be a list whose saved index
+/// means something else tomorrow -- which is why the row stores a name.
+pub fn languages() -> Vec<&'static str> {
+    std::iter::once("None (Normal Text)")
+        .chain(nn_core::LANGS.iter().map(|spec| spec.name))
+        .collect()
+}
+
+/// The values a row that opens a list offers, top to bottom.
+///
+/// Empty for a row that opens no list. The order is the contract between this
+/// function and [`choose`], and a test walks every index of every row to keep
+/// the two in step.
+pub fn choices(row: Row) -> Vec<String> {
+    match row {
+        Row::NewEol => EolMode::ALL
+            .iter()
+            .map(|mode| mode.label().to_string())
+            .collect(),
+        Row::NewEncoding => encodings()
+            .iter()
+            .map(|encoding| encoding.name().to_string())
+            .collect(),
+        Row::NewLanguage => languages().iter().map(|name| name.to_string()).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Which of [`choices`] the settings hold, for a row that opens a list.
+pub fn choice_of(settings: &Settings, row: Row) -> usize {
+    match row {
+        Row::NewEol => EolMode::ALL
+            .iter()
+            .position(|mode| *mode == settings.new_eol)
+            .unwrap_or(0),
+        Row::NewEncoding => encodings()
+            .iter()
+            .position(|encoding| *encoding == settings.new_encoding)
+            .unwrap_or(0),
+        Row::NewLanguage => settings
+            .new_language
+            .as_deref()
+            .and_then(|name| languages().iter().position(|one| *one == name))
+            .unwrap_or(0),
+        _ => 0,
+    }
+}
+
+/// An empty document as the three New Document rows describe it.
+///
+/// Both front-ends open every blank page through this -- the one at startup, New,
+/// and the tab that takes the place of the last one closed -- so the three
+/// settings hold for all of them and not only for the one New makes.
+///
+/// The two setters dirty a document, because changing the line endings of a file
+/// an editor already holds is an edit. A document being created is not edited by
+/// the preferences it is created with, so it starts clean: a brand new tab marked
+/// `*` would be a lie about unsaved work.
+pub fn new_document(settings: &Settings) -> Document {
+    let mut doc = Document::new();
+    doc.set_eol(settings.new_eol);
+    doc.set_encoding(settings.new_encoding);
+    doc.mark_clean();
+    doc
+}
+
+/// Puts entry `index` of [`choices`] in force. Returns whether it changed.
+pub fn choose(settings: &mut Settings, row: Row, index: usize) -> bool {
+    let before = settings.clone();
+    match row {
+        Row::NewEol => match EolMode::ALL.get(index) {
+            Some(mode) => settings.new_eol = *mode,
+            None => return false,
+        },
+        Row::NewEncoding => match encodings().get(index) {
+            Some(encoding) => settings.new_encoding = *encoding,
+            None => return false,
+        },
+        Row::NewLanguage => match languages().get(index) {
+            Some(name) if *name == "None (Normal Text)" => settings.new_language = None,
+            Some(name) => settings.new_language = Some((*name).to_string()),
+            None => return false,
+        },
+        _ => return false,
+    }
+    *settings != before
+}
+
+use nn_core::codepage::CodePage;
+use nn_core::{Document, Encoding, EolMode};
 
 use crate::settings::{FileDialog, Settings, UiScale, MAX_AUTOSAVE, MAX_FONT_SIZE,
     MAX_PLAYGROUND_MINUTES, MAX_TAB_WIDTH, MIN_AUTOSAVE, MIN_FONT_SIZE,
@@ -384,6 +521,60 @@ mod tests {
         assert_eq!(settings.wrap, !before);
         // An action row has nothing to step through.
         assert!(!adjust(&mut settings, Row::Shortcuts, 1, &languages));
+    }
+
+    #[test]
+    fn every_list_offers_the_value_it_writes() {
+        // The three New Document rows are the ones whose list is built here, so
+        // the label a dialog shows and the value the settings hold after that
+        // entry is picked have to be the same word. A walk of every index is the
+        // only way to catch an off-by-one that happens to be right at the top.
+        for row in [Row::NewEol, Row::NewEncoding, Row::NewLanguage] {
+            let list = choices(row);
+            assert!(list.len() > 1, "{row:?} offers nothing to pick");
+            // Where the list opens on a fresh file, which is the entry in force
+            // and not necessarily the first one: the line-ending list starts with
+            // Windows and a new document is written with Unix.
+            let in_force = choice_of(&Settings::default(), row);
+            for (index, label) in list.iter().enumerate() {
+                let mut settings = Settings::default();
+                // Picking the entry already in force is not a change.
+                assert_eq!(
+                    choose(&mut settings, row, index),
+                    index != in_force,
+                    "{row:?} at {index}",
+                );
+                assert_eq!(
+                    &value_of(&settings, row, &[], &identity),
+                    label,
+                    "{row:?} at {index}",
+                );
+                assert_eq!(choice_of(&settings, row), index, "{row:?} at {index}");
+            }
+            // An index past the end changes nothing at all.
+            let mut settings = Settings::default();
+            assert!(!choose(&mut settings, row, list.len()), "{row:?}");
+            assert_eq!(settings, Settings::default(), "{row:?}");
+        }
+    }
+
+    #[test]
+    fn a_new_document_is_written_the_way_the_rows_say() {
+        let settings = Settings {
+            new_eol: EolMode::CrLf,
+            new_encoding: Encoding::Utf8Bom,
+            ..Settings::default()
+        };
+        let doc = new_document(&settings);
+        assert_eq!(doc.eol(), EolMode::CrLf);
+        assert_eq!(doc.encoding(), Encoding::Utf8Bom);
+        // Creating a document with preferences is not editing it: a new tab with
+        // an asterisk on it would claim unsaved work that does not exist.
+        assert!(!doc.is_dirty());
+        // And the defaults are what a fresh settings file means.
+        let plain = new_document(&Settings::default());
+        assert_eq!(plain.eol(), EolMode::Lf);
+        assert_eq!(plain.encoding(), Encoding::Utf8);
     }
 
     #[test]

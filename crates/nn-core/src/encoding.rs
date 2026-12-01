@@ -71,6 +71,33 @@ impl Encoding {
         }
     }
 
+    /// The word a settings file stores for this set.
+    ///
+    /// The four fixed sets have the names this file uses; a code page is stored
+    /// under its own name normalised, so `ISO 8859-1` is `iso88591`. Short
+    /// because a settings line is read by people, and stable because the name
+    /// of a set does not change when another set is added above it.
+    pub fn key(self) -> String {
+        match self {
+            Encoding::Utf8 => "utf-8".to_string(),
+            Encoding::Utf8Bom => "utf-8-bom".to_string(),
+            Encoding::Utf16Le => "utf-16-le".to_string(),
+            Encoding::Utf16Be => "utf-16-be".to_string(),
+            Encoding::CodePage(page) => normalise_name(page.name()),
+        }
+    }
+
+    /// The set `key` names, if it names one. The inverse of [`Encoding::key`].
+    pub fn from_key(key: &str) -> Option<Encoding> {
+        match normalise_name(key).as_str() {
+            "utf8bom" => return Some(Encoding::Utf8Bom),
+            "utf16le" => return Some(Encoding::Utf16Le),
+            "utf16be" => return Some(Encoding::Utf16Be),
+            _ => {}
+        }
+        encoding_by_name(key)
+    }
+
     /// Identifies the encoding of `bytes`.
     ///
     /// A BOM is authoritative. Without one we accept UTF-8 if it validates and
@@ -256,8 +283,6 @@ fn encoding_by_name(name: &str) -> Option<Encoding> {
         _ => {}
     }
     let wanted = match wanted.as_str() {
-        // The one page whose name is spelled out beside its number.
-        "oemus" | "cp437" | "ibm437" => "oem437".to_string(),
         // ISO 8859-1 under the number IBM gave it, which some documents use.
         "cp819" | "ibm819" => "iso88591".to_string(),
         "latin1" | "l1" => "iso88591".to_string(),
@@ -290,10 +315,20 @@ fn page_named(wanted: &str) -> Option<CodePage> {
 /// `name` with everything but its letters and digits removed, lowercased.
 ///
 /// `ISO-8859-15`, `iso_8859_15` and `ISO 8859-15` are one set written three
-/// ways, and a document writes whichever its editor wrote.
+/// ways, and a document writes whichever its editor wrote. A name that carries
+/// a description after a colon -- the table has `OEM-US : CP437` and
+/// `OEM 860 : Portuguese` -- is read by its part that holds a digit, because
+/// that part is the number and the rest is a note.
 fn normalise_name(name: &str) -> String {
     let head = name.split(':').next().unwrap_or(name);
-    head.chars()
+    let tail = name.rsplit(':').next().unwrap_or(name);
+    let chosen = if tail.chars().any(|ch| ch.is_ascii_digit()) {
+        tail
+    } else {
+        head
+    };
+    chosen
+        .chars()
         .filter(|ch| ch.is_ascii_alphanumeric())
         .map(|ch| ch.to_ascii_lowercase())
         .collect()
@@ -383,6 +418,31 @@ mod tests {
             Encoding::declared(b"<meta charset=\"utf-8\">"),
             Some(Encoding::Utf8)
         );
+    }
+
+    #[test]
+    fn every_set_round_trips_through_its_settings_key() {
+        let mut all = vec![
+            Encoding::Utf8,
+            Encoding::Utf8Bom,
+            Encoding::Utf16Le,
+            Encoding::Utf16Be,
+        ];
+        all.extend(CodePage::ALL.into_iter().map(Encoding::CodePage));
+        for encoding in all {
+            assert_eq!(
+                Encoding::from_key(&encoding.key()),
+                Some(encoding),
+                "{encoding:?}"
+            );
+        }
+        // The keys are the short spellings, and a document's spelling of the
+        // same set reads back to the same value.
+        assert_eq!(Encoding::Utf8.key(), "utf-8");
+        assert_eq!(Encoding::CodePage(CodePage::Iso8859_15).key(), "iso885915");
+        assert_eq!(Encoding::CodePage(CodePage::Oem437).key(), "cp437");
+        assert_eq!(Encoding::from_key("latin9"), Encoding::from_key("iso-8859-15"));
+        assert_eq!(Encoding::from_key("nothing like a charset"), None);
     }
 
     #[test]

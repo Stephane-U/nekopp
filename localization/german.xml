@@ -412,6 +412,9 @@
                 <Item id="Autosave" name="Automatisches Speichern"/>
                 <Item id="Edit..." name="Bearbeiten..."/>
                 <Item id="File Dialog" name="Dateidialog"/>
+                <Item id="New Document: EOL" name="Neues Dokument: Zeilenende"/>
+                <Item id="New Document: Encoding" name="Neues Dokument: Kodierung"/>
+                <Item id="New Document: Language" name="Neues Dokument: Sprache"/>
                 <Item id="Date time format:" name="Datums- und Uhrzeitformat:"/>
                 <Item id="Print" name="Drucken"/>
                 <Item id="On" name="Ein"/>

@@ -446,6 +446,9 @@
                 <Item id="Zoom In" name="放大"/>
                 <Item id="Folder:" name="文件夹:"/>
                 <Item id="File Dialog" name="文件对话框"/>
+                <Item id="New Document: EOL" name="新建文档：行尾"/>
+                <Item id="New Document: Encoding" name="新建文档：编码"/>
+                <Item id="New Document: Language" name="新建文档：语言"/>
                 <Item id="None" name="无"/>
                 <Item id="no match" name="无匹配项"/>
                 <Item id="Date time format:" name="日期时间格式:"/>

@@ -446,6 +446,9 @@
                 <Item id="Date time format:" name="日期時間格式:"/>
                 <Item id="Volatile Find" name="易失尋找"/>
                 <Item id="File Dialog" name="檔案對話方塊"/>
+                <Item id="New Document: EOL" name="新建文件：行尾"/>
+                <Item id="New Document: Encoding" name="新建文件：編碼"/>
+                <Item id="New Document: Language" name="新建文件：語言"/>
                 <Item id="Col:" name="欄:"/>
                 <Item id="bad regex" name="正規表示式無效"/>
                 <Item id="None" name="無"/>

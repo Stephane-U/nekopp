@@ -410,6 +410,9 @@
                 <Item id="On" name="Ativado"/>
                 <Item id="Toolbar" name="Barra de ferramentas"/>
                 <Item id="File Dialog" name="Caixa de diálogo de ficheiro"/>
+                <Item id="New Document: EOL" name="Novo documento: fim de linha"/>
+                <Item id="New Document: Encoding" name="Novo documento: codificação"/>
+                <Item id="New Document: Language" name="Novo documento: idioma"/>
                 <Item id="System dialog" name="Caixa de diálogo do sistema"/>
                 <Item id="Load session:" name="Carregar sessão:"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Cima/Baixo  Esquerda/Direita  Enter  Esc"/>

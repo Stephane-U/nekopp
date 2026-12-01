@@ -43,6 +43,41 @@ impl EolMode {
         }
     }
 
+    /// Every mode, in the order the Encoding menu lists them.
+    pub const ALL: [EolMode; 3] = [EolMode::CrLf, EolMode::Lf, EolMode::Cr];
+
+    /// The name the preferences dialog shows, which says what the file gets.
+    ///
+    /// Not the status bar's two letters: a reader choosing how a new document
+    /// will be written is owed the characters, and `CRLF` alone does not say
+    /// which platform writes them.
+    pub const fn label(self) -> &'static str {
+        match self {
+            EolMode::Lf => "Unix (LF)",
+            EolMode::CrLf => "Windows (CR LF)",
+            EolMode::Cr => "Macintosh (CR)",
+        }
+    }
+
+    /// The word a settings file stores for this mode.
+    pub const fn key(self) -> &'static str {
+        match self {
+            EolMode::Lf => "lf",
+            EolMode::CrLf => "crlf",
+            EolMode::Cr => "cr",
+        }
+    }
+
+    /// The mode `key` names, if it names one.
+    pub fn from_key(key: &str) -> Option<EolMode> {
+        match key.trim().to_ascii_lowercase().as_str() {
+            "lf" | "unix" => Some(EolMode::Lf),
+            "crlf" | "windows" => Some(EolMode::CrLf),
+            "cr" | "mac" | "macintosh" => Some(EolMode::Cr),
+            _ => None,
+        }
+    }
+
     /// Human-readable name, as shown in the status bar.
     pub const fn name(self) -> &'static str {
         match self {

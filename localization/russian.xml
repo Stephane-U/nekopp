@@ -417,6 +417,9 @@
                 <Item id="Off" name="Выкл."/>
                 <Item id="Run Multiple Macros" name="Выполнить несколько макросов"/>
                 <Item id="File Dialog" name="Диалог файлов"/>
+                <Item id="New Document: EOL" name="Новый документ: конец строки"/>
+                <Item id="New Document: Encoding" name="Новый документ: кодировка"/>
+                <Item id="New Document: Language" name="Новый документ: язык"/>
                 <Item id="length:" name="длина:"/>
                 <Item id="Load session:" name="Загрузить сеанс:"/>
                 <Item id="Replace" name="Заменить"/>

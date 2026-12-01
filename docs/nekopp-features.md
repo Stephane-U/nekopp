@@ -2631,8 +2631,19 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Backup on Save | None, Simple, Verbose | None |
 | Autosave | Seconds between snapshots; zero is off | 7 |
 | File Dialog | System dialog (XDG portal) or built-in browser | System dialog |
+| New Document: EOL | Windows (CR LF), Unix (LF) or Macintosh (CR) | Unix (LF) |
+| New Document: Encoding | The four Unicode forms, then the 41 code pages | UTF-8 |
+| New Document: Language | None, or one of the built-in languages | None |
 | Language | English or one of the 23 bundled localisations | English |
 | Shortcuts | Opens the shortcut mapper | -- |
+
+The three New Document rows are what every blank page is created with: the
+document New makes, the one the window opens at startup, and the one that takes
+the place of the last tab closed. Both front-ends build those pages through one
+shared function, so a file started in the terminal and a file started in the
+window are the same file. A page created this way is not marked as modified --
+the preferences are how it was made, not an edit to it -- and picking one of the
+three does not change the document in front, only the next one.
 
 Two defaults are worth a sentence. Backup on save is off, because writing `.bak`
 files into somebody's source tree without being asked is a surprise and version
@@ -3634,6 +3645,9 @@ able to fix in an editor when it goes wrong.
 | `rest` | `on`, `off`: start the REST listener with the window | `off` |
 | `rest_port` | the port `--rest` takes when it names none | `8085` |
 | `file_dialog` | `portal`, `builtin` | `portal` |
+| `new_eol` | `lf`, `crlf`, `cr`: line endings a new document is written with | `lf` |
+| `new_encoding` | an encoding name or code page, as the Encoding menu lists it | `utf8` |
+| `new_language` | a language name, `-` for none | none |
 | `print_paper` | `a4`, `a5`, `letter`, `legal`, `tabloid` | `a4` |
 | `print_landscape` | `on`, `off` | `off` |
 | `print_line_numbers` | `on`, `off` | `off` |

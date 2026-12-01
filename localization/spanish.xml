@@ -428,6 +428,9 @@
                 <Item id="Off" name="Desactivado"/>
                 <Item id="Verbose" name="Detallado"/>
                 <Item id="File Dialog" name="Diálogo de archivo"/>
+                <Item id="New Document: EOL" name="Documento nuevo: fin de línea"/>
+                <Item id="New Document: Encoding" name="Documento nuevo: codificación"/>
+                <Item id="New Document: Language" name="Documento nuevo: idioma"/>
                 <Item id="System dialog" name="Diálogo del sistema"/>
                 <Item id="Split on:" name="Dividir por:"/>
                 <Item id="Edit..." name="Editar..."/>

@@ -378,6 +378,18 @@ impl Preferences {
                 let entries = self.language_entries();
                 (entries, 0)
             }
+            // The three New Document rows are one plain list each, in the order
+            // the shared module answers for: the label comes from there, so the
+            // value a list shows is the value that gets saved.
+            _ if row.opens_picker() => {
+                let entries: Vec<Entry> = nn_shared::prefs::choices(row)
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, label)| Entry::Choice { label, index })
+                    .collect();
+                let at = nn_shared::prefs::choice_of(&self.settings, row);
+                (entries, at)
+            }
             _ => return false,
         };
         self.picker = Some(Picker {
@@ -538,6 +550,9 @@ impl Preferences {
                 }
                 None => return false,
             },
+            Row::NewEol | Row::NewEncoding | Row::NewLanguage => {
+                nn_shared::prefs::choose(&mut self.settings, row, index);
+            }
             _ => return false,
         }
         self.settings != before
@@ -1587,6 +1602,53 @@ mod tests {
     }
 
     #[test]
+    fn the_new_document_rows_open_the_list_they_store() {
+        let mut prefs = dialog();
+        prefs.open(&Settings::default());
+        // The line endings, in the order the shared table holds them, opening on
+        // the one a new document is written with.
+        open_row(&mut prefs, Row::NewEol);
+        assert_eq!(
+            labels(&prefs),
+            ["Windows (CR LF)", "Unix (LF)", "Macintosh (CR)"]
+        );
+        let picker = prefs.picker.as_ref().expect("an open list");
+        assert_eq!(
+            labels(&prefs)[picker.chosen().expect("a chosen entry")],
+            "Unix (LF)"
+        );
+        // Picking the first writes it, and the row then reads it back.
+        assert!(prefs.picker_select(0));
+        prefs.picker_choose();
+        assert_eq!(prefs.value(Row::NewEol), "Windows (CR LF)");
+        assert_eq!(prefs.settings().new_eol, nn_core::EolMode::CrLf);
+        // The encoding list is the four the file menu keeps on top, then the code
+        // pages; it opens on UTF-8 and stores a code page when one is picked.
+        open_row(&mut prefs, Row::NewEncoding);
+        let list = labels(&prefs);
+        assert_eq!(&list[..4], ["UTF-8", "UTF-8 BOM", "UTF-16 LE", "UTF-16 BE"]);
+        let at = list.iter().position(|one| one == "ISO 8859-15").expect("a page");
+        assert!(prefs.picker_select(at));
+        prefs.picker_choose();
+        assert_eq!(
+            prefs.settings().new_encoding,
+            nn_core::Encoding::CodePage(nn_core::codepage::CodePage::Iso8859_15)
+        );
+        assert_eq!(prefs.value(Row::NewEncoding), "ISO 8859-15");
+        // The language list starts with "no language", which is the default, and
+        // stores the name of whatever else is picked.
+        open_row(&mut prefs, Row::NewLanguage);
+        assert_eq!(labels(&prefs)[0], "None (Normal Text)");
+        assert!(prefs.picker_select(1));
+        prefs.picker_choose();
+        assert!(prefs.settings().new_language.is_some());
+        assert_eq!(
+            prefs.value(Row::NewLanguage),
+            prefs.settings().new_language.clone().expect("a name")
+        );
+    }
+
+    #[test]
     fn a_list_with_no_other_language_has_no_rule() {
         let mut prefs = dialog();
         prefs.open(&Settings::default());
@@ -1997,11 +2059,18 @@ mod tests {
     }
 
     #[test]
-    fn only_the_theme_and_language_rows_open_lists() {
+    fn only_the_theme_the_language_and_the_new_document_rows_open_lists() {
         for row in Row::ALL {
             assert_eq!(
                 row.opens_picker(),
-                matches!(row, Row::Theme | Row::Language)
+                matches!(
+                    row,
+                    Row::Theme
+                        | Row::Language
+                        | Row::NewEol
+                        | Row::NewEncoding
+                        | Row::NewLanguage
+                )
             );
         }
     }
@@ -2083,15 +2152,18 @@ mod tests {
                 .to_string()
         };
         let value = prefs.value(Row::FontSize);
+        // The column is measured from the widest label, so it is asked for rather
+        // than typed: a longer row elsewhere in the dialog moves it.
+        let column = prefs.value_column();
         let blanked = format!(
-            "{:<18}{}",
+            "{:<column$}{}",
             "Font Size",
             " ".repeat(value.chars().count())
         );
         assert_eq!(second(&prefs), blanked);
         prefs.close_picker();
         prefs.prepare(&mut FontSystem::new());
-        assert_eq!(second(&prefs), format!("{:<18}{value}", "Font Size"));
+        assert_eq!(second(&prefs), format!("{:<column$}{value}", "Font Size"));
     }
 
     #[test]
