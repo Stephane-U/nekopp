@@ -531,6 +531,11 @@ pub struct App {
     /// path shared with the window, and a run that did not read it must not be
     /// the run that replaces it.
     no_session: bool,
+    /// Whether `-noPlugin` turned the folder off for this run.
+    ///
+    /// Only the reload row reads it: a scan that ran now would enable every
+    /// plugin the settings name, which is the switch undone by one key.
+    no_plugins: bool,
     /// The digest the open prompt is for, when the row that opened it was Hash
     /// from File. The prompt holds a path and nothing else, so the algorithm
     /// waits here, as it does in the window.
@@ -719,7 +724,7 @@ impl App {
             .filter(|path| !path.is_dir())
             .map(|path| path.as_path())
             .collect();
-        let mut app = Self::open_with(files.first().copied(), session)?;
+        let mut app = Self::open_from(files.first().copied(), session, !launch.no_plugin)?;
         app.no_session = launch.no_session;
         for path in files.iter().skip(1) {
             app.show_file(&absolute(path));
@@ -734,7 +739,10 @@ impl App {
     ///
     /// One function for both front-ends' wording: a folder, a pipe, a language,
     /// a read-only buffer and a caret. The position comes last, because it is
-    /// about the tab in front and the other four can add one.
+    /// about the tab in front and the other four can add one. The two switches
+    /// the terminal cannot carry -- `-udl` and `-quickPrint` -- say so here
+    /// rather than being dropped, because a launch line that was silently
+    /// ignored is a line the user will type again.
     fn apply_launch(&mut self, launch: &nn_shared::cli::Args) {
         for path in &launch.files {
             if !path.is_dir() {
@@ -778,9 +786,28 @@ impl App {
                 self.set_tab_language(index, language);
             }
         }
+        // `-fullReadOnly` is the whole run rather than the named files, so it is
+        // outside the loop above: the tabs the session brought back are
+        // documents this launch opened too. The manual's wording is that the
+        // read-only can still be toggled off and the document saved, which is
+        // `Edit > Read-Only` doing its usual job, so nothing here locks it.
+        if launch.full_read_only {
+            for tab in &mut self.tabs {
+                tab.editor.doc.set_read_only(true);
+            }
+        }
         if let Some((line, column)) = launch.caret() {
             let active = self.active;
             self.tabs[active].editor.goto_position(line, column);
+        }
+        // Two refusals rather than two silent drops. A user-defined language is a
+        // lexer of the window's -- this shell has no registry of its own to look
+        // one up in -- and a page is a rectangle of paper with margins.
+        if launch.udl.is_some() {
+            self.say("-udl: user-defined languages are the window's", true);
+        }
+        if launch.quick_print {
+            self.say("-quickPrint: printing is the window's", true);
         }
         self.rebuild_menus();
     }
@@ -834,8 +861,17 @@ impl App {
     /// The seam is for the tests, which must not read the session of whoever
     /// runs the suite: since a named file reopens the session beside it, every
     /// test that opens one would otherwise inherit the developer's tabs.
-    pub fn open_with(path: Option<&Path>, session: Session) -> std::io::Result<Self> {
-        let mut app = App::with_document(Document::new());
+    ///
+    /// It is also where `plugins` is answered: the launch passes whether the
+    /// folder is to be read rather than clearing the list after the fact, for the
+    /// reason `wrapping` takes the same flag -- by the time a list could be
+    /// cleared, the modules have already run.
+    fn open_from(
+        path: Option<&Path>,
+        session: Session,
+        plugins: bool,
+    ) -> std::io::Result<Self> {
+        let mut app = App::wrapping(Document::new(), plugins);
         app.session = session;
         app.launch_tabs(path)?;
         if let Some(path) = path {
@@ -1098,7 +1134,21 @@ impl App {
     }
 
     /// Wraps a document that is already in memory.
+    ///
+    /// The tests' way in: a launch goes through `open_from`, which is the one
+    /// caller that has a `-noPlugin` to answer.
+    #[cfg(test)]
     pub fn with_document(doc: Document) -> Self {
+        Self::wrapping(doc, true)
+    }
+
+    /// Wraps `doc`, reading the plugin folder or leaving it alone.
+    ///
+    /// The folder is a parameter rather than a field set afterwards because a
+    /// plugin is loaded when it is discovered and switched on: reading it and
+    /// then dropping it would have run the `init` of every plugin the settings
+    /// name, which is the half of `-noPlugin` that has effects.
+    fn wrapping(doc: Document, plugins: bool) -> Self {
         // Read once, so the interval on disk is both the setting in force and
         // the one the timer starts from: read twice, a settings file written
         // between the two calls would make the first reading look like a
@@ -1127,6 +1177,7 @@ impl App {
             prefs: Prefs::new(),
             styles: Styles::new(),
             plugins: Plugins::new(None, &[]),
+            no_plugins: false,
             playground_colour: crate::term::per_cell_colour(),
             playground: None,
             last_frame: std::time::Instant::now(),
@@ -1172,9 +1223,12 @@ impl App {
         // Plugins switch on last, because the list of what to run is in the file
         // that was just applied. Nothing has run before this point, which is what
         // "disabled until enabled" means in this front-end too.
-        let dir = nn_core::paths::config_file("plugins");
-        app.plugins = Plugins::new(dir, &app.settings.enabled_plugins);
-        app.sync_plugin_menu();
+        app.no_plugins = !plugins;
+        if plugins {
+            let dir = nn_core::paths::config_file("plugins");
+            app.plugins = Plugins::new(dir, &app.settings.enabled_plugins);
+            app.sync_plugin_menu();
+        }
         app
     }
 
@@ -1509,6 +1563,13 @@ impl App {
     /// the window's rule and the reason the row is on the menu rather than in the
     /// manager: the manager lists what the folder held when it was read.
     fn reload_plugins(&mut self) {
+        // `-noPlugin` is about the whole run, not about the start of it: a row
+        // that read the folder now would enable every plugin the settings name,
+        // which is the switch being undone by one key.
+        if self.no_plugins {
+            self.say("Plugins are off for this run (-noPlugin)", true);
+            return;
+        }
         self.plugins.reload(&self.settings.enabled_plugins);
         self.sync_plugin_menu();
         let (available, running) = self.plugins.counts();
@@ -6921,7 +6982,7 @@ mod tests {
         std::fs::write(dir.join("main.rs"), "x\n").expect("write");
         let path = dir.join("notes.txt");
         std::fs::write(&path, "open ./ma\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         app.handle(Key::LineEnd);
         app.run(Action::CompletePath);
         assert!(app.complete.is_open(), "a directory row was offered");
@@ -6934,7 +6995,7 @@ mod tests {
         assert_eq!(app.tab().editor.doc.text(), "open ./main.rs\n");
         // A caret with nothing before it on the line offers nothing, and says
         // nothing: an empty list is a closed list.
-        let mut plain = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut plain = App::open_from(Some(&path), Session::default(), true).expect("open");
         plain.tabs[0].editor.goto_position(0, 4);
         plain.run(Action::CompletePath);
         assert!(!plain.complete.is_open());
@@ -7180,7 +7241,7 @@ mod tests {
     fn the_line_ending_rows_say_what_the_next_save_will_write() {
         let path = temp("encoding-eol.txt");
         std::fs::write(&path, "one\r\ntwo\r\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         // The bar's own indicator already says which the file turned out to be.
         assert!(drawn(&mut app, 80, 4)[3].contains("CRLF"), "the file opened CRLF");
         app.run(Action::EolUnix);
@@ -7199,7 +7260,7 @@ mod tests {
         // written in, the one byte becomes the one character it stands for.
         let latin = temp("encoding-latin1.txt");
         std::fs::write(&latin, [0xE9u8]).expect("write");
-        let mut opened = App::open_with(Some(&latin), Session::default()).expect("open");
+        let mut opened = App::open_from(Some(&latin), Session::default(), true).expect("open");
         opened.run(Action::EncodingSet(Encoding::CodePage(
             nn_core::codepage::CodePage::Windows1252,
         )));
@@ -8340,7 +8401,7 @@ mod tests {
     fn the_switches_describe_the_documents_the_launch_named() {
         let path = temp("launch.txt");
         std::fs::write(&path, "one\ntwo\nthree\n").expect("the file");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         let launch = nn_shared::cli::parse([
             "-nosession",
             "-ro",
@@ -8364,6 +8425,118 @@ mod tests {
         app.tabs[0].editor.doc.set_text("newtype Foo = Foo");
         app.tabs[0].relex();
         assert_eq!(tone_of(&mut app, "newtype"), Some(Tone::Keyword));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn full_read_only_marks_every_document_and_read_only_only_the_named_ones() {
+        // `-ro` is about the files the command line named, `-fullReadOnly` about
+        // every document the run opens -- the session's tabs among them. The two
+        // are told apart by a session planted in a configuration directory of its
+        // own, so the file of whoever runs the suite is never read.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = temp("fullro-home");
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("npp")).expect("a folder");
+        let planted = temp("planted-ro.txt");
+        std::fs::write(&planted, "planted\n").expect("the file");
+        let named = temp("named-ro.txt");
+        std::fs::write(&named, "named\n").expect("the file");
+        std::fs::write(
+            home.join("npp").join("session.txt"),
+            format!("tab 0 0 {}\nactive 0\n", planted.display()),
+        )
+        .expect("the session");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let text = named.display().to_string();
+        let one = nn_shared::cli::parse(["-ro", &text]).expect("a command line");
+        let named_only = App::open_args(&one).expect("open");
+        let all = nn_shared::cli::parse(["-fullReadOnly", &text]).expect("a command line");
+        let every = App::open_args(&all).expect("open");
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let read_only = |app: &App, path: &Path| {
+            app.tabs
+                .iter()
+                .find(|tab| tab.editor.doc.path() == Some(path))
+                .is_some_and(|tab| tab.editor.doc.is_read_only())
+        };
+        assert!(read_only(&named_only, &named));
+        assert!(
+            !read_only(&named_only, &planted),
+            "-ro marked a tab the line did not name"
+        );
+        assert!(read_only(&every, &named));
+        assert!(
+            read_only(&every, &planted),
+            "-fullReadOnly missed a tab the session opened"
+        );
+        let _ = std::fs::remove_file(&planted);
+        let _ = std::fs::remove_file(&named);
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_launch_without_plugins_reads_no_folder_and_the_reload_row_says_so() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = temp("noplugin-home");
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("npp").join("plugins")).expect("a folder");
+        // A file that is not a module. The scan reports it as a failure, which is
+        // how this test tells a folder that was read from one that was not: it is
+        // the half of `-noPlugin` that has effects, since a scan runs each module
+        // it finds.
+        std::fs::write(
+            home.join("npp").join("plugins").join("junk.wasm"),
+            b"not a module",
+        )
+        .expect("the file");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let plain = nn_shared::cli::parse(Vec::<String>::new()).expect("a command line");
+        let scanned = App::open_args(&plain).expect("open");
+        let launch = nn_shared::cli::parse(["-noPlugin"]).expect("a command line");
+        let mut quiet = App::open_args(&launch).expect("open");
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        assert_eq!(scanned.plugins.failures(), 1, "the folder was not read");
+        assert_eq!(quiet.plugins.failures(), 0, "-noPlugin read the folder");
+        // And the reload row cannot undo the switch by reading it now.
+        quiet.run(Action::ReloadPlugins);
+        assert_eq!(quiet.plugins.failures(), 0, "the reload row read it anyway");
+        let said = quiet.message().unwrap_or_default().to_string();
+        assert!(said.contains("-noPlugin"), "{said}");
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn the_two_switches_a_terminal_cannot_carry_say_so() {
+        let path = temp("refuse-launch.txt");
+        std::fs::write(&path, "one\n").expect("the file");
+        let text = path.display().to_string();
+        let udl = nn_shared::cli::parse(["-nosession", "-udl=Logfile", &text])
+            .expect("a command line");
+        let language = App::open_args(&udl).expect("open");
+        assert_eq!(
+            language.message(),
+            Some("-udl: user-defined languages are the window's")
+        );
+        let print = nn_shared::cli::parse(["-nosession", "-quickPrint", &text])
+            .expect("a command line");
+        let printing = App::open_args(&print).expect("open");
+        assert_eq!(
+            printing.message(),
+            Some("-quickPrint: printing is the window's")
+        );
         let _ = std::fs::remove_file(&path);
     }
 
@@ -8583,7 +8756,7 @@ mod tests {
     fn saving_one_view_clears_the_unsaved_mark_on_both() {
         let path = temp("clone-save.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         app.run(Action::CloneToOtherView);
         app.handle(Key::Char('!'));
         drawn(&mut app, 40, 6);
@@ -8767,7 +8940,7 @@ mod tests {
     #[test]
     fn find_in_files_lists_what_it_found_and_says_where_it_looked() {
         let dir = search_folder("find_in_files_lists_what_it_found_and_says_where_it_looked");
-        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
         prompt(&mut app, Action::FindInFiles, "needle");
         // The folder holding the document is the one searched, which is what the
         // bar says and what makes the panel's short rows readable.
@@ -8796,7 +8969,7 @@ mod tests {
         // the prompt's whole syntax, and the window's.
         let other = temp("search-elsewhere.txt");
         std::fs::write(&other, "no needle here\n").expect("write");
-        let mut app = App::open_with(Some(&other), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&other), Session::default(), true).expect("open");
         let typed = format!("needle in {}", dir.display());
         prompt(&mut app, Action::FindInFiles, &typed);
         let message = app.message().unwrap_or_default().to_string();
@@ -8809,7 +8982,7 @@ mod tests {
     #[test]
     fn a_hit_is_opened_where_the_match_is_and_puts_the_list_away() {
         let dir = search_folder("a_hit_is_opened_where_the_match_is_and_puts_the_list_away");
-        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
         prompt(&mut app, Action::FindInFiles, "needle");
         // The second row is the match in the other file: Enter opens it in a tab
         // of its own -- not a second one for a file already open -- and puts the
@@ -8829,7 +9002,7 @@ mod tests {
     #[test]
     fn next_and_previous_search_result_walk_the_hits_and_wrap() {
         let dir = search_folder("next_and_previous_search_result_walk_the_hits_and_wrap");
-        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
         // Nothing to step through before a search, and the bar says so.
         app.run(Action::NextSearchResult);
         assert_eq!(app.message(), Some("no search results yet"));
@@ -8855,7 +9028,7 @@ mod tests {
     #[test]
     fn the_results_list_comes_back_from_the_menu_with_the_same_search() {
         let dir = search_folder("the_results_list_comes_back_from_the_menu_with_the_same_search");
-        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
         app.run(Action::SearchResultsWindow);
         assert_eq!(app.message(), Some("no search results yet"));
         prompt(&mut app, Action::FindInFiles, "needle");
@@ -9246,7 +9419,7 @@ mod tests {
     #[test]
     fn the_workspace_dock_lists_the_folder_beside_the_text() {
         let dir = workspace_folder("dock");
-        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
         app.run(Action::FolderAsWorkspace);
         assert!(app.workspace.is_open());
         let rows = drawn(&mut app, 60, 12);
@@ -9276,7 +9449,7 @@ mod tests {
     #[test]
     fn a_folder_row_opens_where_it_stands_and_a_file_row_opens_a_tab() {
         let dir = workspace_folder("rows");
-        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
         app.run(Action::FolderAsWorkspace);
         // A folder nobody has opened yet, one level in: `Enter` opens it, and
         // the dock stays up because the reader is still walking it.
@@ -9298,7 +9471,7 @@ mod tests {
     #[test]
     fn a_letter_narrows_the_dock_and_never_reaches_the_document() {
         let dir = workspace_folder("filter");
-        let mut app = App::open_with(Some(&dir.join("one.txt")), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
         app.run(Action::FolderAsWorkspace);
         let all = app.workspace.row_count();
         let text = app.tab().editor.doc.text();
@@ -9458,7 +9631,7 @@ mod tests {
     fn saving_writes_the_file_and_clears_the_mark() {
         let path = std::env::temp_dir().join(format!("npp-tui-save-{}.txt", std::process::id()));
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         app.handle(Key::LineEnd);
         app.handle(Key::Char('!'));
         assert!(app.tab().editor.doc.is_dirty());
@@ -9510,7 +9683,7 @@ mod tests {
     fn a_name_that_is_not_there_opens_a_blank_page_for_it() {
         let path = temp("not-yet.txt");
         let _ = std::fs::remove_file(&path);
-        let app = App::open_with(Some(&path), Session::default()).expect("a missing name is not an error");
+        let app = App::open_from(Some(&path), Session::default(), true).expect("a missing name is not an error");
         assert_eq!(app.tab().editor.doc.path(), Some(path.as_path()));
         assert!(!app.tab().editor.doc.is_dirty(), "the blank page started dirty");
         assert_eq!(app.tab().editor.doc.text().as_str(), "");
@@ -9545,7 +9718,7 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("Makefile");
         std::fs::write(&path, "# a comment\nall:\n\techo hi\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         // The caret tone is drawn over the text's, so it moves out of the way.
         app.handle(Key::Down);
         let mut grid = Grid::new(40, 3);
@@ -9560,7 +9733,7 @@ mod tests {
         // No extension: the only thing that says `#!/bin/sh` is the first line.
         let path = temp("tool");
         std::fs::write(&path, "#!/bin/sh\n# a comment\necho hi\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         // Down and LineEnd put the caret past the `#`, which the caret tone
         // would otherwise cover.
         app.handle(Key::Down);
@@ -9598,7 +9771,7 @@ mod tests {
     fn new_gives_a_blank_page_in_a_tab_of_its_own() {
         let path = temp("new.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         app.run(Action::New);
         assert_eq!(app.tab().editor.doc.path(), None);
         assert_eq!(app.tab().editor.doc.text().as_str(), "");
@@ -9629,7 +9802,7 @@ mod tests {
         let second = temp("tab-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         app.handle(Key::Char('X'));
         // Opening while the buffer is dirty used to be refused; a tab is the
         // answer that loses nothing, and it is the window's.
@@ -9656,7 +9829,7 @@ mod tests {
         let second = temp("paint-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         let mut grid = Grid::new(60, 4);
         app.draw(&mut grid);
@@ -9688,7 +9861,7 @@ mod tests {
         let second = temp("strip-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         // One document is no strip at all, so its first line is on row nought.
         let rows = drawn(&mut app, 40, 4);
         assert!(rows[0].starts_with("1  one"), "{:?}", rows);
@@ -9733,7 +9906,7 @@ mod tests {
         let second = temp("pin-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         // The second tab is in front, so it is the one that gets pinned.
         app.run(Action::PinTab);
@@ -9763,7 +9936,7 @@ mod tests {
         for (path, text) in [(&first, "one\n"), (&second, "two\n"), (&third, "three\n")] {
             std::fs::write(path, text).expect("write");
         }
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         prompt(&mut app, Action::Open, &third.display().to_string());
         assert_eq!(app.tabs.len(), 3);
@@ -9775,7 +9948,7 @@ mod tests {
         assert_eq!(app.tabs.len(), 1);
         assert!(app.tabs[0].pinned);
         // Close To Left keeps the tab in front and what stands to its right.
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         prompt(&mut app, Action::Open, &third.display().to_string());
         app.handle(Key::CtrlPageUp);
@@ -9783,7 +9956,7 @@ mod tests {
         assert_eq!(app.tabs.len(), 2);
         assert_eq!(app.tabs[0].editor.doc.path(), Some(second.as_path()));
         // Close To Right keeps the tab in front and what stands to its left.
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         prompt(&mut app, Action::Open, &third.display().to_string());
         app.handle(Key::CtrlPageUp);
@@ -9792,7 +9965,7 @@ mod tests {
         assert_eq!(app.tabs[1].editor.doc.path(), Some(second.as_path()));
         // Closing the last one leaves a blank page, because a pane always holds
         // a document.
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         app.run(Action::CloseAll);
         assert_eq!(app.tabs.len(), 1);
@@ -9808,7 +9981,7 @@ mod tests {
         let second = temp("dirty-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         // The edit goes in the tab that Close Others would drop, since the tab
         // in front is the one it keeps.
         app.handle(Key::Char('!'));
@@ -9823,7 +9996,7 @@ mod tests {
         );
         // Close All But Pinned never dooms the pinned tab, not even when it is
         // the one holding an edit.
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         app.handle(Key::Char('!'));
         app.run(Action::PinTab);
@@ -9840,7 +10013,7 @@ mod tests {
         let second = temp("save-all-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         // The edit is in the second tab; the first one is saved as it was.
         app.handle(Key::Char('!'));
@@ -9945,7 +10118,7 @@ mod tests {
     fn copy_path_hands_the_path_to_the_terminal_and_says_which() {
         let path = temp("copy-path.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         app.run(Action::CopyPath);
         assert_eq!(
             app.message(),
@@ -10051,7 +10224,7 @@ mod tests {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .expect("a file name");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         // The name row copies the file's name, which is what makes it worth having
         // beside the path row: pasting a whole path where a name was wanted is the
         // mistake these four rows exist to avoid.
@@ -10343,7 +10516,7 @@ mod tests {
     fn a_pin_and_a_colour_survive_the_session_file() {
         let path = temp("strip-session.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         app.run(Action::PinTab);
         app.tab_mut().colour = TabColour::Purple;
         let session = app.session_now();
@@ -10357,7 +10530,7 @@ mod tests {
     fn a_pinned_tab_refuses_to_close_on_its_own() {
         let path = temp("pinned-close.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         app.run(Action::PinTab);
         app.run(Action::CloseTab);
         assert_eq!(app.tabs.len(), 1, "a pinned tab closed anyway");
@@ -10796,7 +10969,7 @@ mod tests {
         let second = temp("now-b.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         app.tabs[1].editor.goto_position(0, 2);
         // A buffer with no file has nothing to reopen, so it is not written --
@@ -10846,7 +11019,7 @@ mod tests {
         let second = temp("again-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         assert_eq!(app.tabs.len(), 2);
         // The same file again: no third tab, and the one that has it comes
@@ -10866,7 +11039,7 @@ mod tests {
         let second = temp("close-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
-        let mut app = App::open_with(Some(&first), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
         // A dirty buffer opens the question, and the tab is still there while it
         // is up: the question is not the answer.
@@ -10901,7 +11074,7 @@ mod tests {
     fn save_on_the_question_writes_the_file_and_closes_it() {
         let path = temp("close-save.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         app.handle(Key::Char('!'));
         assert!(app.editor().doc.is_dirty());
         app.run(Action::CloseTab);
@@ -10997,7 +11170,7 @@ mod tests {
         assert!(message.contains("nothing to reload"), "{message}");
         let path = temp("reload.txt");
         std::fs::write(&path, "one\n").expect("write");
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         std::fs::write(&path, "two\nthree\n").expect("rewrite");
         app.run(Action::Reload);
         assert_eq!(app.tab().editor.doc.text().as_str(), "two\nthree\n");
@@ -11491,7 +11664,7 @@ mod tests {
         let snapshot = nn_shared::snapshot::Snapshot {
             entries: vec![snapshot_entry(Some(&path), "0.txt")],
         };
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         assert_eq!(app.restore_snapshot(&snapshot, &dir, true), 1);
         assert_eq!(app.tabs.len(), 1, "one tab, not two copies of one file");
         assert_eq!(app.tab().editor.doc.text().as_str(), "unsaved edit\n");
@@ -11502,7 +11675,7 @@ mod tests {
         let same = nn_shared::snapshot::Snapshot {
             entries: vec![snapshot_entry(Some(&path), "1.txt")],
         };
-        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let mut app = App::open_from(Some(&path), Session::default(), true).expect("open");
         assert_eq!(app.restore_snapshot(&same, &dir, true), 1);
         assert!(!app.tab().editor.doc.is_dirty(), "the text matches the file");
         let _ = std::fs::remove_file(&path);

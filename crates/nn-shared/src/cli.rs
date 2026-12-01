@@ -97,9 +97,60 @@ pub struct Args {
     /// directory as a document and guessing which of the two was meant would be
     /// guessing at the user's intent.
     pub open_folders_as_workspace: bool,
+    /// The user-defined language to highlight the documents with.
+    ///
+    /// Notepad++'s `-udl="My UDL Name"`, and it wins over `--language`: the
+    /// manual says the two are mutually exclusive and that the user-defined one
+    /// takes priority, which is also the only order a document can take, because
+    /// it has one highlighter and the switch naming a rule set of the user's own
+    /// is the more specific of the two.
+    pub udl: Option<String>,
+    /// Open every document this run opens read-only, not only the named ones.
+    ///
+    /// `-ro` marks the files the command line named; this one marks the ones the
+    /// session brought back as well. What it does not do is lock the mark: the
+    /// manual's wording is that toggling the read-only off and saving stays
+    /// allowed, which is `Edit > Read-Only` doing its usual job.
+    pub full_read_only: bool,
+    /// Print the document in front and leave, as a notepad replacement is asked
+    /// to.
+    ///
+    /// Notepad++'s `-quickPrint`, which `-notepadStyleCmdline` reaches from the
+    /// `/p` a file manager passes.
+    pub quick_print: bool,
+    /// Read no plugin for this run.
+    ///
+    /// The folder is not scanned at all: a module whose `init` ran behind the
+    /// switch's back would be the switch doing nothing.
+    pub no_plugin: bool,
 }
 
 impl Args {
+    /// Whether this launch opens a window of its own, whatever is running.
+    ///
+    /// `-n` says so; so do the switches that describe the *document* rather than
+    /// the invocation -- a language, a read-only buffer and a workspace folder.
+    /// The single-instance bus carries paths and a caret, so handing one of these
+    /// to the window that is already up would drop the switch silently, and a
+    /// switch that does nothing is worse than a second window. A position is not
+    /// one of them: the bus carries a caret.
+    ///
+    /// The four this pass added are here for the same reason. A user-defined
+    /// language and a read-only buffer are document state; a print is a run that
+    /// ends, and the window that is up has already read its plugins, which is the
+    /// one thing `-noPlugin` is about.
+    pub fn opens_its_own_window(&self) -> bool {
+        self.new_instance
+            || self.read_only
+            || self.no_session
+            || self.language.is_some()
+            || self.open_folders_as_workspace
+            || self.udl.is_some()
+            || self.full_read_only
+            || self.quick_print
+            || self.no_plugin
+    }
+
     /// The caret position as zero-based `(line, column)`, when one was asked
     /// for.
     ///
@@ -110,22 +161,6 @@ impl Args {
     ///
     /// A line without a column starts at column 1, which is where a line
     /// starts; a column without a line starts at line 1, for the same reason.
-    /// Whether this launch opens a window of its own, whatever is running.
-    ///
-    /// `-n` says so; so do the three switches that describe the *document*
-    /// rather than the invocation -- a language, a read-only buffer and a
-    /// workspace folder. The single-instance bus carries paths and a caret, so
-    /// handing one of these to the window that is already up would drop the
-    /// switch silently, and a switch that does nothing is worse than a second
-    /// window. A position is not one of them: the bus carries a caret.
-    pub fn opens_its_own_window(&self) -> bool {
-        self.new_instance
-            || self.read_only
-            || self.no_session
-            || self.language.is_some()
-            || self.open_folders_as_workspace
-    }
-
     pub fn caret(&self) -> Option<(usize, usize)> {
         // `-p` fills both fields as it is read, so there is nothing extra to do
         // here: one place converts, whatever named the numbers.
@@ -161,23 +196,69 @@ const SWITCHES: &[(char, &str, &str)] = &[
     ('p', "position", "put the caret on LINE,COLUMN (one-based)"),
     ('C', "call", "send a JSON call to the running editor and print the answer"),
     ('\0', "rest", "serve the REST face on 127.0.0.1 (--rest=PORT names the port)"),
+    ('\0', "udl", "highlight with this user-defined language"),
+    ('\0', "full-read-only", "open every document this run opens read-only"),
+    ('\0', "quick-print", "print the document in front and exit"),
+    ('\0', "no-plugin", "read no plugin for this run"),
     ('h', "help", "print this text"),
     ('V', "version", "print the version"),
 ];
 
+/// One thing a single-dash word can switch on.
+///
+/// An enum rather than the field to set, because a table is a list of rows and
+/// a row cannot be an assignment: this way the parser's match is exhaustive, so
+/// a word added here without a place to put it does not compile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Word {
+    /// `-ro`.
+    ReadOnly,
+    /// `-nosession`.
+    NoSession,
+    /// `-openFoldersAsWorkspace`.
+    Workspace,
+    /// `-udl=NAME`, the one word that takes a value.
+    Udl,
+    /// `-fullReadOnly`.
+    FullReadOnly,
+    /// `-quickPrint`.
+    QuickPrint,
+    /// `-noPlugin`.
+    NoPlugin,
+    /// `-notepadStyleCmdline`.
+    NotepadStyle,
+}
+
 /// The single-dash spellings Notepad++ uses for switches that are not one
-/// letter, as `(dash spelling, help)`.
+/// letter, as `(dash spelling, word, help)`.
 ///
 /// They are here rather than in [`SWITCHES`] because that table is about one
 /// letter per switch. A word after one dash is a switch and not a cluster of
 /// letters -- `-ro` is not `-r -o` -- which is a rule of its own, and the two
 /// tables are read by the same parser and printed by the same usage text.
-const DASHED: &[(&str, &str)] = &[
-    ("ro", "open the documents read-only"),
-    ("nosession", "neither read the session nor write it"),
+///
+/// The order is the order they are printed in, and it is the manual's: the words
+/// that describe a document first, then the ones about the run.
+const DASHED: &[(&str, Word, &str)] = &[
+    ("ro", Word::ReadOnly, "open the documents read-only"),
+    (
+        "fullReadOnly",
+        Word::FullReadOnly,
+        "open every document this run opens read-only",
+    ),
+    ("udl", Word::Udl, "the Notepad++ spelling of --udl (-udl=NAME)"),
+    ("nosession", Word::NoSession, "neither read the session nor write it"),
     (
         "openFoldersAsWorkspace",
+        Word::Workspace,
         "show a folder named on the command line as the workspace",
+    ),
+    ("noPlugin", Word::NoPlugin, "read no plugin for this run"),
+    ("quickPrint", Word::QuickPrint, "print the document in front and exit"),
+    (
+        "notepadStyleCmdline",
+        Word::NotepadStyle,
+        "read /p, the shell's print word, as -quickPrint",
     ),
 ];
 
@@ -223,7 +304,7 @@ pub fn switches() -> String {
         }
     }
     text.push_str("\nsingle-dash spellings:\n");
-    for (word, help) in DASHED {
+    for (word, _, help) in DASHED {
         text.push_str(&format!("      -{word:<14}  {help}\n"));
     }
     text
@@ -242,6 +323,10 @@ where
     let mut out = Args::default();
     let mut rest = args.into_iter().map(Into::into).peekable();
     let mut switches_done = false;
+    // Set by `-notepadStyleCmdline`, read where a word is decided to be a file:
+    // it is the switch that says `/p` is the shell's print request and not a
+    // path, which is the whole reason it exists.
+    let mut notepad_style = false;
     while let Some(arg) = rest.next() {
         if switches_done {
             out.files.push(PathBuf::from(arg));
@@ -249,6 +334,10 @@ where
         }
         if arg == "--" {
             switches_done = true;
+            continue;
+        }
+        if notepad_style && matches!(arg.as_str(), "/p" | "/P") {
+            out.quick_print = true;
             continue;
         }
         if arg == "-" {
@@ -284,12 +373,16 @@ where
                     out.line = Some(line);
                     out.column = Some(column);
                 }
-                // The long spellings of the three Notepad++ words. Both are
+                // The long spellings of the Notepad++ words. Both are
                 // accepted because a dash-word is quick to type and a long name
                 // is quick to read in a script.
                 "read-only" => out.read_only = true,
                 "no-session" => out.no_session = true,
                 "open-folders-as-workspace" => out.open_folders_as_workspace = true,
+                "udl" => out.udl = Some(text(name, inline, &mut rest)?),
+                "full-read-only" => out.full_read_only = true,
+                "quick-print" => out.quick_print = true,
+                "no-plugin" => out.no_plugin = true,
                 other => return Err(format!("unknown switch --{other}")),
             }
             continue;
@@ -303,17 +396,35 @@ where
                 Some((word, value)) => (word, Some(value)),
                 None => (short, None),
             };
-            if let Some((canonical, _)) = DASHED
+            if let Some((canonical, switch, _)) = DASHED
                 .iter()
-                .find(|(known, _)| known.eq_ignore_ascii_case(word))
+                .find(|(known, _, _)| known.eq_ignore_ascii_case(word))
             {
+                // The one word that takes a value, and it takes it with an `=`
+                // or as the next argument, because a shell that quotes a name
+                // with spaces in it hands over a word of its own either way.
+                if *switch == Word::Udl {
+                    out.udl = Some(match tail {
+                        Some(value) => value.to_string(),
+                        None => rest
+                            .next()
+                            .ok_or_else(|| format!("-{canonical} needs a language name"))?,
+                    });
+                    continue;
+                }
                 if tail.is_some() {
                     return Err(format!("-{canonical} takes no value"));
                 }
-                match canonical.to_ascii_lowercase().as_str() {
-                    "ro" => out.read_only = true,
-                    "nosession" => out.no_session = true,
-                    _ => out.open_folders_as_workspace = true,
+                match switch {
+                    Word::ReadOnly => out.read_only = true,
+                    Word::NoSession => out.no_session = true,
+                    Word::Workspace => out.open_folders_as_workspace = true,
+                    Word::FullReadOnly => out.full_read_only = true,
+                    Word::QuickPrint => out.quick_print = true,
+                    Word::NoPlugin => out.no_plugin = true,
+                    Word::NotepadStyle => notepad_style = true,
+                    // Read above, where the value was taken.
+                    Word::Udl => {}
                 }
                 continue;
             }
@@ -746,9 +857,79 @@ mod tests {
     #[test]
     fn the_usage_text_documents_every_dash_word() {
         let text = usage();
-        for (word, _) in DASHED {
+        for (word, _, _) in DASHED {
             assert!(text.contains(&format!("-{word}")), "missing -{word}");
         }
+    }
+
+    #[test]
+    fn a_user_defined_language_is_read_in_both_spellings() {
+        assert_eq!(args(&["-udl=Logfile"]).udl.as_deref(), Some("Logfile"));
+        // A name with spaces is the shell's business: quoted, it arrives as one
+        // word, and the parser does not care how it got here.
+        assert_eq!(
+            args(&["-udl", "My UDL"]).udl.as_deref(),
+            Some("My UDL")
+        );
+        assert_eq!(
+            args(&["--udl=Logfile"]).udl.as_deref(),
+            Some("Logfile")
+        );
+        assert_eq!(args(&[]).udl, None);
+        // The two language switches are separate fields rather than one, because
+        // they name different registries: only the front-end knows which of the
+        // two it has, and a parser that picked one would be guessing.
+        let both = args(&["-L", "Python", "-udl=Logfile"]);
+        assert_eq!(both.language.as_deref(), Some("Python"));
+        assert_eq!(both.udl.as_deref(), Some("Logfile"));
+        let error = parse(["-udl"]).unwrap_err();
+        assert!(error.contains("language name"), "{error}");
+    }
+
+    #[test]
+    fn full_read_only_is_a_switch_of_its_own() {
+        // `-ro` marks the files the command line named, `-fullReadOnly` every
+        // document the run opens -- the session's tabs among them.
+        let a = args(&["-fullReadOnly", "x.txt"]);
+        assert!(a.full_read_only);
+        assert!(!a.read_only);
+        assert!(args(&["--full-read-only"]).full_read_only);
+        assert!(!args(&[]).full_read_only);
+    }
+
+    #[test]
+    fn a_notepad_replacement_prints_through_the_shells_word() {
+        // `/p` is a path until the switch says otherwise, which is exactly why
+        // Notepad++ has the switch: Windows passes it when a file is printed
+        // from the Explorer menu, and a path beginning with a slash is a real
+        // path on this side.
+        let plain = args(&["/p", "x.txt"]);
+        assert!(!plain.quick_print);
+        assert_eq!(
+            plain.files,
+            vec![PathBuf::from("/p"), PathBuf::from("x.txt")]
+        );
+        for word in ["/p", "/P"] {
+            let printing = args(&["-notepadStyleCmdline", word, "x.txt"]);
+            assert!(printing.quick_print, "{word}");
+            assert_eq!(printing.files, vec![PathBuf::from("x.txt")], "{word}");
+        }
+        // The option the shell word is converted into is one of ours as well, so
+        // a script can ask to print and leave without the Windows spelling.
+        assert!(args(&["-quickPrint", "x.txt"]).quick_print);
+        assert!(args(&["--quick-print", "x.txt"]).quick_print);
+        // And the switch on its own changes nothing: it only says how to read a
+        // word that may never come.
+        let alone = args(&["-notepadStyleCmdline", "x.txt"]);
+        assert!(!alone.quick_print);
+        assert_eq!(alone.files, vec![PathBuf::from("x.txt")]);
+    }
+
+    #[test]
+    fn no_plugin_is_read_in_both_spellings() {
+        assert!(args(&["-noPlugin", "x.txt"]).no_plugin);
+        assert!(args(&["--no-plugin", "x.txt"]).no_plugin);
+        assert!(!args(&[]).no_plugin);
     }
 
     #[test]
@@ -763,6 +944,10 @@ mod tests {
             vec!["-nosession", "x.txt"],
             vec!["-L", "Python", "x.txt"],
             vec!["-openFoldersAsWorkspace", "src"],
+            vec!["-udl=Logfile", "x.txt"],
+            vec!["-fullReadOnly", "x.txt"],
+            vec!["-quickPrint", "x.txt"],
+            vec!["-noPlugin", "x.txt"],
         ] {
             assert!(args(&list).opens_its_own_window(), "{list:?}");
         }

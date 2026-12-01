@@ -139,22 +139,32 @@ switches:
   -p, --position        put the caret on LINE,COLUMN (one-based)
   -C, --call            send a JSON call to the running editor and print the answer
       --rest            serve the REST face on 127.0.0.1 (--rest=PORT names the port)
+      --udl             highlight with this user-defined language
+      --full-read-only  open every document this run opens read-only
+      --quick-print     print the document in front and exit
+      --no-plugin       read no plugin for this run
   -h, --help            print this text
   -V, --version         print the version
 
 single-dash spellings:
-      -ro               open the documents read-only
-      -nosession        neither read the session nor write it
-      -openFoldersAsWorkspace
-                        show a folder named on the command line as the workspace
+      -ro              open the documents read-only
+      -fullReadOnly    open every document this run opens read-only
+      -udl             the Notepad++ spelling of --udl (-udl=NAME)
+      -nosession       neither read the session nor write it
+      -openFoldersAsWorkspace  show a folder named on the command line as the workspace
+      -noPlugin        read no plugin for this run
+      -quickPrint      print the document in front and exit
+      -notepadStyleCmdline  read /p, the shell's print word, as -quickPrint
 ```
 
 `npp-tui` reads the same switches from the same parser, so a command line works
 in either program and `-ro` cannot come to mean two things.
 
-The three single-dash words are spelled the way Notepad++ spells them, and a
+The seven single-dash words are spelled the way Notepad++ spells them, and a
 word after one dash is a switch rather than a cluster of letters: `-ro` is
-read-only, not `-r -o`.
+read-only, not `-r -o`. One of them takes a value: `-udl=My UDL Name`, with the
+quotes the shell needs for the spaces and none for a name without any, which is
+what the manual says.
 
 `--language` takes a name from the language table, so `-L Python` and
 `--language=Rust` do what they say. It is spelled `-L` rather than Notepad++'s
@@ -167,6 +177,16 @@ also be given apart. A line after a position wins for the line alone.
 
 `-ro` protects the buffer rather than the file, which is what `Edit > Read-Only`
 does: the document is marked, and freeing it again is the same menu row.
+`-fullReadOnly` marks every document the run opens, the session's tabs among
+them, and leaves the same menu row able to unmark them -- Notepad++'s wording is
+that saving stays allowed once the mark is off, and a switch that locked the
+mark would be a different feature wearing the old name.
+
+`-udl` names a user-defined language and wins over `-L`, because a document has
+one highlighter and the switch naming a rule set of the user's own is the more
+specific of the two. A name that matches no installed language is said out loud
+rather than falling back in silence. The terminal has no registry of its own to
+look one up in, so it refuses the switch by name.
 
 `-nosession` covers both directions. The session file is shared with every other
 window, so a run that did not read it must not be the run that replaces it.
@@ -176,10 +196,27 @@ A folder named on the command line is refused with a message unless
 open a directory as a document, and guessing which of the two a path was would
 be guessing at the user's intent.
 
-The four switches that describe a document -- the language, the read-only flag,
-the workspace and the session -- start a window of their own rather than handing
-their files to one that is already running, because the bus carries paths and a
-caret and nothing else. `-p` is not one of them: the bus carries a caret.
+The switches that describe a document -- the language, the user-defined
+language, either read-only flag, the workspace and the session -- start a window
+of their own rather than handing their files to one that is already running,
+because the bus carries paths and a caret and nothing else. `-p` is not one of
+them: the bus carries a caret.
+
+`-quickPrint` prints the document in front and leaves, and the window prints for
+real: the page is laid out, rendered and handed to the spooler. A print that
+fails keeps the window open with the reason on the status line, because a launch
+that exited would take the one sentence that says why with it. The terminal has
+no page to print, so it refuses the switch by name.
+
+`-notepadStyleCmdline` exists for the one word a notepad replacement is handed:
+Windows passes `/p` when a file is printed from a shell menu, and a path starting
+with a slash is a real path here. The switch says that word means print, and it
+is converted to `-quickPrint` rather than dropped. Without the switch `/p` is a
+file, which is the honest reading of a path.
+
+`-noPlugin` reads no plugin for the run. The folder is not scanned at all, since
+a scan runs each module's `init` and a plugin that ran and was then dropped is
+the switch doing nothing; the reload row says so rather than undoing it.
 
 `--call` is the one switch that opens nothing while the editor runs: it hands a
 JSON request to the window that is already running and prints the answer.

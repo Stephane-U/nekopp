@@ -652,6 +652,12 @@ struct State {
     /// that fails to load is kept in the list's failures rather than dropped,
     /// so the log can say which file and why.
     plugins: Plugins,
+    /// Whether `-noPlugin` turned the folder off for this run.
+    ///
+    /// Only the reload row reads it: the scan happens before this window has a
+    /// menu, and a reload that read the folder would be the switch undone by one
+    /// keystroke.
+    no_plugins: bool,
     /// The accessibility adapter.
     ///
     /// Held for the life of the window: dropping it withdraws the tree from
@@ -1620,7 +1626,14 @@ impl State {
             Session::load()
         };
         let langs = load_langs();
-        let plugins = load_plugins();
+        // `-noPlugin` is read here rather than after the folder was scanned: a
+        // module that ran its `init` and was then dropped would be the switch
+        // doing nothing, and `init` is the part of a plugin that has effects.
+        let plugins = if launch.no_plugin {
+            Plugins::default()
+        } else {
+            load_plugins()
+        };
         // Restoring is best-effort: a file that has been moved or deleted since
         // the last run is skipped, not reported. The session comes back whatever
         // the command line said -- a file named on the launch line is one more
@@ -1848,6 +1861,7 @@ impl State {
             workspace: None,
             langs,
             plugins,
+            no_plugins: launch.no_plugin,
             a11y,
             a11y_signature: None,
             proxy,
@@ -2047,12 +2061,17 @@ impl State {
         self.window.request_redraw();
     }
 
-    /// Sends the active document straight to the printer.
+    /// Sends the active document straight to the printer, and says whether it
+    /// went.
     ///
     /// No preview: this is the command for a document you have already printed
     /// once and know the shape of. The result goes to the status bar, because a
     /// print job that silently failed is worse than one that says why.
-    fn print_now(&mut self) {
+    ///
+    /// The answer is also handed back, because `-quickPrint` leaves once the
+    /// document is printed: a launch that exited on a failure would take the one
+    /// sentence that says why with it.
+    fn print_now(&mut self) -> bool {
         let setup = self.print_setup();
         let char_width = self.print_char_width(&setup);
         let tab = &self.tabs[self.active];
@@ -2070,12 +2089,18 @@ impl State {
         };
         let layout = nn_core::print::layout(&text, &setup, char_width, &fields);
         let pdf = nn_core::pdf::render(&layout, &setup, char_width);
-        let message = match nn_app::print::spool(&pdf, &name) {
-            Ok(text) => text,
-            Err(error) => format!("Print: {error}"),
+        let printed = match nn_app::print::spool(&pdf, &name) {
+            Ok(text) => {
+                self.status.set_message(Some(text));
+                true
+            }
+            Err(error) => {
+                self.status.set_message(Some(format!("Print: {error}")));
+                false
+            }
         };
-        self.status.set_message(Some(message));
         self.window.request_redraw();
+        printed
     }
 
     /// Records a change made in the preview, so it survives the next launch.
@@ -2671,6 +2696,21 @@ impl State {
             .as_deref()
             .and_then(nn_core::lang_by_name)
             .map(Language::Spec);
+        // `-udl` wins over `-L`, and it wins by being applied second rather than
+        // by either one being skipped: a name that matches no user-defined
+        // language leaves the built-in one standing and says so, which is better
+        // than a switch that quietly did nothing.
+        let udl = match args.udl.as_deref() {
+            Some(name) => match self.langs.by_name(name) {
+                Some(index) => Some(Language::Udl(index)),
+                None => {
+                    self.status
+                        .set_message(Some(format!("No user-defined language called {name}")));
+                    None
+                }
+            },
+            None => None,
+        };
         for index in 0..self.tabs.len() {
             let opened = match self.tabs[index].editor.doc.path() {
                 Some(path) => named.iter().any(|one| one == path),
@@ -2684,6 +2724,19 @@ impl State {
             }
             if let Some(language) = language {
                 self.tabs[index].set_language(&self.langs, language);
+            }
+            if let Some(language) = udl {
+                self.tabs[index].set_language(&self.langs, language);
+            }
+        }
+        // `-fullReadOnly` is the whole run rather than the named files, so it is
+        // outside that loop: the tabs the session brought back are documents
+        // this launch opened too. The manual's wording is that the read-only can
+        // still be toggled off and the document saved, which is `Edit >
+        // Read-Only` doing its usual job, so nothing here locks it.
+        if args.full_read_only {
+            for tab in &mut self.tabs {
+                tab.editor.doc.set_read_only(true);
             }
         }
         if let Some((line, column)) = args.caret() {
@@ -7040,6 +7093,15 @@ impl State {
     /// file that has just arrived arrives switched off, which is the rule a
     /// first start follows too.
     fn reload_plugins(&mut self) {
+        // `-noPlugin` is about the whole run, not about the start of it: a row
+        // that read the folder now would enable every plugin the settings name,
+        // which is the switch being undone by one click.
+        if self.no_plugins {
+            self.status
+                .set_message(Some("Plugins are off for this run (-noPlugin)".to_string()));
+            self.window.request_redraw();
+            return;
+        }
         let running = self.plugins.names();
         self.plugins = load_plugins();
         let started = self.plugins.enable_saved(&running);
@@ -10140,7 +10202,9 @@ impl nn_shared::host::Host for State {
             }
             Action::ExportShortcuts => self.export_prompt(),
             Action::Print => self.open_print_preview(),
-            Action::PrintNow => self.print_now(),
+            Action::PrintNow => {
+                self.print_now();
+            }
             Action::TabColour => self.cycle_tab_colour(),
             Action::CopyPath => self.copy_path(),
             Action::OpenContainingFolder => self.open_containing_folder(),
@@ -10546,6 +10610,16 @@ impl ApplicationHandler<UserEvent> for App {
         let mut state = State::new(window, gpu, a11y, self.proxy.clone(), &self.args, fonts);
         state.server = self.server.take();
         state.apply_args(&self.args);
+        // `-quickPrint`, and the `/p` a notepad replacement hands over, prints
+        // the document in front and leaves. A failure keeps the window open with
+        // the sentence in the status bar: exiting on it would throw away the only
+        // thing that says why nothing came out of the printer.
+        if self.args.quick_print && state.print_now() {
+            // Through the trait, because `quit` is the host's row rather than a
+            // method of the window's own: one exit path for a menu click, a
+            // window close and a print.
+            nn_shared::host::Host::quit(&mut state);
+        }
         state.window.request_redraw();
         self.state = Some(state);
     }
