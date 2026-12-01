@@ -1307,8 +1307,25 @@ never moved them in: KIXtart sits after J, and XML and YAML after V.
 
 The language of a document decides its comment syntax, its keywords, its
 folding rules, its function-list scan and its completion source. It is chosen
-automatically from the file's extension and can be overridden from this menu;
-the override is remembered per document, not per extension.
+automatically and can be overridden from this menu; the override is remembered
+per document, not per extension.
+
+Three declarations are read, in this order. The file's name first:
+`Makefile`, `makefile`, `GNUmakefile`, `Makefile.am`, `CMakeLists.txt`,
+`Dockerfile`, `Containerfile`, `meson.build`, `build.ninja`, the Nix files
+(`flake.nix`, `default.nix`, `shell.nix`), `Jenkinsfile`, the Ruby files
+(`Gemfile`, `Rakefile`, `Vagrantfile`, `Brewfile`, `Podfile`, `Guardfile`,
+`Capfile`), `PKGBUILD`, `APKBUILD`, the shell startup files (`.bashrc` and its
+family, `.profile`, `.zshrc` and its family), the Vim files (`.vimrc`,
+`.gvimrc`), `SConstruct` and friends, and `Cargo.lock`/`Pipfile` as TOML. Then
+the extension. Then the first line, when it is a `#!` line: `sh`, `bash`, `zsh`,
+`ksh`, `dash`, `ash`, `python`, `pypy`, `perl`, `ruby`, `node`, `deno`, `bun`,
+`lua`, `php`, `awk`, `sed`, `fish`, `tclsh`, `wish`, `Rscript`, `raku`, `nu`,
+`elixir`, `escript`, `groovy`, `crystal` and `pwsh` are read through
+`/usr/bin/env` when it is there, and a version suffix is trimmed, so
+`python3.12` is Python. A name or an extension that names a language wins over a
+shebang that disagrees; a shebang decides only when neither named one, which is
+the order Notepad++ uses.
 
 "User Defined Language" manages Notepad++'s `userDefineLang.xml`: define a
 language in the editor, open the folder the files live in, or visit the

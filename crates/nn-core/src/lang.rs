@@ -1602,6 +1602,111 @@ pub fn for_extension(ext: &str) -> Option<usize> {
     by_name(name)
 }
 
+/// The language a file is named after, rather than one its extension gives.
+///
+/// A Linux tree is full of files that carry their language in their name and
+/// nowhere else: `Makefile`, `CMakeLists.txt`, `Dockerfile`, `PKGBUILD`,
+/// `Gemfile`, `.bashrc`. Matching only the extension opened every one of them
+/// as plain text, which is the wrong answer that looks like a missing feature.
+///
+/// A directory is dropped first, because a caller may hand this a path, and the
+/// names are matched as written. The two spellings that occur on Linux are both
+/// listed -- `Makefile` and `makefile`, `Dockerfile` and `dockerfile` -- but an
+/// all-capitals `MAKEFILE` is not, because it is a typo rather than a name, and
+/// colouring it by guesswork is worse than colouring it plainly.
+pub fn for_file_name(name: &str) -> Option<usize> {
+    let name = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    let language = match name {
+        "Makefile" | "makefile" | "GNUmakefile" | "BSDmakefile" | "Makefile.am"
+        | "Makefile.in" => "Makefile",
+        "CMakeLists.txt" => "CMake",
+        "Dockerfile" | "dockerfile" | "Containerfile" => "Dockerfile",
+        "meson.build" | "meson_options.txt" | "meson.options" => "Meson",
+        "build.ninja" => "Ninja",
+        "flake.nix" | "default.nix" | "shell.nix" | "configuration.nix" => "Nix",
+        "Jenkinsfile" => "Groovy",
+        "Gemfile" | "Rakefile" | "Vagrantfile" | "Brewfile" | "Podfile" | "Guardfile"
+        | "Capfile" => "Ruby",
+        "PKGBUILD" | "APKBUILD" | ".bashrc" | ".bash_profile" | ".bash_aliases"
+        | ".bash_login" | ".bash_logout" | ".profile" | ".zshrc" | ".zprofile"
+        | ".zshenv" => "Shell",
+        ".vimrc" | ".gvimrc" | "vimrc" | "gvimrc" => "Vim script",
+        "SConstruct" | "SConscript" | "wscript" => "Python",
+        "Cargo.lock" | "Pipfile" => "TOML",
+        _ => return None,
+    };
+    by_name(language)
+}
+
+/// The language a `#!` line names, if it names one this build has.
+///
+/// A script with no extension is ordinary on Linux -- a hook in `.git/hooks`,
+/// anything under `~/bin` -- and its first line is the only thing that says what
+/// it is written in. `/usr/bin/env python3` is read through the `env`, and a
+/// version suffix is trimmed, so `python3.12` is Python.
+pub fn for_shebang(line: &str) -> Option<usize> {
+    let rest = line.strip_prefix("#!")?.trim_start();
+    let mut words = rest.split_whitespace();
+    let mut program = words.next()?;
+    if file_name_of(program) == "env" {
+        // `env python3` and `env -S deno run` both name the interpreter after
+        // the options.
+        program = words.find(|word| !word.starts_with('-'))?;
+    }
+    let name = file_name_of(program)
+        .trim_end_matches(|ch: char| ch.is_ascii_digit() || ch == '.')
+        .to_ascii_lowercase();
+    let language = match name.as_str() {
+        "sh" | "bash" | "zsh" | "ksh" | "dash" | "ash" => "Shell",
+        "python" | "pypy" => "Python",
+        "perl" => "Perl",
+        "ruby" => "Ruby",
+        "node" | "nodejs" | "deno" | "bun" => "JavaScript",
+        "lua" | "luajit" => "Lua",
+        "php" => "PHP",
+        "awk" | "gawk" | "nawk" | "mawk" => "AWK",
+        "sed" => "Sed",
+        "fish" => "Fish",
+        "tclsh" | "wish" => "TCL",
+        "rscript" => "R",
+        "raku" | "rakudo" => "Raku",
+        "nu" => "Nushell",
+        "elixir" => "Elixir",
+        "escript" => "ESCRIPT",
+        "groovy" => "Groovy",
+        "crystal" => "Crystal",
+        "pwsh" => "PowerShell",
+        _ => return None,
+    };
+    by_name(language)
+}
+
+/// The last component of `path`, which the shebang tables compare against.
+fn file_name_of(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+/// The built-in language for the file at `path`, given its first line.
+///
+/// Name first, then extension, then the `#!` line. A name and an extension are
+/// declarations the user made -- they renamed the file or gave it a suffix --
+/// while a shebang answers only when neither named a language this build has,
+/// which is the order Notepad++ uses and the one that keeps `a.rs` Rust however
+/// it starts.
+pub fn for_path(path: &std::path::Path, first_line: &str) -> Option<usize> {
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default();
+    for_file_name(name)
+        .or_else(|| {
+            path.extension()
+                .and_then(|ext| ext.to_str())
+                .and_then(for_extension)
+        })
+        .or_else(|| for_shebang(first_line))
+}
+
 /// The language whose key is `key`, if there is one.
 pub fn by_key(key: &str) -> Option<usize> {
     LANGS.iter().position(|spec| spec.key() == key)
@@ -1628,6 +1733,60 @@ mod tests {
                 assert_ne!(spec.key(), other.key(), "{} and {}", spec.name, other.name);
             }
         }
+    }
+
+    #[test]
+    fn a_file_named_after_its_language_gets_it() {
+        assert_eq!(for_file_name("Makefile"), by_name("Makefile"));
+        assert_eq!(for_file_name("CMakeLists.txt"), by_name("CMake"));
+        assert_eq!(for_file_name("Dockerfile"), by_name("Dockerfile"));
+        assert_eq!(for_file_name("meson.build"), by_name("Meson"));
+        assert_eq!(for_file_name("build.ninja"), by_name("Ninja"));
+        assert_eq!(for_file_name("flake.nix"), by_name("Nix"));
+        assert_eq!(for_file_name("Jenkinsfile"), by_name("Groovy"));
+        assert_eq!(for_file_name("Gemfile"), by_name("Ruby"));
+        assert_eq!(for_file_name("PKGBUILD"), by_name("Shell"));
+        assert_eq!(for_file_name(".bashrc"), by_name("Shell"));
+        assert_eq!(for_file_name(".vimrc"), by_name("Vim script"));
+        assert_eq!(for_file_name("SConstruct"), by_name("Python"));
+        // A directory in front of the name changes nothing, and a name the
+        // table does not know is left to the extension.
+        assert_eq!(for_file_name("/home/x/src/Makefile"), by_name("Makefile"));
+        assert_eq!(for_file_name("MAKEFILE"), None);
+        assert_eq!(for_file_name("notes"), None);
+    }
+
+    #[test]
+    fn a_script_is_read_from_its_first_line() {
+        assert_eq!(for_shebang("#!/bin/sh"), by_name("Shell"));
+        assert_eq!(for_shebang("#! /usr/bin/bash"), by_name("Shell"));
+        assert_eq!(for_shebang("#!/usr/bin/env python3"), by_name("Python"));
+        assert_eq!(for_shebang("#!/usr/bin/env python3.12"), by_name("Python"));
+        assert_eq!(
+            for_shebang("#!/usr/bin/env -S deno run"),
+            by_name("JavaScript")
+        );
+        assert_eq!(for_shebang("#!/usr/bin/perl"), by_name("Perl"));
+        assert_eq!(for_shebang("#!/usr/bin/env nu"), by_name("Nushell"));
+        // A line that names no interpreter this build has, or is no shebang at
+        // all, decides nothing.
+        assert_eq!(for_shebang("#!/usr/bin/env nope"), None);
+        assert_eq!(for_shebang("#!/usr/bin/env"), None);
+        assert_eq!(for_shebang("#!"), None);
+        assert_eq!(for_shebang("use std::io;"), None);
+    }
+
+    #[test]
+    fn a_name_wins_over_an_extension_and_an_extension_over_a_shebang() {
+        let path = std::path::Path::new;
+        assert_eq!(for_path(path("/x/Makefile"), "#!/bin/sh"), by_name("Makefile"));
+        assert_eq!(for_path(path("/x/a.rs"), "#!/bin/sh"), by_name("Rust"));
+        // The extension named no language, so the first line decides.
+        assert_eq!(for_path(path("/x/notes"), "#!/bin/sh"), by_name("Shell"));
+        // An extension that does name one wins over a shebang that disagrees.
+        assert_eq!(for_path(path("/x/a.py"), "#!/bin/sh"), by_name("Python"));
+        assert_eq!(for_path(path("/x/notes"), ""), None);
+        assert_eq!(for_path(path("/x/notes"), "plain text"), None);
     }
 
     #[test]

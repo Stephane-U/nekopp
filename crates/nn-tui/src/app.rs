@@ -324,7 +324,7 @@ impl Tab {
     /// A tab on `doc`, highlighted unless the file is too large to be worth it.
     fn new(doc: Document) -> Self {
         let mut editor = Editor::new(doc);
-        let mut highlighter = Highlighter::new(lexer_for(editor.doc.path()));
+        let mut highlighter = Highlighter::new(lexer_for(&editor.doc));
         // A large file opens unhighlighted for the same reason it does in the
         // windowed editor: the pass is O(file) and the pause is not worth it.
         if !editor.doc.is_large() {
@@ -3372,7 +3372,8 @@ impl App {
         let mut written = false;
         match self.editor().doc.save_as(&path) {
             Ok(()) => {
-                self.tab_mut().highlighter = Highlighter::new(lexer_for(self.editor().doc.path()));
+                let lexer = lexer_for(&self.editor().doc);
+                self.tab_mut().highlighter = Highlighter::new(lexer);
                 self.refresh_all();
                 self.record_recent(&path);
                 self.say(&format!("saved {}", path.display()), false);
@@ -4829,12 +4830,15 @@ fn tab_marks(doc: &Document) -> String {
     marks
 }
 
-/// The lexer for a path, chosen the way the windowed editor chooses one.
-fn lexer_for(path: Option<&Path>) -> Box<dyn Lexer> {
-    let index = path
-        .and_then(|path| path.extension())
-        .and_then(|ext| ext.to_str())
-        .and_then(nn_core::lang_for_extension);
+/// The lexer for a document, chosen the way the windowed editor chooses one.
+///
+/// The first line is read because a script with no extension carries its
+/// language in a `#!` line. One line, once, when the tab is made.
+fn lexer_for(doc: &Document) -> Box<dyn Lexer> {
+    let head = doc.line(0);
+    let index = doc
+        .path()
+        .and_then(|path| nn_core::lang_for_path(path, &head));
     match index.and_then(|index| nn_core::LANGS.get(index)) {
         Some(spec) => Box::new(ConfigLexer::new(spec)),
         // An unknown extension is highlighted as code, which is what the
@@ -8551,6 +8555,42 @@ mod tests {
         let rows = drawn(&mut app, 60, 4);
         let name = path.file_name().expect("a file name").to_string_lossy();
         assert!(rows[3].contains(&*name), "{:?}", rows);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_makefile_is_highlighted_as_a_makefile() {
+        // `#` starts a comment in a Makefile and in no C-like language, so the
+        // tone tells the two apart without reaching into the lexer. The file has
+        // to be called `Makefile`, and the temporary name carries a prefix, so
+        // it goes in a directory of its own.
+        let dir = temp("makefile-dir");
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join("Makefile");
+        std::fs::write(&path, "# a comment\nall:\n\techo hi\n").expect("write");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        // The caret tone is drawn over the text's, so it moves out of the way.
+        app.handle(Key::Down);
+        let mut grid = Grid::new(40, 3);
+        app.draw(&mut grid);
+        // Column 3 is the first cell of the text: the first three are the gutter.
+        assert_eq!(grid.get(0, 3).tone, Tone::Comment);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_script_is_read_from_its_first_line() {
+        // No extension: the only thing that says `#!/bin/sh` is the first line.
+        let path = temp("tool");
+        std::fs::write(&path, "#!/bin/sh\n# a comment\necho hi\n").expect("write");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        // Down and LineEnd put the caret past the `#`, which the caret tone
+        // would otherwise cover.
+        app.handle(Key::Down);
+        app.handle(Key::LineEnd);
+        let mut grid = Grid::new(40, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(1, 3).tone, Tone::Comment);
         let _ = std::fs::remove_file(&path);
     }
 
