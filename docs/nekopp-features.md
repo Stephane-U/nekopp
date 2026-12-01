@@ -600,12 +600,15 @@ visible beside it, because a search box that covered the lines it is searching
 would be a bar with extra steps; a terminal too narrow to hold the marks in that
 width gets no box rather than one whose rows are written over each other.
 
-**A close that would lose text is refused rather than asked.** The window
-opens a question with three answers; the terminal has no box for one yet, so
-`Ctrl+W` on a buffer with unsaved changes prints
-`unsaved changes: Ctrl+S saves them first` and leaves the tab where it is.
-Refusing is the safe half of the window's behaviour, so no text is lost in
-either front-end, and the question itself is still to come.
+**A close that would lose text asks first, in the window's own words.** The
+question box is one widget in each front-end and one set of sentences in
+`nn-shared`, so the terminal asks `Save changes to notes.txt?` with the same
+three answers, translated by the same catalogue. A terminal has no pointer, so
+the buttons are drawn `[ Save ]  [ Don't Save ]  [ Cancel ]` with the one
+`Enter` takes lit, and `Left`, `Right` and `Tab` walk the row: the letters `S`,
+`D` and `C` reach the three directly, and `Escape` is Cancel. A name too long
+for the box is wrapped onto a second line rather than cut, because the box
+exists to say which file is about to go.
 
 **The unsaved buffers survive a quit.** The window's snapshot is the terminal's:
 the same manifest, the same directory, the same seven-second timer and the same
@@ -716,7 +719,9 @@ chosen one, so a stray Enter cannot discard the work. An answer of Save over an
 untitled buffer opens Save As and closes the tab once the path is known; a Save
 As that is cancelled closes nothing. A clean document closes on the keystroke
 without a question. The five bulk closes above still refuse a set that holds
-unsaved work rather than asking once per document.
+unsaved work rather than asking once per document. Both front-ends ask the
+question, and each draws its own box: a centred frame with buttons in the
+window, the same frame with the buttons bracketed in the terminal.
 
 "Load Session" and "Save Session" write the same file the editor uses for its
 own resume, which makes a session a document rather than a hidden state.

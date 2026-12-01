@@ -31,6 +31,7 @@ mod audit;
 mod app;
 mod charset;
 mod complete;
+mod confirm;
 mod docs;
 mod find;
 mod keys;

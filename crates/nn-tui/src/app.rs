@@ -57,6 +57,7 @@ use unicode_width::UnicodeWidthChar;
 use crate::about::About as AboutBox;
 use crate::charset::{Charset, Step as CharsetStep};
 use crate::complete::{Completion, Step as CompleteStep};
+use crate::confirm::{Confirm, Step as ConfirmStep};
 use crate::docs::Docs;
 use crate::find::Find;
 use crate::keys::{Erase, Key};
@@ -603,6 +604,17 @@ pub struct App {
     /// the command is called `about` too, and a method and a type of the same name
     /// in one scope is a shadow nothing gains from.
     about: AboutBox,
+    /// The question box: "Save changes?" and any other sentence a command has
+    /// to ask before it acts. The last thing drawn and the first thing asked a
+    /// key of, because a question covers the document it is about.
+    confirm: Confirm,
+    /// Whether the document in front should be closed once it has been saved.
+    ///
+    /// A "Save" answer on an untitled buffer ends in the Save As prompt, and the
+    /// write happens from that prompt's answer a keystroke or more later, so the
+    /// intent has to be remembered across it. Cleared on every other path, so a
+    /// cancelled Save As does not close the next file that is saved.
+    close_after_save: bool,
     /// The one-line prompt, when a command needs a line typed before it runs.
     prompt: Prompt,
     /// The completion list, which shares its rows and its cursor with the
@@ -1012,6 +1024,8 @@ impl App {
             workspace: Workspace::new(),
             charset: Charset::new(),
             about: AboutBox::new(),
+            confirm: Confirm::new(),
+            close_after_save: false,
             shortcuts: Shortcuts::new(),
             prompt: Prompt::new(),
             complete: Completion::new(),
@@ -1588,6 +1602,17 @@ impl App {
             }
             return;
         }
+        // The question box owns the keyboard before anything else: it is the
+        // answer to the command the reader just ran, and a letter aimed at it must
+        // not land in the document it is asking about -- `S` for Save would type
+        // an `S` into the buffer.
+        if self.confirm.is_open() {
+            match self.confirm.handle(key) {
+                ConfirmStep::Answered(index) => self.answer_confirm(index),
+                ConfirmStep::Moved | ConfirmStep::Passed => {}
+            }
+            return;
+        }
         // The About box, the fourth modal: it owns the keyboard while it is up, so
         // a letter typed at it does not land in the document behind it.
         if self.about.is_open() {
@@ -1654,6 +1679,11 @@ impl App {
             // runs on the keystroke that answered it rather than on the next one.
             if let Some((kind, text)) = self.prompt.take_answer() {
                 self.run_prompt(kind, text);
+            } else if !self.prompt.is_open() {
+                // Escape, which is an answer too: a Save As opened on the way to a
+                // close is that whole close, so the intent goes with the dialog
+                // rather than waiting to close whatever saves next.
+                self.close_after_save = false;
             }
             return;
         }
@@ -2583,20 +2613,45 @@ impl App {
 
     /// Closes the document in front, keeping at least one open.
     ///
-    /// The window's `close_tab`, one document at a time. A dirty buffer stops it
-    /// with the sentence every other command here gives -- there is no save
-    /// prompt to fall back on -- and closing the last tab leaves a blank page
-    /// rather than an empty strip: an editor with no document has nowhere to
-    /// type.
+    /// The window's `close_tab`, one document at a time. A document with unsaved
+    /// changes is asked about first, in the same words and with the same three
+    /// answers the window asks in: the buffer is the only place that text exists,
+    /// and a Close that dropped it silently would be the one command here that
+    /// destroys work. Closing the last tab leaves a blank page rather than an
+    /// empty strip: an editor with no document has nowhere to type.
     fn close_document(&mut self) {
         if self.tab().pinned {
             self.say(nn_shared::host::tab_pinned(), true);
             return;
         }
         if self.editor().doc.is_dirty() {
-            self.say("unsaved changes: Ctrl+S saves them first", true);
+            let question = match self.editor().doc.path() {
+                Some(path) => {
+                    let name = path
+                        .file_name()
+                        .map(|name| name.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| path.display().to_string());
+                    self.tr_with(nn_shared::host::SAVE_CHANGES, &name)
+                }
+                None => self.tr(nn_shared::host::SAVE_NEW_FILE),
+            };
+            let answers: Vec<String> = nn_shared::host::CLOSE_ANSWERS
+                .iter()
+                .map(|answer| self.tr(answer))
+                .collect();
+            let answers: Vec<&str> = answers.iter().map(String::as_str).collect();
+            self.confirm.ask(&question, &answers);
             return;
         }
+        self.close_document_now();
+    }
+
+    /// The rest of a close: the tab goes, and the bar says what went.
+    ///
+    /// Split out of [`App::close_document`] because the answer to the question
+    /// arrives on a later keystroke, and a close that had to be asked about has to
+    /// finish the same way an unasked one does.
+    fn close_document_now(&mut self) {
         if self.tabs.len() == 1 {
             self.load(Document::new());
             self.say("closed the last document", false);
@@ -2613,6 +2668,56 @@ impl App {
             self.active = self.tabs.len() - 1;
         }
         self.say(&format!("closed {closed}"), false);
+    }
+
+    /// Answers the question box: 0 saves, 1 discards, anything else stays.
+    fn answer_confirm(&mut self, index: usize) {
+        self.confirm.close();
+        match index {
+            0 => self.save_then_close(),
+            1 => self.close_document_now(),
+            _ => {}
+        }
+    }
+
+    /// Saves the document in front, then closes it.
+    ///
+    /// An untitled buffer has nowhere to be written yet, so the answer is the Save
+    /// As prompt with the close remembered: the write happens from that prompt's
+    /// answer, which knows nothing about the question that opened it.
+    fn save_then_close(&mut self) {
+        if self.editor().doc.path().is_none() {
+            self.close_after_save = true;
+            self.prompt.open(PromptKind::SaveAs);
+            return;
+        }
+        self.save();
+        if self.editor().doc.is_dirty() {
+            // The write failed, and `save` has already said so on the bar. The
+            // document stays: closing it now would be the loss the question was
+            // asked to prevent.
+            return;
+        }
+        self.close_document_now();
+    }
+
+    /// The translation of `english`, or the English itself with no language.
+    ///
+    /// The widgets translate their own labels; this is for the sentences the shell
+    /// writes, like the one a close has to ask.
+    fn tr(&self, english: &str) -> String {
+        self.catalog
+            .as_ref()
+            .map(|catalog| catalog.tr(english).to_string())
+            .unwrap_or_else(|| english.to_string())
+    }
+
+    /// The translation of `english` with its `%s` filled in by `argument`.
+    fn tr_with(&self, english: &str, argument: &str) -> String {
+        self.catalog
+            .as_ref()
+            .map(|catalog| catalog.tr_with(english, argument))
+            .unwrap_or_else(|| english.replacen("%s", argument, 1))
     }
 
     /// Closes every document, and says how many stopped it if any did.
@@ -3226,14 +3331,26 @@ impl App {
             return;
         }
         let path = absolute(Path::new(typed));
+        let mut written = false;
         match self.editor().doc.save_as(&path) {
             Ok(()) => {
                 self.tab_mut().highlighter = Highlighter::new(lexer_for(self.editor().doc.path()));
                 self.refresh_all();
                 self.record_recent(&path);
                 self.say(&format!("saved {}", path.display()), false);
+                written = true;
             }
             Err(error) => self.say(&format!("save failed: {error}"), true),
+        }
+        // A close that answered "Save" on an untitled buffer is waiting for this
+        // path. The document is on disk now, so the tab can go -- but only if the
+        // write happened, because a failed Save As has to leave the text where it
+        // can still be rescued.
+        if self.close_after_save {
+            self.close_after_save = false;
+            if written {
+                self.close_document_now();
+            }
         }
     }
 
@@ -3903,6 +4020,9 @@ impl App {
         // And the About box at the same level: it is a box with nothing behind it
         // that can be reached, so it is drawn last.
         self.about.draw(grid);
+        // The question after it, because a question interrupts whatever was on
+        // screen -- including a box -- and has to be the thing that is read.
+        self.confirm.draw(grid);
     }
 
     /// Opens the tab's own menu under the tab in front.
@@ -9627,21 +9747,29 @@ mod tests {
     }
 
     #[test]
-    fn closing_a_document_refuses_unsaved_work_and_keeps_the_rest() {
+    fn closing_a_dirty_document_asks_first_and_cancel_keeps_it() {
         let first = temp("close-first.txt");
         let second = temp("close-second.txt");
         std::fs::write(&first, "one\n").expect("write");
         std::fs::write(&second, "two\n").expect("write");
         let mut app = App::open_with(Some(&first), Session::default()).expect("open");
         prompt(&mut app, Action::Open, &second.display().to_string());
-        // A dirty buffer is refused: there is no save prompt behind it.
+        // A dirty buffer opens the question, and the tab is still there while it
+        // is up: the question is not the answer.
         app.handle(Key::Char('!'));
         app.run(Action::CloseTab);
         assert_eq!(app.tabs.len(), 2);
-        assert!(app.message().unwrap_or_default().contains("unsaved"));
-        // Saved, it goes, and the neighbour takes its place.
-        app.run(Action::Save);
+        assert!(app.confirm.is_open());
+        assert!(app.confirm.message().contains("close-second.txt"), "{:?}", app.confirm.message());
+        // Escape is Cancel, and the document stays exactly as it was.
+        app.handle(Key::Escape);
+        assert!(!app.confirm.is_open());
+        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(app.tab().editor.doc.text().as_str(), "!two\n");
+        // "Don't Save" throws the edit away and closes, and the neighbour takes
+        // its place.
         app.run(Action::CloseTab);
+        app.handle(Key::Char('d'));
         assert_eq!(app.tabs.len(), 1);
         assert_eq!(app.tab().editor.doc.text().as_str(), "one\n");
         let message = app.message().unwrap_or_default().to_string();
@@ -9653,6 +9781,74 @@ mod tests {
         assert_eq!(app.tab().editor.doc.text().as_str(), "");
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn save_on_the_question_writes_the_file_and_closes_it() {
+        let path = temp("close-save.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        app.handle(Key::Char('!'));
+        assert!(app.editor().doc.is_dirty());
+        app.run(Action::CloseTab);
+        // The first answer is Save, and `S` reaches it.
+        app.handle(Key::Char('s'));
+        assert!(app.editor().doc.path().is_none(), "the tab closed");
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "!one\n");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn save_on_an_untitled_buffer_asks_for_a_path_and_closes_after_the_write() {
+        let path = temp("close-untitled.txt");
+        let mut app = app("plain\n");
+        app.handle(Key::Char('!'));
+        app.run(Action::CloseTab);
+        app.handle(Key::Char('s'));
+        // The question became the Save As prompt, and the buffer is still here:
+        // there is nowhere to write it to yet.
+        assert!(app.prompt.is_open(), "the path prompt");
+        assert_eq!(app.editor().doc.text().as_str(), "!plain\n");
+        for ch in path.display().to_string().chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        // Written, and only then closed.
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "!plain\n");
+        assert!(app.editor().doc.path().is_none(), "the tab closed");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_cancelled_save_as_closes_nothing_and_forgets_the_close() {
+        let mut app = app("plain\n");
+        app.handle(Key::Char('!'));
+        app.run(Action::CloseTab);
+        app.handle(Key::Char('s'));
+        // Escape on the path prompt is a cancelled Save As, which is a cancelled
+        // close: the buffer stays and nothing is left armed.
+        app.handle(Key::Escape);
+        assert_eq!(app.editor().doc.text().as_str(), "!plain\n");
+        assert!(!app.close_after_save);
+        // A save from the menu afterwards writes the file and leaves it open.
+        let path = temp("close-then-save.txt");
+        prompt(&mut app, Action::SaveAs, &path.display().to_string());
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "!plain\n");
+        assert_eq!(app.editor().doc.path(), Some(path.as_path()));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_clean_document_closes_without_a_question() {
+        let path = temp("close-clean.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = app("plain\n");
+        prompt(&mut app, Action::Open, &path.display().to_string());
+        app.run(Action::CloseTab);
+        assert!(!app.confirm.is_open(), "a saved document asks nothing");
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.tab().editor.doc.path(), None);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]
