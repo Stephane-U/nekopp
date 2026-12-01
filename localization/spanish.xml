@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Cerrar todo excepto los documentos fijados"/>
                 <Item id="Close Multiple Documents" name="Cerrar varios documentos"/>
                 <Item id="Column Editor..." name="Editor de columnas..."/>
+                <Item id="Column Editor: Insert Number..." name="Editor de columnas: insertar número..."/>
                 <Item id="Column Mode..." name="Modo columna..."/>
                 <Item id="Comment/Uncomment" name="Comentar/descomentar"/>
                 <Item id="Content Length Ascending" name="Longitud del contenido ascendente"/>
@@ -453,6 +454,7 @@
                 <Item id="Import theme from:" name="Importar tema desde:"/>
                 <Item id="Print" name="Imprimir"/>
                 <Item id="Insert at column:" name="Insertar en la columna:"/>
+                <Item id="Insert numbers:" name="Insertar números:"/>
                 <Item id="Go to line:" name="Ir a la línea:"/>
                 <Item id="Ln:" name="Línea:"/>
                 <Item id="lines:" name="Líneas:"/>

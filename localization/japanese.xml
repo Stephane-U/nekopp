@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="ピン留めしたドキュメント以外をすべて閉じる"/>
                 <Item id="Close Multiple Documents" name="複数のドキュメントを閉じる"/>
                 <Item id="Column Editor..." name="カラムエディタ..."/>
+                <Item id="Column Editor: Insert Number..." name="カラムエディタ: 数値を挿入..."/>
                 <Item id="Column Mode..." name="カラムモード..."/>
                 <Item id="Comment/Uncomment" name="コメント/コメント解除"/>
                 <Item id="Content Length Ascending" name="内容の長さ 昇順"/>
@@ -451,6 +452,7 @@
                 <Item id="Run:" name="実行:"/>
                 <Item id="Zoom In" name="拡大"/>
                 <Item id="Insert at column:" name="挿入する桁:"/>
+                <Item id="Insert numbers:" name="数値を挿入:"/>
                 <Item id="Volatile Find" name="揮発性検索"/>
                 <Item id="Character code:" name="文字コード:"/>
                 <Item id="Date time format:" name="日付と時刻の形式:"/>

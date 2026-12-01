@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Lukk alle unntatt festede dokumenter"/>
                 <Item id="Close Multiple Documents" name="Lukk flere dokumenter"/>
                 <Item id="Column Editor..." name="Kolonneeditor..."/>
+                <Item id="Column Editor: Insert Number..." name="Kolonneeditor: Sett inn tall..."/>
                 <Item id="Column Mode..." name="Kolonnemodus..."/>
                 <Item id="Comment/Uncomment" name="Kommenter/avkommenter"/>
                 <Item id="Content Length Ascending" name="Innholdslengde stigende"/>
@@ -451,6 +452,7 @@
                 <Item id="REC" name="REC"/>
                 <Item id="Edit..." name="Rediger..."/>
                 <Item id="Insert at column:" name="Sett inn ved kolonne:"/>
+                <Item id="Insert numbers:" name="Sett inn tall:"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Backup on Save" name="Sikkerhetskopiering ved lagring"/>
                 <Item id="Hash file:" name="Sjekksumfil:"/>

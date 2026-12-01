@@ -49,6 +49,8 @@ pub enum PromptKind {
     ExportShortcuts,
     /// Text to insert at the caret's column on every selected line.
     ColumnText,
+    /// How to number a column: first, step, dec/hex/oct/bin, digits.
+    NumberSpec,
     /// A command line to run.
     Run,
     /// Write a copy of the active tab to a path, leaving the tab where it is.
@@ -84,7 +86,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 23] = [
+    pub const ALL: [PromptKind; 24] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -94,6 +96,7 @@ impl PromptKind {
         PromptKind::ImportNotepad,
         PromptKind::ExportShortcuts,
         PromptKind::ColumnText,
+        PromptKind::NumberSpec,
         PromptKind::Run,
         PromptKind::SaveCopyAs,
         PromptKind::Rename,
@@ -122,6 +125,7 @@ impl PromptKind {
             PromptKind::ImportNotepad => "Import from:",
             PromptKind::ExportShortcuts => "Export to:",
             PromptKind::ColumnText => "Insert at column:",
+            PromptKind::NumberSpec => "Insert numbers:",
             PromptKind::Run => "Run:",
             PromptKind::SaveCopyAs => "Save a copy as:",
             PromptKind::Rename => "Rename to:",

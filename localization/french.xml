@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Fermer tout sauf les documents épinglés"/>
                 <Item id="Close Multiple Documents" name="Fermer plusieurs documents"/>
                 <Item id="Column Editor..." name="Éditeur de colonnes..."/>
+                <Item id="Column Editor: Insert Number..." name="Éditeur de colonnes : insérer un numéro..."/>
                 <Item id="Column Mode..." name="Mode colonne..."/>
                 <Item id="Comment/Uncomment" name="Commenter/Décommenter"/>
                 <Item id="Content Length Ascending" name="Longueur du contenu croissante"/>
@@ -438,6 +439,7 @@
                 <Item id="Import theme from:" name="Importer le thème depuis :"/>
                 <Item id="Print" name="Imprimer"/>
                 <Item id="Insert at column:" name="Insérer à la colonne :"/>
+                <Item id="Insert numbers:" name="Insérer des nombres :"/>
                 <Item id="Tab Width" name="Largeur de tabulation"/>
                 <Item id="Indent Using" name="Indentation avec"/>
                 <Item id="Backspace Unindents" name="Retour arrière désindente"/>

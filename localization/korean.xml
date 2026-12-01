@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="고정된 문서를 제외하고 모두 닫기"/>
                 <Item id="Close Multiple Documents" name="여러 문서 닫기"/>
                 <Item id="Column Editor..." name="컬럼 편집기..."/>
+                <Item id="Column Editor: Insert Number..." name="컬럼 편집기: 숫자 삽입..."/>
                 <Item id="Column Mode..." name="컬럼 모드..."/>
                 <Item id="Comment/Uncomment" name="주석/주석 해제"/>
                 <Item id="Content Length Ascending" name="내용 길이 오름차순"/>
@@ -431,6 +432,7 @@
                 <Item id="Replace:" name="바꾸기:"/>
                 <Item id="Save a copy as:" name="사본을 다른 이름으로 저장:"/>
                 <Item id="Insert at column:" name="삽입할 열:"/>
+                <Item id="Insert numbers:" name="숫자 삽입:"/>
                 <Item id="Rename to:" name="새 이름:"/>
                 <Item id="Sel:" name="선택:"/>
                 <Item id="Sync Vertical Scroll" name="세로 스크롤 동기화"/>

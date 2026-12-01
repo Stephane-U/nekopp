@@ -3113,6 +3113,12 @@ impl App {
                     self.edit(|ed| ed.insert_at_column(&text) > 0);
                 }
             }
+            // A line that does not parse says why on the bar and writes
+            // nothing: half a column of numbers is worse than none.
+            PromptKind::NumberSpec => match nn_core::Numbering::parse(&text) {
+                Ok(numbering) => self.edit(|ed| ed.insert_numbers(&numbering) > 0),
+                Err(why) => self.say(&why, true),
+            },
         }
     }
 
@@ -6599,6 +6605,12 @@ impl nn_shared::host::Host for App {
             // text. The column is the caret's, and the lines are the selection's,
             // so the edit is `Editor::insert_at_column` in both shells.
             Action::ColumnEditor => self.prompt.open(PromptKind::ColumnText),
+            // `1 1 dec 0` is the prefill, so the grammar is on screen: first,
+            // step, format, digits.
+            Action::InsertNumber => {
+                let spec = nn_core::Numbering::default().describe();
+                self.prompt.open_with(PromptKind::NumberSpec, &spec);
+            }
             // The mapper, which is the window's dialog with the same rows. A
             // terminal rebinds only what it can send, and the box says which keys
             // those are by refusing the rest.
@@ -10562,6 +10574,57 @@ mod tests {
         assert_eq!(app.tab().editor.doc.text(), "one!\ntwo!\n");
         app.run(Action::Undo);
         assert_eq!(app.tab().editor.doc.text(), "one\ntwo\n");
+    }
+
+    #[test]
+    fn the_number_row_asks_for_the_four_values_and_numbers_the_block() {
+        let mut app = app("one\ntwo\nthree\n");
+        // The whole document, with the caret at its end: column five, so the
+        // numbers land after each line rather than in front of it.
+        app.editor().select_range(0..13);
+        app.run(Action::InsertNumber);
+        assert!(app.prompt.is_open(), "the prompt did not open");
+        // The field comes prefilled with the grammar, so the four values are
+        // read off the screen rather than out of a manual.
+        let mut grid = Grid::new(40, 12);
+        app.draw(&mut grid);
+        let rows: Vec<String> = (0..grid.height())
+            .map(|row| (0..grid.width()).map(|column| grid.get(row, column).ch).collect())
+            .collect();
+        assert!(
+            rows.iter().any(|row| row.contains("Insert numbers: 1 1 dec 0")),
+            "{rows:?}"
+        );
+        // Erase the prefill and ask for hexadecimal, two digits, stepping by two.
+        for _ in 0..9 {
+            app.handle(Key::Backspace);
+        }
+        for ch in "1 2 hex 2".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert!(!app.prompt.is_open(), "the prompt stayed open");
+        assert_eq!(app.tab().editor.doc.text(), "one01\ntwo03\nthree05\n");
+        // One undo takes the whole column back.
+        app.run(Action::Undo);
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\nthree\n");
+    }
+
+    #[test]
+    fn a_number_line_that_does_not_parse_writes_nothing_and_says_why() {
+        let mut app = app("one\ntwo\n");
+        app.editor().select_range(0..8);
+        app.run(Action::InsertNumber);
+        for _ in 0..9 {
+            app.handle(Key::Backspace);
+        }
+        for ch in "1 1 roman".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\n");
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("dec, hex, oct or bin"), "{said}");
     }
 
     #[test]

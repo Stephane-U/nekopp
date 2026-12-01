@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Stäng alla utom fästa dokument"/>
                 <Item id="Close Multiple Documents" name="Stäng flera dokument"/>
                 <Item id="Column Editor..." name="Kolumnredigerare..."/>
+                <Item id="Column Editor: Insert Number..." name="Kolumnredigerare: Infoga nummer..."/>
                 <Item id="Column Mode..." name="Kolumnläge..."/>
                 <Item id="Comment/Uncomment" name="Kommentera/avkommentera"/>
                 <Item id="Content Length Ascending" name="Innehållslängd stigande"/>
@@ -426,6 +427,7 @@
                 <Item id="Import theme from:" name="Importera tema från:"/>
                 <Item id="Built-in browser" name="Inbyggd filbläddrare"/>
                 <Item id="Insert at column:" name="Infoga vid kolumn:"/>
+                <Item id="Insert numbers:" name="Infoga nummer:"/>
                 <Item id="None" name="Ingen"/>
                 <Item id="no match" name="ingen träff"/>
                 <Item id="Preferences" name="Inställningar"/>

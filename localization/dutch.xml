@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Alles behalve vastgezette documenten sluiten"/>
                 <Item id="Close Multiple Documents" name="Meerdere documenten sluiten"/>
                 <Item id="Column Editor..." name="Kolomeditor..."/>
+                <Item id="Column Editor: Insert Number..." name="Kolomeditor: Getal invoegen..."/>
                 <Item id="Column Mode..." name="Kolommodus..."/>
                 <Item id="Comment/Uncomment" name="Becommentariëren/Commentaar verwijderen"/>
                 <Item id="Content Length Ascending" name="Inhoudslengte oplopend"/>
@@ -428,6 +429,7 @@
                 <Item id="Find in projects:" name="In projecten zoeken:"/>
                 <Item id="Built-in browser" name="Ingebouwde bestandsverkenner"/>
                 <Item id="Insert at column:" name="Invoegen bij kolom:"/>
+                <Item id="Insert numbers:" name="Getallen invoegen:"/>
                 <Item id="Zoom In" name="Inzoomen"/>
                 <Item id="Col:" name="Kol:"/>
                 <Item id="length:" name="lengte:"/>

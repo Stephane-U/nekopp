@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Închide toate, cu excepția documentelor fixate"/>
                 <Item id="Close Multiple Documents" name="Închide mai multe documente"/>
                 <Item id="Column Editor..." name="Editor de coloane..."/>
+                <Item id="Column Editor: Insert Number..." name="Editor de coloane: inserează număr..."/>
                 <Item id="Column Mode..." name="Mod coloană..."/>
                 <Item id="Comment/Uncomment" name="Comentează/anulează comentariul"/>
                 <Item id="Content Length Ascending" name="Lungimea conținutului crescător"/>
@@ -437,6 +438,7 @@
                 <Item id="Replace All" name="Înlocuiește tot"/>
                 <Item id="Replace:" name="Înlocuiește:"/>
                 <Item id="Insert at column:" name="Inserează la coloana:"/>
+                <Item id="Insert numbers:" name="Inserează numere:"/>
                 <Item id="Tab Width" name="Lățimea tabulatorului"/>
                 <Item id="Indent Using" name="Indentare cu"/>
                 <Item id="Backspace Unindents" name="Backspace dezindentează"/>

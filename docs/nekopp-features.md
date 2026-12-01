@@ -545,6 +545,15 @@ covers, as one undo step; a line too short to reach the column takes the text at
 its end rather than being padded out to it, because the padding would be an edit
 nobody asked for.
 
+`Column Editor: Insert Number...` is the manual's second tab of the same dialog,
+which neither front-end has; it is the row beside it instead. It asks for
+`first step format digits` -- `1 1 dec 0` is what the field comes prefilled
+with, so the grammar is on screen -- and writes one number per selected line at
+the caret's column. Format is `dec`, `hex`, `oct` or `bin` (or the format's
+first letter, or its name); digits pads with leading zeros and leaves a negative
+number's sign in front of the padding. A line that does not parse writes nothing
+and says why, because half a column of numbers is worse than none.
+
 **The playground** runs in cells, in two tiers chosen from the environment rather
 than from a preference row: plain, the page, the furniture and the kitten in
 ASCII and box drawing, and colour, the same shapes with per-cell RGB when the
@@ -1033,6 +1042,7 @@ can be set for the current document or for every document and cleared again.
 - Skip Current & Go to Next Multi-select
 - Column Mode...
 - Column Editor...
+- Column Editor: Insert Number...
 - Character Panel (`Ctrl+Alt+C`)
 - Clipboard History
 - Read-Only in Neko++
@@ -1879,6 +1889,15 @@ when a line is too short.
 
 "Column Editor..." asks for text and inserts it at the caret's column on every
 selected line, which is the padding-free version of the same operation.
+
+"Column Editor: Insert Number..." counts instead of repeating: it asks for four
+values on one line -- the first number, the step, the format and the least
+number of digits -- and writes one number per selected line at the caret's
+column. The field is prefilled with `1 1 dec 0`, and the four values are read in
+that order with the ones after the first optional, so `1`, `1 1 hex`, `1 1 hex 4`
+and the empty field (all defaults) all parse. Hexadecimal digits are upper case,
+padding is with zeros, and a negative number keeps its sign outside the padding.
+The block is numbered from its first line, not from the first line of the file.
 
 ### Deleting
 

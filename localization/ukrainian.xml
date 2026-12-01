@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Закрити всі, крім закріплених документів"/>
                 <Item id="Close Multiple Documents" name="Закрити кілька документів"/>
                 <Item id="Column Editor..." name="Редактор стовпців..."/>
+                <Item id="Column Editor: Insert Number..." name="Редактор стовпців: вставити номер..."/>
                 <Item id="Column Mode..." name="Режим стовпців..."/>
                 <Item id="Comment/Uncomment" name="Закоментувати/розкоментувати"/>
                 <Item id="Content Length Ascending" name="Довжина вмісту за зростанням"/>
@@ -414,6 +415,7 @@
                 <Item id="Run Multiple Macros" name="Виконати кілька макросів"/>
                 <Item id="Off" name="Вимк."/>
                 <Item id="Insert at column:" name="Вставлення у стовпець:"/>
+                <Item id="Insert numbers:" name="Вставити номери:"/>
                 <Item id="Open" name="Відкрити"/>
                 <Item id="Open:" name="Відкрити:"/>
                 <Item id="length:" name="довжина:"/>

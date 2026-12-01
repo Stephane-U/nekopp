@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Alle außer angehefteten Dokumenten schließen"/>
                 <Item id="Close Multiple Documents" name="Mehrere Dokumente schließen"/>
                 <Item id="Column Editor..." name="Spalten-Editor..."/>
+                <Item id="Column Editor: Insert Number..." name="Spalten-Editor: Zahl einfügen..."/>
                 <Item id="Column Mode..." name="Spaltenmodus..."/>
                 <Item id="Comment/Uncomment" name="Kommentieren/Auskommentieren"/>
                 <Item id="Content Length Ascending" name="Inhaltlänge aufsteigend"/>
@@ -421,6 +422,7 @@
                 <Item id="A GPU-rendered text editor" name="Ein GPU-gerenderter Texteditor"/>
                 <Item id="Simple" name="Einfach"/>
                 <Item id="Insert at column:" name="Einfügen in Spalte:"/>
+                <Item id="Insert numbers:" name="Zahlen einfügen:"/>
                 <Item id="Preferences" name="Einstellungen"/>
                 <Item id="Replace" name="Ersetzen"/>
                 <Item id="Replace All" name="Alle ersetzen"/>

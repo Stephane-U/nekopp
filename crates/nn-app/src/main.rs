@@ -3819,6 +3819,25 @@ impl State {
         });
     }
 
+    /// Writes the numbers the prompt described down the column.
+    ///
+    /// A line that does not parse is said on the status strip and writes
+    /// nothing: half a column of numbers is worse than none, because the user
+    /// has to find and undo the half that landed.
+    fn column_numbers(&mut self, spec: &str) {
+        let numbering = match nn_core::Numbering::parse(spec) {
+            Ok(numbering) => numbering,
+            Err(why) => {
+                self.status.set_message(Some(why));
+                self.window.request_redraw();
+                return;
+            }
+        };
+        self.after_edit(|ed| {
+            ed.insert_numbers(&numbering);
+        });
+    }
+
     /// Switches to tab `index`.
     fn switch_tab(&mut self, index: usize) {
         if index < self.tabs.len() && index != self.active {
@@ -8942,6 +8961,10 @@ impl State {
             self.column_insert(&typed);
             return;
         }
+        if kind == PromptKind::NumberSpec {
+            self.column_numbers(&typed);
+            return;
+        }
         if kind == PromptKind::Run {
             self.run_command(&typed);
             return;
@@ -9021,6 +9044,7 @@ impl State {
             | PromptKind::ImportNotepad
             | PromptKind::ExportShortcuts
             | PromptKind::ColumnText
+            | PromptKind::NumberSpec
             | PromptKind::DateTimeFormat
             | PromptKind::SearchEngine
             | PromptKind::HashFile
@@ -10327,6 +10351,13 @@ impl nn_shared::host::Host for State {
             }
             Action::ColumnEditor => {
                 self.prompt.open(PromptKind::ColumnText, "");
+                self.window.request_redraw();
+            }
+            // `1 1 dec 0` is the prompt's own prefill, so the grammar is on
+            // screen rather than in a manual: first, step, format, digits.
+            Action::InsertNumber => {
+                let spec = nn_core::Numbering::default().describe();
+                self.prompt.open(PromptKind::NumberSpec, &spec);
                 self.window.request_redraw();
             }
             Action::CharPanel => self.toggle_char_panel(),

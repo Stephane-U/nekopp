@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Κλείσιμο όλων εκτός από τα καρφιτσωμένα έγγραφα"/>
                 <Item id="Close Multiple Documents" name="Κλείσιμο πολλών εγγράφων"/>
                 <Item id="Column Editor..." name="Επεξεργαστής στηλών..."/>
+                <Item id="Column Editor: Insert Number..." name="Επεξεργαστής στηλών: Εισαγωγή αριθμού..."/>
                 <Item id="Column Mode..." name="Λειτουργία στήλης..."/>
                 <Item id="Comment/Uncomment" name="Σχολιασμός/κατάργηση σχολιασμού"/>
                 <Item id="Content Length Ascending" name="Μήκος περιεχομένου αύξουσα"/>
@@ -429,6 +430,7 @@
                 <Item id="Import theme from:" name="Εισαγωγή θέματος από:"/>
                 <Item id="Import plugin from:" name="Εισαγωγή πρόσθετου από:"/>
                 <Item id="Insert at column:" name="Εισαγωγή σε στήλη:"/>
+                <Item id="Insert numbers:" name="Εισαγωγή αριθμών:"/>
                 <Item id="Run Multiple Macros" name="Εκτέλεση πολλών μακροεντολών"/>
                 <Item id="Run:" name="Εκτέλεση:"/>
                 <Item id="Print" name="Εκτύπωση"/>

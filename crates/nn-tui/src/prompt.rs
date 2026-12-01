@@ -53,6 +53,8 @@ pub enum Kind {
     MacroRepeat,
     /// The text to write at the caret's column on every selected line.
     ColumnText,
+    /// How to number a column: first, step, dec/hex/oct/bin, digits.
+    NumberSpec,
     /// Where to write the keymap as a `shortcuts.xml`.
     ExportShortcuts,
     /// Which `shortcuts.xml` to check.
@@ -96,6 +98,7 @@ impl Kind {
             // The window's label, which asks for the text rather than for text and
             // a column: the column is the caret's, so the dialog has one question.
             Kind::ColumnText => "Insert at column:",
+            Kind::NumberSpec => "Insert numbers:",
             Kind::ExportShortcuts => "Export to:",
             Kind::ValidateShortcuts => "shortcuts.xml:",
             // The window's words, which say where the colours come from rather
@@ -387,6 +390,7 @@ mod tests {
             (Kind::Workspace, "Folder:"),
             (Kind::MacroRepeat, "Play macro times:"),
             (Kind::ColumnText, "Insert at column:"),
+            (Kind::NumberSpec, "Insert numbers:"),
         ] {
             prompt.open(kind);
             assert!(drawn(&prompt, 20).starts_with(label));

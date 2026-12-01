@@ -975,6 +975,10 @@ pub fn edit_items() -> Vec<Item> {
         Item::separator(),
         Item::new("Column Mode...", Action::ColumnMode),
         Item::new("Column Editor...", Action::ColumnEditor),
+        // The manual puts this on a second tab of the dialog above. There is no
+        // tab here in either front-end, so it is the row beside it, asking the
+        // same one line of text for a different answer.
+        Item::new("Column Editor: Insert Number...", Action::InsertNumber),
         Item::new("Character Panel", Action::CharPanel),
         Item::new("Clipboard History", Action::ClipboardHistory),
         Item::separator(),

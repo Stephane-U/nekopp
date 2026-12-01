@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Sabitlenmiş belgeler dışındakileri kapat"/>
                 <Item id="Close Multiple Documents" name="Birden çok belgeyi kapat"/>
                 <Item id="Column Editor..." name="Sütun düzenleyici..."/>
+                <Item id="Column Editor: Insert Number..." name="Sütun düzenleyici: Numara ekle..."/>
                 <Item id="Column Mode..." name="Sütun modu..."/>
                 <Item id="Comment/Uncomment" name="Yorumla/yorumu kaldır"/>
                 <Item id="Content Length Ascending" name="İçerik uzunluğu artan"/>
@@ -461,6 +462,7 @@
                 <Item id="Export to:" name="Şuraya dışa aktar:"/>
                 <Item id="Col:" name="Sütun:"/>
                 <Item id="Insert at column:" name="Sütuna ekle:"/>
+                <Item id="Insert numbers:" name="Numara ekle:"/>
                 <Item id="Date time format:" name="Tarih saat biçimi:"/>
                 <Item id="Import theme from:" name="Temayı şuradan içe aktar:"/>
                 <Item id="Preferences" name="Tercihler"/>

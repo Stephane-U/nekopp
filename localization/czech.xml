@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Zavřít vše kromě připnutých dokumentů"/>
                 <Item id="Close Multiple Documents" name="Zavřít více dokumentů"/>
                 <Item id="Column Editor..." name="Editor sloupců..."/>
+                <Item id="Column Editor: Insert Number..." name="Editor sloupců: vložit číslo..."/>
                 <Item id="Column Mode..." name="Režim sloupců..."/>
                 <Item id="Comment/Uncomment" name="Zakomentovat/odzakomentovat"/>
                 <Item id="Content Length Ascending" name="Délka obsahu vzestupně"/>
@@ -471,6 +472,7 @@
                 <Item id="LARGE" name="VELKÝ"/>
                 <Item id="Built-in browser" name="Vestavěný prohlížeč"/>
                 <Item id="Insert at column:" name="Vložit na sloupec:"/>
+                <Item id="Insert numbers:" name="Vložit čísla:"/>
                 <Item id="Sel:" name="Výběr:"/>
                 <Item id="Off" name="Vypnuto"/>
                 <Item id="None" name="Žádný"/>

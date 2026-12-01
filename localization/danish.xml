@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Luk alle undtagen fastgjorte dokumenter"/>
                 <Item id="Close Multiple Documents" name="Luk flere dokumenter"/>
                 <Item id="Column Editor..." name="Kolonneeditor..."/>
+                <Item id="Column Editor: Insert Number..." name="Kolonneeditor: Indsæt tal..."/>
                 <Item id="Column Mode..." name="Kolonnetilstand..."/>
                 <Item id="Comment/Uncomment" name="Kommentér/afkommentér"/>
                 <Item id="Content Length Ascending" name="Indholdslængde stigende"/>
@@ -434,6 +435,7 @@
                 <Item id="Load session:" name="Indlæs session:"/>
                 <Item id="Preferences" name="Indstillinger"/>
                 <Item id="Insert at column:" name="Indsæt ved kolonne:"/>
+                <Item id="Insert numbers:" name="Indsæt tal:"/>
                 <Item id="None" name="Ingen"/>
                 <Item id="no match" name="intet fundet"/>
                 <Item id="Col:" name="Kol:"/>

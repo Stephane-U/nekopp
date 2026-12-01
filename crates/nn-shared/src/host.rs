@@ -1027,6 +1027,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ClearStyle(..)
             | Action::ClipboardHistory
             | Action::ColumnEditor
+            | Action::InsertNumber
             | Action::ColumnMode
             | Action::CommandLineArgs
             | Action::Copy

@@ -375,6 +375,8 @@ pub enum Action {
     Unindent,
     InsertDateTime,
     ColumnEditor,
+    /// A column of numbers, from the Column Editor's second tab.
+    InsertNumber,
     /// Open the floating character grid.
     CharPanel,
     AddCaretAbove,
@@ -768,6 +770,7 @@ impl Action {
             Action::Unindent => "unindent",
             Action::InsertDateTime => "insert_datetime",
             Action::ColumnEditor => "column_editor",
+            Action::InsertNumber => "insert_number",
             Action::CharPanel => "char_panel",
             Action::AddCaretAbove => "add_caret_above",
             Action::AddCaretBelow => "add_caret_below",
@@ -1091,6 +1094,7 @@ impl Action {
             "unindent" => Action::Unindent,
             "insert_datetime" => Action::InsertDateTime,
             "column_editor" => Action::ColumnEditor,
+            "insert_number" => Action::InsertNumber,
             "char_panel" => Action::CharPanel,
             "add_caret_above" => Action::AddCaretAbove,
             "add_caret_below" => Action::AddCaretBelow,
@@ -1531,6 +1535,7 @@ impl Action {
         Action::Unindent,
         Action::InsertDateTime,
         Action::ColumnEditor,
+        Action::InsertNumber,
         Action::CharPanel,
         Action::AddCaretAbove,
         Action::AddCaretBelow,

@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Sulje kaikki paitsi kiinnitetyt asiakirjat"/>
                 <Item id="Close Multiple Documents" name="Sulje useita asiakirjoja"/>
                 <Item id="Column Editor..." name="Sarakemuokkain..."/>
+                <Item id="Column Editor: Insert Number..." name="Sarakemuokkain: Lisää numero..."/>
                 <Item id="Column Mode..." name="Saraketila..."/>
                 <Item id="Comment/Uncomment" name="Kommentoi/poista kommentti"/>
                 <Item id="Content Length Ascending" name="Sisällön pituus nouseva"/>
@@ -428,6 +429,7 @@
                 <Item id="Zoom In" name="Lähennä"/>
                 <Item id="Load session:" name="Lataa istunto:"/>
                 <Item id="Insert at column:" name="Lisää sarakkeeseen:"/>
+                <Item id="Insert numbers:" name="Lisää numerot:"/>
                 <Item id="Zoom Out" name="Loitonna"/>
                 <Item id="Character code:" name="Merkkikoodi:"/>
                 <Item id="Minimap" name="Minikartta"/>

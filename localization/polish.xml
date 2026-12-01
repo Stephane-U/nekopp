@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Zamknij wszystkie oprócz przypiętych dokumentów"/>
                 <Item id="Close Multiple Documents" name="Zamknij wiele dokumentów"/>
                 <Item id="Column Editor..." name="Edytor kolumn..."/>
+                <Item id="Column Editor: Insert Number..." name="Edytor kolumn: Wstaw numer..."/>
                 <Item id="Column Mode..." name="Tryb kolumnowy..."/>
                 <Item id="Comment/Uncomment" name="Zakomentuj/odkomentuj"/>
                 <Item id="Content Length Ascending" name="Długość zawartości rosnąco"/>
@@ -462,6 +463,7 @@
                 <Item id="Ln:" name="Wiersz:"/>
                 <Item id="lines:" name="wierszy:"/>
                 <Item id="Insert at column:" name="Wstaw w kolumnie:"/>
+                <Item id="Insert numbers:" name="Wstaw numery:"/>
                 <Item id="Off" name="Wyłączone"/>
                 <Item id="On" name="Włączone"/>
                 <Item id="Replace" name="Zamień"/>

@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="关闭除固定文档外的所有文档"/>
                 <Item id="Close Multiple Documents" name="关闭多个文档"/>
                 <Item id="Column Editor..." name="列编辑..."/>
+                <Item id="Column Editor: Insert Number..." name="列编辑：插入数字..."/>
                 <Item id="Column Mode..." name="列模式..."/>
                 <Item id="Comment/Uncomment" name="注释/取消注释"/>
                 <Item id="Content Length Ascending" name="内容长度升序"/>
@@ -445,6 +446,7 @@
                 <Item id="Split on:" name="拆分依据:"/>
                 <Item id="Import plugin from:" name="插件导入来源:"/>
                 <Item id="Insert at column:" name="插入列号:"/>
+                <Item id="Insert numbers:" name="插入数字:"/>
                 <Item id="Search URL:" name="搜索 URL:"/>
                 <Item id="Zoom In" name="放大"/>
                 <Item id="Folder:" name="文件夹:"/>

@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="關閉釘選文件以外的所有文件"/>
                 <Item id="Close Multiple Documents" name="關閉多個文件"/>
                 <Item id="Column Editor..." name="欄位編輯器..."/>
+                <Item id="Column Editor: Insert Number..." name="欄位編輯器：插入數字..."/>
                 <Item id="Column Mode..." name="欄模式..."/>
                 <Item id="Comment/Uncomment" name="註解/取消註解"/>
                 <Item id="Content Length Ascending" name="內容長度遞增"/>
@@ -444,6 +445,7 @@
                 <Item id="Play macro times:" name="巨集播放次數:"/>
                 <Item id="Shortcuts" name="快速鍵"/>
                 <Item id="Insert at column:" name="插入欄號:"/>
+                <Item id="Insert numbers:" name="插入數字:"/>
                 <Item id="Search URL:" name="搜尋 URL:"/>
                 <Item id="Zoom In" name="放大"/>
                 <Item id="Date time format:" name="日期時間格式:"/>

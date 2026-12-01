@@ -171,6 +171,7 @@
                 <Item id="Close All but Pinned Documents" name="Закрыть все, кроме закреплённых документов"/>
                 <Item id="Close Multiple Documents" name="Закрыть несколько документов"/>
                 <Item id="Column Editor..." name="Редактор столбца..."/>
+                <Item id="Column Editor: Insert Number..." name="Редактор столбца: вставить номер..."/>
                 <Item id="Column Mode..." name="Блочный режим..."/>
                 <Item id="Comment/Uncomment" name="Комментировать/раскомментировать"/>
                 <Item id="Content Length Ascending" name="Длина содержимого по возрастанию"/>
@@ -412,6 +413,7 @@
                 <Item id="On" name="Вкл."/>
                 <Item id="Volatile Find" name="Временный поиск"/>
                 <Item id="Insert at column:" name="Вставка в столбец:"/>
+                <Item id="Insert numbers:" name="Вставить номера:"/>
                 <Item id="Built-in browser" name="Встроенный браузер"/>
                 <Item id="Sel:" name="Выд:"/>
                 <Item id="Off" name="Выкл."/>

@@ -1782,6 +1782,22 @@ mod tests {
     }
 
     #[test]
+    fn the_number_row_sits_beside_the_column_editor() {
+        let b = bar();
+        let edit = &b.menus[1];
+        let editor = find(&edit.items, Action::ColumnEditor).expect("the Column Editor");
+        let number = find(&edit.items, Action::InsertNumber).expect("the number row");
+        assert_eq!(number.label, "Column Editor: Insert Number...");
+        // Directly under it, which is where the manual's second tab would be.
+        let at = edit
+            .items
+            .iter()
+            .position(|item| item.action == Action::ColumnEditor)
+            .expect("the Column Editor's row");
+        assert_eq!(edit.items[at + 1].action, Action::InsertNumber, "{}", editor.label);
+    }
+
+    #[test]
     fn the_shortcut_column_comes_from_the_keymap() {
         let mut b = bar();
         let mut keymap = Keymap::default();

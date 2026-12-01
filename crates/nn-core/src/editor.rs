@@ -23,6 +23,7 @@ use std::ops::Range;
 
 use crate::datetime::now_secs;
 use crate::document::Document;
+use crate::numbering::Numbering;
 use crate::selection::{map_position, Selection, Selections};
 use crate::undo::{Edit, Step, UndoStack};
 use crate::viewport::Viewport;
@@ -845,16 +846,37 @@ impl Editor {
     /// inserts into that line, and with a column block selected it writes the same
     /// text on every line of the block, which is the thing the dialog exists for.
     pub fn insert_at_column(&mut self, text: &str) -> usize {
-        if text.is_empty() || self.doc.is_read_only() {
+        self.insert_each_column(|_| text.to_string())
+    }
+
+    /// Writes a number at the caret's column on every line the selection covers.
+    ///
+    /// The same column and the same clamping as [`Editor::insert_at_column`];
+    /// what changes is that each line is given its own text, which is what the
+    /// Column Editor's Number tab is for. The first line of the block is the
+    /// numbering's first number, whatever the block's line number in the
+    /// document is: a column of numbers is about the block, not about where in
+    /// the file it stands.
+    pub fn insert_numbers(&mut self, numbering: &Numbering) -> usize {
+        self.insert_each_column(|index| numbering.text_at(index))
+    }
+
+    /// Writes one line's text at the caret's column on every selected line.
+    fn insert_each_column(&mut self, text_of: impl Fn(usize) -> String) -> usize {
+        if self.doc.is_read_only() {
             return 0;
         }
         let column = self.caret_column();
         let (first, last) = self.selected_lines();
         let mut edits = Vec::with_capacity(last - first + 1);
-        for line in first..=last {
+        for (index, line) in (first..=last).enumerate() {
+            let text = text_of(index);
+            if text.is_empty() {
+                continue;
+            }
             let start = self.doc.line_to_char(line);
             let at = start + column.min(self.doc.line_len(line));
-            edits.push((at..at, text.to_string()));
+            edits.push((at..at, text));
         }
         let count = edits.len();
         self.replace_ranges(&edits);
@@ -2210,6 +2232,28 @@ mod tests {
         assert_eq!(ed.insert_at_column(""), 0);
         assert!(ed.undo(), "the empty answer recorded nothing");
         assert_eq!(ed.doc.text(), "ab\nabcd\n");
+    }
+
+    #[test]
+    fn a_column_of_numbers_counts_down_the_block_it_covers() {
+        let mut ed = editor("one\ntwo\nthree\nfour\n");
+        let from = ed.doc.line_to_char(1);
+        let to = ed.doc.line_to_char(3) + 1;
+        ed.select_range(from..to);
+        let numbering = Numbering {
+            first: 1,
+            step: 2,
+            radix: crate::numbering::Radix::Hex,
+            digits: 2,
+        };
+        // The caret sits one character into the last line, so the column is
+        // one and the numbers land in front of each line's first letter.
+        assert_eq!(ed.caret_column(), 1);
+        assert_eq!(ed.insert_numbers(&numbering), 3);
+        assert_eq!(ed.doc.text(), "one\nt01wo\nt03hree\nf05our\n");
+        // One undo step, which is the shape the text answer leaves too.
+        ed.undo();
+        assert_eq!(ed.doc.text(), "one\ntwo\nthree\nfour\n");
     }
 
     #[test]
