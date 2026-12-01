@@ -135,11 +135,51 @@ switches:
   -l, --line            put the caret on this line (one-based)
   -c, --column          put the caret on this column (one-based)
   -s, --software        draw with the software rasterizer, not the GPU
+  -L, --language        highlight the documents opened with this language
+  -p, --position        put the caret on LINE,COLUMN (one-based)
   -C, --call            send a JSON call to the running editor and print the answer
       --rest            serve the REST face on 127.0.0.1 (--rest=PORT names the port)
   -h, --help            print this text
   -V, --version         print the version
+
+single-dash spellings:
+      -ro               open the documents read-only
+      -nosession        neither read the session nor write it
+      -openFoldersAsWorkspace
+                        show a folder named on the command line as the workspace
 ```
+
+`npp-tui` reads the same switches from the same parser, so a command line works
+in either program and `-ro` cannot come to mean two things.
+
+The three single-dash words are spelled the way Notepad++ spells them, and a
+word after one dash is a switch rather than a cluster of letters: `-ro` is
+read-only, not `-r -o`.
+
+`--language` takes a name from the language table, so `-L Python` and
+`--language=Rust` do what they say. It is spelled `-L` rather than Notepad++'s
+`-l` because `-l` is the line switch here, and a value that switched meaning
+with its type would make a language called `20` unreachable; `-l python` says so
+and names the switch that works.
+
+`--position` is the line and the column in one word, `-p 3,7`, and the two can
+also be given apart. A line after a position wins for the line alone.
+
+`-ro` protects the buffer rather than the file, which is what `Edit > Read-Only`
+does: the document is marked, and freeing it again is the same menu row.
+
+`-nosession` covers both directions. The session file is shared with every other
+window, so a run that did not read it must not be the run that replaces it.
+
+A folder named on the command line is refused with a message unless
+`-openFoldersAsWorkspace` says it was meant as the workspace: an editor cannot
+open a directory as a document, and guessing which of the two a path was would
+be guessing at the user's intent.
+
+The four switches that describe a document -- the language, the read-only flag,
+the workspace and the session -- start a window of their own rather than handing
+their files to one that is already running, because the bus carries paths and a
+caret and nothing else. `-p` is not one of them: the bus carries a caret.
 
 `--call` is the one switch that opens nothing while the editor runs: it hands a
 JSON request to the window that is already running and prints the answer.
@@ -3665,13 +3705,15 @@ back to the default for that row alone.
 
 ```
 recent /home/user/src/main.rs
-tab /home/user/src/main.rs 41 9 pinned colour
+tab2 41 9 0 none /home/user/src/main.rs
 active 0
 ```
 
 Paths come last on their line so a path containing spaces needs no quoting. A
-tab's numbers are the caret's line and column, zero-based, and the two optional
-words are its pinned state and its colour.
+tab's numbers are the caret's line and column, zero-based, then its pinned state
+as `0` or `1` and its colour by name. The older three-word form, `tab 41 9
+/home/user/src/main.rs`, is still read: a session written before tabs could be
+pinned or painted survives the upgrade.
 
 ### projects.txt
 

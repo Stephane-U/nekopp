@@ -27,7 +27,8 @@ pub mod browser;
 pub mod changelog;
 pub mod charset;
 pub mod chrome;
-pub mod cli;
+/// The command line, parsed in `nn_shared` so both front-ends read one parser.
+pub use nn_shared::cli;
 pub mod complete;
 pub mod confirm;
 // The completion list's decisions -- when it opens, how the cursor wraps, what

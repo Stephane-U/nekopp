@@ -524,6 +524,12 @@ pub struct App {
     /// pins and the colours come from on the way out: a tab the window left
     /// pinned or painted goes back to it as it was.
     session: Session,
+    /// Whether this run leaves the session file alone.
+    ///
+    /// `-nosession` means neither reading it nor writing it: the file is one
+    /// path shared with the window, and a run that did not read it must not be
+    /// the run that replaces it.
+    no_session: bool,
     /// The preferences dialog, and the settings it edits.
     ///
     /// Loading them at startup rather than when the dialog opens is what makes a
@@ -688,10 +694,109 @@ pub struct App {
 }
 
 impl App {
-    /// Opens the tabs this launch shows: the session's, the unsaved buffers the
-    /// last run left behind, and `path` when the command line named one.
-    pub fn open(path: Option<&Path>) -> std::io::Result<Self> {
-        let mut app = Self::open_with(path, Session::load())?;
+    /// Opens the editor for a command line: the session's tabs, the unsaved
+    /// buffers the last run left behind, the files the command line named, and
+    /// every switch it carried on top.
+    ///
+    /// The one entry point the shell uses, so a switch cannot be parsed and
+    /// then dropped between `main` and the buffer it was meant to change.
+    pub fn open_args(launch: &nn_shared::cli::Args) -> std::io::Result<Self> {
+        let session = if launch.no_session {
+            Session::default()
+        } else {
+            Session::load()
+        };
+        // A folder is a workspace, not a document: it is left to the switch that
+        // says so rather than failed as an unreadable file.
+        let files: Vec<&Path> = launch
+            .files
+            .iter()
+            .filter(|path| !path.is_dir())
+            .map(|path| path.as_path())
+            .collect();
+        let mut app = Self::open_with(files.first().copied(), session)?;
+        app.no_session = launch.no_session;
+        for path in files.iter().skip(1) {
+            app.show_file(&absolute(path));
+        }
+        app.apply_launch(launch);
+        app.restore_launch_snapshot(!files.is_empty())?;
+        Ok(app)
+    }
+
+    /// The switches that describe the documents rather than the two containers
+    /// they are open in.
+    ///
+    /// One function for both front-ends' wording: a folder, a pipe, a language,
+    /// a read-only buffer and a caret. The position comes last, because it is
+    /// about the tab in front and the other four can add one.
+    fn apply_launch(&mut self, launch: &nn_shared::cli::Args) {
+        for path in &launch.files {
+            if !path.is_dir() {
+                continue;
+            }
+            if launch.open_folders_as_workspace {
+                self.adopt_workspace(&path.display().to_string());
+            } else {
+                let message = format!(
+                    "{} is a folder: -openFoldersAsWorkspace shows it as the workspace",
+                    path.display()
+                );
+                self.say(&message, true);
+            }
+        }
+        if launch.stdin {
+            let mut text = String::new();
+            if std::io::Read::read_to_string(&mut std::io::stdin(), &mut text).is_ok() {
+                let tab = Tab::new(Document::from_text(&text));
+                self.tabs.push(tab);
+                self.active = self.tabs.len() - 1;
+            }
+        }
+        let named: Vec<PathBuf> = launch.files.iter().map(|path| absolute(path)).collect();
+        let language = launch
+            .language
+            .as_deref()
+            .and_then(nn_core::lang_by_name);
+        for index in 0..self.tabs.len() {
+            let opened = match self.tabs[index].editor.doc.path() {
+                Some(path) => named.iter().any(|one| one == path),
+                None => launch.stdin,
+            };
+            if !opened {
+                continue;
+            }
+            if launch.read_only {
+                self.tabs[index].editor.doc.set_read_only(true);
+            }
+            if let Some(language) = language {
+                self.set_tab_language(index, language);
+            }
+        }
+        if let Some((line, column)) = launch.caret() {
+            let active = self.active;
+            self.tabs[active].editor.goto_position(line, column);
+        }
+        self.rebuild_menus();
+    }
+
+    /// Highlights tab `index` as language `index`, the way Save As does when the
+    /// name it was given says something else.
+    fn set_tab_language(&mut self, tab: usize, language: usize) {
+        let Some(spec) = nn_core::LANGS.get(language) else {
+            return;
+        };
+        let lexer: Box<dyn Lexer> = Box::new(ConfigLexer::new(spec));
+        let Some(tab) = self.tabs.get_mut(tab) else {
+            return;
+        };
+        tab.highlighter = Highlighter::new(lexer);
+        tab.relex();
+    }
+
+    /// Puts back the unsaved buffers of the last run, unless the autosave
+    /// interval is off or there is nothing to put back.
+    fn restore_launch_snapshot(&mut self, named: bool) -> std::io::Result<()> {
         // The unsaved buffers of the last run come back after the session and
         // before anything is drawn, which is the window's order and its reason:
         // a buffer the session has already reopened is replaced rather than
@@ -700,23 +805,23 @@ impl App {
         // Read here rather than in `open_with`, for the reason the session is:
         // it is the one thing a launch takes from the machine it starts on, and
         // no test may inherit the buffers of whoever runs the suite.
-        if app.settings.autosave_seconds == 0 {
+        if self.settings.autosave_seconds == 0 {
             // Off means off. A snapshot left by the last run is stale, and
             // restoring it would be the feature running while it is switched
             // off, so it goes -- the window clears it on the same setting.
             nn_shared::snapshot::Snapshot::clear();
-            return Ok(app);
+            return Ok(());
         }
         if let Some(dir) = nn_shared::snapshot::Snapshot::dir() {
             let snapshot = nn_shared::snapshot::Snapshot::load();
-            if app.restore_snapshot(&snapshot, &dir, path.is_some()) > 0 {
+            if self.restore_snapshot(&snapshot, &dir, named) > 0 {
                 // Read once. Leaving the manifest would restore the same
                 // buffers again on the next launch, on top of whatever the user
                 // has done since.
                 nn_shared::snapshot::Snapshot::clear();
             }
         }
-        Ok(app)
+        Ok(())
     }
 
     /// The same, with the session already in hand.
@@ -812,6 +917,11 @@ impl App {
     /// written once, when this shell is done, out of the copy it read at startup
     /// with the tabs it has now.
     pub fn save_session(&self) {
+        // Both directions of the switch are decided in one place, so a caller
+        // cannot honour the read and forget the write.
+        if self.no_session {
+            return;
+        }
         self.session_now().save();
     }
 
@@ -1007,6 +1117,7 @@ impl App {
             column_mode: false,
             catalog: None,
             session: Session::default(),
+            no_session: false,
             prefs: Prefs::new(),
             styles: Styles::new(),
             plugins: Plugins::new(None, &[]),
@@ -7600,6 +7711,77 @@ mod tests {
             }
         }
         None
+    }
+
+    #[test]
+    fn the_switches_describe_the_documents_the_launch_named() {
+        let path = temp("launch.txt");
+        std::fs::write(&path, "one\ntwo\nthree\n").expect("the file");
+        let mut app = App::open_with(Some(&path), Session::default()).expect("open");
+        let launch = nn_shared::cli::parse([
+            "-nosession",
+            "-ro",
+            "-L",
+            "Haskell",
+            "-p",
+            "3,2",
+            &path.display().to_string(),
+        ])
+        .expect("a valid command line");
+        app.apply_launch(&launch);
+        // The whole point of `-ro`: the buffer refuses the edit, which is what
+        // the flag means everywhere else in the shell.
+        assert!(app.editor().doc.is_read_only());
+        // `-p` is one-based, and the pair is a line and a column.
+        assert_eq!(app.editor().caret_line(), 2);
+        assert_eq!(app.editor().caret_column(), 1);
+        // `newtype` is a word Haskell's definition knows and the fallback lexer
+        // does not, so the tone is what tells the two apart.
+        app.editor().doc.set_read_only(false);
+        app.tabs[0].editor.doc.set_text("newtype Foo = Foo");
+        app.tabs[0].relex();
+        assert_eq!(tone_of(&mut app, "newtype"), Some(Tone::Keyword));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_launch_with_no_session_reads_no_session_and_a_launch_without_it_does() {
+        // The switch is the difference between a tab list that comes from this
+        // machine and one that comes from the command line alone, so the test
+        // plants a session in a configuration directory of its own: the file of
+        // whoever runs the suite is never read or written.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = temp("launch-home");
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("npp")).expect("a folder");
+        let planted = temp("planted.txt");
+        std::fs::write(&planted, "planted\n").expect("the file");
+        std::fs::write(
+            home.join("npp").join("session.txt"),
+            format!("tab 0 0 {}\nactive 0\n", planted.display()),
+        )
+        .expect("the session");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let plain = nn_shared::cli::parse(Vec::<String>::new()).expect("a command line");
+        let with = App::open_args(&plain).expect("open");
+        let quiet = nn_shared::cli::parse(["-nosession"]).expect("a command line");
+        let without = App::open_args(&quiet).expect("open");
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let holds_planted = |app: &App| {
+            app.tabs
+                .iter()
+                .any(|tab| tab.editor.doc.path() == Some(planted.as_path()))
+        };
+        assert!(holds_planted(&with), "the session did not come back");
+        assert!(!holds_planted(&without), "-nosession read the session");
+        let _ = std::fs::remove_file(&planted);
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]

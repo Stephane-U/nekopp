@@ -54,7 +54,6 @@ mod symbols;
 mod term;
 mod workspace;
 
-use std::path::PathBuf;
 use std::sync::Mutex;
 
 use app::App;
@@ -81,16 +80,24 @@ const SETTLE_MS: i32 = 2;
 const SETTLE_READS: usize = 6;
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|arg| arg == "--help" || arg == "-h") {
+    // The window's parser, not a second one: `-ro` and `-nosession` have to mean
+    // here what they mean there, and a switch list typed twice drifts.
+    let args = match nn_shared::cli::parse(std::env::args().skip(1)) {
+        Ok(args) => args,
+        Err(error) => {
+            eprintln!("npp-tui: {error}");
+            eprintln!("npp-tui --help lists the switches");
+            std::process::exit(2);
+        }
+    };
+    if args.help {
         print!("{}", help());
         return;
     }
-    if args.iter().any(|arg| arg == "--version" || arg == "-V") {
+    if args.version {
         println!("npp-tui {}", env!("CARGO_PKG_VERSION"));
         return;
     }
-    let path: Option<PathBuf> = args.iter().find(|arg| !arg.starts_with('-')).map(PathBuf::from);
 
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -98,7 +105,7 @@ fn main() {
         default_hook(info);
     }));
 
-    match run(path) {
+    match run(&args) {
         Ok(()) => {}
         Err(error) => {
             restore_now();
@@ -109,8 +116,8 @@ fn main() {
 }
 
 /// Opens the terminal, edits until `Ctrl+Q`, and puts the terminal back.
-fn run(path: Option<PathBuf>) -> std::io::Result<()> {
-    let mut app = App::open(path.as_deref())?;
+fn run(args: &nn_shared::cli::Args) -> std::io::Result<()> {
+    let mut app = App::open_args(args)?;
     let mut terminal = Terminal::open()?;
     remember(&terminal);
     let (width, height) = terminal.size();
@@ -242,7 +249,7 @@ fn help() -> String {
     format!(
         "npp-tui {} -- Neko++ in a terminal\n\
          \n\
-         Usage: npp-tui [FILE]\n\
+         Usage: npp-tui [switches] [file ...]\n\
          \n\
          Keys:\n\
          \x20 F9       the menus, and every command they offer\n\
@@ -255,8 +262,11 @@ fn help() -> String {
          The control chords are the ones in the settings file, which is the\n\
          windowed editor's list: Ctrl+S saves, Ctrl+Z undoes, Ctrl+D duplicates\n\
          the line, Ctrl+L deletes it, Ctrl+U lowercases the selection. A chord\n\
-         bound to a command this shell has not got yet says so on the bar.\n",
-        env!("CARGO_PKG_VERSION")
+         bound to a command this shell has not got yet says so on the bar.\n\
+         \n\
+         switches:\n{}",
+        env!("CARGO_PKG_VERSION"),
+        nn_shared::cli::switches()
     )
 }
 

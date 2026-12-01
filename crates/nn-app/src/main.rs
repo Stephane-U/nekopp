@@ -816,6 +816,13 @@ struct State {
     clipboard: Option<arboard::Clipboard>,
     /// The recent file list and the tabs to restore on the next launch.
     session: Session,
+    /// Whether this run leaves the session file alone.
+    ///
+    /// `-nosession` means neither reading it nor writing it: a run that opened
+    /// somebody else's tabs and then replaced their session with its own is the
+    /// surprise the switch exists to prevent, and the file is written on exit
+    /// unless this is false.
+    no_session: bool,
     /// Where a column block started, while one is being dragged out.
     block_anchor: Option<(usize, usize)>,
     /// The caret position "Begin/End Select" remembers.
@@ -1602,7 +1609,7 @@ impl State {
         gpu: Gpu,
         a11y: accesskit_winit::Adapter,
         proxy: EventLoopProxy<UserEvent>,
-        path: Option<PathBuf>,
+        launch: &nn_app::cli::Args,
         fonts: Option<std::thread::JoinHandle<LoadedFonts>>,
     ) -> Self {
         let size = window.inner_size();
@@ -1635,7 +1642,11 @@ impl State {
             Renderer::with_font_system(&gpu.device, &gpu.queue, gpu.format(), font_system);
         let mut view = EditorView::with_char_width(Theme::DARK, char_width);
 
-        let mut session = Session::load();
+        let mut session = if launch.no_session {
+            Session::default()
+        } else {
+            Session::load()
+        };
         let langs = load_langs();
         let plugins = load_plugins();
         // Restoring is best-effort: a file that has been moved or deleted since
@@ -1660,6 +1671,10 @@ impl State {
         // added, because that one is not pinned.
         tabs.sort_by_key(|tab| !tab.pinned);
         let mut active = session.active.min(tabs.len().saturating_sub(1));
+        // A folder is not a document: it is the workspace panel, and only
+        // `-openFoldersAsWorkspace` says so. Trying to open one here would fail
+        // with a message about a directory the user may well have meant.
+        let path = launch.files.first().filter(|path| !path.is_dir()).cloned();
         if let Some(p) = &path {
             // `npp notes.txt` in a fresh directory is the usual way to start
             // writing something new, so a name that is not there yet is a blank
@@ -1904,6 +1919,7 @@ impl State {
             unit_drag: None,
             clipboard: arboard::Clipboard::new().ok(),
             session,
+            no_session: launch.no_session,
             block_anchor: None,
             select_anchor: None,
             column_mode: false,
@@ -2640,8 +2656,27 @@ impl State {
     /// adds the rest, reads standard input when `-` was given, and moves the
     /// caret when `--line`/`--column` asked for it.
     fn apply_args(&mut self, args: &nn_app::cli::Args) {
+        // A folder named on the command line is a workspace, not a document, and
+        // only the switch says which of the two the user meant. Without it the
+        // folder is refused and the message names the switch that would have
+        // worked, which is the difference between a refusal and a puzzle.
+        for path in &args.files {
+            if !path.is_dir() {
+                continue;
+            }
+            if args.open_folders_as_workspace {
+                self.adopt_workspace(path);
+            } else {
+                self.status.set_message(Some(format!(
+                    "{} is a folder: -openFoldersAsWorkspace shows it as the workspace",
+                    path.display()
+                )));
+            }
+        }
         for path in args.files.iter().skip(1) {
-            self.open_path(path);
+            if !path.is_dir() {
+                self.open_path(path);
+            }
         }
         if args.stdin {
             let mut text = String::new();
@@ -2649,6 +2684,34 @@ impl State {
                 self.tabs.push(Tab::new(Document::from_text(&text), &self.langs));
                 self.active = self.tabs.len() - 1;
                 self.after_tab_change();
+            }
+        }
+        // The two switches that describe the documents rather than the window:
+        // the files this launch named, and the pipe. A tab the session brought
+        // back is not one of them, whatever it holds.
+        let named: Vec<PathBuf> = args
+            .files
+            .iter()
+            .map(|path| nn_app::paths::absolute(path))
+            .collect();
+        let language = args
+            .language
+            .as_deref()
+            .and_then(nn_core::lang_by_name)
+            .map(Language::Spec);
+        for index in 0..self.tabs.len() {
+            let opened = match self.tabs[index].editor.doc.path() {
+                Some(path) => named.iter().any(|one| one == path),
+                None => args.stdin,
+            };
+            if !opened {
+                continue;
+            }
+            if args.read_only {
+                self.tabs[index].editor.doc.set_read_only(true);
+            }
+            if let Some(language) = language {
+                self.tabs[index].set_language(&self.langs, language);
             }
         }
         if let Some((line, column)) = args.caret() {
@@ -2773,6 +2836,17 @@ impl State {
     /// Untitled tabs have no path to restore, so they are dropped; the active
     /// index is remapped to the nearest surviving tab.
     fn save_session(&mut self) {
+        // `-nosession` covers both directions. A run that did not read the file
+        // is not the run that should replace it: the tabs it would write are
+        // this launch's, and the next start would reopen them instead of the
+        // ones this one took away.
+        //
+        // Save Session... is not this function: that one writes the file the
+        // user names, and a switch on the command line does not refuse an
+        // instruction given later.
+        if self.no_session {
+            return;
+        }
         let session = self.session_now();
         session.save();
         self.session = session;
@@ -10496,9 +10570,8 @@ impl ApplicationHandler<UserEvent> for App {
             self.proxy.clone(),
         );
         window.set_visible(true);
-        let first = self.args.files.first().cloned();
         let fonts = self.fonts.take();
-        let mut state = State::new(window, gpu, a11y, self.proxy.clone(), first, fonts);
+        let mut state = State::new(window, gpu, a11y, self.proxy.clone(), &self.args, fonts);
         state.server = self.server.take();
         state.apply_args(&self.args);
         state.window.request_redraw();
@@ -10832,7 +10905,7 @@ fn main() {
     // Hand the files to a running editor and exit. The waiter is registered
     // before the request is sent, so a document that closes immediately cannot
     // slip past a `--wait` caller.
-    if nn_app::single::should_hand_off(args.new_instance) {
+    if nn_app::single::should_hand_off(args.opens_its_own_window()) {
         if let Some(client) = nn_app::single::Client::connect() {
             if client.is_running() {
                 let mut waiter = if args.wait { client.waiter().ok() } else { None };

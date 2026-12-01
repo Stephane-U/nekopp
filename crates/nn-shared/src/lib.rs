@@ -95,6 +95,7 @@
 pub mod about;
 pub mod action;
 pub mod catalogue;
+pub mod cli;
 pub mod clipboard;
 pub mod color;
 pub mod completion;

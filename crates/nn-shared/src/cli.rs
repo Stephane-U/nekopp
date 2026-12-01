@@ -21,6 +21,10 @@
 //! `main.rs` has no test module -- the policy is that anything with a decision
 //! in it belongs in a library module where a test can reach it.
 //!
+//! It lives in `nn_shared` rather than beside the window because the terminal
+//! front-end reads the same switches: one parser is what keeps `-ro` meaning
+//! the same thing in both programs.
+//!
 //! The parser is hand-written. A derive-based one would pull a dependency in
 //! for eleven flags, and the interesting part is not the parsing but the
 //! *rules*: which switch wins when two are given, what `-` means, and what
@@ -69,6 +73,30 @@ pub struct Args {
     pub rest: bool,
     /// The port `--rest` named, if it named one.
     pub rest_port: Option<u16>,
+    /// The language to highlight the documents this launch opens with.
+    ///
+    /// A name rather than an index, because the settings and the language table
+    /// are both named things: an index would be a number that means something
+    /// else after a language file is dropped in the folder.
+    pub language: Option<String>,
+    /// Open the documents read-only.
+    ///
+    /// Not the same as a file with no write permission: the buffer is protected
+    /// in the editor, so a save is refused with a message rather than by the
+    /// kernel. `Edit > Read-Only` turns it off again.
+    pub read_only: bool,
+    /// Neither read the session at startup nor write it at exit.
+    ///
+    /// For a second window, a script, or a test: a run that opened somebody
+    /// else's tabs and then replaced their session file with its own is the
+    /// kind of surprise this switch exists to prevent.
+    pub no_session: bool,
+    /// A folder named on the command line becomes the workspace panel.
+    ///
+    /// Without it a folder argument is refused, because an editor cannot open a
+    /// directory as a document and guessing which of the two was meant would be
+    /// guessing at the user's intent.
+    pub open_folders_as_workspace: bool,
 }
 
 impl Args {
@@ -82,7 +110,25 @@ impl Args {
     ///
     /// A line without a column starts at column 1, which is where a line
     /// starts; a column without a line starts at line 1, for the same reason.
+    /// Whether this launch opens a window of its own, whatever is running.
+    ///
+    /// `-n` says so; so do the three switches that describe the *document*
+    /// rather than the invocation -- a language, a read-only buffer and a
+    /// workspace folder. The single-instance bus carries paths and a caret, so
+    /// handing one of these to the window that is already up would drop the
+    /// switch silently, and a switch that does nothing is worse than a second
+    /// window. A position is not one of them: the bus carries a caret.
+    pub fn opens_its_own_window(&self) -> bool {
+        self.new_instance
+            || self.read_only
+            || self.no_session
+            || self.language.is_some()
+            || self.open_folders_as_workspace
+    }
+
     pub fn caret(&self) -> Option<(usize, usize)> {
+        // `-p` fills both fields as it is read, so there is nothing extra to do
+        // here: one place converts, whatever named the numbers.
         if self.line.is_none() && self.column.is_none() {
             return None;
         }
@@ -111,10 +157,28 @@ const SWITCHES: &[(char, &str, &str)] = &[
     ('l', "line", "put the caret on this line (one-based)"),
     ('c', "column", "put the caret on this column (one-based)"),
     ('s', "software", "draw with the software rasterizer, not the GPU"),
+    ('L', "language", "highlight the documents opened with this language"),
+    ('p', "position", "put the caret on LINE,COLUMN (one-based)"),
     ('C', "call", "send a JSON call to the running editor and print the answer"),
     ('\0', "rest", "serve the REST face on 127.0.0.1 (--rest=PORT names the port)"),
     ('h', "help", "print this text"),
     ('V', "version", "print the version"),
+];
+
+/// The single-dash spellings Notepad++ uses for switches that are not one
+/// letter, as `(dash spelling, help)`.
+///
+/// They are here rather than in [`SWITCHES`] because that table is about one
+/// letter per switch. A word after one dash is a switch and not a cluster of
+/// letters -- `-ro` is not `-r -o` -- which is a rule of its own, and the two
+/// tables are read by the same parser and printed by the same usage text.
+const DASHED: &[(&str, &str)] = &[
+    ("ro", "open the documents read-only"),
+    ("nosession", "neither read the session nor write it"),
+    (
+        "openFoldersAsWorkspace",
+        "show a folder named on the command line as the workspace",
+    ),
 ];
 
 /// The usage text, built from [`SWITCHES`].
@@ -134,6 +198,23 @@ pub fn usage() -> String {
          goes straight after the switch, so a file called 8085 still opens.\n\n\
          switches:\n",
     );
+    text.push_str(&switches());
+    text.push_str(
+        "\nNeko++ is free software: you can redistribute it and/or modify it under\n\
+         the terms of the GNU General Public License, version 3. There is\n\
+         ABSOLUTELY NO WARRANTY. Copyright (C) 2026 Stéphane Urdy. The terms are\n\
+         in LICENSE, or at <https://www.gnu.org/licenses/gpl-3.0.html>.\n",
+    );
+    text
+}
+
+/// The switch table, as both programs print it.
+///
+/// The two front-ends differ in one word of the header -- one is `npp`, the
+/// other `npp-tui` -- so the table itself is rendered here rather than typed
+/// twice, which is what keeps the list from drifting away from the parser.
+pub fn switches() -> String {
+    let mut text = String::new();
     for (short, long, help) in SWITCHES {
         if *short == '\0' {
             text.push_str(&format!("      --{long:<14}  {help}\n"));
@@ -141,12 +222,10 @@ pub fn usage() -> String {
             text.push_str(&format!("  -{short}, --{long:<14}  {help}\n"));
         }
     }
-    text.push_str(
-        "\nNeko++ is free software: you can redistribute it and/or modify it under\n\
-         the terms of the GNU General Public License, version 3. There is\n\
-         ABSOLUTELY NO WARRANTY. Copyright (C) 2026 Stéphane Urdy. The terms are\n\
-         in LICENSE, or at <https://www.gnu.org/licenses/gpl-3.0.html>.\n",
-    );
+    text.push_str("\nsingle-dash spellings:\n");
+    for (word, help) in DASHED {
+        text.push_str(&format!("      -{word:<14}  {help}\n"));
+    }
     text
 }
 
@@ -199,11 +278,45 @@ where
                 }
                 "line" => out.line = Some(number(name, inline, &mut rest)?),
                 "column" => out.column = Some(number(name, inline, &mut rest)?),
+                "language" => out.language = Some(text(name, inline, &mut rest)?),
+                "position" => {
+                    let (line, column) = position(name, inline, &mut rest)?;
+                    out.line = Some(line);
+                    out.column = Some(column);
+                }
+                // The long spellings of the three Notepad++ words. Both are
+                // accepted because a dash-word is quick to type and a long name
+                // is quick to read in a script.
+                "read-only" => out.read_only = true,
+                "no-session" => out.no_session = true,
+                "open-folders-as-workspace" => out.open_folders_as_workspace = true,
                 other => return Err(format!("unknown switch --{other}")),
             }
             continue;
         }
         if let Some(short) = arg.strip_prefix('-') {
+            // A word after one dash is a switch of its own, not a cluster of
+            // letters: `-ro` is read-only, and `-r -o` is nothing. The spelling
+            // is the one Notepad++ uses, so a command line copied from a
+            // Notepad++ recipe still means what it said.
+            let (word, tail) = match short.split_once('=') {
+                Some((word, value)) => (word, Some(value)),
+                None => (short, None),
+            };
+            if let Some((canonical, _)) = DASHED
+                .iter()
+                .find(|(known, _)| known.eq_ignore_ascii_case(word))
+            {
+                if tail.is_some() {
+                    return Err(format!("-{canonical} takes no value"));
+                }
+                match canonical.to_ascii_lowercase().as_str() {
+                    "ro" => out.read_only = true,
+                    "nosession" => out.no_session = true,
+                    _ => out.open_folders_as_workspace = true,
+                }
+                continue;
+            }
             // A cluster of short switches: `-nw` is `-n -w`. A switch that
             // takes a value ends the cluster and takes the rest of the word, so
             // `-l20` and `-l 20` both work.
@@ -232,13 +345,41 @@ where
                         } else {
                             tail
                         };
-                        let parsed = parse_number(&value)
-                            .ok_or_else(|| format!("-{c} needs a number, not {value:?}"))?;
+                        let parsed = parse_number(&value).ok_or_else(|| {
+                            // A language name here is the mistake Notepad++
+                            // users make, because `-l` means language there.
+                            // The error names the switch that does what was
+                            // meant rather than only saying no.
+                            format!("-{c} needs a number, not {value:?} (a language is -L)")
+                        })?;
                         if c == 'l' {
                             out.line = Some(parsed);
                         } else {
                             out.column = Some(parsed);
                         }
+                        break;
+                    }
+                    'L' => {
+                        let tail: String = chars.by_ref().collect();
+                        out.language = Some(if tail.is_empty() {
+                            rest.next()
+                                .ok_or_else(|| "-L needs a language name".to_string())?
+                        } else {
+                            tail
+                        });
+                        break;
+                    }
+                    'p' => {
+                        let tail: String = chars.by_ref().collect();
+                        let value = if tail.is_empty() {
+                            rest.next()
+                                .ok_or_else(|| "-p needs LINE,COLUMN".to_string())?
+                        } else {
+                            tail
+                        };
+                        let (line, column) = pair("-p", &value)?;
+                        out.line = Some(line);
+                        out.column = Some(column);
                         break;
                     }
                     other => return Err(format!("unknown switch -{other}")),
@@ -264,6 +405,34 @@ where
             .ok_or_else(|| format!("--{name} needs a number"))?,
     };
     parse_number(&value).ok_or_else(|| format!("--{name} needs a number, not {value:?}"))
+}
+
+/// The value of `--position`, from `--position=LINE,COLUMN` or the next
+/// argument.
+fn position<I>(name: &str, inline: Option<String>, rest: &mut I) -> Result<(usize, usize), Error>
+where
+    I: Iterator<Item = String>,
+{
+    let value = match inline {
+        Some(value) => value,
+        None => rest
+            .next()
+            .ok_or_else(|| format!("--{name} needs LINE,COLUMN"))?,
+    };
+    pair(&format!("--{name}"), &value)
+}
+
+/// A `LINE,COLUMN` pair, one-based, refusing zero and anything that is not two
+/// numbers.
+///
+/// One reader for the short and the long spelling, so `-p 3,7` and
+/// `--position=3,7` cannot disagree about what a malformed pair is.
+fn pair(name: &str, value: &str) -> Result<(usize, usize), Error> {
+    let bad = || format!("{name} needs LINE,COLUMN, not {value:?}");
+    let (line, column) = value.split_once(',').ok_or_else(bad)?;
+    let line = parse_number(line.trim()).ok_or_else(bad)?;
+    let column = parse_number(column.trim()).ok_or_else(bad)?;
+    Ok((line, column))
 }
 
 /// The value of a long switch that takes text, from `--name=value` or the next
@@ -493,6 +662,112 @@ mod tests {
     #[test]
     fn no_position_asks_for_no_caret_move() {
         assert_eq!(args(&["x.txt"]).caret(), None);
+    }
+
+    #[test]
+    fn a_language_is_read_in_both_spellings() {
+        assert_eq!(args(&["-L", "Python"]).language.as_deref(), Some("Python"));
+        assert_eq!(
+            args(&["--language=Rust"]).language.as_deref(),
+            Some("Rust")
+        );
+        assert_eq!(args(&["-LPython"]).language.as_deref(), Some("Python"));
+        assert_eq!(args(&[]).language, None);
+    }
+
+    #[test]
+    fn a_language_where_a_line_was_meant_names_the_switch_that_works() {
+        // Notepad++ spells the language `-l`, so this is the mistake a recipe
+        // copied from it makes. The error says what would have worked.
+        let error = parse(["-l", "python"]).unwrap_err();
+        assert!(error.contains("-L"), "{error}");
+        assert!(!args(&["-l", "20"]).read_only);
+        assert_eq!(args(&["-l", "20"]).line, Some(20));
+    }
+
+    #[test]
+    fn read_only_is_read_in_both_spellings() {
+        assert!(args(&["-ro"]).read_only);
+        assert!(args(&["--read-only"]).read_only);
+        // A word after one dash is a switch, not a cluster of letters: before
+        // this rule `-ro` was refused as an unknown `-r`.
+        assert!(!args(&[]).read_only);
+    }
+
+    #[test]
+    fn no_session_is_read_in_both_spellings() {
+        assert!(args(&["-nosession"]).no_session);
+        assert!(args(&["--no-session"]).no_session);
+        assert!(!args(&[]).no_session);
+    }
+
+    #[test]
+    fn a_folder_as_workspace_is_read_in_both_spellings() {
+        assert!(args(&["-openFoldersAsWorkspace"]).open_folders_as_workspace);
+        assert!(args(&["--open-folders-as-workspace"]).open_folders_as_workspace);
+        assert!(!args(&[]).open_folders_as_workspace);
+    }
+
+    #[test]
+    fn a_dash_word_takes_no_value() {
+        let error = parse(["-ro=1"]).unwrap_err();
+        assert!(error.contains("takes no value"), "{error}");
+    }
+
+    #[test]
+    fn a_position_is_a_line_and_a_column() {
+        let a = args(&["-p", "3,7"]);
+        assert_eq!(a.line, Some(3));
+        assert_eq!(a.column, Some(7));
+        assert_eq!(a.caret(), Some((2, 6)));
+        let a = args(&["--position=3,7"]);
+        assert_eq!(a.caret(), Some((2, 6)));
+        // Spaces around the comma are the shell's doing, not a mistake.
+        assert_eq!(args(&["-p", "3, 7"]).caret(), Some((2, 6)));
+    }
+
+    #[test]
+    fn a_position_that_is_not_one_is_refused() {
+        for value in ["3", "3,", ",7", "0,7", "3,0", "3,x"] {
+            assert!(parse(["-p".to_string(), value.to_string()]).is_err(), "{value}");
+            assert!(
+                parse([format!("--position={value}")]).is_err(),
+                "{value}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_line_after_a_position_wins_for_the_line_alone() {
+        let a = args(&["-p", "3,7", "--line", "9"]);
+        assert_eq!(a.caret(), Some((8, 6)));
+    }
+
+    #[test]
+    fn the_usage_text_documents_every_dash_word() {
+        let text = usage();
+        for (word, _) in DASHED {
+            assert!(text.contains(&format!("-{word}")), "missing -{word}");
+        }
+    }
+
+    #[test]
+    fn a_switch_about_the_document_beats_the_running_window() {
+        // Handing a file to the window that is already up carries a path and a
+        // caret and nothing else, so a launch that named a language or a
+        // read-only buffer has to open its own window or lose the switch.
+        assert!(!args(&["x.txt"]).opens_its_own_window());
+        assert!(args(&["-n"]).opens_its_own_window());
+        for list in [
+            vec!["-ro", "x.txt"],
+            vec!["-nosession", "x.txt"],
+            vec!["-L", "Python", "x.txt"],
+            vec!["-openFoldersAsWorkspace", "src"],
+        ] {
+            assert!(args(&list).opens_its_own_window(), "{list:?}");
+        }
+        // A position does not: the bus carries one.
+        assert!(!args(&["-p", "3,7", "x.txt"]).opens_its_own_window());
     }
 
     #[test]
