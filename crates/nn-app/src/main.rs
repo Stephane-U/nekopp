@@ -9622,6 +9622,13 @@ impl nn_shared::host::Host for State {
 
     fn open_find(&mut self) {
         self.incremental_anchor = None;
+        // A word under the selection is the pattern the reader meant: filling
+        // the field is what Notepad++ does, and retyping a word you had already
+        // highlighted is the sort of small waste that adds up.
+        if let Some(query) = self.tab().editor.selection_query() {
+            self.find
+                .set_field_text(nn_app::findbar::Field::Query, &query);
+        }
         self.find.open_find();
         self.find_dialog.set_tab(nn_app::finddialog::Tab::Find);
         self.refresh_find();
@@ -9629,6 +9636,10 @@ impl nn_shared::host::Host for State {
 
     fn open_replace(&mut self) {
         self.incremental_anchor = None;
+        if let Some(query) = self.tab().editor.selection_query() {
+            self.find
+                .set_field_text(nn_app::findbar::Field::Query, &query);
+        }
         self.find.open_replace();
         self.find_dialog.set_tab(nn_app::finddialog::Tab::Replace);
         self.refresh_find();

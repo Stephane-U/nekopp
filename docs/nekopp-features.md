@@ -1833,10 +1833,15 @@ lit, Replace when the caret is in the replacement field, and Replace All with
 settings, plus the dialog's swap pull-down as three small buttons -- exchange the
 two fields, copy the pattern into the replacement, copy the replacement into the
 pattern -- because three buttons are one click each where a pull-down is two.
-`Ctrl+F` puts the bar back to find mode without losing the pattern. The
-label column is as wide as the widest label as drawn, not as wide as a constant:
-"Replace:" in a proportional face is wider than "Find:", and a translated label
-can be half again as long, so a fixed column ends up under the field's text.
+`Ctrl+F` puts the bar back to find mode without losing the pattern. It does take
+the selection, though: a word highlighted under the caret is the word the reader
+meant, and both chords fill the pattern field from it. A selection that spans
+lines, holds more than a thousand characters, or is empty is not a pattern, and
+the field keeps what it had -- so `Ctrl+F` on a paragraph is still the incremental
+way back to the last search. The label column is as wide as the widest label as
+drawn, not as wide as a constant: "Replace:" in a proportional face is wider
+than "Find:", and a translated label can be half again as long, so a fixed
+column ends up under the field's text.
 
 `Ctrl+V` pastes into whichever of the two fields has the caret, so a pattern
 copied from a file or a terminal does not have to be retyped. The line breaks

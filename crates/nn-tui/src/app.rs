@@ -7162,6 +7162,44 @@ mod tests {
     }
 
     #[test]
+    fn a_selection_fills_the_find_field() {
+        let mut app = app("one two one\ntwo one\n");
+        // `two` on the first line: `Ctrl+F` with a word highlighted means that
+        // word, in this shell as in the window.
+        app.tab_mut().editor.select_range(4..7);
+        app.run(Action::Find);
+        let rows = drawn(&mut app, 100, 6);
+        assert!(
+            rows.iter().any(|row| row.starts_with("Find: two")),
+            "{:?}",
+            rows
+        );
+        // The bar counted what the pattern it was filled with finds: `two`
+        // stands twice in the document, and the count starts after the caret.
+        assert!(rows.iter().any(|row| row.contains("0/2")), "{:?}", rows);
+    }
+
+    #[test]
+    fn a_selection_that_spans_lines_leaves_the_pattern_alone() {
+        let mut app = app("one two\nthree four\n");
+        app.run(Action::Find);
+        for ch in "one".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Escape);
+        // From the `t` of `two` to the `e` of `three`: two lines, so it cannot
+        // be a pattern and the field keeps what it had.
+        app.tab_mut().editor.select_range(4..14);
+        app.run(Action::Find);
+        let rows = drawn(&mut app, 100, 6);
+        assert!(
+            rows.iter().any(|row| row.starts_with("Find: one")),
+            "{:?}",
+            rows
+        );
+    }
+
+    #[test]
     fn a_floating_search_takes_no_row_and_floats_over_the_text() {
         let mut app = app("one two one\ntwo one\n");
         // The preference the dialog offers, put in force the way the dialog does.

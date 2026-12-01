@@ -478,6 +478,27 @@ impl Editor {
         true
     }
 
+    /// The selection as a search pattern, when it can be one.
+    ///
+    /// A find field holds one line. Text the user selected to search for is
+    /// usually a word or a fragment, and a pattern the bar should not hold is
+    /// the case where the selection is empty, spans lines, or is so long that
+    /// filling the field would only push the caret out of sight. `None` means
+    /// "keep the pattern the bar already had", which is what Notepad++ does
+    /// when there is nothing to copy.
+    pub fn selection_query(&self) -> Option<String> {
+        let text = self.selected_text();
+        if text.is_empty() || text.contains(['\n', '\r']) {
+            return None;
+        }
+        // The window's cap: a pattern longer than a kilobyte is a selection
+        // somebody made for another reason.
+        if text.chars().count() > 1024 {
+            return None;
+        }
+        Some(text)
+    }
+
     /// The selected text, with selections joined by newlines.
     pub fn selected_text(&self) -> String {
         let mut out = String::new();
@@ -1963,6 +1984,26 @@ mod tests {
         // One undo step for the pair, which is what the window's dialog leaves.
         ed.undo();
         assert_eq!(ed.doc.text(), "one\ntwo\nthree\nfour\n");
+    }
+
+    #[test]
+    fn a_selection_becomes_a_pattern_only_when_it_can_be_one() {
+        let mut ed = editor("alpha beta\nsecond line\n");
+        // A word on one line is what a reader means to search for.
+        ed.select_range(0..5);
+        assert_eq!(ed.selection_query().as_deref(), Some("alpha"));
+        // Nothing selected: the bar keeps the pattern it had.
+        ed.select_range(6..6);
+        assert_eq!(ed.selection_query(), None);
+        // A selection that spans lines is not a one-line pattern.
+        ed.select_range(6..13);
+        assert_eq!(ed.selected_text(), "beta\nse");
+        assert_eq!(ed.selection_query(), None);
+        // And a kilobyte of text is a selection made for another reason.
+        let long = "x".repeat(1025);
+        let mut ed = editor(&long);
+        ed.select_range(0..1025);
+        assert_eq!(ed.selection_query(), None);
     }
 
     #[test]

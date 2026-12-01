@@ -269,6 +269,7 @@ impl Find {
         self.open = true;
         self.replace = false;
         self.focus = Focus::Query;
+        self.take_selection(editor);
         self.refresh(editor, true);
     }
 
@@ -281,7 +282,19 @@ impl Find {
         self.open = true;
         self.replace = true;
         self.focus = Focus::Query;
+        self.take_selection(editor);
         self.refresh(editor, true);
+    }
+
+    /// Puts the selection in the field, when it can be a pattern.
+    ///
+    /// The window fills its field the same way, from the same rule in
+    /// `nn_core`: a word the reader highlighted is the word they meant, and a
+    /// selection that spans lines is not a pattern at all.
+    fn take_selection(&mut self, editor: &Editor) {
+        if let Some(query) = editor.selection_query() {
+            self.query = query;
+        }
     }
 
     /// Closes the bar, keeping the pattern and leaving the match selected.
