@@ -5769,6 +5769,32 @@ impl State {
     }
 
     /// Routes a left-button press to the tab strip or the text area.
+    /// Does what a press on one of the status bar's labels means.
+    ///
+    /// The mode is a switch and happens here; the other two open the menu that
+    /// holds the rows changing them, so the list the label names is the list the
+    /// press shows -- there is no second set of rows to keep in step.
+    fn press_status_field(&mut self, field: nn_app::statusbar::Field) {
+        use nn_app::statusbar::Field;
+        let index = match field {
+            Field::Mode => {
+                self.tab_mut().editor.toggle_overwrite();
+                self.window.request_redraw();
+                return;
+            }
+            // The Encoding menu is the one whose untranslated title says so,
+            // which survives a language change.
+            Field::Encoding => self.menu.index_of_english("Encoding"),
+            // The line endings are rows of a submenu of Edit, so the menu to
+            // open is the one that holds them.
+            Field::Eol => self.menu.index_holding(Action::EolWindows),
+        };
+        if let Some(index) = index {
+            self.menu.open_menu(index);
+        }
+        self.window.request_redraw();
+    }
+
     fn click(&mut self, x: f64, y: f64) {
         let line_height = self.ui.line_height;
         let menu_height = self.menu_height();
@@ -5987,6 +6013,24 @@ impl State {
             self.dragging = false;
             self.window.request_redraw();
             return;
+        }
+
+        // The status bar's own labels. The encoding, the line ending and the
+        // mode are the three a reader points at to change something, and a
+        // press on one opens the menu its label names -- the row that changes
+        // what the label says, reached where the label is.
+        if self.chrome.shows_status() {
+            let top = self.gpu.config.height as f32 - self.status_height();
+            if (y as f32) >= top {
+                let width = self.gpu.config.width as f32;
+                let padding = self.view.padding();
+                if let Some(field) = self.status.field_at(x as f32, width, padding) {
+                    self.press_status_field(field);
+                }
+                self.dragging = false;
+                self.window.request_redraw();
+                return;
+            }
         }
 
         // The menu gets first refusal: an open dropdown covers the editor.

@@ -33,6 +33,22 @@ use crate::quad::QuadRenderer;
 use crate::text::shaping_for;
 use crate::theme::{Theme, ToGpu};
 
+/// A label of the right-hand run that a click can land on.
+///
+/// Three, because they are the three a reader points at to change something:
+/// the encoding, the line ending and the insert/overwrite mode. The message
+/// that takes their place is not one of them -- it is a sentence, and pressing
+/// it would mean nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Field {
+    /// The document's encoding, which opens the Encoding menu.
+    Encoding,
+    /// The line ending, which opens the menu holding EOL Conversion.
+    Eol,
+    /// `INS` or `OVR`, which switches the mode.
+    Mode,
+}
+
 /// The bottom status strip.
 pub struct StatusBar {
     left: Buffer,
@@ -50,6 +66,13 @@ pub struct StatusBar {
     recording: Option<usize>,
     /// A one-off message that takes the place of the right-hand labels.
     message: Option<String>,
+    /// Where each clickable field sits in `right_text`, as character offsets.
+    ///
+    /// Recorded while the text is built rather than searched for afterwards: the
+    /// fields are the encoding, the ending and the mode, and a search for them
+    /// would have to guess which `    ` run is a separator and which is part of
+    /// a message.
+    spans: Vec<(Field, usize, usize)>,
     /// The localization the labels are drawn from.
     ///
     /// `None` draws English. The labels are words -- "Ln", "length", "LARGE" --
@@ -79,6 +102,7 @@ impl StatusBar {
             char_width,
             recording: None,
             message: None,
+            spans: Vec::new(),
             catalog: None,
         }
     }
@@ -153,6 +177,30 @@ impl StatusBar {
         }
     }
 
+    /// The field at `x`, with the bar drawn `width` wide and padded by
+    /// `padding` at each end.
+    ///
+    /// The right-hand run is drawn as one shaped buffer, so a press is answered
+    /// by arithmetic on the character offsets the run was built with rather than
+    /// by measuring glyphs: the bar is monospaced, and a cell is `char_width`.
+    pub fn field_at(&self, x: f32, width: f32, padding: f32) -> Option<Field> {
+        if self.spans.is_empty() {
+            return None;
+        }
+        let char = self.char_width.max(1.0);
+        let right_width = self.right_text.chars().count() as f32 * char;
+        let right_left = (width - padding - right_width).max(padding);
+        let column = ((x - right_left) / char).floor();
+        if column < 0.0 {
+            return None;
+        }
+        let column = column as usize;
+        self.spans
+            .iter()
+            .find(|(_, start, end)| *start <= column && column < *end)
+            .map(|(field, _, _)| *field)
+    }
+
     /// The height the bar occupies.
     pub fn height(&self, line_height: f32) -> f32 {
         line_height + 4.0
@@ -196,26 +244,33 @@ impl StatusBar {
             String::new()
         };
         let rec = self.tr("REC").to_string();
-        self.right_text = match &self.message {
-            Some(message) => message.clone(),
-            None => match self.recording {
-                Some(steps) => format!(
-                    "{rec} {}    {}    {}    {}{}",
-                    steps,
-                    doc.encoding().name(),
-                    doc.eol().name(),
-                    mode,
-                    large,
-                ),
-                None => format!(
-                    "{}    {}    {}{}",
-                    doc.encoding().name(),
-                    doc.eol().name(),
-                    mode,
-                    large,
-                ),
-            },
-        };
+        if let Some(message) = &self.message {
+            self.right_text.clone_from(message);
+            self.spans.clear();
+            return;
+        }
+        // Built field by field rather than from one format string, because a
+        // press on a label has to know where the label is: the offsets are
+        // counted as the text is written, so the two can never drift.
+        let mut parts: Vec<(Option<Field>, String)> = Vec::new();
+        if let Some(steps) = self.recording {
+            parts.push((None, format!("{rec} {steps}")));
+        }
+        parts.push((Some(Field::Encoding), doc.encoding().name().to_string()));
+        parts.push((Some(Field::Eol), doc.eol().name().to_string()));
+        parts.push((Some(Field::Mode), format!("{mode}{large}")));
+        self.right_text.clear();
+        self.spans.clear();
+        for (field, text) in parts {
+            if !self.right_text.is_empty() {
+                self.right_text.push_str("    ");
+            }
+            let start = self.right_text.chars().count();
+            self.right_text.push_str(&text);
+            if let Some(field) = field {
+                self.spans.push((field, start, start + text.chars().count()));
+            }
+        }
     }
 
     /// Reshapes the labels if they changed.
@@ -341,6 +396,36 @@ mod tests {
         bar.update(&editor());
         assert!(bar.right_text.contains("UTF-8"));
         assert!(bar.right_text.contains("INS"));
+    }
+
+    #[test]
+    fn a_press_on_a_label_lands_on_the_field_it_names() {
+        let mut bar = bar();
+        bar.update(&editor());
+        // The run is right-aligned and monospaced, so a column is a position in
+        // the text: the test reads the offsets out of the text itself rather
+        // than counting characters by hand.
+        let width = 400.0;
+        let padding = 10.0;
+        let char = 8.0;
+        let text = bar.right_text.clone();
+        let cells = text.chars().count() as f32;
+        let left = width - padding - cells * char;
+        let column = |needle: &str| text.find(needle).expect("a label") as f32;
+        let at = |cell: f32| bar.field_at(left + cell * char, width, padding);
+        assert_eq!(at(column("UTF-8")), Some(Field::Encoding));
+        assert_eq!(at(column("UTF-8") + 4.0), Some(Field::Encoding));
+        assert_eq!(at(column("LF")), Some(Field::Eol));
+        assert_eq!(at(column("INS")), Some(Field::Mode));
+        assert_eq!(at(cells - 1.0), Some(Field::Mode), "the last cell");
+        // A separator column is not a field, and neither is the space to the
+        // left of the run.
+        assert_eq!(at(column("UTF-8") + 5.0), None, "the four spaces");
+        assert_eq!(bar.field_at(left - char, width, padding), None);
+        // A message takes the labels' place, so there is nothing to press.
+        bar.set_message(Some("saved".to_string()));
+        bar.update(&editor());
+        assert_eq!(bar.field_at(left, width, padding), None);
     }
 
     #[test]

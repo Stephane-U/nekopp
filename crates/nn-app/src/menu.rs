@@ -842,6 +842,30 @@ impl MenuBar {
     ///
     /// The mouse path goes through `click`; this is for keyboard access and for
     /// the offscreen bench, which has no pointer.
+    /// The menu whose untranslated title is `english`.
+    ///
+    /// The untranslated title rather than the drawn one, because the drawn one
+    /// changes with the language and the row that opens it does not.
+    pub fn index_of_english(&self, english: &str) -> Option<usize> {
+        self.menus.iter().position(|menu| menu.english == english)
+    }
+
+    /// The top-level menu holding `action`, looking inside its submenus.
+    ///
+    /// The status bar's line-ending label needs this: the rows that change the
+    /// ending are a submenu of Edit, and the label's press has to open the menu
+    /// those rows are in rather than name a submenu from outside.
+    pub fn index_holding(&self, action: Action) -> Option<usize> {
+        fn holds(items: &[Item], action: Action) -> bool {
+            items
+                .iter()
+                .any(|item| item.action == action || holds(&item.children, action))
+        }
+        self.menus
+            .iter()
+            .position(|menu| holds(&menu.items, action))
+    }
+
     pub fn open_menu(&mut self, index: usize) {
         if index >= self.menus.len() {
             return;
@@ -1779,6 +1803,26 @@ mod tests {
         let item = find(&edit.items, Action::CompleteWord).expect("Edit menu has Word Completion");
         assert_eq!(item.label, "Word Completion");
         assert_eq!(item.shortcut, "Ctrl+Space");
+    }
+
+    #[test]
+    fn a_menu_can_be_found_by_its_english_title_or_by_a_row_it_holds() {
+        let b = bar();
+        // The status bar's encoding label opens this one, and the title it
+        // compares against is the untranslated one so a language change does
+        // not lose it.
+        let encoding = b.index_of_english("Encoding").expect("the Encoding menu");
+        assert_eq!(b.menus[encoding].english, "Encoding");
+        assert!(b.index_of_english("Encoding...").is_none());
+        // The line ending's rows are a submenu of Edit, so the lookup has to
+        // look inside submenus to find them.
+        let edit = b.index_holding(Action::EolWindows).expect("the Edit menu");
+        assert_eq!(b.menus[edit].title, "Edit");
+        assert!(b.index_holding(Action::Open).is_some(), "a File row");
+        assert!(
+            b.index_holding(Action::EolWindows) != b.index_holding(Action::Open),
+            "the two rows are in different menus"
+        );
     }
 
     #[test]

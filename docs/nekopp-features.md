@@ -348,10 +348,21 @@ shrinks, and the document peeker (`Ctrl+Tab`) is the way to find one.
 
 ### Status bar
 
-Left: the caret's line and column, the selection length, the document length,
-the encoding and the line-ending mode. Right: the language, the read-only state,
-and any one-off message -- "Column mode on", "Hid 4 block(s)", a save failure.
-Messages replace the right-hand labels until the next action.
+Left: the caret's line and column, the selection length, the document length and
+the number of lines. Right: the encoding, the line ending and the
+insert/overwrite label, then any one-off message -- "Column mode on", "Hid 4
+block(s)", a save failure. A message takes the right-hand labels' place until
+the next action.
+
+The three right-hand labels take a click. The encoding opens the Encoding menu,
+the line ending opens the menu that holds EOL Conversion, and `INS`/`OVR`
+switches the mode where it stands, because that one is a switch rather than a
+list. A press on a label opens the rows that change what the label says, so
+there is no second set of rows to keep in step, and a message showing means
+there is no label under the pointer to press.
+
+The terminal's bar carries the same fields without the presses: a cell grid is
+driven from the keyboard, and the menus are one keystroke away.
 
 ### Editor pane
 
