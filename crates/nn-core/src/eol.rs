@@ -140,11 +140,20 @@ impl EolMode {
     /// borrowed rather than copied, so opening a large file does not duplicate
     /// it a second time.
     pub fn normalise(text: &str) -> (Cow<'_, str>, EolMode) {
-        let mode = Self::detect(text);
-        if !text.as_bytes().contains(&b'\r') {
-            return (Cow::Borrowed(text), mode);
-        }
+        (Self::fold(text), Self::detect(text))
+    }
 
+    /// `text` with every terminator rewritten to `\n`, and the text borrowed
+    /// when there is nothing to rewrite.
+    ///
+    /// Split out of [`EolMode::normalise`] for the caller that has already
+    /// detected the mode and only wants the folding -- a search that reads a file
+    /// wants its line endings the way the editor holds them, so that a `$` in a
+    /// pattern matches the end of a line in a file written on Windows.
+    pub fn fold(text: &str) -> Cow<'_, str> {
+        if !text.as_bytes().contains(&b'\r') {
+            return Cow::Borrowed(text);
+        }
         let mut out = String::with_capacity(text.len());
         let mut chars = text.chars().peekable();
         while let Some(c) = chars.next() {
@@ -157,7 +166,7 @@ impl EolMode {
                 out.push(c);
             }
         }
-        (Cow::Owned(out), mode)
+        Cow::Owned(out)
     }
 }
 

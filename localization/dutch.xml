@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Vorige zoeken"/>
                 <Item id="Replace..." name="Vervangen..."/>
                 <Item id="Find in Files..." name="In bestanden zoeken..."/>
+                <Item id="Replace in Files..." name="Vervangen in bestanden..."/>
                 <Item id="Incremental Search" name="Incrementeel zoeken"/>
                 <Item id="Go to..." name="Ga naar..."/>
                 <Item id="Select and Find Next" name="Selecteren en volgende zoeken"/>
@@ -426,6 +427,7 @@
                 <Item id="Save Current Macro" name="Huidige opgenomen macro opslaan"/>
                 <Item id="Import from:" name="Importeren uit:"/>
                 <Item id="Find in files:" name="In bestanden zoeken:"/>
+                <Item id="Replace in files:" name="Vervangen in bestanden:"/>
                 <Item id="Find in projects:" name="In projecten zoeken:"/>
                 <Item id="Built-in browser" name="Ingebouwde bestandsverkenner"/>
                 <Item id="Insert at column:" name="Invoegen bij kolom:"/>

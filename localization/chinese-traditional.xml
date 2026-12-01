@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="找上一個"/>
                 <Item id="Replace..." name="取代..."/>
                 <Item id="Find in Files..." name="在檔案中尋找..."/>
+                <Item id="Replace in Files..." name="在檔案中取代..."/>
                 <Item id="Incremental Search" name="增量搜尋"/>
                 <Item id="Go to..." name="移至..."/>
                 <Item id="Select and Find Next" name="選取並找下一個"/>
@@ -426,6 +427,7 @@
                 <Item id="Sync Horizontal Scroll" name="同步水平捲動"/>
                 <Item id="Find in projects:" name="在專案中尋找:"/>
                 <Item id="Find in files:" name="在檔案中尋找:"/>
+                <Item id="Replace in files:" name="在檔案中取代："/>
                 <Item id="Run:" name="執行:"/>
                 <Item id="Import plugin from:" name="外掛匯入來源:"/>
                 <Item id="Run Multiple Macros" name="多次執行巨集"/>

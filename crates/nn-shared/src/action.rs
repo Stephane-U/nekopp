@@ -244,6 +244,8 @@ pub enum Action {
     FindNext,
     FindPrev,
     FindInFiles,
+    /// Replaces in every file of a folder, in place.
+    ReplaceInFiles,
     /// Search as you type, following the first match.
     IncrementalSearch,
     FoldToggle,
@@ -678,6 +680,7 @@ impl Action {
             Action::FindNext => "find_next",
             Action::FindPrev => "find_prev",
             Action::FindInFiles => "find_in_files",
+            Action::ReplaceInFiles => "replace_in_files",
             Action::IncrementalSearch => "incremental_search",
             Action::FoldToggle => "fold_toggle",
             Action::FoldAll => "fold_all",
@@ -1017,6 +1020,7 @@ impl Action {
             "find_next" => Action::FindNext,
             "find_prev" => Action::FindPrev,
             "find_in_files" => Action::FindInFiles,
+            "replace_in_files" => Action::ReplaceInFiles,
             "incremental_search" => Action::IncrementalSearch,
             "fold_toggle" => Action::FoldToggle,
             "fold_all" => Action::FoldAll,
@@ -1458,6 +1462,7 @@ impl Action {
         Action::FindNext,
         Action::FindPrev,
         Action::FindInFiles,
+        Action::ReplaceInFiles,
         Action::IncrementalSearch,
         Action::FoldToggle,
         Action::FoldAll,

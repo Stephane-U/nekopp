@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Buscar anterior"/>
                 <Item id="Replace..." name="Reemplazar..."/>
                 <Item id="Find in Files..." name="Buscar en archivos..."/>
+                <Item id="Replace in Files..." name="Reemplazar en archivos..."/>
                 <Item id="Incremental Search" name="Búsqueda incremental"/>
                 <Item id="Go to..." name="Ir a..."/>
                 <Item id="Select and Find Next" name="Seleccionar y buscar siguiente"/>
@@ -427,6 +428,7 @@
                 <Item id="Toolbar" name="Barra de herramientas"/>
                 <Item id="Find" name="Buscar"/>
                 <Item id="Find in files:" name="Buscar en archivos:"/>
+                <Item id="Replace in files:" name="Reemplazar en archivos:"/>
                 <Item id="Find in projects:" name="Buscar en proyectos:"/>
                 <Item id="Find:" name="Buscar:"/>
                 <Item id="Volatile Find" name="Búsqueda volátil"/>

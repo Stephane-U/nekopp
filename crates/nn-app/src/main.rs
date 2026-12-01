@@ -50,7 +50,7 @@ use nn_core::fold::BraceFolder;
 use nn_core::run::{RunCommand, RunContext};
 use nn_core::{
     file_stamp, lines, now_secs, path_prefix, prefix_range,
-    parse_query, scan_symbols,
+    parse_query, scan_symbols, split_replacement,
     CLikeLexer, ConfigLexer, DiskChange, Document, Editor, Encoding, EolMode, FindInFiles,
     Highlighter, Lexer, Macro, Motion, PlainLexer, Projects, Step, Tree, Typed, UdlSet,
     MAX_CANDIDATES, MAX_REPEAT,
@@ -826,6 +826,10 @@ struct State {
     /// the four digests to use, so the choice is parked here while the field is
     /// open.
     pending_hash: Option<nn_core::hash::Hash>,
+    /// The replace in files waiting on its confirmation, with the words the
+    /// question was asked in: the count is answered on one click and the write
+    /// happens on the next.
+    pending_replace: Option<(FindInFiles, String, String)>,
     /// The last few things put on the clipboard, newest first.
     ///
     /// A ring rather than a full history: the point is to recover the thing you
@@ -1911,6 +1915,7 @@ impl State {
             column_mode: false,
             result_cursor: None,
             pending_hash: None,
+            pending_replace: None,
             clipboard_history: nn_shared::clipboard::History::new(),
             symbols_key: (usize::MAX, u64::MAX),
             smart_key: (usize::MAX, u64::MAX, String::new()),
@@ -3102,6 +3107,17 @@ impl State {
     /// Answers the question box.
     fn answer_confirm(&mut self, index: usize) {
         self.confirm.close();
+        if self.pending_replace.is_some() {
+            if index == 0 {
+                self.replace_now();
+            } else {
+                self.pending_replace = None;
+                self.status
+                    .set_message(Some("Replace in files cancelled".to_string()));
+            }
+            self.window.request_redraw();
+            return;
+        }
         match close_answer(index) {
             CloseAnswer::Save => self.save_then_close(),
             CloseAnswer::Discard => self.close_tab_now(),
@@ -8439,6 +8455,119 @@ impl State {
         self.open_project_panel(index);
     }
 
+    /// Reads `needle => pin in ~/src filters *.rs`, counts, and asks.
+    ///
+    /// The count is what makes the question worth asking: "Replace 412 in 37
+    /// files?" is a decision, and "Replace in files?" is not. Nothing is written
+    /// until the box is answered.
+    fn count_for_replace(&mut self, typed: &str) {
+        let Some((left, replacement)) = split_replacement(typed) else {
+            self.status.set_message(Some(
+                "Replace in files: type the replacement after `=>`, as in `old => new`"
+                    .to_string(),
+            ));
+            self.window.request_redraw();
+            return;
+        };
+        let query = parse_query(left, self.default_search_dir());
+        if query.pattern.is_empty() {
+            self.status
+                .set_message(Some("Replace in files: type a pattern".to_string()));
+            self.window.request_redraw();
+            return;
+        }
+        let search = FindInFiles::new(&query.pattern, &query.directory)
+            .with_filters(&query.filters.join(";"))
+            .with_hidden(self.settings.search_hidden)
+            .with_depth(usize::from(self.settings.search_depth));
+        let counted = match search.count_all() {
+            Ok(counted) => counted,
+            Err(err) => {
+                self.status
+                    .set_message(Some(format!("Replace in files: bad pattern: {err}")));
+                self.window.request_redraw();
+                return;
+            }
+        };
+        if counted.occurrences == 0 {
+            self.status.set_message(Some(format!(
+                "Replace in files: nothing to replace in {}",
+                query.directory.display()
+            )));
+            self.window.request_redraw();
+            return;
+        }
+        let question = format!(
+            "Replace {} in {}?",
+            hits_noun(counted.occurrences),
+            files_noun(counted.changed.len())
+        );
+        let answers = ["Replace", "Cancel"];
+        self.pending_replace = Some((search, replacement.to_string(), question.clone()));
+        self.confirm.ask(&question, &answers);
+        self.window.request_redraw();
+    }
+
+    /// The second answer to the question: writes, then says what it wrote.
+    fn replace_now(&mut self) {
+        let Some((search, replacement, _)) = self.pending_replace.take() else {
+            return;
+        };
+        let directory = search.directory.clone();
+        let report = match search.replace_all(&replacement) {
+            Ok(report) => report,
+            Err(err) => {
+                self.status
+                    .set_message(Some(format!("Replace in files: bad pattern: {err}")));
+                return;
+            }
+        };
+        // A tab showing one of those files is showing text that is no longer on
+        // disk, so it is reloaded rather than left to be overwritten later.
+        let reloaded = self.reload_paths(&report.changed);
+        let mut message = format!(
+            "Replaced {} in {} in {}",
+            hits_noun(report.occurrences),
+            files_noun(report.changed.len()),
+            directory.display()
+        );
+        if !report.skipped.is_empty() {
+            message.push_str(&format!(
+                ", {} not written",
+                files_noun(report.skipped.len())
+            ));
+        }
+        if reloaded > 0 {
+            message.push_str(&format!(", {reloaded} reloaded"));
+        }
+        self.status.set_message(Some(message));
+    }
+
+    /// Reloads every open tab whose file is in `paths`, and answers how many.
+    ///
+    /// A tab with unsaved changes is left alone: the buffer is the only copy of
+    /// what the user typed, and a tree-wide replace is not permission to throw it
+    /// away.
+    fn reload_paths(&mut self, paths: &[std::path::PathBuf]) -> usize {
+        let mut reloaded = 0;
+        for index in 0..self.tabs.len() {
+            let Some(path) = self.tabs[index].editor.doc.path().map(|p| p.to_path_buf()) else {
+                continue;
+            };
+            if !paths.iter().any(|changed| changed == &path) {
+                continue;
+            }
+            if self.tabs[index].editor.doc.is_dirty() {
+                continue;
+            }
+            if let Ok(doc) = Document::from_file(&path) {
+                self.tabs[index].editor = Editor::new(doc);
+                reloaded += 1;
+            }
+        }
+        reloaded
+    }
+
     /// Searches every root of every project.
     fn find_in_projects(&mut self, pattern: &str) {
         let roots = self.projects.all_roots();
@@ -9036,6 +9165,10 @@ impl State {
             self.find_in_files(&typed);
             return;
         }
+        if kind == PromptKind::ReplaceInFiles {
+            self.count_for_replace(&typed);
+            return;
+        }
         if kind == PromptKind::FindInProjects {
             self.find_in_projects(&typed);
             return;
@@ -9131,6 +9264,7 @@ impl State {
             PromptKind::GotoLine
             | PromptKind::SplitLines
             | PromptKind::FindInFiles
+            | PromptKind::ReplaceInFiles
             | PromptKind::FindInProjects
             | PromptKind::ImportNotepad
             | PromptKind::ExportShortcuts
@@ -9999,6 +10133,10 @@ impl nn_shared::host::Host for State {
 
     fn find_in_files(&mut self) {
         self.prompt.open(PromptKind::FindInFiles, "");
+    }
+
+    fn replace_in_files(&mut self) {
+        self.prompt.open(PromptKind::ReplaceInFiles, "");
     }
 
     fn show_search_results(&mut self) {

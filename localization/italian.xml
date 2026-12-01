@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Cerca precedente"/>
                 <Item id="Replace..." name="Sostituisci..."/>
                 <Item id="Find in Files..." name="Cerca nei file..."/>
+                <Item id="Replace in Files..." name="Sostituisci nei file..."/>
                 <Item id="Incremental Search" name="Ricerca incrementale"/>
                 <Item id="Go to..." name="Vai a..."/>
                 <Item id="Select and Find Next" name="Seleziona e cerca successivo"/>
@@ -412,6 +413,7 @@
                 <Item id="Folder:" name="Cartella:"/>
                 <Item id="Find" name="Cerca"/>
                 <Item id="Find in files:" name="Cerca nei file:"/>
+                <Item id="Replace in files:" name="Sostituisci nei file:"/>
                 <Item id="Find in projects:" name="Cerca nei progetti:"/>
                 <Item id="Find:" name="Cerca:"/>
                 <Item id="Character code:" name="Codice carattere:"/>

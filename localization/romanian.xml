@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Caută anteriorul"/>
                 <Item id="Replace..." name="Înlocuiește..."/>
                 <Item id="Find in Files..." name="Caută în fișiere..."/>
+                <Item id="Replace in Files..." name="Înlocuiește în fișiere..."/>
                 <Item id="Incremental Search" name="Căutare incrementală"/>
                 <Item id="Go to..." name="Mergi la..."/>
                 <Item id="Select and Find Next" name="Selectează și caută următorul"/>
@@ -409,6 +410,7 @@
                 <Item id="Toolbar" name="Bară de instrumente"/>
                 <Item id="Find" name="Caută"/>
                 <Item id="Find in files:" name="Caută în fișiere:"/>
+                <Item id="Replace in files:" name="Înlocuiește în fișiere:"/>
                 <Item id="Find in projects:" name="Caută în proiecte:"/>
                 <Item id="Find:" name="Caută:"/>
                 <Item id="Volatile Find" name="Căutare volatilă"/>

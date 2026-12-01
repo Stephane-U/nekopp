@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Знайти назад"/>
                 <Item id="Replace..." name="Замінити..."/>
                 <Item id="Find in Files..." name="Знайти у файлах..."/>
+                <Item id="Replace in Files..." name="Замінити у файлах..."/>
                 <Item id="Incremental Search" name="Швидкий пошук"/>
                 <Item id="Go to..." name="Перейти..."/>
                 <Item id="Select and Find Next" name="Виділити й знайти далі"/>
@@ -441,6 +442,7 @@
                 <Item id="Find" name="Знайти"/>
                 <Item id="Find in projects:" name="Знайти в проєктах:"/>
                 <Item id="Find in files:" name="Знайти у файлах:"/>
+                <Item id="Replace in files:" name="Замінити у файлах:"/>
                 <Item id="Find:" name="Знайти:"/>
                 <Item id="Character code:" name="Код символу:"/>
                 <Item id="Play macro times:" name="Кількість виконань макросу:"/>

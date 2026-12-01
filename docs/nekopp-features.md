@@ -1131,6 +1131,16 @@ stream into the results panel as the walk proceeds, and clicking one opens the
 file at the line. "Find in Projects" runs the same search over every project
 root, with the same clauses.
 
+"Replace in Files..." takes that same line with the replacement on the end of it:
+`needle => pin in ~/src filters *.rs !vendor`. It counts first and asks -- "Replace
+412 in 37 files?" -- and writes only when the question is answered, because a
+tree-wide replace is the one command here that no undo can take back. Each file
+goes back out in its own encoding and with its own line endings, a file that
+cannot be written is named instead of ending the walk, and a tab left open on one
+of the changed files is reloaded, unless it has unsaved changes of its own. A
+regex replacement expands its groups, so `^(\w+): (\w+)$ => $2 ($1)` turns
+`name: Ada` into `Ada (name)`.
+
 "Go to Matching Brace" jumps between the bracket under the caret and its
 partner, using the highlighter's styles so a brace inside a string does not
 count. "Select All In-between {} [] or ()" selects the text between the

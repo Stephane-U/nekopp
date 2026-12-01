@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Sök föregående"/>
                 <Item id="Replace..." name="Ersätt..."/>
                 <Item id="Find in Files..." name="Sök i filer..."/>
+                <Item id="Replace in Files..." name="Ersätt i filer..."/>
                 <Item id="Incremental Search" name="Inkrementell sökning"/>
                 <Item id="Go to..." name="Gå till..."/>
                 <Item id="Select and Find Next" name="Markera och sök nästa"/>
@@ -453,6 +454,7 @@
                 <Item id="Print" name="Skriv ut"/>
                 <Item id="Find" name="Sök"/>
                 <Item id="Find in files:" name="Sök i filer:"/>
+                <Item id="Replace in files:" name="Ersätt i filer:"/>
                 <Item id="Find in projects:" name="Sök i projekt:"/>
                 <Item id="Search URL:" name="Sök-URL:"/>
                 <Item id="Find:" name="Sök:"/>

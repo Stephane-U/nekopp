@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Rückwärts suchen"/>
                 <Item id="Replace..." name="Ersetzen..."/>
                 <Item id="Find in Files..." name="In Dateien suchen..."/>
+                <Item id="Replace in Files..." name="In Dateien ersetzen..."/>
                 <Item id="Incremental Search" name="Inkrementelle Suche"/>
                 <Item id="Go to..." name="Gehe zu..."/>
                 <Item id="Select and Find Next" name="Auswählen und weitersuchen"/>
@@ -437,6 +438,7 @@
                 <Item id="Sync Horizontal Scroll" name="Horizontales Scrollen synchronisieren"/>
                 <Item id="Import from:" name="Importieren von:"/>
                 <Item id="Find in files:" name="In Dateien suchen:"/>
+                <Item id="Replace in files:" name="In Dateien ersetzen:"/>
                 <Item id="Find in projects:" name="In Projekten suchen:"/>
                 <Item id="Built-in browser" name="Integrierter Browser"/>
                 <Item id="no match" name="Kein Treffer"/>

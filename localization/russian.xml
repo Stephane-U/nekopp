@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Найти ранее"/>
                 <Item id="Replace..." name="Заменить..."/>
                 <Item id="Find in Files..." name="Найти в файлах..."/>
+                <Item id="Replace in Files..." name="Заменить в файлах..."/>
                 <Item id="Incremental Search" name="Быстрый поиск"/>
                 <Item id="Go to..." name="Перейти..."/>
                 <Item id="Select and Find Next" name="Выделить и найти далее"/>
@@ -437,6 +438,7 @@
                 <Item id="Find" name="Найти"/>
                 <Item id="Find in projects:" name="Найти в проектах:"/>
                 <Item id="Find in files:" name="Найти в файлах:"/>
+                <Item id="Replace in files:" name="Заменить в файлах:"/>
                 <Item id="Find:" name="Найти:"/>
                 <Item id="bad regex" name="Неверное регулярное выражение"/>
                 <Item id="None" name="Нет"/>

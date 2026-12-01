@@ -188,6 +188,14 @@ pub trait Host {
     /// Asks for a pattern and a folder, and searches the files in it.
     fn find_in_files(&mut self);
 
+    /// Asks for a query line and replaces in every file it names.
+    ///
+    /// The line is the search's own, with the replacement after `=>`:
+    /// `needle => pin in ~/src filters *.rs`. It is asked for rather than taken
+    /// from the find bar because a replace that writes to disk is not something a
+    /// half-typed search field should be able to start.
+    fn replace_in_files(&mut self);
+
     /// Shows, or puts away, the list of what a folder search found.
     fn show_search_results(&mut self);
 
@@ -906,6 +914,7 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::FindNext => host.find_next(),
         Action::FindPrev => host.find_previous(),
         Action::FindInFiles => host.find_in_files(),
+        Action::ReplaceInFiles => host.replace_in_files(),
         Action::SearchResultsWindow => host.show_search_results(),
         Action::NextSearchResult => host.next_result(),
         Action::PrevSearchResult => host.previous_result(),
@@ -1269,6 +1278,9 @@ mod tests {
         }
         fn find_in_files(&mut self) {
             self.note("find in files");
+        }
+        fn replace_in_files(&mut self) {
+            self.note("replace in files");
         }
         fn show_search_results(&mut self) {
             self.note("search results");

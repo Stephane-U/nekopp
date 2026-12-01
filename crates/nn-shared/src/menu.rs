@@ -635,6 +635,7 @@ pub fn search_items() -> Vec<Item> {
     vec![
         Item::new("Find...", Action::Find),
         Item::new("Find in Files...", Action::FindInFiles),
+        Item::new("Replace in Files...", Action::ReplaceInFiles),
         Item::new("Find Next", Action::FindNext),
         Item::new("Find Previous", Action::FindPrev),
         Item::new("Select and Find Next", Action::SelectAndFindNext),

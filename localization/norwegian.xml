@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Søk forrige"/>
                 <Item id="Replace..." name="Erstatt..."/>
                 <Item id="Find in Files..." name="Søk i filer..."/>
+                <Item id="Replace in Files..." name="Erstatt i filer..."/>
                 <Item id="Incremental Search" name="Inkrementelt søk"/>
                 <Item id="Go to..." name="Gå til..."/>
                 <Item id="Select and Find Next" name="Merk og søk neste"/>
@@ -467,6 +468,7 @@
                 <Item id="System dialog" name="Systemdialog"/>
                 <Item id="Find" name="Søk"/>
                 <Item id="Find in files:" name="Søk i filer:"/>
+                <Item id="Replace in files:" name="Erstatt i filer:"/>
                 <Item id="Find in projects:" name="Søk i prosjekter:"/>
                 <Item id="Find:" name="Søk:"/>
                 <Item id="Search URL:" name="Søke-URL:"/>

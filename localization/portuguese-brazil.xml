@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Localizar anterior"/>
                 <Item id="Replace..." name="Substituir..."/>
                 <Item id="Find in Files..." name="Localizar em arquivos..."/>
+                <Item id="Replace in Files..." name="Substituir nos arquivos..."/>
                 <Item id="Incremental Search" name="Busca incremental"/>
                 <Item id="Go to..." name="Ir para..."/>
                 <Item id="Select and Find Next" name="Selecionar e localizar próximo"/>
@@ -456,6 +457,7 @@
                 <Item id="Volatile Find" name="Localização volátil"/>
                 <Item id="Find" name="Localizar"/>
                 <Item id="Find in files:" name="Localizar em arquivos:"/>
+                <Item id="Replace in files:" name="Substituir nos arquivos:"/>
                 <Item id="Find in projects:" name="Localizar em projetos:"/>
                 <Item id="Find:" name="Localizar:"/>
                 <Item id="Minimap" name="Minimapa"/>

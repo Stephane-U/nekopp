@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="前を検索"/>
                 <Item id="Replace..." name="置換..."/>
                 <Item id="Find in Files..." name="ファイル内を検索..."/>
+                <Item id="Replace in Files..." name="ファイル内で置換..."/>
                 <Item id="Incremental Search" name="インクリメンタル検索"/>
                 <Item id="Go to..." name="移動..."/>
                 <Item id="Select and Find Next" name="選択して次を検索"/>
@@ -438,6 +439,7 @@
                 <Item id="New Document: Encoding" name="新規文書: エンコード"/>
                 <Item id="New Document: Language" name="新規文書: 言語"/>
                 <Item id="Find in files:" name="ファイル内を検索:"/>
+                <Item id="Replace in files:" name="ファイル内で置換:"/>
                 <Item id="Folder:" name="フォルダ:"/>
                 <Item id="Font Size" name="フォントサイズ"/>
                 <Item id="Window Scale" name="ウィンドウ倍率"/>

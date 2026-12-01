@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Rechercher le précédent"/>
                 <Item id="Replace..." name="Remplacer..."/>
                 <Item id="Find in Files..." name="Rechercher dans les fichiers..."/>
+                <Item id="Replace in Files..." name="Remplacer dans les fichiers..."/>
                 <Item id="Incremental Search" name="Recherche incrémentale"/>
                 <Item id="Go to..." name="Aller à..."/>
                 <Item id="Select and Find Next" name="Sélectionner et chercher le suivant"/>
@@ -466,6 +467,7 @@
                 <Item id="Find" name="Rechercher"/>
                 <Item id="Find:" name="Rechercher :"/>
                 <Item id="Find in files:" name="Rechercher dans les fichiers :"/>
+                <Item id="Replace in files:" name="Remplacer dans les fichiers :"/>
                 <Item id="Find in projects:" name="Rechercher dans les projets :"/>
                 <Item id="Replace" name="Remplacer"/>
                 <Item id="Replace All" name="Remplacer tout"/>

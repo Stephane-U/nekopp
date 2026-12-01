@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Najít předchozí"/>
                 <Item id="Replace..." name="Nahradit..."/>
                 <Item id="Find in Files..." name="Najít v souborech..."/>
+                <Item id="Replace in Files..." name="Nahradit v souborech..."/>
                 <Item id="Incremental Search" name="Postupné hledání"/>
                 <Item id="Go to..." name="Přejít na..."/>
                 <Item id="Select and Find Next" name="Vybrat a najít další"/>
@@ -427,6 +428,7 @@
                 <Item id="Find" name="Najít"/>
                 <Item id="Find in projects:" name="Najít v projektech:"/>
                 <Item id="Find in files:" name="Najít v souborech:"/>
+                <Item id="Replace in files:" name="Nahradit v souborech:"/>
                 <Item id="Find:" name="Najít:"/>
                 <Item id="no match" name="nenalezeno"/>
                 <Item id="bad regex" name="neplatný regulární výraz"/>

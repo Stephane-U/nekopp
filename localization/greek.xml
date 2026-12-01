@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Εύρεση προηγούμενου"/>
                 <Item id="Replace..." name="Αντικατάσταση..."/>
                 <Item id="Find in Files..." name="Εύρεση σε αρχεία..."/>
+                <Item id="Replace in Files..." name="Αντικατάσταση σε αρχεία..."/>
                 <Item id="Incremental Search" name="Σταδιακή αναζήτηση"/>
                 <Item id="Go to..." name="Μετάβαση σε..."/>
                 <Item id="Select and Find Next" name="Επιλογή και εύρεση επόμενου"/>
@@ -442,6 +443,7 @@
                 <Item id="Sel:" name="Επιλ:"/>
                 <Item id="Find" name="Εύρεση"/>
                 <Item id="Find in files:" name="Εύρεση σε αρχεία:"/>
+                <Item id="Replace in files:" name="Αντικατάσταση σε αρχεία:"/>
                 <Item id="Find in projects:" name="Εύρεση σε έργα:"/>
                 <Item id="Find:" name="Εύρεση:"/>
                 <Item id="no match" name="Καμία αντιστοιχία"/>

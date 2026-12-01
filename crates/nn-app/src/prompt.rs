@@ -41,6 +41,8 @@ pub enum PromptKind {
     SplitLines,
     /// Search a directory tree.
     FindInFiles,
+    /// A pattern and its replacement, for a search that writes to every file.
+    ReplaceInFiles,
     /// Search every root of every project.
     FindInProjects,
     /// Read a Notepad++ installation's configuration.
@@ -86,12 +88,13 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 24] = [
+    pub const ALL: [PromptKind; 25] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
         PromptKind::SplitLines,
         PromptKind::FindInFiles,
+        PromptKind::ReplaceInFiles,
         PromptKind::FindInProjects,
         PromptKind::ImportNotepad,
         PromptKind::ExportShortcuts,
@@ -121,6 +124,7 @@ impl PromptKind {
             PromptKind::GotoLine => "Go to line:",
             PromptKind::SplitLines => "Split on:",
             PromptKind::FindInFiles => "Find in files:",
+            PromptKind::ReplaceInFiles => "Replace in files:",
             PromptKind::FindInProjects => "Find in projects:",
             PromptKind::ImportNotepad => "Import from:",
             PromptKind::ExportShortcuts => "Export to:",

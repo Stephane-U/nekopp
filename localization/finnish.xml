@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Etsi edellinen"/>
                 <Item id="Replace..." name="Korvaa..."/>
                 <Item id="Find in Files..." name="Etsi tiedostoista..."/>
+                <Item id="Replace in Files..." name="Korvaa tiedostoissa..."/>
                 <Item id="Incremental Search" name="Inkrementaalinen haku"/>
                 <Item id="Go to..." name="Siirry kohtaan..."/>
                 <Item id="Select and Find Next" name="Valitse ja etsi seuraava"/>
@@ -413,6 +414,7 @@
                 <Item id="Find" name="Etsi"/>
                 <Item id="Find in projects:" name="Etsi projekteista:"/>
                 <Item id="Find in files:" name="Etsi tiedostoista:"/>
+                <Item id="Replace in files:" name="Korvaa tiedostoissa:"/>
                 <Item id="Find:" name="Etsi:"/>
                 <Item id="A GPU-rendered text editor" name="GPU-kiihdytetty tekstieditori"/>
                 <Item id="Volatile Find" name="Haihtuva etsintä"/>

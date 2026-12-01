@@ -66,6 +66,7 @@
                 <Item id="Find Previous" name="חיפוש הקודם"/>
                 <Item id="Replace..." name="החלפה..."/>
                 <Item id="Find in Files..." name="חיפוש בקבצים..."/>
+                <Item id="Replace in Files..." name="החלפה בקבצים..."/>
                 <Item id="Incremental Search" name="חיפוש מצטבר"/>
                 <Item id="Go to..." name="מעבר לשורה..."/>
                 <Item id="Select and Find Next" name="בחירה וחיפוש הבא"/>
@@ -437,6 +438,7 @@
                 <Item id="Search URL:" name="חיפוש URL:"/>
                 <Item id="Find in projects:" name="חיפוש בפרויקטים:"/>
                 <Item id="Find in files:" name="חיפוש בקבצים:"/>
+                <Item id="Replace in files:" name="החלפה בקבצים:"/>
                 <Item id="Volatile Find" name="חיפוש נדיף"/>
                 <Item id="Find:" name="חיפוש:"/>
                 <Item id="Load session:" name="טעינת הפעלה:"/>

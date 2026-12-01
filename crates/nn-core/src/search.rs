@@ -160,6 +160,11 @@ impl Search {
                 let re = regex::RegexBuilder::new(pattern)
                     .case_insensitive(!options.case_sensitive)
                     .dot_matches_new_line(options.dot_matches_newline)
+                    // `^` and `$` are the ends of a *line*, which is what the
+                    // manual's examples assume: `^int` finds a declaration on any
+                    // line, not only the first. `\A` and `\z` are still the ends
+                    // of the whole document for a pattern that wants those.
+                    .multi_line(true)
                     .build()
                     .map_err(|e| SearchError(e.to_string()))?;
                 Matcher::Regex(re)
@@ -245,6 +250,57 @@ impl Search {
             } => literal_matches(text, needle, *case_sensitive),
             Matcher::Regex(re) => re.find_iter(text).map(|m| (m.start(), m.end())).collect(),
         }
+    }
+
+    /// Replaces every match in `text` with `replacement`, in one pass.
+    ///
+    /// Returns the new text and how many matches were replaced. A regex's `$1`
+    /// groups are expanded, as they are in the dialog.
+    ///
+    /// The pass is what makes a bulk replace cheap: one scan for the matches, one
+    /// `captures_at` per match over the same string, and one output buffer. Built
+    /// the other way -- a call to [`Search::expand`] per match -- a document of
+    /// ten megabytes with ten thousand matches copies the text ten thousand
+    /// times, which is a freeze rather than a rewrite.
+    /// `None` when nothing matched, so a replace that changes nothing does not
+    /// copy the text to say so.
+    pub fn replace_in_text(&self, text: &str, replacement: &str) -> Option<(String, usize)> {
+        let matches = self.find_in_text(text);
+        if matches.is_empty() {
+            return None;
+        }
+        let mut out = String::with_capacity(text.len());
+        let mut last = 0;
+        for range in &matches {
+            let Some(before) = text.get(last..range.start) else {
+                continue;
+            };
+            out.push_str(before);
+            out.push_str(&self.expand_in_text(text, range.clone(), replacement));
+            last = range.end;
+        }
+        out.push_str(text.get(last..).unwrap_or_default());
+        Some((out, matches.len()))
+    }
+
+    /// The replacement text for the match at `range` in `text`, expanding `$1`
+    /// groups when the pattern is a regex.
+    pub fn expand_in_text(&self, text: &str, range: Range<usize>, replacement: &str) -> String {
+        let Matcher::Regex(re) = &self.matcher else {
+            return replacement.to_string();
+        };
+        // `range` is a byte range, which is the unit the regex engine speaks and
+        // the unit `find_in_text` yields.
+        let Some(caps) = re.captures_at(text, range.start) else {
+            return replacement.to_string();
+        };
+        // `captures_at` may find a later match; only expand if it is ours.
+        if caps.get(0).map(|m| (m.start(), m.end())) != Some((range.start, range.end)) {
+            return replacement.to_string();
+        }
+        let mut out = String::new();
+        caps.expand(replacement, &mut out);
+        out
     }
 
     /// The replacement text for the match at `range`, expanding `$1` groups when

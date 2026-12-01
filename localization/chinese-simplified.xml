@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="查找上一个"/>
                 <Item id="Replace..." name="替换..."/>
                 <Item id="Find in Files..." name="在文件中查找..."/>
+                <Item id="Replace in Files..." name="在文件中替换..."/>
                 <Item id="Incremental Search" name="增量搜索"/>
                 <Item id="Go to..." name="转到..."/>
                 <Item id="Select and Find Next" name="选择并查找下一个"/>
@@ -433,6 +434,7 @@
                 <Item id="Sync Horizontal Scroll" name="同步水平滚动"/>
                 <Item id="Hash file:" name="哈希文件:"/>
                 <Item id="Find in files:" name="在文件中查找:"/>
+                <Item id="Replace in files:" name="在文件中替换："/>
                 <Item id="Find in projects:" name="在项目中查找:"/>
                 <Item id="Run Multiple Macros" name="多次运行宏"/>
                 <Item id="LARGE" name="大文件"/>

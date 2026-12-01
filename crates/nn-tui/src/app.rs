@@ -34,7 +34,7 @@ use nn_core::paths::absolute;
 use nn_core::plugin::Context;
 use nn_core::symbols::scan;
 use nn_core::{
-    parse_query, path_prefix, prefix_range, CLikeLexer, ConfigLexer, Document, Editor, Encoding,
+    parse_query, path_prefix, prefix_range, split_replacement, CLikeLexer, ConfigLexer, Document, Editor, Encoding,
     EolMode, FindInFiles, DiskChange, Highlighter, Lexer, Macro, Motion, PlainLexer,
     Step as Recorded, Tree, UdlSet, MAX_CANDIDATES, MAX_REPEAT,
 };
@@ -49,7 +49,7 @@ use nn_shared::marks::{self, Lines};
 use nn_shared::nppconfig;
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, KeyName, Keymap};
-use nn_shared::results::hits_noun;
+use nn_shared::results::{files_noun, hits_noun};
 use nn_shared::session::{Session, SessionTab};
 use nn_shared::settings::{FileStatus, Settings};
 use nn_shared::tabcolour::TabColour;
@@ -744,6 +744,11 @@ pub struct App {
     /// intent has to be remembered across it. Cleared on every other path, so a
     /// cancelled Save As does not close the next file that is saved.
     close_after_save: bool,
+    /// The replace in files waiting on its confirmation.
+    ///
+    /// The count is answered on one keystroke and the write happens on the next,
+    /// so the search and the replacement have to be carried across it.
+    pending_replace: Option<(FindInFiles, String)>,
     /// The one-line prompt, when a command needs a line typed before it runs.
     prompt: Prompt,
     /// The completion list, which shares its rows and its cursor with the
@@ -1331,6 +1336,7 @@ impl App {
             about: AboutBox::new(),
             confirm: Confirm::new(),
             close_after_save: false,
+            pending_replace: None,
             shortcuts: Shortcuts::new(),
             prompt: Prompt::new(),
             complete: Completion::new(),
@@ -3116,6 +3122,7 @@ impl App {
             PromptKind::Open => self.open_path(text.trim()),
             PromptKind::SaveAs => self.save_as(text.trim()),
             PromptKind::FindInFiles => self.find_in_files(text.trim()),
+            PromptKind::ReplaceInFiles => self.count_for_replace(text.trim()),
             PromptKind::Workspace => self.adopt_workspace(text.trim()),
             PromptKind::MacroRepeat => self.run_macro_multiple(text.trim()),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
@@ -3498,6 +3505,15 @@ impl App {
     /// Answers the question box: 0 saves, 1 discards, anything else stays.
     fn answer_confirm(&mut self, index: usize) {
         self.confirm.close();
+        if self.pending_replace.is_some() {
+            if index == 0 {
+                self.replace_now();
+            } else {
+                self.pending_replace = None;
+                self.say("replace in files: cancelled", false);
+            }
+            return;
+        }
         match index {
             0 => self.save_then_close(),
             1 => self.close_document_now(),
@@ -3859,6 +3875,107 @@ impl App {
             // The window says the same thing, on the desk it prints to.
             Err(error) => self.say(&format!("bad pattern: {error}"), true),
         }
+    }
+
+    /// Reads `needle => pin in ~/src filters *.rs`, counts, and asks.
+    ///
+    /// The count is what makes the question worth asking: "replace 412
+    /// occurrences in 37 files?" is a decision, and "replace in files?" is not.
+    /// Nothing is written until the box is answered.
+    fn count_for_replace(&mut self, typed: &str) {
+        let Some((left, replacement)) = split_replacement(typed) else {
+            self.say(
+                "replace in files: type the replacement after `=>`, as in `old => new`",
+                true,
+            );
+            return;
+        };
+        let query = parse_query(left, self.default_search_dir());
+        if query.pattern.is_empty() {
+            self.say("replace in files: type a pattern", true);
+            return;
+        }
+        let search = FindInFiles::new(&query.pattern, &query.directory)
+            .with_filters(&query.filters.join(";"))
+            .with_hidden(self.settings.search_hidden)
+            .with_depth(usize::from(self.settings.search_depth));
+        let counted = match search.count_all() {
+            Ok(counted) => counted,
+            Err(error) => {
+                self.say(&format!("bad pattern: {error}"), true);
+                return;
+            }
+        };
+        if counted.occurrences == 0 {
+            self.say(
+                &format!("nothing to replace in {}", query.directory.display()),
+                true,
+            );
+            return;
+        }
+        let question = format!(
+            "Replace {} in {}?",
+            hits_noun(counted.occurrences),
+            files_noun(counted.changed.len())
+        );
+        self.pending_replace = Some((search, replacement.to_string()));
+        self.confirm.ask(&question, &["Replace", "Cancel"]);
+    }
+
+    /// Counts nothing and writes nothing: the second answer to the question.
+    fn replace_now(&mut self) {
+        let Some((search, replacement)) = self.pending_replace.take() else {
+            return;
+        };
+        let directory = search.directory.clone();
+        let report = match search.replace_all(&replacement) {
+            Ok(report) => report,
+            Err(error) => {
+                self.say(&format!("bad pattern: {error}"), true);
+                return;
+            }
+        };
+        // A tab showing one of those files is showing text that is no longer on
+        // disk, so it is reloaded rather than left to be overwritten later.
+        let reloaded = self.reload_paths(&report.changed);
+        let mut message = format!(
+            "replaced {} in {} in {}",
+            hits_noun(report.occurrences),
+            files_noun(report.changed.len()),
+            directory.display()
+        );
+        if report.skipped.len() > 0 {
+            message.push_str(&format!(", {} not written", files_noun(report.skipped.len())));
+        }
+        if reloaded > 0 {
+            message.push_str(&format!(", {reloaded} reloaded"));
+        }
+        self.say(&message, false);
+    }
+
+    /// Reloads every open tab whose file is in `paths`, and answers how many.
+    ///
+    /// A tab with unsaved changes is left alone: the buffer is the only copy of
+    /// what the user typed, and a tree-wide replace is not permission to throw it
+    /// away. Its file has changed under it, so it is marked as such instead.
+    fn reload_paths(&mut self, paths: &[std::path::PathBuf]) -> usize {
+        let mut reloaded = 0;
+        for index in 0..self.tabs.len() {
+            let Some(path) = self.tabs[index].editor.doc.path().map(|p| p.to_path_buf()) else {
+                continue;
+            };
+            if !paths.iter().any(|changed| changed == &path) {
+                continue;
+            }
+            if self.tabs[index].editor.doc.is_dirty() {
+                continue;
+            }
+            if let Ok(doc) = nn_core::Document::from_file(&path) {
+                self.tabs[index].editor = nn_core::Editor::new(doc);
+                reloaded += 1;
+            }
+        }
+        reloaded
     }
 
     /// Brings the results list back, or says there is nothing to show.
@@ -5974,6 +6091,10 @@ impl nn_shared::host::Host for App {
 
     fn find_in_files(&mut self) {
         self.prompt.open(PromptKind::FindInFiles);
+    }
+
+    fn replace_in_files(&mut self) {
+        self.prompt.open(PromptKind::ReplaceInFiles);
     }
 
     fn show_search_results(&mut self) {
@@ -9480,6 +9601,63 @@ mod tests {
         std::fs::write(dir.join("one.txt"), "nothing\nneedle here\n").expect("write");
         std::fs::write(dir.join("two.txt"), "needle again\n").expect("write");
         dir
+    }
+
+    #[test]
+    fn replace_in_files_asks_with_the_count_and_writes_when_it_is_answered() {
+        let dir = search_folder("replace_in_files_asks_and_writes");
+        let mut app =
+            App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
+        // The line is the search's own, with the replacement after `=>`.
+        prompt(&mut app, Action::ReplaceInFiles, "needle => pin");
+        // Nothing is written yet: the question is up, and it carries the count.
+        assert!(app.confirm.is_open(), "no question");
+        assert_eq!(
+            std::fs::read_to_string(dir.join("one.txt")).unwrap(),
+            "nothing\nneedle here\n"
+        );
+        app.handle(Key::Enter);
+        assert_eq!(
+            std::fs::read_to_string(dir.join("one.txt")).unwrap(),
+            "nothing\npin here\n"
+        );
+        assert_eq!(
+            std::fs::read_to_string(dir.join("two.txt")).unwrap(),
+            "pin again\n"
+        );
+        // The tab in front was showing one of those files, so it was reloaded
+        // rather than left with the old text and a clean flag.
+        assert!(app.tabs[0].editor.doc.text().contains("pin here"));
+        assert!(!app.tabs[0].editor.doc.is_dirty());
+        let said = app.message.as_ref().map(|m| m.text.clone()).unwrap_or_default();
+        assert!(said.contains("2 hits"), "{said}");
+        assert!(said.contains("2 files"), "{said}");
+    }
+
+    #[test]
+    fn a_replace_in_files_line_without_the_arrow_asks_again_and_writes_nothing() {
+        let dir = search_folder("replace_in_files_no_arrow");
+        let mut app =
+            App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
+        prompt(&mut app, Action::ReplaceInFiles, "needle");
+        assert!(!app.confirm.is_open(), "a line with no replacement asked anyway");
+        let said = app.message.as_ref().map(|m| m.text.clone()).unwrap_or_default();
+        assert!(said.contains("=>"), "{said}");
+        assert_eq!(
+            std::fs::read_to_string(dir.join("two.txt")).unwrap(),
+            "needle again\n"
+        );
+    }
+
+    #[test]
+    fn a_replace_in_files_that_finds_nothing_says_so_without_asking() {
+        let dir = search_folder("replace_in_files_nothing");
+        let mut app =
+            App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open");
+        prompt(&mut app, Action::ReplaceInFiles, "haystack => pin");
+        assert!(!app.confirm.is_open(), "an empty search asked anyway");
+        let said = app.message.as_ref().map(|m| m.text.clone()).unwrap_or_default();
+        assert!(said.contains("nothing to replace"), "{said}");
     }
 
     #[test]

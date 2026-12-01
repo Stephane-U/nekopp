@@ -31,6 +31,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use crate::encoding::Encoding;
+use crate::eol::EolMode;
 use crate::search::{Search, SearchError, SearchOptions};
 
 /// One matching line.
@@ -159,57 +160,127 @@ impl FindInFiles {
         if search.is_empty() {
             return Ok(hits);
         }
-        let mut seen: HashSet<PathBuf> = HashSet::new();
-        for root in roots {
+        self.walk_roots(roots, &mut |path| {
             if hits.len() >= self.max_hits {
-                break;
+                return false;
             }
-            if root.is_file() {
-                self.scan_file(root, &search, &mut hits, &mut seen);
-            } else {
-                self.walk(root, 0, &search, &mut hits, &mut seen);
+            let Ok(bytes) = std::fs::read(path) else {
+                return true;
+            };
+            let (text, _, _) = decode(&bytes);
+            // Not text at all: a code page maps every byte to some character, so
+            // detection alone cannot tell a saved note from a `.png`.
+            if text.contains('\0') {
+                return true;
             }
-        }
+            let matches = search.find_in_text(&text);
+            if matches.is_empty() {
+                return true;
+            }
+            let starts = line_starts(&text);
+            for range in matches {
+                if hits.len() >= self.max_hits {
+                    return false;
+                }
+                let line = match starts.binary_search(&range.start) {
+                    Ok(index) => index,
+                    Err(index) => index - 1,
+                };
+                let line_start = starts[line];
+                let line_end = text[line_start..]
+                    .find('\n')
+                    .map(|i| line_start + i)
+                    .unwrap_or(text.len());
+                let column = text[line_start..range.start].chars().count();
+                hits.push(Hit {
+                    path: path.to_path_buf(),
+                    line,
+                    column,
+                    text: text[line_start..line_end].trim_end().to_string(),
+                    tab: None,
+                });
+            }
+            true
+        });
         Ok(hits)
     }
 
-    fn walk(
-        &self,
-        dir: &Path,
-        depth: usize,
-        search: &Search,
-        hits: &mut Vec<Hit>,
-        seen: &mut HashSet<PathBuf>,
-    ) {
-        if depth > self.max_depth || hits.len() >= self.max_hits {
-            return;
+    /// Replaces `replacement` for every match of the pattern, in place.
+    ///
+    /// The tree is walked with the rules a search uses -- the same filters, the
+    /// same depth, the same hidden-folder switch -- so what a replace touches is
+    /// what the search just listed. Each file is written back in its own
+    /// encoding and its own line endings, which is the reason this goes through
+    /// [`read_document`] rather than through the bytes.
+    ///
+    /// A file that cannot be written -- no permission, a read-only mount -- is
+    /// named in the report and the walk continues, because a tree-wide replace
+    /// that stops at the first refusal leaves the caller with no idea how much of
+    /// it happened.
+    pub fn replace_all(&self, replacement: &str) -> Result<Replaced, SearchError> {
+        let search = Search::new(&self.pattern, self.options)?;
+        let mut report = Replaced::default();
+        if search.is_empty() {
+            return Ok(report);
         }
-        let Ok(entries) = std::fs::read_dir(dir) else {
-            return;
-        };
-        // Collect and sort so the result order is stable between runs; a
-        // filesystem's own order is arbitrary and makes the panel jump around.
-        let mut paths: Vec<PathBuf> = entries.filter_map(|e| e.ok()).map(|e| e.path()).collect();
-        paths.sort();
-        for path in paths {
-            if hits.len() >= self.max_hits {
-                return;
+        self.walk_roots(&[self.directory.clone()], &mut |path| {
+            if report.occurrences >= self.max_hits {
+                return false;
             }
-            let Ok(meta) = std::fs::metadata(&path) else {
-                continue;
+            let Some(file) = read_document(path) else {
+                return true;
             };
-            if meta.is_dir() {
-                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                let dotted = name.starts_with('.') && !self.hidden;
-                if SKIP_DIRS.contains(&name) || dotted || self.excluded(name) {
-                    continue;
-                }
-                self.walk(&path, depth + 1, search, hits, seen);
-            } else if meta.is_file() {
-                if meta.len() > self.max_file_bytes || !self.matches_filter(&path) {
-                    continue;
-                }
-                self.scan_file(&path, search, hits, seen);
+            let Some((text, count)) = search.replace_in_text(&file.text, replacement) else {
+                return true;
+            };
+            if write_document(path, &text, &file).is_err() {
+                report.skipped.push(path.to_path_buf());
+                return true;
+            }
+            report.changed.push(path.to_path_buf());
+            report.occurrences += count;
+            true
+        });
+        Ok(report)
+    }
+
+    /// How many matches the pattern has in the tree, without writing anything.
+    ///
+    /// The question the confirmation asks before [`FindInFiles::replace_all`]
+    /// touches a file: a replace in files is the one command here that a wrong
+    /// keystroke cannot undo from inside the editor.
+    pub fn count_all(&self) -> Result<Replaced, SearchError> {
+        let search = Search::new(&self.pattern, self.options)?;
+        let mut report = Replaced::default();
+        if search.is_empty() {
+            return Ok(report);
+        }
+        self.walk_roots(&[self.directory.clone()], &mut |path| {
+            let Some(file) = read_document(path) else {
+                return true;
+            };
+            let count = search.find_in_text(&file.text).len();
+            if count > 0 {
+                report.changed.push(path.to_path_buf());
+                report.occurrences += count;
+            }
+            report.occurrences < self.max_hits
+        });
+        Ok(report)
+    }
+
+    /// Hands every file the search would read to `visit`, in walk order.
+    ///
+    /// `visit` answers whether the walk goes on, which is how the hit cap stops
+    /// the search and a bulk replace stops at its own ceiling. Everything the
+    /// two callers share -- the skip list, the dotted-folder switch, the depth,
+    /// the filters, the canonical-path de-duplication -- lives here, so a change
+    /// to what a search reads cannot reach one caller and miss the other.
+    fn walk_roots(&self, roots: &[PathBuf], visit: &mut impl FnMut(&Path) -> bool) {
+        let mut seen: HashSet<PathBuf> = HashSet::new();
+        for root in roots {
+            if !self.each_file(root, 0, &mut seen, visit) {
+                return;
             }
         }
     }
@@ -243,57 +314,135 @@ impl FindInFiles {
             .any(|f| glob_match(f, name))
     }
 
-    fn scan_file(
+    fn each_file(
         &self,
         path: &Path,
-        search: &Search,
-        hits: &mut Vec<Hit>,
+        depth: usize,
         seen: &mut HashSet<PathBuf>,
-    ) {
+        visit: &mut impl FnMut(&Path) -> bool,
+    ) -> bool {
+        let Ok(meta) = std::fs::metadata(path) else {
+            return true;
+        };
+        if meta.is_file() {
+            // A root that is a file is searched whatever the filters say: it was
+            // named, and a filter describes what to look for inside a directory.
+            return self.visit_file(path, seen, visit);
+        }
+        if depth > self.max_depth {
+            return true;
+        }
+        let Ok(entries) = std::fs::read_dir(path) else {
+            return true;
+        };
+        // Collect and sort so the result order is stable between runs; a
+        // filesystem's own order is arbitrary and makes the panel jump around.
+        let mut paths: Vec<PathBuf> = entries.filter_map(|e| e.ok()).map(|e| e.path()).collect();
+        paths.sort();
+        for path in paths {
+            let Ok(meta) = std::fs::metadata(&path) else {
+                continue;
+            };
+            if meta.is_dir() {
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                let dotted = name.starts_with('.') && !self.hidden;
+                if SKIP_DIRS.contains(&name) || dotted || self.excluded(name) {
+                    continue;
+                }
+                if !self.each_file(&path, depth + 1, seen, visit) {
+                    return false;
+                }
+            } else if meta.is_file() {
+                if meta.len() > self.max_file_bytes || !self.matches_filter(&path) {
+                    continue;
+                }
+                if !self.visit_file(&path, seen, visit) {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    /// Visits `path`, unless another root already did.
+    fn visit_file(
+        &self,
+        path: &Path,
+        seen: &mut HashSet<PathBuf>,
+        visit: &mut impl FnMut(&Path) -> bool,
+    ) -> bool {
         // Canonicalising costs a syscall per file and buys the guarantee that
         // overlapping roots do not double-report. A path that cannot be
-        // canonicalised is still searched, keyed by itself.
+        // canonicalised is still read, keyed by itself.
         let key = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         if !seen.insert(key) {
-            return;
+            return true;
         }
-        let Ok(bytes) = std::fs::read(path) else {
-            return;
-        };
-        let text = decode(&bytes);
-        // Not text at all: a code page maps every byte to some character, so
-        // detection alone cannot tell a saved note from a `.png`.
-        if text.contains('\0') {
-            return;
-        }
-        let matches = search.find_in_text(&text);
-        if matches.is_empty() {
-            return;
-        }
-        let starts = line_starts(&text);
-        for range in matches {
-            if hits.len() >= self.max_hits {
-                return;
-            }
-            let line = match starts.binary_search(&range.start) {
-                Ok(index) => index,
-                Err(index) => index - 1,
-            };
-            let line_start = starts[line];
-            let line_end = text[line_start..]
-                .find('\n')
-                .map(|i| line_start + i)
-                .unwrap_or(text.len());
-            let column = text[line_start..range.start].chars().count();
-            hits.push(Hit {
-                path: path.to_path_buf(),
-                line,
-                column,
-                text: text[line_start..line_end].trim_end().to_string(),
-                tab: None,
-            });
-        }
+        visit(path)
     }
+}
+
+/// What a replace in files did, or what a count found.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Replaced {
+    /// The files it touched, in walk order.
+    ///
+    /// Named rather than counted, because a caller with that list can reload the
+    /// tabs it has open on them; a number leaves those tabs showing text that is
+    /// no longer on disk.
+    pub changed: Vec<PathBuf>,
+    /// How many matches it replaced, or found.
+    pub occurrences: usize,
+    /// The files it could not write, in walk order.
+    pub skipped: Vec<PathBuf>,
+}
+
+/// A file the way the editor reads it: decoded by its own encoding, and with
+/// `\n` line endings.
+struct Decoded {
+    /// The text, with every terminator folded to `\n`.
+    text: String,
+    /// What it was written in, so it can go back out the same way.
+    encoding: Encoding,
+    /// The terminator it used.
+    eol: EolMode,
+}
+
+/// Reads `path` the way opening it reads it.
+///
+/// `None` for a file that cannot be read or is not text: a null byte is the test,
+/// and it is the one opening a file uses. A code page maps every byte to some
+/// character, so detection alone cannot tell a saved note from a `.png`.
+fn read_document(path: &Path) -> Option<Decoded> {
+    let bytes = std::fs::read(path).ok()?;
+    let (text, encoding, eol) = decode(&bytes);
+    if text.contains('\0') {
+        return None;
+    }
+    Some(Decoded {
+        text: text.into_owned(),
+        encoding,
+        eol,
+    })
+}
+
+/// Writes `text` back the way `file` was written: its encoding, its byte-order
+/// mark, and its line endings.
+fn write_document(path: &Path, text: &str, file: &Decoded) -> std::io::Result<()> {
+    let body = if file.eol == EolMode::Lf {
+        Cow::Borrowed(text)
+    } else {
+        let mut out = String::with_capacity(text.len() + text.len() / 16);
+        for ch in text.chars() {
+            if ch == '\n' {
+                out.push_str(file.eol.as_str());
+            } else {
+                out.push(ch);
+            }
+        }
+        Cow::Owned(out)
+    };
+    std::fs::write(path, file.encoding.encode(&body))
 }
 
 /// The text of a file, decoded the way opening it would decode it.
@@ -307,13 +456,42 @@ impl FindInFiles {
 ///
 /// The UTF-8 byte-order mark is dropped first, because the editor drops it when it
 /// opens the file: keeping it would put a match at the start of line one one
-/// column to the right of where the document shows it.
-fn decode(bytes: &[u8]) -> Cow<'_, str> {
+/// column to the right of where the document shows it. Line endings are folded to
+/// `\n` for the same reason -- a `$` in a pattern has to match the end of a line
+/// in a file written on Windows, which is the line the editor shows.
+fn decode(bytes: &[u8]) -> (Cow<'_, str>, Encoding, EolMode) {
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
-    if let Ok(text) = std::str::from_utf8(bytes) {
-        return Cow::Borrowed(text);
+    let encoding = Encoding::detect(bytes);
+    let decoded = encoding.decode(bytes);
+    let eol = EolMode::detect(&decoded);
+    // Folded in place rather than through `EolMode::normalise`, so that text with
+    // no carriage return in it stays borrowed from the bytes read off disk.
+    let text = if decoded.as_bytes().contains(&b'\r') {
+        Cow::Owned(EolMode::fold(&decoded).into_owned())
+    } else {
+        decoded
+    };
+    (text, encoding, eol)
+}
+
+/// Splits a replace-in-files line into its search and its replacement.
+///
+/// The line is the search's own with `=>` and the replacement on the end --
+/// `needle => pin in ~/src filters *.rs` -- because both front-ends already ask
+/// for the search as one line and a second dialog would be a second place to type
+/// a directory. The first `=>` is the split, so a replacement may contain another
+/// one; a pattern may not, which is why the arrow is not offered in the search.
+///
+/// `None` when there is no arrow or nothing after it, which is the state a
+/// half-typed line is in: the answer is to ask again rather than to replace every
+/// match with an empty string.
+pub fn split_replacement(typed: &str) -> Option<(&str, &str)> {
+    let (left, right) = typed.split_once("=>")?;
+    let replacement = right.trim();
+    if replacement.is_empty() {
+        return None;
     }
-    Encoding::detect(bytes).decode(bytes)
+    Some((left, replacement))
 }
 
 /// What the find-in-files prompt's one line asks for.
@@ -526,6 +704,98 @@ mod tests {
             .unwrap();
         assert_eq!(hits.len(), 3);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_replace_line_splits_on_its_first_arrow() {
+        assert_eq!(
+            split_replacement("needle => pin in /tmp filters *.rs"),
+            Some(("needle ", "pin in /tmp filters *.rs")),
+        );
+        // A replacement may hold an arrow of its own.
+        assert_eq!(split_replacement("a => b => c"), Some(("a ", "b => c")));
+        // No arrow, and an arrow with nothing after it, are both the same answer:
+        // ask again.
+        assert_eq!(split_replacement("needle"), None);
+        assert_eq!(split_replacement("needle => "), None);
+    }
+
+    #[test]
+    fn a_replace_rewrites_the_tree_and_keeps_each_file_as_it_was_written() {
+        let dir = temp_dir("replace");
+        std::fs::create_dir_all(dir.join("vendor")).unwrap();
+        // A Windows file: CRLF endings, and a Latin-1 `é`. Both have to survive.
+        std::fs::write(dir.join("crlf.txt"), b"one needle\r\ntwo needle\r\n").unwrap();
+        std::fs::write(dir.join("latin.txt"), b"caf\xe9 needle\n").unwrap();
+        std::fs::write(dir.join("plain.txt"), b"no match here\n").unwrap();
+        std::fs::write(dir.join("vendor/kept.txt"), b"needle\n").unwrap();
+
+        // Counting writes nothing: the files are still as they were.
+        let counted = FindInFiles::new("needle", &dir)
+            .with_filters("!vendor")
+            .count_all()
+            .expect("a pattern");
+        assert_eq!(counted.changed.len(), 2);
+        assert_eq!(counted.occurrences, 3);
+        assert_eq!(
+            std::fs::read(dir.join("crlf.txt")).unwrap(),
+            b"one needle\r\ntwo needle\r\n"
+        );
+
+        let report = FindInFiles::new("needle", &dir)
+            .with_filters("!vendor")
+            .replace_all("pin")
+            .expect("a pattern");
+        assert_eq!(report.changed.len(), 2);
+        assert_eq!(report.occurrences, 3);
+        assert!(report.skipped.is_empty());
+        // The exclu exclusion still holds: the file in `vendor` is untouched.
+        assert_eq!(std::fs::read(dir.join("crlf.txt")).unwrap(), b"one pin\r\ntwo pin\r\n");
+        assert_eq!(std::fs::read(dir.join("latin.txt")).unwrap(), b"caf\xe9 pin\n");
+        assert_eq!(std::fs::read(dir.join("vendor/kept.txt")).unwrap(), b"needle\n");
+        assert_eq!(std::fs::read(dir.join("plain.txt")).unwrap(), b"no match here\n");
+    }
+
+    #[test]
+    fn a_replace_expands_a_regex_group_and_skips_what_it_cannot_write() {
+        let dir = temp_dir("replace-regex");
+        std::fs::write(dir.join("names.txt"), "first: Ada\nsecond: Alan\n").unwrap();
+        let mut search = FindInFiles::new(r"^(\w+): (\w+)$", &dir);
+        search.options.mode = SearchMode::Regex;
+        let report = search.replace_all("$2 ($1)").unwrap();
+        assert_eq!(report.occurrences, 2);
+        assert_eq!(
+            std::fs::read_to_string(dir.join("names.txt")).unwrap(),
+            "Ada (first)\nAlan (second)\n"
+        );
+
+        // A file the process cannot write is named rather than ending the walk.
+        let locked = dir.join("locked.txt");
+        std::fs::write(&locked, "needle\n").unwrap();
+        let mut permissions = std::fs::metadata(&locked).unwrap().permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&locked, permissions).unwrap();
+        let report = FindInFiles::new("needle", &dir).replace_all("pin").unwrap();
+        // Running as root writes a read-only file, so the report is either empty
+        // or names the file -- and either way the walk finished.
+        if !report.skipped.is_empty() {
+            assert!(report.skipped[0].ends_with("locked.txt"));
+        }
+        let mut permissions = std::fs::metadata(&locked).unwrap().permissions();
+        #[allow(clippy::permissions_set_readonly_false)]
+        permissions.set_readonly(false);
+        std::fs::set_permissions(&locked, permissions).unwrap();
+    }
+
+    #[test]
+    fn a_dollar_matches_the_end_of_the_line_in_a_file_written_on_windows() {
+        let dir = temp_dir("crlf-anchor");
+        std::fs::write(dir.join("win.txt"), b"alpha\r\nbeta\r\n").unwrap();
+        let mut search = FindInFiles::new("^beta$", &dir);
+        search.options.mode = SearchMode::Regex;
+        let hits = search.run().unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].text, "beta");
     }
 
     #[test]

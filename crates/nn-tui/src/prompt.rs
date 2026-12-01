@@ -47,6 +47,8 @@ pub enum Kind {
     GotoLine,
     /// A pattern to search the files around the document for.
     FindInFiles,
+    /// A pattern and its replacement, for a search that writes.
+    ReplaceInFiles,
     /// A folder to show as the workspace tree.
     Workspace,
     /// How many times to play the recorded macro.
@@ -93,6 +95,7 @@ impl Kind {
             Kind::SaveAs => "Save as:",
             Kind::GotoLine => "Go to line:",
             Kind::FindInFiles => "Find in files:",
+            Kind::ReplaceInFiles => "Replace in files:",
             Kind::Workspace => "Folder:",
             Kind::MacroRepeat => "Play macro times:",
             // The window's label, which asks for the text rather than for text and

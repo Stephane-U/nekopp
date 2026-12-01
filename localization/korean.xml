@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="이전 찾기"/>
                 <Item id="Replace..." name="바꾸기..."/>
                 <Item id="Find in Files..." name="파일에서 찾기..."/>
+                <Item id="Replace in Files..." name="파일에서 바꾸기..."/>
                 <Item id="Incremental Search" name="점진적 검색"/>
                 <Item id="Go to..." name="이동..."/>
                 <Item id="Select and Find Next" name="선택 후 다음 찾기"/>
@@ -476,6 +477,7 @@
                 <Item id="New Document: Language" name="새 문서: 언어"/>
                 <Item id="Hash file:" name="파일 해시:"/>
                 <Item id="Find in files:" name="파일에서 찾기:"/>
+                <Item id="Replace in files:" name="파일에서 바꾸기:"/>
                 <Item id="Edit..." name="편집..."/>
                 <Item id="Folder:" name="폴더:"/>
                 <Item id="Find in projects:" name="프로젝트에서 찾기:"/>

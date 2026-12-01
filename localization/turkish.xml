@@ -63,6 +63,7 @@
                 <Item id="Find Previous" name="Öncekini bul"/>
                 <Item id="Replace..." name="Değiştir..."/>
                 <Item id="Find in Files..." name="Dosyalarda bul..."/>
+                <Item id="Replace in Files..." name="Dosyalarda değiştir..."/>
                 <Item id="Incremental Search" name="Artımlı arama"/>
                 <Item id="Go to..." name="Git..."/>
                 <Item id="Select and Find Next" name="Seç ve sonrakini bul"/>
@@ -426,6 +427,7 @@
                 <Item id="New Document: Language" name="Yeni belge: dil"/>
                 <Item id="Hash file:" name="Dosya karması:"/>
                 <Item id="Find in files:" name="Dosyalarda bul:"/>
+                <Item id="Replace in files:" name="Dosyalarda değiştir:"/>
                 <Item id="Edit..." name="Düzenle..."/>
                 <Item id="Import plugin from:" name="Eklentiyi şuradan içe aktar:"/>
                 <Item id="no match" name="eşleşme yok"/>
