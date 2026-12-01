@@ -156,6 +156,9 @@ pub struct Prefs {
     languages: Vec<(String, String)>,
     /// The list a row opened, while it is up.
     picker: Option<Picker>,
+    /// The language of the document in front, which the two per-language rows
+    /// are about. `None` when that document has no named language.
+    language: Option<String>,
 }
 
 impl Prefs {
@@ -167,6 +170,7 @@ impl Prefs {
             catalog: None,
             languages: vec![(String::new(), "English".to_string())],
             picker: None,
+            language: None,
         }
     }
 
@@ -196,6 +200,14 @@ impl Prefs {
 
     pub fn is_open(&self) -> bool {
         self.open
+    }
+
+    /// Names the language the two per-language rows are about.
+    ///
+    /// Set when the dialog is opened, from the document in front: the rows are a
+    /// language's house style, and the language to change is the one being read.
+    pub fn set_language(&mut self, language: Option<&str>) {
+        self.language = language.map(|name| name.to_string());
     }
 
     pub fn open(&mut self) {
@@ -247,7 +259,7 @@ impl Prefs {
             // use into the file the window reads, so a key pressed here would
             // resize text somewhere else.
             Key::Left if unhonoured(row).is_none() => {
-                prefs::adjust(settings, row, -1, &self.languages);
+                prefs::adjust_for(settings, row, -1, &self.languages, self.language.as_deref());
             }
             // Enter opens the list for the two rows that have one, because
             // stepping through fifty themes is not a way to find one.
@@ -255,7 +267,7 @@ impl Prefs {
                 self.picker = Some(Picker::open(row, settings, &self.languages));
             }
             Key::Right | Key::Enter if unhonoured(row).is_none() => {
-                prefs::adjust(settings, row, 1, &self.languages);
+                prefs::adjust_for(settings, row, 1, &self.languages, self.language.as_deref());
             }
             _ => return true,
         }
@@ -385,9 +397,13 @@ impl Prefs {
     fn value(&self, settings: &Settings, row: Row) -> String {
         match unhonoured(row) {
             Some(reason) => self.tr(reason).to_string(),
-            None => prefs::value_of(settings, row, &self.languages, &|text| {
-                self.tr(text).to_string()
-            }),
+            None => prefs::value_of_for(
+                settings,
+                row,
+                &self.languages,
+                self.language.as_deref(),
+                &|text| self.tr(text).to_string(),
+            ),
         }
     }
 }
@@ -439,9 +455,12 @@ mod tests {
 
     /// What the dialog puts on an 80 by 24 grid, as text.
     fn screen(prefs: &Prefs, settings: &Settings) -> String {
-        let mut grid = Grid::new(80, 24);
+        // Tall enough for every row: the dialog is twenty-seven rows now, and a
+        // screen that cut the last three would make the test about clipping
+        // rather than about translation.
+        let mut grid = Grid::new(80, 34);
         prefs.draw(&mut grid, settings);
-        (0..24)
+        (0..34)
             .map(|row| (0..80).map(|c| grid.get(row, c).ch).collect::<String>())
             .collect::<Vec<_>>()
             .join("\n")

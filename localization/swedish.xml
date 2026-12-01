@@ -469,6 +469,9 @@
                 <Item id="Indent Using" name="Indrag med"/>
                 <Item id="Backspace Unindents" name="Backsteg avindenterar"/>
                 <Item id="Auto-Indent" name="Automatisk indentering"/>
+                <Item id="Language Tab Width" name="Språkets tabbredd"/>
+                <Item id="Language Indent Using" name="Språkets indrag"/>
+                <Item id="Same as default" name="Samma som standard"/>
                 <Item id="File Status Check" name="Kontroll av filstatus"/>
                 <Item id="Scroll After Reload" name="Rulla efter omladdning"/>
                 <Item id="Character code:" name="Teckenkod:"/>

@@ -186,6 +186,9 @@ pub struct Preferences {
     /// pairs. The first entry is always English, spelled `("", "English")`, so
     /// the row has a value even when nothing is installed.
     languages: Vec<(String, String)>,
+    /// The language of the document in front, which the two per-language rows
+    /// are about. `None` when that document has no named language.
+    language: Option<String>,
     /// The list the highlighted row has open, if any.
     picker: Option<Picker>,
     /// The localization the panel's own words come from.
@@ -218,6 +221,7 @@ impl Preferences {
             selected: 0,
             settings: Settings::default(),
             languages: vec![(String::new(), "English".to_string())],
+            language: None,
             picker: None,
             catalog: None,
             title: Buffer::new_empty(metrics),
@@ -771,6 +775,14 @@ impl Preferences {
         self.picker_layout().map(|panel| panel.rows).unwrap_or(0)
     }
 
+    /// Names the language the two per-language rows are about.
+    ///
+    /// Set when the dialog is opened, from the document in front: the rows are a
+    /// language's house style, and the language to change is the one being read.
+    pub fn set_language(&mut self, language: Option<&str>) {
+        self.language = language.map(|name| name.to_string());
+    }
+
     /// Records the window size, so the dialog can centre itself.
     pub fn set_viewport(&mut self, width: f32, height: f32) {
         self.viewport = (width, height);
@@ -798,14 +810,24 @@ impl Preferences {
     /// disk write when a value is already at its limit.
     pub fn adjust(&mut self, delta: i32) -> bool {
         let row = self.selected();
-        nn_shared::prefs::adjust(&mut self.settings, row, delta, &self.languages)
+        nn_shared::prefs::adjust_for(
+            &mut self.settings,
+            row,
+            delta,
+            &self.languages,
+            self.language.as_deref(),
+        )
     }
 
     /// The value drawn on the right of `row`.
     pub fn value(&self, row: Row) -> String {
-        nn_shared::prefs::value_of(&self.settings, row, &self.languages, &|text| {
-            self.tr(text).to_string()
-        })
+        nn_shared::prefs::value_of_for(
+            &self.settings,
+            row,
+            &self.languages,
+            self.language.as_deref(),
+            &|text| self.tr(text).to_string(),
+        )
     }
 
     /// The width the dialog occupies.
@@ -1687,7 +1709,10 @@ mod tests {
         // dozen would be indistinguishable here, which is why the theme list --
         // fifty rows, taller than the window -- has its own test.
         let mut prefs = dialog();
-        prefs.set_viewport(1000.0, 800.0);
+        // Tall enough for the panel to have the room this test is about: the
+        // dialog's own rows take the top of the window, and the panel opens over
+        // whatever is left.
+        prefs.set_viewport(1000.0, 1000.0);
         let mut installed: Vec<crate::i18n::Language> = Vec::new();
         for (file, english) in [
             ("danish.xml", "Danish"),

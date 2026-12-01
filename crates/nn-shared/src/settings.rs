@@ -315,6 +315,27 @@ impl FileStatus {
     }
 }
 
+/// The indentation one language asks for, where it differs from the default.
+///
+/// The two settings that differ by language are the two Notepad++ keeps per
+/// language in `langs.xml`: how wide a tab stop is, and whether Tab types
+/// spaces. Auto-indent and Backspace-unindents stay global, because they are
+/// about the keystroke rather than about the language's house style.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct IndentOverride {
+    /// This language's tab width, or `None` to use the default's.
+    pub tab_width: Option<u16>,
+    /// What Tab types here, or `None` to use the default's.
+    pub indent_using: Option<IndentUsing>,
+}
+
+impl IndentOverride {
+    /// Whether this language asks for nothing the default does not already do.
+    pub fn is_default(&self) -> bool {
+        self.tab_width.is_none() && self.indent_using.is_none()
+    }
+}
+
 /// Everything the user can change that survives a restart.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
@@ -344,6 +365,12 @@ pub struct Settings {
     pub backspace_unindents: bool,
     /// What Enter puts at the start of the next line.
     pub auto_indent: AutoIndent,
+    /// Per-language tab width and Tab key, keyed by the language's name.
+    ///
+    /// Sparse and sorted on the way out, like `styles`: a language with no entry
+    /// indents the way the four rows above say, which is what every document did
+    /// before the per-language rows existed.
+    pub indent_overrides: Vec<(String, IndentOverride)>,
     /// Whether long lines wrap.
     pub wrap: bool,
     /// Which open documents are checked for a change on disk.
@@ -505,6 +532,53 @@ pub struct Settings {
     pub rest_port: u16,
 }
 
+impl Settings {
+    /// The indentation `language` asks for, and the default when it asks for
+    /// nothing.
+    ///
+    /// The name is the one the language menus show, which is also the word a
+    /// `langs.xml` entry carries; `None` -- an untitled buffer, or a document
+    /// whose language is not a named one -- gets the default.
+    pub fn indentation(&self, language: Option<&str>) -> (u16, IndentUsing) {
+        let over = self.indent_override(language);
+        (
+            over.tab_width.unwrap_or(self.tab_width),
+            over.indent_using.unwrap_or(self.indent_using),
+        )
+    }
+
+    /// What `language` overrides, or an empty override when it overrides nothing.
+    pub fn indent_override(&self, language: Option<&str>) -> IndentOverride {
+        let Some(name) = language else {
+            return IndentOverride::default();
+        };
+        self.indent_overrides
+            .iter()
+            .find(|(held, _)| held == name)
+            .map(|(_, over)| *over)
+            .unwrap_or_default()
+    }
+
+    /// Records what `language` overrides, dropping the entry when it asks for
+    /// nothing: a row stepped back to `Same as default` should leave no trace in
+    /// the file.
+    pub fn set_indent_override(&mut self, language: &str, over: IndentOverride) {
+        self.indent_overrides.retain(|(held, _)| held != language);
+        if over.is_default() {
+            return;
+        }
+        // Kept in order rather than pushed and sorted on the way out, so the list
+        // in memory is the list in the file and a round trip compares equal.
+        let at = self
+            .indent_overrides
+            .iter()
+            .position(|(held, _)| held.as_str() > language)
+            .unwrap_or(self.indent_overrides.len());
+        self.indent_overrides
+            .insert(at, (language.to_string(), over));
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -515,6 +589,7 @@ impl Default for Settings {
             indent_using: IndentUsing::Space,
             backspace_unindents: false,
             auto_indent: AutoIndent::Advanced,
+            indent_overrides: Vec::new(),
             wrap: false,
             file_status: FileStatus::All,
             scroll_after_reload: false,
@@ -625,6 +700,27 @@ impl Settings {
                 "backspace_unindents" => settings.backspace_unindents = value == "on",
                 "auto_indent" => {
                     settings.auto_indent = AutoIndent::from_key(value).unwrap_or_default()
+                }
+                "indent" => {
+                    // `indent <language> <width|-> <space|tab|->`: a language
+                    // name holds no spaces, which is what lets the rest of the
+                    // line be split by them.
+                    let mut parts = value.split_whitespace();
+                    if let (Some(language), Some(width), Some(using)) =
+                        (parts.next(), parts.next(), parts.next())
+                    {
+                        let tab_width = width.parse::<u16>().ok().filter(|width| {
+                            (MIN_TAB_WIDTH..=MAX_TAB_WIDTH).contains(width)
+                        });
+                        let indent_using = IndentUsing::from_key(using);
+                        settings.set_indent_override(
+                            language,
+                            IndentOverride {
+                                tab_width,
+                                indent_using,
+                            },
+                        );
+                    }
                 }
                 "wrap" => settings.wrap = value == "on",
                 "file_status" => {
@@ -768,6 +864,24 @@ impl Settings {
             if self.backspace_unindents { "on" } else { "off" }
         ));
         out.push_str(&format!("auto_indent {}\n", self.auto_indent.key()));
+        // Sorted by language so the file is stable, and written only where a
+        // language asks for something the default does not.
+        let mut overrides = self.indent_overrides.clone();
+        overrides.sort_by(|a, b| a.0.cmp(&b.0));
+        for (language, over) in &overrides {
+            if over.is_default() {
+                continue;
+            }
+            let width = over
+                .tab_width
+                .map(|width| width.to_string())
+                .unwrap_or_else(|| "-".to_string());
+            let using = over
+                .indent_using
+                .map(|using| using.key())
+                .unwrap_or("-");
+            out.push_str(&format!("indent {language} {width} {using}\n"));
+        }
         out.push_str(&format!("wrap {}\n", on_off(self.wrap)));
         out.push_str(&format!("file_status {}\n", self.file_status.key()));
         out.push_str(&format!(
@@ -899,6 +1013,77 @@ mod tests {
     fn the_defaults_round_trip() {
         let settings = Settings::default();
         assert_eq!(Settings::parse(&settings.render()), settings);
+    }
+
+    #[test]
+    fn a_language_can_override_the_tab_width_and_the_tab_key() {
+        let mut settings = Settings::default();
+        // With nothing recorded, every language answers with the default.
+        assert_eq!(
+            settings.indentation(Some("Rust")),
+            (settings.tab_width, settings.indent_using)
+        );
+        assert_eq!(
+            settings.indentation(None),
+            (settings.tab_width, settings.indent_using)
+        );
+        settings.set_indent_override(
+            "Rust",
+            IndentOverride {
+                tab_width: Some(2),
+                indent_using: Some(IndentUsing::Space),
+            },
+        );
+        settings.set_indent_override(
+            "Makefile",
+            IndentOverride {
+                tab_width: None,
+                indent_using: Some(IndentUsing::Tab),
+            },
+        );
+        // A language overrides only what it names, and the rest stays default.
+        assert_eq!(
+            settings.indentation(Some("Rust")),
+            (2, IndentUsing::Space)
+        );
+        assert_eq!(
+            settings.indentation(Some("Makefile")),
+            (settings.tab_width, IndentUsing::Tab)
+        );
+        assert_eq!(
+            settings.indentation(Some("Python")),
+            (settings.tab_width, settings.indent_using)
+        );
+        // Both lines survive a write and a read, sorted by language so the file
+        // is a stable record.
+        let text = settings.render();
+        assert!(
+            text.contains("indent Makefile - tab\n"),
+            "the Makefile line is missing: {text}"
+        );
+        assert!(
+            text.contains("indent Rust 2 space\n"),
+            "the Rust line is missing: {text}"
+        );
+        let lines: Vec<&str> = text.lines().filter(|l| l.starts_with("indent ")).collect();
+        assert_eq!(lines, ["indent Makefile - tab", "indent Rust 2 space"]);
+        assert_eq!(Settings::parse(&text), settings);
+        // Stepping a language back to the default leaves no line behind.
+        settings.set_indent_override("Rust", IndentOverride::default());
+        assert!(!settings.render().contains("indent Rust"));
+    }
+
+    #[test]
+    fn a_width_outside_the_range_is_not_read_back() {
+        // The file is a record of a dialog, and the dialog clamps; a hand-edited
+        // width outside the range falls back to the default rather than making
+        // Tab type something the menu cannot show.
+        let settings = Settings::parse("indent Rust 99 space\n");
+        assert!(settings.indent_override(Some("Rust")).tab_width.is_none());
+        assert_eq!(
+            settings.indent_override(Some("Rust")).indent_using,
+            Some(IndentUsing::Space)
+        );
     }
 
     #[test]

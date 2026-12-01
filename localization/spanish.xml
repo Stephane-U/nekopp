@@ -413,6 +413,9 @@
                 <Item id="Indent Using" name="Sangría con"/>
                 <Item id="Backspace Unindents" name="Retroceso desangra"/>
                 <Item id="Auto-Indent" name="Sangría automática"/>
+                <Item id="Language Tab Width" name="Ancho de tabulación del idioma"/>
+                <Item id="Language Indent Using" name="Sangría del idioma"/>
+                <Item id="Same as default" name="Igual que el valor por defecto"/>
                 <Item id="File Status Check" name="Comprobar estado del archivo"/>
                 <Item id="Scroll After Reload" name="Desplazar tras recargar"/>
                 <Item id="Hash file:" name="Archivo de suma de verificación:"/>

@@ -443,6 +443,9 @@
                 <Item id="Indent Using" name="Indentare cu"/>
                 <Item id="Backspace Unindents" name="Backspace dezindentează"/>
                 <Item id="Auto-Indent" name="Indentare automată"/>
+                <Item id="Language Tab Width" name="Lățimea tab a limbii"/>
+                <Item id="Language Indent Using" name="Indentarea limbii"/>
+                <Item id="Same as default" name="Ca implicit"/>
                 <Item id="File Status Check" name="Verificarea stării fișierului"/>
                 <Item id="Scroll After Reload" name="Derulează după reîncărcare"/>
                 <Item id="lines:" name="linii:"/>

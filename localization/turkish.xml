@@ -455,6 +455,9 @@
                 <Item id="Indent Using" name="Girinti şekli"/>
                 <Item id="Backspace Unindents" name="Backspace girintiyi azaltır"/>
                 <Item id="Auto-Indent" name="Otomatik girinti"/>
+                <Item id="Language Tab Width" name="Dil sekme genişliği"/>
+                <Item id="Language Indent Using" name="Dil girintisi"/>
+                <Item id="Same as default" name="Varsayılanla aynı"/>
                 <Item id="File Status Check" name="Dosya durumu denetimi"/>
                 <Item id="Scroll After Reload" name="Yeniden yüklemeden sonra kaydır"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>

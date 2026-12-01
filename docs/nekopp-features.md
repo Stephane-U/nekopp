@@ -2833,6 +2833,8 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Indent Using | Space characters or Tab character | Space characters |
 | Backspace Unindents | On or off | Off |
 | Auto-Indent | None, Basic, Advanced | Advanced |
+| Language Tab Width | Same as default, or a width for the document's language | Same as default |
+| Language Indent Using | Same as default, Space characters or Tab character, for the document's language | Same as default |
 | Word Wrap | On or off | Off |
 | File Status Check | Disable, This document, All documents | All documents |
 | Scroll After Reload | On or off: whether a reload follows the end of the file | Off |
@@ -2863,8 +2865,17 @@ Notepad++ does -- that indentation plus one level when the line ends just after
 `{`, `(` or `[`. The level it adds is typed the way Indent Using says, so a file
 indented with spaces does not gain a tab because a bracket opened.
 
-Per-language tab settings are not implemented: one set of four values applies to
-every document.
+The two Language rows are the manual's per-language half of the same page, and
+they are Notepad++'s `langs.xml` entries: a language may ask for a tab width and
+for a Tab key of its own, and every other language keeps the four rows above.
+What they act on is the *language*, not the file: stepping `Language Tab Width`
+while a Rust file is in front writes one entry for Rust, and every Rust file
+opened afterwards indents that way. Two things follow from that, and both are
+deliberate. The rows show `Same as default` in a dialog opened on an untitled
+buffer, because there is no language to change; and a language put back on the
+default leaves no line in the file at all, so `settings.txt` holds only the
+languages somebody meant to change. Auto-indent and Backspace-unindents are
+global, since they describe a keystroke rather than a house style.
 
 The three New Document rows are what every blank page is created with: the
 document New makes, the one the window opens at startup, and the one that takes

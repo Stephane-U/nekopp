@@ -449,6 +449,9 @@
                 <Item id="Indent Using" name="Indentar com"/>
                 <Item id="Backspace Unindents" name="Backspace desindenta"/>
                 <Item id="Auto-Indent" name="Indentação automática"/>
+                <Item id="Language Tab Width" name="Largura do tab do idioma"/>
+                <Item id="Language Indent Using" name="Indentação do idioma"/>
+                <Item id="Same as default" name="Igual ao predefinido"/>
                 <Item id="File Status Check" name="Verificação do estado do ficheiro"/>
                 <Item id="Scroll After Reload" name="Deslocar após recarregar"/>
                 <Item id="Ln:" name="Linha:"/>

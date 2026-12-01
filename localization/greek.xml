@@ -469,6 +469,9 @@
                 <Item id="Indent Using" name="Εσοχή με"/>
                 <Item id="Backspace Unindents" name="Backspace μειώνει την εσοχή"/>
                 <Item id="Auto-Indent" name="Αυτόματη εσοχή"/>
+                <Item id="Language Tab Width" name="Πλάτος tab γλώσσας"/>
+                <Item id="Language Indent Using" name="Εσοχή γλώσσας"/>
+                <Item id="Same as default" name="Ίδιο με το προεπιλεγμένο"/>
                 <Item id="File Status Check" name="Έλεγχος κατάστασης αρχείου"/>
                 <Item id="Scroll After Reload" name="Κύλιση μετά την επαναφόρτωση"/>
                 <Item id="Play macro times:" name="Πλήθος εκτελέσεων μακροεντολής:"/>

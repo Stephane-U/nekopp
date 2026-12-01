@@ -474,6 +474,9 @@
                 <Item id="Indent Using" name="Innrykk med"/>
                 <Item id="Backspace Unindents" name="Tilbake-tasten rykker inn"/>
                 <Item id="Auto-Indent" name="Automatisk innrykk"/>
+                <Item id="Language Tab Width" name="Språkets tabulatorbredde"/>
+                <Item id="Language Indent Using" name="Språkets innrykk"/>
+                <Item id="Same as default" name="Samme som standard"/>
                 <Item id="File Status Check" name="Kontroll av filstatus"/>
                 <Item id="Scroll After Reload" name="Rull etter innlasting"/>
                 <Item id="Character code:" name="Tegnkode:"/>

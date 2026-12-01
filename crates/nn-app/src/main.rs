@@ -2468,9 +2468,27 @@ impl State {
     /// after a change is a new editor with the defaults, and one assignment here
     /// is cheaper than remembering every place an editor is built.
     fn sync_indent(&mut self) {
+        // The two values a language can override are asked for by name; the two
+        // that are about the keystroke come straight from the settings.
+        let name = {
+            let Tab { language, .. } = self.tab();
+            match language {
+                Language::Plain => "Plain Text".to_string(),
+                Language::BuiltIn => "C-like".to_string(),
+                Language::Spec(index) => nn_core::LANGS
+                    .get(*index)
+                    .map(|spec| spec.name.to_string())
+                    .unwrap_or_else(|| "C-like".to_string()),
+                Language::Udl(index) => match self.langs.get(*index) {
+                    Some(udl) => udl.name.clone(),
+                    None => "User Defined".to_string(),
+                },
+            }
+        };
+        let (width, using) = self.settings.indentation(Some(&name));
         let indent = nn_core::Indent {
-            width: usize::from(self.settings.tab_width),
-            space: self.settings.indent_using == nn_shared::settings::IndentUsing::Space,
+            width: usize::from(width),
+            space: using == nn_shared::settings::IndentUsing::Space,
             backspace_unindents: self.settings.backspace_unindents,
             auto: self.settings.auto_indent,
         };
@@ -4448,6 +4466,10 @@ impl State {
     /// Shows or hides the function list and reflows the text column.
     /// Opens the preferences dialog on the settings in force.
     fn open_prefs(&mut self) {
+        // The two per-language rows are about the language of the document in
+        // front, which is the one the reader is looking at.
+        let name = self.tab().language_name(&self.langs);
+        self.prefs.set_language(Some(&name));
         self.prefs.open(&self.settings);
         self.window.request_redraw();
     }

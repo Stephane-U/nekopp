@@ -368,6 +368,26 @@ fn tab_language(langs: &UdlSet, doc: &Document) -> Language {
 }
 
 impl Tab {
+    /// The name of this tab's language, as the language menus show it.
+    ///
+    /// The user-defined set is passed in because a tab stores an index rather
+    /// than a name: the definitions can be reloaded while the tab is open, and
+    /// the name has to be read out of the current ones.
+    fn language_name(&self, langs: &UdlSet) -> String {
+        match self.language {
+            Language::BuiltIn => "C-like".to_string(),
+            Language::Plain => "Plain Text".to_string(),
+            Language::Spec(index) => nn_core::LANGS
+                .get(index)
+                .map(|spec| spec.name.to_string())
+                .unwrap_or_else(|| "C-like".to_string()),
+            Language::Udl(index) => match langs.get(index) {
+                Some(udl) => udl.name.clone(),
+                None => "User Defined".to_string(),
+            },
+        }
+    }
+
     /// A tab on `doc`, highlighted unless the file is too large to be worth it.
     fn new(doc: Document, langs: &UdlSet) -> Self {
         let mut editor = Editor::new(doc);
@@ -1414,9 +1434,13 @@ impl App {
     /// is a new editor with the defaults, and one line here is a great deal
     /// simpler than remembering every place a tab is built.
     fn sync_indent(&mut self) {
+        // The two values a language can override are asked for by name; the two
+        // that are about the keystroke come straight from the settings.
+        let name = self.tab().language_name(&self.langs);
+        let (width, using) = self.settings.indentation(Some(&name));
         let indent = nn_core::Indent {
-            width: usize::from(self.settings.tab_width),
-            space: self.settings.indent_using == nn_shared::settings::IndentUsing::Space,
+            width: usize::from(width),
+            space: using == nn_shared::settings::IndentUsing::Space,
             backspace_unindents: self.settings.backspace_unindents,
             auto: self.settings.auto_indent,
         };
@@ -6239,6 +6263,10 @@ impl nn_shared::host::Host for App {
     }
 
     fn open_preferences(&mut self) {
+        // The two per-language rows are about the language of the document in
+        // front, which is the one the reader is looking at.
+        let name = self.tab().language_name(&self.langs);
+        self.prefs.set_language(Some(&name));
         self.prefs.open();
     }
 
@@ -8393,6 +8421,48 @@ mod tests {
         );
         assert_eq!(app.tab().editor.doc.text(), "changed\n");
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_language_s_own_tab_width_is_what_tab_types() {
+        let path = temp("indent.rs");
+        std::fs::write(&path, "fn main() {}\n").expect("write");
+        let mut app = app("");
+        assert!(app.show_file(&path));
+        app.editor().set_caret(0);
+        // `Rust` is the language the file opened as, and the default width is
+        // four: this is the row the override is for.
+        assert_eq!(app.tab().language_name(&app.langs), "Rust");
+        app.settings_mut().tab_width = 4;
+        app.sync_indent();
+        app.handle(Key::Tab);
+        assert_eq!(app.tab().editor.doc.text(), "    fn main() {}\n");
+
+        // The language's own width is two, and `Tab character` rather than
+        // spaces: the file is a Rust file, so the override is the one that
+        // answers.
+        app.settings_mut().set_indent_override(
+            "Rust",
+            nn_shared::settings::IndentOverride {
+                tab_width: Some(2),
+                indent_using: Some(nn_shared::settings::IndentUsing::Tab),
+            },
+        );
+        app.sync_indent();
+        app.editor().set_caret(0);
+        app.handle(Key::Tab);
+        assert_eq!(app.tab().editor.doc.text(), "\t    fn main() {}\n");
+
+        // A file of another language is untouched by the override.
+        let plain = temp("indent.mk.txt");
+        std::fs::write(&plain, "all:\n").expect("write");
+        assert!(app.show_file(&plain));
+        app.editor().set_caret(0);
+        app.sync_indent();
+        app.handle(Key::Tab);
+        assert_eq!(app.tab().editor.doc.text(), "    all:\n");
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(&plain);
     }
 
     #[test]

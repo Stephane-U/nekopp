@@ -423,6 +423,9 @@
                 <Item id="Indent Using" name="インデント方法"/>
                 <Item id="Backspace Unindents" name="Backspace でインデント解除"/>
                 <Item id="Auto-Indent" name="自動インデント"/>
+                <Item id="Language Tab Width" name="言語のタブ幅"/>
+                <Item id="Language Indent Using" name="言語のインデント"/>
+                <Item id="Same as default" name="既定と同じ"/>
                 <Item id="File Status Check" name="ファイル状態の確認"/>
                 <Item id="Scroll After Reload" name="再読み込み後にスクロール"/>
                 <Item id="Toolbar" name="ツールバー"/>

@@ -419,6 +419,9 @@
                 <Item id="Indent Using" name="缩进方式"/>
                 <Item id="Backspace Unindents" name="退格键减少缩进"/>
                 <Item id="Auto-Indent" name="自动缩进"/>
+                <Item id="Language Tab Width" name="语言制表符宽度"/>
+                <Item id="Language Indent Using" name="语言缩进方式"/>
+                <Item id="Same as default" name="同默认值"/>
                 <Item id="File Status Check" name="文件状态检查"/>
                 <Item id="Scroll After Reload" name="重新加载后滚动"/>
                 <Item id="Load session:" name="加载会话:"/>

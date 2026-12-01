@@ -448,6 +448,9 @@
                 <Item id="Indent Using" name="Sisennys"/>
                 <Item id="Backspace Unindents" name="Askelpalautin poistaa sisennyksen"/>
                 <Item id="Auto-Indent" name="Automaattinen sisennys"/>
+                <Item id="Language Tab Width" name="Kielen sarkaimen leveys"/>
+                <Item id="Language Indent Using" name="Kielen sisennys"/>
+                <Item id="Same as default" name="Sama kuin oletus"/>
                 <Item id="File Status Check" name="Tiedoston tilan tarkistus"/>
                 <Item id="Scroll After Reload" name="Vieritä uudelleenlatauksen jälkeen"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>

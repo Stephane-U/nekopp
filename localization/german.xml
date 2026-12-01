@@ -469,6 +469,9 @@
                 <Item id="Indent Using" name="Einrücken mit"/>
                 <Item id="Backspace Unindents" name="Rücktaste rückt aus"/>
                 <Item id="Auto-Indent" name="Automatisch einrücken"/>
+                <Item id="Language Tab Width" name="Sprachliche Tabulatorbreite"/>
+                <Item id="Language Indent Using" name="Spracheinrückung"/>
+                <Item id="Same as default" name="Wie Standard"/>
                 <Item id="File Status Check" name="Dateistatus prüfen"/>
                 <Item id="Scroll After Reload" name="Nach Neuladen scrollen"/>
                 <Item id="Shortcuts" name="Tastenkürzel"/>

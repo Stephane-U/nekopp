@@ -445,6 +445,9 @@
                 <Item id="Indent Using" name="Rientro con"/>
                 <Item id="Backspace Unindents" name="Backspace riduce il rientro"/>
                 <Item id="Auto-Indent" name="Rientro automatico"/>
+                <Item id="Language Tab Width" name="Larghezza tab linguaggio"/>
+                <Item id="Language Indent Using" name="Rientro linguaggio"/>
+                <Item id="Same as default" name="Come il predefinito"/>
                 <Item id="File Status Check" name="Controllo stato file"/>
                 <Item id="Scroll After Reload" name="Scorri dopo il ricaricamento"/>
                 <Item id="length:" name="lunghezza:"/>

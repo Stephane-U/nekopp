@@ -476,6 +476,9 @@
                 <Item id="Indent Using" name="Відступ за допомогою"/>
                 <Item id="Backspace Unindents" name="Backspace зменшує відступ"/>
                 <Item id="Auto-Indent" name="Автовідступ"/>
+                <Item id="Language Tab Width" name="Ширина табуляції мови"/>
+                <Item id="Language Indent Using" name="Відступ мови"/>
+                <Item id="Same as default" name="Як типове"/>
                 <Item id="File Status Check" name="Перевірка стану файлу"/>
                 <Item id="Scroll After Reload" name="Прокрутити після перезавантаження"/>
                 <Item id="Import from:" name="Імпорт з:"/>

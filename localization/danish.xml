@@ -472,6 +472,9 @@
                 <Item id="Indent Using" name="Indrykning med"/>
                 <Item id="Backspace Unindents" name="Tilbage-tasten rykker ind"/>
                 <Item id="Auto-Indent" name="Automatisk indrykning"/>
+                <Item id="Language Tab Width" name="Sprogets tabulatorbredde"/>
+                <Item id="Language Indent Using" name="Sprogets indrykning"/>
+                <Item id="Same as default" name="Samme som standard"/>
                 <Item id="File Status Check" name="Kontrol af filstatus"/>
                 <Item id="Scroll After Reload" name="Rul efter genindlæsning"/>
                 <Item id="Character code:" name="Tegnkode:"/>

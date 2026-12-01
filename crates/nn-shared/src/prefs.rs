@@ -15,7 +15,7 @@
 
 //! The rows of the preferences dialog.
 //!
-//! The dialog is the same dialog in both front-ends: same twenty-five
+//! The dialog is the same dialog in both front-ends: same twenty-seven
 //! settings in the same order, because a user who has learned where Tab Width
 //! sits should find it there whichever one they opened. So the order, the
 //! labels and -- the part that matters more -- which rows are switches, which
@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 25;
+pub const ROWS: usize = 27;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,6 +42,10 @@ pub enum Row {
     BackspaceUnindents,
     /// What Enter puts at the start of the next line.
     AutoIndent,
+    /// The tab width the document in front's language asks for.
+    LanguageTabWidth,
+    /// What Tab types in the document in front's language.
+    LanguageIndentUsing,
     Wrap,
     /// Which open documents are checked for a change on disk.
     FileStatus,
@@ -75,6 +79,8 @@ impl Row {
         Row::IndentUsing,
         Row::BackspaceUnindents,
         Row::AutoIndent,
+        Row::LanguageTabWidth,
+        Row::LanguageIndentUsing,
         Row::Wrap,
         Row::FileStatus,
         Row::ScrollAfterReload,
@@ -108,6 +114,10 @@ impl Row {
             Row::IndentUsing => "Indent Using",
             Row::BackspaceUnindents => "Backspace Unindents",
             Row::AutoIndent => "Auto-Indent",
+            // The manual's per-language half of the Indentation page: the two
+            // rows that belong to a language rather than to the program.
+            Row::LanguageTabWidth => "Language Tab Width",
+            Row::LanguageIndentUsing => "Language Indent Using",
             Row::Wrap => "Word Wrap",
             // The manual's name for the pair, kept short enough for the dialog:
             // the label says what is checked, and the values say how much.
@@ -193,6 +203,22 @@ pub fn value_of(
     languages: &[(String, String)],
     tr: &dyn Fn(&str) -> String,
 ) -> String {
+    value_of_for(settings, row, languages, None, tr)
+}
+
+/// What a row shows, with the document in front's language in hand.
+///
+/// The two per-language rows are a language's answer, not the program's, so the
+/// dialog has to say which language it is asking about. `None` -- an untitled
+/// buffer, or a language with no override -- reads as `Same as default`, which is
+/// also what those rows show in a dialog opened without a document.
+pub fn value_of_for(
+    settings: &Settings,
+    row: Row,
+    languages: &[(String, String)],
+    language: Option<&str>,
+    tr: &dyn Fn(&str) -> String,
+) -> String {
     let on_off = |value: bool| tr(if value { "On" } else { "Off" });
     match row {
         Row::Theme => tr(settings.theme.label()).to_string(),
@@ -208,6 +234,18 @@ pub fn value_of(
         Row::IndentUsing => tr(settings.indent_using.label()).to_string(),
         Row::BackspaceUnindents => on_off(settings.backspace_unindents),
         Row::AutoIndent => tr(settings.auto_indent.label()).to_string(),
+        Row::LanguageTabWidth => {
+            match settings.indent_override(language).tab_width {
+                Some(width) => format!("{width}"),
+                None => tr("Same as default"),
+            }
+        }
+        Row::LanguageIndentUsing => {
+            match settings.indent_override(language).indent_using {
+                Some(using) => tr(using.label()).to_string(),
+                None => tr("Same as default"),
+            }
+        }
         Row::Wrap => on_off(settings.wrap),
         Row::FileStatus => tr(settings.file_status.label()).to_string(),
         Row::ScrollAfterReload => on_off(settings.scroll_after_reload),
@@ -264,6 +302,22 @@ pub fn adjust(
     delta: i32,
     languages: &[(String, String)],
 ) -> bool {
+    adjust_for(settings, row, delta, languages, None)
+}
+
+/// Steps a row, with the document in front's language in hand.
+///
+/// The per-language rows step through `Same as default` and then the values, and
+/// stepping past either end of the list stops there: a language that has been
+/// put back on the default is one press away from a width of its own again, and
+/// wrapping would take two.
+pub fn adjust_for(
+    settings: &mut Settings,
+    row: Row,
+    delta: i32,
+    languages: &[(String, String)],
+    language: Option<&str>,
+) -> bool {
     let before = settings.clone();
     match row {
         // Fifty values, so it steps rather than toggles.
@@ -315,6 +369,41 @@ pub fn adjust(
                 .unwrap_or(0) as i32;
             let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
             settings.auto_indent = all[next];
+        }
+        // Nothing to change without a language to change it for.
+        Row::LanguageTabWidth => {
+            if let Some(language) = language {
+                let mut over = settings.indent_override(Some(language));
+                // The list is `default`, then the widths, in one step order: a
+                // `None` is one press below the narrowest stop.
+                let all = std::iter::once(None)
+                    .chain((MIN_TAB_WIDTH..=MAX_TAB_WIDTH).map(Some))
+                    .collect::<Vec<Option<u16>>>();
+                let at = all
+                    .iter()
+                    .position(|width| *width == over.tab_width)
+                    .unwrap_or(0) as i32;
+                let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+                over.tab_width = all[next];
+                settings.set_indent_override(language, over);
+            }
+        }
+        Row::LanguageIndentUsing => {
+            if let Some(language) = language {
+                let mut over = settings.indent_override(Some(language));
+                let all = [
+                    None,
+                    Some(crate::settings::IndentUsing::Space),
+                    Some(crate::settings::IndentUsing::Tab),
+                ];
+                let at = all
+                    .iter()
+                    .position(|using| *using == over.indent_using)
+                    .unwrap_or(0) as i32;
+                let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+                over.indent_using = all[next];
+                settings.set_indent_override(language, over);
+            }
         }
         Row::Wrap => settings.wrap = !settings.wrap,
         // Three values, and none of them is an off position of the others, so
@@ -600,6 +689,167 @@ mod tests {
         assert!(!adjust(&mut settings, Row::FileStatus, -1, &languages));
         assert!(adjust(&mut settings, Row::FileStatus, 1, &languages));
         assert_eq!(settings.file_status, crate::settings::FileStatus::Current);
+    }
+
+    #[test]
+    fn the_two_language_rows_step_through_the_override_and_back() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        let name = Some("Rust");
+        // A row with no language to change answers with the default and steps
+        // nowhere: the dialog can be opened on an untitled buffer.
+        assert_eq!(
+            value_of_for(&settings, Row::LanguageTabWidth, &languages, None, &identity),
+            "Same as default",
+        );
+        assert!(!adjust_for(
+            &mut settings,
+            Row::LanguageTabWidth,
+            1,
+            &languages,
+            None
+        ));
+        assert!(settings.indent_overrides.is_empty());
+
+        // One press off the default is the narrowest stop, and the rest follow.
+        assert!(adjust_for(
+            &mut settings,
+            Row::LanguageTabWidth,
+            1,
+            &languages,
+            name
+        ));
+        assert_eq!(
+            value_of_for(
+                &settings,
+                Row::LanguageTabWidth,
+                &languages,
+                name,
+                &identity
+            ),
+            format!("{}", crate::settings::MIN_TAB_WIDTH),
+        );
+        assert!(adjust_for(
+            &mut settings,
+            Row::LanguageTabWidth,
+            1,
+            &languages,
+            name
+        ));
+        assert_eq!(
+            value_of_for(
+                &settings,
+                Row::LanguageTabWidth,
+                &languages,
+                name,
+                &identity
+            ),
+            format!("{}", crate::settings::MIN_TAB_WIDTH + 1),
+        );
+        // Back down to nothing, which is a language that indents like the rest.
+        assert!(adjust_for(
+            &mut settings,
+            Row::LanguageTabWidth,
+            -1,
+            &languages,
+            name
+        ));
+        assert!(adjust_for(
+            &mut settings,
+            Row::LanguageTabWidth,
+            -1,
+            &languages,
+            name
+        ));
+        assert_eq!(
+            value_of_for(
+                &settings,
+                Row::LanguageTabWidth,
+                &languages,
+                name,
+                &identity
+            ),
+            "Same as default",
+        );
+        assert!(settings.indent_overrides.is_empty());
+
+        // The Tab key row is three values: default, spaces, a tab.
+        assert_eq!(
+            value_of_for(
+                &settings,
+                Row::LanguageIndentUsing,
+                &languages,
+                name,
+                &identity
+            ),
+            "Same as default",
+        );
+        assert!(adjust_for(
+            &mut settings,
+            Row::LanguageIndentUsing,
+            1,
+            &languages,
+            name
+        ));
+        assert_eq!(
+            value_of_for(
+                &settings,
+                Row::LanguageIndentUsing,
+                &languages,
+                name,
+                &identity
+            ),
+            "Space characters",
+        );
+        assert!(adjust_for(
+            &mut settings,
+            Row::LanguageIndentUsing,
+            1,
+            &languages,
+            name
+        ));
+        assert_eq!(
+            value_of_for(
+                &settings,
+                Row::LanguageIndentUsing,
+                &languages,
+                name,
+                &identity
+            ),
+            "Tab character",
+        );
+        // Clamped at the top, and the width row's value is untouched by it.
+        assert!(!adjust_for(
+            &mut settings,
+            Row::LanguageIndentUsing,
+            1,
+            &languages,
+            name
+        ));
+        assert_eq!(
+            value_of_for(
+                &settings,
+                Row::LanguageTabWidth,
+                &languages,
+                name,
+                &identity
+            ),
+            "Same as default",
+        );
+        // Both rows write the same override, so setting one keeps the other.
+        assert!(adjust_for(
+            &mut settings,
+            Row::LanguageTabWidth,
+            1,
+            &languages,
+            name
+        ));
+        let over = settings.indent_override(name);
+        assert!(over.tab_width.is_some());
+        assert_eq!(
+            over.indent_using,
+            Some(crate::settings::IndentUsing::Tab)
+        );
     }
 
     #[test]
