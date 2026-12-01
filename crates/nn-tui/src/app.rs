@@ -29,13 +29,14 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use nn_core::fold::BraceFolder;
+use nn_core::hash::Hash;
 use nn_core::paths::absolute;
 use nn_core::plugin::Context;
 use nn_core::symbols::scan;
 use nn_core::{
     path_prefix, prefix_range, split_query, CLikeLexer, ConfigLexer, Document, Editor, Encoding,
-    EolMode, FindInFiles, DiskChange, Highlighter, Lexer, Macro, Motion, Step as Recorded, Tree,
-    MAX_CANDIDATES, MAX_REPEAT,
+    EolMode, FindInFiles, DiskChange, Highlighter, Lexer, Macro, Motion, PlainLexer,
+    Step as Recorded, Tree, MAX_CANDIDATES, MAX_REPEAT,
 };
 use nn_shared::action::{Action, WindowSort};
 use nn_shared::completion::{
@@ -530,6 +531,10 @@ pub struct App {
     /// path shared with the window, and a run that did not read it must not be
     /// the run that replaces it.
     no_session: bool,
+    /// The digest the open prompt is for, when the row that opened it was Hash
+    /// from File. The prompt holds a path and nothing else, so the algorithm
+    /// waits here, as it does in the window.
+    pending_hash: Option<Hash>,
     /// The preferences dialog, and the settings it edits.
     ///
     /// Loading them at startup rather than when the dialog opens is what makes a
@@ -1118,6 +1123,7 @@ impl App {
             catalog: None,
             session: Session::default(),
             no_session: false,
+            pending_hash: None,
             prefs: Prefs::new(),
             styles: Styles::new(),
             plugins: Plugins::new(None, &[]),
@@ -1619,6 +1625,102 @@ impl App {
         }
         session.active = active.min(session.tabs.len().saturating_sub(1));
         session
+    }
+
+    /// Opens the tabs a session file names, and says how many it got.
+    ///
+    /// The file is the one the window writes and the one this shell restores
+    /// from, read by `Session::parse`, so a session saved in either front-end
+    /// opens in the other. A tab that cannot be read is left out rather than
+    /// stopping the rest -- the same choice the window makes, and the count is
+    /// how the reader learns one is missing.
+    fn load_session_from(&mut self, path: &str) {
+        if path.is_empty() {
+            return;
+        }
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(error) => {
+                let said = format!("Cannot read {path}: {error}");
+                self.say(&said, true);
+                return;
+            }
+        };
+        let session = Session::parse(&text);
+        let before = self.tabs.len();
+        for tab in &session.tabs {
+            let path = tab.path.clone();
+            self.show_file(&path);
+        }
+        let opened = self.tabs.len().saturating_sub(before);
+        let said = format!(
+            "Loaded {opened} of {} tab(s) from {path}",
+            session.tabs.len()
+        );
+        self.say(&said, false);
+    }
+
+    /// Writes the open tabs to the file the prompt named.
+    ///
+    /// Distinct from the session written on leaving: that one is restored on the
+    /// next start, and this one is a snapshot the reader keeps, so the live
+    /// session is left alone. `session_now` composes the bytes in both cases.
+    fn save_session_to(&mut self, path: &str) {
+        if path.is_empty() {
+            return;
+        }
+        let session = self.session_now();
+        match std::fs::write(path, session.render()) {
+            Ok(()) => {
+                let said = format!("Saved {} tab(s) to {path}", session.tabs.len());
+                self.say(&said, false);
+            }
+            Err(error) => {
+                let said = format!("Cannot write {path}: {error}");
+                self.say(&said, true);
+            }
+        }
+    }
+
+    /// Digests the document, puts the digest on the clipboard and says it.
+    fn hash_document(&mut self, hash: Hash) {
+        let digest = hash.digest(self.editor().doc.text().as_bytes());
+        let said = format!("{}: {digest}", hash.name());
+        self.copy(digest);
+        self.say(&said, false);
+    }
+
+    /// Digests the selection, or the whole document when nothing is selected.
+    fn hash_selection(&mut self, hash: Hash) {
+        let editor = &self.tabs[self.active].editor;
+        let text = if editor.selection_len() > 0 {
+            editor.selected_text()
+        } else {
+            editor.doc.text()
+        };
+        let digest = hash.digest(text.as_bytes());
+        let said = format!("{}: {digest}", hash.name());
+        self.copy(digest);
+        self.say(&said, false);
+    }
+
+    /// Digests a file on disk, read in one go.
+    ///
+    /// Read as bytes rather than as text: a line-ending conversion on the way in
+    /// would change the answer, and the answer is the point of the command.
+    fn hash_file(&mut self, hash: Hash, path: &Path) {
+        match std::fs::read(path) {
+            Ok(bytes) => {
+                let digest = hash.digest(&bytes);
+                let said = format!("{} of {}: {digest}", hash.name(), path.display());
+                self.copy(digest);
+                self.say(&said, false);
+            }
+            Err(error) => {
+                let said = format!("Could not read {}: {error}", path.display());
+                self.say(&said, true);
+            }
+        }
     }
 
     /// The text the terminal should copy, if a command asked for one.
@@ -2580,6 +2682,15 @@ impl App {
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
             PromptKind::ImportPlugin => self.import_plugin(text.trim()),
             PromptKind::ValidateShortcuts => self.check_shortcuts(text.trim()),
+            PromptKind::LoadSession => self.load_session_from(text.trim()),
+            PromptKind::SaveSessionFile => self.save_session_to(text.trim()),
+            PromptKind::HashFile => {
+                if let Some(hash) = self.pending_hash.take() {
+                    if !text.trim().is_empty() {
+                        self.hash_file(hash, Path::new(text.trim()));
+                    }
+                }
+            }
             // The one prompt whose answer is not trimmed: leading spaces are
             // often the whole reason for asking, since the row exists to line
             // a column of text up.
@@ -3081,6 +3192,78 @@ impl App {
             Err(error) => {
                 self.say(&format!("cannot open {}: {error}", path.display()), true);
                 false
+            }
+        }
+    }
+
+    /// The text the two selection searches look for: the selection itself, or
+    /// the word under the caret when nothing is selected.
+    ///
+    /// The fallback is the window's: a reader who put the caret on a word and
+    /// pressed the key meant that word, and making them select it first would be
+    /// a step the window does not ask for either.
+    fn find_needle(&self) -> String {
+        let editor = &self.tabs[self.active].editor;
+        if editor.selection_len() > 0 {
+            editor.selected_text()
+        } else {
+            editor
+                .highlight_word()
+                .map(|range| editor.doc.slice(range))
+                .unwrap_or_default()
+        }
+    }
+
+    /// Selects the next occurrence of the selection and grows to cover both.
+    ///
+    /// The anchor stays where it was, so what ends up selected is everything
+    /// between the first hit and this one -- the window's promise for the row,
+    /// down to the sentence said when there is nothing to search for.
+    fn select_and_find(&mut self, forward: bool) {
+        let needle = self.find_needle();
+        if needle.is_empty() {
+            self.say("Select something to search for", false);
+            return;
+        }
+        let editor = &self.tabs[self.active].editor;
+        let from = if forward {
+            editor.selection_end()
+        } else {
+            editor.selection_start()
+        };
+        let Some(found) = nn_core::next_match(editor, &needle, from, forward) else {
+            let said = format!("No further match for {needle:?}");
+            self.say(&said, false);
+            return;
+        };
+        let anchor = editor.selection_start();
+        let end = found.end.max(anchor);
+        self.tab_mut().editor.select_range(anchor..end);
+    }
+
+    /// Steps to a match without opening the bar, and selects only that match.
+    ///
+    /// Notepad++ calls this volatile because the highlight goes when the caret
+    /// moves. Here the matches are read from the selection on every press, which
+    /// is the same promise with no state to clear: the selection is whatever the
+    /// last step left, and the next press reads it again.
+    fn volatile_find(&mut self, forward: bool) {
+        let needle = self.find_needle();
+        if needle.is_empty() {
+            self.say("Select something to search for", false);
+            return;
+        }
+        let editor = &self.tabs[self.active].editor;
+        let from = if forward {
+            editor.selection_end()
+        } else {
+            editor.selection_start()
+        };
+        match nn_core::next_match(editor, &needle, from, forward) {
+            Some(found) => self.tab_mut().editor.select_range(found),
+            None => {
+                let said = format!("No further match for {needle:?}");
+                self.say(&said, false);
             }
         }
     }
@@ -5043,6 +5226,10 @@ fn lexer_for(doc: &Document) -> Box<dyn Lexer> {
 /// resolve to the shell's own anyway, because a body that reads as a call to
 /// itself is a stack overflow waiting for the next edit.
 impl nn_shared::host::Host for App {
+    fn find_previous(&mut self) {
+        self.find.step(&mut self.tabs[self.active].editor, false);
+    }
+
     fn new_document(&mut self) {
         App::new_document(self);
     }
@@ -5145,10 +5332,6 @@ impl nn_shared::host::Host for App {
 
     fn find_next(&mut self) {
         self.find.step(&mut self.tabs[self.active].editor, true);
-    }
-
-    fn find_previous(&mut self) {
-        self.find.step(&mut self.tabs[self.active].editor, false);
     }
 
     fn find_in_files(&mut self) {
@@ -5683,6 +5866,14 @@ impl nn_shared::host::Host for App {
             // the query is typed. The find bar is that bar: it refreshes on every
             // keystroke, so opening it and typing is the search.
             Action::IncrementalSearch => self.open_find(),
+            // The four selection searches. They step from what is selected and
+            // ask no bar, so the rule they wrap by is `nn_core::next_match` --
+            // the same function the window's rows use, which is why the two
+            // front-ends land on the same hit.
+            Action::SelectAndFindNext => self.select_and_find(true),
+            Action::SelectAndFindPrev => self.select_and_find(false),
+            Action::VolatileFindNext => self.volatile_find(true),
+            Action::VolatileFindPrev => self.volatile_find(false),
             // The window's `F12`, less the parts a terminal has not got: there is
             // no toolbar and no menu bar drawn here, so the strip and the status
             // row are the whole of the furniture. The sentence is the window's
@@ -5880,6 +6071,29 @@ impl nn_shared::host::Host for App {
             // A file, so the field opens empty: a terminal has no file dialog to
             // start the reader in, and a guessed path would be a path to correct.
             Action::ImportPlugin => self.prompt.open(PromptKind::ImportPlugin),
+            // The two session rows. The field opens on the file the editor
+            // restores, because that is the one a reader means by "the session";
+            // a path written elsewhere is typed over it.
+            Action::LoadSession => {
+                let default = Session::path()
+                    .map(|path| path.display().to_string())
+                    .unwrap_or_default();
+                self.prompt.open_with(PromptKind::LoadSession, &default);
+            }
+            Action::SaveSession => {
+                let default = Session::path()
+                    .map(|path| path.display().to_string())
+                    .unwrap_or_default();
+                self.prompt.open_with(PromptKind::SaveSessionFile, &default);
+            }
+            // The three digest rows, from the one implementation of each, so a
+            // digest computed in the terminal is the digest the window computes.
+            Action::HashGenerate(hash) => self.hash_document(hash),
+            Action::HashToClipboard(hash) => self.hash_selection(hash),
+            Action::HashFromFile(hash) => {
+                self.pending_hash = Some(hash);
+                self.prompt.open(PromptKind::HashFile);
+            }
             // The two rows that take text out, taking what the window takes:
             // the selection, or the caret's line. The text leaves as the escape
             // the loop writes, and a terminal may ignore it, so the sentence
@@ -6077,6 +6291,25 @@ impl nn_shared::host::Host for App {
                         self.say(&text, false);
                     }
                 }
+            }
+            // The Language menu: the row per entry in the table, and the one
+            // row for nothing at all. The same rows the window offers, doing the
+            // same thing -- the tab keeps the language until Save As re-derives
+            // it from the name it was given.
+            Action::LanguagePlain => {
+                let active = self.active;
+                self.tabs[active].highlighter = Highlighter::new(Box::new(PlainLexer));
+                self.tabs[active].relex();
+                self.say("Language: Plain Text", false);
+            }
+            Action::LanguageBuiltIn(index) => {
+                let active = self.active;
+                self.set_tab_language(active, index);
+                let name = nn_core::LANGS
+                    .get(index)
+                    .map_or("Plain Text", |spec| spec.name);
+                let said = format!("Language: {name}");
+                self.say(&said, false);
             }
             Action::SaveMacro => self.save_macro(),
             Action::PlaySavedMacro(index) => self.play_saved_macro(index),
@@ -11068,6 +11301,126 @@ mod tests {
         assert!(
             caret_cell(&grid).is_some(),
             "the caret is off the bottom of the screen"
+        );
+    }
+
+    #[test]
+    fn the_language_rows_lex_the_tab_as_the_window_does() {
+        // A leading space keeps the caret off the word being read: the caret is
+        // drawn in its own tone, and a keyword under it would answer with that.
+        let mut app = app(" newtype Foo = Foo\n");
+        let index = nn_core::lang_by_name("Haskell").expect("a built-in language");
+        app.run(Action::LanguageBuiltIn(index));
+        assert_eq!(tone_of(&mut app, "newtype"), Some(Tone::Keyword));
+        assert_eq!(app.message(), Some("Language: Haskell"));
+        // Plain Text is the row that takes the colours away again, and it says
+        // the name the window says rather than the name of a lexer.
+        app.run(Action::LanguagePlain);
+        assert_ne!(tone_of(&mut app, "newtype"), Some(Tone::Keyword));
+        assert_eq!(app.message(), Some("Language: Plain Text"));
+    }
+
+    #[test]
+    fn the_two_session_rows_write_and_read_one_file() {
+        let first = temp("session-one.txt");
+        let second = temp("session-two.txt");
+        std::fs::write(&first, "one\n").expect("the first file");
+        std::fs::write(&second, "two\n").expect("the second file");
+        let mut writer = app("");
+        assert!(writer.show_file(&first));
+        assert!(writer.show_file(&second));
+        let session = temp("session.txt");
+        // The field opens on the file the editor restores, and a suite must not
+        // write there: Escape asks nothing, and the write is the same function
+        // the answer calls, one line below.
+        writer.run(Action::SaveSession);
+        let rows = drawn(&mut writer, 120, 30).join("\n");
+        assert!(rows.contains("Save session as:"), "{rows}");
+        writer.handle(Key::Escape);
+        writer.save_session_to(&session.display().to_string());
+        assert_eq!(
+            writer.message(),
+            Some(format!("Saved 2 tab(s) to {}", session.display()).as_str())
+        );
+        // The file is the shared session format, so reading it back gives the
+        // two paths again -- in a fresh shell, which is what reopening means.
+        let mut reader = app("");
+        reader.run(Action::LoadSession);
+        let rows = drawn(&mut reader, 120, 30).join("\n");
+        assert!(rows.contains("Load session:"), "{rows}");
+        reader.handle(Key::Escape);
+        reader.load_session_from(&session.display().to_string());
+        assert_eq!(
+            reader.message(),
+            Some(format!("Loaded 2 of 2 tab(s) from {}", session.display()).as_str())
+        );
+        // The fresh shell keeps the empty tab it starts on, as the window does,
+        // and the two files are added after it.
+        assert_eq!(reader.tabs.len(), 3);
+        assert_eq!(reader.tabs[1].editor.doc.path(), Some(first.as_path()));
+        assert_eq!(reader.tabs[2].editor.doc.path(), Some(second.as_path()));
+        let _ = std::fs::remove_file(&session);
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn the_digest_rows_say_the_digest_and_copy_it() {
+        let mut app = app("abc");
+        app.run(Action::HashGenerate(Hash::Md5));
+        // The empty copy is the documented MD5 of `abc`.
+        assert_eq!(
+            app.clipboard.as_deref(),
+            Some("900150983cd24fb0d6963f7d28e17f72")
+        );
+        assert_eq!(
+            app.message(),
+            Some("MD5: 900150983cd24fb0d6963f7d28e17f72")
+        );
+        // The selection row digests what is selected, and falls back to the
+        // document when nothing is: `b` alone is a different digest.
+        app.tab_mut().editor.select_range(1..2);
+        app.run(Action::HashToClipboard(Hash::Md5));
+        let selected = Hash::Md5.digest(b"b");
+        assert_eq!(app.clipboard.as_deref(), Some(selected.as_str()));
+        // The file row reads bytes rather than text, so a file of `abc` digests
+        // the same as the document that held it.
+        let path = temp("digest.txt");
+        std::fs::write(&path, "abc").expect("the file");
+        prompt(&mut app, Action::HashFromFile(Hash::Md5), &path.display().to_string());
+        assert_eq!(
+            app.clipboard.as_deref(),
+            Some("900150983cd24fb0d6963f7d28e17f72")
+        );
+        assert_eq!(
+            app.message(),
+            Some(format!("MD5 of {}: 900150983cd24fb0d6963f7d28e17f72", path.display()).as_str())
+        );
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_selection_searches_step_from_the_selection_and_wrap() {
+        let mut stepped = app("one two one two one\n");
+        stepped.tab_mut().editor.select_range(0..3);
+        // The next occurrence is selected outright, which is the volatile row.
+        stepped.run(Action::VolatileFindNext);
+        assert_eq!(stepped.tab().editor.selected_text(), "one");
+        assert_eq!(stepped.tab().editor.selection_start(), 8);
+        // Select and Find grows the selection instead: the anchor stays, so the
+        // second press covers everything between the two hits.
+        let mut grown = app("one two one two one\n");
+        grown.tab_mut().editor.select_range(0..3);
+        grown.run(Action::SelectAndFindNext);
+        assert_eq!(grown.tab().editor.selection_start(), 0);
+        assert_eq!(grown.tab().editor.selected_text(), "one two one");
+        // With nothing selected and the caret on a space there is no word to
+        // search for, and the row says so rather than doing nothing.
+        let mut empty = app("");
+        empty.run(Action::VolatileFindNext);
+        assert_eq!(
+            empty.message(),
+            Some("Select something to search for")
         );
     }
 

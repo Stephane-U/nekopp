@@ -474,34 +474,6 @@ enum MultiCommand {
     Undo,
 }
 
-/// The next match of `needle` at or after `from`, or before it going backwards.
-///
-/// Wraps at the ends, which is what every editor's Find Next does: a search that
-/// stopped at the last match would make the user scroll back to the top by hand.
-fn next_match(
-    editor: &Editor,
-    needle: &str,
-    from: usize,
-    forward: bool,
-) -> Option<std::ops::Range<usize>> {
-    let all = editor.find_all(needle, 100_000);
-    if all.is_empty() {
-        return None;
-    }
-    if forward {
-        all.iter()
-            .find(|range| range.start >= from)
-            .or_else(|| all.first())
-            .cloned()
-    } else {
-        all.iter()
-            .rev()
-            .find(|range| range.end <= from)
-            .or_else(|| all.last())
-            .cloned()
-    }
-}
-
 /// Percent-encodes `text` for use as a query string value.
 ///
 /// Only the characters that would otherwise change the meaning of the URL are
@@ -6641,7 +6613,7 @@ impl State {
         } else {
             self.tab().editor.selection_start()
         };
-        let found = next_match(&self.tab().editor, &needle, from, forward);
+        let found = nn_core::next_match(&self.tab().editor, &needle, from, forward);
         match found {
             Some(range) => {
                 // The selection grows rather than moves: the anchor stays where it
@@ -6682,7 +6654,7 @@ impl State {
         } else {
             self.tab().editor.selection_start()
         };
-        let found = next_match(&self.tab().editor, &needle, from, forward);
+        let found = nn_core::next_match(&self.tab().editor, &needle, from, forward);
         match found {
             Some(range) => {
                 self.after_edit(|ed| ed.select_range(range));

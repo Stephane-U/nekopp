@@ -27,6 +27,46 @@
 use std::ops::Range;
 
 use crate::document::Document;
+use crate::editor::Editor;
+
+/// How many matches a step looks at before giving up.
+///
+/// A step only needs the match it lands on, but finding one means listing what
+/// is there, and the list is the cost. The cap is the same for both front-ends
+/// so that a document with millions of hits answers them alike.
+pub const STEP_LIMIT: usize = 100_000;
+
+/// The next match of `needle` at or after `from`, or before it going backwards.
+///
+/// Wraps at the ends, which is what every editor's Find Next does: a search that
+/// stopped at the last match would make the user scroll back to the top by hand.
+///
+/// Both front-ends step from the selection this way -- the window's Select and
+/// Find, its volatile find, and the terminal's two rows -- so the wrapping rule
+/// is written once here rather than twice.
+pub fn next_match(
+    editor: &Editor,
+    needle: &str,
+    from: usize,
+    forward: bool,
+) -> Option<Range<usize>> {
+    let all = editor.find_all(needle, STEP_LIMIT);
+    if all.is_empty() {
+        return None;
+    }
+    if forward {
+        all.iter()
+            .find(|range| range.start >= from)
+            .or_else(|| all.first())
+            .cloned()
+    } else {
+        all.iter()
+            .rev()
+            .find(|range| range.end <= from)
+            .or_else(|| all.last())
+            .cloned()
+    }
+}
 
 /// How to match.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

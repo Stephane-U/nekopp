@@ -1005,6 +1005,12 @@ remembered as the search. "Select and Find Next" starts a selection at the
 caret and extends it to the next match, which is how a list of occurrences is
 built one keystroke at a time.
 
+All four selection rows are in the terminal, with the same two behaviours and
+the same wrapping. `nn_core::next_match` is what decides a step in both
+front-ends, so the same key lands on the same hit whichever one is running, and
+neither asks a bar to be open: they read the selection, or the word under the
+caret when there is none.
+
 "Find in Files" is one field with one optional suffix: `pattern in directory`.
 The directory half is only taken when it names a real directory, so a pattern
 that happens to contain " in " still searches for itself. The default directory
@@ -1364,6 +1370,12 @@ folding rules, its function-list scan and its completion source. It is chosen
 automatically and can be overridden from this menu; the override is remembered
 per document, not per extension.
 
+The terminal's Language menu carries the same rows -- None (Normal Text) and
+every built-in language, grouped under the same letters -- and swaps in the same
+lexer, so a document read as Haskell in one front-end is read as Haskell in the
+other. It says the choice in the bar (`Language: Haskell`), from the name in
+`nn_core::LANGS` rather than a second table.
+
 Three declarations are read, in this order. The file's name first:
 `Makefile`, `makefile`, `GNUmakefile`, `Makefile.am`, `CMakeLists.txt`,
 `Dockerfile`, `Containerfile`, `meson.build`, `build.ninja`, the Nix files
@@ -1492,6 +1504,12 @@ them would be larger than the code.
 chosen from the dialog. "Generate from selection into clipboard" hashes the
 selection and puts the digest on the clipboard without touching the document,
 which is the one a user actually wants when verifying a download.
+
+The three rows are in the terminal as well, one per digest: the document, the
+selection, and a file. `nn_core::hash` computes the digest in both front-ends,
+so a check made in the terminal is a check against the same number, and the bar
+says the same sentence -- `MD5: ...`, or `MD5 of path/to/file: ...` -- while the
+digest goes to the clipboard either way.
 
 - MD5
   - Generate...
@@ -2743,6 +2761,13 @@ Both write the same format, so a named session is a file a user can keep, copy
 between machines, or check into a repository, and the resume file is just the
 session the editor wrote for itself. A session is therefore a document rather
 than a hidden state.
+
+The terminal's File menu has the same two rows, under the same labels -- `Load
+session:` and `Save session as:` -- and the field starts on the file the editor
+restores, because that is the one a reader means by "the session". The words
+that follow are the window's too: `Saved 2 tab(s) to ...` and `Loaded 2 of 2
+tab(s) from ...`, counted the same way, so a session saved in one front-end
+opens in the other.
 
 ### Backups
 

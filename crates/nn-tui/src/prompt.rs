@@ -63,6 +63,12 @@ pub enum Kind {
     ImportNotepad,
     /// Which `.wasm` to copy into the plugin folder.
     ImportPlugin,
+    /// Which session file to open the tabs of.
+    LoadSession,
+    /// Where to write the open tabs as a session file.
+    SaveSessionFile,
+    /// Which file to hash, when the digest is of a file rather than of text.
+    HashFile,
 }
 
 impl Kind {
@@ -91,6 +97,14 @@ impl Kind {
             // The window's label, which says a file is wanted rather than a
             // folder: there is one plugin per file.
             Kind::ImportPlugin => "Import plugin from:",
+            // The window's two labels, which say session: a saved session and
+            // the one the editor restores are not the same file, and the label
+            // is where a reader can tell.
+            Kind::LoadSession => "Load session:",
+            Kind::SaveSessionFile => "Save session as:",
+            // The window's label, which says file rather than text because the
+            // other two digest commands already cover the text.
+            Kind::HashFile => "Hash file:",
         }
     }
 }
