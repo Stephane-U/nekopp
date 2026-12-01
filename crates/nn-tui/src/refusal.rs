@@ -42,6 +42,11 @@ pub fn why(action: Action) -> Option<&'static str> {
             Some("the terminal owns the window's frame")
         }
         Action::PostIt => Some("a terminal opens one window, not two"),
+        // A long line is cut at the right edge with a mark rather than scrolled
+        // sideways, so there is no horizontal position for two panes to share.
+        // The vertical half of the pair is a setting here, because a screen of
+        // lines is a thing a cell grid does have.
+        Action::SyncScrollH => Some("a cell grid cuts a long line rather than scrolling it"),
         // The toolbar is the one piece of furniture the terminal gave up for
         // good: an icon is a picture, and a cell holds a character.
         Action::ToggleToolbar => Some("there is no icon bar in a cell grid"),

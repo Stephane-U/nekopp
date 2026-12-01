@@ -77,6 +77,8 @@ pub enum Kind {
     DateTimeFormat,
     /// The URL a Search on Internet asks, with the query where `%s` goes.
     SearchEngine,
+    /// The code point to find, in decimal or in `0x` hex.
+    FindChar,
 }
 
 impl Kind {
@@ -118,6 +120,7 @@ impl Kind {
             Kind::Rename => "Rename to:",
             Kind::DateTimeFormat => "Date time format:",
             Kind::SearchEngine => "Search URL:",
+            Kind::FindChar => "Character code:",
         }
     }
 }

@@ -1778,6 +1778,92 @@ impl App {
         });
     }
 
+    /// Selects the next occurrence of a code point after the caret.
+    ///
+    /// The character is named by its number rather than typed, which is how a
+    /// stray non-breaking space or zero-width joiner is found without a regex.
+    fn find_char_in_range(&mut self, code: u32) {
+        let Some(target) = char::from_u32(code) else {
+            let said = format!("{code} is not a character");
+            self.say(&said, true);
+            return;
+        };
+        let editor = &self.tabs[self.active].editor;
+        let from = editor.selection_end();
+        let found = editor
+            .doc
+            .text()
+            .chars()
+            .enumerate()
+            .skip(from)
+            .find(|(_, ch)| *ch == target)
+            .map(|(index, _)| index);
+        match found {
+            Some(index) => {
+                self.tab_mut().editor.select_range(index..index + 1);
+                let said = format!("Found {target:?} at {index}");
+                self.say(&said, false);
+            }
+            None => {
+                let said = format!("No {target:?} after the caret");
+                self.say(&said, false);
+            }
+        }
+    }
+
+    /// Replaces every selection with a block character, one per character.
+    ///
+    /// The mask is the same block the window uses, and the length is the
+    /// selection's length in characters, so a redacted password keeps its width
+    /// and anything pasted from the log cannot be read back.
+    fn redact_selection(&mut self) {
+        let editor = &self.tabs[self.active].editor;
+        if editor.selection_len() == 0 {
+            self.say("Select what to redact first", false);
+            return;
+        }
+        let ranges: Vec<std::ops::Range<usize>> = editor
+            .selections
+            .iter()
+            .map(|selection| {
+                selection.anchor.min(selection.caret)..selection.anchor.max(selection.caret)
+            })
+            .filter(|range| !range.is_empty())
+            .collect();
+        let edits: Vec<(std::ops::Range<usize>, String)> = ranges
+            .into_iter()
+            .map(|range| {
+                let blocks = "\u{2588}".repeat(range.end - range.start);
+                (range, blocks)
+            })
+            .collect();
+        self.edit(|ed| {
+            ed.replace_ranges(&edits);
+            !edits.is_empty()
+        });
+    }
+
+    /// Opens the selection as a path: a file in a tab, a folder as workspace.
+    fn open_selected(&mut self, folder: bool) {
+        let text = self.tab().editor.selected_text();
+        let text = text.trim().to_string();
+        if text.is_empty() {
+            self.say("Select a path first", false);
+            return;
+        }
+        let path = PathBuf::from(&text);
+        if folder {
+            if path.is_dir() {
+                self.adopt_workspace(&text);
+            } else {
+                let said = format!("Not a folder: {}", path.display());
+                self.say(&said, true);
+            }
+            return;
+        }
+        self.open_path(&text);
+    }
+
     /// Digests a file on disk, read in one go.
     ///
     /// Read as bytes rather than as text: a line-ending conversion on the way in
@@ -2770,6 +2856,22 @@ impl App {
                 }
             }
             PromptKind::Rename => self.rename_to(text.trim()),
+            // Decimal or `0x` hex, because a code point is written both ways and
+            // refusing one of them would be a puzzle rather than a rule.
+            PromptKind::FindChar => {
+                let typed = text.trim();
+                let code = match typed.strip_prefix("0x").or(typed.strip_prefix("0X")) {
+                    Some(hex) => u32::from_str_radix(hex, 16).ok(),
+                    None => typed.parse::<u32>().ok(),
+                };
+                match code {
+                    Some(code) => self.find_char_in_range(code),
+                    None => {
+                        let said = format!("{typed:?} is not a character code");
+                        self.say(&said, true);
+                    }
+                }
+            }
             PromptKind::DateTimeFormat => {
                 if !text.is_empty() {
                     self.settings.datetime_format = text.clone();
@@ -4337,6 +4439,19 @@ impl App {
         self.tab_mut().editor.doc.visible_line_count();
         if let Some(other) = self.other.as_mut() {
             other.tab_mut().editor.doc.visible_line_count();
+        }
+        // The two panes follow each other when the preference says so: the pane
+        // in front is the one being scrolled, so its position is the one the
+        // other takes. Done per frame rather than per keystroke because a frame
+        // is when the two panes have to agree, and the whole of it is two field
+        // copies.
+        if self.settings.sync_scroll_v {
+            let (line, segment) = (self.tab().scroll_line, self.tab().scroll_seg);
+            if let Some(other) = self.other.as_mut() {
+                let tab = other.tab_mut();
+                tab.scroll_line = line;
+                tab.scroll_seg = segment;
+            }
         }
         let mut view = Viewport::of(self.tab(), front);
         let text_rows = view.rows();
@@ -6223,6 +6338,24 @@ impl nn_shared::host::Host for App {
             Action::ChangeSearchEngine => {
                 let engine = self.settings.search_engine.clone();
                 self.prompt.open_with(PromptKind::SearchEngine, &engine);
+            }
+            // The two rows that open what the selection names, and the two that
+            // edit it: the same functions the window's rows call.
+            Action::OpenSelectedFile => self.open_selected(false),
+            Action::OpenSelectedFolder => self.open_selected(true),
+            Action::RedactSelection => self.redact_selection(),
+            Action::FindCharInRange => self.prompt.open(PromptKind::FindChar),
+            // Vertical scroll sync is a setting and a line in the frame; the
+            // horizontal one has nothing to move, so it says why instead.
+            Action::SyncScrollV => {
+                self.settings.sync_scroll_v = !self.settings.sync_scroll_v;
+                self.settings.save();
+                let said = if self.settings.sync_scroll_v {
+                    "Vertical scrolling: synchronized"
+                } else {
+                    "Vertical scrolling: independent"
+                };
+                self.say(said, false);
             }
             // The placeholder row in an empty Plugins menu: the window draws it
             // and does nothing when it is pressed, and so does this shell.
@@ -11647,5 +11780,125 @@ mod tests {
         // Escape rather than Enter: the answer saves the settings file, and a
         // suite must not write the file of whoever runs it.
         app.handle(Key::Escape);
+    }
+
+    #[test]
+    fn the_redact_row_masks_the_selection_with_blocks() {
+        let mut masked = app("password=hunter2\n");
+        masked.tab_mut().editor.select_range(9..16);
+        masked.run(Action::RedactSelection);
+        // One block per character, so the field keeps the width it had and the
+        // text cannot be read back out of the log.
+        assert_eq!(
+            masked.tab().editor.doc.text(),
+            "password=\u{2588}\u{2588}\u{2588}\u{2588}\u{2588}\u{2588}\u{2588}\n"
+        );
+        let mut empty = app("one\n");
+        empty.run(Action::RedactSelection);
+        assert_eq!(empty.message(), Some("Select what to redact first"));
+    }
+
+    #[test]
+    fn the_find_char_row_takes_a_code_in_either_base() {
+        let mut found = app("a\u{a0}b.c\n");
+        found.run(Action::FindCharInRange);
+        let rows = drawn(&mut found, 60, 10).join("\n");
+        assert!(rows.contains("Character code:"), "{rows}");
+        for ch in "160".chars() {
+            found.handle(Key::Char(ch));
+        }
+        found.handle(Key::Enter);
+        // The non-breaking space is at index 1, and the selection is the one
+        // character, so the reader can see what they found.
+        assert_eq!(found.tab().editor.selection_start(), 1);
+        assert_eq!(found.tab().editor.selected_text(), "\u{a0}");
+        // The bar names the character the way Rust writes it, which is the only
+        // way to say "non-breaking space" in one line.
+        assert_eq!(
+            found.message(),
+            Some(format!("Found {:?} at 1", '\u{a0}').as_str())
+        );
+        // The same row in hex, which is how a code point is usually written.
+        let mut hex = app("a\u{a0}b.c\n");
+        hex.tab_mut().editor.select_range(0..0);
+        hex.run(Action::FindCharInRange);
+        for ch in "0x2e".chars() {
+            hex.handle(Key::Char(ch));
+        }
+        hex.handle(Key::Enter);
+        assert_eq!(hex.tab().editor.selected_text(), ".");
+    }
+
+    #[test]
+    fn the_two_open_rows_take_the_selection_as_a_path() {
+        let dir = std::env::temp_dir().join(format!("npp-tui-open-sel-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let file = dir.join("one.txt");
+        std::fs::write(&file, "one\n").expect("the file");
+        // A folder opens as the workspace, which is the row's promise.
+        let mut folder = app(&format!("{}\n", dir.display()));
+        folder
+            .tab_mut()
+            .editor
+            .select_range(0..dir.display().to_string().len());
+        folder.run(Action::OpenSelectedFolder);
+        assert!(folder.workspace.is_open());
+        // A file opens as a tab beside the one it was named in.
+        let mut file_app = app(&format!("{}\n", file.display()));
+        let len = file.display().to_string().len();
+        file_app.tab_mut().editor.select_range(0..len);
+        file_app.run(Action::OpenSelectedFile);
+        assert_eq!(file_app.tabs.len(), 2);
+        assert_eq!(file_app.tabs[1].editor.doc.path(), Some(file.as_path()));
+        // Nothing selected is a sentence rather than an empty path.
+        let mut nothing = app("one\n");
+        nothing.run(Action::OpenSelectedFile);
+        assert_eq!(nothing.message(), Some("Select a path first"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_vertical_scroll_pair_keeps_the_two_panes_together() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = std::env::temp_dir().join(format!("npp-tui-sync-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).expect("a folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let text: String = (0..40).map(|line| format!("line {line}\n")).collect();
+        let mut app = app(&text);
+        app.run(Action::SplitVertical);
+        app.run(Action::SyncScrollV);
+        assert_eq!(
+            app.message(),
+            Some("Vertical scrolling: synchronized")
+        );
+        app.tab_mut().scroll_line = 12;
+        drawn(&mut app, 60, 12);
+        let other = app.other.as_ref().expect("a second pane");
+        assert_eq!(other.tab().scroll_line, 12, "the other pane followed");
+        // Off again: the panes part company, and the sentence says so.
+        app.run(Action::SyncScrollV);
+        assert_eq!(app.message(), Some("Vertical scrolling: independent"));
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn the_horizontal_half_of_the_pair_says_why_it_has_nothing_to_move() {
+        let mut app = app("one\n");
+        // Drawn from the menu's own table: the row is one the terminal refuses,
+        // so it is dim in the dropdown and says the reason when pressed.
+        let reason = crate::refusal::why(Action::SyncScrollH).expect("a refusal");
+        assert!(reason.contains("cuts a long line"), "{reason}");
+        app.probe(Action::SyncScrollH);
+        let rows = drawn(&mut app, 100, 10).join("\n");
+        assert!(rows.contains("cuts a long line"), "{rows}");
     }
 }

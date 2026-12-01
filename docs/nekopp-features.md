@@ -859,6 +859,12 @@ converting end-of-line runs to spaces, and converting between tabs and spaces.
 in place with a fixed-width mask, or searches the internet for it -- with an
 editable engine template.
 
+The terminal has the first three. A selection that names a folder opens the
+workspace tree; one that names a file opens it as a tab beside the buffer it was
+written in; one that names nothing says `Select a path first`. Redaction writes
+the same block character the window writes, once per selected character, so the
+field keeps its width and the value cannot be read back out of a log.
+
 "Change Search Engine" is the row that edits that template: `Search URL:` opens
 on the address in force, with `%s` where the query goes, and the answer is
 written to the settings file as `search_engine` so the next search uses it. The
@@ -1066,7 +1072,9 @@ other lines because they belong to lines, not to offsets.
 "Find characters in range..." asks for one code point, in decimal or in `0x`
 hex, and selects its next occurrence after the caret. It is the way to find a
 stray character that has no name to type -- a non-breaking space, a soft hyphen,
-a zero-width joiner -- without writing a regex for it.
+a zero-width joiner -- without writing a regex for it. The terminal asks the same
+question with the same label and says `Found '\u{a0}' at 12` on the bar, in the
+window's wording, because the character has no printable form to show.
 
 - Find... (`Ctrl+F`)
 - Find in Files... (`Ctrl+Shift+F`)
@@ -2855,8 +2863,14 @@ That is what makes a split useful for comparing two parts of one long file.
 
 Scroll synchronisation is a preference as well as a menu toggle, and it is off by
 default: two panes usually hold two different files, and making one move should
-not move the other. When it is on, the panes are tied proportionally rather than
-by line number, so two files of different lengths stay roughly aligned.
+not move the other. When it is on, the other pane takes the scrolling pane's
+first line, which is what `sync_scroll` does in both front-ends: the terminal
+copies the line and the wrapped segment once per frame, before the frame is
+drawn, so the two panes cannot show different places.
+
+The horizontal half of the pair is refused in the terminal rather than answered
+with a toggle that would move nothing: a cell grid cuts a long line at the right
+edge and marks it, so there is no sideways position for two panes to share.
 
 The layout arithmetic is a pure function with tests, because a click that lands
 in the wrong document is the kind of bug nobody notices until it edits the wrong
