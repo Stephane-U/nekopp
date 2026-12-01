@@ -47,6 +47,10 @@ pub fn why(action: Action) -> Option<&'static str> {
         // The vertical half of the pair is a setting here, because a screen of
         // lines is a thing a cell grid does have.
         Action::SyncScrollH => Some("a cell grid cuts a long line rather than scrolling it"),
+        // A right-click menu is a thing a pointer opens over the text. A
+        // terminal's keys are the whole of its input, so the file that arranges
+        // that menu would be a file nothing here could read back.
+        Action::EditContextMenu => Some("a terminal has no right-click menu to arrange"),
         // The toolbar is the one piece of furniture the terminal gave up for
         // good: an icon is a picture, and a cell holds a character.
         Action::ToggleToolbar => Some("there is no icon bar in a cell grid"),

@@ -1172,6 +1172,13 @@ all four open the desktop's default handler, and the labels stay because a user
 looking for the row should find it where Notepad++ put it. A missing browser is
 not a dead row.
 
+All four are in the terminal, over the same two functions: `file_url` builds the
+`file:` address of the document and the row hands it to the handler its label
+names. A buffer that has never been saved has no address to open, and says so in
+the window's words. The bar names the address, because a terminal's browser opens
+on another screen and a row that wrote nothing would look like a keystroke that
+did nothing.
+
 "Show Symbol" controls what is drawn in place of invisible characters: spaces
 and tabs, end-of-line, non-printing characters, control characters and the
 Unicode end-of-line glyph, all of them at once, the indent guide, and the wrap
@@ -1431,6 +1438,12 @@ language in the editor, open the folder the files live in, or visit the
 collection. Installed languages appear under "User-Defined"; the submenu exists
 even when it is empty, so the menu does not change shape when the first one is
 installed.
+
+Two of the three rows are in the terminal. The folder is handed to the desktop's
+handler and the bar names which folder was opened, since a terminal has no file
+manager of its own; the collection opens at the address the window opens.
+"Define your language..." is a form of a dozen fields, and it is still one of the
+four rows the terminal does not answer yet.
 
 - None (Normal Text)
 - User Defined Language
@@ -1702,6 +1715,14 @@ should not.
 "Debug Info..." reports the renderer, the adapter, the font system, the
 configuration paths and the file list, which is what a bug report needs.
 "About Neko++" is the box described in "About and Credits".
+
+Both report rows are in the terminal, and both answer with the clipboard rather
+than with a print: the window writes them to the terminal it was started from,
+and this shell *is* that terminal, so printing would write over its own frame.
+The lines are the same shape -- version, target, operating system, configuration
+directory, documents, plugins, languages, theme -- with the terminal's own two
+facts, the cell grid and whether the terminal takes per-cell colour. The bar says
+which of the two was taken, and why.
 
 - Command Line Arguments...
 - Neko++ Home
@@ -2935,6 +2956,10 @@ Every open document with its title, the active one marked. Choosing a row
 switches to it. It is the answer to "which of these forty tabs is the one I
 want", and it is the same list as Window > Windows.
 
+`Ctrl+Tab`'s Document Peeker is the same list in the terminal, because a cell
+grid has no pointer to hover a strip with: the row opens the list, the arrows
+walk it, and Enter switches.
+
 ### Change History
 
 A docked list of every change made to the current document, newest at the
@@ -2942,6 +2967,12 @@ bottom, built from the undo stack. Each row says when the change happened, where
 it was, and what it did; clicking a row reverts the document to the state it was
 in after that change, which is what makes the undo stack navigable rather than
 linear. "Clear Change History" empties it.
+
+The two step rows and the clearing row are in the terminal, over the same undo
+stack: a step back is `undo`, a step forward is `redo`, and the ends say
+`Already at the oldest change` and `Already at the newest change` in the window's
+words. The docked list itself is still to come, which is why the panel row is one
+of the four the terminal does not answer yet.
 
 ### Character panel
 

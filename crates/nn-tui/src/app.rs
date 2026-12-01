@@ -1746,6 +1746,29 @@ impl App {
         }
     }
 
+    /// Steps back or forward through the edits, and says so at the ends.
+    ///
+    /// The window's words for the same two ends: this row walks the change
+    /// history, so the oldest and the newest change are where it stops rather
+    /// than somewhere it silently does nothing.
+    fn step_change(&mut self, forward: bool) {
+        let moved = if forward {
+            self.editor().undo()
+        } else {
+            self.editor().redo()
+        };
+        if !moved {
+            let said = if forward {
+                "Already at the oldest change"
+            } else {
+                "Already at the newest change"
+            };
+            self.say(said, false);
+            return;
+        }
+        self.refresh_all();
+    }
+
     /// Inserts the date and time, written with `pattern`.
     fn insert_stamp(&mut self, pattern: &str) {
         let stamp = nn_core::datetime::format_local(nn_core::now_secs(), pattern);
@@ -6356,6 +6379,107 @@ impl nn_shared::host::Host for App {
                     "Vertical scrolling: independent"
                 };
                 self.say(said, false);
+            }
+            // The window's `Ctrl+Tab` chooser and its Document List are one list
+            // here: a terminal has no pointer to hover a strip with, so the rows
+            // are a list you walk and Enter switches to.
+            Action::DocumentPeeker => App::document_list(self),
+            // The four browser rows: the file's own `file:` address, handed to
+            // the browser the row names. A buffer with no name has no address to
+            // open, which is the window's refusal in the window's words.
+            Action::ViewInBrowser(kind) => {
+                match self.tab().editor.doc.path().map(Path::to_path_buf) {
+                    Some(path) => {
+                        let url = nn_shared::desktop::file_url(&path);
+                        match nn_shared::desktop::open_url_with(kind.command(), &url) {
+                            Ok(()) => {
+                                let said = format!("{}: {url}", kind.label());
+                                self.say(&said, false);
+                            }
+                            Err(error) => {
+                                let said = nn_shared::host::cannot_open_browser(&error);
+                                self.say(&said, true);
+                            }
+                        }
+                    }
+                    None => self.say(
+                        "Save the file before viewing it in a browser",
+                        false,
+                    ),
+                }
+            }
+            // The folder the user-defined languages live in, handed to the
+            // desktop: a terminal has no file manager of its own, so the line
+            // under the text says which folder was opened rather than leaving a
+            // row that looks like a keystroke that did nothing.
+            Action::OpenUdlFolder => match nn_core::paths::config_dir() {
+                Some(dir) => match nn_shared::desktop::open_path(&dir) {
+                    Ok(()) => {
+                        let said = format!("user defined languages: {}", dir.display());
+                        self.say(&said, false);
+                    }
+                    Err(error) => {
+                        let said = format!("cannot open {}: {error}", dir.display());
+                        self.say(&said, true);
+                    }
+                },
+                None => self.say("No configuration directory", false),
+            },
+            // The collection the window opens, at the address it opens: one
+            // constant in `nn_shared::links` would be the second place to keep it
+            // in step, and this row is one row.
+            Action::UdlCollection => self.open_page(
+                "https://github.com/notepad-plus-plus/userDefinedLanguages",
+            ),
+            // A step back or forward through the edits, which is what the
+            // window's two rows do: `undo` and `redo` are the same stack.
+            Action::ChangeNext => self.step_change(true),
+            Action::ChangePrev => self.step_change(false),
+            Action::ClearChangeHistory => {
+                self.editor().clear_history();
+                self.refresh_all();
+                self.say("Change history cleared", false);
+            }
+            // The two report rows. The window prints them to the terminal it was
+            // started from; this shell has that terminal, so it cannot print into
+            // it without writing over its own frame. The lines go to the
+            // clipboard instead, which is where a bug report needs them, and the
+            // bar says which of the two was taken.
+            Action::CommandLineArgs => {
+                let args: Vec<String> = std::env::args().collect();
+                let mut lines = vec![format!("npp-tui: {} argument(s)", args.len())];
+                for (index, arg) in args.iter().enumerate() {
+                    lines.push(format!("  [{index}] {arg}"));
+                }
+                self.copy(lines.join("\n"));
+                let said = format!("{} command line argument(s)", args.len());
+                self.say(&said, false);
+            }
+            Action::DebugInfo => {
+                let (installed, running) = self.plugins.counts();
+                let lines = vec![
+                    "Neko++ debug info".to_owned(),
+                    format!("  version: {}", env!("CARGO_PKG_VERSION")),
+                    format!("  target: {}", std::env::consts::ARCH),
+                    format!("  os: {}", std::env::consts::OS),
+                    format!("  config: {:?}", nn_core::paths::config_dir()),
+                    format!("  documents: {}", self.tabs.len()),
+                    format!("  plugins: {installed} ({running} running)"),
+                    format!("  languages: {}", nn_core::LANGS.len()),
+                    format!("  theme: {}", self.settings.theme.key()),
+                    format!(
+                        "  terminal: {}x{} cells, {} colour",
+                        self.screen[0],
+                        self.screen[1],
+                        if self.playground_colour {
+                            "per-cell"
+                        } else {
+                            "16"
+                        }
+                    ),
+                ];
+                self.copy(lines.join("\n"));
+                self.say("Debug info copied to the clipboard", false);
             }
             // The placeholder row in an empty Plugins menu: the window draws it
             // and does nothing when it is pressed, and so does this shell.
@@ -11900,5 +12024,83 @@ mod tests {
         app.probe(Action::SyncScrollH);
         let rows = drawn(&mut app, 100, 10).join("\n");
         assert!(rows.contains("cuts a long line"), "{rows}");
+    }
+
+    #[test]
+    fn the_peeker_row_opens_the_same_list_as_the_document_list() {
+        let mut app = app("first\n");
+        app.run(Action::New);
+        app.run(Action::DocumentPeeker);
+        assert!(app.docs.is_open(), "the chooser is the list this shell has");
+        let rows = drawn(&mut app, 60, 20).join("\n");
+        assert!(rows.contains("Document List"), "{rows}");
+    }
+
+    #[test]
+    fn the_change_rows_walk_the_edits_and_say_where_they_stop() {
+        let mut app = app("one\n");
+        app.editor().insert("x");
+        app.refresh_all();
+        app.run(Action::ChangeNext);
+        assert_eq!(app.tab().editor.doc.text(), "one\n");
+        // The oldest change is where the walk stops, and the bar says so rather
+        // than the row doing nothing.
+        app.run(Action::ChangeNext);
+        assert_eq!(app.message(), Some("Already at the oldest change"));
+        app.run(Action::ChangePrev);
+        assert_eq!(app.tab().editor.doc.text(), "xone\n");
+        app.run(Action::ChangePrev);
+        assert_eq!(app.message(), Some("Already at the newest change"));
+        // Clearing the history is a command of its own, and afterwards there is
+        // nothing for the walk to find.
+        app.run(Action::ClearChangeHistory);
+        assert_eq!(app.message(), Some("Change history cleared"));
+        app.run(Action::ChangeNext);
+        assert_eq!(app.message(), Some("Already at the oldest change"));
+    }
+
+    #[test]
+    fn the_context_menu_row_says_a_terminal_has_no_right_click_menu() {
+        let mut app = app("one\n");
+        let reason = crate::refusal::why(Action::EditContextMenu).expect("a refusal");
+        assert!(reason.contains("right-click"), "{reason}");
+        app.probe(Action::EditContextMenu);
+        let rows = drawn(&mut app, 100, 10).join("\n");
+        assert!(rows.contains("right-click menu"), "{rows}");
+    }
+
+    #[test]
+    fn the_browser_rows_refuse_a_buffer_that_has_no_address() {
+        let mut app = app("one\n");
+        app.run(Action::ViewInBrowser(
+            nn_shared::action::BrowserKind::Firefox,
+        ));
+        // Nothing was spawned: a buffer with no file has no `file:` address, and
+        // the sentence is the window's.
+        assert_eq!(
+            app.message(),
+            Some("Save the file before viewing it in a browser")
+        );
+    }
+
+    #[test]
+    fn the_two_report_rows_put_what_they_say_on_the_clipboard() {
+        let mut app = app("one\n");
+        app.run(Action::DebugInfo);
+        let copied = app.clipboard.clone().expect("the report");
+        assert!(copied.starts_with("Neko++ debug info\n"), "{copied}");
+        assert!(copied.contains("version: "), "{copied}");
+        assert!(copied.contains("terminal: "), "{copied}");
+        assert_eq!(app.message(), Some("Debug info copied to the clipboard"));
+        // The other row is the arguments this shell was started with, one per
+        // line, counted in the bar the way the window counts them.
+        app.run(Action::CommandLineArgs);
+        let copied = app.clipboard.clone().expect("the arguments");
+        assert!(copied.starts_with("npp-tui: "), "{copied}");
+        let counted = copied.lines().count() - 1;
+        assert_eq!(
+            app.message(),
+            Some(format!("{counted} command line argument(s)").as_str())
+        );
     }
 }
