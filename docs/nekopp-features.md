@@ -2009,7 +2009,10 @@ row asked the shell for a program called `Macro 1 (3 steps)`. The rows it adds
 sit below a separator, so the five commands above them never move, and saving the
 same recording twice replaces the row instead of adding a second one. The label
 says how long the macro is -- `Macro 1 (3 steps)` -- because a row is the only
-place a reader can see what a saved macro contains.
+place a reader can see what a saved macro contains. There is no row yet for
+deleting a saved macro or for binding one to a chord: a macro is removed by
+taking its `macro` line out of `settings.txt`, which is stated here rather than
+left to be discovered.
 
 ## Languages and Syntax Highlighting
 
