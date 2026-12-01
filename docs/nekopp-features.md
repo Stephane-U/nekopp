@@ -1411,7 +1411,10 @@ not silently mangled.
 
 The set is guessed when a file opens, in this order: a byte-order mark, then
 whether the bytes are valid UTF-8, then what the file says about itself, then
-ISO 8859-1 as the last resort that can read any byte. What a file says about
+Windows-1252 or ISO 8859-1 -- Windows-1252 when the file holds a byte that only
+that set gives a character to, which is the curly quote, the em dash and the euro
+sign a Windows editor writes, and ISO 8859-1 as the last resort that can read any
+byte. What a file says about
 itself is the XML declaration (`<?xml version="1.0" encoding="ISO-8859-15"?>`)
 or an HTML `meta` element, in either spelling -- `<meta charset="windows-1252">`
 and the older `content="text/html; charset=..."` -- read from the first kilobyte,

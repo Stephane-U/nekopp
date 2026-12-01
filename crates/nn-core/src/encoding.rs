@@ -122,10 +122,35 @@ impl Encoding {
         if let Some(declared) = Encoding::declared(bytes) {
             return declared;
         }
+        // Windows-1252 and ISO 8859-1 agree on every byte but eleven of them, and
+        // those eleven are the reason a file from a Windows editor opens with
+        // punctuation that reads as line noise: a curly apostrophe, an em dash, a
+        // euro sign. A byte in that range is the file saying which side of the
+        // Atlantic it was written on, and one pass over the bytes -- on a file
+        // that has already failed the UTF-8 check -- is cheap enough to always
+        // run, which is why there is no preference to turn it off.
+        if Encoding::has_windows1252_byte(bytes) {
+            return Encoding::CodePage(CodePage::Windows1252);
+        }
         Encoding::CodePage(CodePage::Iso8859_1)
     }
 
-    /// The encoding a document declares about itself in its first bytes.
+    /// Whether `bytes` hold a byte Windows-1252 gives a character and ISO 8859-1
+/// does not.
+///
+/// The two sets are identical below 0x80 and above 0x9F, and differ in the
+/// thirty-two bytes that ISO 8859-1 calls C1 controls: Windows-1252 spends
+/// twenty-seven of them on quotation marks, dashes, the euro sign, and the letters
+/// of a few Western languages. The five it leaves undefined -- 0x81, 0x8D, 0x8F,
+/// 0x90, 0x9D -- are not counted here, because a file holding one of those is
+/// telling us nothing.
+fn has_windows1252_byte(bytes: &[u8]) -> bool {
+    bytes
+        .iter()
+        .any(|&byte| matches!(byte, 0x80 | 0x82..=0x8C | 0x8E | 0x91..=0x9C | 0x9E | 0x9F))
+}
+
+/// The encoding a document declares about itself in its first bytes.
     ///
     /// XML says it in the declaration -- `<?xml version="1.0"
     /// encoding="ISO-8859-1"?>` -- and HTML in a `meta` element. Both are
@@ -383,6 +408,55 @@ mod tests {
         assert_eq!(
             Encoding::detect(older),
             Encoding::CodePage(CodePage::Iso8859_2)
+        );
+    }
+
+    #[test]
+    fn a_byte_only_windows1252_has_a_character_for_chooses_windows1252() {
+        // 0x92 is a curly apostrophe in Windows-1252 and an invisible control in
+        // ISO 8859-1, which is the whole difference between the two sets.
+        let quote = b"don\x92t\n";
+        assert_eq!(
+            Encoding::detect(quote),
+            Encoding::CodePage(CodePage::Windows1252)
+        );
+        assert_eq!(Encoding::detect(quote).decode(quote), "don\u{2019}t\n");
+        // An em dash and a euro sign are the same story.
+        for byte in [0x97u8, 0x80, 0x85, 0x9C] {
+            let bytes = [b'a', byte];
+            assert_eq!(
+                Encoding::detect(&bytes),
+                Encoding::CodePage(CodePage::Windows1252),
+                "{byte:#04x}"
+            );
+        }
+        // A byte the two sets agree on says nothing, so the older set stays the
+        // answer for a file that only has accented letters in it.
+        let accented = b"caf\xe9\n";
+        assert_eq!(
+            Encoding::detect(accented),
+            Encoding::CodePage(CodePage::Iso8859_1)
+        );
+        assert_eq!(Encoding::detect(accented).decode(accented), "caf\u{e9}\n");
+        // The five bytes Windows-1252 leaves undefined are not a signal either.
+        for byte in [0x81u8, 0x8D, 0x8F, 0x90, 0x9D] {
+            let bytes = [b'a', byte];
+            assert_eq!(
+                Encoding::detect(&bytes),
+                Encoding::CodePage(CodePage::Iso8859_1),
+                "{byte:#04x}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_declaration_beats_the_look_of_the_bytes() {
+        // The file says what it is; a byte that could be a curly quote does not
+        // get to overrule it.
+        let declared = b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\x92";
+        assert_eq!(
+            Encoding::detect(declared),
+            Encoding::CodePage(CodePage::Iso8859_1)
         );
     }
 
