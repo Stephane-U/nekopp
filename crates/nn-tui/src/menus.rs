@@ -79,10 +79,17 @@ impl Menus {
     /// knows the File menu's rows are in the order Notepad++ puts them. A new
     /// recent file therefore means a new tree, which is what the shell rebuilds
     /// when its list changes.
-    pub fn new(keymap: &Keymap, recent: &[String], macros: &[String], erase: Erase) -> Self {
+    pub fn new(
+        keymap: &Keymap,
+        recent: &[String],
+        macros: &[String],
+        languages: &[String],
+        erase: Erase,
+    ) -> Self {
         let mut menus = menus(Contents {
             recent,
             macros,
+            languages,
             ..Contents::default()
         });
         for menu in &mut menus {
@@ -674,7 +681,7 @@ mod tests {
     use crate::screen::Grid;
 
     fn bar() -> Menus {
-        Menus::new(&Keymap::default(), &[], &[], Erase::CtrlH)
+        Menus::new(&Keymap::default(), &[], &[], &[], Erase::CtrlH)
     }
 
     /// A catalogue written in this editor's own schema: one file, no ids.

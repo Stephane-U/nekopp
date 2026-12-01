@@ -238,8 +238,14 @@ impl Palette {
 
 /// The tone a lexer's style is drawn in.
 ///
-/// The user-defined styles (16 and above) are drawn as plain text for now: they
-/// are a colour each in the windowed front-end and a later pass here.
+/// A user-defined language's slots are mapped rather than carried: the window
+/// holds a colour per slot, and a cell grid has one tone per kind of word, so the
+/// eight keyword groups share the keyword tone, the eight delimiter pairs share
+/// the string tone -- that is what a delimiter pair stands for -- and the two
+/// comment slots and the number slot keep their own. A language that relies on
+/// two groups being *different* colours is one the window can draw and this
+/// cannot; the words are still told apart from the text around them, which is
+/// what a reader in a terminal is looking for.
 pub fn tone(style: u8) -> Tone {
     match style {
         style::KEYWORD => Tone::Keyword,
@@ -250,6 +256,8 @@ pub fn tone(style: u8) -> Tone {
         style::FUNCTION => Tone::Function,
         style::OPERATOR => Tone::Operator,
         style::PREPROCESSOR => Tone::Preprocessor,
+        other if (style::UDL_KEYWORD1..style::UDL_KEYWORD1 + 8).contains(&other) => Tone::Keyword,
+        other if (style::UDL_DELIMITER1..style::UDL_DELIMITER1 + 8).contains(&other) => Tone::String,
         _ => Tone::Text,
     }
 }
@@ -278,8 +286,20 @@ mod tests {
             seen.push(drawn);
         }
         assert_eq!(tone(style::DEFAULT), Tone::Text);
-        // A user-defined style, which this pass draws as text on purpose.
-        assert_eq!(tone(style::UDL_KEYWORD1), Tone::Text);
+        // A user-defined language's slots, which a cell grid maps to the tone of
+        // the kind of word they hold: keywords look like keywords, delimiters
+        // like the strings they stand for, and the rest of the file stays text.
+        for group in 0..8 {
+            assert_eq!(tone(style::UDL_KEYWORD1 + group), Tone::Keyword, "group {group}");
+            assert_eq!(
+                tone(style::UDL_DELIMITER1 + group),
+                Tone::String,
+                "delimiter {group}"
+            );
+        }
+        // One past the last style any lexer emits is plain text, and so is a
+        // slot nothing uses: the map has no hole that draws in a colour.
+        assert_eq!(tone(style::COUNT as u8), Tone::Text);
     }
 
     #[test]

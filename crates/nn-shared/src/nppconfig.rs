@@ -44,13 +44,12 @@ use crate::settings::{
 
 /// What a front-end can do with an import.
 ///
-/// The window draws its own text, so it uses the font size, and it keeps
-/// user-defined languages in a folder of its own, so it uses those too. A
-/// terminal's font belongs to the terminal, and a language needs a lexer
-/// registry that a cell grid's shell does not have: importing a font size there
-/// would write a number nothing reads while the status bar claimed the font had
-/// been imported. So the shell says what it honours, and both the settings and
-/// the sentence follow from it.
+/// The window draws its own text, so it uses the font size. A terminal's font
+/// belongs to the terminal: importing one there would write a number nothing
+/// reads while the status bar claimed the font had been imported. Everything
+/// else the file carries the terminal keeps, user-defined languages included --
+/// `nn_core`'s lexer is the same one in a cell grid, so a language imported
+/// here highlights a document there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Honoured {
     /// Whether the shell draws text at the imported font size.
@@ -66,11 +65,10 @@ impl Honoured {
         languages: true,
     };
 
-    /// The terminal: the colours, the tab width and the keymap, and nothing
-    /// that needs a renderer or a lexer of its own.
+    /// The terminal: everything but the font, which is the terminal's to choose.
     pub const TERMINAL: Honoured = Honoured {
         font: false,
-        languages: false,
+        languages: true,
     };
 }
 
@@ -549,7 +547,9 @@ mod tests {
     }
 
     #[test]
-    fn a_terminal_summary_leaves_the_font_and_the_languages_to_the_window() {
+    fn a_terminal_summary_keeps_the_languages_and_leaves_the_font_to_the_window() {
+        // The languages are a file both front-ends read, so a terminal takes them
+        // with everything else; a font size is the one thing it cannot draw.
         let import = Import {
             font_size: Some(16.0),
             tab_width: Some(4),
@@ -558,7 +558,7 @@ mod tests {
         };
         assert_eq!(
             import.summary(Honoured::TERMINAL),
-            "Imported tab width (font and 1 language for the window)"
+            "Imported tab width, 1 language (font for the window)"
         );
     }
 

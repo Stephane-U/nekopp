@@ -36,7 +36,7 @@ use nn_core::symbols::scan;
 use nn_core::{
     path_prefix, prefix_range, split_query, CLikeLexer, ConfigLexer, Document, Editor, Encoding,
     EolMode, FindInFiles, DiskChange, Highlighter, Lexer, Macro, Motion, PlainLexer,
-    Step as Recorded, Tree, MAX_CANDIDATES, MAX_REPEAT,
+    Step as Recorded, Tree, UdlSet, MAX_CANDIDATES, MAX_REPEAT,
 };
 use nn_shared::action::{Action, WindowSort};
 use nn_shared::completion::{
@@ -244,6 +244,14 @@ pub struct Tab {
     /// The document and its caret, from the core.
     pub editor: Editor,
     highlighter: Highlighter,
+    /// The language highlighting this document.
+    ///
+    /// Kept beside the lexer rather than inside it, because two questions the
+    /// shell has to answer are about the *choice* and not about the rules: which
+    /// tab to re-lex when a user-defined language is edited, and what the
+    /// Language menu should show as current. A `Box<dyn Lexer>` cannot be asked
+    /// either.
+    language: Language,
     /// The first line on screen.
     scroll_line: usize,
     /// The first display column of the text area on screen.
@@ -321,11 +329,50 @@ pub struct Tab {
     desired_row: Option<usize>,
 }
 
+/// Which lexer highlights a document.
+///
+/// The window's four answers, in the terminal: a user-defined language wins over
+/// a built-in one for the same file, because it is the more specific claim -- a
+/// user who wrote one for `.log` meant it -- and `Plain` is the row that turns
+/// highlighting off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Language {
+    /// The built-in C-like lexer, which is what a document gets by default.
+    BuiltIn,
+    /// No highlighting at all.
+    Plain,
+    /// Built-in language `n` of `nn_core::LANGS`.
+    Spec(usize),
+    /// User-defined language `n`.
+    Udl(usize),
+}
+
+/// The language a document opens with, and the one Save As re-reads.
+///
+/// The order is the window's, and the reason is the same: a user-defined
+/// language that claims the extension comes first, then `nn_core` decides from
+/// the name, the extension and the `#!` line, so the two shells pick the same
+/// language for the same file without a second table.
+fn tab_language(langs: &UdlSet, doc: &Document) -> Language {
+    if let Some(index) = doc.path().and_then(|path| langs.by_extension(path)) {
+        return Language::Udl(index);
+    }
+    let head = doc.line(0);
+    match doc
+        .path()
+        .and_then(|path| nn_core::lang_for_path(path, &head))
+    {
+        Some(index) => Language::Spec(index),
+        None => Language::BuiltIn,
+    }
+}
+
 impl Tab {
     /// A tab on `doc`, highlighted unless the file is too large to be worth it.
-    fn new(doc: Document) -> Self {
+    fn new(doc: Document, langs: &UdlSet) -> Self {
         let mut editor = Editor::new(doc);
-        let mut highlighter = Highlighter::new(lexer_for(&editor.doc));
+        let language = tab_language(langs, &editor.doc);
+        let mut highlighter = Highlighter::new(lexer_for(langs, language));
         // A large file opens unhighlighted for the same reason it does in the
         // windowed editor: the pass is O(file) and the pause is not worth it.
         if !editor.doc.is_large() {
@@ -338,6 +385,7 @@ impl Tab {
         Tab {
             editor,
             highlighter,
+            language,
             scroll_line: 0,
             scroll_col: 0,
             scroll_seg: 0,
@@ -350,6 +398,23 @@ impl Tab {
             group: fresh_group(),
             mirror_rev,
             desired_row: None,
+        }
+    }
+
+    /// Highlights this document with `language`, unless it is already that one.
+    ///
+    /// The early return is what makes a no-op click free, and it is the window's
+    /// rule: a language that is already in force costs nothing to set, and a
+    /// re-lex of a large document is not free.
+    fn set_language(&mut self, langs: &UdlSet, language: Language) {
+        if self.language == language {
+            return;
+        }
+        self.language = language;
+        self.highlighter = Highlighter::new(lexer_for(langs, language));
+        if !self.editor.doc.is_large() {
+            self.highlighter.highlight_all(&mut self.editor.doc);
+            BraceFolder.apply(&mut self.editor.doc);
         }
     }
 
@@ -571,6 +636,13 @@ pub struct App {
     screen: [u32; 2],
     /// How many times the mode has been opened, which is part of its seed.
     visits: u64,
+    /// The user-defined languages this installation has.
+    ///
+    /// Read once per launch from `userDefineLang.xml` beside the settings, and
+    /// replaced wholesale when a Notepad++ configuration is imported. Empty in a
+    /// test built through `with_document`, so a language file on the machine that
+    /// runs the suite cannot change what a test sees.
+    langs: UdlSet,
     /// The plugins, and the manager over them.
     ///
     /// The runtime is `nn_core`'s, put there so the window and the MCP server
@@ -739,10 +811,10 @@ impl App {
     ///
     /// One function for both front-ends' wording: a folder, a pipe, a language,
     /// a read-only buffer and a caret. The position comes last, because it is
-    /// about the tab in front and the other four can add one. The two switches
-    /// the terminal cannot carry -- `-udl` and `-quickPrint` -- say so here
-    /// rather than being dropped, because a launch line that was silently
-    /// ignored is a line the user will type again.
+    /// about the tab in front and the other four can add one. The one switch the
+    /// terminal cannot carry, `-quickPrint`, says so here rather than being
+    /// dropped, because a launch line that was silently ignored is a line the
+    /// user will type again.
     fn apply_launch(&mut self, launch: &nn_shared::cli::Args) {
         for path in &launch.files {
             if !path.is_dir() {
@@ -761,7 +833,7 @@ impl App {
         if launch.stdin {
             let mut text = String::new();
             if std::io::Read::read_to_string(&mut std::io::stdin(), &mut text).is_ok() {
-                let tab = Tab::new(Document::from_text(&text));
+                let tab = Tab::new(Document::from_text(&text), &self.langs);
                 self.tabs.push(tab);
                 self.active = self.tabs.len() - 1;
             }
@@ -771,6 +843,19 @@ impl App {
             .language
             .as_deref()
             .and_then(nn_core::lang_by_name);
+        // A name that matches no installed language is said out loud rather than
+        // falling back in silence: a switch that quietly did nothing is the fault
+        // this shell refuses everywhere else.
+        let udl = match launch.udl.as_deref() {
+            Some(name) => match self.langs.by_name(name) {
+                Some(index) => Some(index),
+                None => {
+                    self.say(&format!("No user-defined language called {name}"), true);
+                    None
+                }
+            },
+            None => None,
+        };
         for index in 0..self.tabs.len() {
             let opened = match self.tabs[index].editor.doc.path() {
                 Some(path) => named.iter().any(|one| one == path),
@@ -783,7 +868,16 @@ impl App {
                 self.tabs[index].editor.doc.set_read_only(true);
             }
             if let Some(language) = language {
-                self.set_tab_language(index, language);
+                let langs = self.langs.clone();
+                self.tabs[index].set_language(&langs, Language::Spec(language));
+            }
+            // `-udl` second, so it wins over `-L` by being applied last rather
+            // than by either switch being skipped: a document has one
+            // highlighter, and the switch naming a rule set of the user's own is
+            // the more specific of the two.
+            if let Some(index) = udl {
+                let langs = self.langs.clone();
+                self.tabs[index].set_language(&langs, Language::Udl(index));
             }
         }
         // `-fullReadOnly` is the whole run rather than the named files, so it is
@@ -800,30 +894,22 @@ impl App {
             let active = self.active;
             self.tabs[active].editor.goto_position(line, column);
         }
-        // Two refusals rather than two silent drops. A user-defined language is a
-        // lexer of the window's -- this shell has no registry of its own to look
-        // one up in -- and a page is a rectangle of paper with margins.
-        if launch.udl.is_some() {
-            self.say("-udl: user-defined languages are the window's", true);
-        }
+        // One refusal rather than a silent drop: a page is a rectangle of paper
+        // with margins, and a cell grid has none.
         if launch.quick_print {
             self.say("-quickPrint: printing is the window's", true);
         }
         self.rebuild_menus();
     }
 
-    /// Highlights tab `index` as language `index`, the way Save As does when the
-    /// name it was given says something else.
-    fn set_tab_language(&mut self, tab: usize, language: usize) {
-        let Some(spec) = nn_core::LANGS.get(language) else {
-            return;
-        };
-        let lexer: Box<dyn Lexer> = Box::new(ConfigLexer::new(spec));
-        let Some(tab) = self.tabs.get_mut(tab) else {
-            return;
-        };
-        tab.highlighter = Highlighter::new(lexer);
-        tab.relex();
+    /// Highlights the document in front with `language`.
+    ///
+    /// The set is cloned for the borrow, which is what the window does too: the
+    /// tab and the languages live in the same struct, and a language set is a few
+    /// hundred words on a keystroke a person pressed.
+    fn set_language(&mut self, language: Language) {
+        let langs = self.langs.clone();
+        self.tab_mut().set_language(&langs, language);
     }
 
     /// Puts back the unsaved buffers of the last run, unless the autosave
@@ -873,6 +959,10 @@ impl App {
     ) -> std::io::Result<Self> {
         let mut app = App::wrapping(Document::new(), plugins);
         app.session = session;
+        // Before the tabs, because the language a tab opens in is decided when
+        // it is made: a file the imported set claims would otherwise be
+        // highlighted by the built-in table for the whole session.
+        app.langs = load_langs();
         app.launch_tabs(path)?;
         if let Some(path) = path {
             // The file the command line named is a recent one, as it is in the
@@ -924,7 +1014,7 @@ impl App {
                     Err(_) => continue,
                 }
             };
-            let mut tab = Tab::new(doc);
+            let mut tab = Tab::new(doc, &self.langs);
             // Where the caret was, in the units the core counts in: a zero-based
             // line, and a column of characters. Looked up by path rather than by
             // position, because an entry that was skipped would shift every later
@@ -1098,7 +1188,7 @@ impl App {
                 .unwrap_or_else(Document::new);
             doc.set_text(&text);
             doc.mark_clean_if_unchanged();
-            let mut tab = Tab::new(doc);
+            let mut tab = Tab::new(doc, &self.langs);
             tab.editor.goto_position(entry.line, entry.column);
             self.tabs.push(tab);
             restored += 1;
@@ -1155,15 +1245,20 @@ impl App {
         // change the user had just made.
         let settings = Settings::load();
         let autosave = settings.autosave_seconds;
+        // Empty here rather than read here: `open_from` loads the languages once
+        // for a launch, and a test built through `with_document` must not pick up
+        // the definitions of whoever runs the suite. A document with no path
+        // claims nothing either way.
+        let langs = UdlSet::new();
         let mut app = App {
-            tabs: vec![Tab::new(doc)],
+            tabs: vec![Tab::new(doc, &langs)],
             active: 0,
             other: None,
             split: Split::None,
             focused_second: false,
             view_cols: 0,
             view_rows: 0,
-            menus: Menus::new(&Keymap::default(), &[], &[], Erase::CtrlH),
+            menus: Menus::new(&Keymap::default(), &[], &[], &[], Erase::CtrlH),
             strip_menu: StripMenu::default(),
             distraction_free: false,
             history: nn_shared::clipboard::History::new(),
@@ -1176,6 +1271,7 @@ impl App {
             pending_hash: None,
             prefs: Prefs::new(),
             styles: Styles::new(),
+            langs,
             plugins: Plugins::new(None, &[]),
             no_plugins: false,
             playground_colour: crate::term::per_cell_colour(),
@@ -1432,7 +1528,8 @@ impl App {
             })
             .collect();
         let macros = self.settings.macros.labels();
-        let mut menus = Menus::new(&self.keymap, &recent, &macros, self.erase);
+        let languages = self.langs.names().iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        let mut menus = Menus::new(&self.keymap, &recent, &macros, &languages, self.erase);
         menus.set_catalog(self.catalog.clone());
         menus.set_plugins(&self.plugins.inventory());
         self.menus = menus;
@@ -2675,7 +2772,7 @@ impl App {
         // Built the way every other tab is, so the highlighter, the colour and the
         // pin start where a tab's do; the group is the one thing a clone does not
         // get fresh.
-        let mut tab = Tab::new(doc);
+        let mut tab = Tab::new(doc, &self.langs);
         tab.group = group;
         tab.mirror_rev = revision;
         tab.editor.set_caret(caret);
@@ -2869,9 +2966,20 @@ impl App {
             return;
         }
         let group = self.tab().group;
+        // A language is a document here, so the file that defines them is one
+        // too: saving it is what makes the words reach the tabs, where the
+        // window's dialog re-reads the file when it closes.
+        let languages = self
+            .editor()
+            .doc
+            .path()
+            .is_some_and(|path| nn_core::paths::config_file("userDefineLang.xml").as_deref() == Some(path));
         match self.editor().doc.save() {
             Ok(()) => {
                 self.clear_group_dirty(group);
+                if languages {
+                    self.reload_langs();
+                }
                 self.say("saved", false);
             }
             Err(error) => self.say(&format!("save failed: {error}"), true),
@@ -3052,6 +3160,43 @@ impl App {
     /// import writes the colours, the tab width and the keymap and leaves those
     /// two for the window. The sentence names the difference instead of
     /// claiming an import the reader would not see.
+    /// Re-reads the user-defined language file and re-highlights what it names.
+    ///
+    /// The set is replaced rather than merged, because here the file is the whole
+    /// truth: a language that was taken out of it is one the tabs no longer have.
+    /// Each tab holding a user-defined language is given it again, through
+    /// another language first -- `set_language` does nothing when the choice has
+    /// not changed, and what has changed is the words behind it.
+    fn reload_langs(&mut self) {
+        self.langs = load_langs();
+        self.rebuild_menus();
+        let langs = self.langs.clone();
+        for tab in &mut self.tabs {
+            if let Language::Udl(index) = tab.language {
+                tab.set_language(&langs, Language::BuiltIn);
+                tab.set_language(&langs, Language::Udl(index));
+            }
+        }
+    }
+
+    /// Opens the user-defined language file as a tab.
+    ///
+    /// This shell's answer to the window's language editor: the window's dialog
+    /// writes the same file field by field, and here the file is the document, so
+    /// what a reader writes is what Notepad++ reads. A missing file is started
+    /// with the root element both readers accept, because a tab on a file that is
+    /// not there is a tab that cannot be saved.
+    fn define_language(&mut self) {
+        let Some(path) = nn_core::paths::config_file("userDefineLang.xml") else {
+            self.say("No configuration directory", true);
+            return;
+        };
+        if !path.exists() {
+            nn_core::paths::write(&path, "<NotepadPlus>\n</NotepadPlus>\n");
+        }
+        self.open_path(&path.display().to_string());
+    }
+
     fn import_notepad(&mut self, path: &str) {
         if path.is_empty() {
             return;
@@ -3062,6 +3207,28 @@ impl App {
             self.settings = settings;
             self.settings.save();
             self.apply_settings();
+        }
+        if !import.langs.is_empty() {
+            // Merged rather than replaced: a language defined here and absent
+            // from the imported directory has to survive, and one of the same
+            // name is replaced, which is what makes re-importing an edited
+            // language update it.
+            for udl in import.langs.langs() {
+                self.langs.add(udl.clone());
+            }
+            save_langs(&self.langs);
+            self.rebuild_menus();
+            // A tab showing a language that was just redefined has to be given it
+            // again, or it keeps the old colours until it is reopened. The window
+            // asks each tab's language; here it is the tab's own field, which is
+            // why the tab keeps one.
+            let langs = self.langs.clone();
+            for tab in &mut self.tabs {
+                if let Language::Udl(index) = tab.language {
+                    tab.set_language(&langs, Language::BuiltIn);
+                    tab.set_language(&langs, Language::Udl(index));
+                }
+            }
         }
         let said = import.summary(nppconfig::Honoured::TERMINAL);
         self.say(&said, false);
@@ -3132,30 +3299,23 @@ impl App {
         self.active = self.tabs.len() - 1;
     }
 
-    /// The lexer the New Document row asks for, when it asks for one.
-    ///
-    /// Named rather than indexed, because a language file dropped in the folder
-    /// moves every index after it: the settings hold a name for that reason.
-    fn new_language_lexer(&self) -> Option<Box<dyn Lexer>> {
-        let index = self
-            .settings
-            .new_language
-            .as_deref()
-            .and_then(nn_core::lang_by_name)?;
-        let spec = nn_core::LANGS.get(index)?;
-        Some(Box::new(ConfigLexer::new(spec)))
-    }
-
     /// The tab a blank document opens in, in the configured language.
+    ///
+    /// The language is named in the settings rather than indexed, because a
+    /// language file dropped in the folder moves every index after it.
     ///
     /// Every empty document comes through here -- the blank page at startup, New,
     /// and the tab that takes the place of the last one closed -- so the three
     /// settings hold for all of them and not only for the one New makes.
     fn blank_tab(&self) -> Tab {
-        let mut tab = Tab::new(nn_shared::prefs::new_document(&self.settings));
-        if let Some(lexer) = self.new_language_lexer() {
-            tab.highlighter = Highlighter::new(lexer);
-            tab.relex();
+        let mut tab = Tab::new(nn_shared::prefs::new_document(&self.settings), &self.langs);
+        if let Some(index) = self
+            .settings
+            .new_language
+            .as_deref()
+            .and_then(nn_core::lang_by_name)
+        {
+            tab.set_language(&self.langs, Language::Spec(index));
         }
         tab
     }
@@ -3469,7 +3629,7 @@ impl App {
         }
         match Document::open(path) {
             Ok(doc) => {
-                self.tabs.push(Tab::new(doc));
+                self.tabs.push(Tab::new(doc, &self.langs));
                 self.active = self.tabs.len() - 1;
                 self.record_recent(path);
                 true
@@ -4015,8 +4175,13 @@ impl App {
         let mut written = false;
         match self.editor().doc.save_as(&path) {
             Ok(()) => {
-                let lexer = lexer_for(&self.editor().doc);
-                self.tab_mut().highlighter = Highlighter::new(lexer);
+                // The name decides the language again, which is the window's rule:
+                // saving a scratch buffer as `notes.py` highlights it as Python
+                // without anyone asking.
+                let langs = self.langs.clone();
+                let tab = self.tab_mut();
+                let language = tab_language(&langs, &tab.editor.doc);
+                tab.set_language(&langs, language);
                 self.refresh_all();
                 self.record_recent(&path);
                 self.say(&format!("saved {}", path.display()), false);
@@ -4041,7 +4206,8 @@ impl App {
     /// Scroll, the remembered row and the quit warning all belong to the document
     /// that was open, so a new one starts at its first line with nothing armed.
     fn load(&mut self, doc: Document) {
-        self.load_tab(Tab::new(doc));
+        let tab = Tab::new(doc, &self.langs);
+        self.load_tab(tab);
     }
 
     /// Puts an already built tab in the slot the document in front holds.
@@ -5495,20 +5661,54 @@ fn tab_marks(doc: &Document) -> String {
     marks
 }
 
-/// The lexer for a document, chosen the way the windowed editor chooses one.
+/// The user-defined languages, read from beside the settings.
 ///
-/// The first line is read because a script with no extension carries its
-/// language in a `#!` line. One line, once, when the tab is made.
-fn lexer_for(doc: &Document) -> Box<dyn Lexer> {
-    let head = doc.line(0);
-    let index = doc
-        .path()
-        .and_then(|path| nn_core::lang_for_path(path, &head));
-    match index.and_then(|index| nn_core::LANGS.get(index)) {
-        Some(spec) => Box::new(ConfigLexer::new(spec)),
-        // An unknown extension is highlighted as code, which is what the
-        // windowed editor does with it too.
-        None => Box::new(CLikeLexer),
+/// A missing file is not an error: most installations have none, and the Language
+/// menu then shows only its built-in rows. The reader and the writer are
+/// `nn_core`'s, so this shell and the window read the same format -- which is
+/// Notepad++'s, so a language defined there can be dropped in and one defined
+/// here can be taken back.
+fn load_langs() -> UdlSet {
+    let Some(path) = nn_core::paths::config_file("userDefineLang.xml") else {
+        return UdlSet::new();
+    };
+    match std::fs::read_to_string(&path) {
+        Ok(text) => UdlSet::parse(&text),
+        Err(_) => UdlSet::new(),
+    }
+}
+
+/// Writes the languages back beside the settings.
+///
+/// Only an import writes them here: a language is defined by editing the file,
+/// which the `Define your language` row opens, and a second writer would be a
+/// second way to say the same thing.
+fn save_langs(langs: &UdlSet) {
+    let Some(path) = nn_core::paths::config_file("userDefineLang.xml") else {
+        return;
+    };
+    nn_core::paths::write(&path, &langs.render());
+}
+
+/// The lexer for a language choice.
+///
+/// The window's own mapping, including its fallbacks: a built-in index past the
+/// end of the table, and a user-defined index past the end of the set, both give
+/// the C-like lexer rather than a panic. A language can disappear when a
+/// configuration is imported, and a tab pointing at it should lose its colours
+/// rather than take the shell down.
+fn lexer_for(langs: &UdlSet, language: Language) -> Box<dyn Lexer> {
+    match language {
+        Language::Plain => Box::new(PlainLexer),
+        Language::BuiltIn => Box::new(CLikeLexer),
+        Language::Spec(index) => match nn_core::LANGS.get(index) {
+            Some(spec) => Box::new(ConfigLexer::new(spec)),
+            None => Box::new(CLikeLexer),
+        },
+        Language::Udl(index) => match langs.get(index) {
+            Some(udl) => Box::new(udl.lexer()),
+            None => Box::new(CLikeLexer),
+        },
     }
 }
 
@@ -6473,6 +6673,8 @@ impl nn_shared::host::Host for App {
             // desktop: a terminal has no file manager of its own, so the line
             // under the text says which folder was opened rather than leaving a
             // row that looks like a keystroke that did nothing.
+            // The language editor, as a document: see `define_language`.
+            Action::DefineLanguage => self.define_language(),
             Action::OpenUdlFolder => match nn_core::paths::config_dir() {
                 Some(dir) => match nn_shared::desktop::open_path(&dir) {
                     Ok(()) => {
@@ -6747,18 +6949,27 @@ impl nn_shared::host::Host for App {
             // row for nothing at all. The same rows the window offers, doing the
             // same thing -- the tab keeps the language until Save As re-derives
             // it from the name it was given.
+            Action::Language(index) => {
+                // The user-defined set is cloned for the borrow the same way the
+                // window clones it: a few hundred words, on a menu click.
+                let name = self
+                    .langs
+                    .get(index)
+                    .map_or("Plain Text", |udl| udl.name.as_str())
+                    .to_string();
+                self.set_language(Language::Udl(index));
+                let said = format!("Language: {name}");
+                self.say(&said, false);
+            }
             Action::LanguagePlain => {
-                let active = self.active;
-                self.tabs[active].highlighter = Highlighter::new(Box::new(PlainLexer));
-                self.tabs[active].relex();
+                self.set_language(Language::Plain);
                 self.say("Language: Plain Text", false);
             }
             Action::LanguageBuiltIn(index) => {
-                let active = self.active;
-                self.set_tab_language(active, index);
                 let name = nn_core::LANGS
                     .get(index)
                     .map_or("Plain Text", |spec| spec.name);
+                self.set_language(Language::Spec(index));
                 let said = format!("Language: {name}");
                 self.say(&said, false);
             }
@@ -7633,15 +7844,20 @@ mod tests {
         // keeps the number it had instead of taking one this shell cannot draw.
         assert_eq!(app.settings.font_size, font);
         let said = app.message().unwrap_or_default().to_string();
-        assert_eq!(
-            said,
-            "Imported theme, tab width (font and 1 language for the window)"
-        );
+        assert_eq!(said, "Imported theme, tab width, 1 language (font for the window)");
         // And what was kept went to the settings file this test named.
         let written = std::fs::read_to_string(home.join("npp").join("settings.txt"))
             .expect("the settings file");
         assert!(written.contains("tab_width 4"), "{written}");
         assert!(written.contains(&format!("font_size {font}")), "{written}");
+        // The language came too, in the format both readers understand, and the
+        // Language menu lists it: a user-defined language needs no restart.
+        let saved = std::fs::read_to_string(home.join("npp").join("userDefineLang.xml"))
+            .expect("the languages");
+        assert!(saved.contains("Logfile"), "{saved}");
+        assert_eq!(app.langs.by_name("Logfile"), Some(0));
+        let menu = drawn(&mut app, 120, 30).join("\n");
+        assert!(!menu.contains("Logfile"), "a closed menu draws no rows");
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&home);
         match previous {
@@ -7988,7 +8204,7 @@ mod tests {
         let path = temp("polled.txt");
         std::fs::write(&path, "one\n").expect("write");
         let doc = Document::from_file(&path).expect("open");
-        let mut clean = Tab::new(doc);
+        let mut clean = Tab::new(doc, &UdlSet::new());
         // Nothing has changed yet, so a poll does nothing at all.
         assert_eq!(poll_tab(&mut clean), Polled::Nothing);
         // The file grows: a clean tab is re-read, styling and all.
@@ -7998,7 +8214,7 @@ mod tests {
 
         // The same file, changed again under unsaved edits: the person's work
         // wins and the tab is flagged instead.
-        let mut dirty = Tab::new(Document::from_file(&path).expect("open"));
+        let mut dirty = Tab::new(Document::from_file(&path).expect("open"), &UdlSet::new());
         dirty.editor.insert("x");
         assert!(dirty.editor.doc.is_dirty());
         std::fs::write(&path, "one\ntwo\nthree\n").expect("write");
@@ -8007,7 +8223,7 @@ mod tests {
         assert!(dirty.editor.doc.has_disk_conflict());
 
         // Monitored, the newest bytes are the point, so they win.
-        let mut watched = Tab::new(Document::from_file(&path).expect("open"));
+        let mut watched = Tab::new(Document::from_file(&path).expect("open"), &UdlSet::new());
         watched.monitoring = true;
         watched.editor.insert("x");
         std::fs::write(&path, "one\ntwo\nthree\nfour\n").expect("write");
@@ -8519,17 +8735,47 @@ mod tests {
     }
 
     #[test]
-    fn the_two_switches_a_terminal_cannot_carry_say_so() {
+    fn the_language_switch_takes_a_user_defined_language_and_the_page_switch_refuses() {
+        // The languages come from a configuration folder of this test's own, so
+        // a definition on the machine that runs the suite changes nothing here.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = temp("udl-launch-home");
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("npp")).expect("a folder");
+        std::fs::write(
+            home.join("npp").join("userDefineLang.xml"),
+            concat!(
+                r#"<UserLang name="Logfile" ext="log">"#,
+                r#"<KeywordLists><Keywords name="Keywords1">ERROR</Keywords></KeywordLists>"#,
+                "</UserLang>",
+            ),
+        )
+        .expect("the language");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
         let path = temp("refuse-launch.txt");
-        std::fs::write(&path, "one\n").expect("the file");
+        std::fs::write(&path, "ERROR\n").expect("the file");
         let text = path.display().to_string();
+        // `-udl` names one of the definitions the file holds, and the document
+        // comes up highlighted by it without a second launch.
         let udl = nn_shared::cli::parse(["-nosession", "-udl=Logfile", &text])
             .expect("a command line");
-        let language = App::open_args(&udl).expect("open");
+        let mut language = App::open_args(&udl).expect("open");
+        assert_eq!(language.tabs[language.active].language, Language::Udl(0));
+        // The caret is lit on the cell it stands on, so the word is read from
+        // its second letter: what the test is asking about is the highlighting.
+        assert_eq!(tone_of(&mut language, "RROR"), Some(Tone::Keyword));
+        // A name that is in no definition is said out loud rather than dropped.
+        let nope = nn_shared::cli::parse(["-nosession", "-udl=Nope", &text])
+            .expect("a command line");
+        let unknown = App::open_args(&nope).expect("open");
         assert_eq!(
-            language.message(),
-            Some("-udl: user-defined languages are the window's")
+            unknown.message(),
+            Some("No user-defined language called Nope")
         );
+        // A page is the one switch left that a cell grid cannot carry.
         let print = nn_shared::cli::parse(["-nosession", "-quickPrint", &text])
             .expect("a command line");
         let printing = App::open_args(&print).expect("open");
@@ -8538,6 +8784,11 @@ mod tests {
             Some("-quickPrint: printing is the window's")
         );
         let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir_all(&home);
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]
@@ -11714,7 +11965,8 @@ mod tests {
         // A name on the command line is the file the user asked to see, so the
         // recovered buffer goes behind it rather than taking the front.
         let mut app = App::with_document(Document::from_file(&first).expect("first"));
-        app.tabs.push(Tab::new(Document::from_file(&second).expect("second")));
+        app.tabs
+            .push(Tab::new(Document::from_file(&second).expect("second"), &UdlSet::new()));
         app.active = 0;
         assert_eq!(app.restore_snapshot(&snapshot, &dir, true), 1);
         assert_eq!(app.tabs.len(), 3);
@@ -11722,7 +11974,8 @@ mod tests {
         // With no name, the recovered buffer is the one to show: it is the work
         // that would have been lost.
         let mut app = App::with_document(Document::from_file(&first).expect("first"));
-        app.tabs.push(Tab::new(Document::from_file(&second).expect("second")));
+        app.tabs
+            .push(Tab::new(Document::from_file(&second).expect("second"), &UdlSet::new()));
         app.active = 0;
         assert_eq!(app.restore_snapshot(&snapshot, &dir, false), 1);
         assert_eq!(app.tabs.len(), 3);
@@ -11759,7 +12012,7 @@ mod tests {
         // A split hides half the documents from most commands, and an edit in the
         // pane behind is still work a crash would cost.
         let mut split = app("text\n");
-        let mut behind = Tab::new(Document::new());
+        let mut behind = Tab::new(Document::new(), &UdlSet::new());
         behind.editor.doc.set_text("edited\n");
         split.other = Some(Pane::new(behind));
         assert!(split.snapshot_in().is_some(), "the other pane counts");
@@ -11881,6 +12134,130 @@ mod tests {
         app.run(Action::LanguagePlain);
         assert_ne!(tone_of(&mut app, "newtype"), Some(Tone::Keyword));
         assert_eq!(app.message(), Some("Language: Plain Text"));
+    }
+
+    #[test]
+    fn a_definition_of_the_users_own_wins_its_extension_and_the_menu_offers_it() {
+        let langs = UdlSet::parse(concat!(
+            r#"<UserLang name="Logfile" ext="log">"#,
+            r#"<KeywordLists><Keywords name="Keywords1">ERROR</Keywords></KeywordLists>"#,
+            "</UserLang>",
+        ));
+        assert_eq!(langs.by_name("Logfile"), Some(0), "the definition parsed");
+        // A document of a type the shell has no lexer for, with a word only the
+        // definition knows about: what is being asked is whether opening a file
+        // consults the definitions at all.
+        let path = temp("claims.log");
+        std::fs::write(&path, "ERROR\n").expect("the file");
+        let mut app = app("plain\n");
+        app.langs = langs;
+        app.rebuild_menus();
+        assert!(app.show_file(&path), "the file opened");
+        assert_eq!(app.tabs[app.active].language, Language::Udl(0));
+        assert_eq!(tone_of(&mut app, "RROR"), Some(Tone::Keyword));
+        // The Language menu offers the definition beside the built-in ones, and
+        // choosing that row is what `-udl` does from a command line.
+        fn labels(items: &[nn_shared::menu::Item], out: &mut Vec<String>) {
+            for item in items {
+                out.push(item.label.clone());
+                labels(&item.children, out);
+            }
+        }
+        let language = app
+            .menus
+            .tree()
+            .iter()
+            .find(|menu| menu.title == "Language")
+            .expect("a Language menu");
+        let mut rows = Vec::new();
+        labels(&language.items, &mut rows);
+        assert!(rows.iter().any(|row| row == "Logfile"), "{rows:?}");
+        // A tab highlighted by something else takes the definition back.
+        let kept = app.langs.clone();
+        app.tabs[app.active].set_language(&kept, Language::Plain);
+        assert_eq!(tone_of(&mut app, "RROR"), Some(Tone::Text));
+        app.run(Action::Language(0));
+        assert_eq!(tone_of(&mut app, "RROR"), Some(Tone::Keyword));
+        assert_eq!(app.message(), Some("Language: Logfile"));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_define_row_opens_the_language_file_and_starts_it_when_it_is_missing() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = temp("define-home");
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("npp")).expect("a folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let file = home.join("npp").join("userDefineLang.xml");
+        let mut app = app("sentinel\n");
+        app.run(Action::DefineLanguage);
+        // The window's dialog edits the file field by field; here the file is the
+        // document, in a tab of its own.
+        assert_eq!(app.tabs[app.active].editor.doc.path(), Some(file.as_path()));
+        // A file that was not there yet starts with the root element both readers
+        // accept, rather than a tab that cannot be saved.
+        let started = std::fs::read_to_string(&file).expect("the file");
+        assert!(started.contains("<NotepadPlus>"), "{started}");
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.starts_with("opened "), "{said}");
+        let _ = std::fs::remove_dir_all(&home);
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+    }
+
+    #[test]
+    fn saving_the_language_file_puts_its_languages_on_the_menu_at_once() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = temp("define-saved-home");
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("npp")).expect("a folder");
+        std::fs::write(
+            home.join("npp").join("userDefineLang.xml"),
+            concat!(
+                "<NotepadPlus>\n",
+                r#"<UserLang name="Logfile" ext="log">"#,
+                r#"<KeywordLists><Keywords name="Keywords1">ERROR</Keywords></KeywordLists>"#,
+                "</UserLang>\n",
+                "</NotepadPlus>\n",
+            ),
+        )
+        .expect("the language");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        // The tab list starts with no languages, as a shell opened before the file
+        // was written would: what fills the set is the save below.
+        let mut app = app("sentinel\n");
+        assert_eq!(app.langs.by_name("Logfile"), None);
+        app.run(Action::DefineLanguage);
+        app.run(Action::Save);
+        assert_eq!(app.langs.by_name("Logfile"), Some(0));
+        fn labels(items: &[nn_shared::menu::Item], out: &mut Vec<String>) {
+            for item in items {
+                out.push(item.label.clone());
+                labels(&item.children, out);
+            }
+        }
+        let mut rows = Vec::new();
+        if let Some(menu) = app.menus.tree().iter().find(|menu| menu.title == "Language") {
+            labels(&menu.items, &mut rows);
+        }
+        assert!(rows.iter().any(|row| row == "Logfile"), "{rows:?}");
+        let kept = std::fs::read_to_string(home.join("npp").join("userDefineLang.xml"))
+            .expect("the file");
+        assert!(kept.contains("Logfile"), "{kept}");
+        let _ = std::fs::remove_dir_all(&home);
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]

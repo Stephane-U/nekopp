@@ -185,8 +185,9 @@ mark would be a different feature wearing the old name.
 `-udl` names a user-defined language and wins over `-L`, because a document has
 one highlighter and the switch naming a rule set of the user's own is the more
 specific of the two. A name that matches no installed language is said out loud
-rather than falling back in silence. The terminal has no registry of its own to
-look one up in, so it refuses the switch by name.
+rather than falling back in silence. Both front-ends look the name up in the same
+file, so a language defined for the window is one the terminal can be started
+with.
 
 `-nosession` covers both directions. The session file is shared with every other
 window, so a run that did not read it must not be the run that replaces it.
@@ -603,12 +604,14 @@ disagree about what is wrong with a theme file.
 three files inside it, and keeps what a cell grid can use: the colours named by
 `config.xml`'s dark-mode flag, the tab width, and the shortcuts. The font size is
 left where it was, because a terminal's font is the terminal's, and
-`userDefineLang.xml` is read and counted but not kept, because a user-defined
-language needs a lexer registry this shell has no counterpart for. The sentence
-names that difference instead of claiming an import nobody would see:
-`Imported theme, tab width (font and 1 language for the window)`. Reader,
-refusals and sentence are `nn_shared::nppconfig`, so the window imports the same
-three files with the same code and honours all four of them.
+`userDefineLang.xml` is read and kept, because the languages are a file both
+front-ends read rather than a registry a terminal cannot have. The font size is
+the one thing left out, and the sentence says so instead of claiming an import
+nobody would see: `Imported theme, tab width, 1 language (font for the window)`.
+Languages are merged rather than replaced, so a definition made here survives an
+imported folder that does not hold it, and one of the same name is replaced.
+Reader, refusals and sentence are `nn_shared::nppconfig`, so the window imports
+the same three files with the same code.
 
 **Import plugin(s)** copies a `.wasm` into the plugin folder, with the same
 function the window calls, and says what arrived: `Imported one.wasm: 2
@@ -1476,11 +1479,13 @@ collection. Installed languages appear under "User-Defined"; the submenu exists
 even when it is empty, so the menu does not change shape when the first one is
 installed.
 
-Two of the three rows are in the terminal. The folder is handed to the desktop's
-handler and the bar names which folder was opened, since a terminal has no file
-manager of its own; the collection opens at the address the window opens.
-"Define your language..." is a form of a dozen fields, and it is still one of the
-four rows the terminal does not answer yet.
+All three rows are in the terminal. The folder is handed to the desktop's handler
+and the bar names which folder was opened, since a terminal has no file manager of
+its own; the collection opens at the address the window opens. "Define your
+language..." opens the file itself as a tab, because a form of a dozen fields is
+a dialog and a cell grid has none: what a reader writes there is what Notepad++
+reads, and saving the tab re-reads the definitions at once, so a new language
+reaches the Language menu without a restart.
 
 - None (Normal Text)
 - User Defined Language
@@ -2295,6 +2300,16 @@ A user-defined language claims file extensions, so opening `foo.ini` selects the
 user's INI language rather than the built-in one when both claim it. The
 installed languages appear under Language > User-Defined, and the submenu exists
 even when it is empty.
+
+The terminal reads the same file at launch and after the file is saved, so a
+language defined in either front-end is one the other draws. Eight keyword groups
+and eight delimiter pairs are sixteen colours in the window; a cell carries one
+tone, so the keyword groups are drawn as keywords and the delimiter pairs as
+strings, and a language that relies on two groups being different hues is one the
+window can draw and the terminal cannot tell apart -- the words still stand out
+from the text around them. `-udl` names one at launch, the Language menu lists
+what is installed, and "Define your language..." opens the file as a document,
+which is what the terminal has instead of the window's form.
 
 ### The function list
 
