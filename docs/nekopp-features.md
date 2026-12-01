@@ -2304,12 +2304,14 @@ even when it is empty.
 The terminal reads the same file at launch and after the file is saved, so a
 language defined in either front-end is one the other draws. Eight keyword groups
 and eight delimiter pairs are sixteen colours in the window; a cell carries one
-tone, so the keyword groups are drawn as keywords and the delimiter pairs as
-strings, and a language that relies on two groups being different hues is one the
-window can draw and the terminal cannot tell apart -- the words still stand out
-from the text around them. `-udl` names one at launch, the Language menu lists
-what is installed, and "Define your language..." opens the file as a document,
-which is what the terminal has instead of the window's form.
+tone, so the first four keyword groups borrow four tones of their own -- keyword,
+type, function, preprocessor -- the last four fold back on the first, and the
+delimiter pairs are drawn as strings, which is what a pair is. A definition that
+colours two of the last four groups differently is one the window can draw and the
+terminal cannot tell apart, and the words still stand out from the text around
+them. `-udl` names a language at launch, the Language menu lists what is
+installed, and "Define your language..." opens the file as a document, which is
+what the terminal has instead of the window's form.
 
 ### The function list
 
