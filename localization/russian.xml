@@ -483,6 +483,8 @@
                 <Item id="Same as default" name="Как по умолчанию"/>
                 <Item id="File Status Check" name="Проверка состояния файла"/>
                 <Item id="Scroll After Reload" name="Прокрутка после перезагрузки"/>
+                <Item id="Search Hidden Folders" name="Искать в скрытых папках"/>
+                <Item id="Search Depth" name="Глубина поиска"/>
                 <Item id="Export to:" name="Экспорт в:"/>
             <Item id="Count" name="Подсчитать"/>
             <Item id="Find All in Current Document" name="Найти всё в текущем документе"/>

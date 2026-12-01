@@ -473,6 +473,8 @@
                 <Item id="Same as default" name="כמו ברירת המחדל"/>
                 <Item id="File Status Check" name="בדיקת מצב הקובץ"/>
                 <Item id="Scroll After Reload" name="גלילה לאחר טעינה מחדש"/>
+                <Item id="Search Hidden Folders" name="חיפוש בתיקיות מוסתרות"/>
+                <Item id="Search Depth" name="עומק החיפוש"/>
                 <Item id="lines:" name="שורות:"/>
                 <Item id="Ln:" name="שו׳:"/>
                 <Item id="Rename to:" name="שינוי שם ל:"/>

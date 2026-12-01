@@ -448,6 +448,8 @@
                 <Item id="Same as default" name="Ca implicit"/>
                 <Item id="File Status Check" name="Verificarea stării fișierului"/>
                 <Item id="Scroll After Reload" name="Derulează după reîncărcare"/>
+                <Item id="Search Hidden Folders" name="Caută în dosare ascunse"/>
+                <Item id="Search Depth" name="Adâncimea căutării"/>
                 <Item id="lines:" name="linii:"/>
                 <Item id="length:" name="lungime:"/>
                 <Item id="LARGE" name="MARE"/>

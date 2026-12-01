@@ -467,6 +467,8 @@
                 <Item id="Same as default" name="기본값과 동일"/>
                 <Item id="File Status Check" name="파일 상태 확인"/>
                 <Item id="Scroll After Reload" name="다시 로드 후 스크롤"/>
+                <Item id="Search Hidden Folders" name="숨김 폴더 검색"/>
+                <Item id="Search Depth" name="검색 깊이"/>
                 <Item id="Import theme from:" name="테마를 가져올 위치:"/>
                 <Item id="File Dialog" name="파일 대화 상자"/>
                 <Item id="New Document: EOL" name="새 문서: 줄 끝 문자"/>

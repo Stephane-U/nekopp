@@ -68,6 +68,12 @@ pub struct FindInFiles {
     pub max_file_bytes: u64,
     /// How deep to recurse.
     pub max_depth: usize,
+    /// Whether the walk descends into folders whose name starts with a dot.
+    ///
+    /// Off, and it is the default a reader expects: a source tree's `.git`,
+    /// `.cache` and `.venv` are not what find-in-files is for. A tree that keeps
+    /// its sources under a dotted folder is why the switch exists.
+    pub hidden: bool,
 }
 
 /// Directories that are never worth searching.
@@ -94,6 +100,7 @@ impl FindInFiles {
             max_hits: 2_000,
             max_file_bytes: 8 * 1024 * 1024,
             max_depth: 24,
+            hidden: false,
         }
     }
 
@@ -111,6 +118,18 @@ impl FindInFiles {
             .filter(|f| !f.is_empty())
             .map(str::to_string)
             .collect();
+        self
+    }
+
+    /// Sets how deep the walk goes, counted from the directory it starts in.
+    pub fn with_depth(mut self, depth: usize) -> Self {
+        self.max_depth = depth;
+        self
+    }
+
+    /// Sets whether dotted folders are walked.
+    pub fn with_hidden(mut self, hidden: bool) -> Self {
+        self.hidden = hidden;
         self
     }
 
@@ -179,7 +198,8 @@ impl FindInFiles {
             };
             if meta.is_dir() {
                 let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if SKIP_DIRS.contains(&name) || name.starts_with('.') || self.excluded(name) {
+                let dotted = name.starts_with('.') && !self.hidden;
+                if SKIP_DIRS.contains(&name) || dotted || self.excluded(name) {
                     continue;
                 }
                 self.walk(&path, depth + 1, search, hits, seen);
@@ -485,6 +505,65 @@ mod tests {
             .run()
             .unwrap();
         assert_eq!(hits.len(), 3);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_dotted_folder_is_walked_only_when_it_is_asked_for() {
+        let dir = temp_dir("hidden");
+        std::fs::create_dir_all(dir.join(".config")).unwrap();
+        std::fs::write(dir.join(".config/settings.txt"), "needle\n").unwrap();
+        std::fs::write(dir.join("plain.txt"), "needle\n").unwrap();
+        assert!(SKIP_DIRS.is_empty() || !SKIP_DIRS.contains(&".config"));
+
+        // Off by default, which is what a source tree's `.git` needs.
+        let hits = FindInFiles::new("needle", &dir).run().unwrap();
+        assert_eq!(hits.len(), 1);
+        assert!(hits[0].path.ends_with("plain.txt"));
+
+        // Asked for, the dotted folder is walked like any other.
+        let hits = FindInFiles::new("needle", &dir)
+            .with_hidden(true)
+            .run()
+            .unwrap();
+        assert_eq!(hits.len(), 2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_depth_counts_the_folders_below_the_root() {
+        let dir = temp_dir("depth");
+        std::fs::create_dir_all(dir.join("one/two")).unwrap();
+        std::fs::write(dir.join("root.txt"), "needle\n").unwrap();
+        std::fs::write(dir.join("one/one.txt"), "needle\n").unwrap();
+        std::fs::write(dir.join("one/two/two.txt"), "needle\n").unwrap();
+
+        // Depth n reads the folders n levels below the root, and the root's own
+        // files are always read.
+        assert_eq!(
+            FindInFiles::new("needle", &dir)
+                .with_depth(0)
+                .run()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            FindInFiles::new("needle", &dir)
+                .with_depth(1)
+                .run()
+                .unwrap()
+                .len(),
+            2
+        );
+        assert_eq!(
+            FindInFiles::new("needle", &dir)
+                .with_depth(2)
+                .run()
+                .unwrap()
+                .len(),
+            3
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

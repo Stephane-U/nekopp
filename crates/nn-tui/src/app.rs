@@ -3840,7 +3840,10 @@ impl App {
         }
         // The filters are the prompt's last clause: `*.rs !vendor`. Semicolons
         // work too, which is how a settings file would have written them.
-        let search = FindInFiles::new(&pattern, &directory).with_filters(&query.filters.join(";"));
+        let search = FindInFiles::new(&pattern, &directory)
+            .with_filters(&query.filters.join(";"))
+            .with_hidden(self.settings.search_hidden)
+            .with_depth(usize::from(self.settings.search_depth));
         match search.run() {
             Ok(hits) => {
                 let message = format!(

@@ -456,6 +456,8 @@
                 <Item id="Same as default" name="Stejné jako výchozí"/>
                 <Item id="File Status Check" name="Kontrola stavu souboru"/>
                 <Item id="Scroll After Reload" name="Posunout po načtení"/>
+                <Item id="Search Hidden Folders" name="Hledat ve skrytých složkách"/>
+                <Item id="Search Depth" name="Hloubka hledání"/>
                 <Item id="Col:" name="Sloupec:"/>
                 <Item id="Folder:" name="Složka:"/>
                 <Item id="Run Multiple Macros" name="Spustit více maker"/>

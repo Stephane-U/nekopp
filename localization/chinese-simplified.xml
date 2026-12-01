@@ -424,6 +424,8 @@
                 <Item id="Same as default" name="同默认值"/>
                 <Item id="File Status Check" name="文件状态检查"/>
                 <Item id="Scroll After Reload" name="重新加载后滚动"/>
+                <Item id="Search Hidden Folders" name="搜索隐藏文件夹"/>
+                <Item id="Search Depth" name="搜索深度"/>
                 <Item id="Load session:" name="加载会话:"/>
                 <Item id="Save as:" name="另存为:"/>
                 <Item id="Save a copy as:" name="另存副本为:"/>

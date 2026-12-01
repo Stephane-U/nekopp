@@ -477,6 +477,8 @@
                 <Item id="Same as default" name="Samme som standard"/>
                 <Item id="File Status Check" name="Kontrol af filstatus"/>
                 <Item id="Scroll After Reload" name="Rul efter genindlæsning"/>
+                <Item id="Search Hidden Folders" name="Søg i skjulte mapper"/>
+                <Item id="Search Depth" name="Søgningsdybde"/>
                 <Item id="Character code:" name="Tegnkode:"/>
                 <Item id="On" name="Til"/>
                 <Item id="Print" name="Udskriv"/>

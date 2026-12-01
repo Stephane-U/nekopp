@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 27;
+pub const ROWS: usize = 29;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,6 +51,10 @@ pub enum Row {
     FileStatus,
     /// Whether a reload scrolls to the end of the document.
     ScrollAfterReload,
+    /// Whether find-in-files walks into a folder whose name starts with a dot.
+    SearchHiddenFolders,
+    /// How many folders deep find-in-files walks.
+    SearchDepth,
     Minimap,
     Toolbar,
     FunctionList,
@@ -84,6 +88,8 @@ impl Row {
         Row::Wrap,
         Row::FileStatus,
         Row::ScrollAfterReload,
+        Row::SearchHiddenFolders,
+        Row::SearchDepth,
         Row::Minimap,
         Row::Toolbar,
         Row::FunctionList,
@@ -123,6 +129,11 @@ impl Row {
             // the label says what is checked, and the values say how much.
             Row::FileStatus => "File Status Check",
             Row::ScrollAfterReload => "Scroll After Reload",
+            // The two rows a search of a tree is tuned with. Prefixed like the
+            // New Document rows, and for the same reason: the label is the
+            // only heading this one list has.
+            Row::SearchHiddenFolders => "Search Hidden Folders",
+            Row::SearchDepth => "Search Depth",
             Row::Minimap => "Minimap",
             Row::Toolbar => "Toolbar",
             Row::FunctionList => "Function List",
@@ -154,6 +165,7 @@ impl Row {
             Row::BackspaceUnindents
                 | Row::Wrap
                 | Row::ScrollAfterReload
+                | Row::SearchHiddenFolders
                 | Row::Minimap
                 | Row::Toolbar
                 | Row::FunctionList
@@ -249,6 +261,8 @@ pub fn value_of_for(
         Row::Wrap => on_off(settings.wrap),
         Row::FileStatus => tr(settings.file_status.label()).to_string(),
         Row::ScrollAfterReload => on_off(settings.scroll_after_reload),
+        Row::SearchHiddenFolders => on_off(settings.search_hidden),
+        Row::SearchDepth => format!("{}", settings.search_depth),
         Row::Minimap => on_off(settings.minimap),
         Row::Toolbar => on_off(settings.toolbar),
         Row::FunctionList => on_off(settings.function_list),
@@ -419,6 +433,14 @@ pub fn adjust_for(
             settings.file_status = all[next];
         }
         Row::ScrollAfterReload => settings.scroll_after_reload = !settings.scroll_after_reload,
+        Row::SearchHiddenFolders => settings.search_hidden = !settings.search_hidden,
+        Row::SearchDepth => {
+            // One folder a press, and never below one: a walk that cannot
+            // leave the root is not a search of a tree.
+            let depth = i32::from(settings.search_depth) + delta;
+            settings.search_depth =
+                depth.clamp(i32::from(MIN_SEARCH_DEPTH), i32::from(MAX_SEARCH_DEPTH)) as u8;
+        }
         Row::Minimap => settings.minimap = !settings.minimap,
         Row::Toolbar => settings.toolbar = !settings.toolbar,
         Row::FunctionList => settings.function_list = !settings.function_list,
@@ -599,8 +621,8 @@ use nn_core::codepage::CodePage;
 use nn_core::{Document, Encoding, EolMode};
 
 use crate::settings::{FileDialog, Settings, UiScale, MAX_AUTOSAVE, MAX_FONT_SIZE,
-    MAX_PLAYGROUND_MINUTES, MAX_TAB_WIDTH, MIN_AUTOSAVE, MIN_FONT_SIZE,
-    MIN_PLAYGROUND_MINUTES, MIN_TAB_WIDTH};
+    MAX_PLAYGROUND_MINUTES, MAX_SEARCH_DEPTH, MAX_TAB_WIDTH, MIN_AUTOSAVE, MIN_FONT_SIZE,
+    MIN_PLAYGROUND_MINUTES, MIN_SEARCH_DEPTH, MIN_TAB_WIDTH};
 
 #[cfg(test)]
 mod tests {
@@ -870,6 +892,40 @@ mod tests {
         // The direction is ignored, which is what a switch row is.
         assert!(adjust(&mut settings, Row::ScrollAfterReload, -1, &languages));
         assert!(!settings.scroll_after_reload);
+    }
+
+    #[test]
+    fn the_search_rows_set_the_switch_and_the_depth() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        assert!(!settings.search_hidden);
+        assert_eq!(
+            value_of(&settings, Row::SearchHiddenFolders, &languages, &identity),
+            "Off",
+        );
+        assert!(adjust(
+            &mut settings,
+            Row::SearchHiddenFolders,
+            1,
+            &languages
+        ));
+        assert!(settings.search_hidden);
+        // The depth is a number a press steps by one, and it stops at both
+        // ends rather than wrapping around to the other.
+        assert_eq!(
+            value_of(&settings, Row::SearchDepth, &languages, &identity),
+            "24",
+        );
+        assert!(adjust(&mut settings, Row::SearchDepth, 1, &languages));
+        assert_eq!(settings.search_depth, 25);
+        for _ in 0..100 {
+            adjust(&mut settings, Row::SearchDepth, 1, &languages);
+        }
+        assert_eq!(settings.search_depth, crate::settings::MAX_SEARCH_DEPTH);
+        for _ in 0..100 {
+            adjust(&mut settings, Row::SearchDepth, -1, &languages);
+        }
+        assert_eq!(settings.search_depth, crate::settings::MIN_SEARCH_DEPTH);
     }
 
     #[test]

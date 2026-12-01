@@ -1120,7 +1120,11 @@ filters clause comes last and its terms are separated by spaces, semicolons or
 commas; a term that starts with `!` is an exclusion and wins over the terms that
 name what to include, which is what `!vendor` or `!*.min.js` is for. An
 exclusion that names a directory prunes it whole, so the walk never descends
-into it. Hits
+into it. Two preferences decide how far the walk goes: a folder whose name
+starts with a dot is skipped unless "Search Hidden Folders" is on, and the walk
+stops below "Search Depth" levels, which is 24 by default. The directory in the
+clause is counted as the top of the search, so a depth of one reads that folder
+and the files in it. Hits
 stream into the results panel as the walk proceeds, and clicking one opens the
 file at the line. "Find in Projects" runs the same search over every project
 root, with the same clauses.
@@ -2844,6 +2848,8 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Word Wrap | On or off | Off |
 | File Status Check | Disable, This document, All documents | All documents |
 | Scroll After Reload | On or off: whether a reload follows the end of the file | Off |
+| Search Hidden Folders | On or off: whether find-in-files walks into folders whose name starts with a dot | Off |
+| Search Depth | How many folders deep find-in-files walks, 1 to 64 | 24 |
 | Minimap | On or off | On |
 | Toolbar | On or off | On |
 | Function List | On or off | Off |

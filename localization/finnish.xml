@@ -453,6 +453,8 @@
                 <Item id="Same as default" name="Sama kuin oletus"/>
                 <Item id="File Status Check" name="Tiedoston tilan tarkistus"/>
                 <Item id="Scroll After Reload" name="Vieritä uudelleenlatauksen jälkeen"/>
+                <Item id="Search Hidden Folders" name="Etsi piilotetuista kansioista"/>
+                <Item id="Search Depth" name="Haun syvyys"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Go to line:" name="Siirry riville:"/>
                 <Item id="Built-in browser" name="Sisäinen selain"/>

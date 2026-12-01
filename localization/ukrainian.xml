@@ -481,6 +481,8 @@
                 <Item id="Same as default" name="Як типове"/>
                 <Item id="File Status Check" name="Перевірка стану файлу"/>
                 <Item id="Scroll After Reload" name="Прокрутити після перезавантаження"/>
+                <Item id="Search Hidden Folders" name="Шукати в прихованих теках"/>
+                <Item id="Search Depth" name="Глибина пошуку"/>
                 <Item id="Import from:" name="Імпорт з:"/>
                 <Item id="Import plugin from:" name="Імпорт плагіна з:"/>
                 <Item id="Import theme from:" name="Імпорт теми з:"/>

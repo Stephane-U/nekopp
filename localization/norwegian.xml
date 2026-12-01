@@ -479,6 +479,8 @@
                 <Item id="Same as default" name="Samme som standard"/>
                 <Item id="File Status Check" name="Kontroll av filstatus"/>
                 <Item id="Scroll After Reload" name="Rull etter innlasting"/>
+                <Item id="Search Hidden Folders" name="Søk i skjulte mapper"/>
+                <Item id="Search Depth" name="Søkedybde"/>
                 <Item id="Character code:" name="Tegnkode:"/>
                 <Item id="bad regex" name="ugyldig regulært uttrykk"/>
                 <Item id="Toolbar" name="Verktøylinje"/>

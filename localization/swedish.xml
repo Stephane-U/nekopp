@@ -474,6 +474,8 @@
                 <Item id="Same as default" name="Samma som standard"/>
                 <Item id="File Status Check" name="Kontroll av filstatus"/>
                 <Item id="Scroll After Reload" name="Rulla efter omladdning"/>
+                <Item id="Search Hidden Folders" name="Sök i dolda mappar"/>
+                <Item id="Search Depth" name="Sökdjup"/>
                 <Item id="Character code:" name="Teckenkod:"/>
                 <Item id="Font Size" name="Teckenstorlek"/>
                 <Item id="Window Scale" name="Fönsterskala"/>

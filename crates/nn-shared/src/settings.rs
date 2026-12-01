@@ -269,6 +269,15 @@ pub use crate::theme::ThemeChoice;
 
 // What is left of this choice's own behaviour is the colours, and the colours
 // are the catalogue's: `themes::palette_of` reads them.
+/// The smallest and largest depths the preferences dialog offers.
+///
+/// One level below the root is a shallow search -- a folder of files and the
+/// folders under it -- and 64 is past any tree a reader browses by hand. Zero is
+/// not offered: a walk that cannot leave the root is not a search of a tree, and
+/// the menu row that asks for one would look broken.
+pub const MIN_SEARCH_DEPTH: u8 = 1;
+pub const MAX_SEARCH_DEPTH: u8 = 64;
+
 /// Which open documents are watched for a change on disk.
 ///
 /// A poll, not a watch: one `stat` per document per second costs microseconds
@@ -379,6 +388,13 @@ pub struct Settings {
     /// choice existed: a build that rewrites a header while it is open in a tab
     /// behind the one being edited is the case the poll is for.
     pub file_status: FileStatus,
+    /// Whether find-in-files walks into folders whose name starts with a dot.
+    ///
+    /// Off, so a tree's `.git` and `.cache` stay out of a search. A source tree
+    /// that keeps its code under a dotted folder is the case the switch is for.
+    pub search_hidden: bool,
+    /// How many folders deep find-in-files walks.
+    pub search_depth: u8,
     /// Whether a reload scrolls to the end of the document.
     ///
     /// Off by default. On, the tail of a log that another program is appending
@@ -592,6 +608,8 @@ impl Default for Settings {
             indent_overrides: Vec::new(),
             wrap: false,
             file_status: FileStatus::All,
+            search_hidden: false,
+            search_depth: 24,
             scroll_after_reload: false,
             minimap: true,
             toolbar: true,
@@ -725,6 +743,12 @@ impl Settings {
                 "wrap" => settings.wrap = value == "on",
                 "file_status" => {
                     settings.file_status = FileStatus::from_key(value).unwrap_or_default()
+                }
+                "search_hidden" => settings.search_hidden = value == "on",
+                "search_depth" => {
+                    if let Ok(depth) = value.parse::<u8>() {
+                        settings.search_depth = depth.clamp(MIN_SEARCH_DEPTH, MAX_SEARCH_DEPTH);
+                    }
                 }
                 "scroll_after_reload" => settings.scroll_after_reload = value == "on",
                 "minimap" => settings.minimap = value == "on",
@@ -884,6 +908,8 @@ impl Settings {
         }
         out.push_str(&format!("wrap {}\n", on_off(self.wrap)));
         out.push_str(&format!("file_status {}\n", self.file_status.key()));
+        out.push_str(&format!("search_hidden {}\n", on_off(self.search_hidden)));
+        out.push_str(&format!("search_depth {}\n", self.search_depth));
         out.push_str(&format!(
             "scroll_after_reload {}\n",
             on_off(self.scroll_after_reload)
@@ -1094,6 +1120,8 @@ mod tests {
             tab_width: 8,
             wrap: true,
             file_status: FileStatus::Current,
+            search_hidden: true,
+            search_depth: 5,
             scroll_after_reload: true,
             minimap: false,
             toolbar: false,

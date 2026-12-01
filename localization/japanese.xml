@@ -428,6 +428,8 @@
                 <Item id="Same as default" name="既定と同じ"/>
                 <Item id="File Status Check" name="ファイル状態の確認"/>
                 <Item id="Scroll After Reload" name="再読み込み後にスクロール"/>
+                <Item id="Search Hidden Folders" name="隠しフォルダーを検索"/>
+                <Item id="Search Depth" name="検索の深さ"/>
                 <Item id="Toolbar" name="ツールバー"/>
                 <Item id="Import theme from:" name="テーマのインポート元:"/>
                 <Item id="Hash file:" name="ファイルのハッシュ:"/>

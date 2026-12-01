@@ -333,8 +333,18 @@ impl Prefs {
         let hint_column = left + box_width.saturating_sub(2 + hint.chars().count());
         grid.text(hint_at, hint_column, hint, Tone::MenuHover);
 
-        for (index, row) in Row::ALL.iter().enumerate() {
-            let at = top + 2 + index;
+        // A terminal shorter than the list would hide the rows below the cut,
+        // and the two at the bottom -- Language and Shortcuts -- are the ones a
+        // user needs to reach. So the list scrolls with the lit row instead of
+        // stopping where the box does.
+        let room = hint_at.saturating_sub(top + 2);
+        let first = if self.selected < room {
+            0
+        } else {
+            self.selected + 1 - room
+        };
+        for (index, row) in Row::ALL.iter().enumerate().skip(first) {
+            let at = top + 2 + index - first;
             if at >= hint_at {
                 break;
             }
@@ -455,7 +465,7 @@ mod tests {
 
     /// What the dialog puts on an 80 by 24 grid, as text.
     fn screen(prefs: &Prefs, settings: &Settings) -> String {
-        // Tall enough for every row: the dialog is twenty-seven rows now, and a
+        // Tall enough for every row: the dialog is twenty-nine rows now, and a
         // screen that cut the last three would make the test about clipping
         // rather than about translation.
         let mut grid = Grid::new(80, 34);
@@ -610,6 +620,37 @@ mod tests {
         for row in Row::ALL {
             assert!(!prefs.value(&settings, row).is_empty(), "{row:?}");
         }
+    }
+
+    #[test]
+    fn a_short_terminal_scrolls_the_list_to_the_lit_row() {
+        let mut prefs = dialog();
+        let settings = Settings::default();
+        // Twenty-four lines is the smallest screen anyone runs a terminal in,
+        // and the box cannot hold twenty-nine rows in it.
+        let drawn = |prefs: &Prefs| {
+            let mut grid = Grid::new(80, 24);
+            prefs.draw(&mut grid, &settings);
+            (0..24)
+                .map(|row| (0..80).map(|c| grid.get(row, c).ch).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        // The bottom of the list is off screen until it is reached, and then it
+        // is on it: Shortcuts is the last row and the one a user goes looking
+        // for.
+        let text = drawn(&prefs);
+        assert!(!text.contains("Shortcuts"), "{text}");
+        prefs.set_selected(row_of(Row::Shortcuts));
+        let text = drawn(&prefs);
+        assert!(text.contains("Shortcuts"), "{text}");
+        // The lit row is the last line of the box, so nothing below it is cut.
+        let last = text
+            .lines()
+            .rev()
+            .find(|line| line.contains('│') && !line.trim().is_empty())
+            .expect("a box");
+        assert!(last.contains("Shortcuts"), "{last}");
     }
 
     #[test]

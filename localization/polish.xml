@@ -459,6 +459,8 @@
                 <Item id="Same as default" name="Jak domyślne"/>
                 <Item id="File Status Check" name="Sprawdzanie stanu pliku"/>
                 <Item id="Scroll After Reload" name="Przewiń po przeładowaniu"/>
+                <Item id="Search Hidden Folders" name="Szukaj w ukrytych folderach"/>
+                <Item id="Search Depth" name="Głębokość wyszukiwania"/>
                 <Item id="Volatile Find" name="Ulotne wyszukiwanie"/>
                 <Item id="Search URL:" name="URL wyszukiwania:"/>
                 <Item id="Run Multiple Macros" name="Uruchom wiele makr"/>

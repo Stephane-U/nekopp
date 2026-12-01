@@ -418,6 +418,8 @@
                 <Item id="Same as default" name="Igual que el valor por defecto"/>
                 <Item id="File Status Check" name="Comprobar estado del archivo"/>
                 <Item id="Scroll After Reload" name="Desplazar tras recargar"/>
+                <Item id="Search Hidden Folders" name="Buscar en carpetas ocultas"/>
+                <Item id="Search Depth" name="Profundidad de búsqueda"/>
                 <Item id="Hash file:" name="Archivo de suma de verificación:"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Arriba/Abajo  Izquierda/Derecha  Intro  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Arriba/Abajo  Izquierda/Derecha  Intro abre  Esc cierra"/>
