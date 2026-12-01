@@ -2896,9 +2896,12 @@ edits, in which case the buffer wins and the tab is flagged instead; a tab
 monitored with tail -f resolves the other way, because there the file is the
 point. The second row decides where the view lands after a reload: off, the
 scroll stays where it was, which is what someone editing wants; on, the view
-goes to the last line, which is what a log being appended to wants. The caret
-never moves -- a reload is not a jump, and a caret pulled out from under a hand
-that is typing is worse than a tail that stops following.
+goes to the last line, which is what a log being appended to wants. The two
+front-ends get there differently, because a window has a view position of its
+own and a cell grid does not: the window scrolls and leaves the caret where it
+was, and the terminal moves the caret to the end, since every frame there
+scrolls just enough to keep the caret on screen. On is off by default, so a
+reload never moves anything unless it was asked to.
 
 The file dialog choice exists because neither answer is right everywhere. The
 XDG portal is the native chooser and respects the desktop's bookmarks, but it

@@ -445,14 +445,25 @@ enum Polled {
     Conflict,
 }
 
-/// Puts `tab`'s view on its last line, for a reader who asked a reload to
-/// follow the end of the file.
+/// Puts `tab` on its last line, for a reader who asked a reload to follow the
+/// end of the file.
 ///
-/// The caret is left where it was: a reload is not a jump, and a caret moved out
-/// from under a hand that is typing is worse than a tail that stops following.
+/// The caret moves, because a terminal has no view position of its own: every
+/// frame scrolls just enough to keep the caret on screen, so a view scrolled
+/// anywhere else would be undone before it was drawn. Moving the caret is what
+/// a pager does with a tail, and it is the only thing that stays put from one
+/// frame to the next.
 fn scroll_to_end(tab: &mut Tab) {
-    let total = tab.editor.doc.visible_line_count();
-    tab.editor.viewport.scroll_to_bottom(total);
+    let end = tab.editor.doc.len_chars();
+    tab.editor.set_caret(end);
+    // What the last frame found room for is a fact about the old caret, and the
+    // reveal reads it as "the new line is one past the bottom" -- moving the
+    // view a line at a time, so a tail twenty lines longer than the window
+    // would take twenty frames to catch up. Forgetting it makes the reveal
+    // treat the move as the jump it is and put the last line at the bottom.
+    tab.visible_until = 0;
+    tab.scroll_seg = 0;
+    tab.scroll_col = 0;
 }
 
 /// Re-reads `tab`'s file if it changed on disk, and says what it found.
@@ -8434,9 +8445,18 @@ mod tests {
         std::fs::write(&path, format!("{long}tail\n")).expect("write");
         app.settings_mut().scroll_after_reload = true;
         app.poll_disk();
+        // The caret is on the last line, which is the only place a terminal can
+        // put the view, and the frame draws that line instead of line 0.
+        let len = app.tab().editor.doc.len_chars();
+        assert_eq!(app.tab().editor.caret(), len);
+        let rows = drawn(&mut app, 60, 10);
         assert!(
-            app.tab().editor.viewport.first_line > 0,
-            "the view stayed at the top"
+            rows.iter().any(|row| row.contains("tail")),
+            "the screen shows the top: {rows:?}"
+        );
+        assert!(
+            !rows.iter().any(|row| row.contains("line 0")),
+            "the screen still starts at the first line: {rows:?}"
         );
         let _ = std::fs::remove_file(&path);
     }
