@@ -27,6 +27,12 @@
 //! is one visit to the menu. A name that has gone in the meantime is not an
 //! error -- [`Step::Chosen`] carries the index, and the shell knows the tabs.
 //!
+//! The order is the one the window shows: the documents as they were last in
+//! front, [`nn_shared::mru`]'s answer, and the first row is the document the
+//! shell is in now. So a row is not the tab of the same number, which is why each
+//! one carries its own [`Row::tab`] and why the answer of `Enter` is that tab
+//! rather than the row the cursor stood on.
+//!
 //! A keystroke is answered in the four ways the results list answers one,
 //! [`Step`] is that list's, because the shell handles all three lists the same
 //! way and three enums saying the same four things would drift apart.
@@ -45,11 +51,22 @@ const VISIBLE_ROWS: usize = 8;
 /// What the list's header says, which is the name of the row that opened it.
 pub const HEADER: &str = "Document List";
 
-/// The open documents' names, the cursor, and whether the list is on screen.
+/// One document as the list draws it.
+pub struct Row {
+    /// The name, with the markers the strip puts on it and the one the window
+    /// adds to the document in front.
+    pub label: String,
+    /// The tab this row stands for, as an index into the shell's strip.
+    ///
+    /// Not the row's own number: the rows are in the order the documents were
+    /// last in front, and the strip is in the order they were opened.
+    pub tab: usize,
+}
+
+/// The open documents, the cursor, and whether the list is on screen.
 pub struct Docs {
-    /// One label per document, as the strip would name it, with the marker the
-    /// window puts on the one in front.
-    names: Vec<String>,
+    /// One row per document, in the order the docs list shows them.
+    rows: Vec<Row>,
     /// Index of the first visible name.
     scroll: usize,
     /// Index of the document the cursor is standing on.
@@ -63,7 +80,7 @@ impl Docs {
     /// An empty list, closed.
     pub fn new() -> Self {
         Docs {
-            names: Vec::new(),
+            rows: Vec::new(),
             scroll: 0,
             selected: 0,
             open: false,
@@ -76,34 +93,41 @@ impl Docs {
         self.open
     }
 
-    /// Opens the list on `names`, with the cursor on `selected`.
+    /// Opens the list on `rows`, with the cursor on the document in tab
+    /// `selected`.
     ///
-    /// `selected` is clamped rather than trusted, and an empty list stays shut:
-    /// a shell always has a document open, so no rows means the command was run
-    /// before there was a strip to read.
-    pub fn show(&mut self, names: Vec<String>, selected: usize) {
-        self.open = !names.is_empty();
-        self.selected = selected.min(names.len().saturating_sub(1));
-        self.names = names;
+    /// `selected` is the tab rather than the row because that is what the shell
+    /// knows: which document is in front. The row is found from it, and a
+    /// document that is not in the rows at all -- a list taken before it opened
+    /// -- puts the cursor on the first row. An empty list stays shut: a shell
+    /// always has a document open, so no rows means the command was run before
+    /// there was a strip to read.
+    pub fn show(&mut self, rows: Vec<Row>, selected: usize) {
+        self.open = !rows.is_empty();
+        self.selected = rows
+            .iter()
+            .position(|row| row.tab == selected)
+            .unwrap_or(0);
+        self.rows = rows;
         self.scroll = 0;
         self.reveal();
     }
 
-    /// Puts the list away, keeping the names it had.
+    /// Puts the list away, keeping the rows it had.
     pub fn close(&mut self) {
         self.open = false;
     }
 
     /// The rows the list wants, given how many the screen can spare.
     ///
-    /// A header plus the names it can show, and never a row of the document's
+    /// A header plus the rows it can show, and never a row of the document's
     /// last: the strip over the text already says which tab is in front, and
     /// this is the list of them all.
     pub fn screen_rows(&self, room: usize) -> usize {
         if !self.open {
             return 0;
         }
-        (self.names.len().min(VISIBLE_ROWS) + 1).min(room)
+        (self.rows.len().min(VISIBLE_ROWS) + 1).min(room)
     }
 
     /// Handles a key, answering what it meant.
@@ -119,11 +143,16 @@ impl Docs {
                 Step::Moved
             }
             Key::LineEnd => {
-                self.selected = self.names.len().saturating_sub(1);
+                self.selected = self.rows.len().saturating_sub(1);
                 self.reveal();
                 Step::Moved
             }
-            Key::Enter if !self.names.is_empty() => Step::Chosen(self.selected),
+            // The tab the row stands for, not the row: the two are different
+            // numbers as soon as the list is in the order documents were used.
+            Key::Enter => match self.rows.get(self.selected) {
+                Some(row) => Step::Chosen(row.tab),
+                None => Step::No,
+            },
             Key::Escape => {
                 self.close();
                 Step::Closed
@@ -134,10 +163,10 @@ impl Docs {
 
     /// Moves the cursor by `delta` rows, and keeps it on the screen.
     fn step(&mut self, delta: isize) -> Step {
-        if self.names.is_empty() {
+        if self.rows.is_empty() {
             return Step::No;
         }
-        let last = self.names.len() - 1;
+        let last = self.rows.len() - 1;
         let next = (self.selected as isize + delta).clamp(0, last as isize);
         self.selected = next as usize;
         self.reveal();
@@ -153,7 +182,7 @@ impl Docs {
         if self.selected >= self.scroll + rows {
             self.scroll = self.selected + 1 - rows;
         }
-        let most = self.names.len().saturating_sub(rows);
+        let most = self.rows.len().saturating_sub(rows);
         self.scroll = self.scroll.min(most);
     }
 
@@ -175,7 +204,7 @@ impl Docs {
         grid.text(top, 0, &format!(" {HEADER}"), Tone::Menu);
         for offset in 0..rows.saturating_sub(1) {
             let index = self.scroll + offset;
-            if index >= self.names.len() {
+            if index >= self.rows.len() {
                 break;
             }
             let tone = if index == self.selected {
@@ -190,8 +219,10 @@ impl Docs {
             // One column of padding, then the name cut to what the row holds:
             // a name longer than the screen is cut with a mark rather than
             // spilling, which `nn_shared`'s `truncate` does for the other lists.
-            let text =
-                nn_shared::results::truncate(&self.names[index], width.saturating_sub(1));
+            let text = nn_shared::results::truncate(
+                &self.rows[index].label,
+                width.saturating_sub(1),
+            );
             grid.text(at, 0, &format!(" {text}"), tone);
         }
     }
@@ -207,13 +238,19 @@ impl Default for Docs {
 mod tests {
     use super::*;
 
-    fn names(count: usize) -> Vec<String> {
-        (0..count).map(|index| format!("doc{index}.txt")).collect()
+    /// `count` rows in strip order, each standing for the tab of its number.
+    fn rows(count: usize) -> Vec<Row> {
+        (0..count)
+            .map(|index| Row {
+                label: format!("doc{index}.txt"),
+                tab: index,
+            })
+            .collect()
     }
 
     fn list(count: usize) -> Docs {
         let mut docs = Docs::new();
-        docs.show(names(count), 0);
+        docs.show(rows(count), 0);
         docs
     }
 
@@ -237,7 +274,7 @@ mod tests {
         docs.show(Vec::new(), 0);
         assert!(!docs.is_open());
         assert_eq!(docs.screen_rows(20), 0);
-        docs.show(names(2), 0);
+        docs.show(rows(2), 0);
         assert!(docs.is_open());
         // A header and the two names.
         assert_eq!(docs.screen_rows(20), 3);
@@ -246,7 +283,17 @@ mod tests {
     #[test]
     fn the_header_names_the_list_and_the_names_are_drawn_under_it() {
         let mut docs = Docs::new();
-        docs.show(vec!["one.txt".to_string(), "two.txt  (active)".to_string()], 1);
+        let entries = vec![
+            Row {
+                label: "one.txt".to_string(),
+                tab: 0,
+            },
+            Row {
+                label: "two.txt  (active)".to_string(),
+                tab: 1,
+            },
+        ];
+        docs.show(entries, 1);
         let rows = drawn(&mut docs, 4, 40);
         assert_eq!(rows[0].trim(), HEADER);
         assert_eq!(rows[1].trim_end(), " one.txt");
@@ -281,11 +328,43 @@ mod tests {
     }
 
     #[test]
-    fn an_index_past_the_end_is_clamped_and_enter_on_an_empty_list_is_no_choice() {
+    fn a_tab_missing_from_the_rows_puts_the_cursor_on_the_first_one() {
         let mut docs = Docs::new();
         assert_eq!(docs.handle(Key::Enter), Step::No);
         assert_eq!(docs.handle(Key::Down), Step::No);
-        docs.show(names(2), 9);
+        // The shell names a tab the list was not built with -- a list taken
+        // before that document opened. The first row is the document in front,
+        // so that is where a reader's cursor belongs.
+        docs.show(rows(2), 9);
+        assert_eq!(docs.handle(Key::Enter), Step::Chosen(0));
+    }
+
+    #[test]
+    fn a_row_answers_with_the_tab_it_stands_for_and_not_with_its_own_number() {
+        // The documents the reader was in last, in that order, and the tab
+        // strip still where it was opened: the rows and the tabs disagree.
+        let entries = vec![
+            Row {
+                label: "third.txt  (active)".to_string(),
+                tab: 2,
+            },
+            Row {
+                label: "first.txt".to_string(),
+                tab: 0,
+            },
+            Row {
+                label: "second.txt".to_string(),
+                tab: 1,
+            },
+        ];
+        let mut docs = Docs::new();
+        docs.show(entries, 2);
+        // The cursor starts on the tab the shell named, which is the first row
+        // here rather than the third.
+        assert_eq!(docs.handle(Key::Enter), Step::Chosen(2));
+        docs.handle(Key::Down);
+        assert_eq!(docs.handle(Key::Enter), Step::Chosen(0));
+        docs.handle(Key::Down);
         assert_eq!(docs.handle(Key::Enter), Step::Chosen(1));
     }
 
@@ -327,7 +406,13 @@ mod tests {
     #[test]
     fn a_long_name_is_cut_with_a_mark_rather_than_spilling() {
         let mut docs = Docs::new();
-        docs.show(vec!["x".repeat(200)], 0);
+        docs.show(
+            vec![Row {
+                label: "x".repeat(200),
+                tab: 0,
+            }],
+            0,
+        );
         let rows = drawn(&mut docs, 3, 20);
         assert_eq!(rows[1].chars().count(), 20);
         assert!(rows[1].contains('\u{2026}'), "{:?}", rows[1]);

@@ -88,6 +88,9 @@
 //! * [`snapshot`] -- the unsaved buffers, written beside the settings while the
 //!   editor runs: the manifest, the per-buffer files, and how long until the
 //!   next one is due.
+//! * [`mru`] -- the order the open documents were last in front, which is what
+//!   the Document List shows: a stamp per tab, and the list of indices the
+//!   order puts them in.
 //!
 //! The one dispatcher comes next; it is still in `nn-app` while the shape of what
 //! the terminal needs is being learned from the terminal.
@@ -122,5 +125,6 @@ pub mod paths;
 pub mod tabcolour;
 pub mod theme;
 pub mod marks;
+pub mod mru;
 pub mod windoworder;
 pub mod workspace;

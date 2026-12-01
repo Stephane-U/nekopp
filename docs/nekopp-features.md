@@ -3139,9 +3139,18 @@ Every open document with its title, the active one marked. Choosing a row
 switches to it. It is the answer to "which of these forty tabs is the one I
 want", and it is the same list as Window > Windows.
 
+The rows are in the order the documents were last worked in, not in the order
+their tabs were opened: the first row is the document you are in, the second the
+one you came from. A tab carries a number of its own for this, handed out when it
+opens, so sorting the strip or closing a tab does not rewrite the order -- a
+document is remembered by what it is, not by where its tab happens to stand. A
+document that has never been in front comes after the ones that have, in strip
+order.
+
 `Ctrl+Tab`'s Document Peeker is the same list in the terminal, because a cell
 grid has no pointer to hover a strip with: the row opens the list, the arrows
-walk it, and Enter switches.
+walk it, and Enter switches. The order is the same in both front-ends, from the
+same code, which is why the row a reader lands on is the document they expect.
 
 ### Change History
 

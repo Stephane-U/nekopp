@@ -327,6 +327,15 @@ pub struct Tab {
     /// sense would be a different place on every row -- so a tab keeps its own,
     /// and keeps it only across a run of vertical moves.
     desired_row: Option<usize>,
+    /// An identity no other tab of this run has, for the order the documents
+    /// were last in front.
+    ///
+    /// A number of its own rather than the strip position, because positions
+    /// move: a tab is closed, the strip is sorted, a pinned tab goes to the
+    /// front. The Document List would then be an order of documents the reader
+    /// never chose. `nn_shared::mru` hands it out, so the window's stamps and
+    /// the terminal's come from one counter and mean one thing.
+    stamp: u64,
 }
 
 /// Which lexer highlights a document.
@@ -418,6 +427,7 @@ impl Tab {
             group: fresh_group(),
             mirror_rev,
             desired_row: None,
+            stamp: nn_shared::mru::stamp(),
         }
     }
 
@@ -710,6 +720,14 @@ pub struct App {
     /// strip's names and choosing one switches tabs, where a symbol is a place in
     /// the document in front.
     docs: Docs,
+    /// The order the documents were last in front, which is the order the list
+    /// above shows them in.
+    ///
+    /// Told once a frame, from the tab the frame is being drawn for, rather than
+    /// by every command that can switch tabs: there are twenty of those and one
+    /// place a frame starts, and a rule with twenty places to keep in step is a
+    /// rule that is already out of step somewhere.
+    mru: nn_shared::mru::Mru,
     /// The recorded keystrokes, and whether one is being recorded.
     ///
     /// `nn_core`'s, and the same type the window holds: a recording is a list of
@@ -1330,6 +1348,7 @@ impl App {
             results: Results::new(),
             symbols: Symbols::new(),
             docs: Docs::new(),
+            mru: nn_shared::mru::Mru::new(),
             recorder: Macro::new(),
             workspace: Workspace::new(),
             charset: Charset::new(),
@@ -3538,6 +3557,12 @@ impl App {
             .path()
             .map(|path| path.display().to_string())
             .unwrap_or_else(|| "[No Name]".to_string());
+        // The closed document's stamp goes with it, so the order does not grow
+        // into a history of documents nothing can show. `order` drops it anyway;
+        // this is what keeps the list from holding a thousand numbers in a
+        // session that opened a thousand files.
+        let stamp = self.tabs[self.active].stamp;
+        self.mru.forget(stamp);
         self.tabs.remove(self.active);
         if self.active >= self.tabs.len() {
             self.active = self.tabs.len() - 1;
@@ -3670,6 +3695,7 @@ impl App {
         }
         // Back to front, so the indices of the tabs still to remove stay valid.
         for &index in doomed.iter().rev() {
+            self.mru.forget(self.tabs[index].stamp);
             self.tabs.remove(index);
         }
         self.active -= doomed.iter().filter(|&&index| index < active).count();
@@ -4354,6 +4380,12 @@ impl App {
     /// window shows it at the caret as a menu, and a terminal has no pointer, so
     /// the same rows are a list you walk and `Enter` switches to.
     ///
+    /// The order is the window's: the documents as they were last in front, so
+    /// the first row is the one the reader is in and the second is the one they
+    /// came from. A row carries the tab it stands for, because that order is not
+    /// the strip's, and the cursor starts on the active document wherever the
+    /// order put it.
+    ///
     /// Opening it puts the other two lists away, and they do the same to it in
     /// turn: all three share the rows over the status bar, and a frame that
     /// showed two of them would leave the document a few rows of its own.
@@ -4362,20 +4394,21 @@ impl App {
             self.docs.close();
             return;
         }
-        let names = self
-            .tabs
-            .iter()
-            .enumerate()
-            .map(|(index, tab)| {
+        let stamps: Vec<u64> = self.tabs.iter().map(|tab| tab.stamp).collect();
+        let order = self.mru.order(&stamps);
+        let rows = order
+            .into_iter()
+            .map(|index| {
+                let tab = &self.tabs[index];
                 let mut label = strip_name(&tab.editor.doc);
                 label.push_str(&tab_marks(&tab.editor.doc));
                 if index == self.active {
                     label.push_str("  (active)");
                 }
-                label
+                crate::docs::Row { label, tab: index }
             })
             .collect();
-        self.docs.show(names, self.active);
+        self.docs.show(rows, self.active);
         self.symbols.close();
         self.results.close();
     }
@@ -4874,6 +4907,11 @@ impl App {
 
     /// Draws the whole window.
     pub fn draw(&mut self, grid: &mut Grid) {
+        // The document this frame is drawn for is the one the reader is in, so
+        // this is where the order of the Document List is told. Every path that
+        // switches tabs -- a chord, a row of the list, a close, the session
+        // coming back -- ends in a frame, and none of them has to remember this.
+        self.mru.touch(self.tabs[self.active].stamp);
         // Before anything is read out of a tab: a twin's text is brought up to
         // date here, so no frame ever shows a clone that is a keystroke behind.
         self.sync_clones();
@@ -10380,6 +10418,40 @@ mod tests {
         app.handle(Key::Escape);
         assert!(!app.docs.is_open());
         assert_eq!(app.active, 0);
+    }
+
+    #[test]
+    fn the_document_list_shows_the_documents_in_the_order_they_were_last_in_front() {
+        let mut app = app("first\n");
+        app.run(Action::New);
+        app.run(Action::New);
+        app.tabs[0].editor.doc.set_path(Path::new("/tmp/one.txt"));
+        app.tabs[1].editor.doc.set_path(Path::new("/tmp/two.txt"));
+        app.tabs[2].editor.doc.set_path(Path::new("/tmp/three.txt"));
+        // A frame is what records the document the reader is in, so this walks
+        // the strip the way a reader would: the third, then the first, then the
+        // second.
+        for index in [2, 0, 1] {
+            app.active = index;
+            drawn(&mut app, 60, 20);
+        }
+        app.run(Action::DocumentList);
+        let rows = drawn(&mut app, 60, 20);
+        let header = rows
+            .iter()
+            .position(|row| row.contains("Document List"))
+            .unwrap_or_else(|| panic!("no list: {rows:?}"));
+        // The document in front first, then the one before it, then the oldest.
+        assert!(rows[header + 1].contains("two.txt"), "{rows:?}");
+        assert!(rows[header + 1].contains("(active)"), "{rows:?}");
+        assert!(rows[header + 2].contains("one.txt"), "{rows:?}");
+        assert!(rows[header + 3].contains("three.txt"), "{rows:?}");
+        // And a row still switches to the document it names, not to the tab of
+        // its own number: the second row is the first tab.
+        app.handle(Key::Down);
+        app.handle(Key::Enter);
+        assert_eq!(app.active, 0);
+        assert_eq!(app.message(), Some("one.txt (1/3)"));
     }
 
     #[test]

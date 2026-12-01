@@ -330,6 +330,15 @@ struct Tab {
     /// date. A stamp rather than a diff, because the sync does not care what
     /// changed, only that something did.
     mirror_rev: u64,
+    /// An identity no other tab of this run has, for the order the documents
+    /// were last in front.
+    ///
+    /// A number of its own rather than the strip position, because positions
+    /// move: a tab is closed, the strip is sorted, a pinned tab goes to the
+    /// front. The Document List would then be an order of documents the reader
+    /// never chose. `nn_shared::mru` hands it out, so the terminal's stamps and
+    /// the window's come from one counter and mean one thing.
+    stamp: u64,
 }
 
 /// A blank page in a tab, as Preferences > New Document describes it.
@@ -380,6 +389,7 @@ impl Tab {
             monitoring: false,
             group: fresh_group(),
             mirror_rev,
+            stamp: nn_shared::mru::stamp(),
         }
     }
 
@@ -615,6 +625,22 @@ struct State {
     gpu: Gpu,
     tabs: Vec<Tab>,
     active: usize,
+    /// The order the documents were last in front, which is the order both
+    /// lists of them show.
+    ///
+    /// Told once a frame, from the tab the frame is drawn for, rather than by
+    /// every command that can switch tabs: there are twenty of those and one
+    /// place a frame starts, and a rule with twenty places to keep in step is a
+    /// rule that is already out of step somewhere.
+    mru: nn_shared::mru::Mru,
+    /// The tabs the peeker's rows stand for.
+    ///
+    /// A row of the peeker is not the tab of the same number: the rows are in
+    /// the order the documents were last in front. Kept beside the peeker
+    /// because the box stores what it draws and nothing else, and a row that
+    /// answered its own number would switch to the wrong document exactly when
+    /// the order mattered.
+    peeker_tabs: Vec<usize>,
     view: EditorView,
     find: FindBar,
     /// The floating presentation of the same search.
@@ -1848,6 +1874,8 @@ impl State {
             gpu,
             tabs,
             active,
+            mru: nn_shared::mru::Mru::new(),
+            peeker_tabs: Vec::new(),
             view,
             find,
             find_dialog,
@@ -3093,9 +3121,16 @@ impl State {
             return;
         }
         if self.tabs.len() == 1 {
+            // The blank page that takes the closed document's place is a new
+            // tab, so the old one's stamp leaves the order with it.
+            self.mru.forget(self.tabs[0].stamp);
             self.tabs[0] = blank_tab(&self.settings, &self.langs);
             self.active = 0;
         } else {
+            // The closed document's stamp goes with it, so the order does not
+            // grow into a history of documents nothing can show. `order` drops
+            // it anyway; this is what keeps the list short in a long session.
+            self.mru.forget(self.tabs[self.active].stamp);
             self.tabs.remove(self.active);
             if self.active >= self.tabs.len() {
                 self.active = self.tabs.len() - 1;
@@ -3221,6 +3256,7 @@ impl State {
                 let path = path.to_path_buf();
                 self.signal_closed(&path);
             }
+            self.mru.forget(self.tabs[index].stamp);
             self.tabs.remove(index);
         }
         // The active tab survived, so it only moved down by the number of tabs
@@ -4074,6 +4110,12 @@ impl State {
     }
 
     fn render(&mut self) {
+        // The document this frame is drawn for is the one the reader is in, so
+        // this is where the order of the two document lists is told. Every path
+        // that switches tabs -- a chord, a row of the list, a click on the strip,
+        // a close, the session coming back -- ends in a frame, and none of them
+        // has to remember this.
+        self.mru.touch(self.tabs[self.active].stamp);
         self.sync_clones();
         self.sync_scroll();
         let frame = match self.gpu.surface.get_current_texture() {
@@ -6461,10 +6503,16 @@ impl State {
         // A pinned tab is marked here as well as in the strip: the chooser is
         // where a user looks for a document they cannot see, and a pin they
         // cannot see is a pin they will try to close.
-        let titles: Vec<String> = self
-            .tabs
+        // The documents as they were last in front, which is the order of the
+        // Document List: a chooser is where a reader looks for the document they
+        // just left. The tabs behind the rows are kept, because a row answers
+        // with its own number and that number is no longer the tab's.
+        let stamps: Vec<u64> = self.tabs.iter().map(|tab| tab.stamp).collect();
+        let order = self.mru.order(&stamps);
+        let titles: Vec<String> = order
             .iter()
-            .map(|tab| {
+            .map(|&index| {
+                let tab = &self.tabs[index];
                 if tab.pinned {
                     format!("* {}", tab.title())
                 } else {
@@ -6472,7 +6520,12 @@ impl State {
                 }
             })
             .collect();
-        self.peeker.show(titles, self.active);
+        let selected = order
+            .iter()
+            .position(|&index| index == self.active)
+            .unwrap_or(0);
+        self.peeker_tabs = order;
+        self.peeker.show(titles, selected);
         self.window.request_redraw();
     }
 
@@ -6480,7 +6533,11 @@ impl State {
     fn commit_peeker(&mut self) {
         if let Some(index) = self.peeker.selected() {
             self.peeker.close();
-            self.switch_tab(index);
+            // The row, not the tab: `peeker_tabs` is what says which document
+            // the row stood for.
+            if let Some(&tab) = self.peeker_tabs.get(index) {
+                self.switch_tab(tab);
+            }
         }
         self.window.request_redraw();
     }
@@ -7520,11 +7577,16 @@ impl State {
     }
 
     fn windows_list(&mut self) {
-        let entries: Vec<Entry> = self
-            .tabs
-            .iter()
-            .enumerate()
-            .map(|(index, tab)| {
+        // The documents as they were last in front, the terminal's order and
+        // its rule: the first row is the document the reader is in, the second
+        // the one they came from. A row carries the tab it stands for, because
+        // that order is not the strip's.
+        let stamps: Vec<u64> = self.tabs.iter().map(|tab| tab.stamp).collect();
+        let order = self.mru.order(&stamps);
+        let entries: Vec<Entry> = order
+            .into_iter()
+            .map(|index| {
+                let tab = &self.tabs[index];
                 let mut label = tab.title();
                 if index == self.active {
                     label.push_str("  (active)");
