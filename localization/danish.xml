@@ -423,6 +423,9 @@
                 <Item id="Default Directory" name="Standardmappe"/>
                 <Item id="Follow the document" name="Følg det aktuelle dokument"/>
                 <Item id="Last used" name="Senest brugte"/>
+                <Item id="Recent Files Count" name="Antal seneste filer"/>
+                <Item id="Recent Files in Submenu" name="Seneste filer i undermenu"/>
+                <Item id="Recent Files" name="Seneste filer"/>
                 <Item id="New Document: EOL" name="Nyt dokument: linjeafslutning"/>
                 <Item id="New Document: Encoding" name="Nyt dokument: tegnkodning"/>
                 <Item id="New Document: Language" name="Nyt dokument: sprog"/>

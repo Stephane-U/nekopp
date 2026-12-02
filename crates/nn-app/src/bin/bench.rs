@@ -531,11 +531,14 @@ fn main() {
         editor.insert("// ");
     }
     if flags.recent {
-        menu.set_recent(&[
-            "main.rs".to_string(),
-            "document.rs".to_string(),
-            "notes.txt".to_string(),
-        ]);
+        menu.set_recent(
+            &[
+                "main.rs".to_string(),
+                "document.rs".to_string(),
+                "notes.txt".to_string(),
+            ],
+            false,
+        );
     }
     if let Some(path) = &flags.settings {
         // The whole path from a settings file to the shortcut column and the

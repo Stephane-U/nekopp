@@ -465,6 +465,9 @@
                 <Item id="Default Directory" name="默认目录"/>
                 <Item id="Follow the document" name="跟随当前文档"/>
                 <Item id="Last used" name="上次使用的"/>
+                <Item id="Recent Files Count" name="最近文件数量"/>
+                <Item id="Recent Files in Submenu" name="最近文件放在子菜单"/>
+                <Item id="Recent Files" name="最近文件"/>
                 <Item id="New Document: EOL" name="新建文档：行尾"/>
                 <Item id="New Document: Encoding" name="新建文档：编码"/>
                 <Item id="New Document: Language" name="新建文档：语言"/>

@@ -428,6 +428,9 @@
                 <Item id="Default Directory" name="Типова тека"/>
                 <Item id="Follow the document" name="За поточним документом"/>
                 <Item id="Last used" name="Остання використана"/>
+                <Item id="Recent Files Count" name="Кількість недавніх файлів"/>
+                <Item id="Recent Files in Submenu" name="Недавні файли в підменю"/>
+                <Item id="Recent Files" name="Недавні файли"/>
                 <Item id="New Document: EOL" name="Новий документ: кінець рядка"/>
                 <Item id="New Document: Encoding" name="Новий документ: кодування"/>
                 <Item id="New Document: Language" name="Новий документ: мова"/>

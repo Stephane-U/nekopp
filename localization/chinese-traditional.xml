@@ -465,6 +465,9 @@
                 <Item id="Default Directory" name="預設目錄"/>
                 <Item id="Follow the document" name="跟隨目前文件"/>
                 <Item id="Last used" name="上次使用的"/>
+                <Item id="Recent Files Count" name="最近檔案數量"/>
+                <Item id="Recent Files in Submenu" name="最近檔案放在子選單"/>
+                <Item id="Recent Files" name="最近檔案"/>
                 <Item id="New Document: EOL" name="新建文件：行尾"/>
                 <Item id="New Document: Encoding" name="新建文件：編碼"/>
                 <Item id="New Document: Language" name="新建文件：語言"/>

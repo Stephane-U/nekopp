@@ -468,6 +468,9 @@
                 <Item id="Default Directory" name="Προεπιλεγμένος φάκελος"/>
                 <Item id="Follow the document" name="Ακολούθηση τρέχοντος εγγράφου"/>
                 <Item id="Last used" name="Τελευταίος σε χρήση"/>
+                <Item id="Recent Files Count" name="Αριθμός πρόσφατων αρχείων"/>
+                <Item id="Recent Files in Submenu" name="Πρόσφατα αρχεία σε υπομενού"/>
+                <Item id="Recent Files" name="Πρόσφατα αρχεία"/>
                 <Item id="New Document: EOL" name="Νέο έγγραφο: τέλος γραμμής"/>
                 <Item id="New Document: Encoding" name="Νέο έγγραφο: κωδικοποίηση"/>
                 <Item id="New Document: Language" name="Νέο έγγραφο: γλώσσα"/>

@@ -844,7 +844,10 @@ files` -- rather than one per file. "Clear Recent" empties the list.
 - Open... (`Ctrl+O`), which starts in the directory the Default Directory row
   names: the document's own by default, or the directory the last answered
   dialog was in
-- The recent files, one row each (up to ten), by file name
+- The recent files, one row each, by file name: ten of them by default, as many
+  as the Recent Files Count row says (1 to 30). With Recent Files in Submenu on,
+  they and the three rows below stand in a `Recent Files` submenu instead of
+  directly in the File menu
 - Restore Recent Closed File
 - Open All Recent Files
 - Clear Recent
@@ -2893,6 +2896,8 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | File Dialog | System dialog (XDG portal) or built-in browser | System dialog |
 | Append Extension | On or off: whether Save As adds the document's first extension to a name typed without one | Off |
 | Default Directory | Follow the document, or the last used: where the browser and the Save As field start | Follow the document |
+| Recent Files Count | How many recent files the File menu lists, 1 to 30 | 10 |
+| Recent Files in Submenu | On or off: whether the list stands in a `Recent Files` submenu of the File menu | Off |
 | New Document: EOL | Windows (CR LF), Unix (LF) or Macintosh (CR) | Unix (LF) |
 | New Document: Encoding | The four Unicode forms, then the 41 code pages | UTF-8 |
 | New Document: Language | None, or one of the built-in languages | None |

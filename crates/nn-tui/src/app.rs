@@ -1290,7 +1290,7 @@ impl App {
             focused_second: false,
             view_cols: 0,
             view_rows: 0,
-            menus: Menus::new(&Keymap::default(), &[], &[], &[], Erase::CtrlH),
+            menus: Menus::new(&Keymap::default(), &[], false, &[], &[], Erase::CtrlH),
             strip_menu: StripMenu::default(),
             distraction_free: false,
             history: nn_shared::clipboard::History::new(),
@@ -1475,6 +1475,10 @@ impl App {
             nn_shared::snapshot::Snapshot::clear();
         }
         self.autosave_was = self.settings.autosave_seconds;
+        // The File menu's list is built from the settings, so a row about it
+        // means the tree is rebuilt when the dialog closes: the count decides
+        // how many rows, the submenu decides where they stand.
+        self.rebuild_menus();
     }
 
     /// Puts the theme an imported `stylers.xml` holds onto the screen.
@@ -1572,10 +1576,15 @@ impl App {
     /// and nothing else in the shell reads the tree between one open and the
     /// next.
     fn rebuild_menus(&mut self) {
+        // The count is a setting and the list is longer than it: the row says
+        // how many of the remembered files the menu lists, so the slice is what
+        // decides, and the indices `Action::OpenRecent` carries still count from
+        // the top of both.
         let recent: Vec<String> = self
             .session
             .recent
             .iter()
+            .take(self.settings.recent_count)
             .map(|path| match path.file_name() {
                 Some(name) => name.to_string_lossy().into_owned(),
                 None => path.display().to_string(),
@@ -1583,7 +1592,14 @@ impl App {
             .collect();
         let macros = self.settings.macros.labels();
         let languages = self.langs.names().iter().map(|n| n.to_string()).collect::<Vec<_>>();
-        let mut menus = Menus::new(&self.keymap, &recent, &macros, &languages, self.erase);
+        let mut menus = Menus::new(
+            &self.keymap,
+            &recent,
+            self.settings.recent_submenu,
+            &macros,
+            &languages,
+            self.erase,
+        );
         menus.set_catalog(self.catalog.clone());
         menus.set_plugins(&self.plugins.inventory());
         self.menus = menus;
@@ -10871,6 +10887,59 @@ mod tests {
         assert!(rows[1].starts_with("1  Xone"), "{:?}", rows);
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn the_recent_rows_follow_the_count_and_the_submenu_row() {
+        let mut app = app("scratch");
+        let mut written = Vec::new();
+        for index in 0..12 {
+            let path = temp(&format!("recent-{index}.txt"));
+            std::fs::write(&path, "x\n").expect("write");
+            app.session.push_recent(&path);
+            written.push(path);
+        }
+        app.settings_mut().recent_count = 3;
+        app.rebuild_menus();
+        let file = &app.menus.tree()[0].items;
+        let listed: Vec<&str> = file
+            .iter()
+            .filter(|item| matches!(item.action, Action::OpenRecent(_)))
+            .map(|item| item.english.as_str())
+            .collect();
+        assert_eq!(listed.len(), 3);
+        // The newest first, and the row still opens the file it names: the
+        // index counts from the top of the truncated list and of the session
+        // alike.
+        assert!(listed[0].ends_with("recent-11.txt"), "{}", listed[0]);
+        assert!(file.iter().any(|item| item.action == Action::ClearRecent));
+        app.run(Action::OpenRecent(2));
+        assert_eq!(
+            app.tab().editor.doc.path(),
+            Some(written[9].as_path()),
+        );
+        // The submenu row is where they stand, not how many there are.
+        app.settings_mut().recent_submenu = true;
+        app.rebuild_menus();
+        let file = &app.menus.tree()[0].items;
+        assert!(!file
+            .iter()
+            .any(|item| matches!(item.action, Action::OpenRecent(_))));
+        let submenu = file
+            .iter()
+            .find(|item| item.english == "Recent Files")
+            .expect("a Recent Files submenu");
+        assert_eq!(
+            submenu
+                .children
+                .iter()
+                .filter(|item| matches!(item.action, Action::OpenRecent(_)))
+                .count(),
+            3
+        );
+        for path in written {
+            let _ = std::fs::remove_file(&path);
+        }
     }
 
     #[test]

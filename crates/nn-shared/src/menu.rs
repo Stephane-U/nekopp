@@ -252,6 +252,8 @@ pub const PLUGIN_MENU: usize = 10;
 pub struct Contents<'a> {
     /// The recently opened files, most recent first.
     pub recent: &'a [String],
+    /// Whether those files stand in a submenu of the File menu.
+    pub recent_submenu: bool,
     /// The saved run commands, in the order the user saved them.
     pub runs: &'a [String],
     /// The saved macros, in the order the user saved them.
@@ -274,7 +276,7 @@ pub fn menus(contents: Contents<'_>) -> Vec<Menu> {
         Menu {
             title: "File".to_string(),
             english: "File",
-            items: file_items(contents.recent),
+            items: file_items(contents.recent, contents.recent_submenu),
         },
         Menu {
             title: "Edit".to_string(),
@@ -1112,30 +1114,39 @@ pub fn multi_select_items(make: fn(MatchMode) -> Action) -> Vec<Item> {
         .collect()
 }
 
-pub fn file_items(recent: &[String]) -> Vec<Item> {
+pub fn file_items(recent: &[String], submenu: bool) -> Vec<Item> {
     let mut items = vec![
         Item::new("New", Action::New),
         Item::new("Open...", Action::Open),
     ];
     if !recent.is_empty() {
-        items.push(Item::separator());
+        let mut rows = Vec::with_capacity(recent.len() + 3);
         for (index, name) in recent.iter().enumerate() {
-            items.push(Item::new(name.clone(), Action::OpenRecent(index)));
+            rows.push(Item::new(name.clone(), Action::OpenRecent(index)));
         }
         // The manual's three rows about the list, in its order: the newest
         // closed file, all of them, then the row that empties it. "Restore"
         // names the file it will open in the row itself when the menu can show
         // one; the submenu here is flat, so the row opens the newest that no tab
         // holds.
-        items.push(Item::new(
+        rows.push(Item::new(
             "Restore Recent Closed File",
             Action::RestoreRecent,
         ));
-        items.push(Item::new(
+        rows.push(Item::new(
             "Open All Recent Files",
             Action::OpenAllRecent,
         ));
-        items.push(Item::new("Clear Recent", Action::ClearRecent));
+        rows.push(Item::new("Clear Recent", Action::ClearRecent));
+        // The manual's In Submenu checkbox: the same rows, one level down. A
+        // submenu and not a shortened list, because the File menu is thirteen
+        // rows long before the list starts and a user who asked for thirty
+        // entries asked for them somewhere other than there.
+        items.push(Item::separator());
+        match submenu {
+            true => items.push(Item::submenu("Recent Files", rows)),
+            false => items.extend(rows),
+        }
     }
     items.push(Item::separator());
     // Notepad++ puts the three ways of reaching a file's folder in a submenu,

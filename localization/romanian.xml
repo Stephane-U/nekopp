@@ -427,6 +427,9 @@
                 <Item id="Default Directory" name="Director implicit"/>
                 <Item id="Follow the document" name="Urmează documentul curent"/>
                 <Item id="Last used" name="Ultimul folosit"/>
+                <Item id="Recent Files Count" name="Număr de fișiere recente"/>
+                <Item id="Recent Files in Submenu" name="Fișiere recente în submeniu"/>
+                <Item id="Recent Files" name="Fișiere recente"/>
                 <Item id="New Document: EOL" name="Document nou: sfârșit de linie"/>
                 <Item id="New Document: Encoding" name="Document nou: codificare"/>
                 <Item id="New Document: Language" name="Document nou: limbaj"/>

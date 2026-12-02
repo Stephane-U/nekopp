@@ -493,6 +493,9 @@
                 <Item id="Default Directory" name="תיקיית ברירת מחדל"/>
                 <Item id="Follow the document" name="לפי המסמך הנוכחי"/>
                 <Item id="Last used" name="האחרון בשימוש"/>
+                <Item id="Recent Files Count" name="מספר קבצים אחרונים"/>
+                <Item id="Recent Files in Submenu" name="קבצים אחרונים בתפריט משנה"/>
+                <Item id="Recent Files" name="קבצים אחרונים"/>
                 <Item id="New Document: EOL" name="מסמך חדש: סוף שורה"/>
                 <Item id="New Document: Encoding" name="מסמך חדש: קידוד"/>
                 <Item id="New Document: Language" name="מסמך חדש: שפה"/>

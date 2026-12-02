@@ -29,7 +29,12 @@ use std::path::{Path, PathBuf};
 use crate::tabcolour::TabColour;
 
 /// How many recent files to remember.
-pub const MAX_RECENT: usize = 10;
+///
+/// The ceiling the Recent Files Count row allows, rather than the number it
+/// shows: the row decides how many of these the File menu lists, and a list cut
+/// at ten here would make raising the row lose what it asked for. See
+/// [`crate::settings::MAX_RECENT_ROWS`].
+pub const MAX_RECENT: usize = crate::settings::MAX_RECENT_ROWS;
 
 /// One tab to reopen.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -608,7 +613,10 @@ mod tests {
             session.push_recent(Path::new(&format!("/tmp/{i}")));
         }
         assert_eq!(session.recent.len(), MAX_RECENT);
-        assert_eq!(session.recent[0], PathBuf::from("/tmp/14"));
+        // The newest is the last one pushed, and the oldest is the one that fell
+        // off the end.
+        assert_eq!(session.recent[0], PathBuf::from(format!("/tmp/{}", MAX_RECENT + 4)));
+        assert_eq!(session.recent[MAX_RECENT - 1], PathBuf::from("/tmp/5"));
     }
 
     #[test]

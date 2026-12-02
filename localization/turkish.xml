@@ -426,6 +426,9 @@
                 <Item id="Default Directory" name="Varsayılan klasör"/>
                 <Item id="Follow the document" name="Geçerli belgeyi izle"/>
                 <Item id="Last used" name="Son kullanılan"/>
+                <Item id="Recent Files Count" name="Son dosya sayısı"/>
+                <Item id="Recent Files in Submenu" name="Son dosyalar alt menüde"/>
+                <Item id="Recent Files" name="Son dosyalar"/>
                 <Item id="New Document: EOL" name="Yeni belge: satır sonu"/>
                 <Item id="New Document: Encoding" name="Yeni belge: kodlama"/>
                 <Item id="New Document: Language" name="Yeni belge: dil"/>

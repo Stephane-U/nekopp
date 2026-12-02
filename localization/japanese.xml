@@ -440,6 +440,9 @@
                 <Item id="Default Directory" name="既定のフォルダー"/>
                 <Item id="Follow the document" name="現在の文書に従う"/>
                 <Item id="Last used" name="最後に使用した場所"/>
+                <Item id="Recent Files Count" name="最近使ったファイルの数"/>
+                <Item id="Recent Files in Submenu" name="最近使ったファイルをサブメニューに表示"/>
+                <Item id="Recent Files" name="最近使ったファイル"/>
                 <Item id="New Document: EOL" name="新規文書: 改行コード"/>
                 <Item id="New Document: Encoding" name="新規文書: エンコード"/>
                 <Item id="New Document: Language" name="新規文書: 言語"/>

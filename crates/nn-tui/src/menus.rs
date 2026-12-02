@@ -82,12 +82,14 @@ impl Menus {
     pub fn new(
         keymap: &Keymap,
         recent: &[String],
+        recent_submenu: bool,
         macros: &[String],
         languages: &[String],
         erase: Erase,
     ) -> Self {
         let mut menus = menus(Contents {
             recent,
+            recent_submenu,
             macros,
             languages,
             ..Contents::default()
@@ -681,7 +683,7 @@ mod tests {
     use crate::screen::Grid;
 
     fn bar() -> Menus {
-        Menus::new(&Keymap::default(), &[], &[], &[], Erase::CtrlH)
+        Menus::new(&Keymap::default(), &[], false, &[], &[], Erase::CtrlH)
     }
 
     /// A catalogue written in this editor's own schema: one file, no ids.
@@ -706,6 +708,31 @@ mod tests {
                 "Macro", "Run", "Plugins", "Window", "Help",
             ]
         );
+    }
+
+    #[test]
+    fn the_recent_files_stand_in_a_submenu_when_the_row_says_so() {
+        let names = ["one.txt".to_string(), "two.txt".to_string()];
+        // Inline by default: the rows are the File menu's own, between Open and
+        // the next separator.
+        let inline = Menus::new(&Keymap::default(), &names, false, &[], &[], Erase::CtrlH);
+        let file = &inline.tree()[0].items;
+        assert!(file.iter().any(|i| i.action == Action::OpenRecent(0)));
+        assert!(file.iter().any(|i| i.action == Action::ClearRecent));
+        assert!(!file.iter().any(|i| i.english == "Recent Files"));
+        // One level down when it is on: nothing of the list is left at the top,
+        // and the submenu holds the entries and the three rows about them.
+        let nested = Menus::new(&Keymap::default(), &names, true, &[], &[], Erase::CtrlH);
+        let file = &nested.tree()[0].items;
+        assert!(!file.iter().any(|i| i.action == Action::OpenRecent(0)));
+        let submenu = file
+            .iter()
+            .find(|i| i.english == "Recent Files")
+            .expect("the submenu");
+        assert_eq!(submenu.children.len(), 5);
+        assert_eq!(submenu.children[0].english, "one.txt");
+        assert_eq!(submenu.children[2].action, Action::RestoreRecent);
+        assert_eq!(submenu.children[4].action, Action::ClearRecent);
     }
 
     #[test]

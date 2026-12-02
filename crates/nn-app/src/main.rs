@@ -2294,6 +2294,10 @@ impl State {
         self.settings = settings;
         self.sync_runs();
         self.sync_macros();
+        // The File menu's list is built from the settings too: the Recent Files
+        // Count row decides how many rows it has and the submenu row decides
+        // where they stand.
+        self.sync_recent();
         self.apply_language();
         self.apply_saved_theme();
         self.reload_context_layout();
@@ -2709,16 +2713,21 @@ impl State {
     }
 
     fn sync_recent(&mut self) {
+        // The count is a setting and the list is longer than it: the row says
+        // how many of the remembered files the menu lists, and the slice is what
+        // decides. `Action::OpenRecent` counts from the top of both, so the rows
+        // that are shown still name the files they open.
         let names: Vec<String> = self
             .session
             .recent
             .iter()
+            .take(self.settings.recent_count)
             .map(|path| match path.file_name() {
                 Some(name) => name.to_string_lossy().into_owned(),
                 None => path.display().to_string(),
             })
             .collect();
-        self.menu.set_recent(&names);
+        self.menu.set_recent(&names, self.settings.recent_submenu);
     }
 
     /// Opens `path` in a new tab and records it as recent.

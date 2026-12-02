@@ -422,6 +422,9 @@
                 <Item id="Default Directory" name="Standardmapp"/>
                 <Item id="Follow the document" name="Följ aktuellt dokument"/>
                 <Item id="Last used" name="Senast använda"/>
+                <Item id="Recent Files Count" name="Antal senaste filer"/>
+                <Item id="Recent Files in Submenu" name="Senaste filer i undermeny"/>
+                <Item id="Recent Files" name="Senaste filer"/>
                 <Item id="New Document: EOL" name="Nytt dokument: radslut"/>
                 <Item id="New Document: Encoding" name="Nytt dokument: teckenkodning"/>
                 <Item id="New Document: Language" name="Nytt dokument: språk"/>

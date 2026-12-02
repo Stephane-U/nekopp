@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 33;
+pub const ROWS: usize = 35;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +74,10 @@ pub enum Row {
     AppendExtension,
     /// Where Open and Save As start.
     DefaultDirectory,
+    /// How many recent files the File menu lists.
+    RecentCount,
+    /// Whether they stand in a submenu of it.
+    RecentSubmenu,
     /// What a new document is written with, and in.
     NewEol,
     NewEncoding,
@@ -113,6 +117,8 @@ impl Row {
         Row::FileDialog,
         Row::AppendExtension,
         Row::DefaultDirectory,
+        Row::RecentCount,
+        Row::RecentSubmenu,
         Row::NewEol,
         Row::NewEncoding,
         Row::NewLanguage,
@@ -163,6 +169,11 @@ impl Row {
             // typed into a dialog becomes.
             Row::AppendExtension => "Append Extension",
             Row::DefaultDirectory => "Default Directory",
+            // The two rows the manual's Recent Files History page is about,
+            // beside the two about names: the File menu's list is the other
+            // place a dialog-looking row belongs.
+            Row::RecentCount => "Recent Files Count",
+            Row::RecentSubmenu => "Recent Files in Submenu",
             // Prefixed rather than given a page of their own: this dialog is one
             // list, and three rows that belong together say so in their labels
             // instead of in a heading the list does not have.
@@ -196,6 +207,7 @@ impl Row {
                 | Row::RememberInaccessible
                 | Row::FileDialog
                 | Row::AppendExtension
+                | Row::RecentSubmenu
         )
     }
 
@@ -318,6 +330,8 @@ pub fn value_of_for(
         Row::RememberInaccessible => on_off(settings.remember_inaccessible),
         Row::AppendExtension => on_off(settings.append_extension),
         Row::DefaultDirectory => tr(settings.default_directory.label()).to_string(),
+        Row::RecentCount => format!("{}", settings.recent_count),
+        Row::RecentSubmenu => on_off(settings.recent_submenu),
         Row::NewEol => tr(settings.new_eol.label()).to_string(),
         Row::NewEncoding => settings.new_encoding.name().to_string(),
         Row::NewLanguage => match settings.new_language.as_deref() {
@@ -518,6 +532,14 @@ pub fn adjust_for(
         Row::AppendExtension => settings.append_extension = !settings.append_extension,
         // Two values, and neither is the off one: both places to start work.
         Row::DefaultDirectory => settings.default_directory = settings.default_directory.next(),
+        // One at a time, clamped at both ends: the field is a count a user
+        // arrives at by knowing roughly how many files they keep, and a step of
+        // five would jump straight past it.
+        Row::RecentCount => {
+            let count = settings.recent_count as i32 + delta;
+            settings.recent_count = count.clamp(1, crate::settings::MAX_RECENT_ROWS as i32) as usize;
+        }
+        Row::RecentSubmenu => settings.recent_submenu = !settings.recent_submenu,
         Row::Language => {
             // Clamped, not wrapped: a language list is short and a wrap
             // from the last entry back to English reads as a mistake.
@@ -925,6 +947,42 @@ mod tests {
         // The direction is ignored, which is what a switch row is.
         assert!(adjust(&mut settings, Row::ScrollAfterReload, -1, &languages));
         assert!(!settings.scroll_after_reload);
+    }
+
+    #[test]
+    fn the_recent_rows_set_the_count_and_the_submenu() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        assert_eq!(
+            value_of(&settings, Row::RecentCount, &languages, &identity),
+            "10",
+        );
+        assert!(adjust(&mut settings, Row::RecentCount, 1, &languages));
+        assert_eq!(settings.recent_count, 11);
+        assert_eq!(
+            value_of(&settings, Row::RecentCount, &languages, &identity),
+            "11",
+        );
+        // Clamped at both ends, because a count of zero rows is a list that is
+        // off and the menu has no row for that.
+        settings.recent_count = super::super::settings::MAX_RECENT_ROWS;
+        assert!(!adjust(&mut settings, Row::RecentCount, 1, &languages));
+        assert_eq!(settings.recent_count, super::super::settings::MAX_RECENT_ROWS);
+        settings.recent_count = 1;
+        assert!(!adjust(&mut settings, Row::RecentCount, -1, &languages));
+        assert_eq!(settings.recent_count, 1);
+        // The other row is a switch, which ignores the direction.
+        assert!(Row::RecentSubmenu.is_switch());
+        assert_eq!(
+            value_of(&settings, Row::RecentSubmenu, &languages, &identity),
+            "Off",
+        );
+        assert!(adjust(&mut settings, Row::RecentSubmenu, -1, &languages));
+        assert!(settings.recent_submenu);
+        assert_eq!(
+            value_of(&settings, Row::RecentSubmenu, &languages, &identity),
+            "On",
+        );
     }
 
     #[test]

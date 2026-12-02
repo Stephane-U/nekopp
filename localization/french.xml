@@ -415,6 +415,9 @@
                 <Item id="Default Directory" name="Dossier par défaut"/>
                 <Item id="Follow the document" name="Suivre le document courant"/>
                 <Item id="Last used" name="Dernier utilisé"/>
+                <Item id="Recent Files Count" name="Nombre de fichiers récents"/>
+                <Item id="Recent Files in Submenu" name="Fichiers récents dans un sous-menu"/>
+                <Item id="Recent Files" name="Fichiers récents"/>
                 <Item id="New Document: EOL" name="Nouveau document : fin de ligne"/>
                 <Item id="New Document: Encoding" name="Nouveau document : encodage"/>
                 <Item id="New Document: Language" name="Nouveau document : langage"/>

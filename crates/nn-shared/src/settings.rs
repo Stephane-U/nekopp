@@ -49,6 +49,13 @@ use crate::theme::Slot;
 /// The port the listener takes when no other was asked for.
 pub const DEFAULT_PORT: u16 = 8085;
 
+/// The most rows the Recent Files Count row can ask for.
+///
+/// Thirty is Notepad++'s ceiling for the same field, and it is also the cap the
+/// session file keeps, so a list read from a file written by a build with a
+/// larger number is trimmed rather than shown in part.
+pub const MAX_RECENT_ROWS: usize = 30;
+
 /// How the strip arranges its tabs.
 ///
 /// The three arrangements Notepad++ offers under Settings > Preferences >
@@ -572,6 +579,20 @@ pub struct Settings {
     /// the choice existed and the answer that is right most often: the file being
     /// worked on is usually the file next to it.
     pub default_directory: DefaultDirectory,
+    /// How many recent files the File menu lists, at most.
+    ///
+    /// Ten by default, which is what this build showed before the row existed
+    /// and what the manual's field starts at. The list itself is kept up to
+    /// [`MAX_RECENT_ROWS`] entries, so raising this shows files that were
+    /// already remembered rather than starting the history again.
+    pub recent_count: usize,
+    /// Whether the recent files stand in a submenu of their own.
+    ///
+    /// Off by default, which is what this build did before: the rows sit
+    /// directly in the File menu, under a separator. On, they and the three
+    /// rows about the list move into a `Recent Files` submenu, which is the
+    /// manual's In Submenu checkbox.
+    pub recent_submenu: bool,
     /// How often to snapshot unsaved buffers, in seconds. Zero is off.
     ///
     /// On by default, unlike `backup_mode`. The two differ in who they disturb:
@@ -724,6 +745,8 @@ impl Default for Settings {
             file_dialog: FileDialog::Portal,
             append_extension: false,
             default_directory: DefaultDirectory::FollowDocument,
+            recent_count: 10,
+            recent_submenu: false,
             print_paper: "a4".to_string(),
             print_landscape: false,
             print_line_numbers: false,
@@ -947,6 +970,12 @@ impl Settings {
                     }
                 }
                 "remember_inaccessible" => settings.remember_inaccessible = value == "on",
+                "recent_count" => {
+                    if let Ok(count) = value.parse::<usize>() {
+                        settings.recent_count = count.clamp(1, MAX_RECENT_ROWS);
+                    }
+                }
+                "recent_submenu" => settings.recent_submenu = value == "on",
                 "key" => {
                     // `key <action> <chord>`: the value holds both halves.
                     if let Some((action, chord)) = value.split_once(' ') {
@@ -1053,6 +1082,11 @@ impl Settings {
         out.push_str(&format!(
             "default_directory {}\n",
             self.default_directory.key()
+        ));
+        out.push_str(&format!("recent_count {}\n", self.recent_count));
+        out.push_str(&format!(
+            "recent_submenu {}\n",
+            on_off(self.recent_submenu)
         ));
         out.push_str(&format!("print_paper {}\n", self.print_paper));
         out.push_str(&format!(
@@ -1235,6 +1269,8 @@ mod tests {
             volatile_find: false,
             append_extension: true,
             default_directory: DefaultDirectory::LastUsed,
+            recent_count: 20,
+            recent_submenu: true,
             find_floating: false,
             playground: false,
             playground_after: 7,
@@ -1413,6 +1449,20 @@ mod tests {
         assert_eq!(Settings::parse("backup_keep 0\n").backup_keep, MIN_BACKUP_KEEP);
         assert_eq!(Settings::parse("backup_keep 9999\n").backup_keep, MAX_BACKUP_KEEP);
         assert_eq!(Settings::parse("backup_keep many\n").backup_keep, 10);
+    }
+
+    #[test]
+    fn a_recent_count_outside_the_range_is_clamped() {
+        assert_eq!(Settings::parse("recent_count 0\n").recent_count, 1);
+        assert_eq!(
+            Settings::parse("recent_count 9999\n").recent_count,
+            MAX_RECENT_ROWS
+        );
+        assert_eq!(Settings::parse("recent_count lots\n").recent_count, 10);
+        assert_eq!(Settings::default().recent_count, 10);
+        // The submenu is off by default, which is where the rows stand today.
+        assert!(!Settings::default().recent_submenu);
+        assert!(Settings::parse("recent_submenu on\n").recent_submenu);
     }
 
     #[test]

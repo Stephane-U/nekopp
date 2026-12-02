@@ -446,6 +446,9 @@
                 <Item id="Default Directory" name="Carpeta predeterminada"/>
                 <Item id="Follow the document" name="Seguir el documento actual"/>
                 <Item id="Last used" name="Último usado"/>
+                <Item id="Recent Files Count" name="Número de archivos recientes"/>
+                <Item id="Recent Files in Submenu" name="Archivos recientes en un submenú"/>
+                <Item id="Recent Files" name="Archivos recientes"/>
                 <Item id="New Document: EOL" name="Documento nuevo: fin de línea"/>
                 <Item id="New Document: Encoding" name="Documento nuevo: codificación"/>
                 <Item id="New Document: Language" name="Documento nuevo: idioma"/>

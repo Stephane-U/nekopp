@@ -436,9 +436,11 @@ impl MenuBar {
     /// Replaces the recent file list shown in the File menu.
     ///
     /// The labels are reshaped on the next frame rather than here, so the caller
-    /// does not need the font system.
-    pub fn set_recent(&mut self, names: &[String]) {
-        let items = file_items(names);
+    /// does not need the font system. `submenu` is the Recent Files In Submenu
+    /// row: the same rows, either in the File menu or one level down in a
+    /// `Recent Files` submenu of it.
+    pub fn set_recent(&mut self, names: &[String], submenu: bool) {
+        let items = file_items(names, submenu);
         if self.menus[0].items.len() == items.len()
             && self.menus[0]
                 .items
@@ -1386,7 +1388,7 @@ mod tests {
             })
             .count();
         assert_eq!(before, 0, "no list, no rows");
-        b.set_recent(&["one.txt".to_string(), "two.txt".to_string()]);
+        b.set_recent(&["one.txt".to_string(), "two.txt".to_string()], false);
         let rows = flatten(&b.menus[0].items);
         let at = |action: Action| rows.iter().position(|item| item.action == action);
         let restore = at(Action::RestoreRecent).expect("the restore row");
@@ -1996,12 +1998,42 @@ mod tests {
     }
 
     #[test]
+    fn the_submenu_row_puts_the_list_one_level_down() {
+        let mut b = bar();
+        b.set_recent(&["one.txt".to_string()], true);
+        // Nothing of the list is left in the File menu itself.
+        assert!(!b.menus[0]
+            .items
+            .iter()
+            .any(|item| item.action == Action::OpenRecent(0)));
+        let submenu = b.menus[0]
+            .items
+            .iter()
+            .find(|item| item.english == "Recent Files")
+            .expect("a Recent Files submenu");
+        assert_eq!(submenu.children.len(), 4);
+        assert_eq!(submenu.children[0].english, "one.txt");
+        assert_eq!(submenu.children[1].action, Action::RestoreRecent);
+        // And the row is a switch: turning it off puts the entries back where
+        // they were.
+        b.set_recent(&["one.txt".to_string()], false);
+        assert!(b.menus[0]
+            .items
+            .iter()
+            .any(|item| item.action == Action::OpenRecent(0)));
+        assert!(!b.menus[0]
+            .items
+            .iter()
+            .any(|item| item.english == "Recent Files"));
+    }
+
+    #[test]
     fn a_rebuilt_list_is_relabelled_too() {
         // `set_recent` rebuilds the File menu from English literals; the
         // catalog has to survive that.
         let mut b = bar();
         b.set_catalog(Some(catalog()));
-        b.set_recent(&["notes.txt".to_string()]);
+        b.set_recent(&["notes.txt".to_string()], false);
         assert_eq!(b.menus[0].title, "Fichier");
         assert_eq!(b.menus[0].items[0].label, "Nouveau");
         assert!(b.menus[0].items.iter().any(|i| i.label == "notes.txt"));

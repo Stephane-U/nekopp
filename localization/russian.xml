@@ -425,6 +425,9 @@
                 <Item id="Default Directory" name="Каталог по умолчанию"/>
                 <Item id="Follow the document" name="По текущему документу"/>
                 <Item id="Last used" name="Последний использованный"/>
+                <Item id="Recent Files Count" name="Число недавних файлов"/>
+                <Item id="Recent Files in Submenu" name="Недавние файлы в подменю"/>
+                <Item id="Recent Files" name="Недавние файлы"/>
                 <Item id="New Document: EOL" name="Новый документ: конец строки"/>
                 <Item id="New Document: Encoding" name="Новый документ: кодировка"/>
                 <Item id="New Document: Language" name="Новый документ: язык"/>
