@@ -1,3 +1,12 @@
+npp (0.7.2-1) unstable; urgency=medium
+
+  * In the terminal, the arrows stay on the bar: Right goes to the next menu and
+    opens its rows at any depth, leaving a submenu behind if the cursor was in
+    one, and Enter is the only key that opens a submenu. Left is one step back,
+    out of a submenu first. 0.7.1's release note described the opposite.
+
+ -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 07:40:00 +0100
+
 npp (0.7.1-1) unstable; urgency=medium
 
   * In the terminal, Left and Right walk the menu bar with a dropdown open: the
