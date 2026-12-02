@@ -2970,6 +2970,18 @@ Ctrl+A takes every file in the listing. Enter opens the whole selection, each
 file in its own tab, with the last one in front. Save As stays single, because
 one buffer is one file.
 
+Both dialogs offer the reference's file-type pulldown, and it is the same list
+in both: `All files` first, then every language of the Language menu with the
+suffixes it claims, then the user-defined ones. A row matches a file by
+*language* rather than by the one suffix its label shows, so `C++ (*.cpp)` also
+lists a `.hpp`; `Makefile` belongs to no type, because a name is not an
+extension. The portal is given one glob per row, since it matches on patterns.
+The built-in browser draws a `Type:` line above the filter: clicking it -- or
+`Ctrl+T` -- turns the file list into the type list, where Up and Down walk,
+Enter takes a row and Escape goes back. The chosen type is kept for the next
+time the dialog opens, and directories are never filtered out of a listing,
+because the file being looked for is usually further down.
+
 Which file is "last" is the one the dialog answered last, because the answer is
 opened in order and each file activates the tab it creates. The built-in browser
 answers in the order the rows were marked, so the file clicked last is the one in

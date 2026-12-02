@@ -33,6 +33,9 @@ use std::path::{Path, PathBuf};
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
 
+use nn_shared::filetype::{self, FileType};
+use nn_core::UdlSet;
+
 use crate::findbar::TextField;
 use crate::quad::QuadRenderer;
 use crate::theme::{Theme, ToGpu};
@@ -47,6 +50,8 @@ const PADDING: f32 = 14.0;
 const MAX_VISIBLE: usize = 18;
 /// The label before the filter field.
 const FILTER_LABEL: &str = "Filter:";
+/// The label before the type row, and what a click on it opens.
+const TYPE_LABEL: &str = "Type:";
 
 /// One line of the listing.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,6 +105,26 @@ pub struct Browser {
     scroll: usize,
     /// The filter, which doubles as a path field for an absolute path.
     filter: TextField,
+    /// The file types the `Type:` line offers, `All files` first.
+    ///
+    /// Built from the language table when the dialog opens rather than compiled
+    /// in, so a user-defined language is a row like any other.
+    types: Vec<FileType>,
+    /// The language table those rows were built from, kept because a row is
+    /// asked whether a file belongs to it.
+    langs: UdlSet,
+    /// Which type is in force.
+    type_at: usize,
+    /// The cursor while the list of types is showing.
+    type_cursor: usize,
+    /// The first visible type, so a long list can scroll.
+    type_scroll: usize,
+    /// Whether the body is showing the types instead of the directory.
+    ///
+    /// The dialog has one list, used twice: the files by default, and the types
+    /// while the `Type:` line is open. A second widget would be a second set of
+    /// keys, and the keys that walk one list already work on the other.
+    showing_types: bool,
     /// Why the directory could not be read, if it could not.
     error: Option<String>,
     title: Buffer,
@@ -108,6 +133,8 @@ pub struct Browser {
     label_shaped: bool,
     path: Buffer,
     path_shaped: String,
+    type_text: Buffer,
+    type_shaped: String,
     body: Buffer,
     body_shaped: String,
     hint: Buffer,
@@ -133,6 +160,12 @@ impl Browser {
             anchor: 0,
             scroll: 0,
             filter: TextField::new(metrics, family),
+            types: Vec::new(),
+            langs: UdlSet::new(),
+            type_at: 0,
+            type_cursor: 0,
+            type_scroll: 0,
+            showing_types: false,
             error: None,
             title: Buffer::new_empty(metrics),
             title_shaped: false,
@@ -140,6 +173,8 @@ impl Browser {
             label_shaped: false,
             path: Buffer::new_empty(metrics),
             path_shaped: String::new(),
+            type_text: Buffer::new_empty(metrics),
+            type_shaped: String::new(),
             body: Buffer::new_empty(metrics),
             body_shaped: String::new(),
             hint: Buffer::new_empty(metrics),
@@ -165,6 +200,7 @@ impl Browser {
         self.title.set_metrics(metrics);
         self.label.set_metrics(metrics);
         self.path.set_metrics(metrics);
+        self.type_text.set_metrics(metrics);
         self.body.set_metrics(metrics);
         self.hint.set_metrics(metrics);
     }
@@ -188,6 +224,10 @@ impl Browser {
         self.filter.set_text("");
         self.selected = 0;
         self.scroll = 0;
+        // The chosen type survives: a user who narrowed the last dialog to C++
+        // is a user writing C++, and making them choose again every time is the
+        // dialog forgetting something it was told.
+        self.showing_types = false;
         self.refresh();
         self.open = true;
     }
@@ -215,6 +255,149 @@ impl Browser {
     /// The filter text.
     pub fn filter(&self) -> &str {
         self.filter.text()
+    }
+
+    /// Builds the type rows from the language table.
+    ///
+    /// Called when the dialog opens, because the list holds user-defined
+    /// languages and those can be re-read while the window is running.
+    pub fn set_types(&mut self, langs: &UdlSet) {
+        self.langs = langs.clone();
+        self.types = filetype::types(langs);
+        self.type_at = self.type_at.min(self.types.len().saturating_sub(1));
+    }
+
+    /// The type in force.
+    pub fn current_type(&self) -> Option<&FileType> {
+        self.types.get(self.type_at)
+    }
+
+    /// What the `Type:` line says, without its label.
+    pub fn type_name(&self) -> String {
+        self.current_type()
+            .map(FileType::label)
+            .unwrap_or_else(|| "All files".to_string())
+    }
+
+    /// Whether the body is showing the types rather than the directory.
+    pub fn is_showing_types(&self) -> bool {
+        self.showing_types
+    }
+
+    /// Whether the dialog is open with the `Type:` list showing.
+    pub fn show_types(&mut self) {
+        if self.types.is_empty() {
+            return;
+        }
+        self.showing_types = true;
+        self.type_cursor = self.type_at;
+        self.type_scroll = 0;
+        let cursor = self.type_cursor;
+        self.scroll_types_to_cursor(cursor);
+    }
+
+    /// Closes the `Type:` list without choosing, which leaves the type in force.
+    pub fn hide_types(&mut self) {
+        self.showing_types = false;
+    }
+
+    /// Puts the type cursor on the first row, or on the last.
+    pub fn type_to(&mut self, last: bool) {
+        if self.types.is_empty() {
+            return;
+        }
+        self.type_cursor = if last { self.types.len() - 1 } else { 0 };
+        self.scroll_types_to_cursor(self.type_cursor);
+    }
+
+    /// Moves the type cursor by `delta`, clamping at both ends.
+    pub fn move_type(&mut self, delta: isize) {
+        if self.types.is_empty() {
+            return;
+        }
+        let last = self.types.len().saturating_sub(1) as isize;
+        self.type_cursor = (self.type_cursor as isize + delta).clamp(0, last) as usize;
+        self.scroll_types_to_cursor(self.type_cursor);
+    }
+
+    /// The type under the cursor, which is what Enter takes.
+    pub fn pick_type(&mut self) {
+        if self.type_cursor < self.types.len() {
+            self.type_at = self.type_cursor;
+        }
+        self.showing_types = false;
+        // The listing is a different set of rows under a new type, so the cursor
+        // goes back to the top of it rather than staying at a number that now
+        // means another file.
+        self.refresh();
+        self.select_first_match();
+    }
+
+    /// Takes the type at `row` of the showing list, which is what a click does.
+    pub fn pick_type_at(&mut self, row: usize) {
+        if row < self.types.len() {
+            self.type_cursor = row;
+            self.pick_type();
+        }
+    }
+
+    /// The type row under `(x, y)` while the types are showing.
+    pub fn type_row_at(&self, x: f32, y: f32) -> Option<usize> {
+        if !self.open || !self.showing_types {
+            return None;
+        }
+        let (left, top) = self.origin();
+        if x < left || x > left + self.width() {
+            return None;
+        }
+        let rows_top = self.rows_top();
+        if y < rows_top || y > top + self.height() {
+            return None;
+        }
+        let row = ((y - rows_top) / self.line_height()) as usize;
+        if row >= self.visible_rows() {
+            return None;
+        }
+        let index = self.type_scroll + row;
+        (index < self.types.len()).then_some(index)
+    }
+
+    /// Whether `(x, y)` is on the `Type:` line, which opens the list.
+    pub fn on_type_line(&self, x: f32, y: f32) -> bool {
+        if !self.open {
+            return false;
+        }
+        let (left, top) = self.origin();
+        if x < left || x > left + self.width() {
+            return false;
+        }
+        let line_top = top + PADDING + self.line_height() * 2.0;
+        (line_top..line_top + self.line_height()).contains(&y)
+    }
+
+    /// The first visible type.
+    pub fn type_scroll(&self) -> usize {
+        self.type_scroll
+    }
+
+    /// The type the cursor is on.
+    pub fn type_cursor(&self) -> usize {
+        self.type_cursor
+    }
+
+    /// The type rows, in the order the list shows them.
+    pub fn types(&self) -> &[FileType] {
+        &self.types
+    }
+
+    /// Scrolls the minimum amount that puts the type cursor back on screen.
+    fn scroll_types_to_cursor(&mut self, cursor: usize) {
+        let visible = self.visible_rows();
+        if cursor < self.type_scroll {
+            self.type_scroll = cursor;
+        } else if cursor >= self.type_scroll + visible {
+            self.type_scroll = cursor + 1 - visible;
+        }
     }
 
     /// The highlighted index.
@@ -263,6 +446,7 @@ impl Browser {
         // A filter that starts with a dot is asking for the hidden files, which
         // is the only way to reach them without a separate toggle.
         let show_hidden = filter.starts_with('.');
+        let kind = self.current_type().cloned().unwrap_or_else(FileType::any);
         let mut dirs: Vec<String> = Vec::new();
         let mut files: Vec<String> = Vec::new();
         match std::fs::read_dir(&self.dir) {
@@ -277,8 +461,12 @@ impl Browser {
                     }
                     let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
                     if is_dir {
+                        // A directory is never filtered out by the type: the file
+                        // the dialog is looking for is usually further down, and a
+                        // list that hid every way of getting there would be a
+                        // filter with no answer.
                         dirs.push(name);
-                    } else {
+                    } else if kind.matches(&self.langs, &name) {
                         files.push(name);
                     }
                 }
@@ -579,7 +767,7 @@ impl Browser {
     /// below — the same arithmetic the shortcut editor uses, so the two dialogs
     /// sit at the same rhythm.
     pub fn height(&self) -> f32 {
-        PADDING * 2.0 + (self.visible_rows() as f32 + 5.0) * self.line_height()
+        PADDING * 2.0 + (self.visible_rows() as f32 + 6.0) * self.line_height()
     }
 
     /// The top-left corner, centred in the window.
@@ -592,7 +780,7 @@ impl Browser {
 
     /// The y pixel where the first row starts.
     fn rows_top(&self) -> f32 {
-        self.origin().1 + PADDING + self.line_height() * 3.0
+        self.origin().1 + PADDING + self.line_height() * 4.0
     }
 
     /// The x pixel where the filter field begins.
@@ -661,15 +849,41 @@ impl Browser {
             self.path_shaped = path;
         }
 
+        let type_line = format!("{TYPE_LABEL} {}", self.type_name());
+        if type_line != self.type_shaped {
+            self.type_text.set_text(
+                &type_line,
+                &Attrs::new().family(self.family),
+                Shaping::Basic,
+                None,
+            );
+            self.type_text.shape_until_scroll(font_system, false);
+            self.type_shaped = type_line;
+        }
+
         let mut text = String::new();
-        for index in self.scroll..self.scroll + self.visible_rows() {
-            let Some(entry) = self.entries.get(index) else {
-                break;
-            };
-            if !text.is_empty() {
-                text.push('\n');
+        if self.showing_types {
+            // The same window of rows the directory gets, over the types: one
+            // list, two subjects.
+            for index in self.type_scroll..self.type_scroll + self.visible_rows() {
+                let Some(kind) = self.types.get(index) else {
+                    break;
+                };
+                if !text.is_empty() {
+                    text.push('\n');
+                }
+                text.push_str(&kind.label());
             }
-            text.push_str(&entry.label());
+        } else {
+            for index in self.scroll..self.scroll + self.visible_rows() {
+                let Some(entry) = self.entries.get(index) else {
+                    break;
+                };
+                if !text.is_empty() {
+                    text.push('\n');
+                }
+                text.push_str(&entry.label());
+            }
         }
         if text.is_empty() {
             text.push_str(self.error.as_deref().unwrap_or("(nothing here)"));
@@ -731,6 +945,37 @@ impl Browser {
             );
         }
 
+        // While the types are showing, the band and the bar belong to that list:
+        // a file row highlighted underneath a type list would say the keys act
+        // in two places at once.
+        if self.showing_types {
+            let row = (self.type_cursor - self.type_scroll) as f32;
+            let row_top = self.rows_top() + row * self.line_height();
+            quads.push(
+                left + 1.0,
+                row_top,
+                width - 2.0,
+                self.line_height(),
+                theme.menu_hover.to_linear(),
+            );
+            quads.push(
+                left + 1.0,
+                row_top,
+                2.0,
+                self.line_height(),
+                theme.caret.to_linear(),
+            );
+            let line_top = top + PADDING + self.line_height() * 2.0;
+            quads.push(
+                left + 1.0,
+                line_top,
+                2.0,
+                self.line_height(),
+                theme.caret.to_linear(),
+            );
+            return;
+        }
+
         let row = (self.selected - self.scroll) as f32;
         let row_top = self.rows_top() + row * self.line_height();
         // The cursor keeps its own band only when it is not on a marked row:
@@ -758,7 +1003,7 @@ impl Browser {
         let caret_x = self.filter_left() + self.filter.caret() as f32 * self.char_width;
         quads.push(
             caret_x,
-            top + PADDING + self.line_height() * 2.0,
+            top + PADDING + self.line_height() * 3.0,
             2.0,
             self.line_height(),
             theme.caret.to_linear(),
@@ -797,9 +1042,18 @@ impl Browser {
                 custom_glyphs: &[],
             },
             TextArea {
+                buffer: &self.type_text,
+                left: left + PADDING,
+                top: top + PADDING + self.line_height() * 2.0,
+                scale: 1.0,
+                bounds,
+                default_color: theme.bar_label.to_cosmic(),
+                custom_glyphs: &[],
+            },
+            TextArea {
                 buffer: &self.body,
                 left: left + PADDING,
-                top: top + PADDING + self.line_height() * 3.0,
+                top: top + PADDING + self.line_height() * 4.0,
                 scale: 1.0,
                 bounds,
                 default_color: theme.foreground.to_cosmic(),
@@ -808,7 +1062,7 @@ impl Browser {
             TextArea {
                 buffer: &self.hint,
                 left: left + PADDING,
-                top: top + PADDING + self.line_height() * (self.visible_rows() as f32 + 3.0),
+                top: top + PADDING + self.line_height() * (self.visible_rows() as f32 + 4.0),
                 scale: 1.0,
                 bounds,
                 default_color: theme.bar_label.to_cosmic(),
@@ -836,7 +1090,7 @@ impl Browser {
             TextArea {
                 buffer: &self.label,
                 left: left + PADDING,
-                top: top + PADDING + self.line_height() * 2.0,
+                top: top + PADDING + self.line_height() * 3.0,
                 scale: 1.0,
                 bounds,
                 default_color: theme.bar_label.to_cosmic(),
@@ -845,7 +1099,7 @@ impl Browser {
             TextArea {
                 buffer: self.filter.buffer(),
                 left: self.filter_left(),
-                top: top + PADDING + self.line_height() * 2.0,
+                top: top + PADDING + self.line_height() * 3.0,
                 scale: 1.0,
                 bounds,
                 default_color: theme.foreground.to_cosmic(),
@@ -870,8 +1124,11 @@ impl Browser {
     /// cannot guess: a one-line hint that named only Enter would leave Ctrl and
     /// Shift undiscovered.
     pub fn hint(&self) -> &'static str {
+        if self.showing_types {
+            return "Up/Down type   Enter choose   Esc back";
+        }
         "Up/Down select   Ctrl+click mark   Shift+click range   Ctrl+A all\n\
-         Enter open   Backspace up   Esc cancel"
+         Enter open   Backspace up   Ctrl+T type   Esc cancel"
     }
 
     /// The character width the dialog was built with.
@@ -937,6 +1194,92 @@ mod tests {
         assert!(!browser.entries().iter().any(|e| e.name == ".hidden"));
         browser.insert_char('.');
         assert!(browser.entries().iter().any(|e| e.name == ".hidden"));
+    }
+
+    /// A directory holding one file of each suffix a type test needs.
+    fn typed_fixture(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("npp-browser-{name}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("sub")).expect("fixture dir");
+        std::fs::write(dir.join("main.rs"), "fn main() {}").expect("fixture file");
+        std::fs::write(dir.join("lib.rs"), "pub fn x() {}").expect("fixture file");
+        std::fs::write(dir.join("notes.txt"), "n").expect("fixture file");
+        dir
+    }
+
+    #[test]
+    fn the_type_line_narrows_the_listing_to_one_language() {
+        let dir = typed_fixture("types");
+        let mut browser = browser();
+        browser.set_types(&UdlSet::new());
+        browser.open(&dir);
+        // `All files` is the row in force until one is chosen, and it lists
+        // everything the filter text allows.
+        assert_eq!(browser.type_name(), "All files");
+        assert!(browser.entries().iter().any(|e| e.name == "notes.txt"));
+        // Choosing Rust leaves its files, and nothing else.
+        browser.show_types();
+        assert!(browser.is_showing_types());
+        let rust = browser
+            .types()
+            .iter()
+            .position(|kind| kind.name == "Rust")
+            .expect("Rust is in the list");
+        browser.pick_type_at(rust);
+        assert!(!browser.is_showing_types());
+        assert_eq!(browser.type_name(), "Rust (*.rs)");
+        let files: Vec<&str> = browser
+            .entries()
+            .iter()
+            .filter(|entry| !entry.is_dir)
+            .map(|entry| entry.name.as_str())
+            .collect();
+        assert_eq!(files, vec!["lib.rs", "main.rs"]);
+        // Directories survive the type: the file being looked for is usually
+        // further down, and hiding the way there would be a filter with no exit.
+        assert!(browser
+            .entries()
+            .iter()
+            .any(|entry| entry.is_dir && entry.name == "sub"));
+        // The chosen type outlives the dialog, because a user who narrowed it
+        // once is a user writing that language.
+        browser.close();
+        browser.open(&dir);
+        assert_eq!(browser.type_name(), "Rust (*.rs)");
+        // Enter on the first row puts every file back.
+        browser.show_types();
+        browser.type_to(false);
+        browser.pick_type();
+        assert_eq!(browser.type_name(), "All files");
+        assert!(browser.entries().iter().any(|e| e.name == "notes.txt"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_type_cursor_clamps_and_the_hint_follows_the_list() {
+        let dir = typed_fixture("typecursor");
+        let mut browser = browser();
+        browser.set_types(&UdlSet::new());
+        browser.open(&dir);
+        // The hint names the key that opens the list, and says what the keys do
+        // once it is open: a list with no line of its own would be a dialog whose
+        // Enter meant two things.
+        assert!(browser.hint().contains("Ctrl+T"), "{}", browser.hint());
+        browser.show_types();
+        assert_eq!(browser.hint(), "Up/Down type   Enter choose   Esc back");
+        // Up at the top and Down at the bottom stay where they are.
+        browser.type_to(false);
+        browser.move_type(-3);
+        assert_eq!(browser.type_cursor(), 0);
+        browser.type_to(true);
+        let last = browser.types().len() - 1;
+        browser.move_type(3);
+        assert_eq!(browser.type_cursor(), last);
+        // Escape leaves the type in force, which is `All files` here.
+        browser.hide_types();
+        assert!(!browser.is_showing_types());
+        assert_eq!(browser.type_name(), "All files");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

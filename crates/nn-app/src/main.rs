@@ -146,21 +146,24 @@ fn backup_dir() -> PathBuf {
 /// Two, because a longer list is a longer list to read and the portal's own
 /// search covers the rest. `*` first so the dialog opens showing everything: a
 /// filter that hides the file the user came for is worse than no filter.
-fn portal_filters() -> Vec<nn_app::portal::Filter> {
+fn portal_filters(langs: &nn_core::UdlSet) -> Vec<nn_app::portal::Filter> {
     use nn_app::portal::Filter;
-    vec![
-        Filter {
-            name: "All files".to_string(),
-            patterns: vec!["*".to_string()],
-        },
-        Filter {
-            name: "Text files".to_string(),
-            patterns: ["*.txt", "*.log", "*.md", "*.ini", "*.cfg", "*.conf"]
-                .iter()
-                .map(|pattern| pattern.to_string())
-                .collect(),
-        },
-    ]
+    // The reference's pulldown: every language of the Language menu with the
+    // extensions it claims, user-defined ones included, the same list the built-in
+    // browser draws. One row per language and `All files` first.
+    nn_shared::filetype::types(langs)
+        .into_iter()
+        .map(|kind| Filter {
+            // The portal matches on glob patterns rather than on the language
+            // table, so a row is offered with the one suffix its label shows.
+            // `All files` has no suffix and gets the match-everything pattern.
+            patterns: kind
+                .first_extension()
+                .map(|extension| vec![format!("*.{extension}")])
+                .unwrap_or_else(|| vec!["*".to_string()]),
+            name: kind.label(),
+        })
+        .collect()
 }
 
 /// Copies `path` aside before it is overwritten, according to `settings`.
@@ -5189,7 +5192,33 @@ impl State {
     }
 
     /// Routes a keystroke to the file browser.
+    ///
+    /// The dialog has one list, and the `Type:` line turns it into a second one.
+    /// So the four keys that walk a list -- Up, Down, Enter, Escape -- answer for
+    /// whichever list is showing, and nothing else changes meaning: Escape on the
+    /// types goes back to the files rather than closing the dialog.
     fn handle_browser_key(&mut self, event: &winit::event::KeyEvent, ctrl: bool) {
+        if self.browser.is_showing_types() {
+            match &event.logical_key {
+                Key::Named(NamedKey::Escape) => self.browser.hide_types(),
+                Key::Named(NamedKey::Enter) => self.browser.pick_type(),
+                Key::Named(NamedKey::ArrowDown) => self.browser.move_type(1),
+                Key::Named(NamedKey::ArrowUp) => self.browser.move_type(-1),
+                Key::Named(NamedKey::PageDown) => {
+                    let rows = self.browser.visible_rows() as isize;
+                    self.browser.move_type(rows);
+                }
+                Key::Named(NamedKey::PageUp) => {
+                    let rows = self.browser.visible_rows() as isize;
+                    self.browser.move_type(-rows);
+                }
+                Key::Named(NamedKey::Home) => self.browser.type_to(false),
+                Key::Named(NamedKey::End) => self.browser.type_to(true),
+                _ => {}
+            }
+            self.window.request_redraw();
+            return;
+        }
         match &event.logical_key {
             Key::Named(NamedKey::Escape) => self.browser.close(),
             Key::Named(NamedKey::Enter) => {
@@ -5230,6 +5259,11 @@ impl State {
                     // The keyboard's way into a multiple selection, and the only
                     // one that reaches the rows below the fold.
                     self.browser.mark_all();
+                } else if key == "t" {
+                    // The `Type:` line without the mouse, and the way to reach a
+                    // language a hundred rows down: the list scrolls to the type
+                    // in force rather than to its first row.
+                    self.browser.show_types();
                 } else if key == "v" {
                     let pasted = self
                         .clipboard
@@ -6018,6 +6052,26 @@ impl State {
             // window's state, and the widget is only told what happened.
             let ctrl = self.modifiers.control_key();
             let shift = self.modifiers.shift_key();
+            // The type list covers the file list while it is showing, so it takes
+            // the click first: a row there chooses a type, and a click anywhere
+            // else puts it away without choosing.
+            if self.browser.is_showing_types() {
+                if let Some(row) = self.browser.type_row_at(x as f32, y as f32) {
+                    self.browser.pick_type_at(row);
+                } else {
+                    self.browser.hide_types();
+                }
+                self.dragging = false;
+                self.window.request_redraw();
+                return;
+            }
+            // The `Type:` line is the pulldown: clicking it opens the list.
+            if self.browser.on_type_line(x as f32, y as f32) {
+                self.browser.show_types();
+                self.dragging = false;
+                self.window.request_redraw();
+                return;
+            }
             if let Some(row) = self.browser.row_at(x as f32, y as f32) {
                 if shift {
                     self.browser.mark_range(row, ctrl);
@@ -9008,7 +9062,7 @@ impl State {
             portal::Kind::Open => "Open",
             portal::Kind::Save => "Save As",
         };
-        let filters = portal_filters();
+        let filters = portal_filters(&self.langs);
         // Only a save dialog has a name to suggest, and only a document that
         // already has a path has one worth suggesting.
         let current = match kind {
@@ -9092,6 +9146,7 @@ impl State {
             .path()
             .and_then(|path| path.parent().map(|p| p.to_path_buf()))
             .unwrap_or_else(|| self.browser.dir().to_path_buf());
+        self.browser.set_types(&self.langs);
         self.browser.open(&start);
         self.window.request_redraw();
     }

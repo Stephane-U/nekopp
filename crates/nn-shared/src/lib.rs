@@ -107,6 +107,7 @@ pub mod color;
 pub mod completion;
 pub mod context;
 pub mod desktop;
+pub mod filetype;
 pub mod group;
 pub mod hint;
 pub mod host;
