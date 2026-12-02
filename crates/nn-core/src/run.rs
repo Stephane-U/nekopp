@@ -280,6 +280,50 @@ impl RunList {
     }
 }
 
+/// What a finished command left behind.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Output {
+    /// The status the shell exited with, or `None` when a signal took it.
+    pub code: Option<i32>,
+    /// Standard output followed by standard error, exactly as they were
+    /// written.
+    pub text: String,
+}
+
+/// Runs `command` through the shell and waits for it.
+///
+/// The same shell rule as [`spawn`]: `sh -c` does the splitting, because a
+/// command line is a shell command and a second parser would be a worse shell.
+///
+/// Blocking, and that is why it is here rather than in a front-end: the caller
+/// that wants a screen that still types runs it on a thread, and the caller
+/// that is a test runs it where it stands. The two shells differ in nothing
+/// else.
+///
+/// Standard error is appended to standard output, and a line break is put
+/// between them when the first did not end with one: a console that interleaves
+/// them by accident reads as a program that printed a word twice.
+pub fn capture(command: &str, directory: Option<&Path>) -> std::io::Result<Output> {
+    let mut process = std::process::Command::new("sh");
+    process.arg("-c").arg(command);
+    if let Some(directory) = directory {
+        process.current_dir(directory);
+    }
+    let finished = process.output()?;
+    let mut text = String::from_utf8_lossy(&finished.stdout).into_owned();
+    let errors = String::from_utf8_lossy(&finished.stderr);
+    if !errors.is_empty() {
+        if !text.is_empty() && !text.ends_with('\n') {
+            text.push('\n');
+        }
+        text.push_str(&errors);
+    }
+    Ok(Output {
+        code: finished.status.code(),
+        text,
+    })
+}
+
 /// Starts `command` through the shell, in `directory` when one is given.
 ///
 /// The shell does the splitting, because a command line is a shell command:
@@ -375,6 +419,43 @@ mod tests {
         // which is a better failure than one it runs somewhere else.
         assert_eq!(expand("$(CURRENT_LINESTR)", &RunContext::default()), "");
         assert_eq!(expand("$(NPP_FULL_FILE_PATH)", &RunContext::default()), "");
+    }
+
+    #[test]
+    fn a_captured_command_keeps_its_output_and_its_status() {
+        // The console both front-ends need: what the program printed, and what
+        // the shell exited with. `sh` is the shell on every system this builds
+        // for, and the command is one no shell gets wrong.
+        let out = capture("echo out; echo err >&2; exit 3", None).expect("a shell");
+        assert_eq!(out.code, Some(3));
+        // Standard error comes after standard output, with the line break that
+        // separates them, because the two streams are collected one after the
+        // other rather than interleaved.
+        assert_eq!(out.text, "out\nerr\n");
+        // A command that prints nothing prints nothing: the console shows an
+        // empty buffer and the status is the whole answer.
+        let quiet = capture("true", None).expect("a shell");
+        assert_eq!(quiet.code, Some(0));
+        assert_eq!(quiet.text, "");
+        // And a command that is not there is the shell's error, not a crash.
+        let missing = capture("no-such-program-npp", None).expect("a shell");
+        assert_ne!(missing.code, Some(0));
+        assert!(missing.text.contains("no-such-program-npp"), "{missing:?}");
+    }
+
+    #[test]
+    fn a_captured_command_runs_in_the_directory_it_was_given() {
+        let folder = std::env::temp_dir();
+        let out = capture("pwd", Some(&folder)).expect("a shell");
+        let printed = out.text.trim_end();
+        // `/tmp` and `/private/tmp` are the same place on the systems that have
+        // both; what matters is that the answer is the directory and not the
+        // one this test was started from.
+        assert!(
+            std::path::Path::new(printed) == folder
+                || folder.ends_with(std::path::Path::new(printed)),
+            "{printed:?} is not {folder:?}"
+        );
     }
 
     #[test]

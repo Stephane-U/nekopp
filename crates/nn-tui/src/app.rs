@@ -515,6 +515,22 @@ impl Pane {
 }
 
 /// The shell around the open documents, as the terminal sees it.
+/// A command in the shell, and the channel its answer comes back on.
+///
+/// One at a time: two commands writing into one console would interleave their
+/// output, and the exit status would belong to whichever answered second.
+struct Running {
+    sender: std::sync::mpsc::Sender<(String, nn_core::run::Output)>,
+    answers: std::sync::mpsc::Receiver<(String, nn_core::run::Output)>,
+}
+
+impl Running {
+    fn new() -> Self {
+        let (sender, answers) = std::sync::mpsc::channel();
+        Self { sender, answers }
+    }
+}
+
 pub struct App {
     /// The open documents, in the order the window would show their tabs.
     tabs: Vec<Tab>,
@@ -728,6 +744,11 @@ pub struct App {
     pending_update: bool,
     /// Whether the updater's box should stay up while the job reports.
     update_box: bool,
+    /// The command the shell is running, and what it printed when it ended.
+    ///
+    /// A thread does the waiting: a compiler behind `sh -c` takes minutes, and a
+    /// frame that waited would be a frame nobody can type in.
+    running: Running,
     /// The one-line prompt, when a command needs a line typed before it runs.
     prompt: Prompt,
     /// The completion list, which shares its rows and its cursor with the
@@ -1362,6 +1383,7 @@ impl App {
             ),
             pending_update: false,
             update_box: false,
+            running: Running::new(),
             about: AboutBox::new(),
             confirm: Confirm::new(),
             close_after_save: false,
@@ -1701,6 +1723,7 @@ impl App {
             self.updates.start_check();
         }
         self.pump_updates();
+        self.pump_runs();
         let now = std::time::Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32();
         self.last_frame = now;
@@ -3256,6 +3279,10 @@ impl App {
             PromptKind::FindInFiles => self.find_in_files(text.trim()),
             PromptKind::ReplaceInFiles => self.count_for_replace(text.trim()),
             PromptKind::MacroRepeat => self.run_macro_multiple(text.trim()),
+            // Not trimmed to a label: the command line goes to the shell as it
+            // was typed, because a quoted space is the user's and the shell's
+            // business, not the prompt's.
+            PromptKind::Command => self.start_run(&text),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
@@ -4355,6 +4382,111 @@ impl App {
     /// nothing behind it -- "Macro (5 steps)" went into the *Run* menu as a
     /// command line -- so choosing it tried to run a program called `Macro` and
     /// the recording was gone at the next start.
+    /// The facts a command line can refer to, read from the document in front.
+    ///
+    /// The window's `run_context` in a cell grid, field for field: the same
+    /// macros have to mean the same things in two front-ends, and `program`
+    /// rather than `directory` decides the editor's own path for both.
+    fn run_context(&mut self) -> nn_core::run::RunContext {
+        let editor = self.editor();
+        let caret = editor.caret();
+        let line = editor.doc.char_to_line(caret);
+        let column = caret - editor.doc.line_to_char(line);
+        let program = std::env::current_exe().unwrap_or_default();
+        nn_core::run::RunContext {
+            path: editor.doc.path().map(Path::to_path_buf),
+            line: line + 1,
+            column: column + 1,
+            word: editor.doc.word_at(caret).unwrap_or_default(),
+            line_text: editor.doc.line(line),
+            selection: editor.selected_text(),
+            directory: program
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_default(),
+            program,
+        }
+    }
+
+    /// Runs `command` through the shell, and remembers it in the Run menu.
+    ///
+    /// Remembered before it runs, which is the window's order as well: a command
+    /// that fails is exactly the one a reader wants to fix and try again, and a
+    /// command that vanished on failure would have to be retyped to be fixed.
+    ///
+    /// The shell runs on a thread. `sh -c` with a compiler in it takes minutes,
+    /// the terminal owns the screen, and a frame that waited would be a screen
+    /// nobody can type in -- which is why the child's output is collected rather
+    /// than left to the terminal it would otherwise write over.
+    fn start_run(&mut self, command: &str) {
+        if command.trim().is_empty() {
+            return;
+        }
+        self.settings
+            .runs
+            .add(nn_core::run::RunCommand::new(command));
+        self.settings.save();
+        self.rebuild_menus();
+        let context = self.run_context();
+        let expanded = nn_core::run::expand(command, &context);
+        // The document's folder when it has one, which is what a command that
+        // builds the file in front expects: the shell's own directory is
+        // wherever the editor was started from.
+        let directory = context
+            .path
+            .as_deref()
+            .and_then(Path::parent)
+            .map(Path::to_path_buf);
+        let sender = self.running.sender.clone();
+        let label = command.to_string();
+        std::thread::spawn(move || {
+            let answer = nn_core::run::capture(&expanded, directory.as_deref())
+                .unwrap_or_else(|error| nn_core::run::Output {
+                    code: None,
+                    text: format!("the shell could not be started: {error}"),
+                });
+            let _ = sender.send((label, answer));
+        });
+        let said = format!("running {command}");
+        self.say(&said, false);
+    }
+
+    /// Collects what a finished command printed, and shows it.
+    ///
+    /// Polled rather than pushed, because the thread that finishes has nothing to
+    /// interrupt: this loop already wakes five times a second for the clock.
+    fn pump_runs(&mut self) {
+        let mut answers = Vec::new();
+        while let Ok(answer) = self.running.answers.try_recv() {
+            answers.push(answer);
+        }
+        for (command, output) in answers {
+            self.show_run_output(&command, &output);
+        }
+    }
+
+    /// Opens what `command` printed in a buffer of its own, and says how it
+    /// ended.
+    ///
+    /// A buffer rather than a pane: the output of a build is text somebody
+    /// scrolls and searches, and the two front-ends already have a place for
+    /// text. It is read-only, so the console cannot be edited into a lie about
+    /// what the command said.
+    fn show_run_output(&mut self, command: &str, output: &nn_core::run::Output) {
+        let mut doc = Document::from_text(&output.text);
+        doc.set_read_only(true);
+        self.tabs.push(Tab::new(doc, &self.langs));
+        self.active = self.tabs.len() - 1;
+        let ended = match output.code {
+            Some(0) => "exited 0".to_string(),
+            Some(code) => format!("exited with {code}"),
+            None => "was ended by a signal".to_string(),
+        };
+        let label: String = command.chars().take(40).collect();
+        let said = format!("{label}: {ended}");
+        self.say(&said, output.code != Some(0));
+    }
+
     fn save_macro(&mut self) {
         if self.recorder.is_empty() {
             self.say("nothing recorded to save", true);
@@ -7560,6 +7692,15 @@ impl nn_shared::host::Host for App {
                 let said = format!("Language: {name}");
                 self.say(&said, false);
             }
+            // `Run...`, the reference's F5: a shell command with the document's
+            // facts in it. The row asks for the line, and the answer runs it.
+            Action::Run => self.prompt.open(crate::prompt::Kind::Command),
+            Action::RunSaved(index) => {
+                if let Some(saved) = self.settings.runs.get(index) {
+                    let command = saved.command.clone();
+                    self.start_run(&command);
+                }
+            }
             Action::SaveMacro => self.save_macro(),
             Action::PlaySavedMacro(index) => self.play_saved_macro(index),
             // Everything else here is a command this shell has not got. A terminal
@@ -9585,6 +9726,68 @@ mod tests {
         let _ = std::fs::remove_file(&planted);
         let _ = std::fs::remove_file(&named);
         let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn run_asks_for_a_line_and_remembers_it_in_the_menu() {
+        // The reference's F5. The row opens the prompt rather than a box, and
+        // what is typed is remembered before it runs -- a command that failed
+        // is the one a reader wants to fix and try again. `true` is the command
+        // because this test is about the wiring, not about the shell.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = temp("run-home");
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("npp")).expect("a folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let mut app = app("one\n");
+        app.run(Action::Run);
+        assert!(app.prompt.is_open(), "F5 does not open the prompt");
+        prompt(&mut app, Action::Run, "true");
+        let saved: Vec<String> = app
+            .settings
+            .runs
+            .commands()
+            .iter()
+            .map(|command| command.command.clone())
+            .collect();
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        assert_eq!(saved, ["true"], "the command did not reach the Run menu");
+        let message = app.message().unwrap_or_default().to_string();
+        assert!(message.contains("running true"), "{message}");
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn what_a_command_printed_lands_in_a_read_only_buffer() {
+        // The console the reference has a window for. In a cell grid the place
+        // for text is a buffer, and it is read-only so the console cannot be
+        // edited into a lie about what the command said.
+        let mut app = app("one\n");
+        let output = nn_core::run::Output {
+            code: Some(0),
+            text: "compiled\n".to_string(),
+        };
+        app.show_run_output("make", &output);
+        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(app.tab().editor.doc.text().as_str(), "compiled\n");
+        assert!(app.tab().editor.doc.is_read_only());
+        let message = app.message().unwrap_or_default().to_string();
+        assert!(message.contains("make: exited 0"), "{message}");
+        // A command that failed says the status it failed with, and the bar
+        // marks the sentence as a refusal.
+        let failed = nn_core::run::Output {
+            code: Some(2),
+            text: String::new(),
+        };
+        app.show_run_output("make", &failed);
+        let message = app.message().unwrap_or_default().to_string();
+        assert!(message.contains("exited with 2"), "{message}");
     }
 
     #[test]

@@ -79,6 +79,8 @@ pub enum Kind {
     SearchEngine,
     /// The code point to find, in decimal or in `0x` hex.
     FindChar,
+    /// A command line for the shell.
+    Command,
 }
 
 impl Kind {
@@ -92,6 +94,9 @@ impl Kind {
             Kind::FindInFiles => "Find in files:",
             Kind::ReplaceInFiles => "Replace in files:",
             Kind::MacroRepeat => "Play macro times:",
+            // The window's label for the same question, and the manual's word
+            // for the menu row it comes from.
+            Kind::Command => "Run:",
             // The window's label, which asks for the text rather than for text and
             // a column: the column is the caret's, so the dialog has one question.
             Kind::ColumnText => "Insert at column:",
