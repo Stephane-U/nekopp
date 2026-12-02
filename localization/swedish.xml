@@ -419,6 +419,9 @@
                 <Item id="Export to:" name="Exportera till:"/>
                 <Item id="File Dialog" name="Fildialog"/>
                 <Item id="Append Extension" name="Lägg till filändelse"/>
+                <Item id="Default Directory" name="Standardmapp"/>
+                <Item id="Follow the document" name="Följ aktuellt dokument"/>
+                <Item id="Last used" name="Senast använda"/>
                 <Item id="New Document: EOL" name="Nytt dokument: radslut"/>
                 <Item id="New Document: Encoding" name="Nytt dokument: teckenkodning"/>
                 <Item id="New Document: Language" name="Nytt dokument: språk"/>

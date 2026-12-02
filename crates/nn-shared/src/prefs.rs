@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 32;
+pub const ROWS: usize = 33;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,6 +72,8 @@ pub enum Row {
     FileDialog,
     /// Whether Save As writes the extension of the document's type.
     AppendExtension,
+    /// Where Open and Save As start.
+    DefaultDirectory,
     /// What a new document is written with, and in.
     NewEol,
     NewEncoding,
@@ -110,6 +112,7 @@ impl Row {
         Row::RememberInaccessible,
         Row::FileDialog,
         Row::AppendExtension,
+        Row::DefaultDirectory,
         Row::NewEol,
         Row::NewEncoding,
         Row::NewLanguage,
@@ -159,6 +162,7 @@ impl Row {
             // The Save As row that belongs beside it: both answer what a name
             // typed into a dialog becomes.
             Row::AppendExtension => "Append Extension",
+            Row::DefaultDirectory => "Default Directory",
             // Prefixed rather than given a page of their own: this dialog is one
             // list, and three rows that belong together say so in their labels
             // instead of in a heading the list does not have.
@@ -313,6 +317,7 @@ pub fn value_of_for(
         Row::FileDialog => tr(settings.file_dialog.label()).to_string(),
         Row::RememberInaccessible => on_off(settings.remember_inaccessible),
         Row::AppendExtension => on_off(settings.append_extension),
+        Row::DefaultDirectory => tr(settings.default_directory.label()).to_string(),
         Row::NewEol => tr(settings.new_eol.label()).to_string(),
         Row::NewEncoding => settings.new_encoding.name().to_string(),
         Row::NewLanguage => match settings.new_language.as_deref() {
@@ -511,6 +516,8 @@ pub fn adjust_for(
             settings.remember_inaccessible = !settings.remember_inaccessible
         }
         Row::AppendExtension => settings.append_extension = !settings.append_extension,
+        // Two values, and neither is the off one: both places to start work.
+        Row::DefaultDirectory => settings.default_directory = settings.default_directory.next(),
         Row::Language => {
             // Clamped, not wrapped: a language list is short and a wrap
             // from the last entry back to English reads as a mistake.

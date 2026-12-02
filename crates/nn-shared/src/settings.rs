@@ -210,6 +210,55 @@ impl FileDialog {
     }
 }
 
+/// Where the Open and Save As dialogs start.
+///
+/// The reference's Default Directory page, which names exactly these two: the
+/// directory of the document in front, or the one the last dialog was answered
+/// in. Both dialogs ask the same question, so the answer is one setting, and
+/// [`crate::session::Session::start_directory`] is where it is turned into a
+/// path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DefaultDirectory {
+    /// The directory of the document in front.
+    #[default]
+    FollowDocument,
+    /// The last directory a dialog was answered in, whatever the document says.
+    LastUsed,
+}
+
+impl DefaultDirectory {
+    /// Every choice, in the order the preferences dialog cycles them.
+    pub const ALL: [DefaultDirectory; 2] =
+        [DefaultDirectory::FollowDocument, DefaultDirectory::LastUsed];
+
+    /// The keyword written to the settings file.
+    pub fn key(self) -> &'static str {
+        match self {
+            DefaultDirectory::FollowDocument => "document",
+            DefaultDirectory::LastUsed => "last",
+        }
+    }
+
+    /// The label shown in the preferences dialog.
+    pub fn label(self) -> &'static str {
+        match self {
+            DefaultDirectory::FollowDocument => "Follow the document",
+            DefaultDirectory::LastUsed => "Last used",
+        }
+    }
+
+    /// Reads a keyword back, or `None` when it is not one of ours.
+    pub fn from_key(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.key() == text)
+    }
+
+    /// The next choice, wrapping.
+    pub fn next(self) -> Self {
+        let at = Self::ALL.iter().position(|mode| *mode == self).unwrap_or(0);
+        Self::ALL[(at + 1) % Self::ALL.len()]
+    }
+}
+
 /// What the Enter key puts at the start of the next line.
 ///
 /// Defined in `nn_core`, because the editor is what puts it there and the
@@ -517,6 +566,12 @@ pub struct Settings {
     /// the first extension the language claims -- and a name that already
     /// carries one is still written as typed.
     pub append_extension: bool,
+    /// Where Open and Save As start.
+    ///
+    /// Following the document by default, which is what this build did before
+    /// the choice existed and the answer that is right most often: the file being
+    /// worked on is usually the file next to it.
+    pub default_directory: DefaultDirectory,
     /// How often to snapshot unsaved buffers, in seconds. Zero is off.
     ///
     /// On by default, unlike `backup_mode`. The two differ in who they disturb:
@@ -668,6 +723,7 @@ impl Default for Settings {
             rest_port: DEFAULT_PORT,
             file_dialog: FileDialog::Portal,
             append_extension: false,
+            default_directory: DefaultDirectory::FollowDocument,
             print_paper: "a4".to_string(),
             print_landscape: false,
             print_line_numbers: false,
@@ -858,6 +914,10 @@ impl Settings {
                     settings.file_dialog = FileDialog::from_key(value).unwrap_or_default()
                 }
                 "append_extension" => settings.append_extension = value == "on",
+                "default_directory" => {
+                    settings.default_directory =
+                        DefaultDirectory::from_key(value).unwrap_or_default()
+                }
                 "rest" => settings.rest_enabled = value == "on",
                 "rest_port" => {
                     // Zero is not a port a client can reach, so it is refused
@@ -989,6 +1049,10 @@ impl Settings {
         out.push_str(&format!(
             "append_extension {}\n",
             on_off(self.append_extension)
+        ));
+        out.push_str(&format!(
+            "default_directory {}\n",
+            self.default_directory.key()
         ));
         out.push_str(&format!("print_paper {}\n", self.print_paper));
         out.push_str(&format!(
@@ -1170,6 +1234,7 @@ mod tests {
             function_list: true,
             volatile_find: false,
             append_extension: true,
+            default_directory: DefaultDirectory::LastUsed,
             find_floating: false,
             playground: false,
             playground_after: 7,

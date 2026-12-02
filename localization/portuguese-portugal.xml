@@ -413,6 +413,9 @@
                 <Item id="Toolbar" name="Barra de ferramentas"/>
                 <Item id="File Dialog" name="Caixa de diálogo de ficheiro"/>
                 <Item id="Append Extension" name="Acrescentar extensão"/>
+                <Item id="Default Directory" name="Pasta predefinida"/>
+                <Item id="Follow the document" name="Seguir o documento atual"/>
+                <Item id="Last used" name="Último utilizado"/>
                 <Item id="New Document: EOL" name="Novo documento: fim de linha"/>
                 <Item id="New Document: Encoding" name="Novo documento: codificação"/>
                 <Item id="New Document: Language" name="Novo documento: idioma"/>

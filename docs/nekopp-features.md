@@ -841,7 +841,9 @@ already in front; the terminal says one line for the whole row -- `opened 2 rece
 files` -- rather than one per file. "Clear Recent" empties the list.
 
 - New (`Ctrl+N`)
-- Open... (`Ctrl+O`)
+- Open... (`Ctrl+O`), which starts in the directory the Default Directory row
+  names: the document's own by default, or the directory the last answered
+  dialog was in
 - The recent files, one row each (up to ten), by file name
 - Restore Recent Closed File
 - Open All Recent Files
@@ -2890,6 +2892,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Remember Inaccessible Files | On or off: whether a session entry whose file is gone comes back as an empty read-only tab | Off |
 | File Dialog | System dialog (XDG portal) or built-in browser | System dialog |
 | Append Extension | On or off: whether Save As adds the document's first extension to a name typed without one | Off |
+| Default Directory | Follow the document, or the last used: where the browser and the Save As field start | Follow the document |
 | New Document: EOL | Windows (CR LF), Unix (LF) or Macintosh (CR) | Unix (LF) |
 | New Document: Encoding | The four Unicode forms, then the 41 code pages | UTF-8 |
 | New Document: Language | None, or one of the built-in languages | None |

@@ -421,6 +421,9 @@
                 <Item id="Replace:" name="Erstatt:"/>
                 <Item id="File Dialog" name="Fildialog"/>
                 <Item id="Append Extension" name="Legg til filtype"/>
+                <Item id="Default Directory" name="Standardmappe"/>
+                <Item id="Follow the document" name="Følg gjeldende dokument"/>
+                <Item id="Last used" name="Sist brukte"/>
                 <Item id="New Document: EOL" name="Nytt dokument: linjeslutt"/>
                 <Item id="New Document: Encoding" name="Nytt dokument: tegnkoding"/>
                 <Item id="New Document: Language" name="Nytt dokument: språk"/>

@@ -416,6 +416,9 @@
                 <Item id="Edit..." name="Bearbeiten..."/>
                 <Item id="File Dialog" name="Dateidialog"/>
                 <Item id="Append Extension" name="Erweiterung anhängen"/>
+                <Item id="Default Directory" name="Standardverzeichnis"/>
+                <Item id="Follow the document" name="Dem aktuellen Dokument folgen"/>
+                <Item id="Last used" name="Zuletzt verwendet"/>
                 <Item id="New Document: EOL" name="Neues Dokument: Zeilenende"/>
                 <Item id="New Document: Encoding" name="Neues Dokument: Kodierung"/>
                 <Item id="New Document: Language" name="Neues Dokument: Sprache"/>

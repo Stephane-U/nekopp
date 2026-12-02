@@ -3150,8 +3150,17 @@ impl App {
                     self.editor().goto_line(line.saturating_sub(1));
                 }
             }
-            PromptKind::Open => self.open_path(text.trim()),
-            PromptKind::SaveAs => self.save_as(text.trim()),
+            // The two answers that name a file are the only place the last
+            // used directory is recorded: the row is about dialogs that were
+            // answered, not about every way a path can reach the editor.
+            PromptKind::Open => {
+                self.session.remember_directory(Path::new(text.trim()));
+                self.open_path(text.trim());
+            }
+            PromptKind::SaveAs => {
+                self.session.remember_directory(Path::new(text.trim()));
+                self.save_as(text.trim());
+            }
             PromptKind::FindInFiles => self.find_in_files(text.trim()),
             PromptKind::ReplaceInFiles => self.count_for_replace(text.trim()),
             PromptKind::Workspace => self.adopt_workspace(text.trim()),
@@ -3566,7 +3575,11 @@ impl App {
     fn save_then_close(&mut self) {
         if self.editor().doc.path().is_none() {
             self.close_after_save = true;
-            self.prompt.open(PromptKind::SaveAs);
+            // Where the answer is typed from is the Default Directory row's
+            // business even here: an untitled buffer being saved for the first
+            // time is the case the row was written for.
+            let start = self.start_directory();
+            self.prompt.open_with(PromptKind::SaveAs, &start);
             return;
         }
         self.save();
@@ -3717,6 +3730,21 @@ impl App {
             }
             Err(error) => self.say(&format!("cannot reload: {error}"), true),
         }
+    }
+
+    /// The directory the next Open or Save As field starts in, with the slash
+    /// that separates it from the name about to be typed.
+    ///
+    /// The Default Directory row decides: the document's own directory by
+    /// default, the last directory a dialog was answered in otherwise. Empty
+    /// when neither answers, which leaves the field blank rather than starting
+    /// it with a guess.
+    fn start_directory(&self) -> String {
+        let document = self.tab().editor.doc.path();
+        self.session
+            .start_directory(&self.settings, document)
+            .map(|dir| format!("{}/", dir.display()))
+            .unwrap_or_default()
     }
 
     /// Opens `typed` in a tab of its own, or moves to the tab that has it.
@@ -6020,7 +6048,8 @@ impl nn_shared::host::Host for App {
     }
 
     fn open_document(&mut self) {
-        self.prompt.open(PromptKind::Open);
+        let start = self.start_directory();
+        self.prompt.open_with(PromptKind::Open, &start);
     }
 
     fn save_document(&mut self) {
@@ -6028,7 +6057,11 @@ impl nn_shared::host::Host for App {
     }
 
     fn save_document_as(&mut self) {
-        self.prompt.open(PromptKind::SaveAs);
+        let start = match self.tab().editor.doc.path() {
+            Some(path) => path.display().to_string(),
+            None => self.start_directory(),
+        };
+        self.prompt.open_with(PromptKind::SaveAs, &start);
     }
 
     fn close_document(&mut self) {
@@ -7334,6 +7367,7 @@ mod tests {
     use super::*;
     use crate::screen::Frame;
     use nn_shared::action::MatchMode;
+    use nn_shared::settings::DefaultDirectory;
     use nn_shared::theme::ThemeChoice;
 
     /// Held by the tests that write a settings file, because the settings file
@@ -10566,8 +10600,20 @@ mod tests {
     }
 
     /// Opens the prompt `action` asks for and types `text` into it.
+    ///
+    /// The field is emptied first, because Save As starts with the document's
+    /// own path in it and Save As on an untitled buffer starts with the
+    /// Default Directory row's directory: these tests are about the name that
+    /// is typed, not about what stood in front of it. `Delete` and not
+    /// `Backspace`, because the caret opens at the end of the prefilled text.
     fn prompt(app: &mut App, action: Action, text: &str) {
         app.run(action);
+        if app.prompt.is_open() {
+            app.handle(Key::LineStart);
+            for _ in 0..512 {
+                app.handle(Key::Delete);
+            }
+        }
         for ch in text.chars() {
             app.handle(Key::Char(ch));
         }
@@ -10825,6 +10871,37 @@ mod tests {
         assert!(rows[1].starts_with("1  Xone"), "{:?}", rows);
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn the_file_prompts_start_where_the_default_directory_row_says() {
+        let dir = temp("startdir");
+        std::fs::create_dir_all(&dir).expect("a directory");
+        let nested = dir.join("n.txt");
+        std::fs::write(&nested, "one\n").expect("write");
+        let mut app = app("scratch");
+        // Following the document is the default, and an untitled buffer has no
+        // directory of its own to follow.
+        assert_eq!(app.start_directory(), "");
+        // The Open field starts with the path of the file in front, so a Save
+        // As or an Open is one keystroke from where the work is.
+        prompt(&mut app, Action::Open, &nested.display().to_string());
+        assert_eq!(app.start_directory(), format!("{}/", dir.display()));
+        // A new buffer follows nothing, so the default row leaves the field
+        // empty -- while the memory the answered dialog left is still there.
+        app.run(Action::New);
+        assert_eq!(app.start_directory(), "");
+        app.settings_mut().default_directory = DefaultDirectory::LastUsed;
+        assert_eq!(app.start_directory(), format!("{}/", dir.display()));
+        // Which is what the bar shows, not just what the helper returns.
+        app.run(Action::Open);
+        let rows = drawn(&mut app, 100, 8);
+        assert!(
+            rows.iter().any(|row| row.contains(&format!("{}/", dir.display()))),
+            "{:?}",
+            rows
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -11958,6 +12035,7 @@ mod tests {
                 language: Some("Klingon".to_string()),
             }],
             active: 0,
+            last_directory: None,
             ..Session::default()
         };
         stale.launch_tabs(None).expect("open");
@@ -12003,6 +12081,7 @@ mod tests {
                 },
             ],
             active: 2,
+            last_directory: None,
         };
         restored.launch_tabs(None).expect("open");
         assert_eq!(restored.tabs.len(), 2, "the missing file is skipped");
@@ -12027,6 +12106,7 @@ mod tests {
                 language: None,
             }],
             active: 0,
+            last_directory: None,
             ..Session::default()
         };
         empty.launch_tabs(None).expect("open");
@@ -12066,6 +12146,7 @@ mod tests {
                 },
             ],
             active: 1,
+            last_directory: None,
         };
         shell.launch_tabs(Some(&named)).expect("open");
         // Three tabs: the session's two and the file that was asked for, which
@@ -12089,6 +12170,7 @@ mod tests {
                 language: None,
             }],
             active: 0,
+            last_directory: None,
         };
         again.launch_tabs(Some(&second)).expect("open");
         assert_eq!(again.tabs.len(), 1, "one file is one tab");

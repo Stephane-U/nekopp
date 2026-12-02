@@ -443,6 +443,9 @@
                 <Item id="Verbose" name="Detallado"/>
                 <Item id="File Dialog" name="Diálogo de archivo"/>
                 <Item id="Append Extension" name="Añadir extensión"/>
+                <Item id="Default Directory" name="Carpeta predeterminada"/>
+                <Item id="Follow the document" name="Seguir el documento actual"/>
+                <Item id="Last used" name="Último usado"/>
                 <Item id="New Document: EOL" name="Documento nuevo: fin de línea"/>
                 <Item id="New Document: Encoding" name="Documento nuevo: codificación"/>
                 <Item id="New Document: Language" name="Documento nuevo: idioma"/>

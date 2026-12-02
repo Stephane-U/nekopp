@@ -423,6 +423,9 @@
                 <Item id="Sync Vertical Scroll" name="Dikey kaydırmayı eşitle"/>
                 <Item id="File Dialog" name="Dosya iletişim kutusu"/>
                 <Item id="Append Extension" name="Uzantı ekle"/>
+                <Item id="Default Directory" name="Varsayılan klasör"/>
+                <Item id="Follow the document" name="Geçerli belgeyi izle"/>
+                <Item id="Last used" name="Son kullanılan"/>
                 <Item id="New Document: EOL" name="Yeni belge: satır sonu"/>
                 <Item id="New Document: Encoding" name="Yeni belge: kodlama"/>
                 <Item id="New Document: Language" name="Yeni belge: dil"/>

@@ -2926,7 +2926,17 @@ impl State {
     /// dialog or from the built-in browser. `open_path` still decides what
     /// "already open" means, and the last file opened is the one left in front,
     /// which is what a user who picked a list expects to be looking at.
+    ///
+    /// It is also where the last used directory is recorded rather than in
+    /// `open_path`, because the Default Directory row is about answered
+    /// dialogs: a file the command line named, a drop or a search hit says
+    /// where the file is, not where the user would like the next dialog to
+    /// start, and remembering those would make the row answer a question
+    /// nobody asked it.
     fn open_files(&mut self, paths: &[std::path::PathBuf]) {
+        if let Some(first) = paths.first() {
+            self.session.remember_directory(first);
+        }
         for path in paths {
             self.open_path(path);
         }
@@ -9135,16 +9145,18 @@ impl State {
         self.window.request_redraw();
     }
 
-    /// Opens the file browser on the active document's directory.
+    /// Opens the file browser where the Default Directory row says to.
     ///
     /// Starting where the current file lives is the guess that is right most
-    /// often; with no file open it falls back to wherever the browser was last.
+    /// often, and that is what the row asks for by default; the other answer is
+    /// the directory the last answered dialog was in. A document that has a
+    /// path wins over both, because it is not a guess; with neither, the
+    /// browser keeps the directory it was left in.
     fn open_browser(&mut self) {
-        let start = self.tabs[self.active]
-            .editor
-            .doc
-            .path()
-            .and_then(|path| path.parent().map(|p| p.to_path_buf()))
+        let document = self.tabs[self.active].editor.doc.path().map(Path::to_path_buf);
+        let start = self
+            .session
+            .start_directory(&self.settings, document.as_deref())
             .unwrap_or_else(|| self.browser.dir().to_path_buf());
         self.browser.set_types(&self.langs);
         self.browser.open(&start);
@@ -9152,13 +9164,21 @@ impl State {
     }
 
     /// Opens the path prompt for writing the active tab.
+    ///
+    /// A tab that already has a path is written back to it, so the field starts
+    /// with that path. An untitled tab has no directory of its own, and the
+    /// Default Directory row decides what stands in front of the typed name:
+    /// the directory the last answered dialog was in, behind a slash so the
+    /// name can be typed straight after it.
     fn save_as_prompt(&mut self) {
-        let current = self.tabs[self.active]
-            .editor
-            .doc
-            .path()
-            .map(|p| p.display().to_string())
-            .unwrap_or_default();
+        let current = match self.tabs[self.active].editor.doc.path() {
+            Some(path) => path.display().to_string(),
+            None => self
+                .session
+                .start_directory(&self.settings, None)
+                .map(|dir| format!("{}/", dir.display()))
+                .unwrap_or_default(),
+        };
         self.prompt.open(PromptKind::SaveAs, &current);
         self.window.request_redraw();
     }
@@ -9195,6 +9215,7 @@ impl State {
         match doc.save_as(path) {
             Ok(()) => {
                 self.session.push_recent(path);
+                self.session.remember_directory(path);
                 self.sync_recent();
             }
             Err(err) => eprintln!("npp: cannot save {}: {err}", path.display()),

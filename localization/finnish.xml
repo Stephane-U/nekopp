@@ -474,6 +474,9 @@
                 <Item id="Hash file:" name="Tarkistussummatiedosto:"/>
                 <Item id="File Dialog" name="Tiedostovalintaikkuna"/>
                 <Item id="Append Extension" name="Lisää tiedostopääte"/>
+                <Item id="Default Directory" name="Oletuskansio"/>
+                <Item id="Follow the document" name="Nykyisen asiakirjan mukaan"/>
+                <Item id="Last used" name="Viimeksi käytetty"/>
                 <Item id="New Document: EOL" name="Uusi asiakirja: rivinvaihto"/>
                 <Item id="New Document: Encoding" name="Uusi asiakirja: merkistökoodaus"/>
                 <Item id="New Document: Language" name="Uusi asiakirja: kieli"/>

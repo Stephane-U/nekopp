@@ -430,6 +430,9 @@
                 <Item id="Play macro times:" name="Odtwórz makro razy:"/>
                 <Item id="File Dialog" name="Okno dialogowe plików"/>
                 <Item id="Append Extension" name="Dodaj rozszerzenie"/>
+                <Item id="Default Directory" name="Domyślny katalog"/>
+                <Item id="Follow the document" name="Zgodnie z bieżącym dokumentem"/>
+                <Item id="Last used" name="Ostatnio używany"/>
                 <Item id="New Document: EOL" name="Nowy dokument: koniec wiersza"/>
                 <Item id="New Document: Encoding" name="Nowy dokument: kodowanie"/>
                 <Item id="New Document: Language" name="Nowy dokument: język"/>

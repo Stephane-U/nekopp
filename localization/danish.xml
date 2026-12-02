@@ -420,6 +420,9 @@
                 <Item id="Replace:" name="Erstat:"/>
                 <Item id="File Dialog" name="Fildialog"/>
                 <Item id="Append Extension" name="Tilføj filendelse"/>
+                <Item id="Default Directory" name="Standardmappe"/>
+                <Item id="Follow the document" name="Følg det aktuelle dokument"/>
+                <Item id="Last used" name="Senest brugte"/>
                 <Item id="New Document: EOL" name="Nyt dokument: linjeafslutning"/>
                 <Item id="New Document: Encoding" name="Nyt dokument: tegnkodning"/>
                 <Item id="New Document: Language" name="Nyt dokument: sprog"/>

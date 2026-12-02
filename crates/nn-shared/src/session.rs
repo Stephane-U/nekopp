@@ -64,6 +64,16 @@ pub struct Session {
     pub tabs: Vec<SessionTab>,
     /// Index of the tab that was active.
     pub active: usize,
+    /// The directory the last Open or Save As was answered in.
+    ///
+    /// Read only when Default Directory is `Last used`, and written whenever a
+    /// dialog is *answered* rather than opened: the reference is explicit that a
+    /// cancelled dialog leaves it where it was. It lives in the session file
+    /// rather than the settings file for the reference's own reason -- the
+    /// session is what tracks it since 8.5.5 -- and because a settings file is
+    /// the input to every run, ours included, while this is state a run leaves
+    /// behind.
+    pub last_directory: Option<PathBuf>,
 }
 
 impl Session {
@@ -132,6 +142,49 @@ impl Session {
             paths.push(named);
         }
         paths
+    }
+
+    /// Records the directory a dialog was answered in.
+    ///
+    /// Given the path that was opened or written, not the directory, because
+    /// every caller has the path in hand and `parent` is the one place that knows
+    /// what a path's directory is.
+    /// A bare name has no directory of its own: its `parent` is the empty path,
+    /// which is the current directory only for as long as the editor is not
+    /// restarted somewhere else, so an empty one is left unrecorded rather than
+    /// written to the file.
+    pub fn remember_directory(&mut self, path: &Path) {
+        match path.parent() {
+            Some(dir) if !dir.as_os_str().is_empty() => {
+                self.last_directory = Some(dir.to_path_buf());
+            }
+            _ => {}
+        }
+    }
+
+    /// The directory a file dialog should open on.
+    ///
+    /// `document` is the path of the document in front, if it has one. With
+    /// `Follow the document` that is the whole answer. With `Last used` the
+    /// remembered directory wins -- unless it has gone, because a dialog that
+    /// opened on an unmounted disk is a dialog the user has to find their way out
+    /// of, so a missing one falls back to the document's directory and then to
+    /// nothing at all, which leaves the caller's own idea of where to start.
+    pub fn start_directory(
+        &self,
+        settings: &crate::settings::Settings,
+        document: Option<&Path>,
+    ) -> Option<PathBuf> {
+        let document_dir = document.and_then(Path::parent);
+        match settings.default_directory {
+            crate::settings::DefaultDirectory::FollowDocument => {
+                document_dir.map(Path::to_path_buf)
+            }
+            crate::settings::DefaultDirectory::LastUsed => match &self.last_directory {
+                Some(dir) if dir.is_dir() => Some(dir.clone()),
+                _ => document_dir.map(Path::to_path_buf),
+            },
+        }
     }
 
     /// Parses the on-disk format.
@@ -236,6 +289,13 @@ impl Session {
                         session.active = index;
                     }
                 }
+                // The directory the last dialog was answered in. A path, so the
+                // rest of the line is the whole of it, spaces included.
+                "lastdir" => {
+                    if !rest.is_empty() {
+                        session.last_directory = Some(PathBuf::from(rest));
+                    }
+                }
                 _ => {}
             }
         }
@@ -264,6 +324,9 @@ impl Session {
                 escape(tab.language.as_deref()),
                 tab.path.to_string_lossy()
             ));
+        }
+        if let Some(dir) = &self.last_directory {
+            out.push_str(&format!("lastdir {}\n", dir.to_string_lossy()));
         }
         out.push_str(&format!("active {}\n", self.active));
         out
@@ -318,6 +381,7 @@ mod tests {
                 },
             ],
             active: 1,
+            last_directory: None,
         }
     }
 
@@ -401,6 +465,7 @@ mod tests {
                 },
             ],
             active: 1,
+            last_directory: None,
         };
         assert_eq!(Session::parse(&session.render()), session);
     }
@@ -418,6 +483,7 @@ mod tests {
                 language: Some("Plain Text".to_string()),
             }],
             active: 0,
+            last_directory: None,
         };
         let text = session.render();
         // `Plain Text` has a space in it, so the name is escaped and the path
@@ -484,6 +550,7 @@ mod tests {
                 language: Some("My Language".to_string()),
             }],
             active: 0,
+            last_directory: None,
         };
         let parsed = Session::parse(&session.render());
         assert_eq!(parsed.tabs[0].path, PathBuf::from("/tmp/my notes.txt"));
@@ -545,6 +612,53 @@ mod tests {
     }
 
     #[test]
+    fn the_last_used_directory_round_trips() {
+        let mut session = Session::default();
+        session.remember_directory(Path::new("/tmp/npp-last/notes.txt"));
+        assert_eq!(
+            session.last_directory,
+            Some(PathBuf::from("/tmp/npp-last"))
+        );
+        assert_eq!(Session::parse(&session.render()), session);
+        // A bare name has no directory of its own, so it leaves the memory
+        // where it was rather than writing an empty one over it.
+        session.remember_directory(Path::new("notes.txt"));
+        assert_eq!(
+            session.last_directory,
+            Some(PathBuf::from("/tmp/npp-last"))
+        );
+    }
+
+    #[test]
+    fn the_start_directory_follows_the_row_and_what_exists() {
+        let mut session = Session::default();
+        let mut settings = crate::settings::Settings::default();
+        let document = Path::new("/work/sub/doc.rs");
+        // The default row is the document's own directory, and a document with
+        // no path has none to offer.
+        assert_eq!(settings.default_directory, crate::settings::DefaultDirectory::FollowDocument);
+        assert_eq!(
+            session.start_directory(&settings, Some(document)),
+            Some(PathBuf::from("/work/sub"))
+        );
+        assert_eq!(session.start_directory(&settings, None), None);
+        // The other row answers from the memory, and falls back to the document
+        // when the directory it remembers is gone -- a session outlives the tree
+        // it was written in, and an empty dialog is worse than a guess.
+        settings.default_directory = crate::settings::DefaultDirectory::LastUsed;
+        let kept = std::env::temp_dir().join(format!("npp-last-{}", std::process::id()));
+        std::fs::create_dir_all(&kept).expect("a temporary directory");
+        session.remember_directory(&kept.join("notes.txt"));
+        assert_eq!(session.start_directory(&settings, Some(document)), Some(kept.clone()));
+        std::fs::remove_dir_all(&kept).expect("removed");
+        assert_eq!(
+            session.start_directory(&settings, Some(document)),
+            Some(PathBuf::from("/work/sub"))
+        );
+        assert_eq!(session.start_directory(&settings, None), None);
+    }
+
+    #[test]
     fn an_out_of_range_active_index_is_clamped() {
         let text = "tab 0 0 /tmp/a\nactive 9\n";
         assert_eq!(Session::parse(text).active, 0);
@@ -573,6 +687,7 @@ mod tests {
                 language: Some("It's 100%".to_string()),
             }],
             active: 0,
+            last_directory: None,
         };
         session.save();
         assert_eq!(Session::load(), session);
