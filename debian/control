@@ -29,33 +29,13 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
  libwayland-client0,
  libwayland-egl1
 Recommends: libegl1, libvulkan1, mesa-vulkan-drivers
-Description: GPU-rendered Notepad++ workalike (GUI)
+Description: GPU-rendered Notepad++ workalike
  Neko++ is a text editor that reproduces Notepad++'s feature set on Linux:
  multi-document tabs, syntax highlighting, find/replace with regex, find in
  files, bookmarks, macros, a function list, user-defined languages, and a
  WebAssembly plugin host. It renders through wgpu (Vulkan, OpenGL, or
  software rasteriser).
-
-Package: npp-tui
-Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}
-Description: GPU-rendered Notepad++ workalike (terminal)
- Same document model, lexers, commands, menus and keymap as the GUI,
- drawn in terminal cells. No display required.
-
-Package: npp-mcp
-Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}
-Description: MCP server for Neko++
- Serves the feature reference and headless editor commands over the Model
- Context Protocol on standard input. No display required.
-
-Package: npp-full
-Section: metapackages
-Architecture: all
-Depends: npp (= ${source:Version}),
- npp-tui (= ${source:Version}),
- npp-mcp (= ${source:Version})
-Description: Neko++ text editor -- all front-ends (metapackage)
- Installs the complete Neko++ suite: the GPU editor, the terminal front-end,
- and the MCP server.
+ .
+ The package holds all three programs, each with its man page: npp, the
+ window; npp-tui, the same editor in a terminal; and npp-mcp, the feature
+ reference and the headless commands served over the Model Context Protocol.

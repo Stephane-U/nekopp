@@ -66,12 +66,15 @@ if [ ! -x "$tool" ]; then
 fi
 
 echo "==> packing"
+# The version is in the file name so that two of them can stand in one folder
+# and a reader can tell which is which without running it.
+version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -1)"
 mkdir -p "$out"
 # --appimage-extract-and-run avoids needing FUSE, which is often missing in
 # containers and on minimal desktops.
 ARCH=x86_64 "$tool" --appimage-extract-and-run \
     --no-appstream \
-    "$appdir" "$out/npp-x86_64.AppImage"
+    "$appdir" "$out/npp-${version}-x86_64.AppImage"
 
 echo "==> done"
-ls -lh "$out/npp-x86_64.AppImage"
+ls -lh "$out/npp-${version}-x86_64.AppImage"

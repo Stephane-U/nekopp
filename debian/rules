@@ -24,6 +24,11 @@
 # second install recipe in this file would be a second answer to the same
 # question, and the two would drift the first time a package gained a file.
 
+# The version the manuals name in their `.TH` line. Read from the changelog,
+# which is where a release number is written down once, so a manual cannot go
+# on saying the version it happened to be typed at.
+VERSION := $(shell dpkg-parsechangelog -SVersion | sed 's/-[0-9]*$$//')
+
 %:
 	dh $@
 
@@ -57,3 +62,16 @@ override_dh_install:
 # exclusion is the whole file name, which nothing else in the tree is called.
 override_dh_clean:
 	dh_clean -X 'Cargo.toml.orig'
+	rm -rf debian/man
+
+# The three manuals are hand-written, and each names a version in its `.TH`
+# header. It is stamped here rather than edited in three files: the copies
+# `debian/npp.manpages` names are built from the ones in the tree, so a release
+# bump reaches the manual inside the package without anyone remembering.
+override_dh_installman:
+	install -d debian/man
+	for page in npp npp-tui npp-mcp; do \
+		sed "s/\"Neko++ [^\"]*\"/\"Neko++ $(VERSION)\"/" \
+			debian/$$page.1 > debian/man/$$page.1; \
+	done
+	dh_installman

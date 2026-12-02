@@ -1,3 +1,14 @@
+npp (0.7.3-1) unstable; urgency=medium
+
+  * One package again: npp holds npp, npp-tui and npp-mcp with a man page each.
+    0.7.0 to 0.7.2 shipped four, and a reader who installed the terminal one
+    found no `npp` beside it.
+  * The three man pages take their version from this changelog at build time,
+    so a release bump reaches them without three hand edits.
+  * The AppImage is named for its version, npp-0.7.3-x86_64.AppImage.
+
+ -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 08:05:00 +0100
+
 npp (0.7.2-1) unstable; urgency=medium
 
   * In the terminal, the arrows stay on the bar: Right goes to the next menu and
