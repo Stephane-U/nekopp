@@ -1,5 +1,8 @@
-npp (0.6.0) unstable; urgency=medium
+npp (0.6.0-1) UNRELEASED; urgency=medium
 
+  * Four packages: npp, npp-tui, npp-mcp and the npp-full metapackage.
+  * Source format 3.0 (quilt), and the binaries are installed from
+    debian/*.install rather than by hand in debian/rules.
   * Find in Files takes the manual's filter clause -- `pattern in directory
     filters *.rs !vendor` -- and two preferences for how far it walks: a switch
     for folders whose name starts with a dot, and a depth from 1 to 64.
@@ -20,7 +23,7 @@ npp (0.6.0) unstable; urgency=medium
   * The preferences list scrolls to the row the cursor is on, so the rows at the
     bottom are reachable on a twenty-four line terminal.
 
- -- Stephane Urdy <fafanito76@gmail.com>  Sun, 07 Dec 2026 22:40:00 +0100
+ -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 04:36:56 +0100
 
 npp (0.5.0) unstable; urgency=medium
 

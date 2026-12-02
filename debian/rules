@@ -18,6 +18,11 @@
 # this is built on has no network. Everything debhelper would otherwise guess is
 # therefore spelled out, which also means the package cannot silently start
 # building something else if a Makefile ever appears in the tree.
+#
+# What goes into which package is not here: `debian/*.install` and
+# `debian/*.manpages` say it, and dh_install and dh_installman read them. A
+# second install recipe in this file would be a second answer to the same
+# question, and the two would drift the first time a package gained a file.
 
 %:
 	dh $@
@@ -31,16 +36,24 @@ override_dh_auto_build:
 override_dh_auto_test:
 	cargo test --offline
 
-override_dh_auto_install:
-	install -D -m 755 target/release/npp debian/npp/usr/bin/npp
-	install -D -m 755 target/release/npp-tui debian/npp/usr/bin/npp-tui
-	install -D -m 755 target/release/npp-mcp debian/npp/usr/bin/npp-mcp
-	install -D -m 644 LICENSE debian/npp/usr/share/doc/npp/LICENSE
-	install -D -m 644 packaging/npp.desktop \
-		debian/npp/usr/share/applications/npp.desktop
+# The icons are the one thing `debian/npp.install` cannot say: a line in that
+# file names a directory to copy into, never a new name for the file, and a
+# desktop entry's `Icon=npp` needs the file to be called `npp`. Without dh-exec
+# -- one more build-dependency for two renames -- the three icons are installed
+# here, where a name can be given.
+override_dh_install:
+	dh_install
 	install -D -m 644 packaging/npp-128.png \
 		debian/npp/usr/share/icons/hicolor/128x128/apps/npp.png
 	install -D -m 644 packaging/npp-256.png \
 		debian/npp/usr/share/icons/hicolor/256x256/apps/npp.png
 	install -D -m 644 packaging/npp.svg \
 		debian/npp/usr/share/icons/hicolor/scalable/apps/npp.svg
+
+# `dh_clean` deletes every `*.orig` in the tree, taking them for editor backups,
+# and a vendored Rust crate carries a `Cargo.toml.orig` that its own checksum
+# names. Deleting them leaves `vendor/` looking complete and failing on the first
+# crate: "failed to calculate checksum of vendor/accesskit/Cargo.toml.orig". The
+# exclusion is the whole file name, which nothing else in the tree is called.
+override_dh_clean:
+	dh_clean -X 'Cargo.toml.orig'

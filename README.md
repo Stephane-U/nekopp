@@ -92,9 +92,14 @@ cargo test
 ## Packaging
 
 ```sh
-packaging/build-deb.sh        # dist/npp_0.3.0_amd64.deb
+packaging/build-deb.sh        # dist/npp_0.6.0-1_amd64.deb, and its three siblings
 packaging/build-appimage.sh   # needs appimagetool on PATH
 ```
+
+The Debian build makes four packages: `npp` (the GPU editor), `npp-tui` (the
+terminal front-end), `npp-mcp` (the MCP server) and `npp-full`, a metapackage
+that depends on the three. The source format is `3.0 (quilt)`, so the build
+needs an `npp_0.6.0.orig.tar.xz` beside the tree.
 
 ## Documentation
 

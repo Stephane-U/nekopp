@@ -1,12 +1,21 @@
 Source: npp
 Section: editors
 Priority: optional
-Maintainer: Neko++ maintainers <npp@example.invalid>
-Build-Depends: debhelper-compat (= 13), cargo, rustc
-Standards-Version: 4.6.2
+Maintainer: Stephane Urdy <fafanito76@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               cargo,
+               rustc,
+               pkg-config,
+               libxkbcommon-dev,
+               libwayland-dev,
+               libx11-dev,
+               libxcb1-dev,
+               libvulkan-dev
+Standards-Version: 4.7.4
 Rules-Requires-Root: no
-Vcs-Browser: https://example.invalid/npp
-Vcs-Git: https://example.invalid/npp.git
+Homepage: https://github.com/Stephane-U/nekopp
+Vcs-Browser: https://github.com/Stephane-U/nekopp
+Vcs-Git: https://github.com/Stephane-U/nekopp.git
 
 Package: npp
 Architecture: any
@@ -20,16 +29,33 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
  libwayland-client0,
  libwayland-egl1
 Recommends: libegl1, libvulkan1, mesa-vulkan-drivers
-Description: GPU-rendered Notepad++ workalike
+Description: GPU-rendered Notepad++ workalike (GUI)
  Neko++ is a text editor that reproduces Notepad++'s feature set on Linux:
- multi-document tabs, syntax highlighting for the languages Notepad++ ships,
- find and replace with regular expressions, find in files, bookmarks, macros,
- a function list, a folder-as-workspace panel, user-defined languages, and a
- WebAssembly plugin host.
- .
- It renders through wgpu, so it runs on Vulkan, on OpenGL, or on a software
- rasteriser when neither is available.
- .
- The package also installs two programs that need no display: npp-tui, the same
- editor drawn in a terminal, and npp-mcp, which serves the feature reference and
- the headless commands over the Model Context Protocol on standard input.
+ multi-document tabs, syntax highlighting, find/replace with regex, find in
+ files, bookmarks, macros, a function list, user-defined languages, and a
+ WebAssembly plugin host. It renders through wgpu (Vulkan, OpenGL, or
+ software rasteriser).
+
+Package: npp-tui
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: GPU-rendered Notepad++ workalike (terminal)
+ Same document model, lexers, commands, menus and keymap as the GUI,
+ drawn in terminal cells. No display required.
+
+Package: npp-mcp
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: MCP server for Neko++
+ Serves the feature reference and headless editor commands over the Model
+ Context Protocol on standard input. No display required.
+
+Package: npp-full
+Section: metapackages
+Architecture: all
+Depends: npp (= ${source:Version}),
+ npp-tui (= ${source:Version}),
+ npp-mcp (= ${source:Version})
+Description: Neko++ text editor -- all front-ends (metapackage)
+ Installs the complete Neko++ suite: the GPU editor, the terminal front-end,
+ and the MCP server.

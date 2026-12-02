@@ -1,0 +1,3 @@
+target/release/npp usr/bin/
+packaging/npp.desktop usr/share/applications/
+LICENSE usr/share/doc/npp/
