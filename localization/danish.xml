@@ -425,6 +425,8 @@
                 <Item id="Last used" name="Senest brugte"/>
                 <Item id="Recent Files Count" name="Antal seneste filer"/>
                 <Item id="Recent Files in Submenu" name="Seneste filer i undermenu"/>
+                <Item id="Hide Menu Bar" name="Skjul menulinjen"/>
+                <Item id="Hide Status Bar" name="Skjul statuslinjen"/>
                 <Item id="Tab Bar" name="Fanebjælke"/>
                 <Item id="Tab Double Click Closes" name="Dobbeltklik lukker fane"/>
                 <Item id="Tab Exit On Last" name="Afslut ved sidste fane"/>

@@ -430,6 +430,8 @@
                 <Item id="Last used" name="Остання використана"/>
                 <Item id="Recent Files Count" name="Кількість недавніх файлів"/>
                 <Item id="Recent Files in Submenu" name="Недавні файли в підменю"/>
+                <Item id="Hide Menu Bar" name="Приховати рядок меню"/>
+                <Item id="Hide Status Bar" name="Приховати рядок стану"/>
                 <Item id="Tab Bar" name="Панель вкладок"/>
                 <Item id="Tab Double Click Closes" name="Подвійний клік закриває"/>
                 <Item id="Tab Exit On Last" name="Вихід на останній вкладці"/>

@@ -479,6 +479,8 @@
                 <Item id="Last used" name="Viimeksi käytetty"/>
                 <Item id="Recent Files Count" name="Viimeisimpien tiedostojen määrä"/>
                 <Item id="Recent Files in Submenu" name="Viimeisimmät tiedostot alivalikossa"/>
+                <Item id="Hide Menu Bar" name="Piilota valikkorivi"/>
+                <Item id="Hide Status Bar" name="Piilota tilarivi"/>
                 <Item id="Tab Bar" name="Välilehtipalkki"/>
                 <Item id="Tab Double Click Closes" name="Kaksoisnapsautus sulkee"/>
                 <Item id="Tab Exit On Last" name="Lopeta viimeisestä"/>

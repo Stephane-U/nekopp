@@ -2300,6 +2300,11 @@ impl State {
         }
         self.set_ui_scale(scale);
         self.toolbar.set_enabled(settings.toolbar);
+        // The two bars the preferences can hide on their own. Distraction-free
+        // mode is untouched by them: it hides more, and F10 is the way back
+        // from either.
+        self.chrome
+            .set_bars(settings.hide_menu_bar, settings.hide_status_bar);
         self.set_function_list(settings.function_list);
         // The search keeps its pattern and options: the preference moves the
         // presentation, not the search.
@@ -5523,6 +5528,24 @@ impl State {
         let ctrl = self.modifiers.control_key();
         let shift = self.modifiers.shift_key();
         let alt = self.modifiers.alt_key();
+
+        // A menu bar the Hide Menu Bar row took away comes back on F10 and goes
+        // again on the next press. Bare F10 only: with a modifier it is the
+        // user's key, and the keymap has first claim on those.
+        if self.settings.hide_menu_bar
+            && !ctrl
+            && !shift
+            && !alt
+            && matches!(
+                event.logical_key,
+                Key::Named(NamedKey::F10)
+            )
+        {
+            let pinned = self.chrome.menu_pinned();
+            self.chrome.pin_menu(!pinned);
+            self.window.request_redraw();
+            return;
+        }
 
         // A context menu is modal to the keyboard: any key closes it and does
         // nothing else. That is what every desktop does, and it means Escape

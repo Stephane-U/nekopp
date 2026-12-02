@@ -424,6 +424,8 @@
                 <Item id="Last used" name="Senast använda"/>
                 <Item id="Recent Files Count" name="Antal senaste filer"/>
                 <Item id="Recent Files in Submenu" name="Senaste filer i undermeny"/>
+                <Item id="Hide Menu Bar" name="Dölj menyraden"/>
+                <Item id="Hide Status Bar" name="Dölj statusraden"/>
                 <Item id="Tab Bar" name="Flikrad"/>
                 <Item id="Tab Double Click Closes" name="Dubbelklick stänger"/>
                 <Item id="Tab Exit On Last" name="Avsluta vid sista fliken"/>

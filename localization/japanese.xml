@@ -442,6 +442,8 @@
                 <Item id="Last used" name="最後に使用した場所"/>
                 <Item id="Recent Files Count" name="最近使ったファイルの数"/>
                 <Item id="Recent Files in Submenu" name="最近使ったファイルをサブメニューに表示"/>
+                <Item id="Hide Menu Bar" name="メニューバーを隠す"/>
+                <Item id="Hide Status Bar" name="ステータスバーを隠す"/>
                 <Item id="Tab Bar" name="タブバー"/>
                 <Item id="Tab Double Click Closes" name="ダブルクリックで閉じる"/>
                 <Item id="Tab Exit On Last" name="最後のタブで終了"/>

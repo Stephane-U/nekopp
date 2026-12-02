@@ -480,6 +480,8 @@
                 <Item id="Last used" name="마지막 사용 위치"/>
                 <Item id="Recent Files Count" name="최근 파일 개수"/>
                 <Item id="Recent Files in Submenu" name="최근 파일을 하위 메뉴에 표시"/>
+                <Item id="Hide Menu Bar" name="메뉴 표시줄 숨기기"/>
+                <Item id="Hide Status Bar" name="상태 표시줄 숨기기"/>
                 <Item id="Tab Bar" name="탭 표시줄"/>
                 <Item id="Tab Double Click Closes" name="두 번 클릭으로 닫기"/>
                 <Item id="Tab Exit On Last" name="마지막 탭에서 종료"/>

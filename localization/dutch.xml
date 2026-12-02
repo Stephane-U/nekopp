@@ -416,6 +416,8 @@
                 <Item id="Last used" name="Laatst gebruikte"/>
                 <Item id="Recent Files Count" name="Aantal recente bestanden"/>
                 <Item id="Recent Files in Submenu" name="Recente bestanden in submenu"/>
+                <Item id="Hide Menu Bar" name="Menubalk verbergen"/>
+                <Item id="Hide Status Bar" name="Statusbalk verbergen"/>
                 <Item id="Tab Bar" name="Tabbladenbalk"/>
                 <Item id="Tab Double Click Closes" name="Dubbelklik sluit tabblad"/>
                 <Item id="Tab Exit On Last" name="Afsluiten bij laatste tabblad"/>

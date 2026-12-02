@@ -428,6 +428,8 @@
                 <Item id="Last used" name="Son kullanılan"/>
                 <Item id="Recent Files Count" name="Son dosya sayısı"/>
                 <Item id="Recent Files in Submenu" name="Son dosyalar alt menüde"/>
+                <Item id="Hide Menu Bar" name="Menü çubuğunu gizle"/>
+                <Item id="Hide Status Bar" name="Durum çubuğunu gizle"/>
                 <Item id="Tab Bar" name="Sekme çubuğu"/>
                 <Item id="Tab Double Click Closes" name="Çift tıklama kapatır"/>
                 <Item id="Tab Exit On Last" name="Son sekmede çık"/>

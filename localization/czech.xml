@@ -415,6 +415,8 @@
                 <Item id="Last used" name="Naposledy použitá"/>
                 <Item id="Recent Files Count" name="Počet posledních souborů"/>
                 <Item id="Recent Files in Submenu" name="Poslední soubory v podnabídce"/>
+                <Item id="Hide Menu Bar" name="Skrýt řádek nabídek"/>
+                <Item id="Hide Status Bar" name="Skrýt stavový řádek"/>
                 <Item id="Tab Bar" name="Panel karet"/>
                 <Item id="Tab Double Click Closes" name="Dvojklik zavře kartu"/>
                 <Item id="Tab Exit On Last" name="Zavřít poslední kartou"/>

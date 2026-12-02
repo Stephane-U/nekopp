@@ -470,6 +470,8 @@
                 <Item id="Last used" name="Τελευταίος σε χρήση"/>
                 <Item id="Recent Files Count" name="Αριθμός πρόσφατων αρχείων"/>
                 <Item id="Recent Files in Submenu" name="Πρόσφατα αρχεία σε υπομενού"/>
+                <Item id="Hide Menu Bar" name="Απόκρυψη γραμμής μενού"/>
+                <Item id="Hide Status Bar" name="Απόκρυψη γραμμής κατάστασης"/>
                 <Item id="Tab Bar" name="Γραμμή καρτελών"/>
                 <Item id="Tab Double Click Closes" name="Διπλό κλικ κλείνει"/>
                 <Item id="Tab Exit On Last" name="Έξοδος στην τελευταία"/>

@@ -467,6 +467,8 @@
                 <Item id="Last used" name="上次使用的"/>
                 <Item id="Recent Files Count" name="最近檔案數量"/>
                 <Item id="Recent Files in Submenu" name="最近檔案放在子選單"/>
+                <Item id="Hide Menu Bar" name="隱藏選單列"/>
+                <Item id="Hide Status Bar" name="隱藏狀態列"/>
                 <Item id="Tab Bar" name="標籤列"/>
                 <Item id="Tab Double Click Closes" name="雙擊標籤關閉"/>
                 <Item id="Tab Exit On Last" name="關閉最後標籤時退出"/>

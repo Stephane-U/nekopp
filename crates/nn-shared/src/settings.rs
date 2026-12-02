@@ -472,6 +472,10 @@ pub struct Settings {
     pub minimap: bool,
     /// Whether the toolbar is shown.
     pub toolbar: bool,
+    /// Whether the menu bar is hidden. F10 brings it back for the session.
+    pub hide_menu_bar: bool,
+    /// Whether the status bar is hidden.
+    pub hide_status_bar: bool,
     /// Whether the function list is shown.
     pub function_list: bool,
     /// Whether closing the find bar drops its highlights.
@@ -741,6 +745,8 @@ impl Default for Settings {
             scroll_after_reload: false,
             minimap: true,
             toolbar: true,
+            hide_menu_bar: false,
+            hide_status_bar: false,
             function_list: false,
             volatile_find: true,
             new_eol: EolMode::Lf,
@@ -891,6 +897,8 @@ impl Settings {
                 "scroll_after_reload" => settings.scroll_after_reload = value == "on",
                 "minimap" => settings.minimap = value == "on",
                 "toolbar" => settings.toolbar = value == "on",
+                "hide_menu_bar" => settings.hide_menu_bar = value == "on",
+                "hide_status_bar" => settings.hide_status_bar = value == "on",
                 "function_list" => settings.function_list = value == "on",
                 "volatile_find" => settings.volatile_find = value == "on",
                 "new_eol" => settings.new_eol = EolMode::from_key(value).unwrap_or_default(),
@@ -1095,6 +1103,14 @@ impl Settings {
         out.push_str(&format!("playground {}\n", on_off(self.playground)));
         out.push_str(&format!("playground_after {}\n", self.playground_after));
         out.push_str(&format!("toolbar {}\n", on_off(self.toolbar)));
+        out.push_str(&format!(
+            "hide_menu_bar {}\n",
+            on_off(self.hide_menu_bar)
+        ));
+        out.push_str(&format!(
+            "hide_status_bar {}\n",
+            on_off(self.hide_status_bar)
+        ));
         // Sorted here rather than trusted from the caller: the file is a
         // canonical record, and a stable order makes it diffable.
         let mut styles = self.styles.clone();
@@ -1317,6 +1333,8 @@ mod tests {
             scroll_after_reload: true,
             minimap: false,
             toolbar: false,
+            hide_menu_bar: true,
+            hide_status_bar: true,
             function_list: true,
             volatile_find: false,
             append_extension: true,

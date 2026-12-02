@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 39;
+pub const ROWS: usize = 41;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +59,10 @@ pub enum Row {
     SearchDepth,
     Minimap,
     Toolbar,
+    /// Whether the menu bar is hidden; F10 brings it back for the session.
+    HideMenuBar,
+    /// Whether the status bar is hidden.
+    HideStatusBar,
     FunctionList,
     /// Whether a tab is drawn in one row, in several, or down the side.
     TabLayout,
@@ -114,6 +118,8 @@ impl Row {
         Row::SearchDepth,
         Row::Minimap,
         Row::Toolbar,
+        Row::HideMenuBar,
+        Row::HideStatusBar,
         Row::FunctionList,
         Row::TabLayout,
         Row::TabDoubleClickCloses,
@@ -168,6 +174,8 @@ impl Row {
             Row::SearchDepth => "Search Depth",
             Row::Minimap => "Minimap",
             Row::Toolbar => "Toolbar",
+            Row::HideMenuBar => "Hide Menu Bar",
+            Row::HideStatusBar => "Hide Status Bar",
             Row::FunctionList => "Function List",
             Row::TabLayout => "Tab Bar",
             Row::TabDoubleClickCloses => "Tab Double Click Closes",
@@ -215,6 +223,8 @@ impl Row {
                 | Row::SearchHiddenFolders
                 | Row::Minimap
                 | Row::Toolbar
+                | Row::HideMenuBar
+                | Row::HideStatusBar
                 | Row::FunctionList
                 | Row::TabDoubleClickCloses
                 | Row::TabExitOnLast
@@ -318,6 +328,8 @@ pub fn value_of_for(
         Row::SearchDepth => format!("{}", settings.search_depth),
         Row::Minimap => on_off(settings.minimap),
         Row::Toolbar => on_off(settings.toolbar),
+        Row::HideMenuBar => on_off(settings.hide_menu_bar),
+        Row::HideStatusBar => on_off(settings.hide_status_bar),
         Row::FunctionList => on_off(settings.function_list),
         Row::TabLayout => tr(settings.tab_layout.label()),
         Row::TabDoubleClickCloses => on_off(settings.tab_double_click_closes),
@@ -512,6 +524,8 @@ pub fn adjust_for(
         }
         Row::Minimap => settings.minimap = !settings.minimap,
         Row::Toolbar => settings.toolbar = !settings.toolbar,
+        Row::HideMenuBar => settings.hide_menu_bar = !settings.hide_menu_bar,
+        Row::HideStatusBar => settings.hide_status_bar = !settings.hide_status_bar,
         Row::FunctionList => settings.function_list = !settings.function_list,
         Row::TabLayout => settings.tab_layout = settings.tab_layout.next(),
         Row::TabDoubleClickCloses => {
@@ -984,6 +998,29 @@ mod tests {
         // The direction is ignored, which is what a switch row is.
         assert!(adjust(&mut settings, Row::ScrollAfterReload, -1, &languages));
         assert!(!settings.scroll_after_reload);
+    }
+
+    #[test]
+    fn the_hide_rows_take_a_bar_each_and_are_off_by_default() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        assert_eq!(
+            value_of(&settings, Row::HideMenuBar, &languages, &identity),
+            "Off",
+        );
+        assert!(adjust(&mut settings, Row::HideMenuBar, 1, &languages));
+        assert!(settings.hide_menu_bar);
+        assert_eq!(
+            value_of(&settings, Row::HideMenuBar, &languages, &identity),
+            "On",
+        );
+        // The other bar is its own row: hiding one leaves the other alone.
+        assert!(!settings.hide_status_bar);
+        assert!(adjust(&mut settings, Row::HideStatusBar, 1, &languages));
+        assert!(settings.hide_status_bar);
+        assert!(adjust(&mut settings, Row::HideMenuBar, 1, &languages));
+        assert!(!settings.hide_menu_bar);
+        assert!(settings.hide_status_bar);
     }
 
     #[test]

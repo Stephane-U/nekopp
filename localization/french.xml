@@ -417,6 +417,8 @@
                 <Item id="Last used" name="Dernier utilisé"/>
                 <Item id="Recent Files Count" name="Nombre de fichiers récents"/>
                 <Item id="Recent Files in Submenu" name="Fichiers récents dans un sous-menu"/>
+                <Item id="Hide Menu Bar" name="Masquer la barre de menus"/>
+                <Item id="Hide Status Bar" name="Masquer la barre d'état"/>
                 <Item id="Tab Bar" name="Barre d'onglets"/>
                 <Item id="Tab Double Click Closes" name="Double clic ferme l'onglet"/>
                 <Item id="Tab Exit On Last" name="Quitter au dernier onglet"/>

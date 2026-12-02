@@ -429,6 +429,8 @@
                 <Item id="Last used" name="Ultimul folosit"/>
                 <Item id="Recent Files Count" name="Număr de fișiere recente"/>
                 <Item id="Recent Files in Submenu" name="Fișiere recente în submeniu"/>
+                <Item id="Hide Menu Bar" name="Ascunde bara de meniuri"/>
+                <Item id="Hide Status Bar" name="Ascunde bara de stare"/>
                 <Item id="Tab Bar" name="Bară de file"/>
                 <Item id="Tab Double Click Closes" name="Dublu clic închide"/>
                 <Item id="Tab Exit On Last" name="Ieșire la ultima filă"/>

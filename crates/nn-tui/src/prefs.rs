@@ -664,7 +664,9 @@ mod tests {
         assert!(text.contains("Tabulacion"), "{text}");
         assert!(text.contains("Oui"), "{text}");
         // What the catalogue does not cover stays English rather than blank.
-        assert!(text.contains("Autosave"), "{text}");
+        // A row near the top, because the box shows as many rows as the screen
+        // holds and the ones below the fold are not drawn at all.
+        assert!(text.contains("Minimap"), "{text}");
     }
 
     #[test]

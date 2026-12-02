@@ -421,6 +421,8 @@
                 <Item id="Last used" name="Zuletzt verwendet"/>
                 <Item id="Recent Files Count" name="Anzahl letzter Dateien"/>
                 <Item id="Recent Files in Submenu" name="Letzte Dateien im Untermenü"/>
+                <Item id="Hide Menu Bar" name="Menüleiste ausblenden"/>
+                <Item id="Hide Status Bar" name="Statusleiste ausblenden"/>
                 <Item id="Tab Bar" name="Registerleiste"/>
                 <Item id="Tab Double Click Closes" name="Doppelklick schließt Tab"/>
                 <Item id="Tab Exit On Last" name="Beenden beim letzten Tab"/>

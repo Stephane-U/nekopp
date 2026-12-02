@@ -1274,9 +1274,13 @@ they are about how the documents are arranged rather than what is in them.
 
 "Always on Top", "Toggle Full Screen Mode" and "Distraction Free Mode" are three
 separate switches: one changes the window's stacking, one its size, one how much
-furniture is drawn. "Post-It" sets two of them at once -- always on top and no
-chrome -- because a note kept beside your work has to stay visible and has to be
-small.
+furniture is drawn. Two preferences take one bar each, the menu bar and the
+status bar, for a window that wants the room without the rest of
+distraction-free mode going with it. A hidden menu bar comes back on F10 and
+goes again on the next press; that reveal lasts for the session and the next
+launch starts hidden, as the preference says. "Post-It" sets two of them at once
+-- always on top and no chrome -- because a note kept beside your work has to
+stay visible and has to be small.
 
 "Playground" is the fourth, and the only one that hands the whole window to
 something else. It is a page of code with a kitten on it; the document is
@@ -2893,6 +2897,8 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Search Depth | How many folders deep find-in-files walks, 1 to 64 | 24 |
 | Minimap | On or off | On |
 | Toolbar | On or off | On |
+| Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
+| Hide Status Bar | On or off | Off |
 | Function List | On or off | Off |
 | Volatile Find | On or off | On |
 | Floating Search | On or off | Off |

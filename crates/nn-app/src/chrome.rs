@@ -93,6 +93,10 @@ pub struct Chrome {
     /// Set while the user is holding the menu open by hand, which keeps it on
     /// screen even when the pointer has left the reveal band.
     menu_pinned: bool,
+    /// Set by the Hide Menu Bar row: the bar is off until F10 pins it.
+    hide_menu: bool,
+    /// Set by the Hide Status Bar row.
+    hide_status: bool,
 }
 
 impl Default for Chrome {
@@ -107,7 +111,22 @@ impl Chrome {
         Chrome {
             mode,
             menu_pinned: false,
+            hide_menu: false,
+            hide_status: false,
         }
+    }
+
+    /// Applies the two Hide rows of the preferences.
+    ///
+    /// The pin goes with the bar: a preference that hides the menu has to leave
+    /// it hidden on the next launch, so a bar that was pinned open by F10 in
+    /// the last session is not still open in this one.
+    pub fn set_bars(&mut self, hide_menu: bool, hide_status: bool) {
+        if hide_menu != self.hide_menu {
+            self.menu_pinned = false;
+        }
+        self.hide_menu = hide_menu;
+        self.hide_status = hide_status;
     }
 
     /// The mode in force.
@@ -155,6 +174,12 @@ impl Chrome {
     /// the only way back to the menu without knowing a keyboard shortcut, and it
     /// stays while a dropdown is open so the dropdown is not orphaned.
     pub fn shows_menu(&self, cursor_y: f32, line_height: f32) -> bool {
+        // A hidden bar comes back on the key alone, and then it stays until the
+        // key is pressed again: the pointer would be a second rule for the same
+        // bar, and the manual's is the keyboard.
+        if self.hide_menu && !self.menu_pinned {
+            return false;
+        }
         if !self.is_distraction_free() {
             return true;
         }
@@ -173,7 +198,7 @@ impl Chrome {
 
     /// Whether the status bar is drawn.
     pub fn shows_status(&self) -> bool {
-        !self.is_distraction_free()
+        !self.hide_status && !self.is_distraction_free()
     }
 
     /// Whether the prompt bar is drawn.
@@ -266,6 +291,27 @@ mod tests {
         assert!(!chrome.shows_status());
         assert!(!chrome.shows_functions());
         assert!(!chrome.shows_minimap());
+    }
+
+    #[test]
+    fn the_two_hide_rows_take_their_own_bar_and_nothing_else() {
+        let mut chrome = Chrome::new(Mode::Normal);
+        chrome.set_bars(true, true);
+        // The menu is gone wherever the pointer is, in normal mode as well, and
+        // F10's pin is the one thing that brings it back.
+        assert!(!chrome.shows_menu(0.0, 20.0));
+        assert!(!chrome.shows_status());
+        chrome.pin_menu(true);
+        assert!(chrome.shows_menu(9999.0, 20.0));
+        // The rest of the furniture is not the menu's business.
+        assert!(chrome.shows_toolbar());
+        assert!(chrome.shows_tabs());
+        // Setting the row back readmits the bar, and the pin is dropped when
+        // the row changes so the next launch starts from the preference.
+        chrome.set_bars(false, false);
+        assert!(!chrome.menu_pinned());
+        assert!(chrome.shows_menu(9999.0, 20.0));
+        assert!(chrome.shows_status());
     }
 
     #[test]

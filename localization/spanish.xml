@@ -448,6 +448,8 @@
                 <Item id="Last used" name="Último usado"/>
                 <Item id="Recent Files Count" name="Número de archivos recientes"/>
                 <Item id="Recent Files in Submenu" name="Archivos recientes en un submenú"/>
+                <Item id="Hide Menu Bar" name="Ocultar la barra de menús"/>
+                <Item id="Hide Status Bar" name="Ocultar la barra de estado"/>
                 <Item id="Tab Bar" name="Barra de pestañas"/>
                 <Item id="Tab Double Click Closes" name="Doble clic cierra"/>
                 <Item id="Tab Exit On Last" name="Salir en la última pestaña"/>

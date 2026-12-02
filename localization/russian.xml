@@ -427,6 +427,8 @@
                 <Item id="Last used" name="Последний использованный"/>
                 <Item id="Recent Files Count" name="Число недавних файлов"/>
                 <Item id="Recent Files in Submenu" name="Недавние файлы в подменю"/>
+                <Item id="Hide Menu Bar" name="Скрыть строку меню"/>
+                <Item id="Hide Status Bar" name="Скрыть строку состояния"/>
                 <Item id="Tab Bar" name="Панель вкладок"/>
                 <Item id="Tab Double Click Closes" name="Двойной щелчок закрывает"/>
                 <Item id="Tab Exit On Last" name="Выход на последней вкладке"/>
