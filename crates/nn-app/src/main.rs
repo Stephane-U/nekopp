@@ -11032,12 +11032,19 @@ impl nn_shared::host::Host for State {
 
 /// What the event loop carries besides window events.
 ///
-/// Three sources: accessibility, the thread a portal file dialog blocks on, and
-/// the thread that follows the desktop's colour scheme. The single-instance bus
-/// uses its own thread and a shared queue, which predates this and does not need
-/// a wake-up.
+/// Four sources: accessibility, the thread a portal file dialog blocks on, the
+/// thread that follows the desktop's colour scheme, and the single-instance
+/// bus's own thread, which has nothing to say beyond "look at the mailbox".
 enum UserEvent {
     A11y(accesskit_winit::Event),
+    /// A file or an API call arrived on the bus.
+    ///
+    /// The queue and the answer to it are read in `about_to_wait`, which only
+    /// runs when the loop is awake: an idle window with a clean buffer has no
+    /// timer and nothing to draw, so without this the file would open when the
+    /// pointer next moved over the window. The variant carries nothing because
+    /// the work is already queued; it is the knock, not the delivery.
+    Arrived,
     /// The desktop changed its colour scheme.
     Scheme(nn_app::portal::Scheme),
     /// A file dialog finished.
@@ -11223,6 +11230,9 @@ impl ApplicationHandler<UserEvent> for App {
                 let _ = answer.send(value);
                 return;
             }
+            // The queue is emptied in `about_to_wait`, which the loop reaches
+            // after this handler returns: the knock has done its work.
+            UserEvent::Arrived => return,
             UserEvent::A11y(event) => event,
         };
         match event.window_event {
@@ -11267,7 +11277,10 @@ impl ApplicationHandler<UserEvent> for App {
         state.sync_a11y();
         // A second launch queues its request on the bus; the queue is drained
         // here rather than from a thread because opening a document touches the
-        // tab strip, the language list and the window title.
+        // tab strip, the language list and the window title. Arriving is what
+        // wakes the loop -- `UserEvent::Arrived` -- because this method only runs
+        // when the loop is awake, and an idle window with a clean buffer has no
+        // timer and nothing to draw.
         // The server is moved out for the length of the drain because answering a
         // call needs `&mut state` and `server` is a field of it: taking it out is
         // cheaper than splitting the borrow into four helpers, and it goes back
@@ -11550,15 +11563,21 @@ fn main() {
             }
         }
     }
-    let server = nn_app::single::Server::acquire();
-    let fonts = std::thread::Builder::new()
-        .name("npp-fonts".to_string())
-        .spawn(load_fonts)
-        .ok();
     let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
         .expect("create event loop");
     let proxy = event_loop.create_proxy();
+    // The server is taken after the loop is built, because the wake-up it hands
+    // to the bus's thread is this loop's proxy: a message arriving has to reach
+    // the thread that owns the documents, and nothing else can carry it there.
+    let knock = event_loop.create_proxy();
+    let server = nn_app::single::Server::acquire(move || {
+        let _ = knock.send_event(UserEvent::Arrived);
+    });
+    let fonts = std::thread::Builder::new()
+        .name("npp-fonts".to_string())
+        .spawn(load_fonts)
+        .ok();
     // Wait, not Poll: we redraw when something changes, and vsync paces us.
     event_loop.set_control_flow(ControlFlow::Wait);
     // The REST listener, when this launch asked for one. It is started here

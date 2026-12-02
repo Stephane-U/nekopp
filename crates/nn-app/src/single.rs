@@ -142,9 +142,15 @@ pub fn should_hand_off(new_instance: bool) -> bool {
 /// consumer is the winit event loop, which polls once per frame and has no
 /// place to block. A channel would need a thread to drain it into the same
 /// vector.
+///
+/// The waker is what tells that loop to poll: the queue is emptied when the
+/// loop next runs, and an idle window has no reason to run. A message arriving
+/// is the reason, and only the receiving thread can give it.
 pub struct Editor {
     queue: Arc<Mutex<Vec<Request>>>,
     calls: Board,
+    /// Rung once per arrival, on the bus's thread.
+    wake: Arc<dyn Fn() + Send + Sync>,
 }
 
 /// The calls waiting for an answer, and the answers written for them.
@@ -236,6 +242,7 @@ impl Editor {
         if let Ok(mut queue) = self.queue.lock() {
             queue.push(request);
         }
+        (self.wake)();
     }
 
     /// Queues one API call and returns the number to ask [`Editor::answer`] for.
@@ -244,7 +251,9 @@ impl Editor {
     /// window answers on its own thread: a method that waited here would block
     /// the connection's own message loop, and the answer would never be written.
     fn call(&self, json: String) -> u64 {
-        self.calls.push(json)
+        let id = self.calls.push(json);
+        (self.wake)();
+        id
     }
 
     /// The answer to call `id`, or an empty string while it is still being made.
@@ -278,15 +287,23 @@ impl Server {
     /// Takes the bus name, or returns `None` when another process already has
     /// it or there is no session bus.
     ///
+    /// `wake` is called on the bus's thread for every message that arrives, and
+    /// has to reach the event loop's own thread: the window looks at its mailbox
+    /// between events, and an idle window is not between events. It is a
+    /// parameter rather than a channel because the two front-ends of that
+    /// arrival -- a winit proxy here, a message there -- are the caller's.
+    ///
     /// The two cases are deliberately not distinguished. Both mean "do not be
     /// the server", and the caller's next step is the same: try to hand off,
     /// and if that fails too, run standalone.
-    pub fn acquire() -> Option<Self> {
+    pub fn acquire(wake: impl Fn() + Send + Sync + 'static) -> Option<Self> {
         let queue: Arc<Mutex<Vec<Request>>> = Arc::new(Mutex::new(Vec::new()));
         let calls = Board::default();
+        let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(wake);
         let editor = Editor {
             queue: Arc::clone(&queue),
             calls: calls.clone(),
+            wake,
         };
         let connection = zbus::blocking::connection::Builder::session()
             .ok()?
@@ -541,6 +558,30 @@ mod tests {
     }
 
     #[test]
+    fn an_arrival_rings_the_waker_so_an_idle_window_hears_it() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let queue: Arc<Mutex<Vec<Request>>> = Arc::new(Mutex::new(Vec::new()));
+        let rung = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&rung);
+        let editor = Editor {
+            queue: Arc::clone(&queue),
+            calls: Board::default(),
+            wake: Arc::new(move || {
+                counter.fetch_add(1, Ordering::SeqCst);
+            }),
+        };
+        // A file: queued, and the loop told to look.
+        editor.open(Request::new(vec!["/tmp/x".to_string()]));
+        assert_eq!(queue.lock().expect("queue").len(), 1);
+        assert_eq!(rung.load(Ordering::SeqCst), 1);
+        // An API call rides the same bus thread and has the same problem: the
+        // answer is written by the loop, and an idle loop would never write it.
+        let id = editor.call("{}".to_string());
+        assert!(id > 0);
+        assert_eq!(rung.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
     fn a_request_carries_its_position_and_its_wait() {
         let request = Request::new(vec!["/tmp/x".to_string()])
             .at(3, 7)
@@ -590,12 +631,12 @@ mod tests {
         let Some(_client) = bus() else {
             return;
         };
-        let Some(server) = Server::acquire() else {
+        let Some(server) = Server::acquire(|| {}) else {
             // Another test in this process already owns the name, or the bus
             // refused it. Either way there is nothing to assert.
             return;
         };
-        assert!(Server::acquire().is_none(), "the name is exclusive");
+        assert!(Server::acquire(|| {}).is_none(), "the name is exclusive");
         drop(server);
     }
 
@@ -604,7 +645,7 @@ mod tests {
         let Some(client) = bus() else {
             return;
         };
-        let Some(server) = Server::acquire() else {
+        let Some(server) = Server::acquire(|| {}) else {
             return;
         };
         assert!(client.is_running());
@@ -622,7 +663,7 @@ mod tests {
         let Some(client) = bus() else {
             return;
         };
-        let Some(server) = Server::acquire() else {
+        let Some(server) = Server::acquire(|| {}) else {
             return;
         };
         let mut waiter = client.waiter().expect("a waiter");
@@ -643,7 +684,7 @@ mod tests {
         let Some(client) = bus() else {
             return;
         };
-        let Some(server) = Server::acquire() else {
+        let Some(server) = Server::acquire(|| {}) else {
             return;
         };
         // Register the rule first, then close: the other order can miss the

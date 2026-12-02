@@ -262,6 +262,14 @@ sends the message itself before it exits. Without it the pointer kept turning
 until the desktop's own timeout gave up, seconds after the file had opened,
 which is what made the file manager feel slow.
 
+**An arriving file wakes the window.** The queue is emptied between events, and
+an idle window with a clean buffer has no timer, no autosave and nothing to
+draw: without a knock it would only look at its mailbox when the pointer moved
+over it or a key was pressed, which is exactly the late, uneven open the file
+manager used to show. The bus answers `Open` by queueing the request and then
+sending one event to the event loop, which is all it takes -- the queue itself
+is read a moment later, where it always was.
+
 The bus is optional. A bare TTY, a container or a CI run with no session bus gets
 a standalone editor rather than an error. `--new-instance` skips the handoff and
 starts a second full editor, which is what a user wants when comparing two files
