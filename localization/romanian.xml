@@ -429,6 +429,14 @@
                 <Item id="Last used" name="Ultimul folosit"/>
                 <Item id="Recent Files Count" name="Număr de fișiere recente"/>
                 <Item id="Recent Files in Submenu" name="Fișiere recente în submeniu"/>
+                <Item id="Tab Bar" name="Bară de file"/>
+                <Item id="Tab Double Click Closes" name="Dublu clic închide"/>
+                <Item id="Tab Exit On Last" name="Ieșire la ultima filă"/>
+                <Item id="Tab Label Length" name="Lungimea titlului filei"/>
+                <Item id="No limit" name="Fără limită"/>
+                <Item id="Single Row" name="Un rând"/>
+                <Item id="Multi-line" name="Mai multe rânduri"/>
+                <Item id="Vertical" name="Vertical"/>
                 <Item id="Recent Files" name="Fișiere recente"/>
                 <Item id="New Document: EOL" name="Document nou: sfârșit de linie"/>
                 <Item id="New Document: Encoding" name="Document nou: codificare"/>

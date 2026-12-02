@@ -442,6 +442,14 @@
                 <Item id="Last used" name="最後に使用した場所"/>
                 <Item id="Recent Files Count" name="最近使ったファイルの数"/>
                 <Item id="Recent Files in Submenu" name="最近使ったファイルをサブメニューに表示"/>
+                <Item id="Tab Bar" name="タブバー"/>
+                <Item id="Tab Double Click Closes" name="ダブルクリックで閉じる"/>
+                <Item id="Tab Exit On Last" name="最後のタブで終了"/>
+                <Item id="Tab Label Length" name="タブタイトルの長さ"/>
+                <Item id="No limit" name="制限なし"/>
+                <Item id="Single Row" name="1行"/>
+                <Item id="Multi-line" name="複数行"/>
+                <Item id="Vertical" name="縦"/>
                 <Item id="Recent Files" name="最近使ったファイル"/>
                 <Item id="New Document: EOL" name="新規文書: 改行コード"/>
                 <Item id="New Document: Encoding" name="新規文書: エンコード"/>

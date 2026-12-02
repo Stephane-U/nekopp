@@ -2123,7 +2123,7 @@ mod tests {
         assert!(prefs.body_shaped.ends_with(&prefs.hint()));
         // Give the window room for the whole list and the panel reaches the
         // hint, which is blanked rather than drawn through the panel.
-        prefs.set_viewport(1000.0, 800.0);
+        prefs.set_viewport(1000.0, 1200.0);
         prefs.prepare(&mut FontSystem::new());
         assert!(!prefs.body_shaped.contains("Esc close"));
         assert!(prefs
@@ -2134,7 +2134,7 @@ mod tests {
     #[test]
     fn a_list_over_the_hint_carries_the_keys_on_its_own_line() {
         let mut prefs = dialog();
-        prefs.set_viewport(1000.0, 800.0);
+        prefs.set_viewport(1000.0, 1200.0);
         prefs.open(&Settings::default());
         open_row(&mut prefs, Row::Theme);
         prefs.prepare(&mut FontSystem::new());

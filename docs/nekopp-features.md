@@ -347,6 +347,14 @@ Backward"; and moved to the start or the end. A right-click opens the tab
 strip's context menu. With more tabs than fit, the strip clips rather than
 shrinks, and the document peeker (`Ctrl+Tab`) is the way to find one.
 
+Two Tab Bar rows change what a tab does. "Tab Double Click Closes" makes the
+second press on a tab close its document, through the same path the cross and
+`Ctrl+W` take, so a pinned tab stays and unsaved work is asked about; the
+terminal has no mouse and ignores the row. "Tab Exit On Last" makes closing the
+last document close the editor instead of leaving a blank page. "Tab Label
+Length" cuts every drawn title to that many characters, the three dots
+counted inside the limit and `0` meaning no limit at all.
+
 ### Status bar
 
 Left: the caret's line and column, the selection length, the document length and
@@ -2898,6 +2906,10 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Default Directory | Follow the document, or the last used: where the browser and the Save As field start | Follow the document |
 | Recent Files Count | How many recent files the File menu lists, 1 to 30 | 10 |
 | Recent Files in Submenu | On or off: whether the list stands in a `Recent Files` submenu of the File menu | Off |
+| Tab Bar | Single Row, Multi-line or Vertical | Single Row |
+| Tab Double Click Closes | On or off; the window only, as the terminal has no mouse | Off |
+| Tab Exit On Last | On or off: closing the last document closes the editor | Off |
+| Tab Label Length | 0 (no limit) to 64 characters, the three dots counted inside the number | 0 |
 | New Document: EOL | Windows (CR LF), Unix (LF) or Macintosh (CR) | Unix (LF) |
 | New Document: Encoding | The four Unicode forms, then the 41 code pages | UTF-8 |
 | New Document: Language | None, or one of the built-in languages | None |

@@ -428,6 +428,14 @@
                 <Item id="Last used" name="Son kullanılan"/>
                 <Item id="Recent Files Count" name="Son dosya sayısı"/>
                 <Item id="Recent Files in Submenu" name="Son dosyalar alt menüde"/>
+                <Item id="Tab Bar" name="Sekme çubuğu"/>
+                <Item id="Tab Double Click Closes" name="Çift tıklama kapatır"/>
+                <Item id="Tab Exit On Last" name="Son sekmede çık"/>
+                <Item id="Tab Label Length" name="Sekme başlığı uzunluğu"/>
+                <Item id="No limit" name="Sınır yok"/>
+                <Item id="Single Row" name="Tek satır"/>
+                <Item id="Multi-line" name="Çok satırlı"/>
+                <Item id="Vertical" name="Dikey"/>
                 <Item id="Recent Files" name="Son dosyalar"/>
                 <Item id="New Document: EOL" name="Yeni belge: satır sonu"/>
                 <Item id="New Document: Encoding" name="Yeni belge: kodlama"/>

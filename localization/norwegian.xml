@@ -426,6 +426,14 @@
                 <Item id="Last used" name="Sist brukte"/>
                 <Item id="Recent Files Count" name="Antall nylige filer"/>
                 <Item id="Recent Files in Submenu" name="Nylige filer i undermeny"/>
+                <Item id="Tab Bar" name="Fanelinje"/>
+                <Item id="Tab Double Click Closes" name="Dobbeltklikk lukker"/>
+                <Item id="Tab Exit On Last" name="Avslutt ved siste fane"/>
+                <Item id="Tab Label Length" name="Lengde på fanetittel"/>
+                <Item id="No limit" name="Ingen grense"/>
+                <Item id="Single Row" name="Én rad"/>
+                <Item id="Multi-line" name="Flere rader"/>
+                <Item id="Vertical" name="Loddrett"/>
                 <Item id="Recent Files" name="Nylige filer"/>
                 <Item id="New Document: EOL" name="Nytt dokument: linjeslutt"/>
                 <Item id="New Document: Encoding" name="Nytt dokument: tegnkoding"/>

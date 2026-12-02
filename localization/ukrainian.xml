@@ -430,6 +430,14 @@
                 <Item id="Last used" name="Остання використана"/>
                 <Item id="Recent Files Count" name="Кількість недавніх файлів"/>
                 <Item id="Recent Files in Submenu" name="Недавні файли в підменю"/>
+                <Item id="Tab Bar" name="Панель вкладок"/>
+                <Item id="Tab Double Click Closes" name="Подвійний клік закриває"/>
+                <Item id="Tab Exit On Last" name="Вихід на останній вкладці"/>
+                <Item id="Tab Label Length" name="Довжина заголовка вкладки"/>
+                <Item id="No limit" name="Без обмеження"/>
+                <Item id="Single Row" name="Один рядок"/>
+                <Item id="Multi-line" name="Кілька рядків"/>
+                <Item id="Vertical" name="Вертикально"/>
                 <Item id="Recent Files" name="Недавні файли"/>
                 <Item id="New Document: EOL" name="Новий документ: кінець рядка"/>
                 <Item id="New Document: Encoding" name="Новий документ: кодування"/>

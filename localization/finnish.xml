@@ -479,6 +479,14 @@
                 <Item id="Last used" name="Viimeksi käytetty"/>
                 <Item id="Recent Files Count" name="Viimeisimpien tiedostojen määrä"/>
                 <Item id="Recent Files in Submenu" name="Viimeisimmät tiedostot alivalikossa"/>
+                <Item id="Tab Bar" name="Välilehtipalkki"/>
+                <Item id="Tab Double Click Closes" name="Kaksoisnapsautus sulkee"/>
+                <Item id="Tab Exit On Last" name="Lopeta viimeisestä"/>
+                <Item id="Tab Label Length" name="Välilehden otsikon pituus"/>
+                <Item id="No limit" name="Ei rajaa"/>
+                <Item id="Single Row" name="Yksi rivi"/>
+                <Item id="Multi-line" name="Useita rivejä"/>
+                <Item id="Vertical" name="Pystysuora"/>
                 <Item id="Recent Files" name="Viimeisimmät tiedostot"/>
                 <Item id="New Document: EOL" name="Uusi asiakirja: rivinvaihto"/>
                 <Item id="New Document: Encoding" name="Uusi asiakirja: merkistökoodaus"/>

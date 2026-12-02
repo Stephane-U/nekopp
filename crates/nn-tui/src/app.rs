@@ -3539,6 +3539,14 @@ impl App {
     /// arrives on a later keystroke, and a close that had to be asked about has to
     /// finish the same way an unasked one does.
     fn close_document_now(&mut self) {
+        if self.tabs.len() == 1 && self.settings.tab_exit_on_last {
+            // The bar goes with its last document, the way the window does: the
+            // loop writes the snapshot and the session on its way out, so this
+            // is not a decision to throw work away. Nothing is dirty here, or
+            // the question box would have asked first.
+            self.quit = true;
+            return;
+        }
         if self.tabs.len() == 1 {
             let tab = self.blank_tab();
             self.load_tab(tab);
@@ -5272,7 +5280,14 @@ impl App {
             .map(|tab| {
                 let marks = tab_marks(&tab.editor.doc);
                 let pin = pin_mark(tab.pinned);
-                format!(" {pin}{}{marks} ", strip_name(&tab.editor.doc))
+                // The same limit the window's strip takes, and the same count:
+                // characters, not cells, so a name in one script does not eat
+                // the row that a name in another would fit in.
+                let name = nn_shared::tabs::label(
+                    &strip_name(&tab.editor.doc),
+                    self.settings.tab_label_length,
+                );
+                format!(" {pin}{name}{marks} ")
             })
             .collect()
     }
@@ -12317,6 +12332,55 @@ mod tests {
         assert!(message.starts_with("already open:"), "{message}");
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn the_tab_label_length_shortens_what_the_strip_writes() {
+        let first = temp("alpha-long-name.txt");
+        let second = temp("bravo-long-name.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = App::open_from(Some(&first), Session::default(), true).expect("open");
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        // The temporary names carry the process id, so the test asks the label
+        // function what each one should read rather than writing it out.
+        let full = first
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        assert!(full.chars().count() > 10);
+        // No limit is the default, and the strip writes the name whole.
+        assert_eq!(app.strip_names()[0], format!(" {full} "));
+        // Ten characters, dots counted inside them: seven of the name and three
+        // dots, which is what the window's strip writes for the same limit.
+        app.settings_mut().tab_label_length = 10;
+        app.apply_settings();
+        let cut = nn_shared::tabs::label(&full, 10);
+        assert_eq!(cut.chars().count(), 10);
+        assert_eq!(app.strip_names()[0], format!(" {cut} "));
+        let rows = drawn(&mut app, 80, 4);
+        assert!(rows[0].contains(&cut), "{:?}", rows);
+        assert!(!rows[0].contains(&full), "{:?}", rows);
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn closing_the_last_document_quits_when_the_row_says_so() {
+        // With the row off the bar keeps its blank page, which is what it did
+        // before the row existed.
+        let mut keeping = app("text\n");
+        keeping.run(Action::CloseTab);
+        assert!(!keeping.take_quit());
+        assert_eq!(keeping.tab().editor.doc.text().as_str(), "");
+        // With it on the loop is told to stop, and the document stays where it
+        // is: nothing was thrown away, the program is on its way out.
+        let mut quitting = app("text\n");
+        quitting.settings_mut().tab_exit_on_last = true;
+        quitting.apply_settings();
+        quitting.run(Action::CloseTab);
+        assert!(quitting.take_quit());
+        assert_eq!(quitting.tab().editor.doc.text().as_str(), "text\n");
     }
 
     #[test]

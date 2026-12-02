@@ -421,6 +421,14 @@
                 <Item id="Last used" name="Zuletzt verwendet"/>
                 <Item id="Recent Files Count" name="Anzahl letzter Dateien"/>
                 <Item id="Recent Files in Submenu" name="Letzte Dateien im Untermenü"/>
+                <Item id="Tab Bar" name="Registerleiste"/>
+                <Item id="Tab Double Click Closes" name="Doppelklick schließt Tab"/>
+                <Item id="Tab Exit On Last" name="Beenden beim letzten Tab"/>
+                <Item id="Tab Label Length" name="Länge des Tab-Titels"/>
+                <Item id="No limit" name="Keine Begrenzung"/>
+                <Item id="Single Row" name="Eine Zeile"/>
+                <Item id="Multi-line" name="Mehrere Zeilen"/>
+                <Item id="Vertical" name="Senkrecht"/>
                 <Item id="Recent Files" name="Letzte Dateien"/>
                 <Item id="New Document: EOL" name="Neues Dokument: Zeilenende"/>
                 <Item id="New Document: Encoding" name="Neues Dokument: Kodierung"/>

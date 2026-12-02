@@ -394,12 +394,14 @@ impl Tab {
     /// The dirty marker is left off: the strip draws a pencil for that, and a
     /// `*` beside a pencil says the same thing twice. The conflict marker stays,
     /// because nothing else on the strip says it.
-    fn strip_title(&self) -> String {
+    fn strip_title(&self, limit: usize) -> String {
         let mut title = self.editor.doc.display_name();
         if self.editor.doc.has_disk_conflict() {
             title.push_str(" !");
         }
-        title
+        // The limit counts the dots it puts in, as Notepad++'s does: a strip
+        // set to ten characters shows ten, not thirteen.
+        nn_shared::tabs::label(&title, limit)
     }
 }
 
@@ -525,12 +527,16 @@ struct Pane {
 
 impl Pane {
     /// Rebuilds the tab strip titles from the open documents.
-    fn sync_tabs(&mut self) {
+    ///
+    /// The tab label limit travels in rather than being read here: a pane holds
+    /// tabs and a view, not the settings, and the window's copy is the one the
+    /// preferences dialog edits.
+    fn sync_tabs(&mut self, label_limit: usize) {
         let tabs: Vec<TabInfo> = self
             .tabs
             .iter()
             .map(|tab| TabInfo {
-                title: tab.strip_title(),
+                title: tab.strip_title(label_limit),
                 pinned: tab.pinned,
                 colour: tab.colour,
                 modified: tab.editor.doc.is_dirty(),
@@ -870,7 +876,7 @@ impl State {
     /// Rebuilds the other pane's tab strip, if there is one.
     fn sync_other_tabs(&mut self) {
         if let Some(other) = &mut self.other {
-            other.sync_tabs();
+            other.sync_tabs(self.settings.tab_label_length);
         }
     }
 
@@ -2693,7 +2699,7 @@ impl State {
             .tabs
             .iter()
             .map(|tab| TabInfo {
-                title: tab.strip_title(),
+                title: tab.strip_title(self.settings.tab_label_length),
                 pinned: tab.pinned,
                 colour: tab.colour,
                 modified: tab.editor.doc.is_dirty(),
@@ -3143,6 +3149,12 @@ impl State {
             self.resize_view();
             self.window.request_redraw();
             return;
+        }
+        if self.tabs.len() == 1 && self.settings.tab_exit_on_last {
+            // The window goes with its last document, through the same exit the
+            // Quit row takes: the snapshot and the session are written first, so
+            // closing the last tab is never a decision to throw work away.
+            nn_shared::host::Host::quit(self);
         }
         if self.tabs.len() == 1 {
             // The blank page that takes the closed document's place is a new
@@ -6410,6 +6422,17 @@ impl State {
         // A click on a tab switches to it and stops there: falling through would
         // also move the caret in the document the click just left.
         if let Some(index) = self.tab_at(x, y) {
+            // The second press of a double click closes the document the tab
+            // names, as Notepad++ does when the preference is on. It goes
+            // through the same path the cross and the shortcut take, so a tab
+            // that is pinned stays and one with unsaved work is asked about.
+            if self.settings.tab_double_click_closes && self.click_count >= 2 {
+                self.switch_tab(index);
+                self.close_tab();
+                self.dragging = false;
+                self.window.request_redraw();
+                return;
+            }
             // Remembered in case this click turns into a drag: a tab released
             // over the other view is moved there, the way Notepad++ does it.
             self.tab_press = Some((index, x, y));

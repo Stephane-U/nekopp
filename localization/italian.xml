@@ -438,6 +438,14 @@
                 <Item id="Last used" name="Ultima usata"/>
                 <Item id="Recent Files Count" name="Numero di file recenti"/>
                 <Item id="Recent Files in Submenu" name="File recenti in un sottomenu"/>
+                <Item id="Tab Bar" name="Barra delle schede"/>
+                <Item id="Tab Double Click Closes" name="Doppio clic chiude"/>
+                <Item id="Tab Exit On Last" name="Esci all'ultima scheda"/>
+                <Item id="Tab Label Length" name="Lunghezza titolo scheda"/>
+                <Item id="No limit" name="Nessun limite"/>
+                <Item id="Single Row" name="Una riga"/>
+                <Item id="Multi-line" name="Più righe"/>
+                <Item id="Vertical" name="Verticale"/>
                 <Item id="Recent Files" name="File recenti"/>
                 <Item id="New Document: EOL" name="Nuovo documento: fine riga"/>
                 <Item id="New Document: Encoding" name="Nuovo documento: codifica"/>

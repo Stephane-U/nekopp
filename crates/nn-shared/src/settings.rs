@@ -49,6 +49,12 @@ use crate::theme::Slot;
 /// The port the listener takes when no other was asked for.
 pub const DEFAULT_PORT: u16 = 8085;
 
+/// The longest tab label the Tab Label Length row can ask for.
+///
+/// Sixty-four is past the point where a title says anything a strip can show
+/// beside four or five neighbours, and it keeps the field a two-digit number.
+pub const MAX_TAB_LABEL: usize = 64;
+
 /// The most rows the Recent Files Count row can ask for.
 ///
 /// Thirty is Notepad++'s ceiling for the same field, and it is also the cap the
@@ -535,6 +541,22 @@ pub struct Settings {
     pub macros: SavedMacros,
     /// How the tab strip arranges its tabs.
     pub tab_layout: TabLayout,
+    /// Whether a double click on a tab closes its document.
+    ///
+    /// Off by default, which is the manual's unchecked box and what this build
+    /// did before: a strip where a stray second click closes a buffer is a
+    /// strip that loses work.
+    pub tab_double_click_closes: bool,
+    /// Whether closing the last tab closes the editor rather than leaving a
+    /// blank page behind.
+    ///
+    /// Off by default, again the manual's: with the box unchecked Notepad++
+    /// "instead has one new file open", which is what both front-ends do.
+    pub tab_exit_on_last: bool,
+    /// How many characters a tab label may take, zero for no limit.
+    ///
+    /// The manual's Max. tab label length field, which arrived in v8.8.8.
+    pub tab_label_length: usize,
     /// What to do with a file's previous contents when it is saved over.
     pub backup_mode: BackupMode,
     /// How many verbose backups to keep per file before the oldest is deleted.
@@ -736,6 +758,9 @@ impl Default for Settings {
             runs: RunList::default(),
             macros: SavedMacros::default(),
             tab_layout: TabLayout::Horizontal,
+            tab_double_click_closes: false,
+            tab_exit_on_last: false,
+            tab_label_length: 0,
             backup_mode: BackupMode::None,
             backup_keep: 10,
             autosave_seconds: 7,
@@ -984,6 +1009,15 @@ impl Settings {
                     }
                 }
                 "recent_submenu" => settings.recent_submenu = value == "on",
+                "tab_double_click_closes" => {
+                    settings.tab_double_click_closes = value == "on"
+                }
+                "tab_exit_on_last" => settings.tab_exit_on_last = value == "on",
+                "tab_label_length" => {
+                    if let Ok(count) = value.parse::<usize>() {
+                        settings.tab_label_length = count.min(MAX_TAB_LABEL);
+                    }
+                }
                 "key" => {
                     // `key <action> <chord>`: the value holds both halves.
                     if let Some((action, chord)) = value.split_once(' ') {
@@ -1075,6 +1109,15 @@ impl Settings {
             ));
         }
         out.push_str(&format!("tab_layout {}\n", self.tab_layout.key()));
+        out.push_str(&format!(
+            "tab_double_click_closes {}\n",
+            on_off(self.tab_double_click_closes)
+        ));
+        out.push_str(&format!(
+            "tab_exit_on_last {}\n",
+            on_off(self.tab_exit_on_last)
+        ));
+        out.push_str(&format!("tab_label_length {}\n", self.tab_label_length));
         out.push_str(&format!("backup {}\n", self.backup_mode.key()));
         out.push_str(&format!("backup_keep {}\n", self.backup_keep));
         out.push_str(&format!("autosave {}\n", self.autosave_seconds));
@@ -1287,9 +1330,27 @@ mod tests {
             backup_keep: 4,
             autosave_seconds: 30,
             remember_inaccessible: true,
+            tab_layout: TabLayout::MultiLine,
+            tab_double_click_closes: true,
+            tab_exit_on_last: true,
+            tab_label_length: 12,
             ..Settings::default()
         };
         assert_eq!(Settings::parse(&settings.render()), settings);
+    }
+
+    #[test]
+    fn the_tab_label_length_is_clamped_at_the_row_s_maximum() {
+        // A file written by hand, or by a version that had a longer limit, reads
+        // back as the longest label this build can ask for.
+        assert_eq!(
+            Settings::parse("tab_label_length 999\n").tab_label_length,
+            MAX_TAB_LABEL,
+        );
+        assert_eq!(
+            Settings::parse("tab_label_length 0\n").tab_label_length,
+            0,
+        );
     }
 
     #[test]

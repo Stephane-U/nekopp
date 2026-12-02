@@ -480,6 +480,14 @@
                 <Item id="Last used" name="마지막 사용 위치"/>
                 <Item id="Recent Files Count" name="최근 파일 개수"/>
                 <Item id="Recent Files in Submenu" name="최근 파일을 하위 메뉴에 표시"/>
+                <Item id="Tab Bar" name="탭 표시줄"/>
+                <Item id="Tab Double Click Closes" name="두 번 클릭으로 닫기"/>
+                <Item id="Tab Exit On Last" name="마지막 탭에서 종료"/>
+                <Item id="Tab Label Length" name="탭 제목 길이"/>
+                <Item id="No limit" name="제한 없음"/>
+                <Item id="Single Row" name="한 줄"/>
+                <Item id="Multi-line" name="여러 줄"/>
+                <Item id="Vertical" name="세로"/>
                 <Item id="Recent Files" name="최근 파일"/>
                 <Item id="New Document: EOL" name="새 문서: 줄 끝 문자"/>
                 <Item id="New Document: Encoding" name="새 문서: 인코딩"/>

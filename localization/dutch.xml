@@ -416,6 +416,14 @@
                 <Item id="Last used" name="Laatst gebruikte"/>
                 <Item id="Recent Files Count" name="Aantal recente bestanden"/>
                 <Item id="Recent Files in Submenu" name="Recente bestanden in submenu"/>
+                <Item id="Tab Bar" name="Tabbladenbalk"/>
+                <Item id="Tab Double Click Closes" name="Dubbelklik sluit tabblad"/>
+                <Item id="Tab Exit On Last" name="Afsluiten bij laatste tabblad"/>
+                <Item id="Tab Label Length" name="Lengte tabtitel"/>
+                <Item id="No limit" name="Geen limiet"/>
+                <Item id="Single Row" name="Eén rij"/>
+                <Item id="Multi-line" name="Meerdere rijen"/>
+                <Item id="Vertical" name="Verticaal"/>
                 <Item id="Recent Files" name="Recente bestanden"/>
                 <Item id="New Document: EOL" name="Nieuw document: regeleinde"/>
                 <Item id="New Document: Encoding" name="Nieuw document: codering"/>

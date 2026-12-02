@@ -495,6 +495,14 @@
                 <Item id="Last used" name="האחרון בשימוש"/>
                 <Item id="Recent Files Count" name="מספר קבצים אחרונים"/>
                 <Item id="Recent Files in Submenu" name="קבצים אחרונים בתפריט משנה"/>
+                <Item id="Tab Bar" name="סרגל לשוניות"/>
+                <Item id="Tab Double Click Closes" name="לחיצה כפולה סוגרת"/>
+                <Item id="Tab Exit On Last" name="יציאה בלשונית האחרונה"/>
+                <Item id="Tab Label Length" name="אורך כותרת הלשונית"/>
+                <Item id="No limit" name="ללא הגבלה"/>
+                <Item id="Single Row" name="שורה אחת"/>
+                <Item id="Multi-line" name="מספר שורות"/>
+                <Item id="Vertical" name="אנכי"/>
                 <Item id="Recent Files" name="קבצים אחרונים"/>
                 <Item id="New Document: EOL" name="מסמך חדש: סוף שורה"/>
                 <Item id="New Document: Encoding" name="מסמך חדש: קידוד"/>

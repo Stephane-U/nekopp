@@ -470,6 +470,14 @@
                 <Item id="Last used" name="Τελευταίος σε χρήση"/>
                 <Item id="Recent Files Count" name="Αριθμός πρόσφατων αρχείων"/>
                 <Item id="Recent Files in Submenu" name="Πρόσφατα αρχεία σε υπομενού"/>
+                <Item id="Tab Bar" name="Γραμμή καρτελών"/>
+                <Item id="Tab Double Click Closes" name="Διπλό κλικ κλείνει"/>
+                <Item id="Tab Exit On Last" name="Έξοδος στην τελευταία"/>
+                <Item id="Tab Label Length" name="Μήκος τίτλου καρτέλας"/>
+                <Item id="No limit" name="Χωρίς όριο"/>
+                <Item id="Single Row" name="Μία σειρά"/>
+                <Item id="Multi-line" name="Πολλές σειρές"/>
+                <Item id="Vertical" name="Κατακόρυφα"/>
                 <Item id="Recent Files" name="Πρόσφατα αρχεία"/>
                 <Item id="New Document: EOL" name="Νέο έγγραφο: τέλος γραμμής"/>
                 <Item id="New Document: Encoding" name="Νέο έγγραφο: κωδικοποίηση"/>

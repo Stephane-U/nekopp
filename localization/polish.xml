@@ -435,6 +435,14 @@
                 <Item id="Last used" name="Ostatnio używany"/>
                 <Item id="Recent Files Count" name="Liczba ostatnich plików"/>
                 <Item id="Recent Files in Submenu" name="Ostatnie pliki w podmenu"/>
+                <Item id="Tab Bar" name="Pasek kart"/>
+                <Item id="Tab Double Click Closes" name="Podwójne kliknięcie zamyka"/>
+                <Item id="Tab Exit On Last" name="Zakończ na ostatniej karcie"/>
+                <Item id="Tab Label Length" name="Długość tytułu karty"/>
+                <Item id="No limit" name="Bez limitu"/>
+                <Item id="Single Row" name="Jeden wiersz"/>
+                <Item id="Multi-line" name="Wiele wierszy"/>
+                <Item id="Vertical" name="Pionowo"/>
                 <Item id="Recent Files" name="Ostatnie pliki"/>
                 <Item id="New Document: EOL" name="Nowy dokument: koniec wiersza"/>
                 <Item id="New Document: Encoding" name="Nowy dokument: kodowanie"/>

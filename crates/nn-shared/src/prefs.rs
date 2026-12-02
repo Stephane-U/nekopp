@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 35;
+pub const ROWS: usize = 39;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +60,14 @@ pub enum Row {
     Minimap,
     Toolbar,
     FunctionList,
+    /// Whether a tab is drawn in one row, in several, or down the side.
+    TabLayout,
+    /// Whether a double click on a tab closes the document it names.
+    TabDoubleClickCloses,
+    /// Whether closing the last tab closes the window.
+    TabExitOnLast,
+    /// How many characters of a title a tab draws, `0` for all of them.
+    TabLabelLength,
     VolatileFind,
     FloatingSearch,
     Playground,
@@ -107,6 +115,10 @@ impl Row {
         Row::Minimap,
         Row::Toolbar,
         Row::FunctionList,
+        Row::TabLayout,
+        Row::TabDoubleClickCloses,
+        Row::TabExitOnLast,
+        Row::TabLabelLength,
         Row::VolatileFind,
         Row::FloatingSearch,
         Row::Playground,
@@ -157,6 +169,10 @@ impl Row {
             Row::Minimap => "Minimap",
             Row::Toolbar => "Toolbar",
             Row::FunctionList => "Function List",
+            Row::TabLayout => "Tab Bar",
+            Row::TabDoubleClickCloses => "Tab Double Click Closes",
+            Row::TabExitOnLast => "Tab Exit On Last",
+            Row::TabLabelLength => "Tab Label Length",
             Row::VolatileFind => "Volatile Find",
             Row::FloatingSearch => "Floating Search",
             Row::Playground => "Playground",
@@ -200,6 +216,8 @@ impl Row {
                 | Row::Minimap
                 | Row::Toolbar
                 | Row::FunctionList
+                | Row::TabDoubleClickCloses
+                | Row::TabExitOnLast
                 | Row::VolatileFind
                 | Row::FloatingSearch
                 | Row::Playground
@@ -301,6 +319,16 @@ pub fn value_of_for(
         Row::Minimap => on_off(settings.minimap),
         Row::Toolbar => on_off(settings.toolbar),
         Row::FunctionList => on_off(settings.function_list),
+        Row::TabLayout => tr(settings.tab_layout.label()),
+        Row::TabDoubleClickCloses => on_off(settings.tab_double_click_closes),
+        Row::TabExitOnLast => on_off(settings.tab_exit_on_last),
+        Row::TabLabelLength => {
+            if settings.tab_label_length == 0 {
+                tr("No limit")
+            } else {
+                format!("{}", settings.tab_label_length)
+            }
+        }
         Row::VolatileFind => on_off(settings.volatile_find),
         Row::FloatingSearch => on_off(settings.find_floating),
         Row::Playground => on_off(settings.playground),
@@ -485,6 +513,15 @@ pub fn adjust_for(
         Row::Minimap => settings.minimap = !settings.minimap,
         Row::Toolbar => settings.toolbar = !settings.toolbar,
         Row::FunctionList => settings.function_list = !settings.function_list,
+        Row::TabLayout => settings.tab_layout = settings.tab_layout.next(),
+        Row::TabDoubleClickCloses => {
+            settings.tab_double_click_closes = !settings.tab_double_click_closes;
+        }
+        Row::TabExitOnLast => settings.tab_exit_on_last = !settings.tab_exit_on_last,
+        Row::TabLabelLength => {
+            let length = settings.tab_label_length as i32 + delta;
+            settings.tab_label_length = length.clamp(0, MAX_TAB_LABEL as i32) as usize;
+        }
         Row::VolatileFind => settings.volatile_find = !settings.volatile_find,
         Row::FloatingSearch => settings.find_floating = !settings.find_floating,
         Row::Playground => settings.playground = !settings.playground,
@@ -676,8 +713,8 @@ use nn_core::codepage::CodePage;
 use nn_core::{Document, Encoding, EolMode};
 
 use crate::settings::{FileDialog, Settings, UiScale, MAX_AUTOSAVE, MAX_FONT_SIZE,
-    MAX_PLAYGROUND_MINUTES, MAX_SEARCH_DEPTH, MAX_TAB_WIDTH, MIN_AUTOSAVE, MIN_FONT_SIZE,
-    MIN_PLAYGROUND_MINUTES, MIN_SEARCH_DEPTH, MIN_TAB_WIDTH};
+    MAX_PLAYGROUND_MINUTES, MAX_SEARCH_DEPTH, MAX_TAB_LABEL, MAX_TAB_WIDTH, MIN_AUTOSAVE,
+    MIN_FONT_SIZE, MIN_PLAYGROUND_MINUTES, MIN_SEARCH_DEPTH, MIN_TAB_WIDTH};
 
 #[cfg(test)]
 mod tests {
@@ -947,6 +984,42 @@ mod tests {
         // The direction is ignored, which is what a switch row is.
         assert!(adjust(&mut settings, Row::ScrollAfterReload, -1, &languages));
         assert!(!settings.scroll_after_reload);
+    }
+
+    #[test]
+    fn the_tab_rows_step_the_arrangement_the_switches_and_the_length() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        assert_eq!(settings.tab_layout, crate::settings::TabLayout::Horizontal);
+        assert_eq!(
+            value_of(&settings, Row::TabLayout, &languages, &identity),
+            "Single Row",
+        );
+        assert!(adjust(&mut settings, Row::TabLayout, 1, &languages));
+        assert_eq!(settings.tab_layout, crate::settings::TabLayout::MultiLine);
+        // Two boxes, each its own switch.
+        assert!(!settings.tab_double_click_closes);
+        assert!(adjust(&mut settings, Row::TabDoubleClickCloses, 1, &languages));
+        assert!(settings.tab_double_click_closes);
+        assert!(!settings.tab_exit_on_last);
+        assert!(adjust(&mut settings, Row::TabExitOnLast, -1, &languages));
+        assert!(settings.tab_exit_on_last);
+        // The length starts unlimited, and zero is what it says.
+        assert_eq!(
+            value_of(&settings, Row::TabLabelLength, &languages, &identity),
+            "No limit",
+        );
+        assert!(adjust(&mut settings, Row::TabLabelLength, 1, &languages));
+        assert_eq!(settings.tab_label_length, 1);
+        assert_eq!(
+            value_of(&settings, Row::TabLabelLength, &languages, &identity),
+            "1",
+        );
+        // Stepping back to zero is allowed, and past it is not.
+        assert!(adjust(&mut settings, Row::TabLabelLength, -1, &languages));
+        assert_eq!(settings.tab_label_length, 0);
+        assert!(!adjust(&mut settings, Row::TabLabelLength, -1, &languages));
+        assert_eq!(settings.tab_label_length, 0);
     }
 
     #[test]

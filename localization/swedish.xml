@@ -424,6 +424,14 @@
                 <Item id="Last used" name="Senast använda"/>
                 <Item id="Recent Files Count" name="Antal senaste filer"/>
                 <Item id="Recent Files in Submenu" name="Senaste filer i undermeny"/>
+                <Item id="Tab Bar" name="Flikrad"/>
+                <Item id="Tab Double Click Closes" name="Dubbelklick stänger"/>
+                <Item id="Tab Exit On Last" name="Avsluta vid sista fliken"/>
+                <Item id="Tab Label Length" name="Längd på fliktitel"/>
+                <Item id="No limit" name="Ingen gräns"/>
+                <Item id="Single Row" name="En rad"/>
+                <Item id="Multi-line" name="Flera rader"/>
+                <Item id="Vertical" name="Lodrät"/>
                 <Item id="Recent Files" name="Senaste filer"/>
                 <Item id="New Document: EOL" name="Nytt dokument: radslut"/>
                 <Item id="New Document: Encoding" name="Nytt dokument: teckenkodning"/>

@@ -129,6 +129,7 @@ pub mod nppconfig;
 pub mod nppshortcuts;
 pub mod paths;
 pub mod tabcolour;
+pub mod tabs;
 pub mod theme;
 pub mod marks;
 pub mod mru;
