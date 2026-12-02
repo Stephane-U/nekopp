@@ -5,7 +5,8 @@ npp (0.7.3-1) unstable; urgency=medium
     found no `npp` beside it.
   * The three man pages take their version from this changelog at build time,
     so a release bump reaches them without three hand edits.
-  * The AppImage is named for its version, npp-0.7.3-x86_64.AppImage.
+  * The AppImage keeps one name, npp-x86_64.AppImage, and carries update
+    information for the release it came from, so a copy can update itself.
 
  -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 08:05:00 +0100
 

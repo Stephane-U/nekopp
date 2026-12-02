@@ -129,7 +129,7 @@ argument the image starts the window; `--tui` starts the terminal editor and
 at all, because the runtime hands the shell the name the image was called by:
 
 ```sh
-ln -s npp-0.7.3-x86_64.AppImage npp-tui
+ln -s npp-x86_64.AppImage npp-tui
 ./npp-tui some/file.txt
 ```
 
