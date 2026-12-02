@@ -24,12 +24,13 @@
 //!
 //! The navigation is Midnight Commander's, since the terminal user already knows
 //! it: `F9` opens the first title, Down opens its dropdown, Up and Down walk the
-//! rows, Enter runs the row, Esc backs out one level and closes at the top.
-//! Left and Right walk the titles whether or not a dropdown is up -- Right opens
-//! a submenu when the row has one, and Left leaves a submenu before it leaves
-//! the menu -- so File to Edit is one press, as on a window's menu bar. A key
-//! that runs a command the shell does not have yet is not silently ignored: it
-//! says so, in the same words the window would use for its label.
+//! rows, Enter runs the row and opens a submenu, Esc backs out one level and
+//! closes at the top. Left and Right walk the titles and nothing else, with or
+//! without a dropdown: Right goes to the next menu and opens its rows at any
+//! depth, and Left is one step back, out of a submenu first. So File to Edit is
+//! one press, as on a window's menu bar. A key that runs a command the shell does
+//! not have yet is not silently ignored: it says so, in the same words the window
+//! would use for its label.
 //!
 //! Every title and every row also carries one letter, drawn in an ink of its own
 //! and read off the label by `nn_shared::menu::mnemonics`, so a press reaches a
@@ -471,39 +472,23 @@ impl Menus {
     /// Left and Right walk the titles from wherever the cursor is: with only the
     /// bar up they move the highlight, and with a dropdown up they move to that
     /// title and open its rows, which is what a window's menu bar does and what
-    /// makes File to Edit one press. A submenu is a level rather than a title, so
-    /// Right goes into one and Left comes out of it, and only then does the next
-    /// press leave the menu.
+    /// makes File to Edit one press. The bar is the only thing the arrows move
+    /// along, so Right never dives into a submenu -- Enter does that -- and a
+    /// submenu the cursor came from closes on the way. Left is one step back: out
+    /// of a submenu first, and a menu back only when none is open.
     fn step_title(&mut self, delta: isize) {
+        if !self.bar && delta < 0 && self.open.len() > 1 {
+            self.open.pop();
+            return;
+        }
+        // The title moves, so every level under it belongs to a menu the reader
+        // has left; leaving one open would draw it over the next menu's rows.
+        self.open.truncate(1);
+        self.walk_title(delta);
         if self.bar {
-            self.walk_title(delta);
             return;
         }
-        if delta < 0 {
-            // A submenu is a level to leave. The dropdown under it is not: Left
-            // there belongs to the titles, one menu back, with its rows already
-            // open -- the state Escape reaches, kept so the cursor does not jump
-            // to the first row of a menu the reader did not choose.
-            if self.open.len() > 1 {
-                self.open.pop();
-                return;
-            }
-            self.walk_title(-1);
-            self.open_rows();
-            return;
-        }
-        // Right on a row with a submenu goes into it. On one without, it goes to
-        // the next title, which is the press that used to do nothing at all.
-        if self.open.len() > 1 {
-            self.open_children();
-            return;
-        }
-        let depth = self.open.len();
-        self.open_children();
-        if self.open.len() == depth {
-            self.walk_title(1);
-            self.open_rows();
-        }
+        self.open_rows();
     }
 
     /// Moves the highlight along the titles by `delta`, wrapping at the ends.
@@ -1154,19 +1139,50 @@ mod tests {
     }
 
     #[test]
-    fn right_on_a_row_with_a_submenu_opens_it_and_leaves_the_title_alone() {
+    fn right_on_a_row_with_a_submenu_walks_to_the_next_menu() {
+        // The cursor stands on Character sets, which opens a submenu, and Right
+        // goes to the menu after this one: the arrows belong to the bar.
         let mut menus = encoding();
         let at = menus.open[0].at;
-        assert_eq!(menus.handle(Key::Right), None, "a submenu runs nothing");
+        assert_eq!(menus.handle(Key::Right), None, "a title walk runs nothing");
+        assert_eq!(menus.open.len(), 1, "no submenu opened");
+        assert_eq!(
+            menus.open[0].at,
+            at + 1,
+            "Right from Encoding reaches Language"
+        );
+        assert!(!menus.bar);
+        assert!(menus.open[0].row.is_some(), "and Language's rows are open");
+    }
+
+    #[test]
+    fn enter_on_a_row_with_a_submenu_opens_it_and_leaves_the_title_alone() {
+        let mut menus = encoding();
+        let at = menus.open[0].at;
+        assert_eq!(menus.handle(Key::Enter), None, "a submenu runs nothing");
         assert_eq!(menus.open[0].at, at, "the title did not move");
         assert_eq!(menus.open.len(), 2, "the submenu opened beside its parent");
+    }
+
+    #[test]
+    fn right_from_inside_a_submenu_lands_on_the_next_title() {
+        let mut menus = encoding();
+        menus.handle(Key::Enter);
+        assert_eq!(menus.open.len(), 2, "the submenu opened");
+        menus.handle(Key::Right);
+        assert_eq!(menus.open.len(), 1, "the submenu closed on the way");
+        assert_eq!(
+            menus.titles()[menus.open[0].at],
+            "Language",
+            "and the next title is where the cursor is"
+        );
     }
 
     #[test]
     fn left_leaves_a_submenu_before_it_leaves_the_menu() {
         let mut menus = encoding();
         let at = menus.open[0].at;
-        menus.handle(Key::Right);
+        menus.handle(Key::Enter);
         assert_eq!(menus.open.len(), 2, "the submenu opened");
         menus.handle(Key::Left);
         assert_eq!(menus.open.len(), 1, "the submenu closed");
