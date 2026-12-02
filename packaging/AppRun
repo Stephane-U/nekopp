@@ -20,7 +20,7 @@
 # One file, three programs, and nothing changed in the programs themselves:
 # this is a shell deciding which one to exec. No argument starts the window,
 # `--tui` the same editor in a terminal, and `--mcp` the server. A link named
-# after one of them -- `ln -s npp-0.7.3-x86_64.AppImage npp-tui` -- picks that
+# after one of them -- `ln -s npp-x86_64.AppImage npp-tui` -- picks that
 # one without a flag, because the runtime hands the name the image was called
 # by in `ARGV0`.
 HERE="$(dirname "$(readlink -f "$0")")"

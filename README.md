@@ -93,7 +93,7 @@ cargo test
 
 ```sh
 packaging/build-deb.sh        # dist/npp_0.7.3-1_amd64.deb
-packaging/build-appimage.sh   # dist/npp-0.7.3-x86_64.AppImage
+packaging/build-appimage.sh   # dist/npp-x86_64.AppImage (+ .zsync)
 ```
 
 The Debian build makes one package, `npp`, holding all three programs with a man
@@ -106,7 +106,7 @@ The AppImage holds the same three. With no argument it starts the window,
 after one of them starts it without a flag:
 
 ```sh
-ln -s npp-0.7.3-x86_64.AppImage npp-tui
+ln -s npp-x86_64.AppImage npp-tui
 ./npp-tui some/file.txt
 ```
 

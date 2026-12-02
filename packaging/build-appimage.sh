@@ -66,15 +66,34 @@ if [ ! -x "$tool" ]; then
 fi
 
 echo "==> packing"
-# The version is in the file name so that two of them can stand in one folder
-# and a reader can tell which is which without running it.
+# The file keeps the name the release gives it, without the version, because
+# that name is what the update information points at and what a reader's copy
+# stays called after an update. The version is in the tag, and the binaries
+# print it.
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -1)"
+image="$out/npp-x86_64.AppImage"
 mkdir -p "$out"
+# The update information names the release asset, so AppImageUpdate resolves
+# `latest` on GitHub and fetches a delta rather than the whole image. It is
+# embedded at build time; an image built without it cannot update itself.
+# appimagetool writes the .zsync beside the image only when zsyncmake is on the
+# PATH, which is the zsync package.
 # --appimage-extract-and-run avoids needing FUSE, which is often missing in
-# containers and on minimal desktops.
-ARCH=x86_64 "$tool" --appimage-extract-and-run \
-    --no-appstream \
-    "$appdir" "$out/npp-${version}-x86_64.AppImage"
+# containers and on minimal desktops. The tool writes the .zsync into the
+# directory it runs in, not beside the image, so it runs in the output directory.
+(
+    cd "$out"
+    ARCH=x86_64 "$tool" --appimage-extract-and-run \
+        --no-appstream \
+        -u "gh-releases-zsync|Stephane-U|nekopp|latest|npp-x86_64.AppImage.zsync" \
+        "$appdir" "$image"
+)
 
-echo "==> done"
-ls -lh "$out/npp-${version}-x86_64.AppImage"
+echo "==> done ($version)"
+ls -lh "$image"
+if [ -f "$image.zsync" ]; then
+    ls -lh "$image.zsync"
+else
+    echo "==> no .zsync beside it, so this image cannot update itself" >&2
+    echo "    install zsync (which brings zsyncmake) and build again" >&2
+fi
