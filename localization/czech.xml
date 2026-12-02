@@ -406,6 +406,7 @@
                 <Item id="Word Completion" name="Doplňování slov"/>
                 <Item id="Zoom" name="Přiblížení"/>
                 <Item id="Autosave" name="Automatické ukládání"/>
+                <Item id="Remember Inaccessible Files" name="Pamatovat si nedostupné soubory"/>
                 <Item id="length:" name="délka:"/>
                 <Item id="File Dialog" name="Dialog souborů"/>
                 <Item id="Append Extension" name="Připojit příponu"/>

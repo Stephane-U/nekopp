@@ -449,6 +449,7 @@
                 <Item id="Print" name="인쇄"/>
                 <Item id="no match" name="일치 없음"/>
                 <Item id="Autosave" name="자동 저장"/>
+                <Item id="Remember Inaccessible Files" name="접근할 수 없는 파일 기억"/>
                 <Item id="Verbose" name="자세히"/>
                 <Item id="bad regex" name="잘못된 정규식"/>
                 <Item id="Backup on Save" name="저장 시 백업"/>

@@ -408,6 +408,7 @@
                 <Item id="Open" name="Åpne"/>
                 <Item id="Open:" name="Åpne:"/>
                 <Item id="Autosave" name="Autolagring"/>
+                <Item id="Remember Inaccessible Files" name="Husk utilgjengelige filer"/>
                 <Item id="Off" name="Av"/>
                 <Item id="Date time format:" name="Dato- og tidsformat:"/>
                 <Item id="Split on:" name="Del på:"/>

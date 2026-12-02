@@ -408,6 +408,7 @@
                 <Item id="On" name="Aan"/>
                 <Item id="Print" name="Afdrukken"/>
                 <Item id="Autosave" name="Automatisch opslaan"/>
+                <Item id="Remember Inaccessible Files" name="Onbereikbare bestanden onthouden"/>
                 <Item id="File Dialog" name="Bestandsdialoogvenster"/>
                 <Item id="Append Extension" name="Extensie toevoegen"/>
                 <Item id="New Document: EOL" name="Nieuw document: regeleinde"/>

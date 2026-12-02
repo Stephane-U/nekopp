@@ -1612,23 +1612,53 @@ impl State {
         // documents and reopening it from a file manager used to leave one tab
         // standing and every other one gone.
         let mut tabs: Vec<Tab> = Vec::new();
+        // The settings are read here rather than after the tabs: whether a
+        // session entry whose file is gone comes back is the first decision made
+        // about the session, and the blank tab below wants the same read.
+        let startup_settings = Settings::load();
         for saved in &session.tabs {
-            if let Ok(doc) = Document::from_file(&saved.path) {
-                let mut tab = Tab::new(doc, &langs);
-                tab.editor.goto_position(saved.line, saved.column);
-                tab.pinned = saved.pinned;
-                tab.colour = saved.colour;
-                // The language the tab was highlighted with, when its name is
-                // still one this build knows. A language that has gone leaves
-                // the extension's answer in place, which is what the file would
-                // have opened as on its own.
-                if let Some(language) = saved.language.as_deref() {
-                    if let Some(language) = Language::by_name(&langs, language) {
-                        tab.set_language(&langs, language);
+            let doc = match Document::from_file(&saved.path) {
+                Ok(doc) => doc,
+                // The file was moved or deleted. With the switch on the tab comes
+                // back as an empty read-only placeholder, which keeps the row in
+                // the session and refuses a save over a file that is merely not
+                // mounted today; with it off the entry is dropped, as it always
+                // was. A file that is there and unreadable is dropped either way,
+                // because a placeholder would be a save away from replacing it.
+                Err(err)
+                    if err.kind() == std::io::ErrorKind::NotFound
+                        && startup_settings.remember_inaccessible =>
+                {
+                    match Document::open(&saved.path) {
+                        Ok(mut doc) => {
+                            doc.set_read_only(true);
+                            doc
+                        }
+                        Err(err) => {
+                            eprintln!(
+                                "npp: cannot open {}: {err}",
+                                saved.path.display()
+                            );
+                            continue;
+                        }
                     }
                 }
-                tabs.push(tab);
+                Err(_) => continue,
+            };
+            let mut tab = Tab::new(doc, &langs);
+            tab.editor.goto_position(saved.line, saved.column);
+            tab.pinned = saved.pinned;
+            tab.colour = saved.colour;
+            // The language the tab was highlighted with, when its name is
+            // still one this build knows. A language that has gone leaves
+            // the extension's answer in place, which is what the file would
+            // have opened as on its own.
+            if let Some(language) = saved.language.as_deref() {
+                if let Some(language) = Language::by_name(&langs, language) {
+                    tab.set_language(&langs, language);
+                }
             }
+            tabs.push(tab);
         }
         // Pinned tabs go to the front, which is where the strip keeps them. The
         // session records the order they were in, and a file that was pinned
@@ -1673,7 +1703,7 @@ impl State {
             // at startup, and it is the same read `load_settings` does a moment
             // later -- cheap enough that a blank page with the wrong line
             // endings, until the first New, is the worse trade.
-            tabs.push(blank_tab(&Settings::load(), &langs));
+            tabs.push(blank_tab(&startup_settings, &langs));
             active = 0;
         }
         let find = FindBar::new(

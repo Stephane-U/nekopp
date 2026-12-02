@@ -436,6 +436,7 @@
                 <Item id="Date time format:" name="Formato de data e hora:"/>
                 <Item id="LARGE" name="GRANDE"/>
                 <Item id="Autosave" name="Gravação automática"/>
+                <Item id="Remember Inaccessible Files" name="Memorizar ficheiros inacessíveis"/>
                 <Item id="Save as:" name="Guardar como:"/>
                 <Item id="Save Current Macro" name="Guardar macro atual"/>
                 <Item id="Save session as:" name="Guardar sessão como:"/>

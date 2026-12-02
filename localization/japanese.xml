@@ -480,6 +480,7 @@
                 <Item id="Replace All" name="すべて置換"/>
                 <Item id="Replace:" name="置換:"/>
                 <Item id="Autosave" name="自動保存"/>
+                <Item id="Remember Inaccessible Files" name="アクセスできないファイルを記憶"/>
                 <Item id="Ln:" name="行:"/>
                 <Item id="Go to line:" name="行へ移動:"/>
                 <Item id="lines:" name="行数:"/>

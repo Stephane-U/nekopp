@@ -406,6 +406,7 @@
                 <Item id="Word Completion" name="Uzupełnianie słów"/>
                 <Item id="Zoom" name="Powiększenie"/>
                 <Item id="Autosave" name="Autozapis"/>
+                <Item id="Remember Inaccessible Files" name="Pamiętaj niedostępne pliki"/>
                 <Item id="None" name="Brak"/>
                 <Item id="no match" name="brak dopasowań"/>
                 <Item id="Print" name="Drukuj"/>

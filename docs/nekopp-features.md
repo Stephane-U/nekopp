@@ -2887,6 +2887,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Playground After | Minutes of no input before the page opens by itself, up to 60; zero shows "Never" | Never |
 | Backup on Save | None, Simple, Verbose | None |
 | Autosave | Seconds between snapshots; zero is off | 7 |
+| Remember Inaccessible Files | On or off: whether a session entry whose file is gone comes back as an empty read-only tab | Off |
 | File Dialog | System dialog (XDG portal) or built-in browser | System dialog |
 | Append Extension | On or off: whether Save As adds the document's first extension to a name typed without one | Off |
 | New Document: EOL | Windows (CR LF), Unix (LF) or Macintosh (CR) | Unix (LF) |
@@ -2998,6 +2999,18 @@ else's language. A name nothing answers to now leaves the extension's answer in
 place, which is the language the file would have opened as on its own. A name
 holding a space is percent-escaped, since the field after it is the path and the
 path is the one thing allowed to hold spaces.
+
+A session entry whose file has gone is dropped, which is what a moved or
+deleted file is worth: a tab on a file that is not there would be a tab whose
+save writes an empty file. "Remember Inaccessible Files" is the other answer,
+and it is the one for the network drive that is not mounted this morning and the
+laptop that opens before the external disk spins up. On, the entry comes back as
+an empty tab that carries the path, marked read-only: the row stays in the
+session, `Reload from Disk` fills it once the file is there again, and a Save
+cannot drop an empty buffer over a file that was only unreachable. The tab is
+clean, so "Save All" and the autosave pass over it. A file that is present and
+unreadable is dropped either way -- a placeholder for one of those would be a
+save away from replacing it.
 
 A file named on the command line is one more tab, not the whole window: the
 session reopens beside it, with the named file in front, and a name the session

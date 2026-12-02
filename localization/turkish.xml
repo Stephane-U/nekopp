@@ -447,6 +447,7 @@
                 <Item id="Play macro times:" name="Makro oynatma sayısı:"/>
                 <Item id="Minimap" name="Mini harita"/>
                 <Item id="Autosave" name="Otomatik kaydetme"/>
+                <Item id="Remember Inaccessible Files" name="Erişilemeyen dosyaları hatırla"/>
                 <Item id="Save session as:" name="Oturumu farklı kaydet:"/>
                 <Item id="Load session:" name="Oturumu yükle:"/>
                 <Item id="Find in projects:" name="Projelerde bul:"/>

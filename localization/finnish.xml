@@ -407,6 +407,7 @@
                 <Item id="Zoom" name="Zoomaus"/>
                 <Item id="Preferences" name="Asetukset"/>
                 <Item id="Autosave" name="Automaattitallennus"/>
+                <Item id="Remember Inaccessible Files" name="Muista tavoittamattomat tiedostot"/>
                 <Item id="Open" name="Avaa"/>
                 <Item id="Open:" name="Avaa:"/>
                 <Item id="None" name="Ei mitään"/>

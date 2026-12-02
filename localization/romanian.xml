@@ -475,6 +475,7 @@
                 <Item id="Run Multiple Macros" name="Rulează mai multe macrocomenzi"/>
                 <Item id="Run:" name="Rulează:"/>
                 <Item id="Autosave" name="Salvare automată"/>
+                <Item id="Remember Inaccessible Files" name="Reține fișierele inaccesibile"/>
                 <Item id="Save as:" name="Salvează ca:"/>
                 <Item id="Save Current Macro" name="Salvează macrocomanda curentă"/>
                 <Item id="Save a copy as:" name="Salvează o copie ca:"/>

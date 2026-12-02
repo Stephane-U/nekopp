@@ -482,6 +482,7 @@
                 <Item id="Ln:" name="שו׳:"/>
                 <Item id="Rename to:" name="שינוי שם ל:"/>
                 <Item id="Autosave" name="שמירה אוטומטית"/>
+                <Item id="Remember Inaccessible Files" name="זכירת קבצים בלתי נגישים"/>
                 <Item id="Save as:" name="שמירה בשם:"/>
                 <Item id="Save Current Macro" name="שמירת המאקרו הנוכחי"/>
                 <Item id="Save session as:" name="שמירת הפעלה בשם:"/>

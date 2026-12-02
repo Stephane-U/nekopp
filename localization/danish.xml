@@ -409,6 +409,7 @@
                 <Item id="Open:" name="Åbn:"/>
                 <Item id="Play macro times:" name="Afspil makro antal gange:"/>
                 <Item id="Autosave" name="Automatisk lagring"/>
+                <Item id="Remember Inaccessible Files" name="Husk utilgængelige filer"/>
                 <Item id="Date time format:" name="Dato- og tidsformat:"/>
                 <Item id="Verbose" name="Detaljeret"/>
                 <Item id="Export to:" name="Eksportér til:"/>

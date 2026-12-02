@@ -423,6 +423,7 @@
                 <Item id="Folder:" name="Dossier :"/>
                 <Item id="Edit..." name="Édition..."/>
                 <Item id="Autosave" name="Enregistrement automatique"/>
+                <Item id="Remember Inaccessible Files" name="Se souvenir des fichiers inaccessibles"/>
                 <Item id="Save Current Macro" name="Enregistrer la macro courante"/>
                 <Item id="Save session as:" name="Enregistrer la session sous :"/>
                 <Item id="Save as:" name="Enregistrer sous :"/>

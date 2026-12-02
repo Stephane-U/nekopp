@@ -475,6 +475,7 @@
                 <Item id="Save session as:" name="Salva sessione con nome:"/>
                 <Item id="Save a copy as:" name="Salva una copia con nome:"/>
                 <Item id="Autosave" name="Salvataggio automatico"/>
+                <Item id="Remember Inaccessible Files" name="Ricorda i file inaccessibili"/>
                 <Item id="Shortcuts" name="Scorciatoie"/>
                 <Item id="Sel:" name="Selezione:"/>
                 <Item id="Simple" name="Semplice"/>

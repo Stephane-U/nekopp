@@ -476,6 +476,7 @@
                 <Item id="Minimap" name="縮圖"/>
                 <Item id="Zoom Out" name="縮小"/>
                 <Item id="Autosave" name="自動儲存"/>
+                <Item id="Remember Inaccessible Files" name="保留無法存取的檔案"/>
                 <Item id="Ln:" name="行:"/>
                 <Item id="lines:" name="行數:"/>
                 <Item id="Verbose" name="詳細"/>

@@ -412,6 +412,7 @@
                 <Item id="Verbose" name="Ausführlich"/>
                 <Item id="Sel:" name="Ausw.:"/>
                 <Item id="Autosave" name="Automatisches Speichern"/>
+                <Item id="Remember Inaccessible Files" name="Unerreichbare Dateien merken"/>
                 <Item id="Edit..." name="Bearbeiten..."/>
                 <Item id="File Dialog" name="Dateidialog"/>
                 <Item id="Append Extension" name="Erweiterung anhängen"/>

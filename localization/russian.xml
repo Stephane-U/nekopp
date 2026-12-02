@@ -408,6 +408,7 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Search URL:" name="URL поиска:"/>
                 <Item id="Autosave" name="Автосохранение"/>
+                <Item id="Remember Inaccessible Files" name="Помнить недоступные файлы"/>
                 <Item id="LARGE" name="БОЛЬШОЙ"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Вверх/Вниз  Влево/Вправо  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Вверх/Вниз  Влево/Вправо  Enter открывает  Esc закрывает"/>

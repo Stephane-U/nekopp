@@ -1019,6 +1019,21 @@ impl App {
             } else {
                 match Document::from_file(&path) {
                     Ok(doc) => doc,
+                    // The file was moved or deleted. With the switch on the tab
+                    // comes back as an empty read-only placeholder, which keeps
+                    // the row in the session and refuses a save over a file that
+                    // is merely not mounted today; with it off the entry is
+                    // dropped, as it always was. A file that is there and
+                    // unreadable is dropped either way, because a placeholder
+                    // would be a save away from replacing it.
+                    Err(error)
+                        if error.kind() == std::io::ErrorKind::NotFound
+                            && self.settings.remember_inaccessible =>
+                    {
+                        let mut doc = Document::open(&path)?;
+                        doc.set_read_only(true);
+                        doc
+                    }
                     Err(_) => continue,
                 }
             };
@@ -9161,6 +9176,70 @@ mod tests {
         );
         let _ = std::fs::remove_file(&planted);
         let _ = std::fs::remove_file(&named);
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_missing_session_file_comes_back_as_a_placeholder_when_the_row_is_on() {
+        // The reference's Remember inaccessible files: with the switch on, a
+        // session entry whose file is gone comes back as an empty read-only tab
+        // instead of vanishing from the session in silence. The session is
+        // planted in a configuration directory of its own, so the file of
+        // whoever runs the suite is never read.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = temp("inaccessible-home");
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("npp")).expect("a folder");
+        let present = temp("inaccessible-present.txt");
+        std::fs::write(&present, "here\n").expect("the file");
+        let gone = temp("inaccessible-gone.txt");
+        let _ = std::fs::remove_file(&gone);
+        std::fs::write(
+            home.join("npp").join("session.txt"),
+            format!(
+                "tab 0 0 {}\ntab 0 0 {}\nactive 1\n",
+                present.display(),
+                gone.display()
+            ),
+        )
+        .expect("the session");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let launch = nn_shared::cli::parse(Vec::<String>::new()).expect("a command line");
+        // Off, which is the default and what this build did before the row
+        // existed: the entry is dropped, so one tab comes back.
+        let off = App::open_args(&launch).expect("open");
+        assert_eq!(off.tabs.len(), 1, "the missing entry was kept");
+        // On, it is a tab: empty, read-only, and carrying the path so a Reload
+        // from Disk has somewhere to read from and a save cannot write over a
+        // file that is merely not mounted.
+        std::fs::write(
+            home.join("npp").join("settings.txt"),
+            "remember_inaccessible on\n",
+        )
+        .expect("the settings");
+        let on = App::open_args(&launch).expect("open");
+        let placeholder = on
+            .tabs
+            .iter()
+            .find(|tab| tab.editor.doc.path() == Some(gone.as_path()));
+        let placeholder = placeholder.expect("the missing entry came back");
+        assert!(placeholder.editor.doc.is_read_only());
+        assert_eq!(placeholder.editor.doc.text(), "");
+        assert!(!placeholder.editor.doc.is_dirty());
+        // The file that is there is still read, so the two entries are told
+        // apart by what happened to them and not by the switch.
+        assert!(on
+            .tabs
+            .iter()
+            .any(|tab| tab.editor.doc.path() == Some(present.as_path())));
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let _ = std::fs::remove_file(&present);
         let _ = std::fs::remove_dir_all(&home);
     }
 

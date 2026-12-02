@@ -422,6 +422,7 @@
                 <Item id="Save as:" name="Αποθήκευση ως:"/>
                 <Item id="Hash file:" name="Αρχείο κατακερματισμού:"/>
                 <Item id="Autosave" name="Αυτόματη αποθήκευση"/>
+                <Item id="Remember Inaccessible Files" name="Απομνημόνευση μη προσβάσιμων αρχείων"/>
                 <Item id="Ln:" name="Γρ:"/>
                 <Item id="lines:" name="γραμμές:"/>
                 <Item id="Toolbar" name="Γραμμή εργαλείων"/>

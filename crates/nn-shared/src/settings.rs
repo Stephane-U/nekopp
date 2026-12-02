@@ -524,6 +524,15 @@ pub struct Settings {
     /// while a snapshot writes only into ours and is the difference between a
     /// crash costing an hour of work and costing nothing.
     pub autosave_seconds: u32,
+    /// Whether a session entry whose file is not there becomes a placeholder.
+    ///
+    /// Off by default, which is what this build did before the switch existed: a
+    /// path the session names and the disk does not have is dropped. On, the tab
+    /// comes back empty and read-only, so a network drive that is not mounted
+    /// this morning does not lose the row from the session, and a save cannot
+    /// write an empty file over the one that is merely unreachable. Reloading it
+    /// once the file is back is `Reload from Disk`.
+    pub remember_inaccessible: bool,
     /// The `strftime` pattern "Date Time (customized)" inserts.
     ///
     /// Remembered because the whole point of the customized variant is that the
@@ -648,6 +657,7 @@ impl Default for Settings {
             backup_mode: BackupMode::None,
             backup_keep: 10,
             autosave_seconds: 7,
+            remember_inaccessible: false,
             datetime_format: "%Y-%m-%d %H:%M:%S".to_string(),
             search_engine: DEFAULT_SEARCH_ENGINE.to_string(),
             zoom_sync: false,
@@ -876,6 +886,7 @@ impl Settings {
                         settings.autosave_seconds = seconds.clamp(MIN_AUTOSAVE, MAX_AUTOSAVE);
                     }
                 }
+                "remember_inaccessible" => settings.remember_inaccessible = value == "on",
                 "key" => {
                     // `key <action> <chord>`: the value holds both halves.
                     if let Some((action, chord)) = value.split_once(' ') {
@@ -970,6 +981,10 @@ impl Settings {
         out.push_str(&format!("backup {}\n", self.backup_mode.key()));
         out.push_str(&format!("backup_keep {}\n", self.backup_keep));
         out.push_str(&format!("autosave {}\n", self.autosave_seconds));
+        out.push_str(&format!(
+            "remember_inaccessible {}\n",
+            on_off(self.remember_inaccessible)
+        ));
         out.push_str(&format!("file_dialog {}\n", self.file_dialog.key()));
         out.push_str(&format!(
             "append_extension {}\n",
@@ -1161,6 +1176,7 @@ mod tests {
             backup_mode: BackupMode::Verbose,
             backup_keep: 4,
             autosave_seconds: 30,
+            remember_inaccessible: true,
             ..Settings::default()
         };
         assert_eq!(Settings::parse(&settings.render()), settings);

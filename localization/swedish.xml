@@ -406,6 +406,7 @@
                 <Item id="Word Completion" name="Ordkomplettering"/>
                 <Item id="Zoom" name="Zoom"/>
                 <Item id="Autosave" name="Automatisk sparning"/>
+                <Item id="Remember Inaccessible Files" name="Kom ihåg otillgängliga filer"/>
                 <Item id="Off" name="Av"/>
                 <Item id="Rename to:" name="Byt namn till:"/>
                 <Item id="Date time format:" name="Datum- och tidsformat:"/>

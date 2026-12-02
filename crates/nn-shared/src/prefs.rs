@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 31;
+pub const ROWS: usize = 32;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +66,9 @@ pub enum Row {
     PlaygroundAfter,
     Backup,
     Autosave,
+    /// Whether a session entry whose file is not there comes back as a
+    /// placeholder.
+    RememberInaccessible,
     FileDialog,
     /// Whether Save As writes the extension of the document's type.
     AppendExtension,
@@ -104,6 +107,7 @@ impl Row {
         Row::PlaygroundAfter,
         Row::Backup,
         Row::Autosave,
+        Row::RememberInaccessible,
         Row::FileDialog,
         Row::AppendExtension,
         Row::NewEol,
@@ -150,6 +154,7 @@ impl Row {
             Row::PlaygroundAfter => "Playground After",
             Row::Backup => "Backup on Save",
             Row::Autosave => "Autosave",
+            Row::RememberInaccessible => "Remember Inaccessible Files",
             Row::FileDialog => "File Dialog",
             // The Save As row that belongs beside it: both answer what a name
             // typed into a dialog becomes.
@@ -184,6 +189,7 @@ impl Row {
                 | Row::FloatingSearch
                 | Row::Playground
                 | Row::Backup
+                | Row::RememberInaccessible
                 | Row::FileDialog
                 | Row::AppendExtension
         )
@@ -305,6 +311,7 @@ pub fn value_of_for(
             .map(|(_, name)| name.clone())
             .unwrap_or_else(|| "English".to_string()),
         Row::FileDialog => tr(settings.file_dialog.label()).to_string(),
+        Row::RememberInaccessible => on_off(settings.remember_inaccessible),
         Row::AppendExtension => on_off(settings.append_extension),
         Row::NewEol => tr(settings.new_eol.label()).to_string(),
         Row::NewEncoding => settings.new_encoding.name().to_string(),
@@ -499,6 +506,9 @@ pub fn adjust_for(
                     .unwrap_or(0);
                 all[(at + all.len() - 1) % all.len()]
             };
+        }
+        Row::RememberInaccessible => {
+            settings.remember_inaccessible = !settings.remember_inaccessible
         }
         Row::AppendExtension => settings.append_extension = !settings.append_extension,
         Row::Language => {
