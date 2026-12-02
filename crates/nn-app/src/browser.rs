@@ -33,6 +33,7 @@ use std::path::{Path, PathBuf};
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
 
+use nn_shared::browse::State;
 use nn_shared::filetype::{self, FileType};
 use nn_core::UdlSet;
 
@@ -53,56 +54,16 @@ const FILTER_LABEL: &str = "Filter:";
 /// The label before the type row, and what a click on it opens.
 const TYPE_LABEL: &str = "Type:";
 
-/// One line of the listing.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Entry {
-    /// The file name, or `..` for the parent directory.
-    pub name: String,
-    /// Whether the entry is a directory.
-    pub is_dir: bool,
-}
-
-impl Entry {
-    /// The text drawn for this entry.
-    ///
-    /// Directories carry a trailing slash so they are distinguishable without
-    /// a second colour: the font is monospace and the list is one text area, so
-    /// a glyph is cheaper than a per-row style.
-    pub fn label(&self) -> String {
-        if self.is_dir {
-            format!("{}/", self.name)
-        } else {
-            self.name.clone()
-        }
-    }
-}
+/// One line of the listing, as `nn-shared` spells it so the terminal's list is
+/// the same list.
+pub use nn_shared::browse::Entry;
 
 /// The modal file browser.
 pub struct Browser {
     open: bool,
-    /// The directory being listed.
-    dir: PathBuf,
-    /// The visible entries, parent first, then directories, then files.
-    entries: Vec<Entry>,
-    selected: usize,
-    /// The rows marked for opening, as indices into `entries`, in the order
-    /// they were marked.
-    ///
-    /// Indices rather than paths, because a mark is a statement about a row on
-    /// screen. Every filter keystroke and every directory change rebuilds the
-    /// listing, and [`Browser::refresh`] drops the marks with it: an index that
-    /// outlived its listing would open whatever now sits at that number.
-    ///
-    /// Ordered rather than sorted, because the order is what the editor opens
-    /// them in: the last row marked becomes the last document opened, and the
-    /// last document opened is the one left in front. A set would answer in row
-    /// order, so a user who Ctrl+clicked the top row last would be shown the
-    /// bottom one.
-    marked: Vec<usize>,
-    /// The row a Shift+click measures its range from.
-    anchor: usize,
-    /// The first visible index, so a long list can scroll.
-    scroll: usize,
+    /// The listing, the cursor in it and the marks, which are the terminal's
+    /// decisions too: see `nn_shared::browse`.
+    state: State,
     /// The filter, which doubles as a path field for an absolute path.
     filter: TextField,
     /// The file types the `Type:` line offers, `All files` first.
@@ -110,9 +71,6 @@ pub struct Browser {
     /// Built from the language table when the dialog opens rather than compiled
     /// in, so a user-defined language is a row like any other.
     types: Vec<FileType>,
-    /// The language table those rows were built from, kept because a row is
-    /// asked whether a file belongs to it.
-    langs: UdlSet,
     /// Which type is in force.
     type_at: usize,
     /// The cursor while the list of types is showing.
@@ -125,8 +83,6 @@ pub struct Browser {
     /// while the `Type:` line is open. A second widget would be a second set of
     /// keys, and the keys that walk one list already work on the other.
     showing_types: bool,
-    /// Why the directory could not be read, if it could not.
-    error: Option<String>,
     title: Buffer,
     title_shaped: bool,
     label: Buffer,
@@ -153,20 +109,13 @@ impl Browser {
     pub fn new(metrics: Metrics, family: Family<'static>, char_width: f32) -> Self {
         Self {
             open: false,
-            dir: std::env::current_dir().unwrap_or_default(),
-            entries: Vec::new(),
-            selected: 0,
-            marked: Vec::new(),
-            anchor: 0,
-            scroll: 0,
+            state: State::new(std::env::current_dir().unwrap_or_default()),
             filter: TextField::new(metrics, family),
             types: Vec::new(),
-            langs: UdlSet::new(),
             type_at: 0,
             type_cursor: 0,
             type_scroll: 0,
             showing_types: false,
-            error: None,
             title: Buffer::new_empty(metrics),
             title_shaped: false,
             label: Buffer::new_empty(metrics),
@@ -216,19 +165,16 @@ impl Browser {
 
     /// Opens the browser on `dir`, or on the nearest directory above it.
     pub fn open(&mut self, dir: &Path) {
-        self.dir = if dir.is_dir() {
-            dir.to_path_buf()
-        } else {
-            dir.parent().map(|p| p.to_path_buf()).unwrap_or_default()
-        };
         self.filter.set_text("");
-        self.selected = 0;
-        self.scroll = 0;
+        self.state.set_visible(self.visible_rows());
+        self.state.open(dir);
         // The chosen type survives: a user who narrowed the last dialog to C++
         // is a user writing C++, and making them choose again every time is the
         // dialog forgetting something it was told.
         self.showing_types = false;
-        self.refresh();
+        if let Some(kind) = self.types.get(self.type_at).cloned() {
+            self.state.set_kind(kind);
+        }
         self.open = true;
     }
 
@@ -244,17 +190,22 @@ impl Browser {
 
     /// The directory being listed.
     pub fn dir(&self) -> &Path {
-        &self.dir
+        self.state.dir()
     }
 
     /// The visible entries.
     pub fn entries(&self) -> &[Entry] {
-        &self.entries
+        self.state.entries()
     }
 
     /// The filter text.
     pub fn filter(&self) -> &str {
-        self.filter.text()
+        self.state.filter()
+    }
+
+    /// Why the directory could not be read, if it could not.
+    pub fn error(&self) -> Option<&str> {
+        self.state.error()
     }
 
     /// Builds the type rows from the language table.
@@ -262,7 +213,7 @@ impl Browser {
     /// Called when the dialog opens, because the list holds user-defined
     /// languages and those can be re-read while the window is running.
     pub fn set_types(&mut self, langs: &UdlSet) {
-        self.langs = langs.clone();
+        self.state.set_langs(langs);
         self.types = filetype::types(langs);
         self.type_at = self.type_at.min(self.types.len().saturating_sub(1));
     }
@@ -329,8 +280,10 @@ impl Browser {
         // The listing is a different set of rows under a new type, so the cursor
         // goes back to the top of it rather than staying at a number that now
         // means another file.
-        self.refresh();
-        self.select_first_match();
+        if let Some(kind) = self.current_type().cloned() {
+            self.state.set_kind(kind);
+        }
+        self.state.first_match();
     }
 
     /// Takes the type at `row` of the showing list, which is what a click does.
@@ -402,22 +355,22 @@ impl Browser {
 
     /// The highlighted index.
     pub fn selected_index(&self) -> usize {
-        self.selected
+        self.state.selected()
     }
 
     /// The highlighted entry.
     pub fn selected_entry(&self) -> Option<&Entry> {
-        self.entries.get(self.selected)
+        self.state.selected_entry()
     }
 
     /// Whether the row at `index` is marked for opening.
     pub fn is_marked(&self, index: usize) -> bool {
-        self.marked.contains(&index)
+        self.state.is_marked(index)
     }
 
     /// How many rows are marked.
     pub fn marked_count(&self) -> usize {
-        self.marked.len()
+        self.state.marked_count()
     }
 
     /// Records the window size, so the dialog can centre itself.
@@ -432,72 +385,7 @@ impl Browser {
 
     /// The first visible index.
     pub fn scroll(&self) -> usize {
-        self.scroll
-    }
-
-    /// Re-reads the directory and rebuilds the listing.
-    ///
-    /// A directory that cannot be read is not an error the caller has to
-    /// handle: the message goes in the list, where the user is already looking.
-    fn refresh(&mut self) {
-        self.entries.clear();
-        self.error = None;
-        let filter = self.filter.text().to_lowercase();
-        // A filter that starts with a dot is asking for the hidden files, which
-        // is the only way to reach them without a separate toggle.
-        let show_hidden = filter.starts_with('.');
-        let kind = self.current_type().cloned().unwrap_or_else(FileType::any);
-        let mut dirs: Vec<String> = Vec::new();
-        let mut files: Vec<String> = Vec::new();
-        match std::fs::read_dir(&self.dir) {
-            Ok(read) => {
-                for entry in read.flatten() {
-                    let name = entry.file_name().to_string_lossy().to_string();
-                    if name.starts_with('.') && !show_hidden {
-                        continue;
-                    }
-                    if !filter.is_empty() && !name.to_lowercase().contains(&filter) {
-                        continue;
-                    }
-                    let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
-                    if is_dir {
-                        // A directory is never filtered out by the type: the file
-                        // the dialog is looking for is usually further down, and a
-                        // list that hid every way of getting there would be a
-                        // filter with no answer.
-                        dirs.push(name);
-                    } else if kind.matches(&self.langs, &name) {
-                        files.push(name);
-                    }
-                }
-            }
-            Err(err) => self.error = Some(err.to_string()),
-        }
-        dirs.sort_by_key(|name| name.to_lowercase());
-        files.sort_by_key(|name| name.to_lowercase());
-        // The parent is a navigation affordance rather than a file, so it is
-        // never filtered out: a filter that matches nothing still has to leave
-        // a way back up.
-        if self.dir.parent().is_some() {
-            self.entries.push(Entry {
-                name: "..".to_string(),
-                is_dir: true,
-            });
-        }
-        self.entries.extend(dirs.into_iter().map(|name| Entry {
-            name,
-            is_dir: true,
-        }));
-        self.entries.extend(files.into_iter().map(|name| Entry {
-            name,
-            is_dir: false,
-        }));
-        self.selected = self.selected.min(self.entries.len().saturating_sub(1));
-        // A rebuilt listing is a different set of rows, so nothing survives it
-        // but the cursor: an index that outlived its listing would open whatever
-        // now sits at that number.
-        self.select_only(self.selected);
-        self.scroll_to_selection();
+        self.state.scroll()
     }
 
     /// Moves the highlight by `delta`, clamping at both ends and scrolling to
@@ -506,231 +394,56 @@ impl Browser {
     /// Clamping rather than wrapping, for the same reason the preferences list
     /// clamps: a list with a first and a last row should stop at them.
     pub fn move_selection(&mut self, delta: isize) {
-        let last = self.entries.len().saturating_sub(1) as isize;
-        self.selected = (self.selected as isize + delta).clamp(0, last) as usize;
-        self.select_only(self.selected);
-        self.scroll_to_selection();
+        self.state.move_selection(delta);
     }
 
     /// Highlights `index`, for a click.
     pub fn set_selected(&mut self, index: usize) {
-        if index < self.entries.len() {
-            self.selected = index;
-            self.select_only(index);
-            self.scroll_to_selection();
-        }
+        self.state.set_selected(index);
     }
 
     /// Marks `index`, or unmarks it when it is already marked, and leaves the
     /// cursor on it -- Ctrl+click.
-    ///
-    /// Unmarking is the half that makes a mistake recoverable without closing
-    /// the dialog, which is the same reason every file manager toggles.
     pub fn toggle_mark(&mut self, index: usize) {
-        if index >= self.entries.len() || self.is_parent(index) {
-            return;
-        }
-        if let Some(at) = self.marked.iter().position(|row| *row == index) {
-            self.marked.remove(at);
-        } else {
-            self.marked.push(index);
-        }
-        self.selected = index;
-        self.anchor = index;
-        self.scroll_to_selection();
+        self.state.toggle_mark(index);
     }
 
     /// Marks every row between the anchor and `index` -- Shift+click.
-    ///
-    /// The anchor is the row of the last mark, so repeated Shift+clicks grow one
-    /// range rather than accumulating ranges nobody asked for. `extend` keeps
-    /// what is already marked, which is what Ctrl+Shift+click does everywhere; a
-    /// plain Shift+click replaces the selection.
     pub fn mark_range(&mut self, index: usize, extend: bool) {
-        if index >= self.entries.len() {
-            return;
-        }
-        if !extend {
-            self.marked.clear();
-        }
-        let (low, high) = if self.anchor <= index {
-            (self.anchor, index)
-        } else {
-            (index, self.anchor)
-        };
-        for row in low..=high {
-            if !self.is_parent(row) && !self.marked.contains(&row) {
-                self.marked.push(row);
-            }
-        }
-        self.selected = index;
-        self.scroll_to_selection();
+        self.state.mark_range(index, extend);
     }
 
     /// Marks every file in the listing -- Ctrl+A.
-    ///
-    /// Directories and the parent row are left alone: a mark says "open this",
-    /// and there is nothing in a directory to open.
     pub fn mark_all(&mut self) {
-        self.marked = self
-            .entries
-            .iter()
-            .enumerate()
-            .filter(|(_, entry)| !entry.is_dir)
-            .map(|(index, _)| index)
-            .collect();
-    }
-
-    /// Makes `index` the whole selection.
-    ///
-    /// Every way of moving the cursor goes through here, because the row under
-    /// the cursor is what a plain click or an arrow key selects: a highlight the
-    /// user moved away from is not something to open, and Ctrl click and Shift
-    /// click are how the selection grows past it. Clicking a file and
-    /// Ctrl+clicking a second one therefore opens both, which is the gesture
-    /// every file dialog in the world answers the same way.
-    ///
-    /// The parent row selects nothing: it is navigation, and a highlighted row
-    /// means "this will open".
-    fn select_only(&mut self, index: usize) {
-        self.marked.clear();
-        if index < self.entries.len() && !self.is_parent(index) {
-            self.marked.push(index);
-        }
-        self.anchor = index;
-    }
-
-    /// Whether `index` is the parent row, which is a way out rather than a file.
-    fn is_parent(&self, index: usize) -> bool {
-        self.entries
-            .get(index)
-            .is_some_and(|entry| entry.name == "..")
-    }
-
-    /// Scrolls the minimum amount that puts the selection back on screen.
-    fn scroll_to_selection(&mut self) {
-        let visible = self.visible_rows();
-        if self.selected < self.scroll {
-            self.scroll = self.selected;
-        } else if self.selected >= self.scroll + visible {
-            self.scroll = self.selected + 1 - visible;
-        }
-    }
-
-    /// Descends into `path` and clears the filter.
-    fn descend(&mut self, path: PathBuf) {
-        self.dir = path;
-        self.filter.set_text("");
-        self.selected = 0;
-        self.scroll = 0;
-        self.refresh();
+        self.state.mark_all();
     }
 
     /// Goes up one directory, highlighting the one just left.
-    ///
-    /// Landing on the directory you came out of is what every file manager
-    /// does, and it is the difference between walking back up a tree and
-    /// hunting for your place at each step.
     pub fn up(&mut self) {
-        let Some(parent) = self.dir.parent().map(|p| p.to_path_buf()) else {
-            return;
-        };
-        let came_from = self.dir.file_name().map(|n| n.to_string_lossy().to_string());
-        self.dir = parent;
+        self.state.up();
         self.filter.set_text("");
-        self.refresh();
-        if let Some(name) = came_from {
-            if let Some(index) = self.entries.iter().position(|entry| entry.name == name) {
-                self.selected = index;
-                self.select_only(index);
-                self.scroll_to_selection();
-            }
-        }
     }
 
     /// Acts on the highlighted entry.
     ///
-    /// Returns the files to open. That is one path for the ordinary case -- the
-    /// highlighted file -- and every marked path when rows are marked, because a
-    /// mark is the user naming the files they mean. A directory is descended
-    /// into and `..` goes up rather than being returned, so a navigation answers
-    /// with an empty list: the browser has already done the moving.
-    ///
-    /// A typed absolute path wins over the list, so a user who knows where they
-    /// are going does not have to walk there.
+    /// Returns the files to open, and an empty list when the answer was moving:
+    /// see [`State::enter`]. The filter field and the listing are kept in step
+    /// by the two methods above that type into it, so the typed path this reads
+    /// is the one on screen.
     pub fn enter(&mut self) -> Vec<PathBuf> {
-        let typed = self.filter.text().trim();
-        if !typed.is_empty() {
-            let path = PathBuf::from(typed);
-            if path.is_absolute() && path.is_file() {
-                return vec![path];
-            }
-        }
-        // The selection is what opens. It normally holds the cursor row too, so
-        // this is the ordinary case rather than a special one; a directory in it
-        // is dropped, because there is nothing in one to open. When it holds no
-        // file at all -- it is empty, or it is one directory -- the cursor below
-        // decides, and that is what descends, walks up, or opens the row it is
-        // sitting on.
-        if !self.marked.is_empty() {
-            let paths: Vec<PathBuf> = self
-                .marked
-                .iter()
-                .filter_map(|index| self.entries.get(*index))
-                .filter(|entry| !entry.is_dir)
-                .map(|entry| self.dir.join(&entry.name))
-                .collect();
-            if !paths.is_empty() {
-                return paths;
-            }
-        }
-        let Some(entry) = self.entries.get(self.selected).cloned() else {
-            return Vec::new();
-        };
-        // `..` goes through `up` rather than `dir.join("..")`: joining leaves
-        // the path unnormalised, so the next `parent()` would walk back into
-        // the directory just left.
-        if entry.name == ".." {
-            self.up();
-            return Vec::new();
-        }
-        let path = self.dir.join(&entry.name);
-        if entry.is_dir {
-            self.descend(path);
-            Vec::new()
-        } else {
-            vec![path]
-        }
+        self.state.enter()
     }
 
     /// Inserts a character into the filter and re-reads the listing.
     pub fn insert_char(&mut self, c: char) {
         self.filter.insert(c);
-        self.refresh();
-        self.select_first_match();
+        self.state.set_filter(self.filter.text());
     }
 
     /// Deletes the character before the filter's caret and re-reads the listing.
     pub fn backspace(&mut self) {
         self.filter.backspace();
-        self.refresh();
-        self.select_first_match();
-    }
-
-    /// Puts the highlight on the first entry that is not the parent.
-    ///
-    /// Typing a filter is a search, and the answer is never `..`: leaving the
-    /// highlight there means Enter walks up the tree instead of opening the one
-    /// thing the filter matched.
-    fn select_first_match(&mut self) {
-        self.selected = self
-            .entries
-            .iter()
-            .position(|entry| entry.name != "..")
-            .unwrap_or(0);
-        self.select_only(self.selected);
-        self.scroll = 0;
-        self.scroll_to_selection();
+        self.state.set_filter(self.filter.text());
     }
 
     /// Moves the filter's caret left.
@@ -805,8 +518,8 @@ impl Browser {
         if row >= self.visible_rows() {
             return None;
         }
-        let index = self.scroll + row;
-        (index < self.entries.len()).then_some(index)
+        let index = self.state.scroll() + row;
+        (index < self.state.entries().len()).then_some(index)
     }
 
     /// Shapes the title, the path, the rows, and the hint if they changed.
@@ -837,7 +550,7 @@ impl Browser {
             self.label_shaped = true;
         }
 
-        let path = self.dir.display().to_string();
+        let path = self.state.dir().display().to_string();
         if path != self.path_shaped {
             self.path.set_text(
                 &path,
@@ -875,8 +588,9 @@ impl Browser {
                 text.push_str(&kind.label());
             }
         } else {
-            for index in self.scroll..self.scroll + self.visible_rows() {
-                let Some(entry) = self.entries.get(index) else {
+            let scroll = self.state.scroll();
+            for index in scroll..scroll + self.visible_rows() {
+                let Some(entry) = self.state.entries().get(index) else {
                     break;
                 };
                 if !text.is_empty() {
@@ -886,7 +600,7 @@ impl Browser {
             }
         }
         if text.is_empty() {
-            text.push_str(self.error.as_deref().unwrap_or("(nothing here)"));
+            text.push_str(self.state.error().unwrap_or("(nothing here)"));
         }
         if text != self.body_shaped {
             self.body.set_text(
@@ -931,11 +645,12 @@ impl Browser {
 
         // Marked rows first, so the cursor's own highlight is still readable
         // when it lands on one of them.
-        for index in &self.marked {
-            if *index < self.scroll || *index >= self.scroll + self.visible_rows() {
+        let scroll = self.state.scroll();
+        for index in self.state.marked() {
+            if *index < scroll || *index >= scroll + self.visible_rows() {
                 continue;
             }
-            let row_top = self.rows_top() + (*index - self.scroll) as f32 * self.line_height();
+            let row_top = self.rows_top() + (*index - scroll) as f32 * self.line_height();
             quads.push(
                 left + 1.0,
                 row_top,
@@ -976,12 +691,12 @@ impl Browser {
             return;
         }
 
-        let row = (self.selected - self.scroll) as f32;
+        let row = (self.state.selected() - scroll) as f32;
         let row_top = self.rows_top() + row * self.line_height();
         // The cursor keeps its own band only when it is not on a marked row:
         // a band drawn over a mark would hide the mark, and every row the dialog
         // is about to open has to keep showing as chosen.
-        if !self.marked.contains(&self.selected) {
+        if !self.state.is_marked(self.state.selected()) {
             quads.push(
                 left + 1.0,
                 row_top,
@@ -1775,7 +1490,7 @@ mod tests {
         // The way out is still there: an unreadable directory is not a trap.
         assert_eq!(browser.entries().len(), 1);
         assert_eq!(browser.selected_entry().map(|e| e.name.as_str()), Some(".."));
-        assert!(browser.error.is_some());
+        assert!(browser.error().is_some());
     }
 
     #[test]

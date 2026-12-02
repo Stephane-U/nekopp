@@ -29,6 +29,7 @@ mod about;
 #[cfg(test)]
 mod audit;
 mod app;
+mod browser;
 mod charset;
 mod complete;
 mod confirm;

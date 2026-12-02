@@ -39,8 +39,6 @@ use crate::screen::Grid;
 /// What the prompt is asking for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// A file to read.
-    Open,
     /// A path to write the document to.
     SaveAs,
     /// A line number, counted from one.
@@ -49,8 +47,6 @@ pub enum Kind {
     FindInFiles,
     /// A pattern and its replacement, for a search that writes.
     ReplaceInFiles,
-    /// A folder to show as the workspace tree.
-    Workspace,
     /// How many times to play the recorded macro.
     MacroRepeat,
     /// The text to write at the caret's column on every selected line.
@@ -91,12 +87,10 @@ impl Kind {
         match self {
             // The window's own words, down to the lowercased `as`: a reader who
             // has used both front-ends should not have to notice they differ.
-            Kind::Open => "Open:",
             Kind::SaveAs => "Save as:",
             Kind::GotoLine => "Go to line:",
             Kind::FindInFiles => "Find in files:",
             Kind::ReplaceInFiles => "Replace in files:",
-            Kind::Workspace => "Folder:",
             Kind::MacroRepeat => "Play macro times:",
             // The window's label, which asks for the text rather than for text and
             // a column: the column is the caret's, so the dialog has one question.
@@ -309,10 +303,10 @@ mod tests {
         // the answer to the one before it.
         assert_eq!(prompt.take_answer(), None);
         // And opening the next prompt drops any answer left unread.
-        prompt.open(Kind::Open);
+        prompt.open(Kind::SaveAs);
         type_in(&mut prompt, "notes.txt");
         prompt.handle(Key::Enter);
-        prompt.open(Kind::Open);
+        prompt.open(Kind::SaveAs);
         assert_eq!(prompt.take_answer(), None);
     }
 
@@ -352,7 +346,7 @@ mod tests {
     #[test]
     fn the_field_takes_the_editing_keys_and_nothing_goes_back_to_the_shell() {
         let mut prompt = Prompt::new();
-        prompt.open(Kind::Open);
+        prompt.open(Kind::SaveAs);
         // A chord is dropped rather than handed on: the prompt is modal.
         assert!(prompt.handle(Key::Ctrl('q')));
         assert!(prompt.is_open(), "a chord closed the prompt");
@@ -387,10 +381,8 @@ mod tests {
         assert_eq!(&row[12..], "42      ", "{row:?}");
         // Each kind asks its own question, in the window's words.
         for (kind, label) in [
-            (Kind::Open, "Open:"),
             (Kind::SaveAs, "Save as:"),
             (Kind::GotoLine, "Go to line:"),
-            (Kind::Workspace, "Folder:"),
             (Kind::MacroRepeat, "Play macro times:"),
             (Kind::ColumnText, "Insert at column:"),
             (Kind::NumberSpec, "Insert numbers:"),

@@ -58,6 +58,7 @@ use nn_shared::tabcolour::TabColour;
 use unicode_width::UnicodeWidthChar;
 
 use crate::about::About as AboutBox;
+use crate::browser::{Browser, Step as BrowseStep};
 use crate::charset::{Charset, Step as CharsetStep};
 use crate::complete::{Completion, Step as CompleteStep};
 use crate::confirm::{Confirm, Step as ConfirmStep};
@@ -560,6 +561,9 @@ pub struct App {
     history: nn_shared::clipboard::History,
     /// The list of those entries, when a reader asked to see them.
     picker: Picker,
+    /// The folder's contents, when a reader asked to open a file or choose a
+    /// workspace without typing a path blind.
+    browser: Browser,
     /// Text the terminal should put on the clipboard, waiting to be written.
     ///
     /// The clipboard is the terminal's, not the shell's, so the escape has to go
@@ -1299,6 +1303,7 @@ impl App {
             distraction_free: false,
             history: nn_shared::clipboard::History::new(),
             picker: Picker::new(),
+            browser: Browser::new(),
             clipboard: None,
             column_mode: false,
             catalog: None,
@@ -2354,6 +2359,26 @@ impl App {
             }
             return;
         }
+        // The file browser is the window's modal dialog in cells, so it is modal
+        // here too: a letter is a filter rather than an edit, and a key it has no
+        // use for must not reach the document behind the box either.
+        if self.browser.is_open() {
+            match self.browser.handle(key) {
+                BrowseStep::Open(paths) => {
+                    self.open_files(&paths);
+                    return;
+                }
+                BrowseStep::Folder(dir) => {
+                    self.adopt_workspace(&dir.display().to_string());
+                    return;
+                }
+                BrowseStep::Closed => {
+                    self.say("file browser closed", false);
+                    return;
+                }
+                BrowseStep::Passed | BrowseStep::No | BrowseStep::Moved => return,
+            }
+        }
         // The clipboard history is a palette for the same reason the character
         // grid is: it takes the keys that move it, take a row and put it away, and
         // a reader who opened it and then kept typing is typing into the document.
@@ -3181,17 +3206,12 @@ impl App {
             // The two answers that name a file are the only place the last
             // used directory is recorded: the row is about dialogs that were
             // answered, not about every way a path can reach the editor.
-            PromptKind::Open => {
-                self.session.remember_directory(Path::new(text.trim()));
-                self.open_path(text.trim());
-            }
             PromptKind::SaveAs => {
                 self.session.remember_directory(Path::new(text.trim()));
                 self.save_as(text.trim());
             }
             PromptKind::FindInFiles => self.find_in_files(text.trim()),
             PromptKind::ReplaceInFiles => self.count_for_replace(text.trim()),
-            PromptKind::Workspace => self.adopt_workspace(text.trim()),
             PromptKind::MacroRepeat => self.run_macro_multiple(text.trim()),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
@@ -3815,6 +3835,21 @@ impl App {
             format!("opened {}", path.display())
         };
         self.say(&message, false);
+    }
+
+    /// Opens every path the browser answered with, in the order it named them.
+    ///
+    /// The window's `open_files`, less the window: the last document opened is
+    /// the one left in front, which is the order the marks were made in. The
+    /// directory is remembered once, from the first path, because that is the
+    /// folder the reader walked to.
+    fn open_files(&mut self, paths: &[PathBuf]) {
+        if let Some(first) = paths.first() {
+            self.session.remember_directory(first);
+        }
+        for path in paths {
+            self.open_path(&path.display().to_string());
+        }
     }
 
     /// Whether a tab already has `path`.
@@ -5247,6 +5282,10 @@ impl App {
         // because each takes the keys the other would.
 
         self.picker.draw(grid, self.history.entries());
+        // The file browser over the text and under the boxes that are about the
+        // editor itself: a reader opens it from a menu, and a preferences dialog
+        // opened over it would be the one that takes the keys.
+        self.browser.draw(grid);
         // The menus last: a dropdown is an overlay, and the bar takes the top
         // row -- always, unless `Hide Menu Bar` asked for Midnight Commander's
         // bar, which is drawn only while it is up. A menu opened in the
@@ -6104,7 +6143,15 @@ impl nn_shared::host::Host for App {
 
     fn open_document(&mut self) {
         let start = self.start_directory();
-        self.prompt.open_with(PromptKind::Open, &start);
+        // An empty answer is a shell that has not opened a file yet: the box
+        // opens on the working directory, which is where the window's own
+        // browser falls back to as well.
+        let dir = if start.is_empty() {
+            std::env::current_dir().unwrap_or_default()
+        } else {
+            PathBuf::from(start)
+        };
+        self.browser.open_files(&dir);
     }
 
     fn save_document(&mut self) {
@@ -6273,7 +6320,7 @@ impl nn_shared::host::Host for App {
     }
 
     fn open_folder_as_workspace(&mut self) {
-        self.prompt.open(PromptKind::Workspace);
+        self.browser.open_folder(&self.workspace_root());
     }
 
     fn open_completion(&mut self, mode: CompletionMode) {
@@ -10640,7 +10687,61 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_can_be_chosen_from_the_prompt() {
+    fn the_browser_opens_every_marked_file_as_its_own_tab() {
+        let dir = std::env::temp_dir().join(format!("npp-tui-marked-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        std::fs::write(dir.join("one.txt"), "one\n").expect("write");
+        std::fs::write(dir.join("two.txt"), "two\n").expect("write");
+        let mut app = no_bar(
+            App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open"),
+        );
+        // The box opens on the folder the document is in, and names both files.
+        app.run(Action::Open);
+        assert!(app.browser.is_open());
+        let rows = drawn(&mut app, 60, 16);
+        let text = rows.join("\n");
+        assert!(text.contains("one.txt"), "{text}");
+        assert!(text.contains("two.txt"), "{text}");
+        // `..`, `one.txt`, `two.txt`: the second file is two rows down.
+        app.handle(Key::Down);
+        app.handle(Key::Down);
+        app.handle(Key::Char(' '));
+        app.handle(Key::Enter);
+        assert!(!app.browser.is_open(), "the box stayed up");
+        assert_eq!(app.tabs.len(), 2, "the marked file did not open");
+        assert_eq!(app.tab().editor.doc.path(), Some(dir.join("two.txt").as_path()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn escape_puts_the_browser_away_and_opens_nothing() {
+        let path = temp("open-escape.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = app("first\n");
+        app.run(Action::Open);
+        assert!(app.browser.is_open());
+        // A letter is the box's, not the document's, while it is up.
+        app.handle(Key::Char('x'));
+        assert_eq!(
+            app.tab().editor.doc.text(),
+            "first\n",
+            "a letter reached the page"
+        );
+        let rows = drawn(&mut app, 60, 14);
+        assert!(rows.join("\n").contains("Filter: x"), "{rows:?}");
+        // The first `Escape` is the filter's, and the second is the box's.
+        app.handle(Key::Escape);
+        assert!(app.browser.is_open(), "the box closed on the first press");
+        app.handle(Key::Escape);
+        assert!(!app.browser.is_open(), "the box stayed up");
+        assert_eq!(app.tabs.len(), 1, "a press opened a tab");
+        assert!(app.message().unwrap_or_default().contains("closed"));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_folder_can_be_chosen_from_the_browser() {
         let dir = workspace_folder("prompt");
         let mut app = app("just text\n");
         prompt(&mut app, Action::OpenFolderAsWorkspace, &dir.display().to_string());
@@ -10837,6 +10938,16 @@ mod tests {
     /// `Backspace`, because the caret opens at the end of the prefilled text.
     fn prompt(app: &mut App, action: Action, text: &str) {
         app.run(action);
+        // `Open` and *Folder as Workspace* are answered by the file browser now,
+        // and its filter is where a path is typed: the same helper, because a
+        // test says which answer it gives rather than which widget takes it.
+        if app.browser.is_open() {
+            for ch in text.chars() {
+                app.handle(Key::Char(ch));
+            }
+            app.handle(Key::Enter);
+            return;
+        }
         if app.prompt.is_open() {
             app.handle(Key::LineStart);
             for _ in 0..512 {
@@ -10912,12 +11023,14 @@ mod tests {
         std::fs::write(&path, "one\ntwo\n").expect("write");
         let mut app = app("first\n");
         app.handle(Key::Ctrl('o'));
-        // The prompt says what it wants, in the window's words.
-        let rows = drawn(&mut app, 40, 6);
-        assert!(rows[4].starts_with("Open:"), "{:?}", rows);
-        for _ in 0..5 {
-            app.handle(Key::Backspace);
-        }
+        // The box names itself in the window's words, and a typed absolute path
+        // goes straight to it rather than being walked to.
+        let rows = drawn(&mut app, 60, 14);
+        assert!(
+            rows.iter().any(|row| row.contains("Open File")),
+            "{:?}",
+            rows
+        );
         for ch in path.display().to_string().chars() {
             app.handle(Key::Char(ch));
         }

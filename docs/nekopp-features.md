@@ -474,13 +474,27 @@ marks and rules, the find bar with its options, Find in Files and its results
 panel, the function list, the folder tree, word and path completion, the
 parameter hint, bookmarks with the margin dot, folding with the gutter's
 triangles, macros, the style configurator, the plugin list, the About box, the
-preferences dialog with the same rows and the same choices, and the tab's own
-menu: the four closes, the pin, the colour, save, save as, reload, `Copy Path`,
-open the containing folder, the two view commands and read-only. A document can
-be cloned into the other view and the two stay equal: each tab carries a group
-number and the text is copied from whichever member changed before a frame is
-drawn, because a tab owns its document and two tabs of one group are how a
-terminal shows one file twice.
+preferences dialog with the same rows and the same choices, the file browser,
+and the tab's own menu: the four closes, the pin, the colour, save, save as,
+reload, `Copy Path`, open the containing folder, the two view commands and
+read-only. A document can be cloned into the other view and the two stay equal:
+each tab carries a group number and the text is copied from whichever member
+changed before a frame is drawn, because a tab owns its document and two tabs of
+one group are how a terminal shows one file twice.
+
+**Open walks the disk.** `Ctrl+O` used to ask for a path to be typed blind; it
+now opens the window's file browser in cells: the folder on the row under the
+caption, the entries below -- `..` first, then the folders, then the files, in
+the order the window lists them -- the row under the cursor lit, and the bottom
+line saying what the keys do. The arrows walk, typing filters, `Space` marks a
+row and steps on so six files are six presses, `Ctrl+A` marks every file,
+`Enter` opens every marked file as its own tab -- in the order they were marked,
+the last one in front -- and `Backspace` goes up a folder once there is no
+filter to take back. `Escape` takes the filter back first and then closes the
+box. The same box answers *Folder as Workspace*, with the caption and the hint
+saying so: `Enter` there names the folder rather than walking into it. The
+listing rules are `nn_shared::browse`, so the two front-ends list a folder the
+same way.
 
 **The strip's rows.** The View menu's twenty-three tab rows are the window's,
 row for row: the nine numbered ones, First and Last, Next and Previous, the four

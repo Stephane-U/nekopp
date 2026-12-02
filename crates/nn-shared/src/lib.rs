@@ -42,6 +42,8 @@
 //! * [`action`] -- the command vocabulary: every command the menus offer, the
 //!   name it is written as in the settings file, and the lists the keymap and
 //!   the text-command table agree with.
+//! * [`browse`] -- the file browser: what a folder lists and in what order,
+//!   which rows are marked, and what Enter does with them.
 //! * [`menu`] -- the menus as a tree of rows: one builder per dropdown, each row
 //!   carrying its label, its shortcut column and the command it runs, and
 //!   [`menu::mnemonics`] reading the letter that presses it out of that label.
@@ -101,6 +103,7 @@
 
 pub mod about;
 pub mod action;
+pub mod browse;
 pub mod catalogue;
 pub mod cli;
 pub mod clipboard;
