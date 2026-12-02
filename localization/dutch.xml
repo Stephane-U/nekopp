@@ -418,6 +418,14 @@
                 <Item id="Recent Files in Submenu" name="Recente bestanden in submenu"/>
                 <Item id="Hide Menu Bar" name="Menubalk verbergen"/>
                 <Item id="Hide Status Bar" name="Statusbalk verbergen"/>
+                <Item id="Summary" name="Samenvatting"/>
+                <Item id="Path" name="Pad"/>
+                <Item id="Size" name="Grootte"/>
+                <Item id="Characters" name="Tekens"/>
+                <Item id="Words" name="Woorden"/>
+                <Item id="Lines" name="Regels"/>
+                <Item id="Created" name="Aangemaakt"/>
+                <Item id="Modified" name="Gewijzigd"/>
                 <Item id="Tab Bar" name="Tabbladenbalk"/>
                 <Item id="Tab Double Click Closes" name="Dubbelklik sluit tabblad"/>
                 <Item id="Tab Exit On Last" name="Afsluiten bij laatste tabblad"/>

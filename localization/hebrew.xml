@@ -497,6 +497,14 @@
                 <Item id="Recent Files in Submenu" name="קבצים אחרונים בתפריט משנה"/>
                 <Item id="Hide Menu Bar" name="הסתרת שורת התפריט"/>
                 <Item id="Hide Status Bar" name="הסתרת שורת המצב"/>
+                <Item id="Summary" name="סיכום"/>
+                <Item id="Path" name="נתיב"/>
+                <Item id="Size" name="גודל"/>
+                <Item id="Characters" name="תווים"/>
+                <Item id="Words" name="מילים"/>
+                <Item id="Lines" name="שורות"/>
+                <Item id="Created" name="נוצר"/>
+                <Item id="Modified" name="שונה"/>
                 <Item id="Tab Bar" name="סרגל לשוניות"/>
                 <Item id="Tab Double Click Closes" name="לחיצה כפולה סוגרת"/>
                 <Item id="Tab Exit On Last" name="יציאה בלשונית האחרונה"/>

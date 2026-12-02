@@ -482,6 +482,14 @@
                 <Item id="Recent Files in Submenu" name="최근 파일을 하위 메뉴에 표시"/>
                 <Item id="Hide Menu Bar" name="메뉴 표시줄 숨기기"/>
                 <Item id="Hide Status Bar" name="상태 표시줄 숨기기"/>
+                <Item id="Summary" name="요약"/>
+                <Item id="Path" name="경로"/>
+                <Item id="Size" name="크기"/>
+                <Item id="Characters" name="문자 수"/>
+                <Item id="Words" name="단어 수"/>
+                <Item id="Lines" name="줄 수"/>
+                <Item id="Created" name="만든 날짜"/>
+                <Item id="Modified" name="수정한 날짜"/>
                 <Item id="Tab Bar" name="탭 표시줄"/>
                 <Item id="Tab Double Click Closes" name="두 번 클릭으로 닫기"/>
                 <Item id="Tab Exit On Last" name="마지막 탭에서 종료"/>

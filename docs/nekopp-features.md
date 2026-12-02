@@ -1321,8 +1321,11 @@ pane. "Hide Lines" hides exactly the lines the selection covers, whether or not
 anything there is foldable -- nothing is deleted, and "Unfold All" brings it
 back.
 
-The folding rows are described in "Folding". "Summary..." reports lines, words
-and characters for the document, and for the selection when there is one.
+The folding rows are described in "Folding". "Summary..." opens a sheet with
+the file's full path, its size in bytes, its characters without the line
+endings, its words and its lines, and the two dates the file carries. Both
+programs show the same rows: the window in a centred box with a Close button,
+the terminal in a box whose last row says which key puts it away.
 
 "Project Panels" opens one of three project trees. "Folder as Workspace" opens
 the directory tree. "Document Map" is the minimap. "Document List" is the list

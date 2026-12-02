@@ -437,6 +437,14 @@
                 <Item id="Recent Files in Submenu" name="Ostatnie pliki w podmenu"/>
                 <Item id="Hide Menu Bar" name="Ukryj pasek menu"/>
                 <Item id="Hide Status Bar" name="Ukryj pasek stanu"/>
+                <Item id="Summary" name="Podsumowanie"/>
+                <Item id="Path" name="Ścieżka"/>
+                <Item id="Size" name="Rozmiar"/>
+                <Item id="Characters" name="Znaki"/>
+                <Item id="Words" name="Słowa"/>
+                <Item id="Lines" name="Wiersze"/>
+                <Item id="Created" name="Utworzono"/>
+                <Item id="Modified" name="Zmodyfikowano"/>
                 <Item id="Tab Bar" name="Pasek kart"/>
                 <Item id="Tab Double Click Closes" name="Podwójne kliknięcie zamyka"/>
                 <Item id="Tab Exit On Last" name="Zakończ na ostatniej karcie"/>

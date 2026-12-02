@@ -426,6 +426,14 @@
                 <Item id="Recent Files in Submenu" name="Senaste filer i undermeny"/>
                 <Item id="Hide Menu Bar" name="Dölj menyraden"/>
                 <Item id="Hide Status Bar" name="Dölj statusraden"/>
+                <Item id="Summary" name="Sammanfattning"/>
+                <Item id="Path" name="Sökväg"/>
+                <Item id="Size" name="Storlek"/>
+                <Item id="Characters" name="Tecken"/>
+                <Item id="Words" name="Ord"/>
+                <Item id="Lines" name="Rader"/>
+                <Item id="Created" name="Skapad"/>
+                <Item id="Modified" name="Ändrad"/>
                 <Item id="Tab Bar" name="Flikrad"/>
                 <Item id="Tab Double Click Closes" name="Dubbelklick stänger"/>
                 <Item id="Tab Exit On Last" name="Avsluta vid sista fliken"/>

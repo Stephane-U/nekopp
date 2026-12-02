@@ -472,6 +472,14 @@
                 <Item id="Recent Files in Submenu" name="Πρόσφατα αρχεία σε υπομενού"/>
                 <Item id="Hide Menu Bar" name="Απόκρυψη γραμμής μενού"/>
                 <Item id="Hide Status Bar" name="Απόκρυψη γραμμής κατάστασης"/>
+                <Item id="Summary" name="Σύνοψη"/>
+                <Item id="Path" name="Διαδρομή"/>
+                <Item id="Size" name="Μέγεθος"/>
+                <Item id="Characters" name="Χαρακτήρες"/>
+                <Item id="Words" name="Λέξεις"/>
+                <Item id="Lines" name="Γραμμές"/>
+                <Item id="Created" name="Δημιουργία"/>
+                <Item id="Modified" name="Τροποποίηση"/>
                 <Item id="Tab Bar" name="Γραμμή καρτελών"/>
                 <Item id="Tab Double Click Closes" name="Διπλό κλικ κλείνει"/>
                 <Item id="Tab Exit On Last" name="Έξοδος στην τελευταία"/>

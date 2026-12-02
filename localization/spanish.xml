@@ -450,6 +450,14 @@
                 <Item id="Recent Files in Submenu" name="Archivos recientes en un submenú"/>
                 <Item id="Hide Menu Bar" name="Ocultar la barra de menús"/>
                 <Item id="Hide Status Bar" name="Ocultar la barra de estado"/>
+                <Item id="Summary" name="Resumen"/>
+                <Item id="Path" name="Ruta"/>
+                <Item id="Size" name="Tamaño"/>
+                <Item id="Characters" name="Caracteres"/>
+                <Item id="Words" name="Palabras"/>
+                <Item id="Lines" name="Líneas"/>
+                <Item id="Created" name="Creado"/>
+                <Item id="Modified" name="Modificado"/>
                 <Item id="Tab Bar" name="Barra de pestañas"/>
                 <Item id="Tab Double Click Closes" name="Doble clic cierra"/>
                 <Item id="Tab Exit On Last" name="Salir en la última pestaña"/>

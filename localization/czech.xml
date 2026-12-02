@@ -417,6 +417,14 @@
                 <Item id="Recent Files in Submenu" name="Poslední soubory v podnabídce"/>
                 <Item id="Hide Menu Bar" name="Skrýt řádek nabídek"/>
                 <Item id="Hide Status Bar" name="Skrýt stavový řádek"/>
+                <Item id="Summary" name="Souhrn"/>
+                <Item id="Path" name="Cesta"/>
+                <Item id="Size" name="Velikost"/>
+                <Item id="Characters" name="Znaky"/>
+                <Item id="Words" name="Slova"/>
+                <Item id="Lines" name="Řádky"/>
+                <Item id="Created" name="Vytvořeno"/>
+                <Item id="Modified" name="Změněno"/>
                 <Item id="Tab Bar" name="Panel karet"/>
                 <Item id="Tab Double Click Closes" name="Dvojklik zavře kartu"/>
                 <Item id="Tab Exit On Last" name="Zavřít poslední kartou"/>

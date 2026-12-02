@@ -430,6 +430,14 @@
                 <Item id="Recent Files in Submenu" name="Son dosyalar alt menüde"/>
                 <Item id="Hide Menu Bar" name="Menü çubuğunu gizle"/>
                 <Item id="Hide Status Bar" name="Durum çubuğunu gizle"/>
+                <Item id="Summary" name="Özet"/>
+                <Item id="Path" name="Yol"/>
+                <Item id="Size" name="Boyut"/>
+                <Item id="Characters" name="Karakter"/>
+                <Item id="Words" name="Kelime"/>
+                <Item id="Lines" name="Satır"/>
+                <Item id="Created" name="Oluşturulma"/>
+                <Item id="Modified" name="Değiştirilme"/>
                 <Item id="Tab Bar" name="Sekme çubuğu"/>
                 <Item id="Tab Double Click Closes" name="Çift tıklama kapatır"/>
                 <Item id="Tab Exit On Last" name="Son sekmede çık"/>

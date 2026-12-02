@@ -423,6 +423,14 @@
                 <Item id="Recent Files in Submenu" name="Letzte Dateien im Untermenü"/>
                 <Item id="Hide Menu Bar" name="Menüleiste ausblenden"/>
                 <Item id="Hide Status Bar" name="Statusleiste ausblenden"/>
+                <Item id="Summary" name="Zusammenfassung"/>
+                <Item id="Path" name="Pfad"/>
+                <Item id="Size" name="Größe"/>
+                <Item id="Characters" name="Zeichen"/>
+                <Item id="Words" name="Wörter"/>
+                <Item id="Lines" name="Zeilen"/>
+                <Item id="Created" name="Erstellt"/>
+                <Item id="Modified" name="Geändert"/>
                 <Item id="Tab Bar" name="Registerleiste"/>
                 <Item id="Tab Double Click Closes" name="Doppelklick schließt Tab"/>
                 <Item id="Tab Exit On Last" name="Beenden beim letzten Tab"/>

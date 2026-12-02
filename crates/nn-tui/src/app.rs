@@ -6845,8 +6845,18 @@ impl nn_shared::host::Host for App {
             // text is for. The words are `nn-shared`'s, so the terminal counts what
             // the window counts.
             Action::Summary => {
-                let text = nn_shared::summary::of(self.editor());
-                self.say(&text, false);
+                let times = match self.editor().doc.path() {
+                    Some(path) => nn_shared::summary::Times::of(path),
+                    None => nn_shared::summary::Times::default(),
+                };
+                let rows = nn_shared::summary::details(self.editor(), times);
+                let mut lines: Vec<String> = Vec::new();
+                for (label, value) in rows {
+                    let label = self.tr(label);
+                    lines.push(format!("{label}: {value}"));
+                }
+                let title = self.tr("Summary").to_string();
+                self.about.show_sheet(&title, lines);
             }
             // One row that cycles rather than six that each set a colour, which
             // is the window's arrangement: the row's label names the colour the
@@ -8595,12 +8605,27 @@ mod tests {
     }
 
     #[test]
-    fn the_summary_is_the_window_s_sentence() {
+    fn the_summary_is_a_sheet_the_window_and_the_terminal_share() {
         let mut app = app("one two\nthree\n");
         app.run(Action::Summary);
-        // The same counts the window puts on its status line, from the shared
-        // sentence rather than a second count written here.
-        assert_eq!(app.message(), Some("3 lines, 3 words, 14 characters"));
+        // A box rather than a sentence now, titled with the command's own word
+        // and carrying the rows `nn_shared::summary` builds.
+        assert!(app.about.is_open());
+        assert_eq!(app.about.title(), "Summary");
+        let rows = drawn(&mut app, 60, 16).join("\n");
+        assert!(rows.contains(" Summary "), "{rows}");
+        assert!(rows.contains("Path: [No Name]"), "{rows}");
+        assert!(rows.contains("Size: 14 bytes"), "{rows}");
+        // Characters are counted without the two terminators.
+        assert!(rows.contains("Characters: 12"), "{rows}");
+        assert!(rows.contains("Words: 3"), "{rows}");
+        assert!(rows.contains("Lines: 3"), "{rows}");
+        // An untitled buffer has no dates, so neither row is there.
+        assert!(!rows.contains("Modified:"), "{rows}");
+        // Escape puts it away, and the document behind it is untouched.
+        app.handle(Key::Escape);
+        assert!(!app.about.is_open());
+        assert_eq!(app.tab().editor.doc.text().as_str(), "one two\nthree\n");
     }
 
     #[test]

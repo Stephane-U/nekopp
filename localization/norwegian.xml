@@ -428,6 +428,14 @@
                 <Item id="Recent Files in Submenu" name="Nylige filer i undermeny"/>
                 <Item id="Hide Menu Bar" name="Skjul menylinjen"/>
                 <Item id="Hide Status Bar" name="Skjul statuslinjen"/>
+                <Item id="Summary" name="Sammendrag"/>
+                <Item id="Path" name="Sti"/>
+                <Item id="Size" name="Størrelse"/>
+                <Item id="Characters" name="Tegn"/>
+                <Item id="Words" name="Ord"/>
+                <Item id="Lines" name="Linjer"/>
+                <Item id="Created" name="Opprettet"/>
+                <Item id="Modified" name="Endret"/>
                 <Item id="Tab Bar" name="Fanelinje"/>
                 <Item id="Tab Double Click Closes" name="Dobbeltklikk lukker"/>
                 <Item id="Tab Exit On Last" name="Avslutt ved siste fane"/>

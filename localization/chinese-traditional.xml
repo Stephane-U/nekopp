@@ -469,6 +469,14 @@
                 <Item id="Recent Files in Submenu" name="最近檔案放在子選單"/>
                 <Item id="Hide Menu Bar" name="隱藏選單列"/>
                 <Item id="Hide Status Bar" name="隱藏狀態列"/>
+                <Item id="Summary" name="摘要"/>
+                <Item id="Path" name="路徑"/>
+                <Item id="Size" name="大小"/>
+                <Item id="Characters" name="字元數"/>
+                <Item id="Words" name="單字數"/>
+                <Item id="Lines" name="行數"/>
+                <Item id="Created" name="建立時間"/>
+                <Item id="Modified" name="修改時間"/>
                 <Item id="Tab Bar" name="標籤列"/>
                 <Item id="Tab Double Click Closes" name="雙擊標籤關閉"/>
                 <Item id="Tab Exit On Last" name="關閉最後標籤時退出"/>

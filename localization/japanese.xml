@@ -444,6 +444,14 @@
                 <Item id="Recent Files in Submenu" name="最近使ったファイルをサブメニューに表示"/>
                 <Item id="Hide Menu Bar" name="メニューバーを隠す"/>
                 <Item id="Hide Status Bar" name="ステータスバーを隠す"/>
+                <Item id="Summary" name="概要"/>
+                <Item id="Path" name="パス"/>
+                <Item id="Size" name="サイズ"/>
+                <Item id="Characters" name="文字数"/>
+                <Item id="Words" name="単語数"/>
+                <Item id="Lines" name="行数"/>
+                <Item id="Created" name="作成日時"/>
+                <Item id="Modified" name="更新日時"/>
                 <Item id="Tab Bar" name="タブバー"/>
                 <Item id="Tab Double Click Closes" name="ダブルクリックで閉じる"/>
                 <Item id="Tab Exit On Last" name="最後のタブで終了"/>

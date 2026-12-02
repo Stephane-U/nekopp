@@ -432,6 +432,14 @@
                 <Item id="Recent Files in Submenu" name="Недавні файли в підменю"/>
                 <Item id="Hide Menu Bar" name="Приховати рядок меню"/>
                 <Item id="Hide Status Bar" name="Приховати рядок стану"/>
+                <Item id="Summary" name="Підсумок"/>
+                <Item id="Path" name="Шлях"/>
+                <Item id="Size" name="Розмір"/>
+                <Item id="Characters" name="Символи"/>
+                <Item id="Words" name="Слова"/>
+                <Item id="Lines" name="Рядки"/>
+                <Item id="Created" name="Створено"/>
+                <Item id="Modified" name="Змінено"/>
                 <Item id="Tab Bar" name="Панель вкладок"/>
                 <Item id="Tab Double Click Closes" name="Подвійний клік закриває"/>
                 <Item id="Tab Exit On Last" name="Вихід на останній вкладці"/>

@@ -9919,11 +9919,20 @@ impl State {
     /// the same information, one press, no dismissal.
     fn summary(&mut self) {
         let tab = &self.tabs[self.active];
-        // The sentence itself is `nn-shared`'s, so the terminal says the same
-        // thing about the same document rather than a second count of its own.
-        let text = nn_shared::summary::of(&tab.editor);
-        println!("{}: {text}", tab.title());
-        self.status.set_message(Some(text));
+        // The list is `nn-shared`'s, so the terminal shows the same rows for
+        // the same document rather than a second count of its own.
+        let times = match tab.editor.doc.path() {
+            Some(path) => nn_shared::summary::Times::of(path),
+            None => nn_shared::summary::Times::default(),
+        };
+        let rows = nn_shared::summary::details(&tab.editor, times);
+        let mut lines = vec![self.tr("Summary"), String::new()];
+        for (label, value) in rows {
+            let label = self.tr(label);
+            lines.push(format!("{label}: {value}"));
+        }
+        self.about.open_sheet(lines);
+        self.window.request_redraw();
     }
 
     /// Turns tail -f on or off for the active tab.

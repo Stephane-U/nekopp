@@ -192,6 +192,21 @@ impl AboutBox {
         self.shaped = None;
     }
 
+    /// Shows the box with lines the caller built.
+    ///
+    /// The Summary sheet is the reason this exists: the same box, the same Close
+    /// button and the same dismissal, with a list of rows instead of the About
+    /// text. The lines arrive already translated, because the caller is the one
+    /// that knows which labels it asked for.
+    ///
+    /// A sheet never carries a link: the link row is found by its prefix, and a
+    /// Summary row that happened to start with it is not a thing.
+    pub fn open_sheet(&mut self, lines: Vec<String>) {
+        self.lines = lines;
+        self.open = true;
+        self.shaped = None;
+    }
+
     /// Hides the box.
     pub fn close(&mut self) {
         self.open = false;
@@ -467,6 +482,32 @@ mod tests {
         let mut about = AboutBox::new(Metrics::new(15.0, LINE), Family::Monospace, 8.0);
         about.set_viewport(1000.0, 700.0);
         about
+    }
+
+    #[test]
+    fn a_sheet_is_the_same_box_with_other_lines_and_no_link() {
+        let mut about = about();
+        let lines = vec![
+            "Summary".to_string(),
+            String::new(),
+            "Path: /tmp/a.txt".to_string(),
+            "Size: 12 bytes".to_string(),
+        ];
+        about.open_sheet(lines.clone());
+        assert!(about.is_open());
+        assert_eq!(about.lines(), lines.as_slice());
+        // A sheet has no address in it, so nothing on it is a link and a click on
+        // the lines that would be one does nothing.
+        assert!(about.link_rect(LINE).is_none());
+        // It closes the way the About box does, and the next About open puts the
+        // About lines back rather than the sheet's.
+        about.close();
+        assert!(!about.is_open());
+        about.open();
+        assert_eq!(
+            about.lines().first().map(String::as_str),
+            Some(format!("Neko++ {}", env!("CARGO_PKG_VERSION")).as_str()),
+        );
     }
 
     #[test]

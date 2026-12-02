@@ -481,6 +481,14 @@
                 <Item id="Recent Files in Submenu" name="Viimeisimmät tiedostot alivalikossa"/>
                 <Item id="Hide Menu Bar" name="Piilota valikkorivi"/>
                 <Item id="Hide Status Bar" name="Piilota tilarivi"/>
+                <Item id="Summary" name="Yhteenveto"/>
+                <Item id="Path" name="Polku"/>
+                <Item id="Size" name="Koko"/>
+                <Item id="Characters" name="Merkit"/>
+                <Item id="Words" name="Sanat"/>
+                <Item id="Lines" name="Rivit"/>
+                <Item id="Created" name="Luotu"/>
+                <Item id="Modified" name="Muokattu"/>
                 <Item id="Tab Bar" name="Välilehtipalkki"/>
                 <Item id="Tab Double Click Closes" name="Kaksoisnapsautus sulkee"/>
                 <Item id="Tab Exit On Last" name="Lopeta viimeisestä"/>

@@ -27,15 +27,25 @@ use crate::keys::Key;
 use crate::palette::Tone;
 use crate::screen::{draw_frame, Grid};
 
+/// The word the About box's frame says.
+const ABOUT: &str = "About";
+
 /// What the box's last row says, which is the whole of what a key can do here.
 pub const HINT: &str = "Enter or Esc closes";
 
 /// The narrowest the box gets, so a short About text still looks like a box.
 const MIN_WIDTH: usize = 40;
 
-/// The lines and whether the box is on screen.
+/// The lines, the word the frame is titled with, and whether it is on screen.
+///
+/// One box rather than two because the Summary sheet is a list of rows and a way
+/// out, which is exactly what this is: the title is the only thing that changes,
+/// and giving the sheet a second box would give it a second dismissal to get
+/// wrong.
 pub struct About {
     lines: Vec<String>,
+    /// What the frame's top edge says.
+    title: String,
     open: bool,
 }
 
@@ -44,6 +54,7 @@ impl About {
     pub fn new() -> Self {
         About {
             lines: Vec::new(),
+            title: ABOUT.to_string(),
             open: false,
         }
     }
@@ -60,7 +71,23 @@ impl About {
     /// could be built before a test replaced them, and there is no gain in it.
     pub fn show(&mut self) {
         self.lines = nn_shared::about::lines();
+        self.title = ABOUT.to_string();
         self.open = true;
+    }
+
+    /// Opens the box on lines the caller built, under a title of its own.
+    ///
+    /// The Summary sheet is the caller: the labels arrive translated, because
+    /// the command that asked for them is the one that knows their language.
+    pub fn show_sheet(&mut self, title: &str, lines: Vec<String>) {
+        self.lines = lines;
+        self.title = title.to_string();
+        self.open = true;
+    }
+
+    /// What the frame's top edge says, for tests.
+    pub fn title(&self) -> &str {
+        &self.title
     }
 
     /// Puts the box away.
@@ -107,7 +134,8 @@ impl About {
         let left = (grid.width() - width) / 2;
         let top = (grid.height() - height) / 2;
         draw_frame(grid, left, top, width, height);
-        grid.text(top, left + 1, " About ", Tone::MenuHover);
+        let title = format!(" {} ", self.title);
+        grid.text(top, left + 1, &title, Tone::MenuHover);
         let hint_row = top + height - 1;
         grid.text(hint_row, left + 2, HINT, Tone::Menu);
         for (offset, line) in self.lines.iter().enumerate() {
