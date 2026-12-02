@@ -322,6 +322,17 @@ fn push_section(
     });
 }
 
+/// How many chapters and subsections the reference has.
+///
+/// Pinned here and nowhere else: the tests that count them live in this crate,
+/// and a document that gains a section should mean one number moves rather than
+/// four. Everything else that has to agree -- the section count, the lines the
+/// table of contents prints, the resources listed -- is the two added together.
+#[cfg(test)]
+pub(crate) const CHAPTERS: usize = 31;
+#[cfg(test)]
+pub(crate) const SUBSECTIONS: usize = 88;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -334,12 +345,13 @@ mod tests {
     fn the_document_has_a_title_and_its_chapters() {
         let doc = doc();
         assert_eq!(doc.title, "Neko++ Feature Reference");
-        // 31 chapters and 88 subsections: the number is the document's own
-        // shape, so a section that goes missing is a test failure rather than a
-        // quietly shorter table of contents.
-        assert_eq!(doc.sections.len(), 119);
-        assert_eq!(doc.sections.iter().filter(|s| s.level == 2).count(), 31);
-        assert_eq!(doc.sections.iter().filter(|s| s.level == 3).count(), 88);
+        // The numbers above are the document's own shape, so a section that
+        // goes missing is a test failure rather than a quietly shorter table of
+        // contents. Add a chapter or a subsection and `CHAPTERS` or
+        // `SUBSECTIONS` moves with it; nothing else is counted by hand.
+        assert_eq!(doc.sections.len(), CHAPTERS + SUBSECTIONS);
+        assert_eq!(doc.sections.iter().filter(|s| s.level == 2).count(), CHAPTERS);
+        assert_eq!(doc.sections.iter().filter(|s| s.level == 3).count(), SUBSECTIONS);
         assert!(doc.sections.iter().all(|s| !s.body.is_empty()));
     }
 

@@ -977,6 +977,7 @@ fn tools() -> Vec<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::doc::{CHAPTERS, SUBSECTIONS};
     use std::path::PathBuf;
 
     fn server() -> Server {
@@ -1156,10 +1157,13 @@ mod tests {
             "params": {"name": "list_sections", "arguments": {}}
         }));
         let text = text_of(&response);
-        assert!(text.starts_with("Neko++ Feature Reference -- 31 chapters, 88 subsections"));
+        let header = format!(
+            "Neko++ Feature Reference -- {CHAPTERS} chapters, {SUBSECTIONS} subsections"
+        );
+        assert!(text.starts_with(&header), "{text}");
         assert!(text.contains("## The Menus -- nekopp://features/the-menus"));
         assert!(text.contains("  ### File -- nekopp://features/file"));
-        assert_eq!(text.lines().count(), 120);
+        assert_eq!(text.lines().count(), CHAPTERS + SUBSECTIONS + 1);
     }
 
     #[test]
@@ -1249,7 +1253,7 @@ mod tests {
     fn resources_list_the_index_and_every_section() {
         let response = call(json!({"jsonrpc": "2.0", "id": 15, "method": "resources/list"}));
         let resources = result_of(&response)["resources"].as_array().unwrap();
-        assert_eq!(resources.len(), 120);
+        assert_eq!(resources.len(), CHAPTERS + SUBSECTIONS + 1);
         assert_eq!(resources[0]["uri"], INDEX_URI);
         assert_eq!(resources[0]["mimeType"], "text/markdown");
         assert!(resources
