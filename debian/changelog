@@ -1,4 +1,4 @@
-npp (0.6.0-1) UNRELEASED; urgency=medium
+npp (0.7.0-1) unstable; urgency=medium
 
   * Four packages: npp, npp-tui, npp-mcp and the npp-full metapackage.
   * Source format 3.0 (quilt), and the binaries are installed from
@@ -22,6 +22,27 @@ npp (0.6.0-1) UNRELEASED; urgency=medium
     window always has.
   * The preferences list scrolls to the row the cursor is on, so the rows at the
     bottom are reachable on a twenty-four line terminal.
+  * The terminal's menu bar stands on the first row, as the window's does,
+    unless `Hide Menu Bar` asks for Midnight Commander's on-demand bar; every
+    title and every row carries a letter, and `Alt` plus that letter opens the
+    menu or runs the row.
+  * A dropdown taller than the screen scrolls to its cursor instead of walking
+    the highlight off the bottom edge, and an arrow on either edge of the frame
+    says a row is hidden there.
+  * `Ctrl+O` in the terminal walks the disk: the window's file browser in
+    cells, with the filter, the marks, `Space` to mark and step on, and one
+    `Enter` to open every marked file as its own tab. The same box answers
+    Folder as Workspace.
+  * Open with Neko++ no longer waits for the pointer: a file handed to a
+    running window wakes its event loop, so the tab appears at once on an idle
+    window with a clean buffer.
+  * The window gains printing with a page range and margins, the Summary sheet,
+    the menu bar and status bar hiding on their own, the tab strip's two
+    behaviours and its label limit, the Default Directory row, the file-type
+    pulldown in both file dialogs, Save As appending the document's extension,
+    the document list in the order the documents were used, and a document's
+    language surviving a restart.
+  * Build four Debian packages from a `3.0 (quilt)` source package.
 
  -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 04:36:56 +0100
 

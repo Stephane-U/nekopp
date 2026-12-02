@@ -284,14 +284,7 @@ impl Browser {
 
         // The folder, on the row under the frame.
         let room = width - 4;
-        let path: String = self
-            .state
-            .dir()
-            .display()
-            .to_string()
-            .chars()
-            .take(room)
-            .collect();
+        let path: String = self.dir().display().to_string().chars().take(room).collect();
         for column in left + 1..left + width - 1 {
             grid.put(top + 1, column, ' ', Tone::Menu);
         }
