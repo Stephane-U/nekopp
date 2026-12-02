@@ -110,9 +110,34 @@ WebAssembly, not DLLs, and the reason is in "Plugins".
 
 ## Installing and Running
 
-Neko++ is a single binary. There is no data directory to install beside it, no
-runtime to satisfy and no service to start; the translations and the Hangul font
-are compiled in.
+Each Neko++ front-end is a single binary. There is no data directory to install
+beside it, no runtime to satisfy and no service to start; the translations and
+the Hangul font are compiled in.
+
+### The package and the AppImage
+
+Both ways of installing carry the same three programs, each with its man page:
+`npp` is the window, `npp-tui` the same editor in a terminal, and `npp-mcp` this
+document and the editor's commands served over MCP.
+
+The Debian package, `npp`, is one file. Installing it puts the three on the
+path, and a terminal is as good a place to start from as a file manager.
+
+The AppImage is one file too, and a shell chooses which program starts. With no
+argument the image starts the window; `--tui` starts the terminal editor and
+`--mcp` the server. A link named after one of them starts that one with no flag
+at all, because the runtime hands the shell the name the image was called by:
+
+```sh
+ln -s npp-0.7.3-x86_64.AppImage npp-tui
+./npp-tui some/file.txt
+```
+
+The flag is read as the first word only, so `--tui -n file.txt` reaches the
+terminal editor with the rest of the line unchanged, and every other argument
+goes to the program that started. A document whose name is exactly `--tui` has
+to be named as a path, `./--tui`, or opened from the package, where the three
+are ordinary commands and nothing has to be chosen.
 
 ### Command line
 
