@@ -122,6 +122,7 @@
                 <Item id="About Neko++" name="אודות Neko++"/>
                 <Item id="Neko++ Home" name="אתר הבית של Neko++"/>
                 <Item id="Debug Info..." name="פרטי ניפוי שגיאות..."/>
+                <Item id="Check for Updates..." name="בדוק עדכונים..."/>
                 <Item id="Command Line Arguments..." name="ארגומנטים של שורת הפקודה..."/>
                 <Item id="(none installed)" name="(לא הותקנו)"/>
                 <Item id="1st Style" name="הסגנון הראשון"/>

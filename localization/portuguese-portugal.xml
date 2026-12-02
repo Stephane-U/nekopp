@@ -119,6 +119,7 @@
                 <Item id="About Neko++" name="Acerca do Neko++"/>
                 <Item id="Neko++ Home" name="Página do Neko++"/>
                 <Item id="Debug Info..." name="Informações de depuração..."/>
+                <Item id="Check for Updates..." name="Verificar atualizações..."/>
                 <Item id="Command Line Arguments..." name="Argumentos da linha de comandos..."/>
                 <Item id="(none installed)" name="(nada instalado)"/>
                 <Item id="1st Style" name="1.º estilo"/>

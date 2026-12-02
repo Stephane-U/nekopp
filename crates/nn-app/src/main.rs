@@ -806,6 +806,24 @@ struct State {
     /// question was asked in: the count is answered on one click and the write
     /// happens on the next.
     pending_replace: Option<(FindInFiles, String, String)>,
+    /// The program's own update: the release feed, the download and the swap.
+    ///
+    /// One for the process rather than one per document: there is one program
+    /// installed, whichever tab has the caret.
+    updates: nn_shared::update::Flow,
+    /// Whether the question on screen is the updater's.
+    ///
+    /// The updater borrows the Confirm box and the About sheet rather than
+    /// building a third dialog, so a keystroke has to be told which of the
+    /// things that box is asking about it is answering.
+    pending_update: bool,
+    /// Whether the updater's box should stay up while the job reports.
+    ///
+    /// A check the user asked for keeps its box through every phase, including
+    /// the failures; the automatic one opens a box only when there is a newer
+    /// version to offer, because a program that opens a dialog to say it is
+    /// current is a program people learn to dismiss without reading.
+    update_box: bool,
     /// The last few things put on the clipboard, newest first.
     ///
     /// A ring rather than a full history: the point is to recover the thing you
@@ -1858,6 +1876,22 @@ impl State {
             }
         }
 
+        // The update check reads the release page on its own thread and wakes
+        // this loop when it has an answer. The proxy is what does the waking;
+        // the mutex is there because the closure has to be shared with the
+        // thread, and an `EventLoopProxy` is only promised to be `Send`.
+        let updates = nn_shared::update::Flow::new(
+            nn_shared::update::current_version(),
+            nn_shared::update::Target::detect(),
+            {
+                let proxy = std::sync::Mutex::new(proxy.clone());
+                move || {
+                    if let Ok(proxy) = proxy.lock() {
+                        let _ = proxy.send_event(UserEvent::Update);
+                    }
+                }
+            },
+        );
         let mut state = Self {
             window,
             gpu,
@@ -1933,6 +1967,9 @@ impl State {
             result_cursor: None,
             pending_hash: None,
             pending_replace: None,
+            updates,
+            pending_update: false,
+            update_box: false,
             clipboard_history: nn_shared::clipboard::History::new(),
             symbols_key: (usize::MAX, u64::MAX),
             smart_key: (usize::MAX, u64::MAX, String::new()),
@@ -3183,6 +3220,23 @@ impl State {
     /// Answers the question box.
     fn answer_confirm(&mut self, index: usize) {
         self.confirm.close();
+        if self.pending_update {
+            self.pending_update = false;
+            if index == 0 {
+                // The install runs on its own thread from here: downloading ten
+                // megabytes in the event handler would freeze the window for as
+                // long as the network takes.
+                self.updates.start_install();
+                self.show_update_box();
+            } else {
+                self.update_box = false;
+                if let Some(line) = self.updates.status() {
+                    self.status.set_message(Some(line));
+                }
+            }
+            self.window.request_redraw();
+            return;
+        }
         if self.pending_replace.is_some() {
             if index == 0 {
                 self.replace_now();
@@ -10034,8 +10088,73 @@ impl State {
     /// The cursor is restored here rather than left to the next motion event,
     /// because a box dismissed with Escape while the pointer sits on the link
     /// would otherwise leave a hand cursor over a text editor.
+    /// Runs the update check and puts the answer up.
+    ///
+    /// A press is always a fresh question: an answer that said "up to date"
+    /// yesterday says nothing about today, and a failure -- no network, no
+    /// downloader installed -- is worth retrying by hand. The one thing a press
+    /// does not do is start a second thread: a check already in flight answers
+    /// the same question.
+    fn start_update_check(&mut self) {
+        self.update_box = true;
+        if !self.updates.busy() {
+            self.updates.start_check();
+        }
+        self.show_update_box();
+        self.window.request_redraw();
+    }
+
+    /// Reads whatever the update thread has said since the last frame.
+    ///
+    /// Called from `UserEvent::Update`, which the thread sends after every
+    /// message, and from nothing else: a flow that reports nothing has nothing
+    /// to redraw, and a box laid out for every 64 KB would spend more time
+    /// shaping the percentage than the download spends receiving the bytes.
+    fn pump_updates(&mut self) {
+        if !self.updates.pump() {
+            return;
+        }
+        // The status line says what happened even when the box was closed: a
+        // download that finished after its dialog was dismissed must not finish
+        // silently.
+        if let Some(line) = self.updates.status() {
+            self.status.set_message(Some(line));
+        }
+        // The automatic check opens nothing unless it has an install to offer,
+        // and offers each version once.
+        if !self.update_box && self.updates.question().is_some() && !self.updates.offered() {
+            self.update_box = true;
+            self.updates.mark_offered();
+        }
+        if self.update_box {
+            self.show_update_box();
+        }
+        self.window.request_redraw();
+    }
+
+    /// Puts the updater's box up, whichever of the two dialogs it is.
+    ///
+    /// A newer version is a question -- Install, or Later -- and everything else
+    /// is a sheet with one Close button: what is being checked, what is
+    /// downloading, what failed, what is installed.
+    fn show_update_box(&mut self) {
+        if let Some((question, answers)) = self.updates.question() {
+            self.pending_update = true;
+            self.confirm.ask(&question, &answers);
+            return;
+        }
+        self.pending_update = false;
+        let mut lines = vec![self.tr("Check for Updates")];
+        lines.push(String::new());
+        lines.extend(self.updates.body());
+        self.about.open_sheet(lines);
+    }
+
     fn close_about(&mut self) {
         self.about.close();
+        // The updater draws in this box, so closing it closes that too.
+        self.update_box = false;
+        self.pending_update = false;
         if self.link_hover {
             self.link_hover = false;
             self.window.set_cursor(CursorIcon::Default);
@@ -10668,6 +10787,10 @@ impl nn_shared::host::Host for State {
         self.about.open();
     }
 
+    fn check_for_updates(&mut self) {
+        self.start_update_check();
+    }
+
     fn text_command(&mut self, action: Action) {
         self.run_text_command(action);
     }
@@ -11047,6 +11170,12 @@ enum UserEvent {
     Arrived,
     /// The desktop changed its colour scheme.
     Scheme(nn_app::portal::Scheme),
+    /// The update thread has something to report.
+    ///
+    /// It carries nothing because the report is already in the flow's channel:
+    /// this is the knock that wakes a loop which is otherwise asleep until the
+    /// pointer moves, not the answer itself.
+    Update,
     /// A file dialog finished.
     ///
     /// The kind travels with the outcome because the answer alone does not say
@@ -11189,6 +11318,13 @@ impl ApplicationHandler<UserEvent> for App {
         let mut state = State::new(window, gpu, a11y, self.proxy.clone(), &self.args, fonts);
         state.server = self.server.take();
         state.apply_args(&self.args);
+        // The automatic check: once a day, and only by a copy that can install
+        // what it finds. It runs while the window is already usable -- the
+        // answer arrives as an event -- because a start-up that waited for the
+        // network would be a start-up that hangs when the network does.
+        if state.updates.may_check() {
+            state.updates.start_check();
+        }
         // `-quickPrint`, and the `/p` a notepad replacement hands over, prints
         // the document in front and leaves. A failure keeps the window open with
         // the sentence in the status bar: exiting on it would throw away the only
@@ -11215,6 +11351,10 @@ impl ApplicationHandler<UserEvent> for App {
         let event = match event {
             UserEvent::Portal { kind, outcome } => {
                 state.portal_finished(kind, outcome);
+                return;
+            }
+            UserEvent::Update => {
+                state.pump_updates();
                 return;
             }
             UserEvent::Scheme(scheme) => {

@@ -92,7 +92,7 @@ cargo test
 ## Packaging
 
 ```sh
-packaging/build-deb.sh        # dist/npp_0.7.3-1_amd64.deb
+packaging/build-deb.sh        # dist/npp_0.7.4-1_amd64.deb
 packaging/build-appimage.sh   # dist/npp-x86_64.AppImage (+ .zsync)
 ```
 
@@ -109,6 +109,16 @@ after one of them starts it without a flag:
 ln -s npp-x86_64.AppImage npp-tui
 ./npp-tui some/file.txt
 ```
+
+The image updates itself from that file's own release page: Help > Check for
+Updates... offers a newer version, downloads it, checks the SHA-256 the release
+publishes for the asset, and writes it over the running image, which takes
+effect at the next start. The check runs once a day by itself, on a thread, and
+opens nothing unless there is something to install. A copy installed from the
+package is told to use `apt`: replacing `/usr/bin/npp` behind `dpkg`'s back
+would leave the package database describing a file that is no longer there. The
+download is `curl`'s or `wget`'s job, so one of the two has to be installed, and
+the digest -- not the connection -- is what is trusted.
 
 ## Documentation
 

@@ -119,6 +119,7 @@
                 <Item id="About Neko++" name="Neko++ hakkında"/>
                 <Item id="Neko++ Home" name="Neko++ ana sayfa"/>
                 <Item id="Debug Info..." name="Hata ayıklama bilgisi..."/>
+                <Item id="Check for Updates..." name="Güncellemeleri denetle..."/>
                 <Item id="Command Line Arguments..." name="Komut satırı bağımsız değişkenleri..."/>
                 <Item id="(none installed)" name="(yüklü değil)"/>
                 <Item id="1st Style" name="1. stil"/>

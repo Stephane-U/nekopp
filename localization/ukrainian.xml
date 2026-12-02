@@ -119,6 +119,7 @@
                 <Item id="About Neko++" name="Про програму Neko++"/>
                 <Item id="Neko++ Home" name="Домашня сторінка Neko++"/>
                 <Item id="Debug Info..." name="Налагоджувальна інформація..."/>
+                <Item id="Check for Updates..." name="Перевірити оновлення..."/>
                 <Item id="Command Line Arguments..." name="Аргументи командного рядка..."/>
                 <Item id="(none installed)" name="(не встановлено)"/>
                 <Item id="1st Style" name="1-й стиль"/>

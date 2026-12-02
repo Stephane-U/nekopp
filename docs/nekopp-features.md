@@ -139,6 +139,43 @@ goes to the program that started. A document whose name is exactly `--tui` has
 to be named as a path, `./--tui`, or opened from the package, where the three
 are ordinary commands and nothing has to be chosen.
 
+### Updating
+
+The AppImage updates itself. Help > Check for Updates... asks the project's
+release page for the newest published version, and when there is one it offers
+the download; choosing Install fetches it, checks it against the SHA-256 the
+release publishes for that file, and writes it over the image that is running.
+The new version starts the next time the program does, because the process that
+did the install is still the old build in memory.
+
+Nothing is installed that did not match the digest. The bytes are held until the
+hash of what arrived equals the hash the release published, and a download that
+fails that comparison is dropped rather than written: a truncated AppImage would
+replace a working editor with a file that does not start. The check is the
+security boundary, so the transport does not have to be one -- which is why the
+download is `curl`'s or `wget`'s job and not a TLS stack vendored into this
+program.
+
+The check runs once a day by itself, on a thread, while the window is already
+usable; it opens nothing unless it has an install to offer, and it offers each
+version once. "Later" answers for that version, so the same question is not put
+up again tomorrow. A machine with neither `curl` nor `wget` is told so in one
+sentence rather than left waiting.
+
+Two kinds of copy are told that they cannot update themselves, because they
+cannot. A copy the package manager installed says so and names the release page:
+replacing `/usr/bin/npp` behind `dpkg`'s back would leave the package database
+describing a file that is no longer there. A copy built from source says the
+same, because it belongs to whoever built it. In both cases the answer comes
+from `APPIMAGE`, which only the AppImage runtime sets.
+
+The terminal front-end runs the same check through the same code, with the same
+sentences in the same order: the question it puts up has the same two answers,
+the sheet that follows reports the same phases, and the status line carries the
+result if the box was dismissed. The one difference is how the check wakes the
+event loop -- an event in the window, the next frame in the terminal, which
+already wakes for its clock.
+
 ### Command line
 
 ```
@@ -1930,6 +1967,12 @@ program -- in `LICENSE` in the source tree, in `/usr/share/doc/npp/` in the
 package, and in the AppImage -- because a link needs a network and a licence
 should not.
 
+"Check for Updates..." asks the release page for a newer Neko++ and offers to
+install it; "Updating" says what that check trusts and what it refuses. It is
+the one row in this menu that reaches the network, and it is there so that the
+check can also be asked for by hand -- a version that came out this morning is
+not one the once-a-day check has seen.
+
 "Debug Info..." reports the renderer, the adapter, the font system, the
 configuration paths and the file list, which is what a bug report needs.
 "About Neko++" is the box described in "About and Credits".
@@ -1948,6 +1991,7 @@ which of the two was taken, and why.
 - Neko++ Online User Manual
 - Neko++ Community (LinkedIn)
 - Neko++ License (GPLv3)
+- Check for Updates...
 - Debug Info...
 - About Neko++
 
@@ -4266,7 +4310,6 @@ These are Notepad++ features this build does not have, and the reason.
 | Not there | Why |
 |---|---|
 | Text Direction RTL / LTR | The caret is placed as `column * char_width`, which is wrong for a right-to-left run. The text renders; the caret does not. |
-| Updater rows in Help | There is no updater. A row that opened a browser at a download page would be a promise the program cannot keep. |
 | A Shortcut Mapper *dialog* with Import and Export buttons | There is no such dialog. The two operations are rows under Settings > Shortcut Mapper, one level down, and they are the same two operations in the same place. |
 | Plugin Admin | There is no plugin repository. Plugins are files a user copies in, and "Manage Plugins..." lists what was found and switches each one on or off. |
 | A macro editor | A macro is recorded, replayed and saved as a command. Editing one by hand is editing a settings file. |

@@ -21,3 +21,8 @@ license.workspace = true
 # defines -- an `Encoding` to re-read bytes as, a `Hash` to compute.
 [dependencies]
 nn-core = { path = "../nn-core" }
+# The release feed is JSON, and the two fields a check needs are read out of it
+# with the parser the other two binaries already use. It carries no TLS stack: a
+# self-updater trusts the digest it checks, not the connection it opened, which
+# is why the download is `curl`'s job and not this crate's.
+serde_json = "1"

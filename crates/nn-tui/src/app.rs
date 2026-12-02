@@ -715,6 +715,19 @@ pub struct App {
     /// The count is answered on one keystroke and the write happens on the next,
     /// so the search and the replacement have to be carried across it.
     pending_replace: Option<(FindInFiles, String)>,
+    /// The program's own update: the release feed, the download and the swap.
+    ///
+    /// The same flow the window runs, from `nn-shared`: what a check means and
+    /// what a download has to hash to cannot be two answers in one editor.
+    updates: nn_shared::update::Flow,
+    /// Whether the question on screen is the updater's.
+    ///
+    /// The updater borrows the question box and the About sheet rather than
+    /// growing a fifth modal, so a keystroke has to be told which question it is
+    /// answering.
+    pending_update: bool,
+    /// Whether the updater's box should stay up while the job reports.
+    update_box: bool,
     /// The one-line prompt, when a command needs a line typed before it runs.
     prompt: Prompt,
     /// The completion list, which shares its rows and its cursor with the
@@ -1329,6 +1342,16 @@ impl App {
             recorder: Macro::new(),
             workspace: Workspace::new(),
             charset: Charset::new(),
+            updates: nn_shared::update::Flow::new(
+                nn_shared::update::current_version(),
+                nn_shared::update::Target::detect(),
+                // The terminal's loop already wakes every `TICK_MS` for the
+                // clock, so the thread that finishes has nothing to interrupt:
+                // `advance` reads the channel on the next frame.
+                || {},
+            ),
+            pending_update: false,
+            update_box: false,
             about: AboutBox::new(),
             confirm: Confirm::new(),
             close_after_save: false,
@@ -1661,6 +1684,13 @@ impl App {
     /// land the kitten an hour into the future on the frame it wakes up, and
     /// because a clock that goes backwards must not step it at all.
     pub fn advance(&mut self) {
+        // The automatic check: once a day, and only by a copy that can install
+        // what it finds. It runs on a thread, so the frame that starts it is not
+        // the frame that waits for the network.
+        if self.updates.may_check() {
+            self.updates.start_check();
+        }
+        self.pump_updates();
         let now = std::time::Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32();
         self.last_frame = now;
@@ -2289,6 +2319,9 @@ impl App {
         // a letter typed at it does not land in the document behind it.
         if self.about.is_open() {
             self.about.handle(key);
+            // The updater draws in this box, so closing it closes that too.
+            self.update_box = false;
+            self.pending_update = false;
             return;
         }
         // The plugin manager, the third modal box: a switch it flipped is written
@@ -2712,7 +2745,7 @@ impl App {
 
     /// Runs a command chosen from a menu.
     ///
-    /// The tree is the window's, so it offers all two hundred and forty-one
+    /// The tree is the window's, so it offers all two hundred and forty-two
     /// commands and this shell has six of them. The rest say what they are
     /// rather than doing nothing: a menu that silently ignores a press teaches a
     /// user that the program is broken, and the list of what is missing is the
@@ -3607,6 +3640,19 @@ impl App {
     /// Answers the question box: 0 saves, 1 discards, anything else stays.
     fn answer_confirm(&mut self, index: usize) {
         self.confirm.close();
+        if self.pending_update {
+            self.pending_update = false;
+            if index == 0 {
+                self.updates.start_install();
+                self.show_update_box();
+            } else {
+                self.update_box = false;
+                if let Some(line) = self.updates.status() {
+                    self.say(&line, false);
+                }
+            }
+            return;
+        }
         if self.pending_replace.is_some() {
             if index == 0 {
                 self.replace_now();
@@ -4503,6 +4549,57 @@ impl App {
     /// about the version would be the same program telling two stories.
     fn about(&mut self) {
         self.about.show();
+    }
+
+    /// Runs the update check and puts the answer up.
+    ///
+    /// A press is always a fresh question: an answer that said "up to date"
+    /// yesterday says nothing about today, and a failure is worth retrying by
+    /// hand. A check already in flight answers the same question, so it is not
+    /// started twice.
+    fn start_update_check(&mut self) {
+        self.update_box = true;
+        if !self.updates.busy() {
+            self.updates.start_check();
+        }
+        self.show_update_box();
+    }
+
+    /// Reads whatever the update thread has said since the last frame.
+    ///
+    /// Told on the status line as well as in the box, because the box is a thing
+    /// the user can dismiss: a download that finishes after its dialog was
+    /// closed must not finish silently.
+    fn pump_updates(&mut self) {
+        if !self.updates.pump() {
+            return;
+        }
+        if let Some(line) = self.updates.status() {
+            self.say(&line, false);
+        }
+        if !self.update_box && self.updates.question().is_some() && !self.updates.offered() {
+            self.update_box = true;
+            self.updates.mark_offered();
+        }
+        if self.update_box {
+            self.show_update_box();
+        }
+    }
+
+    /// Puts the updater's box up, whichever of the two dialogs it is.
+    ///
+    /// A newer version is a question -- Install, or Later -- and everything else
+    /// is a sheet with one Close key: what is being checked, what is
+    /// downloading, what failed, what is installed.
+    fn show_update_box(&mut self) {
+        if let Some((question, answers)) = self.updates.question() {
+            self.pending_update = true;
+            self.confirm.ask(&question, &answers);
+            return;
+        }
+        self.pending_update = false;
+        let lines = self.updates.body();
+        self.about.show_sheet("Check for Updates", lines);
     }
 
     /// Puts the document at `index` in front, and says which one it is.
@@ -6786,6 +6883,10 @@ impl nn_shared::host::Host for App {
 
     fn about(&mut self) {
         App::about(self);
+    }
+
+    fn check_for_updates(&mut self) {
+        self.start_update_check();
     }
 
     fn text_command(&mut self, action: Action) {

@@ -409,6 +409,8 @@ pub enum Action {
     MoveToOtherView,
     CloneToOtherView,
     About,
+    /// Ask the release page whether a newer Neko++ has been published.
+    CheckForUpdates,
     /// Open the active tab's file with whatever the desktop has registered.
     OpenInDefaultViewer,
     /// Adopt a directory as the workspace root.
@@ -799,6 +801,7 @@ impl Action {
             Action::MoveToOtherView => "move_to_other_view",
             Action::CloneToOtherView => "clone_to_other_view",
             Action::About => "about",
+            Action::CheckForUpdates => "check_for_updates",
             Action::OpenInDefaultViewer => "open_in_default_viewer",
             Action::OpenFolderAsWorkspace => "open_folder_as_workspace",
             Action::SaveCopyAs => "save_copy_as",
@@ -1134,6 +1137,7 @@ impl Action {
             "move_to_other_view" => Action::MoveToOtherView,
             "clone_to_other_view" => Action::CloneToOtherView,
             "about" => Action::About,
+            "check_for_updates" => Action::CheckForUpdates,
             "open_in_default_viewer" => Action::OpenInDefaultViewer,
             "open_folder_as_workspace" => Action::OpenFolderAsWorkspace,
             "save_copy_as" => Action::SaveCopyAs,
@@ -1566,6 +1570,7 @@ impl Action {
         Action::ManagePlugins,
         Action::ReloadPlugins,
         Action::About,
+        Action::CheckForUpdates,
     ];
 }
 

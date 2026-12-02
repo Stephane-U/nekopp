@@ -15,7 +15,7 @@
 
 //! The one place a command becomes an operation.
 //!
-//! Both front-ends draw the same two hundred and forty-one commands, from the same
+//! Both front-ends draw the same two hundred and forty-two commands, from the same
 //! tree in [`crate::menu`], with the same labels and the same shortcuts. Each of
 //! them also has to *answer* a press the same way: `Save` writes the document,
 //! `NextTab` puts the next one in front, `Exit` asks before it drops unsaved work.
@@ -423,6 +423,16 @@ pub trait Host {
 
     /// Shows the About box: the version, the licence and the warranty notice.
     fn about(&mut self);
+
+    /// Asks the release page whether a newer Neko++ has been published, and
+    /// reports the answer in whatever dialog this front-end has.
+    ///
+    /// The check itself is [`crate::update`]'s; what a shell does here is open
+    /// the box, put the answer in it, and -- when there is a newer AppImage --
+    /// offer the install. A shell that could not reach the network answers with
+    /// the reason rather than staying silent: a check that says nothing is
+    /// indistinguishable from a check that found nothing.
+    fn check_for_updates(&mut self);
 
     /// Runs a command the table leaves to the front-end: a dialog one of them
     /// opens, a panel it arranges, a view it changes, a setting only it has.
@@ -892,6 +902,7 @@ pub fn run(action: Action, host: &mut impl Host) {
         }
         Action::SortWindows(sort) => host.sort_windows(sort),
         Action::About => host.about(),
+        Action::CheckForUpdates => host.check_for_updates(),
         Action::NextTab => host.next_document(),
         Action::PrevTab => host.previous_document(),
         Action::OpenRecent(index) => host.open_recent(index),
@@ -1475,6 +1486,9 @@ mod tests {
         fn about(&mut self) {
             self.note("about");
         }
+        fn check_for_updates(&mut self) {
+            self.note("check for updates");
+        }
         fn own(&mut self, action: Action) {
             self.note(&format!("own {}", action.name()));
         }
@@ -1660,7 +1674,7 @@ mod tests {
 
     #[test]
     fn every_settings_command_reaches_its_own_operation() {
-        // `Plugin(i, j)` is the odd one of the two hundred and forty-one: two
+        // `Plugin(i, j)` is the odd one of the two hundred and forty-two: two
         // numbers, both chosen by a plugin that was not there when the menu was
         // built. It is checked with a pair that would be out of range for any real
         // install, because the operation's job is to be told, not to validate.
@@ -1916,6 +1930,15 @@ mod tests {
         let mut host = Recorder::default();
         run(Action::About, &mut host);
         assert_eq!(host.calls, ["about".to_string()]);
+    }
+
+    #[test]
+    fn the_update_check_is_the_table_s_own_command() {
+        // The table names it, so neither shell may forget it: a command that is
+        // in the tree and answered by nothing is a menu row that does nothing.
+        let mut host = Recorder::default();
+        run(Action::CheckForUpdates, &mut host);
+        assert_eq!(host.calls, ["check for updates".to_string()]);
     }
 
     #[test]

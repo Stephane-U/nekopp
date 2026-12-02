@@ -119,6 +119,7 @@
                 <Item id="About Neko++" name="Despre Neko++"/>
                 <Item id="Neko++ Home" name="Pagina Neko++"/>
                 <Item id="Debug Info..." name="Informații de depanare..."/>
+                <Item id="Check for Updates..." name="Verifică actualizări..."/>
                 <Item id="Command Line Arguments..." name="Argumentele liniei de comandă..."/>
                 <Item id="(none installed)" name="(nimic instalat)"/>
                 <Item id="1st Style" name="al 1-lea stil"/>

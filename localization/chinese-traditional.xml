@@ -119,6 +119,7 @@
                 <Item id="About Neko++" name="關於 Neko++"/>
                 <Item id="Neko++ Home" name="Neko++ 首頁"/>
                 <Item id="Debug Info..." name="偵錯資訊..."/>
+                <Item id="Check for Updates..." name="檢查更新..."/>
                 <Item id="Command Line Arguments..." name="命令列引數..."/>
                 <Item id="(none installed)" name="(未安裝任何外掛)"/>
                 <Item id="1st Style" name="第1種樣式"/>

@@ -1,3 +1,20 @@
+npp (0.7.4-1) unstable; urgency=medium
+
+  * The AppImage updates itself. Help > Check for Updates... reads the release
+    page, compares its version with this build's, and offers the download; the
+    bytes are checked against the SHA-256 the release publishes for the asset
+    and written over the running image, which takes effect at the next start.
+  * The check runs once a day by itself, on a thread, and opens nothing unless
+    it has an install to offer. Each version is offered once: "Later" answers
+    for it.
+  * A copy installed from the Debian package, or built from source, is told that
+    it cannot update itself and what to use instead. Only the AppImage runtime
+    exports the path the swap needs.
+  * The terminal front-end runs the same check through the same code, with the
+    same sentences and the same two answers.
+
+ -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 09:20:00 +0100
+
 npp (0.7.3-1) unstable; urgency=medium
 
   * One package again: npp holds npp, npp-tui and npp-mcp with a man page each.

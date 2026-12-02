@@ -331,7 +331,7 @@ fn push_section(
 #[cfg(test)]
 pub(crate) const CHAPTERS: usize = 31;
 #[cfg(test)]
-pub(crate) const SUBSECTIONS: usize = 88;
+pub(crate) const SUBSECTIONS: usize = 89;
 
 #[cfg(test)]
 mod tests {

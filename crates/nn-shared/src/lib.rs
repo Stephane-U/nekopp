@@ -97,6 +97,10 @@
 //! * [`language`] -- which lexer highlights a document: the four answers, the
 //!   order they are tried in, the name each menu shows, and the way back from
 //!   that name, which is what a session file carries.
+//! * [`update`] -- the program's own update: the release feed read into a
+//!   version and a digest, the comparison with the running build, the bytes
+//!   checked against the digest, and the swap that puts them in place of the
+//!   AppImage they arrived to replace.
 //!
 //! The one dispatcher comes next; it is still in `nn-app` while the shape of what
 //! the terminal needs is being learned from the terminal.
@@ -138,4 +142,5 @@ pub mod theme;
 pub mod marks;
 pub mod mru;
 pub mod windoworder;
+pub mod update;
 pub mod workspace;

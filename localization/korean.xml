@@ -119,6 +119,7 @@
                 <Item id="About Neko++" name="Neko++ 정보"/>
                 <Item id="Neko++ Home" name="Neko++ 홈"/>
                 <Item id="Debug Info..." name="디버그 정보..."/>
+                <Item id="Check for Updates..." name="업데이트 확인..."/>
                 <Item id="Command Line Arguments..." name="명령줄 인수..."/>
                 <Item id="(none installed)" name="(설치된 항목 없음)"/>
                 <Item id="1st Style" name="첫 번째 스타일"/>

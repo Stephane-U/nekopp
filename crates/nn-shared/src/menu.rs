@@ -853,8 +853,11 @@ pub fn window_items() -> Vec<Item> {
 
 /// The rows of the Help menu.
 ///
-/// The updater rows are absent: this build has no updater, and a row that opened
-/// a browser at a download page would be a promise the program cannot keep.
+/// The update row is the program's own: it asks the release page whether a
+/// newer AppImage has been published and, when one has, downloads it over the
+/// running file. A copy installed by a package manager is told which package
+/// manages it instead, because a program that replaced its own package files
+/// would be fighting `dpkg` for a file it does not own.
 ///
 /// The four link rows name what they open. Until this release they were labelled
 /// `Neko++ ...` and went to Notepad++'s pages, which was the closest thing to
@@ -874,6 +877,8 @@ pub fn help_items() -> Vec<Item> {
         Item::new("Neko++ License (GPLv3)", Action::License),
         Item::separator(),
         Item::new("Debug Info...", Action::DebugInfo),
+        Item::separator(),
+        Item::new("Check for Updates...", Action::CheckForUpdates),
         Item::new("About Neko++", Action::About),
     ]
 }
