@@ -34,6 +34,7 @@ pub mod highlighter;
 pub mod lang;
 pub mod lexer;
 pub mod numbering;
+pub mod opening;
 pub mod ops;
 pub mod lines;
 pub mod paths;

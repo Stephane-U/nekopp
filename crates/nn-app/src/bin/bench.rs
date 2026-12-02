@@ -78,6 +78,8 @@ struct Flags {
     nonvolatile: bool,
     func_complete: bool,
     doc_complete: bool,
+    /// Time the two halves of opening a file, and print them.
+    slowload: bool,
     path_complete: bool,
     param_hint: bool,
     tooltip: bool,
@@ -131,6 +133,88 @@ use nn_app::{
 use nn_core::{CLikeLexer, Document, Editor, Highlighter};
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Bgra8UnormSrgb;
+
+/// Times the two halves of opening a file: the first page, and the whole thing.
+///
+/// `bench <file> 0 0 0 "" slowload` prints both, plus what reading the file the
+/// old way costs, so the page's price is stated against the wait it replaced.
+fn slowload(path: Option<&Path>) {
+    const MB: f64 = 1024.0 * 1024.0;
+    let Some(path) = path else {
+        eprintln!("bench: slowload needs a file");
+        return;
+    };
+    let size = std::fs::metadata(path).map(|meta| meta.len()).unwrap_or(0);
+    let started = Instant::now();
+    let mut opening = match nn_core::opening::open(path) {
+        Ok(opening) => opening,
+        Err(error) => {
+            eprintln!("bench: cannot open {}: {error}", path.display());
+            return;
+        }
+    };
+    let page = started.elapsed();
+    let lines = opening.preview().len_lines();
+    println!(
+        "{}: {:.1} MB, first page in {:.1} ms ({lines} lines)",
+        path.display(),
+        size as f64 / MB,
+        page.as_secs_f64() * 1000.0
+    );
+    if opening.complete {
+        println!("the file is smaller than a first page: there was nothing to wait for");
+        return;
+    }
+    let read = started.elapsed();
+    let mut whole = None;
+    while started.elapsed() < std::time::Duration::from_secs(300) {
+        if let Some(answer) = opening.poll() {
+            whole = Some(answer);
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    let rest = started.elapsed();
+    match whole {
+        Some(Ok(doc)) => {
+            println!(
+                "the whole document  in {:.1} ms ({} lines), of which {:.1} ms was after the page",
+                rest.as_secs_f64() * 1000.0,
+                doc.len_lines(),
+                (rest - read).as_secs_f64() * 1000.0
+            );
+            // And what the swap still costs the drawing thread: the colour and
+            // fold passes `Tab::new` runs for a document that is not large
+            // enough to skip them. This is the number step two is about.
+            let mut doc = doc;
+            let pass = Instant::now();
+            let mut highlighter = Highlighter::new(Box::new(CLikeLexer));
+            highlighter.highlight_all(&mut doc);
+            let colour = pass.elapsed();
+            let folder = Instant::now();
+            nn_core::fold::BraceFolder.apply(&mut doc);
+            println!(
+                "coloured in {:.1} ms, folded in {:.1} ms (large: {}) -- the swap's cost \
+                 on the drawing thread",
+                colour.as_secs_f64() * 1000.0,
+                folder.elapsed().as_secs_f64() * 1000.0,
+                doc.is_large()
+            );
+        }
+        Some(Err(error)) => eprintln!("bench: cannot read {}: {error}", path.display()),
+        None => eprintln!("bench: the reader never answered"),
+    }
+    // What reading it the old way costs, on the same machine in the same run.
+    let old = Instant::now();
+    match Document::from_file(path) {
+        Ok(doc) => println!(
+            "read on this thread  in {:.1} ms ({} lines)",
+            old.elapsed().as_secs_f64() * 1000.0,
+            doc.len_lines()
+        ),
+        Err(error) => eprintln!("bench: cannot read {}: {error}", path.display()),
+    }
+}
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -197,6 +281,7 @@ fn main() {
             "nonvolatile" => flags.nonvolatile = true,
             "func_complete" => flags.func_complete = true,
             "doc_complete" => flags.doc_complete = true,
+            "slowload" => flags.slowload = true,
             "path_complete" => flags.path_complete = true,
             "param_hint" => flags.param_hint = true,
             "tooltip" => flags.tooltip = true,
@@ -239,6 +324,14 @@ fn main() {
             "mtabs" => flags.tab_layout = nn_app::TabLayout::MultiLine,
             other => eprintln!("bench: unknown flag {other}"),
         }
+    }
+
+    // `slowload` is the measurement the opening entry is about, and it runs
+    // before the GPU is asked for anything: a first page on screen is a fact
+    // about `nn_core`, not about a window.
+    if flags.slowload {
+        slowload(path.as_deref());
+        return;
     }
 
     // The chrome policy is a value, so the bench can pose the window in any

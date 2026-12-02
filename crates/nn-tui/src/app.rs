@@ -744,6 +744,12 @@ pub struct App {
     pending_update: bool,
     /// Whether the updater's box should stay up while the job reports.
     update_box: bool,
+    /// Files being read on a worker thread, each with its first page on screen.
+    ///
+    /// A 50 MB file takes 400 ms to read, and reading it on the thread that
+    /// draws is 400 ms of a still frame. The tab holds the first page while the
+    /// thread reads the rest, and the swap happens here.
+    loading: Vec<nn_core::opening::Opening>,
     /// The command the shell is running, and what it printed when it ended.
     ///
     /// A thread does the waiting: a compiler behind `sh -c` takes minutes, and a
@@ -1383,6 +1389,7 @@ impl App {
             ),
             pending_update: false,
             update_box: false,
+            loading: Vec::new(),
             running: Running::new(),
             about: AboutBox::new(),
             confirm: Confirm::new(),
@@ -1724,6 +1731,7 @@ impl App {
         }
         self.pump_updates();
         self.pump_runs();
+        self.pump_loads();
         let now = std::time::Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32();
         self.last_frame = now;
@@ -3958,6 +3966,31 @@ impl App {
             self.active = index;
             return true;
         }
+        // A name that is not there opens a blank page that will create it on the
+        // first save, as the window does; anything that can be read comes in
+        // through the opener, which reads a big file on a thread and hands back
+        // its first page to show meanwhile.
+        if path.exists() {
+            return match nn_core::opening::open(path) {
+                Ok(mut opening) => {
+                    let doc = opening.take_preview();
+                    let complete = opening.complete;
+                    self.tabs.push(Tab::new(doc, &self.langs));
+                    self.active = self.tabs.len() - 1;
+                    self.record_recent(path);
+                    if !complete {
+                        let said = loading_line(&opening);
+                        self.loading.push(opening);
+                        self.say(&said, false);
+                    }
+                    true
+                }
+                Err(error) => {
+                    self.say(&format!("cannot open {}: {error}", path.display()), true);
+                    false
+                }
+            };
+        }
         match Document::open(path) {
             Ok(doc) => {
                 self.tabs.push(Tab::new(doc, &self.langs));
@@ -4514,6 +4547,55 @@ impl App {
     ///
     /// Polled rather than pushed, because the thread that finishes has nothing to
     /// interrupt: this loop already wakes five times a second for the clock.
+    fn pump_loads(&mut self) {
+        if self.loading.is_empty() {
+            return;
+        }
+        let mut still = Vec::new();
+        let mut arrived = Vec::new();
+        for mut opening in std::mem::take(&mut self.loading) {
+            match opening.poll() {
+                None => {
+                    self.say(&loading_line(&opening), false);
+                    still.push(opening);
+                }
+                Some(answer) => arrived.push((opening.path().to_path_buf(), answer)),
+            }
+        }
+        self.loading = still;
+        for (path, answer) in arrived {
+            self.finish_load(&path, answer);
+        }
+    }
+
+    /// Puts the whole document in the tab that was showing its first page.
+    ///
+    /// The tab is found by its path rather than by the index it had when the
+    /// read started: a file that took four seconds to arrive is a file in front
+    /// of which the reader has had time to open another one, and swapping the
+    /// document under the wrong tab would replace somebody's work with the file
+    /// they were waiting for.
+    fn finish_load(&mut self, path: &Path, answer: std::io::Result<Document>) {
+        let doc = match answer {
+            Ok(doc) => doc,
+            Err(error) => {
+                self.say(&format!("cannot open {}: {error}", path.display()), true);
+                return;
+            }
+        };
+        let lines = doc.len_lines();
+        if let Some(index) = self
+            .tabs
+            .iter()
+            .position(|tab| tab.editor.doc.path() == Some(path))
+        {
+            self.tabs[index] = Tab::new(doc, &self.langs);
+        }
+        let name = path_name(path);
+        let said = format!("{name}: {} lines", lines.saturating_sub(1).max(1));
+        self.say(&said, false);
+    }
+
     fn pump_runs(&mut self) {
         let mut answers = Vec::new();
         while let Ok(answer) = self.running.answers.try_recv() {
@@ -6329,6 +6411,29 @@ impl App {
 /// A tab is a jump to the next tab stop rather than a character, so the width it
 /// jumps by is the one the preferences dialog holds -- the same setting the
 /// windowed editor passes to its own view, and the same default of four.
+/// The file's own name, or its whole path when it has no name.
+///
+/// The status row is one line, and a path is most of it: what a reader looking
+/// at `loading` wants to know is which file, and the file's name is that.
+fn path_name(path: &Path) -> String {
+    match path.file_name() {
+        Some(name) => name.to_string_lossy().into_owned(),
+        None => path.display().to_string(),
+    }
+}
+
+/// The status line while a file is still arriving: `big.txt: loading 12 of 52 MB`.
+fn loading_line(opening: &nn_core::opening::Opening) -> String {
+    const MB: f64 = 1024.0 * 1024.0;
+    let (read, total) = opening.progress();
+    format!(
+        "{}: loading {:.0} of {:.0} MB",
+        path_name(opening.path()),
+        read as f64 / MB,
+        total as f64 / MB
+    )
+}
+
 fn advance(column: usize, ch: char, tab_width: u16) -> usize {
     if ch == '\t' {
         let stop = usize::from(tab_width).max(1);
@@ -10448,6 +10553,50 @@ mod tests {
         assert_eq!(app.tab().editor.selection_start(), 201);
         app.handle(Key::Down);
         assert_eq!(app.tab().editor.selection_start(), 409);
+    }
+
+    #[test]
+    fn a_big_file_shows_a_read_only_first_page_and_then_the_whole_document() {
+        let path = temp("loading-big.txt");
+        // Twelve thousand long lines rather than a million short ones: the
+        // fixture only has to be bigger than a first page, and a test that
+        // re-lexes a million lines in a debug build is a minute of the suite
+        // spent on the same two assertions.
+        let mut text = String::new();
+        for line in 0..12_000 {
+            text.push_str(&format!("{line:0>99}\n"));
+        }
+        assert!(text.len() > nn_core::opening::FIRST_PAGE, "the fixture is too small");
+        std::fs::write(&path, &text).expect("write");
+        let mut app = app("");
+        assert!(app.show_file(&path));
+        // The page is on screen at once, it is not the whole file, and it
+        // cannot be edited: a file that is still arriving has nothing to
+        // protect, so the tab refuses the keystroke rather than losing it.
+        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(app.loading.len(), 1, "the rest is not being read");
+        assert!(app.tab().editor.doc.is_read_only());
+        assert!(app.tab().editor.doc.len_lines() < 12_001);
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("loading"), "{said}");
+        let before = app.tab().editor.doc.len_chars();
+        app.handle(Key::Char('x'));
+        assert_eq!(app.tab().editor.doc.len_chars(), before, "the page took an edit");
+        // Then the whole document replaces the page, and the row says how much
+        // of it there is.
+        for _ in 0..600 {
+            app.advance();
+            if app.loading.is_empty() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(app.loading.is_empty(), "the read never finished");
+        assert!(!app.tab().editor.doc.is_read_only());
+        assert_eq!(app.tab().editor.doc.len_lines(), 12_001);
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("lines"), "{said}");
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

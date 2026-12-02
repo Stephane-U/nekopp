@@ -96,6 +96,12 @@ const CLICK_SLOP: f64 = 4.0;
 /// the time it takes a human to notice a stale buffer.
 const DISK_POLL: std::time::Duration = std::time::Duration::from_millis(1000);
 
+/// How often the loop looks at a file it is reading on a thread.
+///
+/// Fifty milliseconds is a status line that counts up without being a frame
+/// timer: the work in between is a `try_recv` and one sentence.
+const LOAD_POLL: std::time::Duration = std::time::Duration::from_millis(50);
+
 /// How long a key that arrives right after the window regained the focus is
 /// treated as part of the window switch rather than as typing.
 ///
@@ -583,6 +589,12 @@ struct State {
     /// place a frame starts, and a rule with twenty places to keep in step is a
     /// rule that is already out of step somewhere.
     mru: nn_shared::mru::Mru,
+    /// Files being read on a worker thread, each with its first page on screen.
+    ///
+    /// A 50 MB file is 400 ms of the thread that draws, and 400 ms of a still
+    /// picture of the document before it. The tab holds the first page while the
+    /// thread reads the rest, and the swap happens in `poll_loads`.
+    loading: Vec<nn_core::opening::Opening>,
     /// The tabs the peeker's rows stand for.
     ///
     /// A row of the peeker is not the tab of the same number: the rows are in
@@ -1898,6 +1910,7 @@ impl State {
             tabs,
             active,
             mru: nn_shared::mru::Mru::new(),
+            loading: Vec::new(),
             peeker_tabs: Vec::new(),
             view,
             find,
@@ -2414,6 +2427,60 @@ impl State {
     /// A dirty buffer is never reloaded. The user's unsaved work wins until they
     /// say otherwise, so the file is flagged and the decision is theirs — which
     /// is the whole difference between noticing a change and losing an edit.
+    fn poll_loads(&mut self) {
+        if self.loading.is_empty() {
+            return;
+        }
+        let mut still = Vec::new();
+        let mut arrived = Vec::new();
+        for mut opening in std::mem::take(&mut self.loading) {
+            match opening.poll() {
+                None => {
+                    self.status.set_message(Some(loading_line(&opening)));
+                    still.push(opening);
+                }
+                Some(answer) => arrived.push((opening.path().to_path_buf(), answer)),
+            }
+        }
+        self.loading = still;
+        for (path, answer) in arrived {
+            self.finish_load(&path, answer);
+        }
+        self.window.request_redraw();
+    }
+
+    /// Puts the whole document in the tab that was showing its first page.
+    ///
+    /// The tab is found by its path rather than by the index it had when the
+    /// read began: the reader has had a second or more to open something else,
+    /// and swapping under the wrong tab would replace their work with the file
+    /// they were waiting for.
+    fn finish_load(&mut self, path: &Path, answer: std::io::Result<Document>) {
+        let doc = match answer {
+            Ok(doc) => doc,
+            Err(err) => {
+                eprintln!("npp: cannot open {}: {err}", path.display());
+                self.status
+                    .set_message(Some(format!("Cannot open {}: {err}", path.display())));
+                return;
+            }
+        };
+        let lines = doc.len_lines();
+        if let Some(index) = self
+            .tabs
+            .iter()
+            .position(|tab| tab.editor.doc.path() == Some(path))
+        {
+            self.tabs[index] = Tab::new(doc, &self.langs);
+            if self.active == index {
+                self.after_tab_change();
+            }
+        }
+        let said = format!("{}: {lines} lines", file_title(path));
+        self.status.set_message(Some(said));
+        self.window.request_redraw();
+    }
+
     fn poll_disk(&mut self) {
         let mode = self.settings.file_status;
         if mode == nn_shared::settings::FileStatus::Off {
@@ -2511,6 +2578,10 @@ impl State {
             return Some(frame);
         }
         let disk = self.watches_disk().then_some(DISK_POLL);
+        // A load in flight is a timer of its own: the tab is showing a first
+        // page, and the rest has to replace it whether or not anybody touches
+        // the window.
+        let load = (!self.loading.is_empty()).then_some(LOAD_POLL);
         // A tooltip waiting out its half second is a third timer. Without it the
         // label would appear on the next unrelated event, which on an idle
         // window is never -- the loop would sleep through the deadline.
@@ -2521,7 +2592,7 @@ impl State {
         // The idle timeout is the fifth: a screensaver that the loop sleeps
         // through is a screensaver that never starts.
         nn_app::soonest(
-            nn_app::soonest(disk, self.autosave_in()),
+            nn_app::soonest(disk, nn_app::soonest(load, self.autosave_in())),
             nn_app::soonest(repaint, nn_app::soonest(tip, self.screensaver_in(now))),
         )
     }
@@ -2985,6 +3056,32 @@ impl State {
         // A name that is not there opens a blank page that will create it on
         // the first save; anything else that cannot be read is still an error.
         let existed = path.exists();
+        if existed {
+            // A file that is here comes in through the opener, which reads a
+            // big one on a thread and hands back its first page to show
+            // meanwhile. A name that is not there is a blank page below.
+            match nn_core::opening::open(path) {
+                Ok(mut opening) => {
+                    let doc = opening.take_preview();
+                    let complete = opening.complete;
+                    self.session.push_recent(path);
+                    self.sync_recent();
+                    self.tabs.push(Tab::new(doc, &self.langs));
+                    self.active = self.tabs.len() - 1;
+                    self.after_tab_change();
+                    if !complete {
+                        self.status.set_message(Some(loading_line(&opening)));
+                        self.loading.push(opening);
+                    }
+                }
+                Err(err) => {
+                    eprintln!("npp: cannot open {}: {err}", path.display());
+                    self.status
+                        .set_message(Some(format!("Cannot open {}: {err}", path.display())));
+                }
+            }
+            return;
+        }
         match Document::open(path) {
             Ok(doc) => {
                 // A buffer for a file that has never been written is not a
@@ -11443,6 +11540,7 @@ impl ApplicationHandler<UserEvent> for App {
             state.server = Some(server);
         }
         state.poll_disk();
+        state.poll_loads();
         // A menu opened from the keyboard can leave a label standing over the
         // bar its dropdown now covers; the pointer has not moved, so nothing else
         // would clear it.
@@ -11832,6 +11930,26 @@ fn load_fonts() -> LoadedFonts {
 /// A request that is not JSON, or is JSON of the wrong shape, is answered with an
 /// error object rather than no answer at all: a caller polls for an answer and
 /// would otherwise wait out its whole timeout to be told nothing.
+/// The file's own name, or its whole path when it has no name.
+fn file_title(path: &Path) -> String {
+    match path.file_name() {
+        Some(name) => name.to_string_lossy().into_owned(),
+        None => path.display().to_string(),
+    }
+}
+
+/// The status line while a file is still arriving: `big.txt: loading 12 of 52 MB`.
+fn loading_line(opening: &nn_core::opening::Opening) -> String {
+    const MB: f64 = 1024.0 * 1024.0;
+    let (read, total) = opening.progress();
+    format!(
+        "{}: loading {:.0} of {:.0} MB",
+        file_title(opening.path()),
+        read as f64 / MB,
+        total as f64 / MB
+    )
+}
+
 fn answer_to(state: &mut State, json: &str) -> String {
     match serde_json::from_str::<serde_json::Value>(json) {
         Ok(request) => match nn_app::api::parse(&request) {

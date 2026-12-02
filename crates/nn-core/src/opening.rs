@@ -1,0 +1,244 @@
+// Neko++ -- a GPU-rendered text editor.
+// Copyright (C) 2026 Stéphane Urdy
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU General Public License as published by the Free
+// Software Foundation, version 3 of the License.
+//
+// This program is distributed in the hope that it will be useful, but WITHOUT
+// ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+// FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+// more details.
+//
+// You should have received a copy of the GNU General Public License along with
+// this program. If not, see <https://www.gnu.org/licenses/>.
+
+//! A file being read on a worker thread, with a first page to show meanwhile.
+//!
+//! `Document::from_file` runs at about 125 MB/s, which is fast right up to the
+//! point where it is not: a 50 MB file is 400 ms of the thread that draws, and
+//! the window is a still picture of the *previous* document for all of it. The
+//! fix is not a faster reader, it is a reader that does not stand in front of
+//! the frame: read the first page now, hand the rest to a thread, and swap the
+//! two when the thread is done.
+//!
+//! The preview is a separate document rather than a growing one. A document
+//! whose length changes under the caret, the undo stack, the line index and the
+//! fold tables is a much larger change than this one, and a file that is being
+//! read has nothing to protect: it is read-only until the swap, and the second
+//! half of the work -- making `from_rope`'s own tables cheap -- is what makes
+//! the swap itself invisible.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::sync::Arc;
+
+use crate::document::Document;
+
+/// How much of a file the first page is built from.
+///
+/// One megabyte is about 25,000 lines of ordinary source, which is many screens
+/// and well under a tenth of a second to read. The page is cut back to its last
+/// whole line, so a reader never sees half a character or half a line.
+pub const FIRST_PAGE: usize = 1024 * 1024;
+
+/// A file on its way in: the page to show now, and the answer to poll for.
+pub struct Opening {
+    /// The whole document when the file was small enough to read outright, and
+    /// otherwise its first page, read-only until [`Opening::poll`] answers.
+    preview: Document,
+    /// Whether `preview` is already the whole document.
+    pub complete: bool,
+    /// The file being read.
+    path: PathBuf,
+    /// The bytes the thread has read so far, for a status line.
+    read: Arc<AtomicU64>,
+    /// The file's size when it was opened, for the same line.
+    total: u64,
+    /// The whole document, once the thread has it.
+    answers: Receiver<std::io::Result<Document>>,
+}
+
+impl Opening {
+    /// The page to show, which is read-only until the whole file arrives.
+    pub fn preview(&self) -> &Document {
+        &self.preview
+    }
+
+    /// Hands the first page to the caller, which is building the tab it is for.
+    ///
+    /// The opening is still worth polling afterwards: what arrives is the whole
+    /// document, and the page it replaces has already gone somewhere.
+    pub fn take_preview(&mut self) -> Document {
+        std::mem::replace(&mut self.preview, Document::new())
+    }
+
+    /// The file this opening is about.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// How many bytes of the file have arrived, and how many there are.
+    ///
+    /// Read off an atomic rather than messaged: the count is looked at once a
+    /// frame while a file loads, and a channel of counts would put a figure per
+    /// 64 KiB in front of the swap it is only there to describe.
+    pub fn progress(&self) -> (u64, u64) {
+        (self.read.load(Ordering::Relaxed), self.total)
+    }
+
+    /// The whole document, when the thread has finished one.
+    ///
+    /// `None` while it is still reading. An error is handed over once and then
+    /// reported as `None`, because a caller that has said why the file would not
+    /// open has no second thing to say.
+    pub fn poll(&mut self) -> Option<std::io::Result<Document>> {
+        match self.answers.try_recv() {
+            Ok(answer) => Some(answer),
+            Err(TryRecvError::Empty) => None,
+            // A dropped sender is a thread that ended without an answer, which
+            // cannot happen: the thread's only job is to send one. Reporting it
+            // as an empty file would be a lie, so it is reported as an error.
+            Err(TryRecvError::Disconnected) if !self.complete => Some(Err(
+                std::io::Error::other("the reader stopped without an answer"),
+            )),
+            Err(TryRecvError::Disconnected) => None,
+        }
+    }
+}
+
+/// Reads the first page of `path`, and starts a thread for the rest.
+///
+/// A file of at most [`FIRST_PAGE`] bytes comes back whole with
+/// `complete` set: there is nothing left to wait for, and a thread that has
+/// nothing to do is a thread's worth of code to test for no reason. A path that
+/// cannot be opened is an error here rather than in the answer, because a tab
+/// that cannot be made at all is a message now, not a page later.
+pub fn open(path: &Path) -> std::io::Result<Opening> {
+    use std::io::Read;
+
+    let total = std::fs::metadata(path)?.len();
+    if total <= FIRST_PAGE as u64 {
+        let doc = Document::from_file(path)?;
+        let (_, answers) = mpsc::channel();
+        return Ok(Opening {
+            preview: doc,
+            complete: true,
+            path: path.to_path_buf(),
+            read: Arc::new(AtomicU64::new(total)),
+            total,
+            answers,
+        });
+    }
+    let mut page = Vec::with_capacity(FIRST_PAGE);
+    std::fs::File::open(path)?
+        .take(FIRST_PAGE as u64)
+        .read_to_end(&mut page)?;
+    // Back to the last whole line: the page ends where a line ends, so the row
+    // under the reader is a line the file has rather than one it is still
+    // becoming.
+    if let Some(newline) = page.iter().rposition(|&byte| byte == b'\n') {
+        page.truncate(newline + 1);
+    }
+    let mut preview = Document::from_bytes(&page);
+    preview.set_path(path);
+    preview.set_read_only(true);
+    preview.mark_clean();
+
+    let read = Arc::new(AtomicU64::new(page.len() as u64));
+    let (sender, answers) = mpsc::channel();
+    let counted = Arc::clone(&read);
+    let wanted = path.to_path_buf();
+    std::thread::spawn(move || {
+        let answer = Document::from_file(&wanted);
+        if answer.is_ok() {
+            counted.store(total, Ordering::Relaxed);
+        }
+        // A receiver that has gone away means the tab was closed before the file
+        // arrived, which is a legitimate thing to do and no reason to panic.
+        let _ = sender.send(answer);
+    });
+    Ok(Opening {
+        preview,
+        complete: false,
+        path: path.to_path_buf(),
+        read,
+        total,
+        answers,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join("nn-opening-tests");
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        dir.join(name)
+    }
+
+    #[test]
+    fn a_small_file_arrives_whole() {
+        let path = temp("small.txt");
+        std::fs::write(&path, "one\ntwo\n").expect("write");
+        let mut opening = open(&path).expect("open");
+        assert!(opening.complete);
+        assert_eq!(opening.preview().text(), "one\ntwo\n");
+        // Nothing is read-only about a file that is already all there, and
+        // nothing was taken away from it.
+        assert!(!opening.preview().is_read_only());
+        assert_eq!(opening.progress(), (8, 8));
+        assert!(opening.poll().is_none(), "a small file is already done");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_big_file_shows_a_first_page_and_the_rest_follows() {
+        let path = temp("big.txt");
+        // Two megabytes of numbered lines, so the page is a real prefix and the
+        // whole thing is more than one page.
+        let mut text = String::new();
+        for line in 0..300_000 {
+            text.push_str(&format!("line {line}\n"));
+        }
+        assert!(text.len() > FIRST_PAGE * 2, "the fixture is too small");
+        std::fs::write(&path, &text).expect("write");
+        let mut opening = open(&path).expect("open");
+        assert!(!opening.complete);
+        assert!(opening.preview().is_read_only(), "a page is not the file");
+        // The page is a prefix, it ends on a line boundary, and it is not the
+        // whole file.
+        let page = opening.preview().text();
+        assert!(text.starts_with(&page));
+        assert!(page.ends_with('\n'));
+        assert!(page.len() <= FIRST_PAGE);
+        assert!(page.len() > FIRST_PAGE - 64, "the page is short: {}", page.len());
+        // Then the rest turns up, and it is what `from_file` would have made.
+        let mut whole = None;
+        for _ in 0..600 {
+            if let Some(answer) = opening.poll() {
+                whole = Some(answer.expect("read"));
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let whole = whole.expect("the reader never answered");
+        assert_eq!(whole.text(), text);
+        assert!(!whole.is_read_only());
+        assert_eq!(opening.progress(), (text.len() as u64, text.len() as u64));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_file_that_is_not_there_is_refused_now() {
+        let path = temp("absent.txt");
+        let _ = std::fs::remove_file(&path);
+        let error = match open(&path) {
+            Ok(_) => panic!("the absent file opened"),
+            Err(error) => error,
+        };
+        assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+    }
+}

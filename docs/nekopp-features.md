@@ -94,11 +94,13 @@ containers; both backends draw the same scene.
 ### Footprint and speed
 
 The design target is an editor that starts in well under a second and stays
-responsive on files far larger than a screen. Three decisions carry most of
+responsive on files far larger than a screen. Four decisions carry most of
 that: the document is a rope, so an insert in the middle of a 200 MB file does
 not copy it; highlighting and folding are incremental and stop as soon as their
-state converges with what is already stored; and the view keeps a per-line
-shaping cache instead of re-shaping the visible page every frame.
+state converges with what is already stored; the view keeps a per-line shaping
+cache instead of re-shaping the visible page every frame; and a file is read on
+a thread, with its first megabyte on screen in under ten milliseconds whatever
+the file's size, so the tab is readable long before the read is done.
 
 ### Compatibility
 
