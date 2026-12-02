@@ -509,6 +509,14 @@ pub struct Settings {
     pub enabled_plugins: Vec<String>,
     /// Which file dialog Open and Save As use.
     pub file_dialog: FileDialog,
+    /// Whether Save As writes the extension of the document's type.
+    ///
+    /// Off by default, which is the manual's unchecked box: a name typed without
+    /// a suffix is written without one, and a user who wants `.cpp` appended says
+    /// so once. On, a Save As of `main` in a C++ document writes `main.cpp` --
+    /// the first extension the language claims -- and a name that already
+    /// carries one is still written as typed.
+    pub append_extension: bool,
     /// How often to snapshot unsaved buffers, in seconds. Zero is off.
     ///
     /// On by default, unlike `backup_mode`. The two differ in who they disturb:
@@ -649,6 +657,7 @@ impl Default for Settings {
             rest_enabled: false,
             rest_port: DEFAULT_PORT,
             file_dialog: FileDialog::Portal,
+            append_extension: false,
             print_paper: "a4".to_string(),
             print_landscape: false,
             print_line_numbers: false,
@@ -838,6 +847,7 @@ impl Settings {
                 "file_dialog" => {
                     settings.file_dialog = FileDialog::from_key(value).unwrap_or_default()
                 }
+                "append_extension" => settings.append_extension = value == "on",
                 "rest" => settings.rest_enabled = value == "on",
                 "rest_port" => {
                     // Zero is not a port a client can reach, so it is refused
@@ -961,6 +971,10 @@ impl Settings {
         out.push_str(&format!("backup_keep {}\n", self.backup_keep));
         out.push_str(&format!("autosave {}\n", self.autosave_seconds));
         out.push_str(&format!("file_dialog {}\n", self.file_dialog.key()));
+        out.push_str(&format!(
+            "append_extension {}\n",
+            on_off(self.append_extension)
+        ));
         out.push_str(&format!("print_paper {}\n", self.print_paper));
         out.push_str(&format!(
             "print_landscape {}\n",
@@ -1140,6 +1154,7 @@ mod tests {
             toolbar: false,
             function_list: true,
             volatile_find: false,
+            append_extension: true,
             find_floating: false,
             playground: false,
             playground_after: 7,

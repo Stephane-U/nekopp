@@ -473,6 +473,7 @@
                 <Item id="Search Depth" name="검색 깊이"/>
                 <Item id="Import theme from:" name="테마를 가져올 위치:"/>
                 <Item id="File Dialog" name="파일 대화 상자"/>
+                <Item id="Append Extension" name="확장자 추가"/>
                 <Item id="New Document: EOL" name="새 문서: 줄 끝 문자"/>
                 <Item id="New Document: Encoding" name="새 문서: 인코딩"/>
                 <Item id="New Document: Language" name="새 문서: 언어"/>

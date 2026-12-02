@@ -436,6 +436,7 @@
                 <Item id="Import theme from:" name="テーマのインポート元:"/>
                 <Item id="Hash file:" name="ファイルのハッシュ:"/>
                 <Item id="File Dialog" name="ファイルダイアログ"/>
+                <Item id="Append Extension" name="拡張子を追加"/>
                 <Item id="New Document: EOL" name="新規文書: 改行コード"/>
                 <Item id="New Document: Encoding" name="新規文書: エンコード"/>
                 <Item id="New Document: Language" name="新規文書: 言語"/>

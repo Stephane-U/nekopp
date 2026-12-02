@@ -1681,6 +1681,160 @@ pub fn for_shebang(line: &str) -> Option<usize> {
     by_name(language)
 }
 
+/// The first extension each language's files carry, by language name.
+///
+/// The reverse of [`for_extension`], for the one question that needs it: Save As
+/// appends the extension of the type being saved, and the type is the document's
+/// language. It is a second table rather than the same one read backwards
+/// because [`for_extension`] is a `match`, which a lookup cannot enumerate; a
+/// test walks these rows and checks each one still resolves to its name through
+/// that `match`, so a row cannot point at a language that no longer reads it.
+///
+/// The extension is the first one listed for the language, which is the one
+/// Notepad++ appends: `.ada` rather than `.adb`, `.py` rather than `.pyw`.
+const FIRST_EXTENSIONS: &[(&str, &str)] = &[
+    ("as",           "ActionScript"),
+    ("ada",                    "Ada"),
+    ("apl",                    "APL"),
+    ("adoc",               "AsciiDoc"),
+    ("asp",                    "ASP"),
+    ("asm",               "Assembly"),
+    ("astro",                  "Astro"),
+    ("au3",                 "AutoIt"),
+    ("avs",               "AviSynth"),
+    ("awk",                    "AWK"),
+    ("bat",                  "Batch"),
+    ("bib",                 "BibTeX"),
+    ("blade",                  "Blade"),
+    ("bb",             "Blitzbasic"),
+    ("c",                      "C"),
+    ("cs",                     "C#"),
+    ("cpp",                    "C++"),
+    ("ml",                   "Caml"),
+    ("clj",                "Clojure"),
+    ("cmake",                  "CMake"),
+    ("cob",                  "COBOL"),
+    ("cr",                "Crystal"),
+    ("csd",                 "CSound"),
+    ("coffee",           "CoffeeScript"),
+    ("css",                    "CSS"),
+    ("cu",                   "CUDA"),
+    ("d",                      "D"),
+    ("dart",                   "Dart"),
+    ("diff",                   "Diff"),
+    ("dockerfile",             "Dockerfile"),
+    ("ex",                 "Elixir"),
+    ("elm",                    "Elm"),
+    ("erl",                 "Erlang"),
+    ("fs",                     "F#"),
+    ("fish",                   "Fish"),
+    ("f",    "Fortran (free form)"),
+    ("bas",              "Freebasic"),
+    ("gd",               "GDScript"),
+    ("gleam",                  "Gleam"),
+    ("glsl",                   "GLSL"),
+    ("go",                     "Go"),
+    ("graphql",                "GraphQL"),
+    ("groovy",                 "Groovy"),
+    ("gui",                "Gui4Cli"),
+    ("hs",                "Haskell"),
+    ("hcl",                    "HCL"),
+    ("hlsl",                   "HLSL"),
+    ("hly",              "Hollywood"),
+    ("html",                   "HTML"),
+    ("ini",               "INI file"),
+    ("iss",             "Inno Setup"),
+    ("hex",              "Intel HEX"),
+    ("java",                   "Java"),
+    ("js",             "JavaScript"),
+    ("jinja",                  "Jinja"),
+    ("json",                   "JSON"),
+    ("json5",                  "JSON5"),
+    ("jsp",                    "JSP"),
+    ("jl",                  "Julia"),
+    ("kix",                "KIXtart"),
+    ("kt",                 "Kotlin"),
+    ("tex",                  "LaTeX"),
+    ("less",                   "Less"),
+    ("lisp",                   "LISP"),
+    ("lua",                    "Lua"),
+    ("mak",               "Makefile"),
+    ("md",               "Markdown"),
+    ("m",                 "Matlab"),
+    ("sql", "Microsoft Transact-SQL"),
+    ("mms",                 "MMIXAL"),
+    ("mustache",               "Mustache"),
+    ("mysql",                  "MySQL"),
+    ("nim",                    "Nim"),
+    ("ninja",                  "Ninja"),
+    ("nix",                    "Nix"),
+    ("nsi",                   "NSIS"),
+    ("nu",                "Nushell"),
+    ("mm",            "Objective-C"),
+    ("org",                    "Org"),
+    ("os",                "OScript"),
+    ("pas",                 "Pascal"),
+    ("pl",                   "Perl"),
+    ("php",                    "PHP"),
+    ("psql",             "PostgreSQL"),
+    ("ps",             "PostScript"),
+    ("ps1",             "PowerShell"),
+    ("prolog",                 "Prolog"),
+    ("properties",             "Properties"),
+    ("proto",       "Protocol Buffers"),
+    ("pure",              "Purebasic"),
+    ("purs",             "PureScript"),
+    ("py",                 "Python"),
+    ("r",                      "R"),
+    ("rkt",                 "Racket"),
+    ("raku",                   "Raku"),
+    ("reb",                  "REBOL"),
+    ("rst",       "reStructuredText"),
+    ("rb",                   "Ruby"),
+    ("rs",                   "Rust"),
+    ("sas",                    "SAS"),
+    ("sass",                   "Sass"),
+    ("scss",                   "SCSS"),
+    ("sed",                    "Sed"),
+    ("sh",                  "Shell"),
+    ("scm",                 "Scheme"),
+    ("st",              "Smalltalk"),
+    ("sol",               "Solidity"),
+    ("spice",                  "Spice"),
+    ("svelte",                 "Svelte"),
+    ("swift",                  "Swift"),
+    ("sv",          "SystemVerilog"),
+    ("tcl",                    "TCL"),
+    ("thrift",                 "Thrift"),
+    ("toml",                   "TOML"),
+    ("t2t",               "txt2tags"),
+    ("ts",             "TypeScript"),
+    ("typ",                  "Typst"),
+    ("vala",                   "Vala"),
+    ("vim",             "Vim script"),
+    ("vb",           "Visual Basic"),
+    ("pro",          "Visual Prolog"),
+    ("vhd",                   "VHDL"),
+    ("v",                "Verilog"),
+    ("vue",                    "Vue"),
+    ("wgsl",                   "WGSL"),
+    ("wl",                "Wolfram"),
+    ("xml",                    "XML"),
+    ("yaml",                   "YAML"),
+    ("zig",                    "Zig"),
+];
+
+/// The first extension a file of the language called `name` carries.
+///
+/// `None` for a name no row has, which is every language the extension table
+/// does not read: there the Save As row appends nothing.
+pub fn first_extension(name: &str) -> Option<&'static str> {
+    FIRST_EXTENSIONS
+        .iter()
+        .find(|(_, language)| *language == name)
+        .map(|(ext, _)| *ext)
+}
+
 /// The last component of `path`, which the shebang tables compare against.
 fn file_name_of(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
@@ -1875,6 +2029,42 @@ mod tests {
         assert_eq!(for_extension("svh"), by_name("SystemVerilog"));
         assert_eq!(for_extension("fs"), by_name("F#"));
         assert_eq!(for_extension("md"), by_name("Markdown"));
+    }
+
+    #[test]
+    fn every_first_extension_is_one_its_language_reads() {
+        // The reverse table stands on its own, so each row has to resolve back
+        // through the `match`: a row naming a language nothing claims would
+        // append an extension the next open would not recognise, which is a Save
+        // As that quietly loses the type it just wrote.
+        for (ext, name) in FIRST_EXTENSIONS {
+            assert_eq!(
+                for_extension(ext).map(|index| LANGS[index].name),
+                Some(*name),
+                "`{ext}` does not read as {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_first_extension_is_the_first_arm_of_its_language() {
+        // The first alternative of the `match` arm, which is what Notepad++
+        // appends: `.ada` and not `.adb`, `.py` and not `.pyw`.
+        assert_eq!(first_extension("Ada"), Some("ada"));
+        assert_eq!(first_extension("Python"), Some("py"));
+        assert_eq!(first_extension("C++"), Some("cpp"));
+        assert_eq!(first_extension("SystemVerilog"), Some("sv"));
+        // A language no extension names has no answer, and neither has an empty
+        // name -- which is what an untitled buffer's language can be.
+        assert_eq!(first_extension("Plain Text"), None);
+        assert_eq!(first_extension(""), None);
+        // One row per language, so the answer does not depend on which row the
+        // scan reaches first.
+        let mut names: Vec<&str> = FIRST_EXTENSIONS.iter().map(|(_, name)| *name).collect();
+        let counted = names.len();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), counted);
     }
 
     #[test]

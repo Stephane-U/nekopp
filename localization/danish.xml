@@ -418,6 +418,7 @@
                 <Item id="Replace All" name="Erstat alle"/>
                 <Item id="Replace:" name="Erstat:"/>
                 <Item id="File Dialog" name="Fildialog"/>
+                <Item id="Append Extension" name="Tilføj filendelse"/>
                 <Item id="New Document: EOL" name="Nyt dokument: linjeafslutning"/>
                 <Item id="New Document: Encoding" name="Nyt dokument: tegnkodning"/>
                 <Item id="New Document: Language" name="Nyt dokument: sprog"/>

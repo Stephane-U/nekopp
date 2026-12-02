@@ -116,6 +116,7 @@ pub mod language;
 pub mod links;
 pub mod prefs;
 pub mod results;
+pub mod saveas;
 pub mod session;
 pub mod snapshot;
 pub mod settings;

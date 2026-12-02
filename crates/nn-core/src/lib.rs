@@ -74,8 +74,9 @@ pub use findinfiles::{parse_query, split_query, split_replacement, FindInFiles, 
 pub use tags::closing_tag;
 pub use highlighter::Highlighter;
 pub use lang::{
-    by_key as lang_by_key, by_name as lang_by_name, for_extension as lang_for_extension,
-    for_file_name as lang_for_file_name, for_path as lang_for_path,
+    by_key as lang_by_key, by_name as lang_by_name, first_extension as lang_first_extension,
+    for_extension as lang_for_extension, for_file_name as lang_for_file_name,
+    for_path as lang_for_path,
     for_shebang as lang_for_shebang, LangSpec, LANGS,
 };
 pub use lexer::{style, CLikeLexer, ConfigLexer, LexState, Lexer, PlainLexer};

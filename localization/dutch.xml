@@ -409,6 +409,7 @@
                 <Item id="Print" name="Afdrukken"/>
                 <Item id="Autosave" name="Automatisch opslaan"/>
                 <Item id="File Dialog" name="Bestandsdialoogvenster"/>
+                <Item id="Append Extension" name="Extensie toevoegen"/>
                 <Item id="New Document: EOL" name="Nieuw document: regeleinde"/>
                 <Item id="New Document: Encoding" name="Nieuw document: codering"/>
                 <Item id="New Document: Language" name="Nieuw document: taal"/>

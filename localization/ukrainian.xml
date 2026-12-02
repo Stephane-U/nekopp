@@ -423,6 +423,7 @@
                 <Item id="Verbose" name="Докладний"/>
                 <Item id="Print" name="Друк"/>
                 <Item id="File Dialog" name="Діалог файлів"/>
+                <Item id="Append Extension" name="Додати розширення"/>
                 <Item id="New Document: EOL" name="Новий документ: кінець рядка"/>
                 <Item id="New Document: Encoding" name="Новий документ: кодування"/>
                 <Item id="New Document: Language" name="Новий документ: мова"/>

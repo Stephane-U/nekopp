@@ -62,6 +62,7 @@ use nn_shared::language::Language;
 use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
 use nn_shared::marks::{self, Lines};
 use nn_shared::results::{files_noun, hits_noun};
+use nn_shared::saveas::with_extension;
 use winit::platform::startup_notify::{EventLoopExtStartupNotify, WindowAttributesExtStartupNotify};
 use winit::platform::x11::WindowAttributesExtX11;
 use winit::{
@@ -9082,7 +9083,28 @@ impl State {
     /// A Save As over an existing file replaces it, so it backs up the file it
     /// is about to replace rather than the buffer's old path, which is not the
     /// one being overwritten.
+    ///
+    /// A name that carries no suffix gains the active document's when the Append
+    /// Extension row is on, the manual's Save As checkbox. The portal has already
+    /// had its chance to add one, and a name that has a suffix is left alone, so
+    /// the two dialogs cannot append twice. The terminal reads the same rule from
+    /// `nn_shared`, with the same name typed into it.
     fn save_as_path(&mut self, path: &std::path::Path) {
+        let named;
+        let path = match self.settings.append_extension {
+            true => {
+                let extension = self.tabs[self.active].language.first_extension(&self.langs);
+                let typed = path.display().to_string();
+                let appended = with_extension(&typed, extension.as_deref());
+                if appended == typed {
+                    path
+                } else {
+                    named = std::path::PathBuf::from(appended);
+                    &named
+                }
+            }
+            false => path,
+        };
         backup_before_write(path, &self.settings);
         let doc = &mut self.tabs[self.active].editor.doc;
         match doc.save_as(path) {

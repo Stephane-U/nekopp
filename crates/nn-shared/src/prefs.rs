@@ -15,7 +15,7 @@
 
 //! The rows of the preferences dialog.
 //!
-//! The dialog is the same dialog in both front-ends: same twenty-seven
+//! The dialog is the same dialog in both front-ends: same thirty-one
 //! settings in the same order, because a user who has learned where Tab Width
 //! sits should find it there whichever one they opened. So the order, the
 //! labels and -- the part that matters more -- which rows are switches, which
@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 30;
+pub const ROWS: usize = 31;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,6 +67,8 @@ pub enum Row {
     Backup,
     Autosave,
     FileDialog,
+    /// Whether Save As writes the extension of the document's type.
+    AppendExtension,
     /// What a new document is written with, and in.
     NewEol,
     NewEncoding,
@@ -103,6 +105,7 @@ impl Row {
         Row::Backup,
         Row::Autosave,
         Row::FileDialog,
+        Row::AppendExtension,
         Row::NewEol,
         Row::NewEncoding,
         Row::NewLanguage,
@@ -148,6 +151,9 @@ impl Row {
             Row::Backup => "Backup on Save",
             Row::Autosave => "Autosave",
             Row::FileDialog => "File Dialog",
+            // The Save As row that belongs beside it: both answer what a name
+            // typed into a dialog becomes.
+            Row::AppendExtension => "Append Extension",
             // Prefixed rather than given a page of their own: this dialog is one
             // list, and three rows that belong together say so in their labels
             // instead of in a heading the list does not have.
@@ -179,6 +185,7 @@ impl Row {
                 | Row::Playground
                 | Row::Backup
                 | Row::FileDialog
+                | Row::AppendExtension
         )
     }
 
@@ -298,6 +305,7 @@ pub fn value_of_for(
             .map(|(_, name)| name.clone())
             .unwrap_or_else(|| "English".to_string()),
         Row::FileDialog => tr(settings.file_dialog.label()).to_string(),
+        Row::AppendExtension => on_off(settings.append_extension),
         Row::NewEol => tr(settings.new_eol.label()).to_string(),
         Row::NewEncoding => settings.new_encoding.name().to_string(),
         Row::NewLanguage => match settings.new_language.as_deref() {
@@ -492,6 +500,7 @@ pub fn adjust_for(
                 all[(at + all.len() - 1) % all.len()]
             };
         }
+        Row::AppendExtension => settings.append_extension = !settings.append_extension,
         Row::Language => {
             // Clamped, not wrapped: a language list is short and a wrap
             // from the last entry back to English reads as a mistake.

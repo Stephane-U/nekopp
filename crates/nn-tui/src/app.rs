@@ -51,6 +51,7 @@ use nn_shared::nppconfig;
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::{files_noun, hits_noun};
+use nn_shared::saveas::with_extension;
 use nn_shared::session::{Session, SessionTab};
 use nn_shared::settings::{FileStatus, Settings};
 use nn_shared::tabcolour::TabColour;
@@ -4432,12 +4433,27 @@ impl App {
     /// The language follows the extension, as it does when a file is opened: a
     /// buffer saved as `x.rs` should colour itself as Rust from the next line on,
     /// not keep the lexer of the name it used to have.
+    ///
+    /// A name typed without a suffix gains the document's own when the Append
+    /// Extension row is on, which is the manual's Save As checkbox: the type
+    /// being saved is the language the buffer is highlighted as, so its first
+    /// extension is the one appended. Nothing here knows it is a terminal, so the
+    /// window does the same thing with the same name.
     fn save_as(&mut self, typed: &str) {
         if typed.is_empty() {
             self.say("save as: type a path", true);
             return;
         }
-        let path = absolute(Path::new(typed));
+        let typed = if self.settings.append_extension {
+            let extension = self
+                .tab()
+                .language
+                .first_extension(&self.langs);
+            with_extension(typed, extension.as_deref())
+        } else {
+            typed.to_string()
+        };
+        let path = absolute(Path::new(&typed));
         let mut written = false;
         match self.editor().doc.save_as(&path) {
             Ok(()) => {
@@ -10567,6 +10583,35 @@ mod tests {
         assert_eq!(app.tab().editor.doc.path(), Some(path.as_path()));
         assert!(!app.tab().editor.doc.is_dirty(), "the blank page started dirty");
         assert_eq!(app.tab().editor.doc.text().as_str(), "");
+    }
+
+    #[test]
+    fn save_as_appends_the_extension_of_the_documents_language() {
+        let path = temp("append-extension");
+        let _ = std::fs::remove_file(&path);
+        let mut typed_app = app("one\n");
+        typed_app.set_language(Language::Spec(nn_core::lang_by_name("Rust").expect("Rust")));
+        // Off, the name is written as typed: the manual's unchecked box.
+        prompt(&mut typed_app, Action::SaveAs, &path.display().to_string());
+        assert!(path.exists(), "the typed name is the file");
+        assert_eq!(typed_app.tab().editor.doc.path(), Some(path.as_path()));
+        let _ = std::fs::remove_file(&path);
+        // On, it gains the language's first extension.
+        let mut named_app = app("one\n");
+        named_app.settings.append_extension = true;
+        named_app.set_language(Language::Spec(nn_core::lang_by_name("Rust").expect("Rust")));
+        prompt(&mut named_app, Action::SaveAs, &path.display().to_string());
+        let named = path.with_extension("rs");
+        assert!(named.exists(), "the suffix was appended");
+        assert_eq!(named_app.tab().editor.doc.path(), Some(named.as_path()));
+        // A name that carries a suffix already is left alone, which is the case
+        // the manual describes as typing the extension you want.
+        let chosen = path.with_extension("cxx");
+        let _ = std::fs::remove_file(&chosen);
+        prompt(&mut named_app, Action::SaveAs, &chosen.display().to_string());
+        assert!(chosen.exists(), "the typed suffix stands");
+        let _ = std::fs::remove_file(&chosen);
+        let _ = std::fs::remove_file(&named);
     }
 
     #[test]

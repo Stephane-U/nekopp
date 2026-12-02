@@ -488,6 +488,7 @@
                 <Item id="Save a copy as:" name="שמירת עותק בשם:"/>
                 <Item id="Date time format:" name="תבנית תאריך ושעה:"/>
                 <Item id="File Dialog" name="תיבת דו־שיח לקבצים"/>
+                <Item id="Append Extension" name="הוספת סיומת"/>
                 <Item id="New Document: EOL" name="מסמך חדש: סוף שורה"/>
                 <Item id="New Document: Encoding" name="מסמך חדש: קידוד"/>
                 <Item id="New Document: Language" name="מסמך חדש: שפה"/>

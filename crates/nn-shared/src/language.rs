@@ -127,6 +127,26 @@ impl Language {
         langs.by_name(name).map(Language::Udl)
     }
 
+    /// The first extension this language's files carry.
+    ///
+    /// Asked by Save As, which appends the extension of the type it is saving:
+    /// the type is this language, and the answer is the first suffix the
+    /// language claims -- `.cpp` for C++, the one Notepad++ would add. `None`
+    /// for the two choices that name no extension, and for a user-defined
+    /// language that declares none.
+    pub fn first_extension(self, langs: &UdlSet) -> Option<String> {
+        match self {
+            Language::Plain | Language::BuiltIn => None,
+            Language::Spec(index) => nn_core::LANGS
+                .get(index)
+                .and_then(|spec| nn_core::lang_first_extension(spec.name))
+                .map(str::to_string),
+            Language::Udl(index) => langs
+                .get(index)
+                .and_then(|udl| udl.extensions.first().cloned()),
+        }
+    }
+
     /// The lexer for this choice.
     ///
     /// An index past the end of the set falls back to the built-in lexer rather
@@ -204,6 +224,23 @@ mod tests {
             Language::for_path(&langs, Some(Path::new("/x/Makefile.log")), "#!/bin/sh"),
             Language::Udl(0)
         );
+    }
+
+    #[test]
+    fn a_language_s_first_extension_is_what_save_as_appends() {
+        let langs = logs();
+        assert_eq!(spec("C++").first_extension(&langs).as_deref(), Some("cpp"));
+        assert_eq!(spec("Python").first_extension(&langs).as_deref(), Some("py"));
+        assert_eq!(spec("Ada").first_extension(&langs).as_deref(), Some("ada"));
+        // A user-defined language answers with the first suffix it declares, and
+        // the two choices that name no language answer with nothing.
+        assert_eq!(Language::Udl(0).first_extension(&langs).as_deref(), Some("log"));
+        assert_eq!(Language::Plain.first_extension(&langs), None);
+        assert_eq!(Language::BuiltIn.first_extension(&langs), None);
+        assert_eq!(Language::Udl(usize::MAX).first_extension(&langs), None);
+        // A built-in language whose files carry no suffix appends nothing rather
+        // than the previous language's.
+        assert_eq!(spec("TeX").first_extension(&langs), None);
     }
 
     #[test]

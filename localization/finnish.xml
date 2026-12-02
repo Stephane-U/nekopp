@@ -472,6 +472,7 @@
                 <Item id="Save Current Macro" name="Tallenna nykyinen makro"/>
                 <Item id="Hash file:" name="Tarkistussummatiedosto:"/>
                 <Item id="File Dialog" name="Tiedostovalintaikkuna"/>
+                <Item id="Append Extension" name="Lisää tiedostopääte"/>
                 <Item id="New Document: EOL" name="Uusi asiakirja: rivinvaihto"/>
                 <Item id="New Document: Encoding" name="Uusi asiakirja: merkistökoodaus"/>
                 <Item id="New Document: Language" name="Uusi asiakirja: kieli"/>

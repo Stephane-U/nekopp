@@ -408,6 +408,7 @@
                 <Item id="Autosave" name="Automatické ukládání"/>
                 <Item id="length:" name="délka:"/>
                 <Item id="File Dialog" name="Dialog souborů"/>
+                <Item id="Append Extension" name="Připojit příponu"/>
                 <Item id="New Document: EOL" name="Nový dokument: konec řádku"/>
                 <Item id="New Document: Encoding" name="Nový dokument: kódování"/>
                 <Item id="New Document: Language" name="Nový dokument: jazyk"/>

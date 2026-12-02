@@ -855,7 +855,8 @@ files` -- rather than one per file. "Clear Recent" empties the list.
 - Open Folder as Workspace...
 - Reload from Disk (`Ctrl+Alt+R`)
 - Save (`Ctrl+S`)
-- Save As... (`Ctrl+Shift+S`)
+- Save As... (`Ctrl+Shift+S`), which appends the document's first extension to
+  a name typed without one when the Append Extension row is on
 - Save a Copy As...
 - Save All (`Ctrl+Alt+S`)
 - Rename...
@@ -2887,6 +2888,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Backup on Save | None, Simple, Verbose | None |
 | Autosave | Seconds between snapshots; zero is off | 7 |
 | File Dialog | System dialog (XDG portal) or built-in browser | System dialog |
+| Append Extension | On or off: whether Save As adds the document's first extension to a name typed without one | Off |
 | New Document: EOL | Windows (CR LF), Unix (LF) or Macintosh (CR) | Unix (LF) |
 | New Document: Encoding | The four Unicode forms, then the 41 code pages | UTF-8 |
 | New Document: Language | None, or one of the built-in languages | None |

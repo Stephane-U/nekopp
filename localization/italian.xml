@@ -432,6 +432,7 @@
                 <Item id="Hash file:" name="File per la somma di controllo:"/>
                 <Item id="System dialog" name="Finestra di dialogo di sistema"/>
                 <Item id="File Dialog" name="Finestra di dialogo file"/>
+                <Item id="Append Extension" name="Aggiungi estensione"/>
                 <Item id="New Document: EOL" name="Nuovo documento: fine riga"/>
                 <Item id="New Document: Encoding" name="Nuovo documento: codifica"/>
                 <Item id="New Document: Language" name="Nuovo documento: linguaggio"/>
