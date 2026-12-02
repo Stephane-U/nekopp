@@ -5279,9 +5279,17 @@ impl State {
                     .as_mut()
                     .and_then(|c| c.get_text().ok())
                     .unwrap_or_default();
-                if self.find.insert_text(&pasted) {
+                let pasted = self.find.insert_paste(&pasted);
+                if pasted.inserted {
                     self.refresh_find();
                     self.follow_incremental();
+                }
+                // What the field could not hold is said out loud: the pattern
+                // that runs is not the one that was copied, and a search for the
+                // wrong text is worse than one that was refused.
+                if pasted.dropped > 0 {
+                    self.status
+                        .set_message(Some(nn_app::findbar::left_out(pasted.dropped)));
                 }
                 redraw(self);
                 true

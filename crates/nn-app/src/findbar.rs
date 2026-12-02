@@ -573,6 +573,32 @@ pub struct FindBar {
     catalog: Option<Catalog>,
 }
 
+/// What the bar says when a paste lost characters.
+///
+/// A sentence rather than a count on its own, because the reader has to be told
+/// what happened to the pattern they pasted, and "left out" is the verb that
+/// says it in four words.
+pub fn left_out(dropped: usize) -> String {
+    if dropped == 1 {
+        "1 character the find field cannot show was left out".to_string()
+    } else {
+        format!("{dropped} characters the find field cannot show were left out")
+    }
+}
+
+/// What a paste put into the find field, and what it could not.
+///
+/// The reference warns when a pattern arrives with characters the field cannot
+/// show; the number is the warning.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Pasted {
+    /// Whether anything went into the field.
+    pub inserted: bool,
+    /// How many characters the field refused, because it is one line and they
+    /// are not.
+    pub dropped: usize,
+}
+
 impl FindBar {
     /// Builds a closed bar.
     pub fn new(metrics: Metrics, family: Family<'static>, char_width: f32) -> Self {
@@ -808,18 +834,32 @@ impl FindBar {
     /// Inserts a pasted string at the caret, and reports whether anything went
     /// in.
     ///
+    /// The count of what was left out is [`Pasted::dropped`], and the caller
+    /// says it out loud: a pattern that arrives with the newline that ended its
+    /// line loses that newline silently otherwise, and a search for the wrong
+    /// text is worse than a search that was refused.
+    pub fn insert_text(&mut self, text: &str) -> bool {
+        self.insert_paste(text).inserted
+    }
+
+    /// Inserts a pasted string, and reports what the field could not hold.
+    ///
     /// Control characters are dropped: a pattern copied from a file arrives
     /// with the newline that ended its line, and the field is one line with no
     /// way to show one. Flattened text can still match; a pattern carrying a
-    /// newline never would. A paste holding only white space returns false, so
-    /// the caller can leave the matches alone.
-    pub fn insert_text(&mut self, text: &str) -> bool {
-        let mut inserted = false;
-        for c in text.chars().filter(|c| !c.is_control()) {
+    /// newline never would. A paste holding only white space inserts nothing,
+    /// so the caller can leave the matches alone.
+    pub fn insert_paste(&mut self, text: &str) -> Pasted {
+        let mut pasted = Pasted::default();
+        for c in text.chars() {
+            if c.is_control() {
+                pasted.dropped += 1;
+                continue;
+            }
             self.insert_char(c);
-            inserted = true;
+            pasted.inserted = true;
         }
-        inserted
+        pasted
     }
 
     /// Deletes before the caret in the focused field.
@@ -2045,6 +2085,33 @@ mod tests {
         // come along for the ride.
         assert!(bar.insert_text("\talpha\n"));
         assert_eq!(bar.query.text(), "alpha");
+    }
+
+    #[test]
+    fn a_paste_says_what_it_could_not_keep() {
+        // The reference warns; this build counts and says. The number matters:
+        // a pattern that quietly lost its newline is a search for text the user
+        // did not paste.
+        let mut bar = bar();
+        bar.open_find();
+        let pasted = bar.insert_paste("\talpha\nbravo\r\n");
+        assert!(pasted.inserted);
+        assert_eq!(pasted.dropped, 4, "two tabs, three newlines: {pasted:?}");
+        assert_eq!(bar.query.text(), "alphabravo");
+        // A pattern the field can hold loses nothing and says nothing.
+        let mut clean = FindBar::new(Metrics::new(14.0, 20.0), Family::Monospace, 8.0);
+        clean.open_find();
+        let pasted = clean.insert_paste("plain text");
+        assert_eq!((pasted.inserted, pasted.dropped), (true, 0));
+        // And the sentence counts one as one.
+        assert_eq!(
+            left_out(1),
+            "1 character the find field cannot show was left out"
+        );
+        assert_eq!(
+            left_out(3),
+            "3 characters the find field cannot show were left out"
+        );
     }
 
     #[test]
