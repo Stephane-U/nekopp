@@ -445,6 +445,16 @@ nothing there has left the screen, so the top line stays where it is. Reading th
 end of the document as the end of the screen scrolled an empty buffer one row per
 Enter, which looked like every new line hiding the one before it.
 
+**A dropdown taller than the screen scrolls to its cursor.** The box is capped
+at the rows the screen has left under the bar, and from then on it keeps the
+highlighted row inside itself rather than always drawing the menu from its
+first row: Down walks past the bottom edge and the box follows. The cursor can
+leave the last row for the first in one press, so the shift is worked out from
+where the cursor landed rather than from the step that carried it. A row
+hidden above or below is an arrow on that edge of the frame, so a cut reads as
+"there is more" rather than as the end of the menu, and a submenu hangs off
+the row it is drawn on rather than off the index it has in its parent.
+
 **The furniture.** The tab strip with its pin mark and its colours, the split
 view both ways round and turned a quarter, the menu bar and its thirteen
 dropdowns with the window's labels, shortcut column, dim disabled rows, check

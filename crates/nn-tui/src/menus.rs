@@ -54,7 +54,8 @@ use unicode_width::UnicodeWidthChar;
 /// The character drawn on a row that opens a submenu.
 const ARROW: char = '▸';
 
-/// One open dropdown: which menu, and which row of it is highlighted.
+/// One open dropdown: which menu, which row of it is highlighted, and how far
+/// down the rows the box has been scrolled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Open {
     /// The submenu's index in the level above it, and its own index in the bar
@@ -62,6 +63,27 @@ struct Open {
     at: usize,
     /// The highlighted row, or `None` while a submenu is open beside it.
     row: Option<usize>,
+    /// The first row of the box, which is not the first row of the menu once the
+    /// menu is taller than the screen.
+    scroll: usize,
+    /// How many rows the box drew, which only the frame knows.
+    ///
+    /// Written by [`Menus::draw`] and read by the moves, the way
+    /// `Results::visible` is: a page of a dropdown is what the terminal had room
+    /// to show, and nothing else can answer it.
+    visible: usize,
+}
+
+impl Open {
+    /// A level on `at`, with nothing highlighted and nothing scrolled.
+    fn at(at: usize) -> Self {
+        Open {
+            at,
+            row: None,
+            scroll: 0,
+            visible: 0,
+        }
+    }
 }
 
 /// The bar, the dropdowns, and where the cursor is.
@@ -283,10 +305,7 @@ impl Menus {
     /// it is already up. `F9` and `F10` both land here.
     pub fn toggle(&mut self) {
         if self.open.is_empty() {
-            self.open.push(Open {
-                at: 0,
-                row: None,
-            });
+            self.open.push(Open::at(0));
             self.bar = true;
         } else {
             self.close();
@@ -396,6 +415,7 @@ impl Menus {
         if let Some(depth) = self.open.len().checked_sub(1) {
             if let Some(row) = self.row_for(key) {
                 self.open[depth].row = Some(row);
+                self.reveal(depth);
                 return self.choose();
             }
         }
@@ -409,7 +429,7 @@ impl Menus {
     /// one press, so it arrives where the two would have got to.
     fn open_menu(&mut self, menu: usize) {
         self.open.clear();
-        self.open.push(Open { at: menu, row: None });
+        self.open.push(Open::at(menu));
         self.bar = true;
         self.open_rows();
     }
@@ -434,10 +454,7 @@ impl Menus {
             return;
         }
         let next = (at as isize + delta).rem_euclid(count as isize) as usize;
-        self.open[0] = Open {
-            at: next,
-            row: None,
-        };
+        self.open[0] = Open::at(next);
     }
 
     /// Opens the highlighted title's dropdown.
@@ -449,6 +466,7 @@ impl Menus {
         let items = &self.menus[self.open[0].at].items;
         let first = items.iter().position(|item| !item.separator);
         self.open[0].row = first;
+        self.reveal(0);
     }
 
     /// Moves the highlight through the rows of the innermost open level, skipping
@@ -475,7 +493,39 @@ impl Menus {
         }
         if let Some(next) = next {
             self.open[depth].row = Some(next);
+            self.reveal(depth);
         }
+    }
+
+    /// Keeps the highlighted row inside the box, scrolling it the least it can,
+    /// and clamping at both ends.
+    ///
+    /// `step_row` walks with `rem_euclid`, so a move can leave the last row for
+    /// the first: the shift is worked out from where the cursor landed rather
+    /// than from the step that carried it there.
+    ///
+    /// Nothing happens before the first frame, because a level that has not been
+    /// drawn has no rows to be inside of, and `visible` is what says so.
+    fn reveal(&mut self, depth: usize) {
+        let Some(&Open { row: Some(row), .. }) = self.open.get(depth) else {
+            return;
+        };
+        let visible = self.open[depth].visible;
+        if visible == 0 {
+            return;
+        }
+        let mut scroll = self.open[depth].scroll;
+        if row < scroll {
+            scroll = row;
+        }
+        if row >= scroll + visible {
+            scroll = row + 1 - visible;
+        }
+        // The box stops where the menu stops, even when that leaves the cursor
+        // above its bottom edge: scrolling past the last row would draw blank
+        // lines under the menu.
+        let count = self.items_at(depth).len();
+        self.open[depth].scroll = scroll.min(count.saturating_sub(visible));
     }
 
     /// Opens the submenu on the highlighted row, if it has one.
@@ -494,7 +544,9 @@ impl Menus {
         let first = item.children.iter().position(|child| !child.separator);
         // The parent keeps its highlight but stops being the innermost level, so
         // Enter on it opens rather than runs.
-        self.open.push(Open { at: row, row: first });
+        let mut level = Open::at(row);
+        level.row = first;
+        self.open.push(level);
         self.bar = false;
     }
 
@@ -548,7 +600,11 @@ impl Menus {
     }
 
     /// Draws the bar on row 0 and every open dropdown below it.
-    pub fn draw(&self, grid: &mut Grid) {
+    ///
+    /// Takes the menus mutably because the frame is the only thing that knows
+    /// what the screen had room for, and a dropdown scrolled to its cursor
+    /// cannot be drawn by a reader that does not know how many rows fit.
+    pub fn draw(&mut self, grid: &mut Grid) {
         if grid.width() == 0 {
             return;
         }
@@ -591,51 +647,33 @@ impl Menus {
     }
 
     /// Draws the dropdown at `depth`: a box, its rows, and the shortcut column.
-    fn draw_level(&self, grid: &mut Grid, depth: usize) {
+    fn draw_level(&mut self, grid: &mut Grid, depth: usize) {
         let Some(&Open { row, .. }) = self.open.get(depth) else {
             return;
         };
-        let items = self.items_at(depth);
-        if items.is_empty() {
+        let Some(box_shape) = self.box_of(depth, grid) else {
             return;
-        }
-        let width = grid.width();
-        let height = grid.height();
-        let label_width = items
-            .iter()
-            .map(|item| {
-                self.tr(&item.label).chars().count() + usize::from(!item.children.is_empty()) * 2
-            })
-            .max()
-            .unwrap_or(0);
-        let shortcut_width = items
-            .iter()
-            .map(|item| item.shortcut.chars().count())
-            .max()
-            .unwrap_or(0);
-        // Two columns of padding inside the box, one of border on each side, and
-        // a gap between the labels and the chords.
-        let inner = label_width + if shortcut_width > 0 { shortcut_width + 3 } else { 0 };
-        let box_width = (inner + 4).min(width);
-        let left = self.left_of(depth).min(width.saturating_sub(box_width));
-        let top = match depth {
-            // The first dropdown hangs off the bar; every one after it hangs off
-            // the row that opened it.
-            0 => 1,
-            _ => self.top_of(depth),
         };
-        let rows = items.len() + 2;
-        let box_height = rows.min(height.saturating_sub(top));
-        if box_height < 3 {
-            return;
-        }
+        let (left, top, box_width, box_height, label_width) = box_shape;
+        // The frame is the one thing that knows how many rows fit, so it is the
+        // one that tells the state -- and it then puts the cursor back in them,
+        // which is how the first frame of a menu taller than the screen arrives
+        // already scrolled to the row it opens on.
+        self.open[depth].visible = box_height - 2;
+        self.reveal(depth);
+        let scroll = self.open[depth].scroll;
 
         // The border, as one rectangle.
         crate::screen::draw_frame(grid, left, top, box_width, box_height);
 
+        let items = self.items_at(depth);
         let letters = mnemonics(items.iter().map(|item| self.tr(&item.label)));
-        for (index, item) in items.iter().take(box_height - 2).enumerate() {
-            let at = top + 1 + index;
+        let last = (scroll + box_height - 2).min(items.len());
+        for (at_index, index) in (scroll..last).enumerate() {
+            let at = top + 1 + at_index;
+            let Some(item) = items.get(index) else {
+                break;
+            };
             let lit = row == Some(index);
             if item.separator {
                 for column in left + 1..left + box_width - 1 {
@@ -675,6 +713,60 @@ impl Menus {
                 grid.text(at, at_column, &item.shortcut, tone);
             }
         }
+
+        // A row the box could not show is a mark on the edge above or below it,
+        // so the cut reads as "there is more" rather than as the end of the
+        // menu.
+        if scroll > 0 {
+            grid.put(top, left + box_width - 2, '▲', Tone::MenuBorder);
+        }
+        if last < items.len() {
+            let bottom = top + box_height - 1;
+            grid.put(bottom, left + box_width - 2, '▼', Tone::MenuBorder);
+        }
+    }
+
+    /// The box a level is drawn in: where its corners go, how wide it is, and
+    /// how many rows of it the screen has room for.
+    ///
+    /// `None` when there is nothing to draw -- no rows, or no screen left under
+    /// the bar for a box with a border and one row in it.
+    fn box_of(&self, depth: usize, grid: &Grid) -> Option<(usize, usize, usize, usize, usize)> {
+        let items = self.items_at(depth);
+        if items.is_empty() {
+            return None;
+        }
+        let width = grid.width();
+        let height = grid.height();
+        let label_width = items
+            .iter()
+            .map(|item| {
+                self.tr(&item.label).chars().count() + usize::from(!item.children.is_empty()) * 2
+            })
+            .max()
+            .unwrap_or(0);
+        let shortcut_width = items
+            .iter()
+            .map(|item| item.shortcut.chars().count())
+            .max()
+            .unwrap_or(0);
+        // Two columns of padding inside the box, one of border on each side, and
+        // a gap between the labels and the chords.
+        let inner = label_width + if shortcut_width > 0 { shortcut_width + 3 } else { 0 };
+        let box_width = (inner + 4).min(width);
+        let left = self.left_of(depth).min(width.saturating_sub(box_width));
+        let top = match depth {
+            // The first dropdown hangs off the bar; every one after it hangs off
+            // the row that opened it.
+            0 => 1,
+            _ => self.top_of(depth),
+        };
+        let rows = items.len() + 2;
+        let box_height = rows.min(height.saturating_sub(top));
+        if box_height < 3 {
+            return None;
+        }
+        Some((left, top, box_width, box_height, label_width))
     }
 
     /// The column the box at `depth` starts at: under its title for the first
@@ -710,11 +802,17 @@ impl Menus {
     fn top_of(&self, depth: usize) -> usize {
         let mut top = 1usize;
         for level in 0..depth {
-            let Some(&Open { row: Some(row), .. }) = self.open.get(level) else {
+            let Some(&Open {
+                row: Some(row),
+                scroll,
+                ..
+            }) = self.open.get(level)
+            else {
                 return top;
             };
-            // One for the top border, and one for each row above it.
-            top += 1 + row;
+            // One for the top border, and one for each row above it -- counted
+            // from the first row the box is showing, not from the menu's.
+            top += 1 + row.saturating_sub(scroll);
         }
         top
     }
@@ -1022,7 +1120,7 @@ mod tests {
             .iter()
             .position(|menu| menu.title == "Encoding")
             .expect("Encoding");
-        menus.open[0] = Open { at, row: None };
+        menus.open[0] = Open::at(at);
         menus.handle(Key::Down);
         // The Character sets row is the dropdown's first submenu.
         let sets = (0..menus.items_at(0).len())
@@ -1115,6 +1213,19 @@ mod tests {
     /// Whether a cell is drawn in one of the inks a menu letter takes.
     fn is_hot(cell: crate::screen::Cell) -> bool {
         matches!(cell.tone, Tone::MenuHot | Tone::MenuHotHover)
+    }
+
+    /// The screen row a dropdown draws its cursor on, below the bar.
+    fn lit_row(grid: &Grid) -> Option<usize> {
+        (1..grid.height()).find(|&row| {
+            (0..grid.width()).any(|column| grid.get(row, column).tone == Tone::MenuHover)
+        })
+    }
+
+    /// The screen row a mark on a box's edge was drawn at, if there is one.
+    fn edge_mark(grid: &Grid, mark: char) -> Option<usize> {
+        (0..grid.height())
+            .find(|&row| (0..grid.width()).any(|column| grid.get(row, column).ch == mark))
     }
 
     #[test]
@@ -1236,6 +1347,117 @@ mod tests {
         // With the menus shut, the same letter goes to the title again.
         assert_eq!(menus.press('n'), None);
         assert_eq!(menus.titles()[menus.open[0].at], "Encoding");
+    }
+
+    #[test]
+    fn a_dropdown_taller_than_the_screen_scrolls_to_keep_the_cursor_in_it() {
+        // Nine rows fit under the bar, and the File menu is longer than that.
+        let mut menus = bar();
+        menus.toggle();
+        menus.handle(Key::Down);
+        assert!(menus.items_at(0).len() > 9, "the File menu grew short");
+        for _ in 0..12 {
+            menus.handle(Key::Down);
+            let mut grid = Grid::new(60, 12);
+            menus.draw(&mut grid);
+            let row = lit_row(&grid).expect("a lit row");
+            assert!((2..=10).contains(&row), "the cursor was drawn at {row}");
+        }
+        // The box has scrolled, and the edge above says so; there is more below,
+        // so the edge below says so too.
+        assert!(menus.open[0].scroll > 0, "nothing scrolled");
+        let mut grid = Grid::new(60, 12);
+        menus.draw(&mut grid);
+        assert_eq!(edge_mark(&grid, '▲'), Some(1), "no mark above");
+        assert_eq!(edge_mark(&grid, '▼'), Some(11), "no mark below");
+        // The last row a cursor can stand on is reachable, and at the end the box
+        // stops: the cursor stays inside it and only the mark above is left. The
+        // menu's own last row can be a rule, which no cursor stands on.
+        let last = (0..menus.items_at(0).len())
+            .rev()
+            .find(|&index| !menus.items_at(0)[index].separator)
+            .expect("a row");
+        for _ in 0..menus.items_at(0).len() {
+            if menus.open[0].row == Some(last) {
+                break;
+            }
+            menus.handle(Key::Down);
+        }
+        assert_eq!(menus.open[0].row, Some(last), "the last row is unreachable");
+        let mut grid = Grid::new(60, 12);
+        menus.draw(&mut grid);
+        let row = lit_row(&grid).expect("a lit row");
+        assert!((2..=10).contains(&row), "the last row was drawn at {row}");
+        assert_eq!(edge_mark(&grid, '▼'), None, "a mark below the last row");
+    }
+
+    #[test]
+    fn a_menu_that_fits_is_drawn_whole_with_no_marks() {
+        let mut menus = bar();
+        menus.toggle();
+        menus.handle(Key::Down);
+        let mut grid = Grid::new(60, 40);
+        menus.draw(&mut grid);
+        assert_eq!(menus.open[0].scroll, 0);
+        assert_eq!(edge_mark(&grid, '▲'), None);
+        assert_eq!(edge_mark(&grid, '▼'), None);
+        // Every row of the File menu is drawn, and the box closes under the
+        // last of them: one row for the bar, one for the top border.
+        assert_eq!(edge_mark(&grid, '└'), Some(menus.items_at(0).len() + 2));
+    }
+
+    #[test]
+    fn another_title_starts_its_dropdown_at_the_top_again() {
+        let mut menus = bar();
+        menus.toggle();
+        menus.handle(Key::Down);
+        for _ in 0..12 {
+            menus.handle(Key::Down);
+        }
+        let mut grid = Grid::new(60, 12);
+        menus.draw(&mut grid);
+        assert!(menus.open[0].scroll > 0);
+        // Escape puts the bar away, and the next dropdown opens on its first
+        // row rather than where the last one stopped.
+        menus.handle(Key::Escape);
+        assert!(!menus.is_open());
+        menus.toggle();
+        menus.handle(Key::Down);
+        menus.draw(&mut grid);
+        assert_eq!(menus.open[0].scroll, 0, "the new box kept the old scroll");
+    }
+
+    #[test]
+    fn a_submenu_hangs_off_the_row_the_box_is_showing() {
+        // A box that has scrolled draws its rows in different places, and a
+        // submenu has to hang off the row it is drawn on rather than off the
+        // index it has in the menu.
+        let mut menus = bar();
+        menus.toggle();
+        let at = menus
+            .menus
+            .iter()
+            .position(|menu| menu.title == "Language")
+            .expect("Language");
+        menus.open[0] = Open::at(at);
+        menus.handle(Key::Down);
+        // The two submenus are the last rows of that menu, which puts them under
+        // the box's bottom edge on a screen this short.
+        let last = menus.items_at(0).len() - 1;
+        while menus.open[0].row != Some(last) {
+            menus.handle(Key::Down);
+        }
+        assert!(!menus.items_at(0)[last].children.is_empty());
+        let mut grid = Grid::new(60, 10);
+        menus.draw(&mut grid);
+        assert!(menus.open[0].scroll > 0, "the parent never scrolled");
+        menus.handle(Key::Enter);
+        assert_eq!(menus.open.len(), 2, "the submenu did not open");
+        menus.draw(&mut grid);
+        let lit = lit_row(&grid).expect("the parent's row is lit");
+        // The box hangs off its row: the top border stands on the row that
+        // opened it, and its first row is beside the one below.
+        assert_eq!(menus.top_of(1), lit, "the submenu missed its row");
     }
 
     #[test]
