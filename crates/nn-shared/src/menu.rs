@@ -707,6 +707,8 @@ pub fn search_items() -> Vec<Item> {
         Item::new("Replace in Files...", Action::ReplaceInFiles),
         Item::new("Find Next", Action::FindNext),
         Item::new("Find Previous", Action::FindPrev),
+        Item::new("Find All in Current Document", Action::FindAll),
+        Item::new("Find All in All Opened Documents", Action::FindAllOpened),
         Item::new("Select and Find Next", Action::SelectAndFindNext),
         Item::new("Select and Find Previous", Action::SelectAndFindPrev),
         Item::new("Find (Volatile) Next", Action::VolatileFindNext),

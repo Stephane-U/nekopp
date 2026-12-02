@@ -22,7 +22,7 @@
 //! first time a plural was fixed in one of them, and the drift would be
 //! invisible until someone ran both programs side by side.
 
-use nn_core::Hit;
+use nn_core::{Document, Hit, Search};
 
 /// `text` cut to `columns` characters, marking the cut with an ellipsis.
 ///
@@ -81,6 +81,34 @@ pub fn count_files(hits: &[Hit]) -> usize {
     paths.sort();
     paths.dedup();
     paths.len()
+}
+
+/// One row per match `search` finds in `doc`, named after tab `tab`.
+///
+/// The tab number travels with the row, so a hit in a buffer that has never
+/// been saved can be opened by switching to that tab rather than by touching
+/// the filesystem -- and an unsaved buffer is named `new N` here rather than in
+/// each front-end, so the row says the same thing in both.
+pub fn rows_in(doc: &Document, search: &Search, tab: usize) -> Vec<Hit> {
+    let path = doc
+        .path()
+        .map(std::path::Path::to_path_buf)
+        .unwrap_or_else(|| std::path::PathBuf::from(format!("new {}", tab + 1)));
+    search
+        .find_all(doc)
+        .into_iter()
+        .map(|range| {
+            let line = doc.char_to_line(range.start);
+            let column = range.start - doc.line_to_char(line);
+            Hit {
+                path: path.clone(),
+                line,
+                column,
+                text: doc.line(line).trim_end().to_string(),
+                tab: Some(tab),
+            }
+        })
+        .collect()
 }
 
 /// The plain header: how many results, in how many files.
@@ -144,6 +172,26 @@ mod tests {
         assert_eq!(hits_noun(3), "3 hits");
         assert_eq!(files_noun(1), "1 file");
         assert_eq!(files_noun(2), "2 files");
+    }
+
+    #[test]
+    fn rows_from_a_buffer_name_it_and_carry_its_tab() {
+        let text = "one needle\ntwo\nthree needle\n";
+        let doc = Document::from_text(text);
+        let search = Search::new("needle", nn_core::SearchOptions::default()).expect("pattern");
+        let rows = rows_in(&doc, &search, 1);
+        assert_eq!(rows.len(), 2);
+        // No path on disk, so the buffer is named by its place in the strip --
+        // counted from one, as every number a reader sees is.
+        assert_eq!(rows[0].path, PathBuf::from("new 2"));
+        assert_eq!(rows[0].line, 0);
+        assert_eq!(rows[1].line, 2);
+        assert_eq!(rows[1].column, 6);
+        // The row is a pointer to the line, so its text is that line.
+        assert_eq!(rows[1].text, "three needle");
+        // And the tab it came from travels with it, which is what lets a hit in
+        // a buffer nobody saved be opened by switching to it.
+        assert_eq!(rows[0].tab, Some(1));
     }
 
     #[test]

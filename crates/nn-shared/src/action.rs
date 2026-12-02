@@ -243,6 +243,10 @@ pub enum Action {
     Replace,
     FindNext,
     FindPrev,
+    /// Lists every match in the document in front.
+    FindAll,
+    /// Lists every match in every open document.
+    FindAllOpened,
     FindInFiles,
     /// Replaces in every file of a folder, in place.
     ReplaceInFiles,
@@ -681,6 +685,8 @@ impl Action {
             Action::Replace => "replace",
             Action::FindNext => "find_next",
             Action::FindPrev => "find_prev",
+            Action::FindAll => "find_all",
+            Action::FindAllOpened => "find_all_opened",
             Action::FindInFiles => "find_in_files",
             Action::ReplaceInFiles => "replace_in_files",
             Action::IncrementalSearch => "incremental_search",
@@ -1022,6 +1028,8 @@ impl Action {
             "replace" => Action::Replace,
             "find_next" => Action::FindNext,
             "find_prev" => Action::FindPrev,
+            "find_all" => Action::FindAll,
+            "find_all_opened" => Action::FindAllOpened,
             "find_in_files" => Action::FindInFiles,
             "replace_in_files" => Action::ReplaceInFiles,
             "incremental_search" => Action::IncrementalSearch,
@@ -1465,6 +1473,8 @@ impl Action {
         Action::Replace,
         Action::FindNext,
         Action::FindPrev,
+        Action::FindAll,
+        Action::FindAllOpened,
         Action::FindInFiles,
         Action::ReplaceInFiles,
         Action::IncrementalSearch,

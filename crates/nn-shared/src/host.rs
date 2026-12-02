@@ -1066,6 +1066,8 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::DocumentPeeker
             | Action::EditContextMenu
             | Action::ExportShortcuts
+            | Action::FindAll
+            | Action::FindAllOpened
             | Action::FindCharInRange
             | Action::FindInProjects
             | Action::Forum

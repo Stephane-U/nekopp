@@ -49,7 +49,7 @@
 use std::ops::Range;
 
 use nn_core::search::{Search, SearchMode, SearchOptions};
-use nn_core::Editor;
+use nn_core::{Document, Editor, Hit};
 use nn_shared::i18n::Catalog;
 
 use crate::keys::Key;
@@ -695,6 +695,25 @@ impl Find {
         // dot a second match on the same line had just put down.
         if !editor.doc.is_bookmarked(line) {
             editor.doc.toggle_bookmark(line);
+        }
+    }
+
+    /// The pattern as it stands, for a message that has to quote it.
+    pub fn pattern(&self) -> &str {
+        &self.query
+    }
+
+    /// Every match in `doc`, as results-list rows named after tab `tab`.
+    ///
+    /// Searched again from the document rather than read off the bar's own
+    /// hits: those describe the frame the bar last searched, and a list that is
+    /// about to be read is allowed to cost one pass. The rows come from
+    /// `nn_shared` so a hit in an unsaved buffer is named the way the window
+    /// names it.
+    pub fn hits_in(&self, doc: &Document, tab: usize) -> Vec<Hit> {
+        match self.search() {
+            Some(search) => nn_shared::results::rows_in(doc, &search, tab),
+            None => Vec::new(),
         }
     }
 

@@ -4087,14 +4087,73 @@ impl App {
                     directory.display(),
                     hits_noun(hits.len())
                 );
-                self.results.set_hits(hits);
-                self.symbols.close();
-                self.docs.close();
+                self.list_hits(hits);
                 self.say(&message, false);
             }
             // The window says the same thing, on the desk it prints to.
             Err(error) => self.say(&format!("bad pattern: {error}"), true),
         }
+    }
+
+    /// Lists every match in the document in front.
+    ///
+    /// Notepad++'s "Find All in Current Document", which the window offers as a
+    /// button under the find bar and the terminal offers as a menu row: the bar
+    /// has nine marks and a terminal row is worth more spent on the document.
+    /// The list is the same one Find in Files fills, so a hit is opened the same
+    /// way -- including a hit in a buffer that has no file, which switches tabs
+    /// instead of reading the disk.
+    fn find_all_in_document(&mut self) {
+        let pattern = self.find.pattern().to_string();
+        if pattern.is_empty() {
+            self.say("find all: type a pattern first", true);
+            return;
+        }
+        let tab = self.active;
+        let hits = self.find.hits_in(&self.tabs[tab].editor.doc, tab);
+        let said = format!("{pattern:?}: {}", hits_noun(hits.len()));
+        self.list_hits(hits);
+        self.say(&said, false);
+    }
+
+    /// Lists every match in every open document, unsaved buffers among them.
+    ///
+    /// A folder search reads the disk, which is why it never sees a buffer that
+    /// was never written; this command is about the tabs, so it reads them. The
+    /// files it counts are the tabs that held something, so "2 of 5" is a count
+    /// of open documents rather than of anything on disk.
+    fn find_all_in_opened_documents(&mut self) {
+        let pattern = self.find.pattern().to_string();
+        if pattern.is_empty() {
+            self.say("find all: type a pattern first", true);
+            return;
+        }
+        let mut hits = Vec::new();
+        let mut files = 0usize;
+        for tab in 0..self.tabs.len() {
+            let found = self.find.hits_in(&self.tabs[tab].editor.doc, tab);
+            if !found.is_empty() {
+                files += 1;
+            }
+            hits.extend(found);
+        }
+        let said = format!(
+            "{pattern:?}: {}, {files} of {}",
+            hits_noun(hits.len()),
+            files_noun(self.tabs.len())
+        );
+        self.list_hits(hits);
+        self.say(&said, false);
+    }
+
+    /// Puts `hits` in the results list and brings it to the front.
+    ///
+    /// The other two lists are closed because only one of them can have the
+    /// rows: a terminal has one bottom edge.
+    fn list_hits(&mut self, hits: Vec<nn_core::Hit>) {
+        self.results.set_hits(hits);
+        self.symbols.close();
+        self.docs.close();
     }
 
     /// Reads `needle => pin in ~/src filters *.rs`, counts, and asks.
@@ -7073,6 +7132,11 @@ impl nn_shared::host::Host for App {
             // front-ends land on the same hit.
             Action::SelectAndFindNext => self.select_and_find(true),
             Action::SelectAndFindPrev => self.select_and_find(false),
+            // The window's two listing buttons, which a terminal reaches from
+            // the Search menu instead: the bar's row is spent on the marks and
+            // a menu row costs nothing until it is opened.
+            Action::FindAll => self.find_all_in_document(),
+            Action::FindAllOpened => self.find_all_in_opened_documents(),
             Action::VolatileFindNext => self.volatile_find(true),
             Action::VolatileFindPrev => self.volatile_find(false),
             // The window's `F12`, less the parts a terminal has not got: there is
@@ -10384,6 +10448,62 @@ mod tests {
         assert_eq!(app.tab().editor.selection_start(), 201);
         app.handle(Key::Down);
         assert_eq!(app.tab().editor.selection_start(), 409);
+    }
+
+    #[test]
+    fn find_all_lists_the_matches_of_the_document_in_front() {
+        let mut front = app("one needle\ntwo\nthree needle\n");
+        front.run(Action::Find);
+        for ch in "needle".chars() {
+            front.handle(Key::Char(ch));
+        }
+        front.run(Action::FindAll);
+        assert!(front.results.is_open(), "the list stayed down");
+        assert_eq!(front.results.hits().len(), 2);
+        assert_eq!(front.message(), Some("\"needle\": 2 hits"));
+        // Stepping to a hit puts the caret on it, which is what the list is for.
+        front.open_hit(1);
+        let caret = front.tab().editor.caret();
+        assert_eq!(front.tab().editor.doc.char_to_line(caret), 2);
+        // With no pattern there is nothing to list, and the row says so rather
+        // than opening an empty list.
+        let mut empty = app("one needle\n");
+        empty.run(Action::FindAll);
+        assert!(!empty.results.is_open());
+        assert_eq!(empty.message(), Some("find all: type a pattern first"));
+    }
+
+    #[test]
+    fn find_all_in_every_opened_document_reads_the_buffers_and_switches_to_them() {
+        let first = temp("find-all-opened-first.txt");
+        let second = temp("find-all-opened-second.txt");
+        std::fs::write(&first, "a needle\n").expect("write");
+        std::fs::write(&second, "b\nneedle\n").expect("write");
+        let mut app = app("");
+        app.tabs = vec![
+            Tab::new(Document::from_file(&first).expect("first"), &UdlSet::new()),
+            Tab::new(Document::from_file(&second).expect("second"), &UdlSet::new()),
+        ];
+        app.active = 0;
+        // A third tab nobody saved: the folder search cannot see it, this one
+        // must, because the command is about the buffers.
+        app.tabs
+            .push(Tab::new(Document::from_text("c\nneedle here\n"), &UdlSet::new()));
+        app.run(Action::Find);
+        for ch in "needle".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.run(Action::FindAllOpened);
+        assert_eq!(app.results.hits().len(), 3);
+        assert_eq!(app.message(), Some("\"needle\": 3 hits, 3 of 3 files"));
+        // The hit in the unsaved buffer switches to that buffer rather than
+        // trying to open a file that does not exist.
+        app.open_hit(2);
+        assert_eq!(app.active, 2);
+        let caret = app.tab().editor.caret();
+        assert_eq!(app.tab().editor.doc.char_to_line(caret), 1);
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
     }
 
     /// A folder of two files that share the word `needle`, for the searches.

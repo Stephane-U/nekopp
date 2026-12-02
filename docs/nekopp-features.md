@@ -1251,6 +1251,12 @@ opening the dialog's own list, and clicking a row there opens the file at the
 line. Each of the three swap buttons does one of the pull-down's three entries,
 because three small buttons cost one click where a pull-down costs two.
 
+The two "Find All" commands are in the Search menu as well, so the terminal
+reaches them the same way: the bar there is one row of marks and has no room for
+buttons. They list the matches of the buffers rather than of the disk, so a
+document nobody has saved is searched, and a row from one switches to its tab
+instead of opening a path that does not exist.
+
 "Find (Volatile) Next" and its previous sibling search without changing what is
 remembered as the search. "Select and Find Next" starts a selection at the
 caret and extends it to the next match, which is how a list of occurrences is

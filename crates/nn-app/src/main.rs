@@ -8405,26 +8405,7 @@ impl State {
     /// The tab number travels with the row, so the panel can jump to a buffer
     /// that has never been saved, which has no path to open.
     fn hits_in_tab(&self, search: &nn_core::Search, index: usize) -> Vec<nn_core::Hit> {
-        let doc = &self.tabs[index].editor.doc;
-        let path = doc
-            .path()
-            .map(std::path::Path::to_path_buf)
-            .unwrap_or_else(|| std::path::PathBuf::from(format!("new {}", index + 1)));
-        search
-            .find_all(doc)
-            .into_iter()
-            .map(|range| {
-                let line = doc.char_to_line(range.start);
-                let column = range.start - doc.line_to_char(line);
-                nn_core::Hit {
-                    path: path.clone(),
-                    line,
-                    column,
-                    text: doc.line(line).trim_end().to_string(),
-                    tab: Some(index),
-                }
-            })
-            .collect()
+        nn_shared::results::rows_in(&self.tabs[index].editor.doc, search, index)
     }
 
     /// Lists every match in the active document, Notepad++'s "Find All in
@@ -11039,6 +11020,8 @@ impl nn_shared::host::Host for State {
                     self.after_edit(|ed| ed.insert(&text));
                 }
             }
+            Action::FindAll => self.find_all_in_document(),
+            Action::FindAllOpened => self.find_all_in_opened_documents(),
             Action::SelectAndFindNext => self.select_and_find(true),
             Action::SelectAndFindPrev => self.select_and_find(false),
             Action::VolatileFindNext => self.volatile_find(true),
