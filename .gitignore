@@ -27,4 +27,9 @@
 /debian/debhelper-build-stamp
 /debian/files
 /debian/npp/
+/debian/npp-tui/
+/debian/npp-mcp/
+/debian/npp-full/
+/debian/tmp/
+/debian/*.debhelper.log
 /debian/*.substvars
