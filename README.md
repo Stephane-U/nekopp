@@ -101,6 +101,15 @@ page each: `npp` the window, `npp-tui` the terminal front-end and `npp-mcp` the
 MCP server. The source format is `3.0 (quilt)`; the script builds the binaries in
 the tree, so no orig tarball is needed unless a source package is being made.
 
+The AppImage holds the same three. With no argument it starts the window,
+`--tui` starts the terminal editor and `--mcp` the server, and a link named
+after one of them starts it without a flag:
+
+```sh
+ln -s npp-0.7.3-x86_64.AppImage npp-tui
+./npp-tui some/file.txt
+```
+
 ## Documentation
 
 | File | What it is |
