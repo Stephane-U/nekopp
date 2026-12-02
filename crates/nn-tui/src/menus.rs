@@ -93,6 +93,13 @@ pub struct Menus {
     open: Vec<Open>,
     /// Whether the bar itself has the focus, as opposed to a dropdown.
     bar: bool,
+    /// Whether the bar is on screen with no menu open.
+    ///
+    /// The window's bar is furniture and this is the same setting that decides
+    /// it -- `Hide Menu Bar` off is a bar that is always there, on is Midnight
+    /// Commander's, which `F9` brings up and `Escape` puts away. The shell reads
+    /// the settings and sets it; nothing here decides.
+    permanent: bool,
     /// The catalogue the titles and labels are read through, or `None` for
     /// English.
     ///
@@ -133,6 +140,9 @@ impl Menus {
             menus,
             open: Vec::new(),
             bar: true,
+            // The shell sets this from the settings, which is where the window
+            // reads the same answer from.
+            permanent: false,
             catalog: None,
         };
         menus.add_split_rows();
@@ -301,12 +311,33 @@ impl Menus {
         !self.open.is_empty()
     }
 
+    /// Whether the bar is drawn with no menu open.
+    pub fn bar_is_permanent(&self) -> bool {
+        self.permanent
+    }
+
+    /// Says whether the bar is furniture rather than something `F9` brings up.
+    ///
+    /// A bar that is already on screen gives its first press to the dropdown
+    /// instead of revealing itself, so a menu opened this way arrives where the
+    /// second press used to put it.
+    pub fn set_permanent(&mut self, permanent: bool) {
+        self.permanent = permanent;
+    }
+
     /// Opens the bar with the first title highlighted, or closes everything if
     /// it is already up. `F9` and `F10` both land here.
+    ///
+    /// When the bar is already on screen the press opens the first title's
+    /// dropdown as well, because there is nothing for it to reveal: one press
+    /// then reaches the rows, which is where two presses used to get to.
     pub fn toggle(&mut self) {
         if self.open.is_empty() {
             self.open.push(Open::at(0));
             self.bar = true;
+            if self.permanent {
+                self.open_rows();
+            }
         } else {
             self.close();
         }

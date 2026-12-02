@@ -455,6 +455,18 @@ hidden above or below is an arrow on that edge of the frame, so a cut reads as
 "there is more" rather than as the end of the menu, and a submenu hangs off
 the row it is drawn on rather than off the index it has in its parent.
 
+**The menu bar stands on the first row.** The bar is the window's own, drawn
+from the first frame: the thirteen titles, each with its letter, the open one
+lit, and the document starting on the row under it -- with the tab strip in
+between when more than one is open. `F9` or `F10` therefore opens the `File`
+dropdown on that press rather than the next, because there is nothing left for
+it to reveal; `Escape` puts the dropdown away and leaves the titles. The
+`Hide Menu Bar` preference turns the bar into Midnight Commander's, on screen
+only while it is open, and that is the layout the shell had before the bar
+became furniture. `Distraction Free Mode` takes the bar with the strip and the
+status row, and a screen too short for the strip drops the strip and keeps the
+bar.
+
 **The furniture.** The tab strip with its pin mark and its colours, the split
 view both ways round and turned a quarter, the menu bar and its thirteen
 dropdowns with the window's labels, shortcut column, dim disabled rows, check
