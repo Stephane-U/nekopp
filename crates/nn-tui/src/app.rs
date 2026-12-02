@@ -5158,7 +5158,11 @@ impl App {
         } else {
             self.find.rows()
         };
-        let room = height.saturating_sub(find_rows + 1) / 2;
+        // One row for the status bar, unless it is hidden or the mode has
+        // taken it: the row the bar was on becomes a row of the document, and
+        // everything stacked above it moves down with it.
+        let status = usize::from(!self.distraction_free && !self.settings.hide_status_bar);
+        let room = height.saturating_sub(find_rows + status) / 2;
         let results_rows = if self.docs.is_open() {
             self.docs.screen_rows(room)
         } else if self.symbols.is_open() {
@@ -5166,20 +5170,17 @@ impl App {
         } else {
             self.results.screen_rows(room)
         };
-        let block_top = height.saturating_sub(1 + find_rows + results_rows);
+        let block_top = height.saturating_sub(status + find_rows + results_rows);
         let layout = Layout {
             dock,
             list: (results_rows > 0).then(|| (block_top + find_rows, results_rows)),
             bar_row: (find_rows > 0).then_some(block_top),
-            // One past the last row rather than on it, in distraction-free mode:
-            // the row the status was on is a row of text. The count is what the
-            // text area is measured from, so it is the only place the difference
-            // has to be written down.
-            status_row: if self.distraction_free {
-                height
-            } else {
-                height - 1
-            },
+            // One past the last row rather than on it, when there is no bar to
+            // draw: in distraction-free mode and with the row hidden, the row
+            // the status was on is a row of text. The count is what the text
+            // area is measured from, so it is the only place the difference has
+            // to be written down.
+            status_row: height - status,
         };
         let status_row = layout.status_row;
         // The area the panes share: under the strip, above whatever is stacked
@@ -5368,7 +5369,7 @@ impl App {
         if self.find.floating() && self.find.is_open() {
             self.find.draw_floating(grid, area);
         }
-        if !self.distraction_free {
+        if !self.distraction_free && !self.settings.hide_status_bar {
             self.draw_status(grid, status_row, width);
         }
         // The completion list over the text: it is the answer to a chord the
@@ -13031,6 +13032,24 @@ mod tests {
         let rows = drawn(&mut app, 60, 4);
         assert!(rows[3].contains("Ln 2, Col 2"), "{:?}", rows);
         assert!(rows[3].trim_start().starts_with("[No Name] [+]"), "{:?}", rows);
+    }
+
+    #[test]
+    fn hiding_the_status_bar_gives_its_row_to_the_document() {
+        // Status Bar > Hide, which the window has had since pass 260 and the
+        // cell grid never read: the row the bar was on becomes a row of text,
+        // which is the only thing "hide" can mean in a fixed grid.
+        let mut app = app("one\ntwo\nthree\nfour\n");
+        let shown = drawn(&mut app, 20, 4);
+        assert!(shown[3].contains("Ln 1, Col 1"), "{:?}", shown);
+        assert!(!shown[3].contains("four"), "{:?}", shown);
+        app.settings_mut().hide_status_bar = true;
+        app.apply_settings();
+        let hidden = drawn(&mut app, 20, 4);
+        assert!(!hidden[3].contains("Ln 1"), "{:?}", hidden);
+        // The fourth line, under its number in the gutter: the row the bar was
+        // on is text now.
+        assert!(hidden[3].trim_end().ends_with("four"), "{:?}", hidden);
     }
 
     #[test]
