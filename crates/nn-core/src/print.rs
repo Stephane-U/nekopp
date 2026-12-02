@@ -130,6 +130,61 @@ impl Margins {
         top: 56.7,
         bottom: 56.7,
     };
+
+    /// Half an inch, for a page that has to hold as much as it can.
+    pub const NARROW: Margins = Margins {
+        left: 36.0,
+        right: 36.0,
+        top: 36.0,
+        bottom: 36.0,
+    };
+
+    /// Three centimetres, for a draft someone will write on.
+    pub const WIDE: Margins = Margins {
+        left: 85.0,
+        right: 85.0,
+        top: 85.0,
+        bottom: 85.0,
+    };
+    /// The three, narrowest first.
+    ///
+    /// Three rather than a number per side, because the one dialog that sets
+    /// them is a row of buttons: the manual's field takes millimetres per edge,
+    /// and a terminal -- and a preview with no text field -- has no way to type
+    /// four numbers into a page.
+    pub const ALL: [Margins; 3] = [Margins::NARROW, Margins::NORMAL, Margins::WIDE];
+
+    /// The key the settings file stores this margin under.
+    pub fn key(&self) -> &'static str {
+        match *self {
+            Margins::NARROW => "narrow",
+            Margins::WIDE => "wide",
+            _ => "normal",
+        }
+    }
+
+    /// The name the button shows.
+    pub fn name(&self) -> &'static str {
+        match *self {
+            Margins::NARROW => "Narrow",
+            Margins::WIDE => "Wide",
+            _ => "Normal",
+        }
+    }
+
+    /// The margins with this key, if any.
+    pub fn from_key(key: &str) -> Option<Margins> {
+        Margins::ALL.into_iter().find(|margins| margins.key() == key)
+    }
+
+    /// The next of the three, wrapping.
+    pub fn next(&self) -> Margins {
+        let index = Margins::ALL
+            .iter()
+            .position(|margins| margins == self)
+            .unwrap_or(1);
+        Margins::ALL[(index + 1) % Margins::ALL.len()]
+    }
 }
 
 /// How a document is laid out on paper.
@@ -248,6 +303,27 @@ impl Layout {
     pub fn is_empty(&self) -> bool {
         self.pages.is_empty()
     }
+
+    /// The pages from `from` to `to`, counted from one and clamped.
+    ///
+    /// A page keeps the header and footer it was laid out with, so a run of
+    /// `Print` pages 3 to 5 carries 3, 4 and 5 in its footers rather than
+    /// starting again at one. The clamp is what makes `from` past the end a
+    /// blank run instead of a panic, and `to` before `from` a single page: a
+    /// range typed into a dialog is not always a sensible one.
+    pub fn range(&self, from: usize, to: usize) -> Layout {
+        let first = from.max(1) - 1;
+        let last = to.min(self.len()).max(first + 1);
+        Layout {
+            pages: self
+                .pages
+                .get(first..last)
+                .map(|pages| pages.to_vec())
+                .unwrap_or_default(),
+            columns: self.columns,
+            rows: self.rows,
+        }
+    }
 }
 
 /// What the header and footer templates can refer to.
@@ -259,6 +335,8 @@ pub struct Fields {
     pub path: String,
     /// The date, as `YYYY-MM-DD`.
     pub date: String,
+    /// The same day spelled out, as `Wednesday, 14 May 2025`.
+    pub long_date: String,
     /// The time, as `HH:MM:SS`.
     pub time: String,
 }
@@ -272,11 +350,98 @@ impl Fields {
             None => (stamp.clone(), String::new()),
         };
         Self {
-            date,
+            date: date.clone(),
+            long_date: long_date(&date),
             time,
             ..Self::default()
         }
     }
+
+    /// The directory of the file, empty for an unsaved buffer.
+    ///
+    /// A string rather than a `Path`, because the only reader is a template.
+    pub fn directory(&self) -> String {
+        match self.path.rsplit_once('/') {
+            Some((directory, _)) => directory.to_string(),
+            None => String::new(),
+        }
+    }
+}
+
+/// The days and months a long date is spelled with.
+///
+/// Two tables rather than a crate: this is the whole of what a header needs,
+/// and the project has kept its dependency list at the text stack it renders
+/// with. The first of March 2025 was a Saturday, which is what anchors the
+/// weekday count.
+const WEEKDAYS: [&str; 7] = [
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+];
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
+/// `YYYY-MM-DD` spelled out, or the stamp as it stands when it is not one.
+pub fn long_date(date: &str) -> String {
+    let mut parts = date.split('-');
+    let (Some(year), Some(month), Some(day)) = (parts.next(), parts.next(), parts.next()) else {
+        return date.to_string();
+    };
+    let (Ok(year), Ok(month), Ok(day)) = (
+        year.parse::<i64>(),
+        month.parse::<u32>(),
+        day.parse::<u32>(),
+    ) else {
+        return date.to_string();
+    };
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return date.to_string();
+    }
+    // Days since the epoch, by the civil-from-days algorithm's inverse: the
+    // count of days in a year is 365 or 366, and a month is looked up rather
+    // than guessed, which is all a header needs.
+    let weekday = weekday_of(year, month, day);
+    format!(
+        "{}, {} {} {}",
+        WEEKDAYS[weekday],
+        day,
+        MONTHS[(month - 1) as usize],
+        year
+    )
+}
+
+/// The weekday of a date, counting Thursday as zero.
+fn weekday_of(year: i64, month: u32, day: u32) -> usize {
+    // The number of days since 1970-01-01, which was a Thursday.
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = if year >= 0 { year } else { year - 399 } / 400;
+    let year_of_era = year - era * 400;
+    let month_index = if month > 2 {
+        month - 3
+    } else {
+        month + 9
+    } as i64;
+    let day_of_year = (153 * month_index + 2) / 5 + day as i64 - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    let days = era * 146_097 + day_of_era - 719_468;
+    days.rem_euclid(7) as usize
 }
 
 /// Substitutes the `$(NAME)` tokens in a template.
@@ -296,13 +461,19 @@ pub fn substitute(template: &str, fields: &Fields, page: usize, pages: usize) ->
             return out;
         };
         let name = &after[..end];
+        // Every name the manual lists, beside the ones this build has always
+        // written: `CURRENT_PRINTING_PAGE` is the manual's name for `PAGE`, and
+        // a template copied out of its page should print rather than show the
+        // token it came with.
         let value = match name {
-            "PAGE" => Some(page.to_string()),
+            "PAGE" | "CURRENT_PRINTING_PAGE" => Some(page.to_string()),
             "NB_PAGES" => Some(pages.to_string()),
             "FILE_NAME" => Some(fields.file_name.clone()),
             "FULL_CURRENT_PATH" => Some(fields.path.clone()),
-            "CURRENT_DATE" => Some(fields.date.clone()),
-            "CURRENT_TIME" => Some(fields.time.clone()),
+            "CURRENT_DIRECTORY" => Some(fields.directory()),
+            "CURRENT_DATE" | "SHORT_DATE" => Some(fields.date.clone()),
+            "LONG_DATE" => Some(fields.long_date.clone()),
+            "CURRENT_TIME" | "TIME" => Some(fields.time.clone()),
             _ => None,
         };
         match value {
@@ -548,6 +719,7 @@ mod tests {
             file_name: "notes.txt".to_string(),
             path: "/tmp/notes.txt".to_string(),
             date: "2024-05-06".to_string(),
+            long_date: long_date("2024-05-06"),
             time: "07:08:09".to_string(),
         }
     }
@@ -751,6 +923,56 @@ mod tests {
         assert_eq!(layout.len(), 2);
         assert_eq!(layout.pages[0].footer[0], "1/2");
         assert_eq!(layout.pages[1].footer[0], "2/2");
+    }
+
+    #[test]
+    fn a_page_range_keeps_its_own_page_numbers() {
+        let mut setup = setup();
+        setup.footer = "$(PAGE)/$(NB_PAGES)".to_string();
+        let rows = setup.rows();
+        let text = (0..rows * 3).map(|i| format!("{i}")).collect::<Vec<_>>().join("\n");
+        let layout = layout(&text, &setup, 6.0, &fields());
+        assert_eq!(layout.len(), 3);
+        // Pages 2 to 3 keep the numbers they were laid out with: a printed run
+        // of a document says where in the document each page belongs.
+        let middle = layout.range(2, 3);
+        assert_eq!(middle.len(), 2);
+        assert_eq!(middle.pages[0].footer[0], "2/3");
+        assert_eq!(middle.pages[1].footer[0], "3/3");
+        assert_eq!(middle.columns, layout.columns);
+        // The clamps: a range that starts past the end is empty, and one that
+        // ends before it starts is the single page it began on.
+        assert!(layout.range(9, 12).is_empty());
+        assert_eq!(layout.range(2, 1).len(), 1);
+        assert_eq!(layout.range(0, 99).len(), 3);
+    }
+
+    #[test]
+    fn a_long_date_is_spelled_out() {
+        assert_eq!(long_date("2025-03-01"), "Saturday, 1 March 2025");
+        assert_eq!(long_date("2026-05-15"), "Friday, 15 May 2026");
+        // A stamp that is not a date is left as it stands rather than guessed
+        // at: a header reading something odd is a mistake the reader can see.
+        assert_eq!(long_date("soon"), "soon");
+        assert_eq!(long_date("2025-13-01"), "2025-13-01");
+    }
+
+    #[test]
+    fn the_manual_variable_names_substitute_too() {
+        let fields = fields();
+        let text = substitute(
+            "$(CURRENT_PRINTING_PAGE) $(SHORT_DATE) $(LONG_DATE) $(TIME) $(CURRENT_DIRECTORY)",
+            &fields,
+            4,
+            9,
+        );
+        assert_eq!(
+            text,
+            "4 2024-05-06 Monday, 6 May 2024 07:08:09 /tmp"
+        );
+        // An unknown name is still left standing, and so is the name this build
+        // never had.
+        assert_eq!(substitute("$(NOPE) $(PAGE)", &fields, 1, 1), "$(NOPE) 1");
     }
 
     #[test]

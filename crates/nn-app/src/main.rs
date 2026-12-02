@@ -2047,6 +2047,8 @@ impl State {
             paper: nn_core::print::Paper::from_key(&self.settings.print_paper)
                 .unwrap_or(nn_core::print::Paper::A4),
             landscape: self.settings.print_landscape,
+            margins: nn_core::print::Margins::from_key(&self.settings.print_margins)
+                .unwrap_or(nn_core::print::Margins::NORMAL),
             line_numbers: self.settings.print_line_numbers,
             header: self.settings.print_header.clone(),
             footer: self.settings.print_footer.clone(),
@@ -2072,8 +2074,13 @@ impl State {
         let name = tab.title();
         let path = tab.editor.doc.path().map(|path| path.to_path_buf());
         let text = tab.editor.doc.text();
+        // The selection, when there is one, is the third answer the Pages
+        // button offers: printing a paragraph out of a long file is what that
+        // row is for.
+        let selection = tab.editor.selected_text();
         self.print
             .open(&text, &name, path.as_deref(), setup, char_width);
+        self.print.set_selection(Some(selection));
         self.window.request_redraw();
     }
 
@@ -2124,6 +2131,7 @@ impl State {
         let setup = self.print.setup().clone();
         self.settings.print_paper = setup.paper.key.to_string();
         self.settings.print_landscape = setup.landscape;
+        self.settings.print_margins = setup.margins.key().to_string();
         self.settings.print_line_numbers = setup.line_numbers;
         self.settings.save();
     }
@@ -2155,6 +2163,11 @@ impl State {
                     self.print.toggle_line_numbers();
                     self.save_print_setup();
                 }
+                "m" | "M" => {
+                    self.print.cycle_margins();
+                    self.save_print_setup();
+                }
+                "g" | "G" => self.print.cycle_range(),
                 _ => {}
             },
             _ => {}
@@ -2188,6 +2201,13 @@ impl State {
                 self.print.toggle_orientation();
                 self.save_print_setup();
             }
+            Some(nn_app::PrintControl::Margins) => {
+                self.print.cycle_margins();
+                self.save_print_setup();
+            }
+            // The range is not saved: what a page run covers is about this
+            // print, not about the next document opened.
+            Some(nn_app::PrintControl::Range) => self.print.cycle_range(),
             Some(nn_app::PrintControl::LineNumbers) => {
                 self.print.toggle_line_numbers();
                 self.save_print_setup();

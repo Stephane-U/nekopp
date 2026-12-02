@@ -541,6 +541,12 @@ pub struct Settings {
     pub backup_keep: usize,
     /// The paper the print preview starts on, as a `Paper` key.
     pub print_paper: String,
+    /// The margin preset the print setup uses: `narrow`, `normal` or `wide`.
+    ///
+    /// A key rather than four numbers, because the preview's control bar steps
+    /// through three preset margins: the manual's field takes millimetres per
+    /// edge, and a dialog with no text field has no way to take them.
+    pub print_margins: String,
     /// Whether the print preview starts in landscape.
     pub print_landscape: bool,
     /// Whether the print preview starts with a line-number gutter.
@@ -748,6 +754,7 @@ impl Default for Settings {
             recent_count: 10,
             recent_submenu: false,
             print_paper: "a4".to_string(),
+            print_margins: "normal".to_string(),
             print_landscape: false,
             print_line_numbers: false,
             print_header: String::new(),
@@ -909,6 +916,7 @@ impl Settings {
                     }
                 }
                 "print_paper" => settings.print_paper = value.to_string(),
+                "print_margins" => settings.print_margins = value.to_string(),
                 "print_landscape" => settings.print_landscape = value == "on",
                 "print_line_numbers" => settings.print_line_numbers = value == "on",
                 "print_header" => settings.print_header = unescape_tabs(value),
@@ -1089,6 +1097,7 @@ impl Settings {
             on_off(self.recent_submenu)
         ));
         out.push_str(&format!("print_paper {}\n", self.print_paper));
+        out.push_str(&format!("print_margins {}\n", self.print_margins));
         out.push_str(&format!(
             "print_landscape {}\n",
             on_off(self.print_landscape)
@@ -1476,6 +1485,7 @@ mod tests {
     fn the_print_setup_round_trips_through_the_file() {
         let settings = Settings {
             print_paper: "letter".to_string(),
+            print_margins: "wide".to_string(),
             print_landscape: true,
             print_line_numbers: true,
             print_header: "$(FILE_NAME)".to_string(),
@@ -1485,6 +1495,7 @@ mod tests {
         let text = settings.render();
         let read = Settings::parse(&text);
         assert_eq!(read.print_paper, "letter");
+        assert_eq!(read.print_margins, "wide");
         assert!(read.print_landscape);
         assert!(read.print_line_numbers);
         assert_eq!(read.print_header, "$(FILE_NAME)");

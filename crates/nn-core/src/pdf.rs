@@ -259,6 +259,7 @@ mod tests {
             file_name: "notes.txt".to_string(),
             path: "/tmp/notes.txt".to_string(),
             date: "2024-05-06".to_string(),
+            long_date: print::long_date("2024-05-06"),
             time: "07:08:09".to_string(),
         }
     }

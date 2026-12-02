@@ -47,6 +47,45 @@ const BAR: f32 = 26.0;
 /// The gap between the sheet and the bars.
 const GAP: f32 = 8.0;
 
+/// What a print run covers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PrintRange {
+    /// Every page the document lays out to.
+    #[default]
+    All,
+    /// The page the preview is showing, which is the row's answer to a page
+    /// range: the arrows are already there to pick the page.
+    Current,
+    /// The selected text and nothing else, laid out on pages of its own.
+    Selection,
+}
+
+impl PrintRange {
+    /// All three answers, in the order the control steps through them.
+    pub const ALL: [PrintRange; 3] = [
+        PrintRange::All,
+        PrintRange::Current,
+        PrintRange::Selection,
+    ];
+
+    /// The next answer, wrapping, skipping `Selection` when there is nothing
+    /// selected: a row that offered to print nothing would be a trap.
+    pub fn next(&self, has_selection: bool) -> PrintRange {
+        let mut index = PrintRange::ALL
+            .iter()
+            .position(|range| range == self)
+            .unwrap_or(0);
+        for _ in 0..PrintRange::ALL.len() {
+            index = (index + 1) % PrintRange::ALL.len();
+            let candidate = PrintRange::ALL[index];
+            if candidate != PrintRange::Selection || has_selection {
+                return candidate;
+            }
+        }
+        PrintRange::All
+    }
+}
+
 /// A control along the bottom of the preview.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Control {
@@ -54,6 +93,9 @@ pub enum Control {
     Next,
     Paper,
     Orientation,
+    Margins,
+    /// What to print: the whole document or the page on screen.
+    Range,
     LineNumbers,
     Print,
     Close,
@@ -61,11 +103,13 @@ pub enum Control {
 
 impl Control {
     /// Every control, left to right.
-    pub const ALL: [Control; 7] = [
+    pub const ALL: [Control; 9] = [
         Control::Previous,
         Control::Next,
         Control::Paper,
         Control::Orientation,
+        Control::Margins,
+        Control::Range,
         Control::LineNumbers,
         Control::Print,
         Control::Close,
@@ -76,7 +120,7 @@ impl Control {
     /// The paper and orientation buttons show their current value rather than
     /// their name, so the bar reads as a summary of the setup as well as a row
     /// of buttons.
-    pub fn label(self, setup: &PageSetup) -> String {
+    pub fn label(self, setup: &PageSetup, range: PrintRange) -> String {
         match self {
             Control::Previous => "<".to_string(),
             Control::Next => ">".to_string(),
@@ -95,6 +139,12 @@ impl Control {
                     "Numbers: Off".to_string()
                 }
             }
+            Control::Margins => format!("Margins: {}", setup.margins.name()),
+            Control::Range => match range {
+                PrintRange::All => "Pages: All".to_string(),
+                PrintRange::Current => "Pages: This one".to_string(),
+                PrintRange::Selection => "Pages: Selection".to_string(),
+            },
             Control::Print => "Print".to_string(),
             Control::Close => "Close".to_string(),
         }
@@ -106,6 +156,12 @@ pub struct PrintPreview {
     open: bool,
     /// The page being shown, zero-based.
     page: usize,
+    /// What a Print press covers: everything, the page on screen, or the
+    /// selection.
+    range: PrintRange,
+    /// The selected text, when there was one. `None` keeps `Selection` out of
+    /// the cycle.
+    selection: Option<String>,
     setup: PageSetup,
     layout: Layout,
     /// The document, kept so a setup change can lay it out again.
@@ -143,6 +199,8 @@ impl PrintPreview {
         Self {
             open: false,
             page: 0,
+            range: PrintRange::All,
+            selection: None,
             setup: PageSetup::default(),
             layout: Layout {
                 pages: Vec::new(),
@@ -361,7 +419,7 @@ impl PrintPreview {
         let top = height - PAD - BAR;
         let mut left = PAD;
         for (position, control) in Control::ALL.iter().enumerate() {
-            let label = control.label(&self.setup);
+            let label = control.label(&self.setup, self.range);
             let button_width = (label.chars().count() as f32 + 2.0) * self.ui_char_width;
             if position == index {
                 return (left, top, button_width, BAR);
@@ -387,7 +445,66 @@ impl PrintPreview {
 
     /// The PDF for the current setup.
     pub fn pdf(&self) -> Vec<u8> {
-        pdf::render(&self.layout, &self.setup, self.char_width)
+        pdf::render(&self.what_is_printed(), &self.setup, self.char_width)
+    }
+
+    /// The pages a Print press covers.
+    ///
+    /// `PrintRange::Current` is the page the sheet is showing, and it is one
+    /// page both letters and numbers agree on: `page` counts from zero and
+    /// `Layout::range` from one.
+    pub fn what_is_printed(&self) -> Layout {
+        match self.range {
+            PrintRange::All => self.layout.clone(),
+            PrintRange::Current => {
+                let page = self.page + 1;
+                self.layout.range(page, page)
+            }
+            // Laid out here rather than when the preview opened, because the
+            // selection is not what the sheet is showing: the page behind the
+            // dialog is still the document's.
+            PrintRange::Selection => print::layout(
+                self.selection.as_deref().unwrap_or_default(),
+                &self.setup,
+                self.char_width,
+                &self.fields,
+            ),
+        }
+    }
+
+    /// Hands the selected text to the preview, or takes it away with `None`.
+    ///
+    /// A selection that goes while `Selection` is the answer puts the control
+    /// back on the whole document: the row must not be left promising
+    /// something there is none of.
+    pub fn set_selection(&mut self, selection: Option<String>) {
+        self.selection = selection.filter(|text| !text.is_empty());
+        if self.selection.is_none() {
+            if self.range == PrintRange::Selection {
+                self.range = PrintRange::All;
+            }
+        }
+    }
+
+    /// Whether there is a selection to print.
+    pub fn has_selection(&self) -> bool {
+        self.selection.is_some()
+    }
+
+    /// What the Range control says.
+    pub fn range(&self) -> PrintRange {
+        self.range
+    }
+
+    /// Steps the Range control.
+    pub fn cycle_range(&mut self) {
+        self.range = self.range.next(self.has_selection());
+    }
+
+    /// Steps the margin preset, and lays the document out again.
+    pub fn cycle_margins(&mut self) {
+        self.setup.margins = self.setup.margins.next();
+        self.relayout();
     }
 
     /// The title bar's text.
@@ -413,7 +530,7 @@ impl PrintPreview {
         }
 
         for (index, control) in Control::ALL.iter().enumerate() {
-            let label = control.label(&self.setup);
+            let label = control.label(&self.setup, self.range);
             if self.controls_shaped[index] == label {
                 continue;
             }
@@ -703,6 +820,94 @@ mod tests {
     }
 
     #[test]
+    fn the_range_control_prints_the_page_on_screen() {
+        // A document long enough for three pages, with the footer of the bare
+        // setup so the row count is the page height and nothing else.
+        let mut preview = preview();
+        let setup = bare();
+        let rows = setup.rows();
+        let text = (0..rows * 3)
+            .map(|i| format!("{i}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        preview.open(&text, "notes.txt", None, setup, 6.0);
+        assert_eq!(preview.pages(), 3);
+        assert_eq!(preview.range(), PrintRange::All);
+        assert_eq!(preview.what_is_printed().len(), 3);
+        preview.next_page();
+        preview.cycle_range();
+        assert_eq!(preview.range(), PrintRange::Current);
+        // With nothing selected the cycle goes back to the whole document
+        // rather than landing on a row that would print an empty page.
+        preview.cycle_range();
+        assert_eq!(preview.range(), PrintRange::All);
+        preview.cycle_range();
+        // The page on screen is the second one, so the run is one page and it is
+        // that page: the first row is the document's `rows`th line.
+        let printed = preview.what_is_printed();
+        assert_eq!(printed.len(), 1);
+        assert_eq!(printed.pages[0].lines[0].text, format!("{rows}"));
+        // And the button says so, which is the only thing the reader has to go
+        // on before pressing Print.
+        assert_eq!(
+            Control::Range.label(&preview.setup, preview.range()),
+            "Pages: This one"
+        );
+    }
+
+    #[test]
+    fn a_selection_is_a_page_run_of_its_own() {
+        let mut preview = opened("one\ntwo\nthree");
+        // Nothing selected: two answers, and Selection is not one of them.
+        assert!(!preview.has_selection());
+        assert_eq!(preview.cycle_range(), ());
+        assert_eq!(preview.range(), PrintRange::Current);
+        preview.cycle_range();
+        assert_eq!(preview.range(), PrintRange::All);
+        // With a selection the third answer is reachable, and what it prints is
+        // the selection laid out on its own -- not the document page behind the
+        // sheet.
+        preview.set_selection(Some("two".to_string()));
+        assert!(preview.has_selection());
+        preview.cycle_range();
+        preview.cycle_range();
+        assert_eq!(preview.range(), PrintRange::Selection);
+        let printed = preview.what_is_printed();
+        assert_eq!(printed.len(), 1);
+        assert_eq!(printed.pages[0].lines[0].text, "two");
+        assert_eq!(
+            Control::Range.label(&preview.setup, preview.range()),
+            "Pages: Selection"
+        );
+        // A selection that goes puts the answer back on the document.
+        preview.set_selection(None);
+        assert_eq!(preview.range(), PrintRange::All);
+        // An empty one is the same as none.
+        preview.set_selection(Some(String::new()));
+        assert!(!preview.has_selection());
+    }
+
+    #[test]
+    fn the_margins_control_steps_through_the_three_presets() {
+        let mut preview = opened("one");
+        assert_eq!(preview.setup().margins, Margins::NORMAL);
+        preview.cycle_margins();
+        assert_eq!(preview.setup().margins, Margins::WIDE);
+        preview.cycle_margins();
+        assert_eq!(preview.setup().margins, Margins::NARROW);
+        // Narrower margins leave more room for the page, which is what the
+        // layout is rebuilt to say.
+        let wide = preview.layout.columns;
+        preview.cycle_margins();
+        assert_eq!(preview.setup().margins, Margins::NORMAL);
+        assert!(preview.layout.columns < wide);
+        assert_eq!(
+            Control::Margins.label(&preview.setup, PrintRange::All),
+            "Margins: Normal"
+        );
+    }
+
+    #[test]
     fn the_page_text_holds_the_document() {
         let preview = opened("one\ntwo");
         let text = preview.page_text();
@@ -926,13 +1131,13 @@ mod tests {
     #[test]
     fn the_control_labels_show_the_current_setup() {
         let mut preview = opened("one");
-        assert_eq!(Control::Paper.label(preview.setup()), "A4");
-        assert_eq!(Control::Orientation.label(preview.setup()), "Portrait");
-        assert_eq!(Control::LineNumbers.label(preview.setup()), "Numbers: Off");
+        assert_eq!(Control::Paper.label(preview.setup(), PrintRange::All), "A4");
+        assert_eq!(Control::Orientation.label(preview.setup(), PrintRange::All), "Portrait");
+        assert_eq!(Control::LineNumbers.label(preview.setup(), PrintRange::All), "Numbers: Off");
         preview.toggle_orientation();
         preview.toggle_line_numbers();
-        assert_eq!(Control::Orientation.label(preview.setup()), "Landscape");
-        assert_eq!(Control::LineNumbers.label(preview.setup()), "Numbers: On");
+        assert_eq!(Control::Orientation.label(preview.setup(), PrintRange::All), "Landscape");
+        assert_eq!(Control::LineNumbers.label(preview.setup(), PrintRange::All), "Numbers: On");
     }
 
     #[test]

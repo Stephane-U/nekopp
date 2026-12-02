@@ -3241,18 +3241,37 @@ width before measuring, because a tab is not a character on paper.
 Five paper sizes: A4, A5, Letter, Legal and Tabloid, in portrait or landscape.
 The preview shows one sheet with the header and footer in their real places.
 
-Headers and footers are templates with three zones each, separated by tabs, and
-these fields: `$(PAGE)`, `$(NB_PAGES)`, `$(FILE_NAME)`, `$(FULL_CURRENT_PATH)`,
-`$(CURRENT_DATE)` and `$(CURRENT_TIME)`. An unknown token is left as it stands
-rather than blanked, because a header reading `$(PAGE_OF)` is a visible mistake
-while one reading nothing at all looks like a broken feature. `$(PAGE)` in the
-footer is the default, so a printed document is numbered without asking.
+Three margin presets: Narrow (half an inch), Normal (two centimetres) and Wide
+(three), stepped from the preview's `Margins` button, and remembered with the
+rest of the setup. Four numbers per edge, the manual's millimetre field, would
+need a text field the preview does not have.
 
-There is no print backend in the process. The way to get ink on paper on Linux is
-to hand a file to CUPS, and the format CUPS handles best without a driver
+Headers and footers are templates with three zones each, separated by tabs, and
+these fields: `$(PAGE)` (also spelled `$(CURRENT_PRINTING_PAGE)`),
+`$(NB_PAGES)`, `$(FILE_NAME)`, `$(FULL_CURRENT_PATH)`, `$(CURRENT_DIRECTORY)`,
+`$(CURRENT_DATE)` (also `$(SHORT_DATE)`), `$(LONG_DATE)` and `$(CURRENT_TIME)`
+(also `$(TIME)`).
+The bracketed spellings are the manual's names for the same values, so a
+template copied out of its page prints rather than showing the token it came
+with. An unknown token is left as it stands rather than blanked, because a
+header reading `$(PAGE_OF)` is a visible mistake while one reading nothing at
+all looks like a broken feature. `$(PAGE)` in the footer is the default, so a
+printed document is numbered without asking.
+
+The `Pages` button decides what a `Print` press covers: the whole document, the
+page the sheet is showing, or the selection. The selection answer is only in the
+cycle when something is selected, and it lays the selected text out on pages of
+its own. A run of pages keeps the numbers it was laid out with, so pages 3 to 5
+of a document say 3, 4 and 5 rather than starting again at one.
+
+There is no print backend in the process. The way to get ink on paper on Linux
+is to hand a file to CUPS, and the format CUPS handles best without a driver
 dependency is PDF, so `nn-core` writes one. "Print..." opens the preview, where
-the paper, the orientation, the line-number gutter and the header and footer are
-chosen; "Print Now" sends the current setup straight to the printer.
+the paper, the orientation, the margins, the page range, the line-number gutter
+and the header and footer are chosen; "Print Now" sends the current setup
+straight to the printer. The header and footer templates themselves are read
+from the settings file (`print_header`, `print_footer`), because they are
+templates and the preview has no field to type one into.
 
 ## Plugins
 
