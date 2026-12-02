@@ -1867,12 +1867,20 @@ Notepad++'s, so an existing command line pastes in and works:
 `$(FULL_CURRENT_PATH)`, `$(CURRENT_DIRECTORY)`, `$(FILE_NAME)`, `$(NAME_PART)`,
 `$(EXT_PART)`, `$(CURRENT_WORD)`, `$(CURRENT_LINE)`, `$(CURRENT_LINESTR)`,
 `$(CURRENT_COLUMN)`, `$(SELECTION)`, `$(NPP_DIRECTORY)`,
-`$(NPP_FULL_FILE_PATH)`, and `$(SYS.NAME)` for an environment variable. An unknown macro is left as literal text rather than expanded to an
-empty string, because a typo that silently becomes nothing runs a command
-against the wrong file.
+`$(NPP_FULL_FILE_PATH)`, and `$(SYS.NAME)` for an environment variable. An
+unknown macro is left as literal text rather than expanded to an empty string,
+because a typo that silently becomes nothing runs a command against the wrong
+file.
 
 Commands can be saved, and a saved command appears as its own row in this menu,
 labelled with the command itself: a name would be a second thing to invent.
+
+Both front-ends run the same command line through the same expansion. The
+window spawns it detached, so what it prints goes to the terminal the editor
+was started from; the terminal front-end waits for it on a thread of its own and
+puts what it wrote in a read-only tab, with the exit status in the status bar.
+The command runs in the document's own folder, so a relative path in it means
+what the tab shows rather than where the editor was started.
 
 "Validate shortcuts.xml" reads a shortcuts file and reports which rows this
 build does not know, which is what makes an import trustworthy.
