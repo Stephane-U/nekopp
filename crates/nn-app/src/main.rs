@@ -9642,18 +9642,22 @@ impl State {
         let line = doc.char_to_line(caret);
         let column = caret - doc.line_to_char(line);
         let word = doc.word_at(caret).unwrap_or_default();
+        let line_text = doc.line(line);
         let selection = editor.selected_text();
-        let directory = std::env::current_exe()
-            .ok()
-            .and_then(|path| path.parent().map(Path::to_path_buf))
+        let program = std::env::current_exe().unwrap_or_default();
+        let directory = program
+            .parent()
+            .map(Path::to_path_buf)
             .unwrap_or_default();
         RunContext {
             path: doc.path().map(Path::to_path_buf),
             line: line + 1,
             column: column + 1,
             word,
+            line_text,
             selection,
             directory,
+            program,
         }
     }
 

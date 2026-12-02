@@ -1865,9 +1865,9 @@ row of its own, and "Run a Macro Multiple Times..." asks for a count.
 current document, and hands the result to the shell. The macro names are
 Notepad++'s, so an existing command line pastes in and works:
 `$(FULL_CURRENT_PATH)`, `$(CURRENT_DIRECTORY)`, `$(FILE_NAME)`, `$(NAME_PART)`,
-`$(EXT_PART)`, `$(CURRENT_WORD)`, `$(CURRENT_LINE)`, `$(CURRENT_COLUMN)`,
-`$(SELECTION)`, `$(NPP_DIRECTORY)`, and `$(SYS.NAME)` for an environment
-variable. An unknown macro is left as literal text rather than expanded to an
+`$(EXT_PART)`, `$(CURRENT_WORD)`, `$(CURRENT_LINE)`, `$(CURRENT_LINESTR)`,
+`$(CURRENT_COLUMN)`, `$(SELECTION)`, `$(NPP_DIRECTORY)`,
+`$(NPP_FULL_FILE_PATH)`, and `$(SYS.NAME)` for an environment variable. An unknown macro is left as literal text rather than expanded to an
 empty string, because a typo that silently becomes nothing runs a command
 against the wrong file.
 

@@ -38,10 +38,18 @@ pub struct RunContext {
     pub column: usize,
     /// The word under the caret.
     pub word: String,
+    /// The whole line the caret is on, without its line ending.
+    pub line_text: String,
     /// The selected text, empty when there is no selection.
     pub selection: String,
     /// The directory the editor's own binary lives in.
     pub directory: PathBuf,
+    /// The editor's own binary, as the system named it.
+    ///
+    /// Not derived from `directory`: `NPP_FULL_FILE_PATH` is the program, and a
+    /// command that rewrites it wants the path the kernel gave, symlink and
+    /// all.
+    pub program: PathBuf,
 }
 
 impl RunContext {
@@ -91,7 +99,7 @@ impl RunContext {
 }
 
 /// Every macro this understands, in the order the help text lists them.
-pub const MACROS: [&str; 10] = [
+pub const MACROS: [&str; 12] = [
     "FULL_CURRENT_PATH",
     "CURRENT_DIRECTORY",
     "FILE_NAME",
@@ -99,9 +107,11 @@ pub const MACROS: [&str; 10] = [
     "EXT_PART",
     "CURRENT_WORD",
     "CURRENT_LINE",
+    "CURRENT_LINESTR",
     "CURRENT_COLUMN",
     "SELECTION",
     "NPP_DIRECTORY",
+    "NPP_FULL_FILE_PATH",
 ];
 
 /// Substitutes every `$(NAME)` macro in `template`.
@@ -148,9 +158,11 @@ fn value(name: &str, context: &RunContext) -> Option<String> {
         "EXT_PART" => context.ext_part(),
         "CURRENT_WORD" => context.word.clone(),
         "CURRENT_LINE" => context.line.to_string(),
+        "CURRENT_LINESTR" => context.line_text.clone(),
         "CURRENT_COLUMN" => context.column.to_string(),
         "SELECTION" => context.selection.clone(),
         "NPP_DIRECTORY" => context.directory.display().to_string(),
+        "NPP_FULL_FILE_PATH" => context.program.display().to_string(),
         _ => {
             let variable = name.strip_prefix("SYS.")?;
             std::env::var(variable).ok()?
@@ -320,8 +332,10 @@ mod tests {
             line: 42,
             column: 7,
             word: "expand".to_string(),
+            line_text: "pub fn expand(template: &str)".to_string(),
             selection: "let x = 1;".to_string(),
             directory: PathBuf::from("/opt/npp"),
+            program: PathBuf::from("/opt/npp/npp"),
         }
     }
 
@@ -329,13 +343,38 @@ mod tests {
     fn every_macro_expands() {
         let text = expand(
             "$(FULL_CURRENT_PATH)|$(CURRENT_DIRECTORY)|$(FILE_NAME)|$(NAME_PART)|$(EXT_PART)|\
-             $(CURRENT_WORD)|$(CURRENT_LINE)|$(CURRENT_COLUMN)|$(SELECTION)|$(NPP_DIRECTORY)",
+             $(CURRENT_WORD)|$(CURRENT_LINE)|$(CURRENT_LINESTR)|$(CURRENT_COLUMN)|\
+             $(SELECTION)|$(NPP_DIRECTORY)|$(NPP_FULL_FILE_PATH)",
             &context(),
         );
         assert_eq!(
             text,
-            "/home/user/src/main.rs|/home/user/src|main.rs|main|rs|expand|42|7|let x = 1;|/opt/npp"
+            concat!(
+                "/home/user/src/main.rs|/home/user/src|main.rs|main|rs|expand|42|",
+                "pub fn expand(template: &str)|7|let x = 1;|/opt/npp|/opt/npp/npp",
+            )
         );
+    }
+
+    #[test]
+    fn the_two_macros_the_reference_lists_last_expand() {
+        // `$(CURRENT_LINESTR)` is the line as written, spaces and all -- a
+        // command that reads it is asking for what the file says, not for a
+        // tidied copy -- and `$(NPP_FULL_FILE_PATH)` is the editor's own binary,
+        // which is what a command that reopens the editor with a flag needs.
+        assert_eq!(
+            expand("printf %s '$(CURRENT_LINESTR)'", &context()),
+            "printf %s 'pub fn expand(template: &str)'"
+        );
+        assert_eq!(
+            expand("$(NPP_FULL_FILE_PATH) --wait", &context()),
+            "/opt/npp/npp --wait"
+        );
+        // Both are empty on a document with no line and a bare context, rather
+        // than a stray `/`: an empty program is a command the shell refuses,
+        // which is a better failure than one it runs somewhere else.
+        assert_eq!(expand("$(CURRENT_LINESTR)", &RunContext::default()), "");
+        assert_eq!(expand("$(NPP_FULL_FILE_PATH)", &RunContext::default()), "");
     }
 
     #[test]
