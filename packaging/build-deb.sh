@@ -22,7 +22,13 @@ out="${1:-$root/dist}"
 cd "$root"
 
 echo "==> building the package"
-dpkg-buildpackage -b -us -uc
+# The build-dependency check wants `cargo` and `rustc` as dpkg packages, and a
+# rustup install is neither: a machine that builds with one says
+# `DEB_BUILD_FLAGS=-d`, which skips the check and nothing else. It is a
+# variable rather than a flag in this line so that the default still refuses a
+# machine that is missing a dependency in earnest.
+# shellcheck disable=SC2086
+dpkg-buildpackage -b -us -uc ${DEB_BUILD_FLAGS:-}
 
 echo "==> collecting artefacts"
 mkdir -p "$out"
