@@ -253,6 +253,7 @@ fn help() -> String {
          \n\
          Keys:\n\
          \x20 F9       the menus, and every command they offer\n\
+         \x20 Alt+key  the menu or the row its marked letter names\n\
          \x20 Ctrl+F   the find bar; Enter walks the matches\n\
          \x20 Ctrl+Q   quit; twice when there are unsaved changes\n\
          \x20 Arrows, Home, End, Page Up, Page Down\n\
@@ -280,5 +281,6 @@ mod tests {
         assert!(text.contains("npp-tui"), "{text}");
         assert!(text.contains("Ctrl+S"), "{text}");
         assert!(text.contains("Ctrl+Q"), "{text}");
+        assert!(text.contains("Alt+key"), "{text}");
     }
 }

@@ -89,6 +89,21 @@ pub enum Tone {
     /// each other, so one tone says both and the palette grows by one instead
     /// of two.
     Mark,
+    /// The letter that presses a menu title or a row.
+    ///
+    /// A menu row is reached by walking to it and by pressing one letter, and
+    /// the letter has to be visible without being loud: it takes the theme's
+    /// link colour, which is the one colour every palette keeps for text that
+    /// is more than text, and sits on the menu's own paper so that colouring it
+    /// leaves no rectangle behind.
+    MenuHot,
+    /// The same letter on a lit row or the open title, whose paper is the
+    /// hover colour.
+    ///
+    /// Two tones rather than one because a cell names both of its colours: a
+    /// letter drawn over the unlit paper on a lit row would stand in the wrong
+    /// colour behind the glyph.
+    MenuHotHover,
 }
 
 impl Tone {
@@ -99,7 +114,7 @@ impl Tone {
 
     /// Every tone, in the order the escapes are built.
     #[cfg(test)]
-    const ALL: [Tone; 21] = [
+    const ALL: [Tone; 23] = [
         Tone::Text,
         Tone::Keyword,
         Tone::Type,
@@ -121,6 +136,8 @@ impl Tone {
         Tone::Bookmark,
         Tone::MenuDim,
         Tone::Mark,
+        Tone::MenuHot,
+        Tone::MenuHotHover,
     ];
 }
 
@@ -186,6 +203,10 @@ impl Palette {
             // The window's own dim colour for a mark in a blank cell, which is
             // the colour its `push_marks` paints every dot with.
             (theme.whitespace, theme.background),
+            // The letter that presses a menu row: the theme's link colour on
+            // the menu's paper, and the same ink on the lit row's paper.
+            (theme.link, theme.menu_background),
+            (theme.link, theme.menu_hover),
         ];
         Palette {
             backgrounds: pairs.iter().map(|(_, background)| *background).collect(),
@@ -333,7 +354,7 @@ mod tests {
     #[test]
     fn every_tone_gets_an_escape_that_sets_both_colours() {
         let palette = Palette::of(&Theme::DARK);
-        assert_eq!(palette.len(), 21);
+        assert_eq!(palette.len(), 23);
         for one in Tone::ALL {
             let sgr = palette.sgr(one);
             assert!(sgr.starts_with("\x1b["), "{one:?} is not an escape");

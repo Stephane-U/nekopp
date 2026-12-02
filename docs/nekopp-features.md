@@ -497,16 +497,36 @@ it says where the paste key is rather than doing nothing.
 line. What the window does with a mouse or a function key the terminal does with
 the same key where there is one: `F9` or `F10` opens the menu bar, `Shift+F10`
 opens the menu of the tab under the caret, `F6` moves between panes. Inside a
-menu the arrows traverse, a letter jumps to a row, `Enter` runs it and `Escape`
-closes. `Ctrl+Shift` and `Alt` are the two modifiers a terminal cannot send at
-all -- it sends `ESC` before the key, and this shell reads that `ESC` as a key of
-its own -- so a row whose chord has `Alt` in it is reachable here through the
-menu it lives on rather than by its chord. One byte is two keys: `0x08` is
-`Ctrl+H` on a terminal whose Backspace sends `0x7f`, which is nearly all of
-them, and a Backspace on one set to `stty erase ^H`, which has no `Ctrl+H` to
-give. The shell asks the tty which it is, once, as the editor opens: there the
-byte deletes a character, and Replace's row leaves the chord column empty rather
-than promising a key that terminal cannot send.
+menu the arrows traverse, `Enter` runs the row under the cursor and `Escape`
+closes.
+
+Every title and every row also carries one letter, drawn in the theme's link
+colour, and the letter is read off the label rather than stored beside it: a
+translation therefore gets letters of its own, and a row whose words changed
+cannot keep a letter that is no longer in it. `Alt` and a title's letter opens
+that menu on its first row, and `Alt` and a row's letter runs the row -- a
+command two keystrokes away without walking the bar. The letters of the open
+dropdown win over the titles, because both are on screen and the cursor is
+standing in one of them; `Left` and `Right` still walk the titles. A row whose
+every letter is already spoken for in its menu is drawn with none, and is
+reached with the arrows.
+
+`Alt` reaches a terminal as `ESC` before the letter, which is also the two bytes
+a lone `Escape` and typing leave behind. The shell asks the keymap first, then
+the menu letters, and reads what is left as those two keys: so a letter a menu
+claims no longer cancels and types itself -- the price Midnight Commander pays
+for the same one-keystroke route -- and a letter nothing claims still closes a
+box and then types. The letter can be any script, not only ASCII: `Alt+é` opens
+`Édition` in the French menus. `Ctrl+Shift` is the one modifier a terminal
+cannot put on the wire -- it sends the same byte as `Ctrl` alone -- so a row
+whose chord has it in is drawn without a chord beside it.
+
+One byte is two keys: `0x08` is `Ctrl+H` on a terminal whose Backspace sends
+`0x7f`, which is nearly all of them, and a Backspace on one set to
+`stty erase ^H`, which has no `Ctrl+H` to give. The shell asks the tty which
+it is, once, as the editor opens: there the byte deletes a character, and
+Replace's row leaves the chord column empty rather than promising a key that
+terminal cannot send.
 
 **The clipboard.** A terminal has no clipboard of its own, so the rows that put
 something there write `OSC 52`, which the terminal either honours or ignores:

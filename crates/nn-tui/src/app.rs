@@ -2636,13 +2636,20 @@ impl App {
             // `Alt` and `Ctrl+Alt` reach a terminal as an escape followed by a
             // byte, which is the same thing a lone `Escape` and typing leave
             // behind. The keymap was asked above, so what arrives here is a
-            // chord nothing is bound to: it is read as the two keys it could
-            // have been, which is what the shell did before it could tell them
-            // apart, and it keeps `Escape` closing a box for a user who types
-            // straight after it.
+            // chord nothing is bound to. A letter the menu bar claims opens that
+            // menu, or runs the row it is drawn on; one nothing claims is read
+            // as the two keys it could have been, which is what the shell did
+            // before it could tell them apart, and it keeps `Escape` closing a
+            // box for a user who types straight after it.
             Key::Alt(ch) => {
-                self.handle(Key::Escape);
-                self.handle(Key::Char(ch));
+                if self.menus.claims(ch) {
+                    if let Some(action) = self.menus.press(ch) {
+                        self.run(action);
+                    }
+                } else {
+                    self.handle(Key::Escape);
+                    self.handle(Key::Char(ch));
+                }
             }
             Key::CtrlAlt(ch) => {
                 self.handle(Key::Escape);
@@ -8479,12 +8486,35 @@ mod tests {
         let text = drawn(&mut app, 80, 24).join("\n");
         assert!(text.contains("Esc leaves"), "{text}");
         app.handle(Key::Escape);
-        // Nothing is bound to a plain `Alt+f`, so the two keys it could have
-        // been are what happens -- and the second is the letter, which is what
-        // the shell did before it could tell the shapes apart.
+        // `F` is the letter drawn on the `File` title, so `Alt+f` opens that
+        // menu rather than cancelling and typing an `f`.
         let mut fresh = make("");
         fresh.handle(Key::Alt('f'));
-        assert_eq!(fresh.tabs[0].editor.doc.text(), "f");
+        assert_eq!(fresh.tabs[0].editor.doc.text(), "");
+        assert!(fresh.menus.is_open(), "the press opened nothing");
+        // A letter no title carries is still the two keys it could have been,
+        // and the second is the letter, which is what the shell did before it
+        // could tell the shapes apart.
+        let mut other = make("");
+        other.handle(Key::Alt('z'));
+        assert_eq!(other.tabs[0].editor.doc.text(), "z");
+        assert!(!other.menus.is_open());
+    }
+
+    #[test]
+    fn alt_plus_a_menu_letter_reaches_a_row_without_walking_the_bar() {
+        let mut app = app("one\n");
+        // `F` opens `File`, whose first row is `New`.
+        app.handle(Key::Alt('f'));
+        let text = drawn(&mut app, 80, 24).join("\n");
+        assert!(text.contains("Open..."), "{text}");
+        // `N` is the letter drawn on `New`, so the row runs on the second press
+        // -- a menu command in two keystrokes, with no arrow key between them.
+        app.handle(Key::Alt('n'));
+        assert_eq!(app.tabs.len(), 2, "New did not open a tab");
+        assert!(!app.menus.is_open(), "the menus stayed open");
+        // The letter a row carries is not typed into the document either.
+        assert_eq!(app.tabs[1].editor.doc.text(), "");
     }
 
     #[test]
@@ -10058,12 +10088,19 @@ mod tests {
         // the menu's own ink; and the row under the cursor is lit whatever it is,
         // which is the strip's rule as well: the highlight says where the cursor
         // is, not whether the row can run.
-        let (row, column) = label_cell(&grid, "Always on Top");
-        assert_eq!(grid.get(row, column).tone, Tone::MenuDim);
-        let (row, column) = label_cell(&grid, "Hide Lines");
-        assert_eq!(grid.get(row, column).tone, Tone::Menu);
-        let (row, column) = label_cell(&grid, "Word wrap");
-        assert_eq!(grid.get(row, column).tone, Tone::MenuHover);
+        //
+        // The ink is read off a cell that is not the row's letter, because that
+        // one is drawn in the letter's own two inks whatever the row is.
+        let ink_of = |needle: &str| -> Tone {
+            let (row, column) = label_cell(&grid, needle);
+            (0..needle.chars().count())
+                .map(|offset| grid.get(row, column + offset).tone)
+                .find(|tone| !matches!(tone, Tone::MenuHot | Tone::MenuHotHover))
+                .unwrap_or_else(|| panic!("{needle} has no cell of its own ink"))
+        };
+        assert_eq!(ink_of("Always on Top"), Tone::MenuDim);
+        assert_eq!(ink_of("Hide Lines"), Tone::Menu);
+        assert_eq!(ink_of("Word wrap"), Tone::MenuHover);
     }
 
     #[test]
@@ -10094,10 +10131,17 @@ mod tests {
         // cursor's highlight still lands on it: adding one of these five actions to
         // the refusal table would grey it, or drop it from the menu, and either is
         // a row a reader would stop reaching for.
-        let (row, column) = label_cell(&grid, "Neko++ Home");
-        assert_eq!(grid.get(row, column).tone, Tone::MenuHover);
-        let (row, column) = label_cell(&grid, "Neko++ Issues");
-        assert_eq!(grid.get(row, column).tone, Tone::Menu);
+        //
+        // Read beside the row's letter, which is drawn in the letter's own inks.
+        let ink_of = |needle: &str| -> Tone {
+            let (row, column) = label_cell(&grid, needle);
+            (0..needle.chars().count())
+                .map(|offset| grid.get(row, column + offset).tone)
+                .find(|tone| !matches!(tone, Tone::MenuHot | Tone::MenuHotHover))
+                .unwrap_or_else(|| panic!("{needle} has no cell of its own ink"))
+        };
+        assert_eq!(ink_of("Neko++ Home"), Tone::MenuHover);
+        assert_eq!(ink_of("Neko++ Issues"), Tone::Menu);
     }
 
     #[test]

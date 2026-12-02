@@ -43,7 +43,8 @@
 //!   name it is written as in the settings file, and the lists the keymap and
 //!   the text-command table agree with.
 //! * [`menu`] -- the menus as a tree of rows: one builder per dropdown, each row
-//!   carrying its label, its shortcut column and the command it runs.
+//!   carrying its label, its shortcut column and the command it runs, and
+//!   [`menu::mnemonics`] reading the letter that presses it out of that label.
 //! * [`keymap`] -- the chords: the default bindings, the parser for a `key` line
 //!   in the settings file, and the lookup both front-ends read before they do
 //!   anything else with a keypress.

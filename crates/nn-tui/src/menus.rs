@@ -29,17 +29,27 @@
 //! closes at the top. A key that runs a command the shell does not have yet is
 //! not silently ignored: it says so, in the same words the window would use for
 //! its label.
+//!
+//! Every title and every row also carries one letter, drawn in an ink of its own
+//! and read off the label by `nn_shared::menu::mnemonics`, so a press reaches a
+//! command in one keystroke: `Alt` plus a title's letter opens that menu on its
+//! first row, and `Alt` plus a row's letter runs it. Only the letters on screen
+//! are claimed -- the bar's thirteen, and the rows of the level that is open --
+//! because a menu whose letters reached rows nobody can see would be a keyboard
+//! shortcut pretending to be a menu.
 
 use nn_core::plugin::Inventory;
 use nn_shared::action::Action;
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, Keymap};
-use nn_shared::menu::{menus, Contents, Item, Menu};
+use nn_shared::menu::{menus, mnemonics, Contents, Item, Menu, Mnemonic};
 
 use crate::keys::{Erase, Key};
 use crate::palette::Tone;
 use crate::screen::Grid;
 use crate::shortcuts::deliverable;
+
+use unicode_width::UnicodeWidthChar;
 
 /// The character drawn on a row that opens a submenu.
 const ARROW: char = '▸';
@@ -340,8 +350,68 @@ impl Menus {
                 None
             }
             Key::Enter => self.choose(),
+            // A letter is a menu's own shortcut: `Alt` plus the letter drawn on
+            // a title opens that menu, and `Alt` plus the letter drawn on a row
+            // runs the row. Neither is a chord, so neither is in the keymap.
+            Key::Alt(letter) => self.press(letter),
             _ => None,
         }
+    }
+
+    /// The title whose letter is `key`, if one is.
+    fn title_for(&self, key: char) -> Option<usize> {
+        let titles = self.titles();
+        mnemonics(&titles)
+            .iter()
+            .position(|letter| letter.is_some_and(|letter| letter.answers(key)))
+    }
+
+    /// The row of the innermost open level whose letter is `key`, if one is.
+    ///
+    /// Only the level the cursor can walk: a letter reaches what is drawn in the
+    /// open dropdown, not every row of every menu.
+    fn row_for(&self, key: char) -> Option<usize> {
+        let depth = self.open.len().checked_sub(1)?;
+        let labels = self.items_at(depth).iter().map(|item| self.tr(&item.label));
+        mnemonics(labels)
+            .iter()
+            .position(|letter| letter.is_some_and(|letter| letter.answers(key)))
+    }
+
+    /// Whether `Alt` plus `key` would press something, which is what decides
+    /// between opening a menu and the two keys a terminal could not tell apart.
+    pub fn claims(&self, key: char) -> bool {
+        self.title_for(key).is_some() || self.row_for(key).is_some()
+    }
+
+    /// Answers `Alt` plus `key`: runs the command a row's letter names, opens the
+    /// menu a title's letter names, or answers nothing when neither does.
+    ///
+    /// A row of the open level comes before a title, because both letters are on
+    /// screen and the cursor is standing in one of them: `New` keeps its `n`
+    /// while the File dropdown is open, even though `Encoding` also answers to
+    /// `n`. The titles are still there -- Right walks them, and `Escape` puts the
+    /// bar back in reach.
+    pub fn press(&mut self, key: char) -> Option<Action> {
+        if let Some(depth) = self.open.len().checked_sub(1) {
+            if let Some(row) = self.row_for(key) {
+                self.open[depth].row = Some(row);
+                return self.choose();
+            }
+        }
+        self.open_menu(self.title_for(key)?);
+        None
+    }
+
+    /// Opens `menu` with its dropdown on the first row.
+    ///
+    /// What a press on a title does, and what `F9` then Down does: the letter is
+    /// one press, so it arrives where the two would have got to.
+    fn open_menu(&mut self, menu: usize) {
+        self.open.clear();
+        self.open.push(Open { at: menu, row: None });
+        self.bar = true;
+        self.open_rows();
     }
 
     /// Moves the highlight along the titles. Only the outermost level is a title
@@ -494,21 +564,24 @@ impl Menus {
         for column in 0..width {
             grid.put(0, column, ' ', Tone::Menu);
         }
+        let titles = self.titles();
+        let letters = mnemonics(&titles);
         let mut column = 1usize;
-        for (index, title) in self.titles().iter().enumerate() {
-            let tone = if !self.open.is_empty() && self.open[0].at == index {
-                Tone::MenuHover
-            } else {
-                Tone::Menu
-            };
+        for (index, title) in titles.iter().enumerate() {
+            let open = !self.open.is_empty() && self.open[0].at == index;
+            let tone = if open { Tone::MenuHover } else { Tone::Menu };
             // One space of padding on each side, which is what makes the
             // highlighted title read as a button rather than as a word.
             grid.put(0, column, ' ', tone);
             column += 1;
-            let end = grid.text(0, column, title, tone);
+            let start = column;
+            let end = grid.text(0, start, title, tone);
             column = end + 1;
             if column < width {
                 grid.put(0, column - 1, ' ', tone);
+            }
+            if let Some(letter) = letters.get(index).copied().flatten() {
+                hot(grid, 0, start, title, letter, open);
             }
             column += 1;
             if column >= width {
@@ -560,6 +633,7 @@ impl Menus {
         // The border, as one rectangle.
         crate::screen::draw_frame(grid, left, top, box_width, box_height);
 
+        let letters = mnemonics(items.iter().map(|item| self.tr(&item.label)));
         for (index, item) in items.iter().take(box_height - 2).enumerate() {
             let at = top + 1 + index;
             let lit = row == Some(index);
@@ -588,7 +662,11 @@ impl Menus {
             for column in left + 1..left + box_width - 1 {
                 grid.put(at, column, ' ', background);
             }
-            grid.text(at, left + 2, self.tr(&item.label), tone);
+            let label = self.tr(&item.label);
+            grid.text(at, left + 2, label, tone);
+            if let Some(letter) = letters.get(index).copied().flatten() {
+                hot(grid, at, left + 2, label, letter, lit);
+            }
             if !item.children.is_empty() {
                 grid.put(at, left + 2 + label_width + 1, ARROW, tone);
             }
@@ -640,6 +718,22 @@ impl Menus {
         }
         top
     }
+}
+
+/// Writes the letter that presses `label`, in the ink a menu letter takes.
+///
+/// `start` is the column the label was drawn at. The offset is counted in
+/// terminal cells rather than in characters, because a translated title can hold
+/// a character two cells wide and the letter has to land on a cell of its own.
+fn hot(grid: &mut Grid, row: usize, start: usize, label: &str, letter: Mnemonic, lit: bool) {
+    let column = start + label.chars().take(letter.at).map(cells_of).sum::<usize>();
+    let tone = if lit { Tone::MenuHotHover } else { Tone::MenuHot };
+    grid.put(row, column, letter.letter, tone);
+}
+
+/// The cells `ch` takes on a terminal, one for anything it cannot measure.
+fn cells_of(ch: char) -> usize {
+    ch.width().unwrap_or(1)
 }
 
 /// Writes each row's chord from the keymap, at every depth.
@@ -1016,5 +1110,161 @@ mod tests {
             .join("\n");
         assert!(drawn.contains("Fichier"), "{drawn}");
         assert!(drawn.contains("Nouveau"), "{drawn}");
+    }
+
+    /// Whether a cell is drawn in one of the inks a menu letter takes.
+    fn is_hot(cell: crate::screen::Cell) -> bool {
+        matches!(cell.tone, Tone::MenuHot | Tone::MenuHotHover)
+    }
+
+    #[test]
+    fn the_bar_marks_one_letter_of_every_title() {
+        let mut menus = bar();
+        // Wide enough for all thirteen titles: an 80-column bar already cuts
+        // the last three off, which is not what this test is about.
+        let mut grid = Grid::new(200, 12);
+        menus.draw(&mut grid);
+        let row = grid_row(&grid, 0);
+        for title in menus.titles() {
+            let start = row.find(title).unwrap_or_else(|| panic!("{title}"));
+            let hot: Vec<char> = (0..title.chars().count())
+                .map(|offset| grid.get(0, start + offset))
+                .filter(|cell| is_hot(*cell))
+                .map(|cell| cell.ch)
+                .collect();
+            assert_eq!(hot.len(), 1, "{title} is marked {hot:?}");
+        }
+        // `Search` has `S`, so `Settings` is pressed by the `t` of its own name,
+        // and the letters around it keep the bar's ink.
+        let start = row.find("Settings").expect("Settings");
+        let marked = (0.."Settings".len())
+            .find(|offset| is_hot(grid.get(0, start + offset)))
+            .expect("a letter on Settings");
+        assert_eq!(grid.get(0, start + marked).ch, 't', "the `t` of Settings");
+        assert_eq!(grid.get(0, start).tone, Tone::Menu);
+        // The title of the open menu is lit, and its letter is lit with it.
+        menus.toggle();
+        let mut grid = Grid::new(200, 12);
+        menus.draw(&mut grid);
+        assert_eq!(grid.get(0, 2).ch, 'F');
+        assert_eq!(grid.get(0, 2).tone, Tone::MenuHotHover);
+    }
+
+    #[test]
+    fn the_dropdown_marks_the_letter_of_every_row_and_of_no_separator() {
+        let mut menus = bar();
+        let mut grid = Grid::new(80, 40);
+        menus.toggle();
+        menus.handle(Key::Down);
+        menus.draw(&mut grid);
+        // The first row is `New`, lit, so its letter is drawn on the hover paper.
+        assert_eq!(grid.get(2, 3).ch, 'N');
+        assert_eq!(grid.get(2, 3).tone, Tone::MenuHotHover);
+        // The second is `Open...`, unlit, and its letter on the plain paper.
+        assert_eq!(grid.get(3, 3).ch, 'O');
+        assert_eq!(grid.get(3, 3).tone, Tone::MenuHot);
+        // A row carries at most one marked letter, it is one of the row's own
+        // characters, and it stands inside the label. A separator carries none:
+        // it is drawn as a line across the box and is not a press.
+        let mut unmarked = 0usize;
+        for (index, item) in menus.items_at(0).iter().enumerate() {
+            let label = menus.tr(&item.label).to_string();
+            let marked: Vec<char> = (1..79)
+                .map(|column| grid.get(2 + index, column))
+                .filter(|cell| is_hot(*cell))
+                .map(|cell| cell.ch)
+                .collect();
+            assert!(marked.len() <= 1, "{:?} is marked {marked:?}", item.label);
+            if item.separator {
+                assert!(marked.is_empty(), "a rule is marked {marked:?}");
+                continue;
+            }
+            match marked.first() {
+                Some(letter) => assert!(
+                    label.chars().any(|one| one.eq_ignore_ascii_case(letter)),
+                    "{:?} is marked {letter:?}, which is not in it",
+                    item.label
+                ),
+                // A row whose every letter is taken is drawn with none, which is
+                // the answer `mnemonics` gives rather than a letter it invented.
+                None => unmarked += 1,
+            }
+        }
+        assert!(unmarked > 0, "no row of the File menu ran out of letters");
+    }
+
+    #[test]
+    fn alt_plus_a_title_s_letter_opens_that_menu_on_its_first_row() {
+        let mut menus = bar();
+        assert!(!menus.is_open());
+        assert_eq!(menus.press('f'), None, "opening a menu runs nothing");
+        assert!(menus.is_open());
+        assert_eq!(menus.titles()[menus.open[0].at], "File");
+        assert_eq!(menus.open[0].row, Some(0), "the dropdown is open on New");
+        // A capital is the same press, as `Alt` says nothing about case.
+        menus.close();
+        menus.press('E');
+        assert_eq!(menus.titles()[menus.open[0].at], "Edit");
+        // A letter no title carries answers nothing and opens nothing.
+        menus.close();
+        assert_eq!(menus.press('z'), None);
+        assert!(!menus.is_open());
+    }
+
+    #[test]
+    fn alt_plus_a_row_s_letter_runs_it() {
+        let mut menus = bar();
+        menus.press('f');
+        assert_eq!(menus.press('n'), Some(Action::New));
+        assert!(!menus.is_open(), "running a row closes the menus");
+        // A letter no row of the open level carries leaves it where it was.
+        let mut menus = bar();
+        menus.press('f');
+        assert_eq!(menus.press('z'), None);
+        assert!(menus.is_open());
+        assert_eq!(menus.open[0].row, Some(0), "the cursor did not move");
+    }
+
+    #[test]
+    fn a_row_s_letter_wins_over_a_title_s_while_its_menu_is_open() {
+        let mut menus = bar();
+        assert!(menus.titles().contains(&"Encoding"));
+        // `Encoding` and the File menu's `New` both answer to `n`, and the row
+        // the cursor is standing in wins.
+        menus.press('f');
+        assert_eq!(menus.press('n'), Some(Action::New));
+        // With the menus shut, the same letter goes to the title again.
+        assert_eq!(menus.press('n'), None);
+        assert_eq!(menus.titles()[menus.open[0].at], "Encoding");
+    }
+
+    #[test]
+    fn a_translated_title_is_pressed_by_its_own_accented_letter() {
+        // The real French catalogue, not a fixture: `Édition` is pressed by `É`,
+        // which a terminal sends as an escape and the two bytes of `é`.
+        let xml = nn_shared::i18n::bundled("french.xml").expect("french");
+        let catalog = Catalog::parse(None, xml).expect("a catalogue");
+        let mut menus = bar();
+        menus.set_catalog(Some(catalog));
+        assert_eq!(menus.titles()[1], "Édition");
+        let titles: Vec<String> = menus.titles().into_iter().map(str::to_string).collect();
+        let letter = mnemonics(&titles)[1].expect("a letter");
+        assert_eq!(letter.letter, 'É');
+        assert_eq!(menus.press(letter.letter), None);
+        assert_eq!(menus.open[0].at, 1, "the press opened {}", titles[1]);
+    }
+
+    #[test]
+    fn a_translation_gets_letters_of_its_own() {
+        let mut menus = bar();
+        menus.set_catalog(Some(french()));
+        let titles: Vec<String> = menus.titles().into_iter().map(str::to_string).collect();
+        let letters = mnemonics(&titles);
+        for (index, letter) in letters.iter().enumerate() {
+            let letter = letter.expect("a letter");
+            menus.close();
+            assert_eq!(menus.press(letter.letter), None, "{}", titles[index]);
+            assert_eq!(menus.open[0].at, index, "{}", titles[index]);
+        }
     }
 }

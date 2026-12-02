@@ -140,6 +140,15 @@ pub fn parse(bytes: &[u8], erase: Erase) -> Option<(Key, usize)> {
                 let letter = (b'a' + byte - 1) as char;
                 Some((Key::CtrlAlt(letter), 2))
             }
+            // `ESC` and a character outside ASCII is the same press for a
+            // keyboard whose letters are not the Latin ones: a French `Alt+é`
+            // arrives as an escape and the two bytes of `é`. Without this a
+            // menu letter drawn from a translated label would be a mark nobody
+            // could press in twenty of the twenty-three languages.
+            byte if byte >= 0x80 => {
+                let (ch, width) = character(bytes.get(1..)?)?;
+                Some((Key::Alt(ch.to_lowercase().next().unwrap_or(ch)), 1 + width))
+            }
             _ => None,
         },
         b'\r' | b'\n' => Some((Key::Enter, 1)),
@@ -175,6 +184,24 @@ pub fn parse(bytes: &[u8], erase: Erase) -> Option<(Key, usize)> {
             Some((Key::Char(ch), ch.len_utf8()))
         }
     }
+}
+
+/// The character at the front of `bytes`, and how many bytes it took.
+///
+/// The width comes from the leading byte rather than from trying the whole
+/// buffer, because the buffer can hold a half-read key behind this one and
+/// `from_utf8` would then refuse the character in front of it.
+fn character(bytes: &[u8]) -> Option<(char, usize)> {
+    let width = match bytes.first()? {
+        0x00..=0x7f => 1,
+        0xc2..=0xdf => 2,
+        0xe0..=0xef => 3,
+        0xf0..=0xf4 => 4,
+        _ => return None,
+    };
+    let text = std::str::from_utf8(bytes.get(..width)?).ok()?;
+    let ch = text.chars().next()?;
+    Some((ch, width))
 }
 
 /// A sequence that starts with `ESC`, which here is always `ESC [` or `ESC O`:
@@ -469,6 +496,23 @@ mod tests {
         assert_eq!(one(b"\x1b"), (Key::Escape, 1));
         assert_eq!(one(b"\x1b[A"), (Key::Up, 3));
         assert_eq!(one(b"\x1b[12;2~"), (Key::ShiftFunction(2), 7));
+    }
+
+    #[test]
+    fn alt_arrives_with_a_letter_a_terminal_writes_in_two_bytes() {
+        // A menu letter is read off the translated label, so it is not always a
+        // Latin one: `Alt+é` is `ESC` and the two bytes of `é`, and a Greek or a
+        // Cyrillic letter is the same shape in two bytes rather than one.
+        assert_eq!(one("\x1bé".as_bytes()), (Key::Alt('é'), 3));
+        assert_eq!(one("\x1bΩ".as_bytes()), (Key::Alt('ω'), 3));
+        // A letter three bytes wide -- a kana, an ideograph -- is one press too.
+        assert_eq!(one("\x1b日".as_bytes()), (Key::Alt('日'), 4));
+        // A capital is the same press, as the ASCII shape folds it too.
+        assert_eq!(one("\x1bÉ".as_bytes()), (Key::Alt('é'), 3));
+        // Half a character is not a key, and the escape does not swallow it:
+        // nothing is read here, the caller drops the escape, and the bytes that
+        // follow are the text they are -- which is what happened before.
+        assert_eq!(parse(b"\x1b\xc3", Erase::CtrlH), None);
     }
 
     #[test]

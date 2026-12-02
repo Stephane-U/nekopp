@@ -196,6 +196,73 @@ pub struct Menu {
     pub items: Vec<Item>,
 }
 
+/// The letter in a label that presses it, and where in the label it stands.
+///
+/// A menu row is reached by walking to it, and a letter reaches it in one press.
+/// The letter is not stored beside the label: it is read out of the label, so a
+/// translation gets letters of its own instead of the English ones, and a row
+/// whose words changed cannot keep a letter that no longer appears in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mnemonic {
+    /// The index of the letter among the label's characters.
+    ///
+    /// Characters and not bytes or columns, because this is the vocabulary
+    /// crate and a terminal cell is the front-end's business: `nn-tui` turns it
+    /// into a column with the width the terminal will give the characters
+    /// before it.
+    pub at: usize,
+    /// The letter, as the label writes it, so its case is the label's.
+    pub letter: char,
+}
+
+impl Mnemonic {
+    /// Whether `key` presses the label this letter stands in.
+    ///
+    /// Case is folded, because a hand on `Alt` does not say whether it means the
+    /// capital the label happens to open with. Two labels in one menu never fold
+    /// to the same letter, so this can only answer for one row.
+    pub fn answers(self, key: char) -> bool {
+        self.letter.to_lowercase().eq(key.to_lowercase())
+    }
+}
+
+/// One letter per label, chosen left to right.
+///
+/// The rule is Midnight Commander's: walk the labels in the order they are
+/// drawn, and give each the first character of its own text that no earlier
+/// label has claimed -- `File` takes `F`, and `Font` then takes `o`, because
+/// `f` is spoken for. Case is folded when deciding, so `File` and `font` cannot
+/// both claim `F`; a press is compared the same way.
+///
+/// A label with nothing free gives `None` rather than a made-up letter, and so
+/// does a separator, whose text is empty: it claims nothing and takes no letter
+/// away from the rows around it.
+pub fn mnemonics<S: AsRef<str>>(labels: impl IntoIterator<Item = S>) -> Vec<Option<Mnemonic>> {
+    let mut used: Vec<char> = Vec::new();
+    labels
+        .into_iter()
+        .map(|label| {
+            for (at, letter) in label.as_ref().chars().enumerate() {
+                if !letter.is_alphanumeric() {
+                    continue;
+                }
+                let folded = fold(letter);
+                if used.contains(&folded) {
+                    continue;
+                }
+                used.push(folded);
+                return Some(Mnemonic { at, letter });
+            }
+            None
+        })
+        .collect()
+}
+
+/// `ch` as the one letter a press is compared by.
+fn fold(ch: char) -> char {
+    ch.to_lowercase().next().unwrap_or(ch)
+}
+
 /// One dropdown row, as something outside the menu needs to see it.
 pub struct RowItem {
     /// The label shown in the row, already translated.
@@ -1364,4 +1431,86 @@ pub fn row_items(items: &[Item]) -> Vec<RowItem> {
             children: row_items(&item.children),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The letter and where it stands, as a test says it.
+    fn letters(labels: &[&str]) -> Vec<Option<(usize, char)>> {
+        mnemonics(labels)
+            .into_iter()
+            .map(|letter| letter.map(|one| (one.at, one.letter)))
+            .collect()
+    }
+
+    #[test]
+    fn the_first_free_letter_is_the_one_that_presses_a_label() {
+        assert_eq!(
+            letters(&["New", "Open", "Save", "Save As"]),
+            vec![
+                Some((0, 'N')),
+                Some((0, 'O')),
+                Some((0, 'S')),
+                // `Save As` cannot take `S` -- `Save` has it -- and takes the
+                // `a` of its own second word instead.
+                Some((1, 'a')),
+            ]
+        );
+        // A label whose opening letter is taken falls to its next free one, and
+        // case is not what decides: `Font` sees `File`'s `f`.
+        assert_eq!(
+            letters(&["File", "Font"]),
+            vec![Some((0, 'F')), Some((1, 'o'))]
+        );
+        // A letter the label writes small stays small in the answer.
+        assert_eq!(letters(&["wrap"]), vec![Some((0, 'w'))]);
+    }
+
+    #[test]
+    fn a_separator_claims_nothing_and_a_taken_letter_is_skipped() {
+        // The empty label is a separator: it takes no letter and gives none.
+        assert_eq!(
+            letters(&["Cut", "", "Copy"]),
+            vec![Some((0, 'C')), None, Some((1, 'o'))]
+        );
+        // A row whose every letter is taken answers nothing rather than
+        // inventing one.
+        assert_eq!(letters(&["abc", "aaa"]), vec![Some((0, 'a')), None]);
+        // Only a letter or a digit can be pressed: the `&` is passed over.
+        assert_eq!(
+            letters(&["&File", "  x"]),
+            vec![Some((1, 'F')), Some((2, 'x'))]
+        );
+    }
+
+    #[test]
+    fn a_press_folds_the_case_of_the_letter_it_names() {
+        let letters = mnemonics(["Save"]);
+        let letter = letters[0].expect("a letter");
+        assert!(letter.answers('s'));
+        assert!(letter.answers('S'));
+        assert!(!letter.answers('a'));
+    }
+
+    #[test]
+    fn the_bar_gives_every_title_a_letter_of_its_own() {
+        let tree = menus(Contents::default());
+        let titles: Vec<&str> =
+            tree.iter().map(|menu| menu.title.as_str()).collect();
+        let letters = mnemonics(&titles);
+        assert_eq!(letters.len(), 13);
+        let mut seen: Vec<char> = Vec::new();
+        for (title, letter) in titles.iter().zip(&letters) {
+            let letter =
+                letter.unwrap_or_else(|| panic!("{title} has no letter"));
+            assert!(
+                !seen.contains(&fold(letter.letter)),
+                "{title} repeats a letter"
+            );
+            seen.push(fold(letter.letter));
+        }
+        assert_eq!(seen.len(), 13, "thirteen titles, thirteen letters");
+    }
 }
