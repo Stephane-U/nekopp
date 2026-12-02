@@ -123,6 +123,20 @@ pub struct Args {
     /// The folder is not scanned at all: a module whose `init` ran behind the
     /// switch's back would be the switch doing nothing.
     pub no_plugin: bool,
+    /// Whether the documents this run names are opened monitored.
+    ///
+    /// Notepad++'s `-monitor`, "open file with file monitoring enabled": the
+    /// tabs the command line names are watched, and what the watcher sees is
+    /// reloaded as it happens, which is what `View > Monitoring (tail -f)`
+    /// switches on by hand.
+    pub monitor: bool,
+    /// Whether every document this run opens is monitored.
+    ///
+    /// Notepad++'s `-monitoringMode`, which since its 8.9.8 covers the
+    /// documents a session brings back as well as the ones the command line
+    /// named. That difference is the whole reason the reference has two
+    /// switches for one watcher.
+    pub monitor_all: bool,
 }
 
 impl Args {
@@ -149,6 +163,8 @@ impl Args {
             || self.full_read_only
             || self.quick_print
             || self.no_plugin
+            || self.monitor
+            || self.monitor_all
     }
 
     /// The caret position as zero-based `(line, column)`, when one was asked
@@ -225,6 +241,10 @@ enum Word {
     QuickPrint,
     /// `-noPlugin`.
     NoPlugin,
+    /// `-monitor`.
+    Monitor,
+    /// `-monitoringMode`.
+    MonitorAll,
     /// `-notepadStyleCmdline`.
     NotepadStyle,
 }
@@ -254,6 +274,16 @@ const DASHED: &[(&str, Word, &str)] = &[
         "show a folder named on the command line as the workspace",
     ),
     ("noPlugin", Word::NoPlugin, "read no plugin for this run"),
+    (
+        "monitor",
+        Word::Monitor,
+        "open the files named here monitored (tail -f)",
+    ),
+    (
+        "monitoringMode",
+        Word::MonitorAll,
+        "monitor every document this run opens, sessions included",
+    ),
     ("quickPrint", Word::QuickPrint, "print the document in front and exit"),
     (
         "notepadStyleCmdline",
@@ -383,6 +413,8 @@ where
                 "full-read-only" => out.full_read_only = true,
                 "quick-print" => out.quick_print = true,
                 "no-plugin" => out.no_plugin = true,
+                "monitor" => out.monitor = true,
+                "monitoring-mode" => out.monitor_all = true,
                 other => return Err(format!("unknown switch --{other}")),
             }
             continue;
@@ -422,6 +454,8 @@ where
                     Word::FullReadOnly => out.full_read_only = true,
                     Word::QuickPrint => out.quick_print = true,
                     Word::NoPlugin => out.no_plugin = true,
+                    Word::Monitor => out.monitor = true,
+                    Word::MonitorAll => out.monitor_all = true,
                     Word::NotepadStyle => notepad_style = true,
                     // Read above, where the value was taken.
                     Word::Udl => {}
@@ -933,6 +967,24 @@ mod tests {
     }
 
     #[test]
+    fn monitoring_is_read_in_both_spellings_and_covers_two_sets() {
+        // The reference has two switches for one watcher, and the difference is
+        // which documents it covers: the ones the line named, or every one the
+        // run opens. They are separate fields here for the same reason.
+        assert!(args(&["-monitor", "x.txt"]).monitor);
+        assert!(args(&["--monitor", "x.txt"]).monitor);
+        assert!(!args(&["-monitor", "x.txt"]).monitor_all);
+        assert!(args(&["-monitoringMode", "x.txt"]).monitor_all);
+        assert!(args(&["--monitoring-mode", "x.txt"]).monitor_all);
+        assert!(!args(&["-monitoringMode", "x.txt"]).monitor);
+        assert!(!args(&["x.txt"]).monitor);
+        // Neither takes a value: `-monitor=1` is a command line with a mistake
+        // in it, and saying so beats reading it as a file called `=1`.
+        assert!(parse(["-monitor=1"]).is_err());
+        assert!(parse(["-monitoringMode=2"]).is_err());
+    }
+
+    #[test]
     fn a_switch_about_the_document_beats_the_running_window() {
         // Handing a file to the window that is already up carries a path and a
         // caret and nothing else, so a launch that named a language or a
@@ -948,6 +1000,8 @@ mod tests {
             vec!["-fullReadOnly", "x.txt"],
             vec!["-quickPrint", "x.txt"],
             vec!["-noPlugin", "x.txt"],
+            vec!["-monitor", "x.txt"],
+            vec!["-monitoringMode", "x.txt"],
         ] {
             assert!(args(&list).opens_its_own_window(), "{list:?}");
         }

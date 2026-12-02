@@ -892,6 +892,10 @@ impl App {
             if launch.read_only {
                 self.tabs[index].editor.doc.set_read_only(true);
             }
+            // `-monitor` marks the same set as `-ro`: the files this line named.
+            if launch.monitor {
+                self.tabs[index].monitoring = true;
+            }
             if let Some(language) = language {
                 let langs = self.langs.clone();
                 self.tabs[index].set_language(&langs, Language::Spec(language));
@@ -913,6 +917,12 @@ impl App {
         if launch.full_read_only {
             for tab in &mut self.tabs {
                 tab.editor.doc.set_read_only(true);
+            }
+        }
+        // `-monitoringMode` is the whole run, the session's tabs included.
+        if launch.monitor_all {
+            for tab in &mut self.tabs {
+                tab.monitoring = true;
             }
         }
         if let Some((line, column)) = launch.caret() {
@@ -9570,6 +9580,60 @@ mod tests {
         assert!(
             read_only(&every, &planted),
             "-fullReadOnly missed a tab the session opened"
+        );
+        let _ = std::fs::remove_file(&planted);
+        let _ = std::fs::remove_file(&named);
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn monitoring_covers_the_named_files_and_the_all_switch_covers_the_session() {
+        // `-monitor` is `-ro`'s set -- the files the line named -- and
+        // `-monitoringMode` is `-fullReadOnly`'s: every document the run opens,
+        // the session's tabs among them. The two are told apart by a session
+        // planted in a configuration directory of its own, so the file of
+        // whoever runs the suite is never read.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = temp("monitor-home");
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("npp")).expect("a folder");
+        let planted = temp("planted-monitor.txt");
+        std::fs::write(&planted, "planted\n").expect("the file");
+        let named = temp("named-monitor.txt");
+        std::fs::write(&named, "named\n").expect("the file");
+        std::fs::write(
+            home.join("npp").join("session.txt"),
+            format!("tab 0 0 {}\nactive 0\n", planted.display()),
+        )
+        .expect("the session");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let text = named.display().to_string();
+        let one = nn_shared::cli::parse(["-monitor", &text]).expect("a command line");
+        let named_only = App::open_args(&one).expect("open");
+        let all = nn_shared::cli::parse(["-monitoringMode", &text]).expect("a command line");
+        let every = App::open_args(&all).expect("open");
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let watched = |app: &App, path: &Path| {
+            app.tabs
+                .iter()
+                .find(|tab| tab.editor.doc.path() == Some(path))
+                .is_some_and(|tab| tab.monitoring)
+        };
+        assert!(watched(&named_only, &named));
+        assert!(
+            !watched(&named_only, &planted),
+            "-monitor marked a tab the line did not name"
+        );
+        assert!(watched(&every, &named));
+        assert!(
+            watched(&every, &planted),
+            "-monitoringMode missed a tab the session opened"
         );
         let _ = std::fs::remove_file(&planted);
         let _ = std::fs::remove_file(&named);

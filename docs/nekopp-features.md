@@ -215,6 +215,8 @@ single-dash spellings:
       -nosession       neither read the session nor write it
       -openFoldersAsWorkspace  show a folder named on the command line as the workspace
       -noPlugin        read no plugin for this run
+      -monitor         open the files named here monitored (tail -f)
+      -monitoringMode  monitor every document this run opens, sessions included
       -quickPrint      print the document in front and exit
       -notepadStyleCmdline  read /p, the shell's print word, as -quickPrint
 ```
@@ -222,7 +224,7 @@ single-dash spellings:
 `npp-tui` reads the same switches from the same parser, so a command line works
 in either program and `-ro` cannot come to mean two things.
 
-The seven single-dash words are spelled the way Notepad++ spells them, and a
+The nine single-dash words are spelled the way Notepad++ spells them, and a
 word after one dash is a switch rather than a cluster of letters: `-ro` is
 read-only, not `-r -o`. One of them takes a value: `-udl=My UDL Name`, with the
 quotes the shell needs for the spaces and none for a name without any, which is
@@ -276,6 +278,14 @@ Windows passes `/p` when a file is printed from a shell menu, and a path startin
 with a slash is a real path here. The switch says that word means print, and it
 is converted to `-quickPrint` rather than dropped. Without the switch `/p` is a
 file, which is the honest reading of a path.
+
+`-monitor` starts with the watcher on for the files the line named, which is
+`View > Monitoring (tail -f)` pressed by a recipe instead of by hand.
+`-monitoringMode` is the same watcher over every document the run opens, the
+tabs a session brings back among them: the reference added it in 8.9.8 for
+exactly that case, since a command line cannot know what a session holds.
+Neither takes a value, and `-monitor=1` is refused rather than read as a file
+called `=1`.
 
 `-noPlugin` reads no plugin for the run. The folder is not scanned at all, since
 a scan runs each module's `init` and a plugin that ran and was then dropped is

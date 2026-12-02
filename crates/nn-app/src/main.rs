@@ -2875,6 +2875,10 @@ impl State {
             if args.read_only {
                 self.tabs[index].editor.doc.set_read_only(true);
             }
+            // `-monitor` is the same set as `-ro`: the files this line named.
+            if args.monitor {
+                self.tabs[index].monitoring = true;
+            }
             if let Some(language) = language {
                 self.tabs[index].set_language(&self.langs, language);
             }
@@ -2890,6 +2894,14 @@ impl State {
         if args.full_read_only {
             for tab in &mut self.tabs {
                 tab.editor.doc.set_read_only(true);
+            }
+        }
+        // `-monitoringMode` is the whole run, sessions included: the reference
+        // added it because a recipe that wants every file watched cannot know
+        // which ones the session will bring back.
+        if args.monitor_all {
+            for tab in &mut self.tabs {
+                tab.monitoring = true;
             }
         }
         if let Some((line, column)) = args.caret() {
