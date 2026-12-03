@@ -169,6 +169,21 @@ pub fn knows(name: &str) -> bool {
     find(name).is_some()
 }
 
+/// Whether `name` sorts, keeping one line per line of its block.
+///
+/// Sorting is the one family a column block reinterprets: the manual's
+/// rectangles sort their own fragments rather than the whole lines they stand
+/// on, and the four rows below are the whole of the family -- the menu's three
+/// fixed comparisons and the submenu's general case. A command that changes how
+/// many lines there are, a dedupe or a join, has no fragment order to answer
+/// with, so it stays about whole lines.
+pub fn sorts(name: &str) -> bool {
+    matches!(
+        find(name).map(|command| command.name),
+        Some("sort_asc" | "sort_desc" | "sort_numeric" | "sort_lines")
+    )
+}
+
 fn normalise(name: &str) -> String {
     name.trim()
         .to_ascii_lowercase()
@@ -317,6 +332,21 @@ mod tests {
     use super::*;
 
     const SAMPLE: &str = "b\na\nc\n";
+
+    #[test]
+    fn the_four_sort_rows_are_the_family_a_column_block_reorders() {
+        for name in ["sort_asc", "sort_desc", "sort_numeric", "sort_lines"] {
+            assert!(sorts(name), "{name}");
+            // Spelled the way a keymap file or a caller would spell it.
+            assert!(sorts(&name.to_ascii_uppercase()), "{name}");
+        }
+        // A command that changes how many lines there are has no fragment order
+        // to answer with, so it stays about whole lines.
+        for name in ["dedupe_consecutive", "join_lines", "reverse_line_order", "trim_both"] {
+            assert!(!sorts(name), "{name}");
+        }
+        assert!(!sorts("no_such_command"));
+    }
 
     #[test]
     fn every_command_runs_on_the_sample() {

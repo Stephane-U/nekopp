@@ -1522,6 +1522,114 @@ impl Editor {
         true
     }
 
+    /// The selections of a rectangular block, one per line, when there is one.
+    ///
+    /// `select_block` builds a column block as one selection per line, in line
+    /// order, each inside a line of its own; this is that shape read back. A
+    /// row of carets from `Ctrl+Alt+Down` is not one -- it is several places to
+    /// type, not a rectangle -- and neither is a single selection, so both give
+    /// `None` and the caller works on whole lines.
+    fn column_block(&self) -> Option<Vec<Range<usize>>> {
+        if self.selections.len() < 2 {
+            return None;
+        }
+        let mut lines = Vec::with_capacity(self.selections.len());
+        let mut ranges = Vec::with_capacity(self.selections.len());
+        for selection in self.selections.iter() {
+            let line = self.doc.char_to_line(selection.start());
+            if self.doc.char_to_line(selection.end()) != line {
+                return None;
+            }
+            lines.push(line);
+            ranges.push(selection.range());
+        }
+        if !lines.windows(2).all(|pair| pair[0] < pair[1]) {
+            return None;
+        }
+        Some(ranges)
+    }
+
+    /// Runs one of `nn_core::ops`' text commands over the selection, as one
+    /// undo step, leaving the caret on the line it was on.
+    ///
+    /// A column block sorts its own fragments rather than the whole lines they
+    /// stand on, which is the manual's rectangle and the reason a table's one
+    /// column can be put in order without dragging the rest of each row with
+    /// it. Every other command is about lines -- a join makes fewer of them, a
+    /// dedupe may -- so a rectangle is no answer to give it, and the whole lines
+    /// are used as before.
+    pub fn text_command(&mut self, name: &str, options: &crate::ops::Options) -> bool {
+        if crate::ops::sorts(name) {
+            if let Some(sorted) = self.sort_column_block(name, options) {
+                return sorted;
+            }
+        }
+        self.transform_lines_keeping_caret(|text| {
+            crate::ops::run(name, text, options).unwrap_or_else(|_| text.to_string())
+        })
+    }
+
+    /// Sorts the fragments a column block covers, or `None` when the selection
+    /// is not one.
+    ///
+    /// The command runs once over the fragments joined into a block of lines and
+    /// the answer is split back, so every comparison the menu offers -- the
+    /// fourteen sorts, their directions and their keys -- is the same one here
+    /// without a second table to keep in step. Fragments are pieces of one line
+    /// each, so they carry no terminator of their own and the split is exact.
+    fn sort_column_block(
+        &mut self,
+        name: &str,
+        options: &crate::ops::Options,
+    ) -> Option<bool> {
+        let ranges = self.column_block()?;
+        if self.doc.is_read_only() {
+            return Some(false);
+        }
+        let fragments: Vec<String> = ranges
+            .iter()
+            .map(|range| self.doc.slice(range.clone()))
+            .collect();
+        let sorted = crate::ops::run(name, &fragments.join("\n"), options).ok()?;
+        let sorted: Vec<&str> = sorted.split('\n').collect();
+        if sorted.len() != fragments.len() {
+            return Some(false);
+        }
+        if sorted
+            .iter()
+            .zip(&fragments)
+            .all(|(new, old)| *new == old)
+        {
+            return Some(false);
+        }
+        // The rectangle is put back where it was, because sorting a column is
+        // about the column a reader drew rather than about the runs that
+        // happened to land in it: the fragments have changed length, so the
+        // corners are read off the block's own edges -- the widest of them,
+        // because a short line clamps its edge inwards and would otherwise
+        // shrink the block.
+        let first = self.doc.char_to_line(ranges[0].start);
+        let last = self.doc.char_to_line(ranges[ranges.len() - 1].start);
+        let left = ranges
+            .iter()
+            .map(|range| range.start - self.doc.line_to_char(self.doc.char_to_line(range.start)))
+            .max()
+            .unwrap_or(0);
+        let right = ranges
+            .iter()
+            .map(|range| range.end - self.doc.line_to_char(self.doc.char_to_line(range.start)))
+            .max()
+            .unwrap_or(0);
+        let edits: Vec<(Range<usize>, String)> = ranges
+            .into_iter()
+            .zip(sorted)
+            .map(|(range, text)| (range, text.to_string()))
+            .collect();
+        self.replace_ranges(&edits);
+        self.select_block((first, left), (last, right));
+        Some(true)
+    }
+
     /// Repeats the selected lines below themselves.
     pub fn duplicate_lines(&mut self) -> bool {
         self.transform_lines(crate::lines::duplicate)
@@ -2332,6 +2440,66 @@ mod tests {
         };
         assert_eq!(ed.insert_column(&Column::numbers(&numbering)), 3);
         assert_eq!(ed.doc.text(), "a1\nb1\nc2\n");
+    }
+
+    #[test]
+    fn a_column_block_sorts_its_own_fragments_and_not_the_lines_around_them() {
+        let options = crate::ops::Options::default();
+        // Three rows of a table with the middle column selected: the rectangle
+        // is what decides that only the digit moves.
+        let mut ed = editor("b 3 x\na 1 y\nc 2 z\n");
+        ed.select_block((0, 2), (2, 3));
+        assert!(ed.text_command("sort_asc", &options));
+        assert_eq!(ed.doc.text(), "b 1 x\na 2 y\nc 3 z\n");
+        // The block is still selected, one selection per line, so a second sort
+        // is asked of the same rectangle rather than of whatever the caret
+        // landed in.
+        assert_eq!(ed.selection_len(), 3);
+        assert_eq!(ed.selections.len(), 3);
+        ed.undo();
+        assert_eq!(ed.doc.text(), "b 3 x\na 1 y\nc 2 z\n");
+    }
+
+    #[test]
+    fn a_column_block_sorts_with_the_comparison_its_row_names() {
+        let options = crate::ops::Options::default();
+        // The direction comes from the row, not from the block.
+        let mut ed = editor("b 3 x\na 1 y\nc 2 z\n");
+        ed.select_block((0, 2), (2, 3));
+        assert!(ed.text_command("sort_desc", &options));
+        assert_eq!(ed.doc.text(), "b 3 x\na 2 y\nc 1 z\n");
+        // And so does the key, which is why the command runs over the fragments
+        // rather than a comparison written here: `9` sorts before `10`.
+        let mut ed = editor("a  1 x\nb 10 y\nc  9 z\n");
+        ed.select_block((0, 2), (2, 4));
+        assert!(ed.text_command("sort_numeric", &options));
+        assert_eq!(ed.doc.text(), "a  1 x\nb  9 y\nc 10 z\n");
+    }
+
+    #[test]
+    fn a_selection_that_is_not_a_rectangle_still_sorts_whole_lines() {
+        let options = crate::ops::Options::default();
+        // One selection over three lines is the plain sort, unchanged.
+        let mut ed = editor("b\na\nc\n");
+        ed.select_range(0..6);
+        assert!(ed.text_command("sort_asc", &options));
+        assert_eq!(ed.doc.text(), "a\nb\nc\n");
+        // A read-only document refuses the block's sort as it refuses every
+        // other edit, and records nothing to undo.
+        let mut ed = editor("b 3\na 1\n");
+        ed.doc.set_read_only(true);
+        ed.select_block((0, 2), (1, 3));
+        assert!(!ed.text_command("sort_asc", &options));
+        assert_eq!(ed.doc.text(), "b 3\na 1\n");
+    }
+
+    #[test]
+    fn a_block_that_is_already_in_order_records_nothing() {
+        let options = crate::ops::Options::default();
+        let mut ed = editor("b 1\na 2\n");
+        ed.select_block((0, 2), (1, 3));
+        assert!(!ed.text_command("sort_asc", &options));
+        assert!(!ed.undo(), "an unchanged block is not an undo step");
     }
 
     #[test]

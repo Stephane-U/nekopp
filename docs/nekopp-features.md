@@ -2249,6 +2249,16 @@ Length sorts by character count. Every sort is stable, so equal keys keep their
 original order and a second sort by a different key behaves like a multi-key
 sort.
 
+A column block sorts in place. With a rectangle round one column of a table, any
+of the fourteen rows reorders the fragments the rectangle covers and leaves the
+rest of every row where it stood, which is the manual's column-mode sort and the
+reason the command runs over the fragments as if they were a block of lines: the
+row's own comparison and direction are the ones used, and there is no second
+table of them to keep in step. Every other text command stays about whole lines,
+because a join makes fewer of them and a rectangle is no answer to give it, and
+a selection that is not a rectangle -- one selection over several lines, or a
+row of carets -- sorts whole lines as it always did.
+
 ## Find and Replace
 
 Search is a compiled matcher over a rope. Compiling once and reusing the object

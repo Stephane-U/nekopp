@@ -8911,11 +8911,12 @@ impl State {
             },
             ..Default::default()
         };
-        self.line_op(move |text| {
-            // `knows` just said the name is in the table, so only a table that
-            // contradicted itself could fail here; giving the text back unchanged
-            // is a better answer than a panic in a text editor.
-            nn_core::ops::run(name, text, &options).unwrap_or_else(|_| text.to_string())
+        // The command runs in `nn-core`, which is where a column block sorts its
+        // own fragments rather than the whole lines: the argument the row carries
+        // is about the text, and what a rectangle means there is the same in both
+        // front-ends.
+        self.after_edit(move |ed| {
+            ed.text_command(name, &options);
         });
     }
 

@@ -5406,10 +5406,10 @@ impl App {
         self.edit(|editor| {
             // The caret stays on its line: the command is about the text, and a
             // caret parked at the end of the block would make the second press
-            // of the same chord reach the next line the terminal was handed.
-            editor.transform_lines_keeping_caret(|text| {
-                nn_core::ops::run(name, text, &options).unwrap_or_else(|_| text.to_string())
-            })
+            // of the same chord reach the next line the terminal was handed. A
+            // column block is the core's to read, which is what makes its sort
+            // reorder the fragments rather than the lines.
+            editor.text_command(name, &options)
         });
     }
 
@@ -8336,7 +8336,7 @@ impl nn_shared::host::Host for App {
 mod tests {
     use super::*;
     use crate::screen::Frame;
-    use nn_shared::action::MatchMode;
+    use nn_shared::action::{MatchMode, Sort};
     use nn_shared::settings::DefaultDirectory;
     use nn_shared::theme::ThemeChoice;
 
@@ -13490,6 +13490,23 @@ mod tests {
             .filter(|&column| grid.get(0, column).ink == TabColour::Green.rgb())
             .count();
         assert_eq!(painted, 0, "nothing is painted after Remove Color");
+    }
+
+    #[test]
+    fn a_column_block_sorts_its_own_fragments_from_the_edit_menu() {
+        let mut app = app("b 3 x\na 1 y\nc 2 z\n");
+        // A rectangle round the middle column, which is the shape the terminal's
+        // column mode draws, and the menu's first sort row.
+        app.editor().select_block((0, 2), (2, 3));
+        app.run(Action::SortLines(Sort::LexAsc));
+        assert_eq!(app.tab().editor.doc.text(), "b 1 x\na 2 y\nc 3 z\n");
+        // One undo takes the whole column back, and a second sort of the same
+        // rectangle is the same block rather than the caret's one line.
+        app.run(Action::Undo);
+        assert_eq!(app.tab().editor.doc.text(), "b 3 x\na 1 y\nc 2 z\n");
+        app.editor().select_block((0, 2), (2, 3));
+        app.run(Action::SortLines(Sort::LexDesc));
+        assert_eq!(app.tab().editor.doc.text(), "b 3 x\na 2 y\nc 1 z\n");
     }
 
     #[test]
