@@ -2550,6 +2550,23 @@ impl App {
         if text.is_empty() {
             return;
         }
+        // The bar owns the keyboard while it is up, so a paste belongs in its
+        // field: a pattern is the thing most often copied from somewhere else,
+        // and a newline in the block must not land in the document behind the
+        // bar. What the field could not hold is said, as the window says it.
+        if self.find.is_open() {
+            let pasted = self
+                .find
+                .insert_paste(text, &mut self.tabs[self.active].editor);
+            if pasted.inserted {
+                self.remember_find_options();
+            }
+            if pasted.dropped > 0 {
+                let said = nn_shared::findpaste::left_out(pasted.dropped);
+                self.say(&said, true);
+            }
+            return;
+        }
         let text = text.replace("\r\n", "\n").replace('\r', "\n");
         let line = self.editor().caret_line();
         self.record(Recorded::Insert(text.clone()));
@@ -10355,6 +10372,24 @@ mod tests {
             "{:?}",
             rows
         );
+    }
+
+    #[test]
+    fn a_paste_lands_in_the_find_field_rather_than_the_document() {
+        let mut app = app("one two one\n");
+        app.handle(Key::Ctrl('f'));
+        // A block off a file, with the line break that ended its line: the
+        // field takes the words, and the newline is counted and said.
+        app.paste("one\r\n");
+        assert_eq!(app.tab().editor.doc.text(), "one two one\n", "the document is untouched");
+        let rows = drawn(&mut app, 48, 5);
+        assert!(rows[3].starts_with("Find: one"), "{:?}", rows);
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("2 characters"), "{said}");
+        // With the bar put away the same block is text again, at the caret.
+        app.handle(Key::Escape);
+        app.paste("more\n");
+        assert_eq!(app.tab().editor.doc.text(), "more\none two one\n");
     }
 
     #[test]

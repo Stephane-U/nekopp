@@ -2402,7 +2402,14 @@ column ends up under the field's text.
 `Ctrl+V` pastes into whichever of the two fields has the caret, so a pattern
 copied from a file or a terminal does not have to be retyped. The line breaks
 and tabs a copied line brings along are dropped: the field is one line and a
-pattern carrying a newline would never match.
+pattern carrying a newline would never match. The count of what was dropped is
+said in the status bar, because the pattern that runs is then not the one that
+was copied, and a search for the wrong text is worse than one that was refused.
+The terminal pastes the same way: its bar owns the keyboard while it is up, so a
+block that arrives goes into the focused field rather than into the document
+behind it, and the message line carries the same count. The rule and the
+sentence are one pair in `nn_shared::findpaste`, so the two front-ends cannot
+word the same warning differently.
 
 `Ctrl+A` selects the field and draws the selection, so the next keystroke
 replaces the whole pattern instead of landing in the middle of it, and an arrow

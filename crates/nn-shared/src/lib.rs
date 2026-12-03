@@ -121,6 +121,7 @@ pub mod context;
 pub mod desktop;
 pub mod disk;
 pub mod filetype;
+pub mod findpaste;
 pub mod group;
 pub mod hint;
 pub mod history;

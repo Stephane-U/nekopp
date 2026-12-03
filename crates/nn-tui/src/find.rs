@@ -50,6 +50,7 @@ use std::ops::Range;
 
 use nn_core::search::{Search, SearchMode, SearchOptions};
 use nn_core::{Document, Editor, Hit};
+use nn_shared::findpaste::Pasted;
 use nn_shared::i18n::Catalog;
 
 use crate::keys::Key;
@@ -644,6 +645,46 @@ impl Find {
         }
     }
 
+    /// Pastes `text` into the focused field, and says what the field could not
+    /// hold.
+    ///
+    /// A terminal hands a paste over as a block rather than as keystrokes, so
+    /// this is the one way a pattern copied from a file reaches the bar here --
+    /// and the one way the newline that ended its line could go in with it. The
+    /// rule and the sentence are `nn_shared::findpaste`'s, the same pair the
+    /// window's bar uses.
+    ///
+    /// Nothing goes in when the focus stands on a mark or a command: those are
+    /// not fields, and a pattern pasted onto the `Regex` row would be a paste
+    /// that typed into no field at all. The count is the whole block then, so
+    /// the reader is told rather than left wondering.
+    pub fn insert_paste(&mut self, text: &str, editor: &mut Editor) -> Pasted {
+        if !matches!(self.focus, Focus::Query | Focus::Replacement) {
+            return Pasted {
+                inserted: false,
+                dropped: text.chars().count(),
+            };
+        }
+        let (kept, dropped) = nn_shared::findpaste::accepted(text);
+        // A pattern that arrives whole is read as a whole, which is the rule
+        // `take_selection` follows for the same path; text typed after it is
+        // read for the escape it ends on.
+        let whole = self.query.is_empty();
+        // Editing the text ends the walk through the history, as typing does.
+        self.history_at = None;
+        if self.focus == Focus::Query {
+            self.query.push_str(&kept);
+            self.follow_escape(whole);
+            self.retyped(editor);
+        } else {
+            self.replacement.push_str(&kept);
+        }
+        Pasted {
+            inserted: !kept.is_empty(),
+            dropped,
+        }
+    }
+
     /// Where Tab goes next.
     ///
     /// The order is the order the controls are drawn in -- the pattern and its
@@ -1204,6 +1245,27 @@ mod tests {
         for ch in text.chars() {
             bar.handle(Key::Char(ch), editor);
         }
+    }
+
+    #[test]
+    fn a_pasted_pattern_loses_the_line_break_and_says_how_many() {
+        let mut editor = editor("alpha beta\n");
+        let mut bar = Find::new();
+        bar.open(&editor);
+        let pasted = bar.insert_paste("alpha\nbeta\r\n", &mut editor);
+        // The field is one line: the two newlines and the carriage return have
+        // nowhere to go, and the count is what the shell says out loud.
+        assert_eq!(bar.pattern(), "alphabeta");
+        assert!(pasted.inserted);
+        assert_eq!(pasted.dropped, 3);
+        assert_eq!(bar.hits_in(&editor.doc, 0).len(), 0, "alphabeta is not there");
+        // A paste onto a mark is not a paste into a field, and it is refused
+        // whole rather than typed into nothing.
+        bar.handle(Key::Tab, &mut editor);
+        let refused = bar.insert_paste("gamma", &mut editor);
+        assert!(!refused.inserted);
+        assert_eq!(refused.dropped, 5);
+        assert_eq!(bar.pattern(), "alphabeta", "the pattern is untouched");
     }
 
     #[test]

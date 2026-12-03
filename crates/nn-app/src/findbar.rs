@@ -585,29 +585,18 @@ pub struct FindBar {
 
 /// What the bar says when a paste lost characters.
 ///
-/// A sentence rather than a count on its own, because the reader has to be told
-/// what happened to the pattern they pasted, and "left out" is the verb that
-/// says it in four words.
-pub fn left_out(dropped: usize) -> String {
-    if dropped == 1 {
-        "1 character the find field cannot show was left out".to_string()
-    } else {
-        format!("{dropped} characters the find field cannot show were left out")
-    }
-}
+/// The sentence is `nn_shared::findpaste`'s, because the terminal's bar says the
+/// same thing on its message line: re-exported so the window's callers keep
+/// asking the bar rather than reaching past it into the shared crate.
+pub use nn_shared::findpaste::left_out;
 
 /// What a paste put into the find field, and what it could not.
 ///
-/// The reference warns when a pattern arrives with characters the field cannot
-/// show; the number is the warning.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Pasted {
-    /// Whether anything went into the field.
-    pub inserted: bool,
-    /// How many characters the field refused, because it is one line and they
-    /// are not.
-    pub dropped: usize,
-}
+/// The rule and its sentence moved to `nn_shared::findpaste` in the
+/// three-hundred-and-fourteenth pass, because the terminal's bar pastes too and
+/// two wordings of the same warning would drift. Re-exported rather than
+/// renamed so every caller and test here still says what it said.
+pub use nn_shared::findpaste::Pasted;
 
 impl FindBar {
     /// Builds a closed bar.
@@ -887,16 +876,14 @@ impl FindBar {
     /// newline never would. A paste holding only white space inserts nothing,
     /// so the caller can leave the matches alone.
     pub fn insert_paste(&mut self, text: &str) -> Pasted {
-        let mut pasted = Pasted::default();
-        for c in text.chars() {
-            if c.is_control() {
-                pasted.dropped += 1;
-                continue;
-            }
+        let (kept, dropped) = nn_shared::findpaste::accepted(text);
+        for c in kept.chars() {
             self.insert_char(c);
-            pasted.inserted = true;
         }
-        pasted
+        Pasted {
+            inserted: !kept.is_empty(),
+            dropped,
+        }
     }
 
     /// Deletes before the caret in the focused field.
