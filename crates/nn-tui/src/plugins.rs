@@ -250,6 +250,14 @@ impl Plugins {
             .map_err(|error| format!("Plugin failed: {error}"))
     }
 
+    /// Hands `message` to every running plugin, and answers what they logged.
+    ///
+    /// `-pluginMessage=` at startup: the string is the user's, so every plugin
+    /// gets it and each one takes the part of it that names it.
+    pub fn broadcast(&mut self, context: &Context, message: &str) -> Vec<String> {
+        self.host.broadcast(context, message)
+    }
+
     /// Draws the box over whatever is on the grid.
     pub fn draw(&self, grid: &mut Grid) {
         if !self.open {

@@ -207,6 +207,7 @@ switches:
       --full-read-only  open every document this run opens read-only
       --quick-print     print the document in front and exit
       --no-plugin       read no plugin for this run
+      --plugin-message  hand this string to every plugin at startup
   -h, --help            print this text
   -V, --version         print the version
 
@@ -219,6 +220,7 @@ single-dash spellings:
       -noPlugin        read no plugin for this run
       -monitor         open the files named here monitored (tail -f)
       -monitoringMode  monitor every document this run opens, sessions included
+      -pluginMessage   the Notepad++ spelling of --plugin-message (-pluginMessage=STRING)
       -quickPrint      print the document in front and exit
       -notepadStyleCmdline  read /p, the shell's print word, as -quickPrint
 ```
@@ -226,11 +228,12 @@ single-dash spellings:
 `npp-tui` reads the same switches from the same parser, so a command line works
 in either program and `-ro` cannot come to mean two things.
 
-The nine single-dash words are spelled the way Notepad++ spells them, and a
+The ten single-dash words are spelled the way Notepad++ spells them, and a
 word after one dash is a switch rather than a cluster of letters: `-ro` is
-read-only, not `-r -o`. One of them takes a value: `-udl=My UDL Name`, with the
+read-only, not `-r -o`. Two of them take a value: `-udl=My UDL Name`, with the
 quotes the shell needs for the spaces and none for a name without any, which is
-what the manual says.
+what the manual says, and `-pluginMessage=NAME_ARG=VALUE`, which is quoted as a
+whole because a semicolon ends a shell command.
 
 `--language` takes a name from the language table, so `-L Python` and
 `--language=Rust` do what they say. It is spelled `-L` rather than Notepad++'s
@@ -292,6 +295,16 @@ called `=1`.
 `-noPlugin` reads no plugin for the run. The folder is not scanned at all, since
 a scan runs each module's `init` and a plugin that ran and was then dropped is
 the switch doing nothing; the reload row says so rather than undoing it.
+
+`-pluginMessage=...` hands one string to every plugin once, after the documents
+the launch names are open and before the first frame. It is Notepad++'s switch
+and Notepad++'s protocol: `Namespace_Arg=Value` pairs separated by semicolons,
+with each plugin using its own folder name as the prefix so that two of them
+cannot collide. This side never parses it -- only a plugin knows what its own
+arguments mean -- so a malformed pair is the plugin's to ignore. A launch that
+carries one opens a window of its own, for the same reason `-noPlugin` does:
+the window that is already up read its plugins at start-up, and handing it the
+string over the single-instance bus would drop it silently.
 
 `--call` is the one switch that opens nothing while the editor runs: it hands a
 JSON request to the window that is already running and prints the answer.
@@ -3772,6 +3785,7 @@ entry point:
 | `npp_command_count` | `() -> i32` | How many commands the plugin offers |
 | `npp_command_name` | `(i32) -> i32` | Pointer to a command's name |
 | `npp_run` | `(i32) -> i32` | Run command `n`; zero is success |
+| `npp_message` | `() -> ()` | Optional: a message arrived; read it with `msg_len` |
 
 Host functions live in the import module `npp`:
 
@@ -3779,6 +3793,10 @@ Host functions live in the import module `npp`:
 |---|---|---|
 | `log` | `(ptr, len)` | Append a line to the plugin's log |
 | `status` | `(ptr, len)` | Set the plugin's field in the status bar |
+| `send` | `(target, tlen, payload, plen) -> i32` | Hand a string to the plugin named `target` |
+| `msg_len` | `() -> i32` | The message being handled, in bytes |
+| `msg_read` | `(offset, ptr, len) -> i32` | Copy the message out; returns the count |
+| `msg_from` | `(ptr, len) -> i32` | Copy the sender's name out; empty for a launch argument |
 | `text_len` | `() -> i32` | Document length in bytes |
 | `text_read` | `(offset, ptr, len) -> i32` | Copy bytes out; returns the count |
 | `text_replace` | `(ptr, len) -> i32` | Replace the whole document |
@@ -3802,6 +3820,31 @@ plugin sends an empty string to give it back. A command that replaces twelve
 matches can leave `3 of 12` visible while the reader looks at the lines it
 changed, without holding a dialog open or overwriting the editor's own messages.
 
+Four more of them are how plugins talk to each other. `send` hands a string to
+the plugin named in it, and answers whether a plugin by that name is installed:
+Notepad++'s `NPPM_MSGTOPLUGIN`, and its answer, because a sender that has been
+told nobody is listening can do something else with the text. Delivery is not
+on the spot: a plugin is in the middle of a command, so what it sends is a
+queue, drained once that command returns. A name that is installed but switched
+off therefore drops the message, and the editor's log says so rather than the
+call failing.
+
+The receiving end exports `npp_message`, which takes no arguments: it asks
+`msg_len` how long the message is and copies it into a buffer of its own with
+`msg_read`, and asks `msg_from` who sent it. The pointer dance is the same shape
+as `text_read` for the same reason -- a plugin's memory is its own, and only the
+plugin knows where it can spare the room. A module without the export is not
+broken: handling messages is opt-in, and a delivery to it is reported and
+skipped. `-pluginMessage=` reaches a plugin the same way, with an empty sender,
+which is how a handler tells the user's launch argument from another plugin's
+word. A handler's edits are dropped: a message is a notification, and the
+document belongs to the command the reader ran.
+
+A chain of plugins answering each other is stopped at eight plugins deep and at
+sixty-four messages, because two plugins that answer every message would
+otherwise fill the queue until the editor stopped responding. Both limits are
+reported in the log rather than enforced silently.
+
 `text_replace`, `text_insert` and `text_replace_range` return zero on success and
 non-zero on refusal -- a read-only document, or an offset past the end -- so a
 plugin can tell the difference between "done" and "the editor said no" without a
@@ -3813,12 +3856,12 @@ UTF-8 it is handed in bytes; the editor counts characters and converts at the
 boundary. Line functions take a line index rather than a byte offset, as their
 names say, and return bytes again.
 
-The last eight arrived with the commands that need them. A command worth writing
-is about a *range* -- surround this selection, align these lines, convert the
-width of this run -- and with only whole-document functions each one has to copy
-the document in, find its range in the copy, rebuild the string and push it back,
-which loses the selection and leaves a full-document replacement in the undo
-stack. The list is append-only: a module imports the names it was built against,
+Eight of them -- the line and selection calls -- arrived with the commands that
+need them. A command worth writing is about a *range* -- surround this
+selection, align these lines, convert the width of this run -- and with only
+whole-document functions each one has to copy the document in, find its range in
+the copy, rebuild the string and push it back, which loses the selection and
+leaves a full-document replacement in the undo stack. The list is append-only: a module imports the names it was built against,
 and instantiation fails if one is missing, so no name here ever changes meaning.
 
 A plugin gets a scratch copy of the document, the caret and a log rather than

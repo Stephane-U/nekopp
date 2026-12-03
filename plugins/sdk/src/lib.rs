@@ -80,6 +80,10 @@ pub mod host {
         extern "C" {
             pub fn log(ptr: i32, len: i32);
             pub fn status(ptr: i32, len: i32);
+            pub fn send(target: i32, target_len: i32, payload: i32, payload_len: i32) -> i32;
+            pub fn msg_len() -> i32;
+            pub fn msg_read(offset: i32, ptr: i32, len: i32) -> i32;
+            pub fn msg_from(ptr: i32, len: i32) -> i32;
             pub fn text_len() -> i32;
             pub fn text_read(offset: i32, ptr: i32, len: i32) -> i32;
             pub fn text_replace(ptr: i32, len: i32) -> i32;
@@ -120,6 +124,10 @@ pub mod host {
         unavailable! {
             log(ptr: i32, len: i32);
             status(ptr: i32, len: i32);
+            send(target: i32, target_len: i32, payload: i32, payload_len: i32) -> i32;
+            msg_len() -> i32;
+            msg_read(offset: i32, ptr: i32, len: i32) -> i32;
+            msg_from(ptr: i32, len: i32) -> i32;
             text_len() -> i32;
             text_read(offset: i32, ptr: i32, len: i32) -> i32;
             text_replace(ptr: i32, len: i32) -> i32;
@@ -271,6 +279,47 @@ pub mod host {
     /// should call `status("")` rather than leave its last sentence standing.
     pub fn status(text: &str) {
         unsafe { raw::status(text.as_ptr() as i32, text.len() as i32) }
+    }
+
+    /// Hands `payload` to the plugin named `target`.
+    ///
+    /// True when a plugin by that name is installed. True is not "it has read
+    /// it": delivery happens after the command that sent it returns, because a
+    /// plugin's instance is in the middle of that command. A target that is
+    /// installed but switched off drops the message, and nothing says so here --
+    /// the editor writes a line in its log, where a reader can see it.
+    ///
+    /// The name is the plugin's own, as `npp_name` gives it, not the file's.
+    pub fn send(target: &str, payload: &str) -> bool {
+        let code = unsafe {
+            raw::send(
+                target.as_ptr() as i32,
+                target.len() as i32,
+                payload.as_ptr() as i32,
+                payload.len() as i32,
+            )
+        };
+        code == 0
+    }
+
+    /// The message this module is being handed, as `(sender, payload)`.
+    ///
+    /// `("", "")` when it is not handling one, which is what a command that
+    /// asks out of curiosity gets. An empty sender with a payload is
+    /// `-pluginMessage=` from the command line: the user typed it, no plugin
+    /// did.
+    pub fn message() -> (String, String) {
+        let len = unsafe { raw::msg_len() }.max(0) as usize;
+        let mut buffer = vec![0u8; len];
+        let copied = unsafe { raw::msg_read(0, buffer.as_mut_ptr() as i32, len as i32) };
+        buffer.truncate(copied.max(0) as usize);
+        let payload = String::from_utf8_lossy(&buffer).into_owned();
+        // A sender is a plugin's name, and a name is capped the same way the
+        // strings the host reads out of a plugin are.
+        let mut sender = vec![0u8; 256];
+        let copied = unsafe { raw::msg_from(sender.as_mut_ptr() as i32, sender.len() as i32) };
+        sender.truncate(copied.max(0) as usize);
+        (String::from_utf8_lossy(&sender).into_owned(), payload)
     }
 }
 

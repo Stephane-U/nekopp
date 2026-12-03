@@ -1045,6 +1045,12 @@ impl App {
         if launch.quick_print {
             self.say("-quickPrint: printing is the window's", true);
         }
+        // `-pluginMessage=`: the one thing a plugin hears without a command being
+        // run. Last, because a plugin's arguments usually name a document and
+        // this is the first moment every document this launch opens is open.
+        if let Some(message) = &launch.plugin_message {
+            self.deliver_plugin_message(message);
+        }
         self.rebuild_menus();
     }
 
@@ -1558,6 +1564,33 @@ impl App {
             app.sync_plugin_menu();
         }
         app
+    }
+
+    /// Hands `message` to every running plugin, once.
+    ///
+    /// The bar says the last thing said, because that is the most recent answer
+    /// and there is one row to say it in. An empty line is what a handler logs
+    /// when it logs the sender of a launch argument, which is nobody, so empty
+    /// lines are skipped rather than clearing the bar.
+    fn deliver_plugin_message(&mut self, message: &str) {
+        let text = self.tab().editor.doc.text();
+        let context = {
+            let editor = &self.tab().editor;
+            Context {
+                text: &text,
+                caret: editor.doc.char_to_byte(editor.caret()),
+                selection: (
+                    editor.doc.char_to_byte(editor.selection_start()),
+                    editor.doc.char_to_byte(editor.selection_end()),
+                ),
+                read_only: editor.doc.is_read_only(),
+            }
+        };
+        let lines = self.plugins.broadcast(&context, message);
+        if let Some(line) = lines.iter().rev().find(|line| !line.is_empty()) {
+            let line = line.clone();
+            self.say(&line, false);
+        }
     }
 
     /// The tab in front, which is what a command acts on.
@@ -11926,6 +11959,24 @@ mod tests {
                 Recorded::Backspace,
             ]
         );
+    }
+
+    #[test]
+    fn a_launch_message_reaches_a_plugin_and_the_bar_says_what_it_answered() {
+        let dir = plugin_dir("message");
+        let module = nn_core::plugin::fixture::handler_module("Listener", "");
+        std::fs::write(dir.join("npp_listener.wasm"), module).expect("write");
+        let mut app = app("one\n");
+        app.set_plugins(Plugins::new(Some(dir.clone()), &["Listener".to_string()]));
+        app.deliver_plugin_message("Listener.script=/tmp/init.py");
+        // The handler logs the sender -- empty, because a launch argument comes
+        // from the user and not from a plugin -- and then what was said, and the
+        // bar says the last of the two.
+        assert_eq!(app.message(), Some("Listener.script=/tmp/init.py"));
+        // Nothing was installed under the name it answers, so no chain started.
+        let rows = drawn(&mut app, 80, 4);
+        assert!(rows[3].contains("Listener.script=/tmp/init.py"), "{:?}", rows[3]);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

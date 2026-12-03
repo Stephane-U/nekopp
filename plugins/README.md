@@ -91,11 +91,13 @@ name. A plugin with several commands offers each of them to `npp-mcp` by name.
 The SDK is in [`sdk/`](sdk/src/lib.rs) and its `host` module is the typed
 version of the ABI table below: `text`, `line`, `lines`, `range`, `replace`,
 `insert`, `replace_range`, `caret`, `set_caret`, `selection`, `select`, `log`,
-`status`, `line_count`, `line_start`, `line_len`, `line_of_pos`.
+`status`, `send`, `message`, `line_count`, `line_start`, `line_len`,
+`line_of_pos`.
 
 ## The ABI
 
-Four exports, all of which the SDK writes for you:
+Four exports, all of which the SDK writes for you, and a fifth a plugin may add
+if it wants to hear from another one:
 
 | export | signature | meaning |
 |---|---|---|
@@ -103,14 +105,19 @@ Four exports, all of which the SDK writes for you:
 | `npp_command_count` | `() -> i32` | how many commands the plugin offers |
 | `npp_command_name` | `(i32) -> i32` | pointer to command `i`'s name |
 | `npp_run` | `(i32) -> ()` | run command `i` |
+| `npp_message` | `() -> ()` | optional: a message arrived; read it, see below |
 
-Sixteen imports, all from the module `npp`, all `i32` in and out. A pointer is
+Twenty imports, all from the module `npp`, all `i32` in and out. A pointer is
 an offset into the plugin's own linear memory; a length is a byte count.
 
 | import | signature | meaning |
 |---|---|---|
 | `log` | `(ptr, len)` | append a line to the plugin log |
 | `status` | `(ptr, len)` | set the plugin's field in the status bar |
+| `send` | `(target, tlen, payload, plen) -> i32` | hand a string to the plugin named `target` |
+| `msg_len` | `() -> i32` | the message being handled, in bytes |
+| `msg_read` | `(offset, ptr, len) -> i32` | copy the message out; returns the count |
+| `msg_from` | `(ptr, len) -> i32` | copy the sender's name out; empty for `-pluginMessage` |
 | `text_len` | `() -> i32` | the document's length in bytes |
 | `text_read` | `(offset, ptr, len) -> i32` | copy document bytes into plugin memory |
 | `text_replace` | `(ptr, len) -> i32` | replace the whole document |
@@ -132,6 +139,26 @@ and column, which stays until the plugin sends an empty string to give it back.
 A log line is a trace of what a command did and belongs to that command; the
 field is a state, which is why a plugin that replaces twelve matches can leave
 `3 of 12` there while the reader looks at the lines it changed.
+
+A plugin that wants to talk to another one exports `npp_message` and calls
+`send`. The two halves are not symmetric on purpose: `send` is an ordinary call
+with the string already in the sender's memory, and `npp_message` takes no
+argument at all, because this ABI has no allocator for the host to write a
+variable-length string into. The handler asks `msg_len`, copies the message into
+a buffer of its own with `msg_read`, and asks `msg_from` who sent it. A module
+without the export is not broken -- handling messages is opt-in, and a delivery
+to it is reported in the editor's log and skipped.
+
+`send` answers whether a plugin by that name is installed, which is Notepad++'s
+`NPPM_MSGTOPLUGIN` and its answer. Delivery happens once the command that sent
+the message has returned, because a plugin is in the middle of that command: a
+name that is installed but switched off therefore drops the message, which the
+log says rather than the call. A chain of plugins answering each other stops
+eight deep and at sixty-four messages, and says so.
+
+`-pluginMessage=Namespace_Arg=Value` on the command line reaches every running
+plugin the same way, with an empty sender -- the user typed it, no plugin did --
+which is how a handler tells a launch argument from another plugin's word.
 
 `text_read` returns how many bytes it copied, which is fewer than asked for at
 the end of the document. The three writing calls return zero on success and

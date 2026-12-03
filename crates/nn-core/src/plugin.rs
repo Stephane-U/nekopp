@@ -40,6 +40,7 @@
 //! the editor and another over the protocol.
 
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -84,6 +85,14 @@ pub struct Bridge {
     /// plugin wrote nothing, and an empty string is how it gives the field back,
     /// so the shell can tell "leave it alone" from "clear it".
     pub status: Option<String>,
+    /// Messages the plugin asked to have handed to other plugins.
+    ///
+    /// Queued rather than delivered on the spot: a plugin is in the middle of
+    /// a command, and re-entering an instance would leave two commands' edits
+    /// in one bridge. The caller drains this once the command has returned.
+    pub outbox: Vec<(String, String)>,
+    /// The message being delivered to this plugin, when it is handling one.
+    pub incoming: Option<Message>,
     /// Whether the plugin replaced or inserted text.
     pub changed: bool,
     /// Whether the plugin moved the caret.
@@ -110,6 +119,16 @@ impl Bridge {
     }
 }
 
+/// One message on its way between two plugins, or from the command line.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Message {
+    /// The plugin that sent it, and empty for `-pluginMessage=`, which comes
+    /// from the user rather than from a plugin.
+    pub from: String,
+    /// What was said.
+    pub payload: String,
+}
+
 /// The host functions, implemented over a [`Bridge`].
 ///
 /// The bridge is shared rather than owned because the plugin owns its host: the
@@ -117,11 +136,24 @@ impl Bridge {
 /// see what the plugin did is to hold the other end of a shared cell.
 pub struct DocumentHost {
     bridge: Rc<RefCell<Bridge>>,
+    /// The names of the plugins that are installed, so `send` can answer the
+    /// question `NPPM_MSGTOPLUGIN` answers. Empty for a host built for a scan or
+    /// a test, where nothing is installed and every message is refused.
+    peers: Rc<Vec<String>>,
 }
 
 impl DocumentHost {
     pub fn new(bridge: Rc<RefCell<Bridge>>) -> DocumentHost {
-        DocumentHost { bridge }
+        DocumentHost {
+            bridge,
+            peers: Rc::new(Vec::new()),
+        }
+    }
+
+    /// A host that knows what is installed, so a plugin can be told whether the
+    /// plugin it is naming exists before it relies on it.
+    pub fn with_peers(bridge: Rc<RefCell<Bridge>>, peers: Rc<Vec<String>>) -> DocumentHost {
+        DocumentHost { bridge, peers }
     }
 }
 
@@ -168,21 +200,57 @@ impl Host for DocumentHost {
                 bridge.status = Some(String::from_utf8_lossy(bytes).into_owned());
                 Ok(None)
             }
+            // One plugin handing a string to another. The answer is
+            // Notepad++'s: whether a plugin by that name is installed, so the
+            // sender knows whether anyone is listening. Delivery itself happens
+            // after the command, which is why a name that exists but is
+            // switched off drops the message rather than the call failing here.
+            abi::SEND => {
+                let target = slice(memory, arg(0)? as u32, arg(1)? as u32)?;
+                let target = String::from_utf8_lossy(target).into_owned();
+                let payload = slice(memory, arg(2)? as u32, arg(3)? as u32)?;
+                let payload = String::from_utf8_lossy(payload).into_owned();
+                if !self.peers.contains(&target) {
+                    return Ok(Some(Value::I32(1)));
+                }
+                bridge.outbox.push((target, payload));
+                Ok(Some(Value::I32(0)))
+            }
+            abi::MSG_LEN => Ok(Some(Value::I32(
+                bridge.incoming.as_ref().map_or(0, |message| {
+                    message.payload.len() as i32
+                }),
+            ))),
+            abi::MSG_READ => {
+                let from = offset(arg(0)?);
+                let ptr = arg(1)? as u32;
+                let len = arg(2)? as u32;
+                let payload = bridge
+                    .incoming
+                    .as_ref()
+                    .map_or("", |message| message.payload.as_str());
+                Ok(Some(Value::I32(
+                    copy_out(memory, payload, from, ptr, len) as i32,
+                )))
+            }
+            abi::MSG_FROM => {
+                let ptr = arg(0)? as u32;
+                let sender = bridge
+                    .incoming
+                    .as_ref()
+                    .map_or("", |message| message.from.as_str());
+                Ok(Some(Value::I32(
+                    abi::write_bytes(memory, ptr, sender.as_bytes()) as i32,
+                )))
+            }
             abi::TEXT_LEN => Ok(Some(Value::I32(bridge.text.len() as i32))),
             abi::TEXT_READ => {
                 let from = offset(arg(0)?);
                 let ptr = arg(1)? as u32;
                 let len = arg(2)? as u32;
-                let available = bridge.text.len().saturating_sub(from);
-                let n = available.min(len as usize);
-                // The document is UTF-8 and the plugin asked for a byte range,
-                // so a range that starts mid-character is widened back to the
-                // character boundary rather than handing over a broken
-                // sequence.
-                let start = floor_boundary(&bridge.text, from);
-                let bytes = bridge.text.as_bytes();
-                let copied = abi::write_bytes(memory, ptr, &bytes[start..start + (from - start) + n]);
-                Ok(Some(Value::I32(copied as i32)))
+                Ok(Some(Value::I32(
+                    copy_out(memory, &bridge.text, from, ptr, len) as i32,
+                )))
             }
             abi::TEXT_REPLACE => {
                 if bridge.read_only {
@@ -262,6 +330,23 @@ impl Host for DocumentHost {
             other => Err(Error::Host(format!("unknown host function `{other}`"))),
         }
     }
+}
+
+/// Copies `len` bytes of `text`, from byte `from`, into a plugin's memory.
+///
+/// The document and a message are both UTF-8, and the plugin asked for a byte
+/// range, so a range that starts mid-character is widened back to the character
+/// boundary rather than handing over a broken sequence.
+fn copy_out(memory: &mut [u8], text: &str, from: usize, ptr: u32, len: u32) -> usize {
+    // An offset past the end is the plugin asking about bytes that are not
+    // there, which is no bytes: clamping it here is what keeps the widening
+    // below from naming a slice past the end of the string.
+    let from = from.min(text.len());
+    let available = text.len() - from;
+    let n = available.min(len as usize);
+    let start = floor_boundary(text, from);
+    let bytes = text.as_bytes();
+    abi::write_bytes(memory, ptr, &bytes[start..from + n])
 }
 
 /// How many lines `text` has.
@@ -525,6 +610,15 @@ impl Plugins {
     /// build. A failure leaves the entry switched off, so the row that asked
     /// for it is still there to try again after the file is fixed.
     pub fn enable(&mut self, index: usize) -> Result<String, String> {
+        // Read before the entry is borrowed: this is what `send` answers with,
+        // and it is a snapshot of what the folder holds, which does not change
+        // until the next scan.
+        let peers: Rc<Vec<String>> = Rc::new(
+            self.entries
+                .iter()
+                .map(|entry| entry.name.clone())
+                .collect(),
+        );
         let Some(entry) = self.entries.get_mut(index) else {
             return Err(format!("no plugin {index}"));
         };
@@ -547,7 +641,7 @@ impl Plugins {
             }
         };
         let bridge = Rc::new(RefCell::new(Bridge::default()));
-        let host = DocumentHost::new(Rc::clone(&bridge));
+        let host = DocumentHost::with_peers(Rc::clone(&bridge), peers);
         match Plugin::load(&bytes, &stem, Box::new(host)) {
             Ok(plugin) => {
                 entry.loaded = Some(Loaded { plugin, bridge });
@@ -606,26 +700,192 @@ impl Plugins {
         command: usize,
         context: &Context,
     ) -> Result<Outcome, Error> {
-        let entry = self
+        let from = self
             .entries
-            .get_mut(plugin)
+            .get(plugin)
+            .map(|entry| entry.name.clone())
             .ok_or_else(|| Error::Host(format!("no plugin {plugin}")))?;
-        let loaded = entry
-            .loaded
-            .as_mut()
-            .ok_or_else(|| Error::Host(format!("plugin {plugin} is switched off")))?;
-        *loaded.bridge.borrow_mut() = Bridge::new(context);
-        loaded.plugin.run(command)?;
+        // The command's own borrow of the plugin list ends with this block, so
+        // what it asked to send can be delivered afterwards: a handler is
+        // another plugin's instance, and reaching for it while this one is
+        // borrowed would be two `&mut` on the same list.
+        let (mut outcome, outbox) = {
+            let entry = self
+                .entries
+                .get_mut(plugin)
+                .ok_or_else(|| Error::Host(format!("no plugin {plugin}")))?;
+            let loaded = entry
+                .loaded
+                .as_mut()
+                .ok_or_else(|| Error::Host(format!("plugin {plugin} is switched off")))?;
+            *loaded.bridge.borrow_mut() = Bridge::new(context);
+            loaded.plugin.run(command)?;
+            let bridge = loaded.bridge.borrow();
+            let outcome = Outcome {
+                text: bridge.changed.then(|| bridge.text.clone()),
+                caret: bridge.caret_moved.then_some(bridge.caret),
+                selection: bridge.selection_moved.then_some(bridge.selection),
+                log: bridge.log.clone(),
+                status: bridge.status.clone(),
+            };
+            (outcome, bridge.outbox.clone())
+        };
+        let mut queue: VecDeque<Queued> = outbox
+            .into_iter()
+            .map(|(target, payload)| Queued {
+                depth: 0,
+                from: from.clone(),
+                target,
+                payload,
+            })
+            .collect();
+        self.drain(&mut queue, context, &mut outcome.log, true);
+        Ok(outcome)
+    }
+
+    /// Hands `payload` to every running plugin, and answers what they logged.
+    ///
+    /// This is `-pluginMessage=`: the string on the command line is handed to
+    /// every plugin once, at startup, and each one takes the part of it that
+    /// names it. There is no sender -- the user typed it -- which is what tells
+    /// a handler it is reading a launch argument rather than another plugin's
+    /// word.
+    pub fn broadcast(&mut self, context: &Context, payload: &str) -> Vec<String> {
+        let mut log = Vec::new();
+        let mut queue: VecDeque<Queued> = self
+            .names()
+            .into_iter()
+            .map(|name| Queued {
+                depth: 0,
+                from: String::new(),
+                target: name,
+                payload: payload.to_string(),
+            })
+            .collect();
+        self.drain(&mut queue, context, &mut log, false);
+        log
+    }
+
+    /// Delivers a queue of messages, and whatever the handlers queue in turn.
+    ///
+    /// `report_missing` is off for a broadcast: an installation of sixteen
+    /// plugins with nothing to say about a launch argument would fill the log
+    /// with sixteen sentences saying so.
+    fn drain(
+        &mut self,
+        queue: &mut VecDeque<Queued>,
+        context: &Context,
+        log: &mut Vec<String>,
+        report_missing: bool,
+    ) {
+        let mut delivered = 0usize;
+        while let Some(queued) = queue.pop_front() {
+            if delivered >= MAX_MESSAGES {
+                let line = format!("over {MAX_MESSAGES} messages: the rest were dropped");
+                log.push(line);
+                return;
+            }
+            if queued.depth >= MAX_DEPTH {
+                let line = format!(
+                    "`{}` was not told: the chain is {MAX_DEPTH} plugins deep",
+                    queued.target
+                );
+                log.push(line);
+                continue;
+            }
+            let Some(index) = self
+                .entries
+                .iter()
+                .position(|entry| entry.name == queued.target)
+            else {
+                // The sender was told there is no such plugin, at `send`.
+                continue;
+            };
+            if self.entries[index].loaded.is_none() {
+                let line = format!("`{}` is switched off: message dropped", queued.target);
+                log.push(line);
+                continue;
+            }
+            match self.hand(index, &queued.from, &queued.payload, context, log) {
+                Ok(Some(next)) => {
+                    delivered += 1;
+                    for (target, payload) in next {
+                        queue.push_back(Queued {
+                            depth: queued.depth + 1,
+                            from: queued.target.clone(),
+                            target,
+                            payload,
+                        });
+                    }
+                }
+                Ok(None) => {
+                    if report_missing {
+                        let line = format!("`{}` has no message handler", queued.target);
+                        log.push(line);
+                    }
+                }
+                Err(error) => {
+                    let line = format!("`{}` failed on a message: {error}", queued.target);
+                    log.push(line);
+                }
+            }
+        }
+    }
+
+    /// Hands one message to one running plugin, and answers what it queued.
+    ///
+    /// `Ok(None)` is a plugin with no `npp_message` export, which is not an
+    /// error: handling messages is opt-in. What a handler edits is dropped --
+    /// a message is a notification, and the document belongs to the command the
+    /// reader ran -- so only its log lines and its own messages come back.
+    fn hand(
+        &mut self,
+        index: usize,
+        from: &str,
+        payload: &str,
+        context: &Context,
+        log: &mut Vec<String>,
+    ) -> Result<Option<Vec<(String, String)>>, Error> {
+        let Some(loaded) = self
+            .entries
+            .get_mut(index)
+            .and_then(|entry| entry.loaded.as_mut())
+        else {
+            return Ok(None);
+        };
+        let mut bridge = Bridge::new(context);
+        bridge.incoming = Some(Message {
+            from: from.to_string(),
+            payload: payload.to_string(),
+        });
+        *loaded.bridge.borrow_mut() = bridge;
+        if !loaded.plugin.message()? {
+            return Ok(None);
+        }
         let bridge = loaded.bridge.borrow();
-        Ok(Outcome {
-            text: bridge.changed.then(|| bridge.text.clone()),
-            caret: bridge.caret_moved.then_some(bridge.caret),
-            selection: bridge.selection_moved.then_some(bridge.selection),
-            log: bridge.log.clone(),
-            status: bridge.status.clone(),
-        })
+        log.extend(bridge.log.iter().cloned());
+        Ok(Some(bridge.outbox.clone()))
     }
 }
+
+/// One message waiting to be handed to a plugin.
+struct Queued {
+    /// How many plugins it has already passed through, so two plugins that
+    /// answer each other cannot run forever.
+    depth: usize,
+    /// The plugin it came from, and empty for a launch argument.
+    from: String,
+    /// The plugin it is for.
+    target: String,
+    /// What it says.
+    payload: String,
+}
+
+/// How deep a chain of messages may go before the rest are dropped.
+const MAX_DEPTH: usize = 8;
+
+/// How many messages one command may cause to be delivered.
+const MAX_MESSAGES: usize = 64;
 
 /// Reads a plugin's name and commands without keeping it running.
 ///
@@ -746,6 +1006,229 @@ fn const_i32(value: i32) -> Vec<u8> {
     let mut out = vec![0x41];
     out.extend(sleb(value));
     out
+}
+
+/// Writes `text` and its NUL into `data`, answering the offset it went to.
+fn push_string(data: &mut Vec<u8>, text: &str) -> usize {
+    let at = data.len();
+    data.extend_from_slice(text.as_bytes());
+    data.push(0);
+    at
+}
+
+/// Assembles a module from the parts a fixture says out loud: its data segment,
+/// its types, its imports, its functions and its exports.
+///
+/// `funcs` is `(type, locals, body)` -- the count of i32 locals the body
+/// declares, because a handler reads a length back into one and the section is
+/// not something a test should have to spell out. Function indices count the
+/// imports first, which is why every fixture's export table depends on how many
+/// imports it lists.
+fn assemble(
+    data: &[u8],
+    types: &[&[u8]],
+    imports: &[(&str, u32)],
+    funcs: &[(u32, u8, Vec<u8>)],
+    exports: &[(&str, u32)],
+) -> Vec<u8> {
+    let types = vec_of(&types.iter().map(|ty| ty.to_vec()).collect::<Vec<_>>());
+    let mut import_section = leb(imports.len() as u32);
+    for (import, ty) in imports {
+        import_section.extend(leb(abi::HOST_MODULE.len() as u32));
+        import_section.extend_from_slice(abi::HOST_MODULE.as_bytes());
+        import_section.extend(leb(import.len() as u32));
+        import_section.extend_from_slice(import.as_bytes());
+        import_section.push(0x00);
+        import_section.extend(leb(*ty));
+    }
+    let function_section =
+        vec_of(&funcs.iter().map(|(ty, _, _)| leb(*ty)).collect::<Vec<_>>());
+    let code_section = vec_of(
+        &funcs
+            .iter()
+            .map(|(_, locals, body)| {
+                let mut decl = if *locals == 0 {
+                    vec![0u8]
+                } else {
+                    vec![1u8, *locals, 0x7F]
+                };
+                decl.extend_from_slice(body);
+                let mut out = leb(decl.len() as u32);
+                out.extend(decl);
+                out
+            })
+            .collect::<Vec<_>>(),
+    );
+    let export_section = vec_of(
+        &exports
+            .iter()
+            .map(|(name, index)| {
+                let mut out = leb(name.len() as u32);
+                out.extend_from_slice(name.as_bytes());
+                out.push(0x00);
+                out.extend(leb(*index));
+                out
+            })
+            .collect::<Vec<_>>(),
+    );
+    let mut data_body = leb(1);
+    data_body.extend_from_slice(&[0x00, 0x41, 0x00, 0x0B]);
+    data_body.extend(leb(data.len() as u32));
+    data_body.extend_from_slice(data);
+
+    let mut bytes = b"\0asm".to_vec();
+    bytes.extend_from_slice(&[1, 0, 0, 0]);
+    bytes.extend(section(1, types));
+    bytes.extend(section(2, import_section));
+    bytes.extend(section(3, function_section));
+    bytes.extend(section(5, vec_of(&[vec![0x00, 1]])));
+    bytes.extend(section(7, export_section));
+    bytes.extend(section(10, code_section));
+    bytes.extend(section(11, data_body));
+    bytes
+}
+
+/// A plugin whose one command hands `payload` to the plugin named `target`.
+///
+/// The smallest module that can speak: it reads nothing, it writes nothing, and
+/// it drops the answer `send` gives, which is what a plugin that has already
+/// checked its partner exists will do.
+pub fn sender_module(target: &str, payload: &str) -> Vec<u8> {
+    let mut data = Vec::new();
+    let name = push_string(&mut data, "Sender");
+    let command = push_string(&mut data, "Run");
+    let target_at = push_string(&mut data, target);
+    let payload_at = push_string(&mut data, payload);
+
+    // 0: () -> i32, 1: (i32) -> i32, 2: (i32, i32, i32, i32) -> i32,
+    // 3: (i32) -> (), which is what `npp_run` is always called with
+    let types: [&[u8]; 4] = [
+        &[0x60, 0, 1, 0x7F],
+        &[0x60, 1, 0x7F, 1, 0x7F],
+        &[0x60, 4, 0x7F, 0x7F, 0x7F, 0x7F, 1, 0x7F],
+        &[0x60, 1, 0x7F, 0],
+    ];
+
+    let mut name_body = const_i32(name as i32);
+    name_body.push(0x0B);
+    let mut count_body = const_i32(1);
+    count_body.push(0x0B);
+    let mut command_body = const_i32(command as i32);
+    command_body.push(0x0B);
+    // send(target, len, payload, len), and the answer is not interesting.
+    let mut run_body = const_i32(target_at as i32);
+    run_body.extend(const_i32(target.len() as i32));
+    run_body.extend(const_i32(payload_at as i32));
+    run_body.extend(const_i32(payload.len() as i32));
+    run_body.extend_from_slice(&[0x10, 0, 0x1A]);
+    run_body.push(0x0B);
+
+    assemble(
+        &data,
+        &types,
+        &[(abi::SEND, 2)],
+        &[
+            (0, 0, name_body),
+            (0, 0, count_body),
+            (1, 0, command_body),
+            (3, 0, run_body),
+        ],
+        &[
+            (abi::EXPORT_NAME, 1),
+            (abi::EXPORT_COMMAND_COUNT, 2),
+            (abi::EXPORT_COMMAND_NAME, 3),
+            (abi::EXPORT_RUN, 4),
+        ],
+    )
+}
+
+/// A plugin that logs every message it is handed and answers `reply_to`.
+///
+/// It logs the sender first and then the payload, so a test can tell the two
+/// reads apart. Its one command does nothing and exists because `npp_run` is the
+/// one export a plugin cannot do without. An empty `reply_to` is a handler that
+/// only listens: the name matches no plugin, so the answer is refused and
+/// dropped.
+pub fn handler_module(name: &str, reply_to: &str) -> Vec<u8> {
+    let mut data = Vec::new();
+    let name_at = push_string(&mut data, name);
+    let command = push_string(&mut data, "Ping");
+    let reply_at = push_string(&mut data, reply_to);
+    let again_at = push_string(&mut data, "again");
+    // A scratch area the handler copies the message into. It is the plugin's own
+    // memory, which is the whole reason the payload is read rather than passed.
+    let scratch = data.len() as i32;
+    data.extend(std::iter::repeat_n(0u8, 64));
+
+    // 0: () -> i32, 1: (i32) -> i32, 2: (i32, i32) -> (),
+    // 3: (i32, i32) -> i32, 4: (i32, i32, i32) -> i32,
+    // 5: (i32, i32, i32, i32) -> i32, 6: () -> (),
+    // 7: (i32) -> (), which is what `npp_run` is always called with
+    let types: [&[u8]; 8] = [
+        &[0x60, 0, 1, 0x7F],
+        &[0x60, 1, 0x7F, 1, 0x7F],
+        &[0x60, 2, 0x7F, 0x7F, 0],
+        &[0x60, 2, 0x7F, 0x7F, 1, 0x7F],
+        &[0x60, 3, 0x7F, 0x7F, 0x7F, 1, 0x7F],
+        &[0x60, 4, 0x7F, 0x7F, 0x7F, 0x7F, 1, 0x7F],
+        &[0x60, 0, 0],
+        &[0x60, 1, 0x7F, 0],
+    ];
+
+    let mut name_body = const_i32(name_at as i32);
+    name_body.push(0x0B);
+    let mut count_body = const_i32(1);
+    count_body.push(0x0B);
+    let mut command_body = const_i32(command as i32);
+    command_body.push(0x0B);
+    let run_body = vec![0x0B];
+
+    // local 0 <- msg_from(scratch, 64); log(scratch, local 0)
+    let mut message_body = const_i32(scratch);
+    message_body.extend(const_i32(64));
+    message_body.extend_from_slice(&[0x10, 1, 0x21, 0]);
+    message_body.extend(const_i32(scratch));
+    message_body.extend_from_slice(&[0x20, 0, 0x10, 0]);
+    // msg_read(0, scratch, 64) -> drop; log(scratch, msg_len())
+    message_body.extend(const_i32(0));
+    message_body.extend(const_i32(scratch));
+    message_body.extend(const_i32(64));
+    message_body.extend_from_slice(&[0x10, 3, 0x1A]);
+    message_body.extend(const_i32(scratch));
+    message_body.extend_from_slice(&[0x10, 2, 0x10, 0]);
+    // send(reply_to, len, "again", 5) -> drop
+    message_body.extend(const_i32(reply_at as i32));
+    message_body.extend(const_i32(reply_to.len() as i32));
+    message_body.extend(const_i32(again_at as i32));
+    message_body.extend(const_i32(5));
+    message_body.extend_from_slice(&[0x10, 4, 0x1A]);
+    message_body.push(0x0B);
+
+    assemble(
+        &data,
+        &types,
+        &[
+            (abi::LOG, 2),
+            (abi::MSG_FROM, 3),
+            (abi::MSG_LEN, 0),
+            (abi::MSG_READ, 4),
+            (abi::SEND, 5),
+        ],
+        &[
+            (0, 0, name_body),
+            (0, 0, count_body),
+            (1, 0, command_body),
+            (7, 0, run_body),
+            (6, 1, message_body),
+        ],
+        &[
+            (abi::EXPORT_NAME, 5),
+            (abi::EXPORT_COMMAND_COUNT, 6),
+            (abi::EXPORT_COMMAND_NAME, 7),
+            (abi::EXPORT_RUN, 8),
+            (abi::EXPORT_MESSAGE, 9),
+        ],
+    )
 }
 
 /// A plugin with two commands. Command 0 replaces the document with
@@ -1342,6 +1825,163 @@ mod tests {
         call_with(&mut host, abi::LOG, &[0, 5], "hello");
         assert_eq!(bridge.borrow().log, ["hello"]);
         assert_eq!(bridge.borrow().status.as_deref(), Some(""));
+    }
+
+    /// A plugin list built by hand, so a test can run two plugins against each
+    /// other without writing two files: each entry is `(name, module)`, and
+    /// `peers` is what each host is told is installed.
+    fn running(entries: &[(&str, Vec<u8>)], peers: &[&str]) -> Plugins {
+        let peers: Rc<Vec<String>> = Rc::new(peers.iter().map(|name| name.to_string()).collect());
+        let mut plugins = Plugins::default();
+        for (name, bytes) in entries {
+            let bridge = Rc::new(RefCell::new(Bridge::default()));
+            let host = DocumentHost::with_peers(Rc::clone(&bridge), Rc::clone(&peers));
+            let plugin = Plugin::load(bytes, name, Box::new(host)).expect("loads");
+            plugins.entries.push(Entry {
+                name: name.to_string(),
+                path: PathBuf::from(format!("{name}.wasm")),
+                commands: plugin.commands().to_vec(),
+                loaded: Some(Loaded { plugin, bridge }),
+            });
+        }
+        plugins
+    }
+
+    #[test]
+    fn send_answers_whether_a_plugin_by_that_name_is_installed() {
+        let context = doc("hello", 0, (0, 0));
+        let cell = Rc::new(RefCell::new(Bridge::new(&context)));
+        let peers: Rc<Vec<String>> = Rc::new(vec!["Peer".to_string()]);
+        let mut host = DocumentHost::with_peers(Rc::clone(&cell), peers);
+        // Two strings in one memory: the target at 0, the payload at 4.
+        assert_eq!(
+            call_with(&mut host, abi::SEND, &[0, 4, 4, 4], "PeerPing"),
+            0,
+            "a name that is installed is accepted"
+        );
+        assert_eq!(
+            cell.borrow().outbox,
+            [("Peer".to_string(), "Ping".to_string())],
+            "accepted is queued, not delivered: the command is still running"
+        );
+        // A name nobody has is refused, which is what tells a sender to stop.
+        assert_eq!(
+            call_with(&mut host, abi::SEND, &[0, 4, 4, 4], "NopePing"),
+            1
+        );
+        assert_eq!(cell.borrow().outbox.len(), 1, "a refusal queues nothing");
+    }
+
+    #[test]
+    fn a_plugin_that_is_not_handling_a_message_reads_nothing_rather_than_failing() {
+        let context = doc("hello", 0, (0, 0));
+        let (mut host, _) = host(&context);
+        assert_eq!(call(&mut host, abi::MSG_LEN, &[]), 0);
+        assert_eq!(call_with(&mut host, abi::MSG_READ, &[0, 0, 8], "01234567"), 0);
+        assert_eq!(call_with(&mut host, abi::MSG_FROM, &[0, 8], "01234567"), 0);
+    }
+
+    #[test]
+    fn a_message_reaches_the_plugin_it_names() {
+        let mut plugins = running(
+            &[
+                ("Sender", fixture::sender_module("Peer", "hello")),
+                ("Peer", fixture::handler_module("Peer", "")),
+            ],
+            &["Sender", "Peer"],
+        );
+        let outcome = plugins.run(0, 0, &doc("text", 0, (0, 0))).expect("runs");
+        // The handler logs who spoke and then what was said, and both land in
+        // the log the command answers with: the sender's own log is empty.
+        assert_eq!(outcome.log, ["Sender", "hello"]);
+        // A message is a notification, not a command: the handler's document is
+        // the command's, and what it edits is dropped.
+        assert_eq!(outcome.text, None);
+    }
+
+    #[test]
+    fn a_message_to_a_plugin_that_is_switched_off_is_dropped_with_a_line() {
+        let mut plugins = running(
+            &[("Sender", fixture::sender_module("Peer", "hello"))],
+            &["Sender", "Peer"],
+        );
+        // Installed but not running: `send` accepted the name, and the delivery
+        // is what finds out there is nothing behind it.
+        plugins.entries.push(Entry {
+            name: "Peer".to_string(),
+            path: PathBuf::from("Peer.wasm"),
+            commands: vec!["Ping".to_string()],
+            loaded: None,
+        });
+        let outcome = plugins.run(0, 0, &doc("text", 0, (0, 0))).expect("runs");
+        assert!(
+            outcome
+                .log
+                .iter()
+                .any(|line| line.contains("`Peer` is switched off")),
+            "{:?}",
+            outcome.log
+        );
+    }
+
+    #[test]
+    fn a_plugin_with_no_message_handler_is_reported_and_the_command_still_works() {
+        let mut plugins = running(
+            &[
+                ("Sender", fixture::sender_module("Test", "hello")),
+                ("Test", fixture::module()),
+            ],
+            &["Sender", "Test"],
+        );
+        let outcome = plugins.run(0, 0, &doc("text", 0, (0, 0))).expect("runs");
+        assert!(
+            outcome
+                .log
+                .iter()
+                .any(|line| line.contains("has no message handler")),
+            "{:?}",
+            outcome.log
+        );
+    }
+
+    #[test]
+    fn a_broadcast_reaches_every_running_plugin_and_says_nothing_about_the_rest() {
+        let mut plugins = running(
+            &[
+                ("A", fixture::handler_module("A", "")),
+                ("Test", fixture::module()),
+            ],
+            &["A", "Test"],
+        );
+        let log = plugins.broadcast(&doc("text", 0, (0, 0)), "A.script=x");
+        // The sender is empty, because a launch argument comes from the user and
+        // not from a plugin, and that is how a handler tells the two apart.
+        assert_eq!(log, ["", "A.script=x"]);
+        // The plugin with no handler says nothing, and nothing is said about it:
+        // a launch argument handed to twenty plugins is not twenty failures.
+        assert!(!log.iter().any(|line| line.contains("handler")), "{log:?}");
+    }
+
+    #[test]
+    fn two_plugins_answering_each_other_stop_at_the_depth_cap() {
+        let mut plugins = running(
+            &[
+                ("A", fixture::handler_module("A", "B")),
+                ("B", fixture::handler_module("B", "A")),
+            ],
+            &["A", "B"],
+        );
+        let log = plugins.broadcast(&doc("text", 0, (0, 0)), "start");
+        assert!(
+            log.iter()
+                .any(|line| line.contains(&format!("the chain is {MAX_DEPTH} plugins deep"))),
+            "{log:?}"
+        );
+        // Every hop before the cap was delivered, and the cap is what stopped it.
+        // Two plugins answer at every level, and the eighth is where the chain
+        // is cut: seven levels of "again" between the first word and the cap.
+        let hops = log.iter().filter(|line| line.as_str() == "again").count();
+        assert_eq!(hops, 2 * (MAX_DEPTH - 1), "{log:?}");
     }
 
     #[test]

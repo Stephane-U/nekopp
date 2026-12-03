@@ -137,6 +137,15 @@ pub struct Args {
     /// named. That difference is the whole reason the reference has two
     /// switches for one watcher.
     pub monitor_all: bool,
+    /// A string handed to every plugin once, at startup.
+    ///
+    /// Notepad++'s `-pluginMessage="..."`. The whole string goes to every
+    /// plugin, and each one takes the part of it that names it -- the manual's
+    /// protocol is `Namespace_Arg=Value` pairs separated by semicolons, and the
+    /// parsing is the plugin's business because only the plugin knows what its
+    /// own arguments mean. One string rather than a map here for the same
+    /// reason: this side never reads it.
+    pub plugin_message: Option<String>,
 }
 
 impl Args {
@@ -165,6 +174,7 @@ impl Args {
             || self.no_plugin
             || self.monitor
             || self.monitor_all
+            || self.plugin_message.is_some()
     }
 
     /// The caret position as zero-based `(line, column)`, when one was asked
@@ -216,6 +226,11 @@ const SWITCHES: &[(char, &str, &str)] = &[
     ('\0', "full-read-only", "open every document this run opens read-only"),
     ('\0', "quick-print", "print the document in front and exit"),
     ('\0', "no-plugin", "read no plugin for this run"),
+    (
+        '\0',
+        "plugin-message",
+        "hand this string to every plugin at startup",
+    ),
     ('h', "help", "print this text"),
     ('V', "version", "print the version"),
 ];
@@ -245,6 +260,8 @@ enum Word {
     Monitor,
     /// `-monitoringMode`.
     MonitorAll,
+    /// `-pluginMessage=STRING`, the second word that takes a value.
+    PluginMessage,
     /// `-notepadStyleCmdline`.
     NotepadStyle,
 }
@@ -283,6 +300,11 @@ const DASHED: &[(&str, Word, &str)] = &[
         "monitoringMode",
         Word::MonitorAll,
         "monitor every document this run opens, sessions included",
+    ),
+    (
+        "pluginMessage",
+        Word::PluginMessage,
+        "the Notepad++ spelling of --plugin-message (-pluginMessage=STRING)",
     ),
     ("quickPrint", Word::QuickPrint, "print the document in front and exit"),
     (
@@ -415,6 +437,9 @@ where
                 "no-plugin" => out.no_plugin = true,
                 "monitor" => out.monitor = true,
                 "monitoring-mode" => out.monitor_all = true,
+                "plugin-message" => {
+                    out.plugin_message = Some(text(name, inline, &mut rest)?)
+                }
                 other => return Err(format!("unknown switch --{other}")),
             }
             continue;
@@ -432,15 +457,24 @@ where
                 .iter()
                 .find(|(known, _, _)| known.eq_ignore_ascii_case(word))
             {
-                // The one word that takes a value, and it takes it with an `=`
-                // or as the next argument, because a shell that quotes a name
-                // with spaces in it hands over a word of its own either way.
+                // The words that take a value take it with an `=` or as the
+                // next argument, because a shell that quotes a string with
+                // spaces in it hands over a word of its own either way.
                 if *switch == Word::Udl {
                     out.udl = Some(match tail {
                         Some(value) => value.to_string(),
                         None => rest
                             .next()
                             .ok_or_else(|| format!("-{canonical} needs a language name"))?,
+                    });
+                    continue;
+                }
+                if *switch == Word::PluginMessage {
+                    out.plugin_message = Some(match tail {
+                        Some(value) => value.to_string(),
+                        None => rest
+                            .next()
+                            .ok_or_else(|| format!("-{canonical} needs a value"))?,
                     });
                     continue;
                 }
@@ -458,7 +492,7 @@ where
                     Word::MonitorAll => out.monitor_all = true,
                     Word::NotepadStyle => notepad_style = true,
                     // Read above, where the value was taken.
-                    Word::Udl => {}
+                    Word::Udl | Word::PluginMessage => {}
                 }
                 continue;
             }
@@ -886,6 +920,31 @@ mod tests {
     fn a_line_after_a_position_wins_for_the_line_alone() {
         let a = args(&["-p", "3,7", "--line", "9"]);
         assert_eq!(a.caret(), Some((8, 6)));
+    }
+
+    #[test]
+    fn a_plugin_message_is_read_in_both_spellings() {
+        // The manual's own example: several plugins' arguments in one string,
+        // with the semicolons and the `=` the protocol names. This side never
+        // parses it -- only the plugin knows what its own arguments mean.
+        let one = "NppExecScriptPath=/tmp/init.py;mimeToolsSettings=disable";
+        let long = format!("--plugin-message={one}");
+        assert_eq!(args(&[&long]).plugin_message.as_deref(), Some(one));
+        assert_eq!(args(&["-pluginMessage", one]).plugin_message.as_deref(), Some(one));
+        let pad = format!("-pluginMessage={one}");
+        assert_eq!(args(&[&pad]).plugin_message.as_deref(), Some(one));
+        assert_eq!(args(&[]).plugin_message, None);
+        // A word that takes a value says so when it has not been given one.
+        assert!(parse(["--plugin-message"]).is_err());
+        assert!(parse(["-pluginMessage"]).is_err());
+    }
+
+    #[test]
+    fn a_launch_that_carries_a_plugin_message_opens_its_own_window() {
+        // The window that is already up read its plugins at start-up, so handing
+        // it the string over the bus would drop it silently.
+        let a = args(&["-pluginMessage=A.x=1"]);
+        assert!(a.opens_its_own_window());
     }
 
     #[test]

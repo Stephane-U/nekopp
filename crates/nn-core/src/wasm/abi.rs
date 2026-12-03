@@ -88,6 +88,10 @@ pub const HOST_MODULE: &str = "npp";
 
 pub const LOG: &str = "log";
 pub const STATUS: &str = "status";
+pub const SEND: &str = "send";
+pub const MSG_LEN: &str = "msg_len";
+pub const MSG_READ: &str = "msg_read";
+pub const MSG_FROM: &str = "msg_from";
 pub const TEXT_LEN: &str = "text_len";
 pub const TEXT_READ: &str = "text_read";
 pub const TEXT_REPLACE: &str = "text_replace";
@@ -115,6 +119,10 @@ pub const SET_SEL: &str = "set_sel";
 pub const HOST_FUNCTIONS: &[&str] = &[
     LOG,
     STATUS,
+    SEND,
+    MSG_LEN,
+    MSG_READ,
+    MSG_FROM,
     TEXT_LEN,
     TEXT_READ,
     TEXT_REPLACE,
@@ -135,6 +143,16 @@ pub const EXPORT_NAME: &str = "npp_name";
 pub const EXPORT_COMMAND_COUNT: &str = "npp_command_count";
 pub const EXPORT_COMMAND_NAME: &str = "npp_command_name";
 pub const EXPORT_RUN: &str = "npp_run";
+
+/// The optional entry point a message is delivered to.
+///
+/// Optional because most plugins have nothing to say about one, and a plugin
+/// without it is not broken: the host asks, is told there is no handler, and
+/// moves on. It takes no arguments -- the payload is read with
+/// [`MSG_LEN`] and [`MSG_READ`], the same way a command reads the document --
+/// because this ABI has no allocator the host could copy a variable-length
+/// string into.
+pub const EXPORT_MESSAGE: &str = "npp_message";
 
 /// The longest string a plugin may hand back. A name is a label in a menu; a
 /// plugin that wants to return a kilobyte of text has misunderstood the
@@ -245,6 +263,20 @@ impl Plugin {
         }
         self.instance.call_export(EXPORT_RUN, &[Value::I32(index as i32)])?;
         Ok(())
+    }
+
+    /// Hands the plugin a message, if it exports a handler for one.
+    ///
+    /// Returns whether there was a handler. The message itself is not an
+    /// argument: the plugin reads it with `msg_len`, `msg_read` and `msg_from`,
+    /// because a plugin's memory is its own and only the plugin knows where it
+    /// can spare the room.
+    pub fn message(&mut self) -> Result<bool, Error> {
+        match self.instance.call_export(EXPORT_MESSAGE, &[]) {
+            Ok(_) => Ok(true),
+            Err(Error::NoSuchExport(_)) => Ok(false),
+            Err(error) => Err(error),
+        }
     }
 
     /// The instance, for the host to inspect after a command has run.
@@ -508,9 +540,11 @@ mod tests {
 
     #[test]
     fn the_host_function_list_is_the_documented_one() {
-        assert_eq!(HOST_FUNCTIONS.len(), 16);
+        assert_eq!(HOST_FUNCTIONS.len(), 20);
         assert!(HOST_FUNCTIONS.contains(&LOG));
         assert!(HOST_FUNCTIONS.contains(&STATUS));
+        assert!(HOST_FUNCTIONS.contains(&SEND));
+        assert!(HOST_FUNCTIONS.contains(&MSG_READ));
         assert!(HOST_FUNCTIONS.contains(&SET_CARET));
         assert!(HOST_FUNCTIONS.contains(&TEXT_REPLACE_RANGE));
         assert!(HOST_FUNCTIONS.contains(&SET_SEL));

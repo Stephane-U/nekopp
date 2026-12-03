@@ -3243,7 +3243,40 @@ impl State {
         if let Some((line, column)) = args.caret() {
             self.tab_mut().editor.goto_position(line, column);
         }
+        // Last, because a plugin's arguments usually name a document and this
+        // is the first moment every document this launch opens is open.
+        if let Some(message) = &args.plugin_message {
+            self.deliver_plugin_message(message);
+        }
         self.window.request_redraw();
+    }
+
+    /// Hands `message` to every running plugin, once.
+    ///
+    /// `-pluginMessage=`, and the only thing a plugin hears without a command
+    /// being run. The string is the user's, so it goes to all of them and each
+    /// one takes its own part of it: the manual's protocol is `Name_Arg=Value`
+    /// pairs separated by semicolons, and this side never parses it. What the
+    /// handlers log goes where their commands' logs go -- the terminal the
+    /// window was started from -- because a launch argument has nobody at the
+    /// bar to answer.
+    fn deliver_plugin_message(&mut self, message: &str) {
+        let Some(tab) = self.tabs.get(self.active) else {
+            return;
+        };
+        let text = tab.editor.doc.text();
+        let context = Context {
+            text: &text,
+            caret: tab.editor.doc.char_to_byte(tab.editor.caret()),
+            selection: (
+                tab.editor.doc.char_to_byte(tab.editor.selection_start()),
+                tab.editor.doc.char_to_byte(tab.editor.selection_end()),
+            ),
+            read_only: tab.editor.doc.is_read_only(),
+        };
+        for line in self.plugins.broadcast(&context, message) {
+            println!("[plugin] {line}");
+        }
     }
 
     /// Opens the documents a second process asked for.

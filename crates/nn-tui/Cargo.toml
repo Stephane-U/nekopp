@@ -26,3 +26,10 @@ libc = "0.2"
 # combining mark is none, and a grid that assumes one cell per character rows
 # every line wrongly the moment someone opens a file with Chinese in it.
 unicode-width = "0.2"
+
+[dev-dependencies]
+# `fixture` is the plugin modules in `nn_core::plugin`. A test that checks what a
+# launch message does when a plugin answers cannot be written without a module to
+# answer, and a copy of the bytes here would stop being a plugin the first time
+# the ABI moved.
+nn-core = { path = "../nn-core", features = ["fixture"] }
