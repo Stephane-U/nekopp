@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s se na disku změnil. Načíst znovu?"/>
                 <Item id="Custom Backup Directory" name="Vlastní adresář záloh"/>
                 <Item id="Backup directory:" name="Adresář záloh:"/>
+                <Item id="Smart Highlighting" name="Inteligentní zvýrazňování"/>
+                <Item id="Smart Match Case" name="Inteligentní rozlišování velikosti písmen"/>
+                <Item id="Smart Whole Word" name="Inteligentní celá slova"/>
+                <Item id="Smart Follows Find Bar" name="Inteligentní podle hledání"/>
             </Main>
         </Menu>
     </Native-Langue>

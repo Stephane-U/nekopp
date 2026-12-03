@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s s-a modificat pe disc. Reîncărcați?"/>
                 <Item id="Custom Backup Directory" name="Director de rezervă personalizat"/>
                 <Item id="Backup directory:" name="Director de rezervă:"/>
+                <Item id="Smart Highlighting" name="Evidențiere inteligentă"/>
+                <Item id="Smart Match Case" name="Sensibil la majuscule"/>
+                <Item id="Smart Whole Word" name="Cuvânt întreg inteligent"/>
+                <Item id="Smart Follows Find Bar" name="Urmărește bara de căutare"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s wurde auf dem Datenträger geändert. Neu laden?"/>
                 <Item id="Custom Backup Directory" name="Eigenes Sicherungsverzeichnis"/>
                 <Item id="Backup directory:" name="Sicherungsverzeichnis:"/>
+                <Item id="Smart Highlighting" name="Intelligente Hervorhebung"/>
+                <Item id="Smart Match Case" name="Groß-/Kleinschreibung"/>
+                <Item id="Smart Whole Word" name="Nur ganze Wörter"/>
+                <Item id="Smart Follows Find Bar" name="Suchleiste folgen"/>
             </Main>
         </Menu>
     </Native-Langue>

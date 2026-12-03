@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s a changé sur le disque. Le recharger ?"/>
                 <Item id="Custom Backup Directory" name="Répertoire de sauvegarde personnalisé"/>
                 <Item id="Backup directory:" name="Dossier de sauvegarde :"/>
+                <Item id="Smart Highlighting" name="Surlignage intelligent"/>
+                <Item id="Smart Match Case" name="Casse du surlignage"/>
+                <Item id="Smart Whole Word" name="Mot entier du surlignage"/>
+                <Item id="Smart Follows Find Bar" name="Suivre la barre de recherche"/>
             </Main>
         </Menu>
     </Native-Langue>

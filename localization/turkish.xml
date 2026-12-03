@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s diskte değişti. Yeniden yüklensin mi?"/>
                 <Item id="Custom Backup Directory" name="Özel yedekleme klasörü"/>
                 <Item id="Backup directory:" name="Yedekleme klasörü:"/>
+                <Item id="Smart Highlighting" name="Akıllı vurgulama"/>
+                <Item id="Smart Match Case" name="Akıllı büyük-küçük harf"/>
+                <Item id="Smart Whole Word" name="Akıllı tam sözcük"/>
+                <Item id="Smart Follows Find Bar" name="Akıllı arama çubuğunu izle"/>
             </Main>
         </Menu>
     </Native-Langue>

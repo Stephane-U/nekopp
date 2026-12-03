@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s is gewijzigd op schijf. Opnieuw laden?"/>
                 <Item id="Custom Backup Directory" name="Eigen back-upmap"/>
                 <Item id="Backup directory:" name="Back-upmap:"/>
+                <Item id="Smart Highlighting" name="Slimme markering"/>
+                <Item id="Smart Match Case" name="Slimme hoofdlettergevoeligheid"/>
+                <Item id="Smart Whole Word" name="Slimme hele woorden"/>
+                <Item id="Smart Follows Find Bar" name="Slimme volg zoekbalk"/>
             </Main>
         </Menu>
     </Native-Langue>

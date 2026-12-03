@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="Το %s άλλαξε στον δίσκο. Επαναφόρτωση;"/>
                 <Item id="Custom Backup Directory" name="Προσαρμοσμένος φάκελος αντιγράφων"/>
                 <Item id="Backup directory:" name="Φάκελος αντιγράφων:"/>
+                <Item id="Smart Highlighting" name="Έξυπνη επισήμανση"/>
+                <Item id="Smart Match Case" name="Έξυπνη διάκριση πεζών-κεφαλαίων"/>
+                <Item id="Smart Whole Word" name="Έξυπνη ολόκληρη λέξη"/>
+                <Item id="Smart Follows Find Bar" name="Έξυπνη παρακολούθηση αναζήτησης"/>
             </Main>
         </Menu>
     </Native-Langue>

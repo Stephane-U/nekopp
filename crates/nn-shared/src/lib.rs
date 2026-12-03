@@ -97,6 +97,9 @@
 //! * [`language`] -- which lexer highlights a document: the four answers, the
 //!   order they are tried in, the name each menu shows, and the way back from
 //!   that name, which is what a session file carries.
+//! * [`smart`] -- what smart highlighting lights up: the word under the caret
+//!   (or the selection), the two matching rules the preferences rows set, and
+//!   the cap that keeps a one-letter word from painting the document.
 //! * [`update`] -- the program's own update: the release feed read into a
 //!   version and a digest, the comparison with the running build, the bytes
 //!   checked against the digest, and the swap that puts them in place of the
@@ -131,6 +134,7 @@ pub mod saveas;
 pub mod session;
 pub mod snapshot;
 pub mod settings;
+pub mod smart;
 pub mod shortcuts;
 pub mod summary;
 pub mod symbols;

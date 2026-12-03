@@ -15,7 +15,7 @@
 
 //! The rows of the preferences dialog.
 //!
-//! The dialog is the same dialog in both front-ends: the same forty-two
+//! The dialog is the same dialog in both front-ends: the same forty-seven
 //! settings in the same order, because a user who has learned where Tab Width
 //! sits should find it there whichever one they opened. So the order, the
 //! labels and -- the part that matters more -- which rows are switches, which
@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 43;
+pub const ROWS: usize = 47;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,6 +76,14 @@ pub enum Row {
     TabLabelLength,
     VolatileFind,
     FloatingSearch,
+    /// Whether the word under the caret lights up its other occurrences.
+    SmartHighlighting,
+    /// Whether that highlight tells `Foo` from `foo`.
+    SmartMatchCase,
+    /// Whether it lights up `foo` inside `foobar`.
+    SmartWholeWord,
+    /// Whether the search bar's own two boxes decide the two rows above.
+    SmartFollowsFind,
     Playground,
     PlaygroundAfter,
     Backup,
@@ -132,6 +140,10 @@ impl Row {
         Row::TabLabelLength,
         Row::VolatileFind,
         Row::FloatingSearch,
+        Row::SmartHighlighting,
+        Row::SmartMatchCase,
+        Row::SmartWholeWord,
+        Row::SmartFollowsFind,
         Row::Playground,
         Row::PlaygroundAfter,
         Row::Backup,
@@ -192,6 +204,15 @@ impl Row {
             Row::TabLabelLength => "Tab Label Length",
             Row::VolatileFind => "Volatile Find",
             Row::FloatingSearch => "Floating Search",
+            // The manual's Highlighting page, in its order and under its own
+            // name for the feature: one switch for the highlighter, then the
+            // two matching rules and the row that hands them to the find bar.
+            // Four labels rather than a heading, for the reason the New
+            // Document rows give: this list has no headings.
+            Row::SmartHighlighting => "Smart Highlighting",
+            Row::SmartMatchCase => "Smart Match Case",
+            Row::SmartWholeWord => "Smart Whole Word",
+            Row::SmartFollowsFind => "Smart Follows Find Bar",
             Row::Playground => "Playground",
             Row::PlaygroundAfter => "Playground After",
             Row::Backup => "Backup on Save",
@@ -243,6 +264,10 @@ impl Row {
                 | Row::TabExitOnLast
                 | Row::VolatileFind
                 | Row::FloatingSearch
+                | Row::SmartHighlighting
+                | Row::SmartMatchCase
+                | Row::SmartWholeWord
+                | Row::SmartFollowsFind
                 | Row::Playground
                 | Row::Backup
                 | Row::RememberInaccessible
@@ -357,6 +382,10 @@ pub fn value_of_for(
         }
         Row::VolatileFind => on_off(settings.volatile_find),
         Row::FloatingSearch => on_off(settings.find_floating),
+        Row::SmartHighlighting => on_off(settings.smart_highlight),
+        Row::SmartMatchCase => on_off(settings.smart_case),
+        Row::SmartWholeWord => on_off(settings.smart_word),
+        Row::SmartFollowsFind => on_off(settings.smart_follow_find),
         Row::Playground => on_off(settings.playground),
         Row::PlaygroundAfter => {
             if settings.playground_after == 0 {
@@ -560,6 +589,10 @@ pub fn adjust_for(
         }
         Row::VolatileFind => settings.volatile_find = !settings.volatile_find,
         Row::FloatingSearch => settings.find_floating = !settings.find_floating,
+        Row::SmartHighlighting => settings.smart_highlight = !settings.smart_highlight,
+        Row::SmartMatchCase => settings.smart_case = !settings.smart_case,
+        Row::SmartWholeWord => settings.smart_word = !settings.smart_word,
+        Row::SmartFollowsFind => settings.smart_follow_find = !settings.smart_follow_find,
         Row::Playground => settings.playground = !settings.playground,
         Row::PlaygroundAfter => {
             // One minute a press: an idle time is not something anyone

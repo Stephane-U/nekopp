@@ -104,6 +104,24 @@ pub enum Tone {
     /// letter drawn over the unlit paper on a lit row would stand in the wrong
     /// colour behind the glyph.
     MenuHotHover,
+
+    /// The nine tones of the document's own text, on the theme's
+    /// smart-highlight tint.
+    ///
+    /// Nine rather than one because a cell names both of its colours and nothing
+    /// else: an occurrence of the word under the caret has to keep the colour
+    /// its syntax gave it, or a comment would be repainted as prose for as long
+    /// as the caret stood on one of its words. [`Tone::lit`] is the way in -- no
+    /// caller writes these variants out.
+    LitText,
+    LitKeyword,
+    LitType,
+    LitString,
+    LitComment,
+    LitNumber,
+    LitFunction,
+    LitOperator,
+    LitPreprocessor,
 }
 
 impl Tone {
@@ -112,9 +130,30 @@ impl Tone {
         self as usize
     }
 
+    /// This tone, on the smart-highlight tint.
+    ///
+    /// The nine tones a document's own text is drawn in have a tinted twin; the
+    /// furniture has none, because smart highlighting is about the text. A tone
+    /// with no twin comes back unchanged, which is what lets the renderer apply
+    /// this to every cell of an occurrence without asking what the cell is.
+    pub fn lit(self) -> Tone {
+        match self {
+            Tone::Text => Tone::LitText,
+            Tone::Keyword => Tone::LitKeyword,
+            Tone::Type => Tone::LitType,
+            Tone::String => Tone::LitString,
+            Tone::Comment => Tone::LitComment,
+            Tone::Number => Tone::LitNumber,
+            Tone::Function => Tone::LitFunction,
+            Tone::Operator => Tone::LitOperator,
+            Tone::Preprocessor => Tone::LitPreprocessor,
+            other => other,
+        }
+    }
+
     /// Every tone, in the order the escapes are built.
     #[cfg(test)]
-    const ALL: [Tone; 23] = [
+    const ALL: [Tone; 32] = [
         Tone::Text,
         Tone::Keyword,
         Tone::Type,
@@ -138,6 +177,15 @@ impl Tone {
         Tone::Mark,
         Tone::MenuHot,
         Tone::MenuHotHover,
+        Tone::LitText,
+        Tone::LitKeyword,
+        Tone::LitType,
+        Tone::LitString,
+        Tone::LitComment,
+        Tone::LitNumber,
+        Tone::LitFunction,
+        Tone::LitOperator,
+        Tone::LitPreprocessor,
     ];
 }
 
@@ -171,7 +219,9 @@ impl Palette {
                 .unwrap_or(theme.foreground);
             (colour, theme.background)
         };
-        let pairs = [
+        // The nine tones the document's own text is drawn in, named once because
+        // they come back at the end of the list as the smart-highlight twins.
+        let ink = [
             (theme.foreground, theme.background),
             syntax(style::KEYWORD),
             syntax(style::TYPE),
@@ -181,6 +231,9 @@ impl Palette {
             syntax(style::FUNCTION),
             syntax(style::OPERATOR),
             syntax(style::PREPROCESSOR),
+        ];
+        let mut pairs: Vec<(Rgb, Rgb)> = ink.to_vec();
+        pairs.extend([
             (theme.gutter_foreground, theme.gutter_background),
             (theme.gutter_active, theme.gutter_background),
             (theme.foreground, theme.selection),
@@ -207,7 +260,15 @@ impl Palette {
             // the menu's paper, and the same ink on the lit row's paper.
             (theme.link, theme.menu_background),
             (theme.link, theme.menu_hover),
-        ];
+        ]);
+        // The same nine inks, on the window's own smart-highlight tint: the
+        // window draws the occurrence as a rectangle behind the word and lets
+        // the word keep its colour, and a terminal cell can only be told both
+        // colours at once.
+        pairs.extend(
+            ink.iter()
+                .map(|(foreground, _)| (*foreground, theme.smart_highlight)),
+        );
         Palette {
             backgrounds: pairs.iter().map(|(_, background)| *background).collect(),
             escapes: pairs
@@ -354,7 +415,7 @@ mod tests {
     #[test]
     fn every_tone_gets_an_escape_that_sets_both_colours() {
         let palette = Palette::of(&Theme::DARK);
-        assert_eq!(palette.len(), 23);
+        assert_eq!(palette.len(), 32);
         for one in Tone::ALL {
             let sgr = palette.sgr(one);
             assert!(sgr.starts_with("\x1b["), "{one:?} is not an escape");
@@ -362,6 +423,37 @@ mod tests {
             assert!(sgr.contains("38;2;"), "{one:?} sets no foreground");
             assert!(sgr.contains("48;2;"), "{one:?} sets no background");
         }
+    }
+
+    #[test]
+    fn a_lit_tone_keeps_its_ink_and_takes_the_tint() {
+        let theme = &Theme::DARK;
+        let palette = Palette::of(theme);
+        // Every tone a document's text is drawn in has a twin, and the twin
+        // paints the smart-highlight tint behind the same ink: the window's own
+        // rectangle leaves the word its colour, and so does this.
+        for one in [
+            Tone::Text,
+            Tone::Keyword,
+            Tone::Type,
+            Tone::String,
+            Tone::Comment,
+            Tone::Number,
+            Tone::Function,
+            Tone::Operator,
+            Tone::Preprocessor,
+        ] {
+            let lit = one.lit();
+            assert_ne!(lit, one, "the tile of {one:?} is not a twin");
+            assert_eq!(palette.background(lit), theme.smart_highlight);
+            let ink = palette.sgr(one).split_once(";48;2;").expect("a background").0;
+            let twin = palette.sgr(lit).split_once(";48;2;").expect("a background").0;
+            assert_eq!(ink, twin, "the twin of {one:?} changed its ink");
+        }
+        // The furniture has no twin: lighting a menu row would say nothing about
+        // the document.
+        assert_eq!(Tone::Menu.lit(), Tone::Menu);
+        assert_eq!(Tone::Caret.lit(), Tone::Caret);
     }
 
     #[test]

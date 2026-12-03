@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s foi alterado no disco. Recarregar?"/>
                 <Item id="Custom Backup Directory" name="Pasta de cópia de segurança personalizada"/>
                 <Item id="Backup directory:" name="Pasta de cópia de segurança:"/>
+                <Item id="Smart Highlighting" name="Realce inteligente"/>
+                <Item id="Smart Match Case" name="Distinguir maiúsculas"/>
+                <Item id="Smart Whole Word" name="Palavra inteira inteligente"/>
+                <Item id="Smart Follows Find Bar" name="Seguir a barra de pesquisa"/>
             </Main>
         </Menu>
     </Native-Langue>

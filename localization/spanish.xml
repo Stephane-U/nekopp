@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s ha cambiado en el disco. ¿Recargarlo?"/>
                 <Item id="Custom Backup Directory" name="Carpeta de copia de seguridad personalizada"/>
                 <Item id="Backup directory:" name="Carpeta de copia de seguridad:"/>
+                <Item id="Smart Highlighting" name="Resaltado inteligente"/>
+                <Item id="Smart Match Case" name="Distinguir mayúsculas"/>
+                <Item id="Smart Whole Word" name="Palabra completa inteligente"/>
+                <Item id="Smart Follows Find Bar" name="Seguir la barra de búsqueda"/>
             </Main>
         </Menu>
     </Native-Langue>

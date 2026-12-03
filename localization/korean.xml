@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s이(가) 디스크에서 변경되었습니다. 다시 읽으시겠습니까?"/>
                 <Item id="Custom Backup Directory" name="사용자 지정 백업 폴더"/>
                 <Item id="Backup directory:" name="백업 폴더:"/>
+                <Item id="Smart Highlighting" name="스마트 강조"/>
+                <Item id="Smart Match Case" name="대소문자 구분"/>
+                <Item id="Smart Whole Word" name="단어 단위 일치"/>
+                <Item id="Smart Follows Find Bar" name="찾기 표시줄 따르기"/>
             </Main>
         </Menu>
     </Native-Langue>

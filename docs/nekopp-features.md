@@ -462,6 +462,13 @@ line band, the selection, the caret and any additional carets, the minimap on
 the right edge when it is on, and the whitespace and end-of-line marks when they
 are on.
 
+The word under the caret is the other thing the pane lights up: every other
+occurrence of it takes a tint, which is the highlight that answers "where else is
+this name used?" without a search being opened. A selection wins over the word,
+so a phrase highlights as a phrase. What counts as the same word -- whether case
+matters, and whether `foo` inside `foobar` counts -- is what the four Smart rows
+in Preferences say, and the terminal draws the same tint from the same rows.
+
 The pane keeps its place when the window changes shape. The line under the top
 edge is still the line under the top edge after a resize, a zoom or a toggle of
 word wrap, whatever the caret was doing; the caret is scrolled back into view
@@ -3073,6 +3080,10 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Function List | On or off | Off |
 | Volatile Find | On or off | On |
 | Floating Search | On or off | Off |
+| Smart Highlighting | On or off: whether the word under the caret lights up its other occurrences | On |
+| Smart Match Case | On or off: whether `Foo` and `foo` are the same word to that highlight | On |
+| Smart Whole Word | On or off: whole words only, or every occurrence including the ones inside a longer word | On |
+| Smart Follows Find Bar | On or off: whether the find bar's own Match Case and Whole Word boxes replace the two rows above | Off |
 | Playground | On or off: whether the page can be opened at all | On |
 | Playground After | Minutes of no input before the page opens by itself, up to 60; zero shows "Never" | Never |
 | Backup on Save | None, Simple, Verbose | None |
@@ -3165,6 +3176,21 @@ scrolls and leaves the caret where it was, and the terminal moves the caret to
 the end, since every frame there scrolls just enough to keep the caret on
 screen. It is off by default, so a reload never moves anything unless it was
 asked to.
+
+The four Smart rows are the manual's Highlighting page. Notepad++ shows the two
+matching rules twice, once under `Style All Occurrences of Token` and once under
+`Smart Highlighting`, and both copies mean the same thing, so this build stores
+one pair and both highlighters read it: stepping `Smart Match Case` off makes the
+tint on the word under the caret ignore case, and makes the five style commands
+in the Style menu paint `Foo` where they were asked to paint `foo`. The third
+box on that page, `Use Find dialog settings`, is the fourth row: on, the find
+bar's own two boxes decide and the pair above is not read, which is what a reader
+who is already running a match case search wants without ticking the box twice.
+Three of the four rows are on and the fourth is off, which leaves the default
+where this build was before the rows existed: whole words, case taken into
+account. The scan is one pass over the document and it is skipped above the
+large-file threshold, which is why a document of forty megabytes never pays for
+it while you type.
 
 The file dialog choice exists because neither answer is right everywhere. The
 XDG portal is the native chooser and respects the desktop's bookmarks, but it

@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s はディスク上で変更されました。再読み込みしますか？"/>
                 <Item id="Custom Backup Directory" name="カスタムバックアップフォルダ"/>
                 <Item id="Backup directory:" name="バックアップフォルダ："/>
+                <Item id="Smart Highlighting" name="スマートハイライト"/>
+                <Item id="Smart Match Case" name="大文字と小文字を区別"/>
+                <Item id="Smart Whole Word" name="単語単位で一致"/>
+                <Item id="Smart Follows Find Bar" name="検索バーに従う"/>
             </Main>
         </Menu>
     </Native-Langue>

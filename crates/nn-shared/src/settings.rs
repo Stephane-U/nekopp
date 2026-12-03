@@ -515,6 +515,35 @@ pub struct Settings {
     /// Whether a search wrapping past the end of the document continues at the
     /// start. On by default, as in Notepad++.
     pub find_wrap: bool,
+    /// Whether the word under the caret lights up every other occurrence of
+    /// itself.
+    ///
+    /// On by default, which is what both front-ends did before the switch
+    /// existed: the highlight is the one that tells a reader where a name is
+    /// used without them asking a search for it, and a reader who finds it
+    /// noisy turns it off here rather than learning to live with it.
+    pub smart_highlight: bool,
+    /// Whether smart highlighting tells `Foo` from `foo`.
+    ///
+    /// On by default, which is what this build did before the rows existed: a
+    /// name in a program is case-sensitive, and lighting up the wrong one is
+    /// more confusing than lighting up nothing.
+    pub smart_case: bool,
+    /// Whether smart highlighting lights up every occurrence, or only the
+    /// whole words.
+    ///
+    /// Whole words by default, which is what this build did before the row
+    /// existed: `foo` lighting up inside `foobar` is noise, and the Style menu's
+    /// `Style All Occurrences of Token` would paint half a word in a colour the
+    /// reader asked for a word.
+    pub smart_word: bool,
+    /// Whether the search bar's own two boxes decide the two rules above.
+    ///
+    /// Off by default, the manual's unchecked `Use Find dialog settings`: the
+    /// pair of rows is the answer unless the reader says otherwise, and a
+    /// highlight that changed shape when a search was opened would be a
+    /// highlight nobody could predict.
+    pub smart_follow_find: bool,
     /// The line ending a new document starts with.
     ///
     /// `LF` rather than the platform's, because the editor runs on Linux, on a
@@ -774,6 +803,10 @@ impl Default for Settings {
             find_mode: SearchMode::Normal,
             find_wrap: true,
             find_floating: false,
+            smart_highlight: true,
+            smart_case: true,
+            smart_word: true,
+            smart_follow_find: false,
             playground: true,
             playground_after: 0,
             keymap: Keymap::default(),
@@ -938,6 +971,10 @@ impl Settings {
                 }
                 "find_wrap" => settings.find_wrap = value == "on",
                 "find_floating" => settings.find_floating = value == "on",
+                "smart_highlight" => settings.smart_highlight = value == "on",
+                "smart_case" => settings.smart_case = value == "on",
+                "smart_word" => settings.smart_word = value == "on",
+                "smart_follow_find" => settings.smart_follow_find = value == "on",
                 "playground" => settings.playground = value == "on",
                 "playground_after" => {
                     if let Ok(minutes) = value.parse::<u32>() {
@@ -1124,6 +1161,16 @@ impl Settings {
         out.push_str(&format!("find_mode {}\n", self.find_mode.key()));
         out.push_str(&format!("find_wrap {}\n", on_off(self.find_wrap)));
         out.push_str(&format!("find_floating {}\n", on_off(self.find_floating)));
+        out.push_str(&format!(
+            "smart_highlight {}\n",
+            on_off(self.smart_highlight)
+        ));
+        out.push_str(&format!("smart_case {}\n", on_off(self.smart_case)));
+        out.push_str(&format!("smart_word {}\n", on_off(self.smart_word)));
+        out.push_str(&format!(
+            "smart_follow_find {}\n",
+            on_off(self.smart_follow_find)
+        ));
         out.push_str(&format!("playground {}\n", on_off(self.playground)));
         out.push_str(&format!("playground_after {}\n", self.playground_after));
         out.push_str(&format!("toolbar {}\n", on_off(self.toolbar)));
@@ -1370,6 +1417,10 @@ mod tests {
             recent_count: 20,
             recent_submenu: true,
             find_floating: false,
+            smart_highlight: false,
+            smart_case: false,
+            smart_word: false,
+            smart_follow_find: true,
             playground: false,
             playground_after: 7,
             backup_mode: BackupMode::Verbose,

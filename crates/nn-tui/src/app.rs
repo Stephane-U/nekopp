@@ -726,6 +726,16 @@ pub struct App {
     /// The find bar and its pattern, which outlives the bar so `F3` works after
     /// it closes.
     find: Find,
+    /// Every other occurrence of the word under the caret, as character
+    /// ranges, which is what the frame tints.
+    ///
+    /// Rebuilt at the top of a frame rather than on every caret move, and only
+    /// when the tab, the revision, the word or the two matching rules changed:
+    /// the scan is one pass over the document, and a frame is the one place that
+    /// knows a highlight is about to be drawn.
+    smart: Vec<Range<usize>>,
+    /// The `(tab, key)` [`App::smart`] was built for.
+    smart_key: (usize, nn_shared::smart::Key),
     /// The results of the last Find in Files, and where its cursor stands.
     ///
     /// Outlives the list itself, which is what lets `Search Results Window`
@@ -1439,6 +1449,8 @@ impl App {
             screen: [80, 24],
             visits: 0,
             find: Find::new(),
+            smart: Vec::new(),
+            smart_key: (usize::MAX, nn_shared::smart::Key::default()),
             results: Results::new(),
             symbols: Symbols::new(),
             docs: Docs::new(),
@@ -5069,6 +5081,27 @@ impl App {
     /// 75 MB, and no reader has ever looked at more than a screenful of it at a
     /// time. The margin is what makes a scroll of one line cost one line rather
     /// than a page.
+    /// Rebuilds the smart highlight from the caret.
+    ///
+    /// The rule is `nn_shared::smart`'s, so both front-ends tint the same words
+    /// under the same two preferences rows. What is left here is the cache: the
+    /// scan is one pass over the document, and the frame after a caret move
+    /// inside the same word must not pay for it again.
+    fn refresh_smart(&mut self) {
+        let (find_case, find_word, _, _) = self.find.remembered();
+        let key = nn_shared::smart::key(
+            &self.settings,
+            (find_case, find_word),
+            &self.tab().editor,
+        );
+        if (self.active, key.clone()) == self.smart_key {
+            return;
+        }
+        let ranges = nn_shared::smart::occurrences(&self.tab().editor, &key);
+        self.smart = ranges;
+        self.smart_key = (self.active, key);
+    }
+
     fn style_page(&mut self, top: usize, rows: usize, behind: bool) {
         const MARGIN: usize = 40;
         if rows == 0 {
@@ -5661,6 +5694,11 @@ impl App {
             play.draw(grid);
             return;
         }
+        // The word under the caret lights up its other occurrences, which is a
+        // scan of the document rather than of a screen: asked once a frame and
+        // cached on what the answer depends on, so a frame that only scrolled
+        // costs two comparisons.
+        self.refresh_smart();
         let width = grid.width();
         let height = grid.height();
         if width == 0 || height == 0 {
@@ -5839,14 +5877,17 @@ impl App {
         if let Some(rect) = behind {
             if let Some(other) = self.other.as_ref() {
                 let behind = Viewport::of(other.tab(), rect);
-                self.draw_pane(grid, other.tab(), behind);
+                // The pane behind has no caret, so there is no word for it to
+                // light up: its own tab's occurrences are the window's business
+                // only once the reader is in it.
+                self.draw_pane(grid, other.tab(), behind, &[]);
             }
         }
         // Where the caret ended up on the screen, which is where the completion
         // list hangs from: only the line the caret is on can answer that, and
         // only once it has been drawn.
         let (mut caret_cell, mut last_line, mut filled) =
-            self.draw_pane(grid, self.tab(), view);
+            self.draw_pane(grid, self.tab(), view, &self.smart);
         // A caret the frame could not fit costs another pass. With wrapping on,
         // a line is several rows, so the one line the reveal moves by can free
         // fewer rows than the caret's line needs -- an empty line after a long
@@ -5866,7 +5907,8 @@ impl App {
             self.tab_mut().scroll_seg = 0;
             view.scroll_line = top;
             view.scroll_seg = 0;
-            (caret_cell, last_line, filled) = self.draw_pane(grid, self.tab(), view);
+            (caret_cell, last_line, filled) =
+                self.draw_pane(grid, self.tab(), view, &self.smart);
         }
         // A pane that ran out of rows knows where the screen ends; one that ran
         // out of lines has nothing below the document to hide, so its screen
@@ -6257,6 +6299,7 @@ impl App {
         grid: &mut Grid,
         tab: &Tab,
         view: Viewport,
+        lit: &[Range<usize>],
     ) -> (Option<(usize, usize)>, usize, bool) {
         // Every row is painted edge to edge, in the two tones the windowed
         // editor uses for the same strips. Leaving the cells past the end of a
@@ -6325,6 +6368,7 @@ impl App {
                 &selections,
                 skip,
                 wrap,
+                lit,
             );
             if drawn.caret.is_some() {
                 caret_cell = drawn.caret;
@@ -6360,6 +6404,7 @@ impl App {
         selections: &[Range<usize>],
         skip: usize,
         wrap: bool,
+        lit: &[Range<usize>],
     ) -> Drawn {
         let line_start = tab.editor.doc.line_to_char(line);
         let tab_width = usize::from(self.settings.tab_width).max(1);
@@ -6379,6 +6424,11 @@ impl App {
         // Whether a character that is not whitespace has been seen yet. Until one
         // is, the line is still in its indentation.
         let mut seen_text = false;
+        // Where the smart highlight stands on this line. The ranges are in
+        // document order and the characters are walked in order, so one cursor
+        // that only ever moves forward answers "is this cell lit" in a
+        // comparison or two, instead of a scan of the list per character.
+        let mut lit_at = lit.partition_point(|range| range.end <= line_start);
         for (index, ch) in tab.editor.doc.line_chars(line).enumerate() {
             if ch == '\n' || ch == '\r' {
                 break;
@@ -6400,6 +6450,15 @@ impl App {
             } else {
                 carets.contains(&char_index)
             };
+            while lit
+                .get(lit_at)
+                .is_some_and(|range| range.end <= char_index)
+            {
+                lit_at += 1;
+            }
+            let lit_here = lit
+                .get(lit_at)
+                .is_some_and(|range| range.start <= char_index);
             let tone = if here {
                 Tone::Caret
             } else if !unselected
@@ -6409,7 +6468,15 @@ impl App {
             {
                 Tone::Selection
             } else {
-                palette::tone(tab.editor.doc.style_at(char_index))
+                // The tint goes under the colour the language gave the word: a
+                // keyword stays a keyword, which is what the window's own
+                // rectangle leaves it as.
+                let tone = palette::tone(tab.editor.doc.style_at(char_index));
+                if lit_here {
+                    tone.lit()
+                } else {
+                    tone
+                }
             };
             // A tab is a run of cells rather than a character, and a run can
             // straddle the column a wrapped row ends on: each cell is placed on
@@ -10531,7 +10598,10 @@ mod tests {
         let previous = std::env::var_os("XDG_CONFIG_HOME");
         std::env::set_var("XDG_CONFIG_HOME", &home);
         let path = temp("refuse-launch.txt");
-        std::fs::write(&path, "ERROR\n").expect("the file");
+        // A leading space keeps the caret off the word: the cell the caret
+        // stands on is drawn in its own tone, and the word it stands on is
+        // tinted by smart highlighting. What is being asked here is the lexer.
+        std::fs::write(&path, " ERROR\n").expect("the file");
         let text = path.display().to_string();
         // `-udl` names one of the definitions the file holds, and the document
         // comes up highlighted by it without a second launch.
@@ -10539,8 +10609,6 @@ mod tests {
             .expect("a command line");
         let mut language = App::open_args(&udl).expect("open");
         assert_eq!(language.tabs[language.active].language, Language::Udl(0));
-        // The caret is lit on the cell it stands on, so the word is read from
-        // its second letter: what the test is asking about is the highlighting.
         assert_eq!(tone_of(&mut language, "RROR"), Some(Tone::Keyword));
         // A name that is in no definition is said out loud rather than dropped.
         let nope = nn_shared::cli::parse(["-nosession", "-udl=Nope", &text])
@@ -14617,6 +14685,62 @@ mod tests {
         assert_eq!(app.message(), Some("Language: Plain Text"));
     }
 
+    /// The tones of the row holding `needle`, from the cell it starts on.
+    ///
+    /// The gutter is stepped over by starting at the needle rather than at the
+    /// row, which is what keeps the indices in the tests below about the text.
+    fn painted(app: &mut App, needle: &str, width: usize, height: usize) -> Vec<Tone> {
+        let mut grid = Grid::new(width, height);
+        app.draw(&mut grid);
+        for row in 0..height {
+            let line: String = (0..width).map(|col| grid.get(row, col).ch).collect();
+            if let Some(at) = line.find(needle) {
+                return (at..width).map(|col| grid.get(row, col).tone).collect();
+            }
+        }
+        panic!("{needle} is not on screen");
+    }
+
+    #[test]
+    fn the_other_occurrences_of_the_word_under_the_caret_are_tinted() {
+        let mut app = app("total = total + total\n");
+        let tones = painted(&mut app, "total", 40, 8);
+        // The cell the caret stands on keeps its own tone and the rest of the
+        // word it stands on is tinted, like the two occurrences after it.
+        assert_eq!(tones[0], Tone::Caret);
+        assert_eq!(&tones[1..5], [Tone::LitText; 4], "the caret's word");
+        assert_eq!(&tones[8..13], [Tone::LitText; 5], "the second");
+        assert_eq!(&tones[16..21], [Tone::LitText; 5], "the third");
+        // And the gaps are not: the tint marks the word, not the line. The `=`
+        // keeps the tone its lexer gave it.
+        assert_eq!(
+            &tones[5..8],
+            [Tone::Text, Tone::Operator, Tone::Text],
+            "the gap after the first word"
+        );
+    }
+
+    #[test]
+    fn the_smart_rows_say_which_words_the_frame_tints() {
+        let mut app = app("total = TOTAL\n");
+        let tones = painted(&mut app, "total", 20, 8);
+        assert_eq!(
+            &tones[0..5],
+            [Tone::Caret, Tone::LitText, Tone::LitText, Tone::LitText, Tone::LitText]
+        );
+        // `TOTAL` is another word while case matters, and the same one when the
+        // row says it is not.
+        assert_eq!(&tones[8..13], [Tone::Text; 5], "case matters");
+        app.settings.smart_case = false;
+        let tones = painted(&mut app, "total", 20, 8);
+        assert_eq!(&tones[8..13], [Tone::LitText; 5], "case folded");
+        // The switch takes the whole thing away, without a keystroke: the frame
+        // asks the rows, and the rows have changed.
+        app.settings.smart_highlight = false;
+        let tones = painted(&mut app, "total", 20, 8);
+        assert_eq!(&tones[1..5], [Tone::Text; 4], "switched off");
+    }
+
     #[test]
     fn a_definition_of_the_users_own_wins_its_extension_and_the_menu_offers_it() {
         let langs = UdlSet::parse(concat!(
@@ -14629,7 +14753,10 @@ mod tests {
         // definition knows about: what is being asked is whether opening a file
         // consults the definitions at all.
         let path = temp("claims.log");
-        std::fs::write(&path, "ERROR\n").expect("the file");
+        // The leading space is the two tones' doing: the cell under the caret has
+        // one of its own, and smart highlighting tints the occurrence the caret
+        // stands on.
+        std::fs::write(&path, " ERROR\n").expect("the file");
         let mut app = app("plain\n");
         app.langs = langs;
         app.rebuild_menus();

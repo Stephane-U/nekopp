@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s 已在磁碟上變更。是否重新載入？"/>
                 <Item id="Custom Backup Directory" name="自訂備份目錄"/>
                 <Item id="Backup directory:" name="備份目錄："/>
+                <Item id="Smart Highlighting" name="智慧醒目提示"/>
+                <Item id="Smart Match Case" name="智慧區分大小寫"/>
+                <Item id="Smart Whole Word" name="智慧全字符合"/>
+                <Item id="Smart Follows Find Bar" name="智慧跟隨尋找列"/>
             </Main>
         </Menu>
     </Native-Langue>

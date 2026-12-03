@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s on muuttunut levyllä. Ladataanko uudelleen?"/>
                 <Item id="Custom Backup Directory" name="Oma varmuuskopiokansio"/>
                 <Item id="Backup directory:" name="Varmuuskopiokansio:"/>
+                <Item id="Smart Highlighting" name="Älykäs korostus"/>
+                <Item id="Smart Match Case" name="Älykäs kirjainkoko"/>
+                <Item id="Smart Whole Word" name="Älykäs kokonaiset sanat"/>
+                <Item id="Smart Follows Find Bar" name="Älykäs haun mukaisesti"/>
             </Main>
         </Menu>
     </Native-Langue>

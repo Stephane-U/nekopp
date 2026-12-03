@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s змінено на диску. Перезавантажити?"/>
                 <Item id="Custom Backup Directory" name="Власний каталог резервних копій"/>
                 <Item id="Backup directory:" name="Каталог резервних копій:"/>
+                <Item id="Smart Highlighting" name="Розумне підсвічування"/>
+                <Item id="Smart Match Case" name="Враховувати регістр"/>
+                <Item id="Smart Whole Word" name="Лише цілі слова"/>
+                <Item id="Smart Follows Find Bar" name="Слідувати за пошуком"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -557,6 +557,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s השתנה בדיסק. לטעון מחדש?"/>
                 <Item id="Custom Backup Directory" name="תיקיית גיבוי מותאמת"/>
                 <Item id="Backup directory:" name="תיקיית גיבוי:"/>
+                <Item id="Smart Highlighting" name="הדגשה חכמה"/>
+                <Item id="Smart Match Case" name="הבחנה בין אותיות גדולות"/>
+                <Item id="Smart Whole Word" name="מילה שלמה בלבד"/>
+                <Item id="Smart Follows Find Bar" name="מעקב אחר שורת החיפוש"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s zmienił się na dysku. Wczytać ponownie?"/>
                 <Item id="Custom Backup Directory" name="Własny katalog kopii"/>
                 <Item id="Backup directory:" name="Katalog kopii:"/>
+                <Item id="Smart Highlighting" name="Inteligentne podświetlanie"/>
+                <Item id="Smart Match Case" name="Inteligentna wielkość liter"/>
+                <Item id="Smart Whole Word" name="Inteligentne całe słowa"/>
+                <Item id="Smart Follows Find Bar" name="Inteligentne według wyszukiwania"/>
             </Main>
         </Menu>
     </Native-Langue>

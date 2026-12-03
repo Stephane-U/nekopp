@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s 已在磁盘上更改。是否重新加载？"/>
                 <Item id="Custom Backup Directory" name="自定义备份目录"/>
                 <Item id="Backup directory:" name="备份目录："/>
+                <Item id="Smart Highlighting" name="智能高亮"/>
+                <Item id="Smart Match Case" name="智能匹配大小写"/>
+                <Item id="Smart Whole Word" name="智能全字匹配"/>
+                <Item id="Smart Follows Find Bar" name="智能跟随查找栏"/>
             </Main>
         </Menu>
     </Native-Langue>

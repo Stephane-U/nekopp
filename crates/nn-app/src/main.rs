@@ -933,12 +933,13 @@ struct State {
     tab_press: Option<(usize, f64, f64)>,
     /// The tab being dragged into the other view, if any.
     tab_drag: Option<usize>,
-    /// The `(tab, revision, word)` the smart highlight was last built for.
+    /// The `(tab, key)` the smart highlight was last built for.
     ///
     /// Building it copies the whole document to search it, so a caret move
     /// inside the same word — which is most arrow-key navigation — must not
-    /// pay for it.
-    smart_key: (usize, u64, String),
+    /// pay for it. What the key holds is `nn_shared::smart`'s answer, so the
+    /// rows that change the rules cannot leave a stale highlight behind.
+    smart_key: (usize, nn_shared::smart::Key),
     /// Which window furniture is drawn.
     ///
     /// Distraction-free mode is a policy about the same window rather than a
@@ -1110,7 +1111,7 @@ impl State {
         if let Some(other) = &mut self.other {
             other.view.forget_marks();
         }
-        self.smart_key = (usize::MAX, u64::MAX, String::new());
+        self.smart_key = (usize::MAX, nn_shared::smart::Key::default());
     }
 
     /// Makes the other pane the focused one.
@@ -2045,7 +2046,7 @@ impl State {
             update_box: false,
             clipboard_history: nn_shared::clipboard::History::new(),
             symbols_key: (usize::MAX, u64::MAX),
-            smart_key: (usize::MAX, u64::MAX, String::new()),
+            smart_key: (usize::MAX, nn_shared::smart::Key::default()),
             recorder: Macro::new(),
             other: None,
             focused_second: false,
@@ -4717,31 +4718,28 @@ impl State {
     /// Recomputes the smart highlight from the caret.
     ///
     /// Notepad++ lights up every other occurrence of the word you are standing
-    /// on. Bounded at 2000 ranges: a one-letter word in a large file would
-    /// otherwise queue a rectangle per character, and past a few hundred the
-    /// highlight stops being information.
+    /// on, under two rules the preferences dialog sets: whether case matters and
+    /// whether a match has to be a whole word. Both live in `nn_shared::smart`,
+    /// because the terminal draws the same highlight from the same rows. What is
+    /// left here is the cache: the scan is one pass over the document, so a
+    /// caret move inside the same word must not pay for it.
     fn refresh_smart(&mut self) {
-        // Every occurrence of the word means a scan of the whole document, which
-        // on a large file is the one thing that would make typing stutter.
-        if self.tab().editor.doc.is_large() {
+        let key = nn_shared::smart::key(&self.settings, self.find_rules(), &self.tab().editor);
+        if (self.active, key.clone()) == self.smart_key {
             return;
         }
-        let word = self.tab().editor.highlight_word();
-        let text = word
-            .as_ref()
-            .map(|range| self.tab().editor.doc.slice(range.clone()))
-            .unwrap_or_default();
-        let key = (self.active, self.tab().editor.doc.revision(), text.clone());
-        if key == self.smart_key {
-            return;
-        }
-        self.smart_key = key;
-        let ranges = if text.chars().count() < 2 {
-            Vec::new()
-        } else {
-            self.tab().editor.occurrences(&text, 2000)
-        };
+        let ranges = nn_shared::smart::occurrences(&self.tab().editor, &key);
+        self.smart_key = (self.active, key);
         self.view.set_smart(ranges);
+    }
+
+    /// The search bar's own two matching rules, which the third smart-row hands
+    /// the highlight when it is on.
+    fn find_rules(&self) -> (bool, bool) {
+        (
+            self.find.options.case_sensitive,
+            self.find.options.whole_word,
+        )
     }
 
     /// Rescans the active document for the function list.
@@ -4936,6 +4934,10 @@ impl State {
     /// size you have to guess at.
     fn apply_settings(&mut self) {
         self.apply_settings_quiet();
+        // Two of these settings are the rules the smart highlight matches with,
+        // so a row stepped in the dialog reaches the view now rather than at the
+        // next keystroke.
+        self.refresh_smart();
         self.settings.save();
         self.window.request_redraw();
     }
@@ -7546,8 +7548,16 @@ impl State {
     }
 
     /// Paints every occurrence of the current token in `style`.
+    ///
+    /// Under the two matching rules the Highlighting page sets, which are the
+    /// same two the smart highlight draws with: the page shows them twice, once
+    /// under each highlighter, and they mean one thing.
     fn style_all(&mut self, style: usize) {
-        let count = self.tab_mut().editor.style_all_occurrences(style, true, true);
+        let (match_case, whole_word) = nn_shared::smart::rules(&self.settings, self.find_rules());
+        let count = self
+            .tab_mut()
+            .editor
+            .style_all_occurrences(style, match_case, whole_word);
         self.status.set_message(Some(format!(
             "{} mark(s) in style {}",
             count,

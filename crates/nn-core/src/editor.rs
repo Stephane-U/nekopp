@@ -1056,37 +1056,6 @@ impl Editor {
         (end > start).then_some(start..end)
     }
 
-    /// Every whole-word occurrence of `word`, as character ranges.
-    ///
-    /// Whole-word because `foo` lighting up inside `foobar` is noise, and capped
-    /// because a one-letter word in a large file would otherwise queue a
-    /// rectangle per character.
-    pub fn occurrences(&self, word: &str, limit: usize) -> Vec<Range<usize>> {
-        if word.is_empty() || limit == 0 {
-            return Vec::new();
-        }
-        let text = self.doc.text();
-        let mut out = Vec::new();
-        let mut from = 0;
-        while let Some(rel) = text[from..].find(word) {
-            let start = from + rel;
-            let end = start + word.len();
-            let before_ok = text[..start]
-                .chars()
-                .next_back()
-                .is_none_or(|c| !is_word_char(c));
-            let after_ok = text[end..].chars().next().is_none_or(|c| !is_word_char(c));
-            if before_ok && after_ok {
-                out.push(self.doc.byte_to_char(start)..self.doc.byte_to_char(end));
-                if out.len() >= limit {
-                    break;
-                }
-            }
-            from = start + word.chars().next().map_or(1, char::len_utf8);
-        }
-        out
-    }
-
     /// Every occurrence of `needle`, word boundaries ignored.
     ///
     /// `Mark All` marks what the user selected, and a selection is often not a
@@ -3333,27 +3302,47 @@ mod tests {
     }
 
     #[test]
-    fn occurrences_finds_whole_words_only() {
+    fn matching_finds_whole_words_only_when_asked_to() {
         let ed = editor("cat concat cat scatter cat");
-        assert_eq!(ed.occurrences("cat", 10), vec![0..3, 11..14, 23..26]);
+        assert_eq!(
+            ed.find_all_matching("cat", true, true, 10),
+            vec![0..3, 11..14, 23..26]
+        );
+        // The same pattern with the boundary rule off takes the three words and
+        // the halves of the two others, which is what the smart-highlighting row
+        // that turns it off asks for.
+        assert_eq!(
+            ed.find_all_matching("cat", true, false, 10),
+            vec![0..3, 7..10, 11..14, 16..19, 23..26]
+        );
     }
 
     #[test]
-    fn occurrences_respects_the_limit() {
+    fn matching_respects_the_limit() {
         let ed = editor("a a a a a");
-        assert_eq!(ed.occurrences("a", 2), vec![0..1, 2..3]);
+        assert_eq!(ed.find_all_matching("a", true, true, 2), vec![0..1, 2..3]);
     }
 
     #[test]
-    fn occurrences_of_an_empty_word_is_empty() {
+    fn matching_an_empty_needle_is_empty() {
         let ed = editor("abc");
-        assert!(ed.occurrences("", 10).is_empty());
+        assert!(ed.find_all_matching("", true, true, 10).is_empty());
     }
 
     #[test]
-    fn occurrences_returns_char_offsets_for_multibyte_text() {
+    fn matching_returns_char_offsets_for_multibyte_text() {
         let ed = editor("éé x éé");
-        assert_eq!(ed.occurrences("éé", 10), vec![0..2, 5..7]);
+        assert_eq!(ed.find_all_matching("éé", true, true, 10), vec![0..2, 5..7]);
+    }
+
+    #[test]
+    fn matching_folds_case_when_asked_to() {
+        let ed = editor("Foo foo FOO");
+        assert_eq!(ed.find_all_matching("foo", true, true, 10), vec![4..7]);
+        assert_eq!(
+            ed.find_all_matching("foo", false, true, 10),
+            vec![0..3, 4..7, 8..11]
+        );
     }
 
     #[test]

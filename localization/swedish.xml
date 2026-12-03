@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s har ändrats på disken. Vill du läsa in igen?"/>
                 <Item id="Custom Backup Directory" name="Egen säkerhetskopiemapp"/>
                 <Item id="Backup directory:" name="Säkerhetskopiemapp:"/>
+                <Item id="Smart Highlighting" name="Smart markering"/>
+                <Item id="Smart Match Case" name="Smart skiftläge"/>
+                <Item id="Smart Whole Word" name="Smart hela ord"/>
+                <Item id="Smart Follows Find Bar" name="Smart följ sökfältet"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -554,6 +554,10 @@
                 <Item id="%s changed on disk. Reload it?" name="%s er ændret på disken. Vil du genindlæse?"/>
                 <Item id="Custom Backup Directory" name="Brugerdefineret backup-mappe"/>
                 <Item id="Backup directory:" name="Backup-mappe:"/>
+                <Item id="Smart Highlighting" name="Intelligent fremhævning"/>
+                <Item id="Smart Match Case" name="Intelligent store og små bogstaver"/>
+                <Item id="Smart Whole Word" name="Intelligent hele ord"/>
+                <Item id="Smart Follows Find Bar" name="Intelligent følg søgefeltet"/>
             </Main>
         </Menu>
     </Native-Langue>

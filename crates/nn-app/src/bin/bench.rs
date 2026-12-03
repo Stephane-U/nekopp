@@ -778,7 +778,13 @@ fn main() {
         }
         if let Some(word) = editor.highlight_word() {
             let word = editor.doc.slice(word);
-            view.set_smart(editor.occurrences(&word, 2000));
+            let found = editor.find_all_matching(
+                &word,
+                true,
+                true,
+                nn_shared::smart::LIMIT,
+            );
+            view.set_smart(found);
         }
     }
     if flags.results {
