@@ -473,6 +473,7 @@
                 <Item id="Save as:" name="Tallenna nimellä:"/>
                 <Item id="Save Current Macro" name="Tallenna nykyinen makro"/>
                 <Item id="Hash file:" name="Tarkistussummatiedosto:"/>
+                <Item id="Text to hash (empty: the document):" name="Tiivistettävä teksti (tyhjä: asiakirja):"/>
                 <Item id="File Dialog" name="Tiedostovalintaikkuna"/>
                 <Item id="Append Extension" name="Lisää tiedostopääte"/>
                 <Item id="Default Directory" name="Oletuskansio"/>
@@ -483,6 +484,9 @@
                 <Item id="Hide Menu Bar" name="Piilota valikkorivi"/>
                 <Item id="Menu Bar Buttons" name="Valikkorivin painikkeet"/>
                 <Item id="Toolbar Buttons" name="Työkalurivin painikkeet"/>
+                <Item id="the document" name="asiakirja"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopioi, Esc sulkee"/>
+                <Item id="Copied" name="Kopioitu"/>
                 <Item id="hidden" name="piilotettu"/>
                 <Item id="Space shows or hides, Esc closes" name="Välilyönti näyttää tai piilottaa, Esc sulkee"/>
                 <Item id="Shown" name="Näkyy"/>

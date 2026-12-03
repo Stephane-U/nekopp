@@ -435,6 +435,7 @@
                 <Item id="Sync Vertical Scroll" name="同步垂直滚动"/>
                 <Item id="Sync Horizontal Scroll" name="同步水平滚动"/>
                 <Item id="Hash file:" name="哈希文件:"/>
+                <Item id="Text to hash (empty: the document):" name="要哈希的文本（空：该文档）："/>
                 <Item id="Find in files:" name="在文件中查找:"/>
                 <Item id="Replace in files:" name="在文件中替换："/>
                 <Item id="Find in projects:" name="在项目中查找:"/>
@@ -471,6 +472,9 @@
                 <Item id="Hide Menu Bar" name="隐藏菜单栏"/>
                 <Item id="Menu Bar Buttons" name="菜单栏按钮"/>
                 <Item id="Toolbar Buttons" name="工具栏按钮"/>
+                <Item id="the document" name="该文档"/>
+                <Item id="Enter copies, Esc closes" name="Enter 复制，Esc 关闭"/>
+                <Item id="Copied" name="已复制"/>
                 <Item id="hidden" name="已显示的"/>
                 <Item id="Space shows or hides, Esc closes" name="Space 显示或隐藏，Esc 关闭"/>
                 <Item id="Shown" name="显示"/>

@@ -1860,10 +1860,21 @@ are implemented in `nn-core` rather than pulled from a crate: they are the only
 hashes the editor needs, they are short, and a dependency that exists to compute
 them would be larger than the code.
 
-"Generate..." hashes text the user types. "Generate from files..." hashes a file
-chosen from the dialog. "Generate from selection into clipboard" hashes the
-selection and puts the digest on the clipboard without touching the document,
-which is the one a user actually wants when verifying a download.
+"Generate..." opens a small dialog: the algorithm's name at the top, a field to
+type in, the digest under it, and a `Copy` button. The digest is worked out as
+the field is typed rather than when a button is pressed, which is what the
+manual's two fields are for. An empty field is the document in front, so the
+press that used to digest the whole buffer still does; what is typed is hashed
+as it stands, spaces included. `Enter` copies the digest as the button does and
+the hint under it says `Copied` until the next keystroke, and a click outside
+the box closes it. "Generate from files..." hashes a file chosen from the
+dialog. "Generate from selection into clipboard" hashes the selection and puts
+the digest on the clipboard without touching the document, which is the one a
+user actually wants when verifying a download.
+
+The terminal asks the same question in its prompt line -- `Text to hash (empty:
+the document):` -- and answers in the message bar while the digest goes to the
+clipboard, because a cell grid has one line to spare and the dialog has three.
 
 The three rows are in the terminal as well, one per digest: the document, the
 selection, and a file. `nn_core::hash` computes the digest in both front-ends,

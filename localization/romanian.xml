@@ -408,6 +408,7 @@
                 <Item id="Zoom" name="Mărire"/>
                 <Item id="On" name="Activat"/>
                 <Item id="Hash file:" name="Amprenta fișierului:"/>
+                <Item id="Text to hash (empty: the document):" name="Text de hash-uit (gol: documentul):"/>
                 <Item id="Toolbar" name="Bară de instrumente"/>
                 <Item id="Find" name="Caută"/>
                 <Item id="Find in files:" name="Caută în fișiere:"/>
@@ -433,6 +434,9 @@
                 <Item id="Hide Menu Bar" name="Ascunde bara de meniuri"/>
                 <Item id="Menu Bar Buttons" name="Butoanele barei de meniuri"/>
                 <Item id="Toolbar Buttons" name="Butoanele barei de instrumente"/>
+                <Item id="the document" name="documentul"/>
+                <Item id="Enter copies, Esc closes" name="Enter copiază, Esc închide"/>
+                <Item id="Copied" name="Copiat"/>
                 <Item id="hidden" name="ascunse"/>
                 <Item id="Space shows or hides, Esc closes" name="Spațiu arată sau ascunde, Esc închide"/>
                 <Item id="Shown" name="Afișat"/>

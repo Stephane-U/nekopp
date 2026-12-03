@@ -432,6 +432,9 @@
                 <Item id="Hide Menu Bar" name="Menü çubuğunu gizle"/>
                 <Item id="Menu Bar Buttons" name="Menü çubuğu düğmeleri"/>
                 <Item id="Toolbar Buttons" name="Araç çubuğu düğmeleri"/>
+                <Item id="the document" name="belge"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopyalar, Esc kapatır"/>
+                <Item id="Copied" name="Kopyalandı"/>
                 <Item id="hidden" name="tanesi gizli"/>
                 <Item id="Space shows or hides, Esc closes" name="Boşluk gösterir veya gizler, Esc kapatır"/>
                 <Item id="Shown" name="Görünür"/>
@@ -460,6 +463,7 @@
                 <Item id="New Document: Encoding" name="Yeni belge: kodlama"/>
                 <Item id="New Document: Language" name="Yeni belge: dil"/>
                 <Item id="Hash file:" name="Dosya karması:"/>
+                <Item id="Text to hash (empty: the document):" name="Hash'lenecek metin (boş: belge):"/>
                 <Item id="Find in files:" name="Dosyalarda bul:"/>
                 <Item id="Replace in files:" name="Dosyalarda değiştir:"/>
                 <Item id="Edit..." name="Düzenle..."/>

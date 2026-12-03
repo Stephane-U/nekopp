@@ -419,6 +419,7 @@
                 <Item id="Window Scale" name="קנה מידה של החלון"/>
                 <Item id="Follow the display" name="לפי הצג"/>
                 <Item id="Hash file:" name="גיבוב קובץ:"/>
+                <Item id="Text to hash (empty: the document):" name="טקסט לגיבוב (ריק: המסמך):"/>
                 <Item id="Backup on Save" name="גיבוי בעת שמירה"/>
                 <Item id="System dialog" name="דו־שיח המערכת"/>
                 <Item id="Built-in browser" name="דפדפן מובנה"/>
@@ -499,6 +500,9 @@
                 <Item id="Hide Menu Bar" name="הסתרת שורת התפריט"/>
                 <Item id="Menu Bar Buttons" name="כפתורי שורת התפריט"/>
                 <Item id="Toolbar Buttons" name="כפתורי סרגל הכלים"/>
+                <Item id="the document" name="המסמך"/>
+                <Item id="Enter copies, Esc closes" name="Enter מעתיק, Esc סוגר"/>
+                <Item id="Copied" name="הועתק"/>
                 <Item id="hidden" name="מוסתרים"/>
                 <Item id="Space shows or hides, Esc closes" name="רווח מציג או מסתיר, Esc סוגר"/>
                 <Item id="Shown" name="מוצג"/>

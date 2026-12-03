@@ -410,6 +410,7 @@
                 <Item id="Open:" name="Abrir:"/>
                 <Item id="Zoom In" name="Ampliar"/>
                 <Item id="Hash file:" name="Arquivo para soma de verificação:"/>
+                <Item id="Text to hash (empty: the document):" name="Texto a resumir (vazio: o documento):"/>
                 <Item id="Shortcuts" name="Atalhos"/>
                 <Item id="On" name="Ativado"/>
                 <Item id="Toolbar" name="Barra de ferramentas"/>
@@ -423,6 +424,9 @@
                 <Item id="Hide Menu Bar" name="Ocultar a barra de menus"/>
                 <Item id="Menu Bar Buttons" name="Botões da barra de menus"/>
                 <Item id="Toolbar Buttons" name="Botões da barra de ferramentas"/>
+                <Item id="the document" name="o documento"/>
+                <Item id="Enter copies, Esc closes" name="Enter copia, Esc fecha"/>
+                <Item id="Copied" name="Copiado"/>
                 <Item id="hidden" name="ocultos"/>
                 <Item id="Space shows or hides, Esc closes" name="Espaço mostra ou oculta, Esc fecha"/>
                 <Item id="Shown" name="Mostrado"/>

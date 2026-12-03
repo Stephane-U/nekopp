@@ -439,6 +439,9 @@
                 <Item id="Hide Menu Bar" name="Ukryj pasek menu"/>
                 <Item id="Menu Bar Buttons" name="Przyciski paska menu"/>
                 <Item id="Toolbar Buttons" name="Przyciski paska narzędzi"/>
+                <Item id="the document" name="dokument"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopiuje, Esc zamyka"/>
+                <Item id="Copied" name="Skopiowano"/>
                 <Item id="hidden" name="ukrytych"/>
                 <Item id="Space shows or hides, Esc closes" name="Spacja pokazuje lub ukrywa, Esc zamyka"/>
                 <Item id="Shown" name="Widoczny"/>
@@ -470,6 +473,7 @@
                 <Item id="Open:" name="Otwórz:"/>
                 <Item id="Toolbar" name="Pasek narzędzi"/>
                 <Item id="Hash file:" name="Plik sumy kontrolnej:"/>
+                <Item id="Text to hash (empty: the document):" name="Tekst do zahaszowania (puste: dokument):"/>
                 <Item id="Split on:" name="Podziel według:"/>
                 <Item id="Zoom Out" name="Pomniejsz"/>
                 <Item id="Zoom In" name="Powiększ"/>

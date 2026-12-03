@@ -3613,6 +3613,20 @@ impl App {
                     }
                 }
             }
+            // Not trimmed: the whitespace a text starts with is part of what is
+            // being digested, and an empty field is the document in front.
+            PromptKind::HashText => {
+                if let Some(hash) = self.pending_hash.take() {
+                    if text.is_empty() {
+                        self.hash_document(hash);
+                    } else {
+                        let digest = hash.digest(text.as_bytes());
+                        let said = format!("{}: {digest}", hash.name());
+                        self.copy(digest);
+                        self.say(&said, false);
+                    }
+                }
+            }
             // The one prompt whose answer is not trimmed: leading spaces are
             // often the whole reason for asking, since the row exists to line
             // a column of text up.
@@ -7885,7 +7899,13 @@ impl nn_shared::host::Host for App {
             }
             // The three digest rows, from the one implementation of each, so a
             // digest computed in the terminal is the digest the window computes.
-            Action::HashGenerate(hash) => self.hash_document(hash),
+            // Generate asks for the text first, as the window's dialog does: an
+            // empty answer is the document, which is what the row used to do
+            // without asking.
+            Action::HashGenerate(hash) => {
+                self.pending_hash = Some(hash);
+                self.prompt.open(PromptKind::HashText);
+            }
             Action::HashToClipboard(hash) => self.hash_selection(hash),
             Action::HashFromFile(hash) => {
                 self.pending_hash = Some(hash);
@@ -15048,6 +15068,10 @@ mod tests {
     fn the_digest_rows_say_the_digest_and_copy_it() {
         let mut app = app("abc");
         app.run(Action::HashGenerate(Hash::Md5));
+        // Generate asks for the text first, and an empty answer is the document
+        // in front -- which is what the row used to digest without asking.
+        assert!(app.prompt.is_open());
+        app.handle(Key::Enter);
         // The empty copy is the documented MD5 of `abc`.
         assert_eq!(
             app.clipboard.as_deref(),
@@ -15057,6 +15081,14 @@ mod tests {
             app.message(),
             Some("MD5: 900150983cd24fb0d6963f7d28e17f72")
         );
+        // Typed text is digested as it stands, spaces and all, and it is not the
+        // document's digest.
+        prompt(&mut app, Action::HashGenerate(Hash::Md5), "abc ");
+        assert_eq!(
+            app.clipboard.as_deref(),
+            Some(Hash::Md5.digest(b"abc ").as_str())
+        );
+        assert_ne!(app.clipboard.as_deref(), Some("900150983cd24fb0d6963f7d28e17f72"));
         // The selection row digests what is selected, and falls back to the
         // document when nothing is: `b` alone is a different digest.
         app.tab_mut().editor.select_range(1..2);

@@ -471,6 +471,9 @@
                 <Item id="Hide Menu Bar" name="隱藏選單列"/>
                 <Item id="Menu Bar Buttons" name="選單列按鈕"/>
                 <Item id="Toolbar Buttons" name="工具列按鈕"/>
+                <Item id="the document" name="該文件"/>
+                <Item id="Enter copies, Esc closes" name="Enter 複製，Esc 關閉"/>
+                <Item id="Copied" name="已複製"/>
                 <Item id="hidden" name="已顯示的"/>
                 <Item id="Space shows or hides, Esc closes" name="Space 顯示或隱藏，Esc 關閉"/>
                 <Item id="Shown" name="顯示"/>
@@ -524,6 +527,7 @@
                 <Item id="Open:" name="開啟:"/>
                 <Item id="Off" name="關閉"/>
                 <Item id="Hash file:" name="雜湊檔案:"/>
+                <Item id="Text to hash (empty: the document):" name="要雜湊的文字（空：該文件）："/>
             <Item id="Count" name="計數"/>
             <Item id="Find All in Current Document" name="在目前文件中尋找全部"/>
             <Item id="Find All in All Opened Documents" name="在所有開啟的文件中尋找全部"/>

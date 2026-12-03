@@ -420,6 +420,9 @@
                 <Item id="Hide Menu Bar" name="Menubalk verbergen"/>
                 <Item id="Menu Bar Buttons" name="Knoppen in de menubalk"/>
                 <Item id="Toolbar Buttons" name="Knoppen op de werkbalk"/>
+                <Item id="the document" name="het document"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopieert, Esc sluit"/>
+                <Item id="Copied" name="Gekopieerd"/>
                 <Item id="hidden" name="verborgen"/>
                 <Item id="Space shows or hides, Esc closes" name="Spatie toont of verbergt, Esc sluit"/>
                 <Item id="Shown" name="Getoond"/>
@@ -449,6 +452,7 @@
                 <Item id="New Document: Language" name="Nieuw document: taal"/>
                 <Item id="Edit..." name="Bewerken..."/>
                 <Item id="Hash file:" name="Controlesombestand:"/>
+                <Item id="Text to hash (empty: the document):" name="Te hashen tekst (leeg: het document):"/>
                 <Item id="Date time format:" name="Datum- en tijdnotatie:"/>
                 <Item id="Save a copy as:" name="Een kopie opslaan als:"/>
                 <Item id="A GPU-rendered text editor" name="Een teksteditor die door de GPU wordt weergegeven"/>

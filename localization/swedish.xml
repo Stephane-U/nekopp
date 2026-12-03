@@ -428,6 +428,9 @@
                 <Item id="Hide Menu Bar" name="Dölj menyraden"/>
                 <Item id="Menu Bar Buttons" name="Knappar på menyraden"/>
                 <Item id="Toolbar Buttons" name="Knappar på verktygsfältet"/>
+                <Item id="the document" name="dokumentet"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopierar, Esc stänger"/>
+                <Item id="Copied" name="Kopierat"/>
                 <Item id="hidden" name="dolda"/>
                 <Item id="Space shows or hides, Esc closes" name="Blanksteg visar eller döljer, Esc stänger"/>
                 <Item id="Shown" name="Visad"/>
@@ -469,6 +472,7 @@
                 <Item id="Preferences" name="Inställningar"/>
                 <Item id="Col:" name="Kol:"/>
                 <Item id="Hash file:" name="Kontrollsummefil:"/>
+                <Item id="Text to hash (empty: the document):" name="Text att hasha (tom: dokumentet):"/>
                 <Item id="Run Multiple Macros" name="Kör flera makron"/>
                 <Item id="Run:" name="Kör:"/>
                 <Item id="length:" name="längd:"/>

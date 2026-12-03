@@ -425,6 +425,9 @@
                 <Item id="Hide Menu Bar" name="Menüleiste ausblenden"/>
                 <Item id="Menu Bar Buttons" name="Schaltflächen der Menüleiste"/>
                 <Item id="Toolbar Buttons" name="Schaltflächen der Werkzeugleiste"/>
+                <Item id="the document" name="das Dokument"/>
+                <Item id="Enter copies, Esc closes" name="Eingabe kopiert, Esc schließt"/>
+                <Item id="Copied" name="Kopiert"/>
                 <Item id="hidden" name="ausgeblendet"/>
                 <Item id="Space shows or hides, Esc closes" name="Leertaste zeigt oder verbirgt, Esc schließt"/>
                 <Item id="Shown" name="Sichtbar"/>
@@ -487,6 +490,7 @@
                 <Item id="Folder:" name="Ordner:"/>
                 <Item id="Import plugin from:" name="Plugin importieren von:"/>
                 <Item id="Hash file:" name="Prüfsummendatei:"/>
+                <Item id="Text to hash (empty: the document):" name="Zu hashender Text (leer: das Dokument):"/>
                 <Item id="REC" name="REC"/>
                 <Item id="Font Size" name="Schriftgröße"/>
                 <Item id="Window Scale" name="Fensterskalierung"/>

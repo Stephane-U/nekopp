@@ -422,6 +422,9 @@
                 <Item id="Hide Menu Bar" name="Ocultar a barra de menus"/>
                 <Item id="Menu Bar Buttons" name="Botões da barra de menus"/>
                 <Item id="Toolbar Buttons" name="Botões da barra de ferramentas"/>
+                <Item id="the document" name="o documento"/>
+                <Item id="Enter copies, Esc closes" name="Enter copia, Esc fecha"/>
+                <Item id="Copied" name="Copiado"/>
                 <Item id="hidden" name="ocultos"/>
                 <Item id="Space shows or hides, Esc closes" name="Espaço mostra ou oculta, Esc fecha"/>
                 <Item id="Shown" name="Mostrado"/>
@@ -466,6 +469,7 @@
                 <Item id="Export to:" name="Exportar para:"/>
                 <Item id="bad regex" name="expressão regular inválida"/>
                 <Item id="Hash file:" name="Ficheiro para soma de verificação:"/>
+                <Item id="Text to hash (empty: the document):" name="Texto a resumir (vazio: o documento):"/>
                 <Item id="Date time format:" name="Formato de data e hora:"/>
                 <Item id="LARGE" name="GRANDE"/>
                 <Item id="Autosave" name="Gravação automática"/>

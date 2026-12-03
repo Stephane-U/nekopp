@@ -436,6 +436,7 @@
                 <Item id="Toolbar" name="ツールバー"/>
                 <Item id="Import theme from:" name="テーマのインポート元:"/>
                 <Item id="Hash file:" name="ファイルのハッシュ:"/>
+                <Item id="Text to hash (empty: the document):" name="ハッシュするテキスト（空：ドキュメント）："/>
                 <Item id="File Dialog" name="ファイルダイアログ"/>
                 <Item id="Append Extension" name="拡張子を追加"/>
                 <Item id="Default Directory" name="既定のフォルダー"/>
@@ -446,6 +447,9 @@
                 <Item id="Hide Menu Bar" name="メニューバーを隠す"/>
                 <Item id="Menu Bar Buttons" name="メニューバーのボタン"/>
                 <Item id="Toolbar Buttons" name="ツールバーのボタン"/>
+                <Item id="the document" name="ドキュメント"/>
+                <Item id="Enter copies, Esc closes" name="Enter でコピー、Esc で閉じる"/>
+                <Item id="Copied" name="コピーしました"/>
                 <Item id="hidden" name="個を非表示"/>
                 <Item id="Space shows or hides, Esc closes" name="Space で表示または非表示、Esc で閉じる"/>
                 <Item id="Shown" name="表示"/>

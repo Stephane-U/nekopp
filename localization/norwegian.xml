@@ -430,6 +430,9 @@
                 <Item id="Hide Menu Bar" name="Skjul menylinjen"/>
                 <Item id="Menu Bar Buttons" name="Knapper på menylinjen"/>
                 <Item id="Toolbar Buttons" name="Knapper på verktøylinjen"/>
+                <Item id="the document" name="dokumentet"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopierer, Esc lukker"/>
+                <Item id="Copied" name="Kopiert"/>
                 <Item id="hidden" name="skjulte"/>
                 <Item id="Space shows or hides, Esc closes" name="Mellomrom viser eller skjuler, Esc lukker"/>
                 <Item id="Shown" name="Vist"/>
@@ -492,6 +495,7 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Backup on Save" name="Sikkerhetskopiering ved lagring"/>
                 <Item id="Hash file:" name="Sjekksumfil:"/>
+                <Item id="Text to hash (empty: the document):" name="Tekst som skal hashes (tom: dokumentet):"/>
                 <Item id="Font Size" name="Skriftstørrelse"/>
                 <Item id="Window Scale" name="Vindusskala"/>
                 <Item id="Follow the display" name="Følg skjermen"/>

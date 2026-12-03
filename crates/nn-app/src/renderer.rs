@@ -53,6 +53,7 @@ use crate::statusbar::StatusBar;
 use crate::tabbar::TabBar;
 use crate::toolbar::Toolbar;
 use crate::toolbarlist::ToolbarList;
+use crate::hashdialog::HashDialog;
 use crate::tooltip::Tooltip;
 use crate::view::EditorView;
 
@@ -271,6 +272,7 @@ impl Renderer {
         prefs: &mut Preferences,
         plugin_list: &mut PluginList,
         toolbar_list: &mut ToolbarList,
+        hash_dialog: &mut HashDialog,
         print: &mut PrintPreview,
         styles: &mut StyleConfigurator,
         shortcuts: &mut Shortcuts,
@@ -453,6 +455,8 @@ impl Renderer {
         plugin_list.prepare(&mut self.font_system);
         toolbar_list.set_viewport(width, height);
         toolbar_list.prepare(&mut self.font_system);
+        hash_dialog.set_viewport(width, height);
+        hash_dialog.prepare(&mut self.font_system, &theme);
         print.set_viewport(width, height);
         print.prepare(&mut self.font_system);
         styles.set_viewport(width, height);
@@ -654,6 +658,9 @@ impl Renderer {
             toolbar_list.push_quads(&mut self.overlay, &theme);
         }
         shortcuts.push_quads(&mut self.overlay, &theme);
+        // The Generate dialog is opened from the Tools menu and covers the
+        // window like the rest: nothing behind it may be clicked through.
+        hash_dialog.push_quads(&mut self.overlay, &theme);
         styles.push_quads(&mut self.overlay, &theme);
         browser.push_quads(&mut self.overlay, &theme);
         // The character grid is a palette, not a modal: it is opened from the
@@ -801,6 +808,7 @@ impl Renderer {
         }
         menu_areas.extend(print.text_areas(&theme));
         menu_areas.extend(shortcuts.text_areas(&theme));
+        menu_areas.extend(hash_dialog.text_areas(&theme));
         menu_areas.extend(styles.text_areas(&theme));
         menu_areas.extend(browser.text_areas(&theme));
         menu_areas.extend(browser.filter_areas(&theme));

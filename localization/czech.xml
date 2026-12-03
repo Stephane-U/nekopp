@@ -419,6 +419,9 @@
                 <Item id="Hide Menu Bar" name="Skrýt řádek nabídek"/>
                 <Item id="Menu Bar Buttons" name="Tlačítka řádku nabídek"/>
                 <Item id="Toolbar Buttons" name="Tlačítka nástrojové lišty"/>
+                <Item id="the document" name="dokument"/>
+                <Item id="Enter copies, Esc closes" name="Enter zkopíruje, Esc zavře"/>
+                <Item id="Copied" name="Zkopírováno"/>
                 <Item id="hidden" name="skrytých"/>
                 <Item id="Space shows or hides, Esc closes" name="Mezerník zobrazí nebo skryje, Esc zavře"/>
                 <Item id="Shown" name="Zobrazeno"/>
@@ -471,6 +474,7 @@
                 <Item id="Open" name="Otevřít"/>
                 <Item id="Open:" name="Otevřít:"/>
                 <Item id="Hash file:" name="Otisk souboru:"/>
+                <Item id="Text to hash (empty: the document):" name="Text k hashování (prázdné: dokument):"/>
                 <Item id="Toolbar" name="Panel nástrojů"/>
                 <Item id="Play macro times:" name="Počet přehrání makra:"/>
                 <Item id="Verbose" name="Podrobný"/>

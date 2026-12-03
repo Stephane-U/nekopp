@@ -422,6 +422,7 @@
                 <Item id="Save Current Macro" name="Αποθήκευση τρέχουσας μακροεντολής"/>
                 <Item id="Save as:" name="Αποθήκευση ως:"/>
                 <Item id="Hash file:" name="Αρχείο κατακερματισμού:"/>
+                <Item id="Text to hash (empty: the document):" name="Κείμενο για κατακερματισμό (κενό: το έγγραφο):"/>
                 <Item id="Autosave" name="Αυτόματη αποθήκευση"/>
                 <Item id="Remember Inaccessible Files" name="Απομνημόνευση μη προσβάσιμων αρχείων"/>
                 <Item id="Ln:" name="Γρ:"/>
@@ -474,6 +475,9 @@
                 <Item id="Hide Menu Bar" name="Απόκρυψη γραμμής μενού"/>
                 <Item id="Menu Bar Buttons" name="Κουμπιά της γραμμής μενού"/>
                 <Item id="Toolbar Buttons" name="Κουμπιά της γραμμής εργαλείων"/>
+                <Item id="the document" name="το έγγραφο"/>
+                <Item id="Enter copies, Esc closes" name="Το Enter αντιγράφει, το Esc κλείνει"/>
+                <Item id="Copied" name="Αντιγράφηκε"/>
                 <Item id="hidden" name="κρυφά"/>
                 <Item id="Space shows or hides, Esc closes" name="Το Space εμφανίζει ή κρύβει, το Esc κλείνει"/>
                 <Item id="Shown" name="Εμφανίζεται"/>

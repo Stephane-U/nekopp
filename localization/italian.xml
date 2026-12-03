@@ -431,6 +431,7 @@
                 <Item id="Export to:" name="Esporta in:"/>
                 <Item id="bad regex" name="espressione regolare non valida"/>
                 <Item id="Hash file:" name="File per la somma di controllo:"/>
+                <Item id="Text to hash (empty: the document):" name="Testo da calcolare (vuoto: il documento):"/>
                 <Item id="System dialog" name="Finestra di dialogo di sistema"/>
                 <Item id="File Dialog" name="Finestra di dialogo file"/>
                 <Item id="Append Extension" name="Aggiungi estensione"/>
@@ -442,6 +443,9 @@
                 <Item id="Hide Menu Bar" name="Nascondi la barra dei menu"/>
                 <Item id="Menu Bar Buttons" name="Pulsanti della barra dei menu"/>
                 <Item id="Toolbar Buttons" name="Pulsanti della barra degli strumenti"/>
+                <Item id="the document" name="il documento"/>
+                <Item id="Enter copies, Esc closes" name="Invio copia, Esc chiude"/>
+                <Item id="Copied" name="Copiato"/>
                 <Item id="hidden" name="nascosti"/>
                 <Item id="Space shows or hides, Esc closes" name="Spazio mostra o nasconde, Esc chiude"/>
                 <Item id="Shown" name="Mostrato"/>

@@ -69,6 +69,8 @@ pub enum Kind {
     SaveSessionFile,
     /// Which file to hash, when the digest is of a file rather than of text.
     HashFile,
+    /// The text to hash, empty meaning the document in front.
+    HashText,
     /// What to split the selected lines on.
     SplitLines,
     /// The new name for the file in front.
@@ -124,6 +126,10 @@ impl Kind {
             // The window's label, which says file rather than text because the
             // other two digest commands already cover the text.
             Kind::HashFile => "Hash file:",
+            // The window's dialog asks the same question in its own title: an
+            // empty answer is the document, which the label says rather than
+            // leaving a reader to guess.
+            Kind::HashText => "Text to hash (empty: the document):",
             // The window's four labels, each one a question with one answer.
             Kind::SplitLines => "Split on:",
             Kind::Rename => "Rename to:",

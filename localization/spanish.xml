@@ -424,6 +424,7 @@
                 <Item id="Search Hidden Folders" name="Buscar en carpetas ocultas"/>
                 <Item id="Search Depth" name="Profundidad de búsqueda"/>
                 <Item id="Hash file:" name="Archivo de suma de verificación:"/>
+                <Item id="Text to hash (empty: the document):" name="Texto a resumir (vacío: el documento):"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Arriba/Abajo  Izquierda/Derecha  Intro  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Arriba/Abajo  Izquierda/Derecha  Intro abre  Esc cierra"/>
                 <Item id="Shortcuts" name="Atajos"/>
@@ -452,6 +453,9 @@
                 <Item id="Hide Menu Bar" name="Ocultar la barra de menús"/>
                 <Item id="Menu Bar Buttons" name="Botones de la barra de menús"/>
                 <Item id="Toolbar Buttons" name="Botones de la barra de herramientas"/>
+                <Item id="the document" name="el documento"/>
+                <Item id="Enter copies, Esc closes" name="Intro copia, Esc cierra"/>
+                <Item id="Copied" name="Copiado"/>
                 <Item id="hidden" name="ocultos"/>
                 <Item id="Space shows or hides, Esc closes" name="Espacio muestra u oculta, Esc cierra"/>
                 <Item id="Shown" name="Visible"/>

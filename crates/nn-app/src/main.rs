@@ -36,8 +36,8 @@ use nn_app::{
     Renderer,
     ResultsPanel, Session,
     SessionTab, Settings, Shortcuts, Snapshot, SnapshotEntry, Split, StatusBar, StyleConfigurator,
-    TabBar, TabColour, TabInfo, TabLayout, Theme, ThemeChoice, Toolbar, ToolbarList, Tooltip,
-    WindowSort,
+    HashDialog, TabBar, TabColour, TabInfo, TabLayout, Theme, ThemeChoice, Toolbar, ToolbarList,
+    Tooltip, WindowSort,
 };
 use nn_app::context;
 use nn_app::plugin::Context;
@@ -752,6 +752,8 @@ struct State {
     plugin_list: PluginList,
     /// The toolbar customizer, closed until the preferences panel asks for it.
     toolbar_list: ToolbarList,
+    /// The Generate dialog of the Tools menu: a text and its digest.
+    hash_dialog: HashDialog,
     print: PrintPreview,
     styles: StyleConfigurator,
     shortcuts: Shortcuts,
@@ -1924,6 +1926,11 @@ impl State {
             cosmic_text::Family::Monospace,
             view.char_width(),
         );
+        let hash_dialog = HashDialog::new(
+            ui.metrics(),
+            cosmic_text::Family::Monospace,
+            view.char_width(),
+        );
         let print = PrintPreview::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
@@ -2025,6 +2032,7 @@ impl State {
             prefs,
             plugin_list,
             toolbar_list,
+            hash_dialog,
             print,
             styles,
             shortcuts,
@@ -2380,6 +2388,7 @@ impl State {
         self.menu.set_catalog(catalog.clone());
         self.plugin_list.set_catalog(catalog.clone());
         self.toolbar_list.set_catalog(catalog.clone());
+        self.hash_dialog.set_catalog(catalog.clone());
         self.prefs.set_catalog(catalog.clone());
         self.status.set_catalog(catalog.clone());
         self.prompt.set_catalog(catalog.clone());
@@ -4751,6 +4760,7 @@ impl State {
             &mut self.prefs,
             &mut self.plugin_list,
             &mut self.toolbar_list,
+            &mut self.hash_dialog,
             &mut self.print,
             &mut self.styles,
             &mut self.shortcuts,
@@ -5133,6 +5143,7 @@ impl State {
         self.prefs.set_metrics(metrics);
         self.plugin_list.set_metrics(metrics);
         self.toolbar_list.set_metrics(metrics);
+        self.hash_dialog.set_metrics(metrics);
         self.print.set_metrics(metrics);
         self.styles.set_metrics(metrics);
         self.shortcuts.set_metrics(metrics);
@@ -6126,6 +6137,13 @@ impl State {
             return;
         }
 
+        // The Generate dialog is modal to the keyboard: what is typed is the
+        // text to hash, so no keystroke may reach the document behind it.
+        if self.hash_dialog.is_open() {
+            self.handle_hash_dialog_key(event, ctrl);
+            return;
+        }
+
         // The toolbar customizer is opened from the preferences panel and sits
         // over it, so it is asked first: a key aimed at the list must not step
         // the row behind it.
@@ -6730,6 +6748,20 @@ impl State {
                     self.window.request_redraw();
                 }
             }
+            self.dragging = false;
+            return;
+        }
+
+        // The Generate dialog is a modal box: a click on its button copies, a
+        // click on the box does nothing, and a click outside closes it.
+        if self.hash_dialog.is_open() {
+            let (px, py) = (x as f32, y as f32);
+            if self.hash_dialog.copy_hit(px, py) {
+                self.copy_hash_digest();
+            } else if !self.hash_dialog.contains(px, py) {
+                self.hash_dialog.close();
+            }
+            self.window.request_redraw();
             self.dragging = false;
             return;
         }
@@ -7936,12 +7968,92 @@ impl State {
     /// somewhere else, so a modal box would be one more click between the user and
     /// the thing they asked for. The status bar carries the confirmation, and the
     /// digest is short enough to read there.
-    fn hash_document(&mut self, hash: nn_core::hash::Hash) {
-        let text = self.tab().editor.doc.text();
-        let digest = hash.digest(text.as_bytes());
+    /// Opens the Generate dialog on `hash`, with the document's digest in it.
+    fn open_hash_dialog(&mut self, hash: nn_core::hash::Hash) {
+        self.hash_dialog.open(hash);
+        self.refresh_hash_dialog();
+        self.window.request_redraw();
+    }
+
+    /// Recomputes the digest of what the dialog holds and hands it back.
+    ///
+    /// The empty field is the document, which is why the two are one function:
+    /// the rule is the dialog's, and a second copy of it here would drift.
+    fn refresh_hash_dialog(&mut self) {
+        let hash = self.hash_dialog.hash();
+        let digest = if self.hash_dialog.text().is_empty() {
+            let text = self.tab().editor.doc.text();
+            hash.digest(text.as_bytes())
+        } else {
+            hash.digest(self.hash_dialog.text().as_bytes())
+        };
+        self.hash_dialog.set_digest(digest);
+    }
+
+    /// Copies the digest the dialog is showing, which is its Copy button.
+    fn copy_hash_digest(&mut self) {
+        let digest = self.hash_dialog.digest().to_string();
+        if digest.is_empty() {
+            return;
+        }
         self.copy_to_clipboard(digest.clone());
-        self.status
-            .set_message(Some(format!("{}: {digest}", hash.name())));
+        self.hash_dialog.mark_copied();
+        self.status.set_message(Some(format!(
+            "{}: {digest}",
+            self.hash_dialog.hash().name()
+        )));
+        self.window.request_redraw();
+    }
+
+    /// Handles a key while the Generate dialog is open.
+    ///
+    /// Every key is consumed, as in every other modal here. The digest is
+    /// recomputed after each edit rather than on Enter, because the point of the
+    /// manual's two fields is that the second one answers while the first is
+    /// typed.
+    fn handle_hash_dialog_key(&mut self, event: &winit::event::KeyEvent, ctrl: bool) {
+        match &event.logical_key {
+            Key::Named(NamedKey::Escape) => {
+                self.hash_dialog.close();
+                self.window.request_redraw();
+                return;
+            }
+            Key::Named(NamedKey::Enter) => {
+                self.copy_hash_digest();
+                return;
+            }
+            Key::Named(NamedKey::Backspace) => self.hash_dialog.backspace(),
+            Key::Named(NamedKey::Delete) => self.hash_dialog.delete(),
+            Key::Named(NamedKey::ArrowLeft) => self.hash_dialog.left(),
+            Key::Named(NamedKey::ArrowRight) => self.hash_dialog.right(),
+            Key::Named(NamedKey::Home) => self.hash_dialog.home(),
+            Key::Named(NamedKey::End) => self.hash_dialog.end(),
+            Key::Character(c) if ctrl => match c.to_lowercase().as_str() {
+                "v" => {
+                    let pasted = self
+                        .clipboard
+                        .as_mut()
+                        .and_then(|board| board.get_text().ok())
+                        .unwrap_or_default();
+                    for ch in pasted.chars().filter(|ch| !ch.is_control()) {
+                        self.hash_dialog.insert_char(ch);
+                    }
+                }
+                // Select everything, so a pasted text makes room for a typed one.
+                "a" => self.hash_dialog.select_all(),
+                _ => return,
+            },
+            _ => {
+                let Some(text) = &event.text else {
+                    return;
+                };
+                for ch in text.chars().filter(|ch| !ch.is_control()) {
+                    self.hash_dialog.insert_char(ch);
+                }
+            }
+        }
+        self.refresh_hash_dialog();
+        self.window.request_redraw();
     }
 
     /// Hashes the selection, or the whole document when nothing is selected.
@@ -11607,7 +11719,11 @@ impl nn_shared::host::Host for State {
             Action::FindCharInRange => {
                 self.prompt.open(PromptKind::FindChar, "");
             }
-            Action::HashGenerate(hash) => self.hash_document(hash),
+            // The manual's Generate dialog: a field to type in and the digest
+            // under it, rather than a digest of the whole buffer and nothing to
+            // edit. An empty field is still the document, so the press that used
+            // to hash the buffer and stop still does.
+            Action::HashGenerate(hash) => self.open_hash_dialog(hash),
             Action::HashToClipboard(hash) => self.hash_selection(hash),
             Action::HashFromFile(hash) => {
                 self.pending_hash = Some(hash);

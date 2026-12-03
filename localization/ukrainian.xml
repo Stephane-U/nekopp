@@ -434,6 +434,9 @@
                 <Item id="Hide Menu Bar" name="Приховати рядок меню"/>
                 <Item id="Menu Bar Buttons" name="Кнопки рядка меню"/>
                 <Item id="Toolbar Buttons" name="Кнопки панелі інструментів"/>
+                <Item id="the document" name="документ"/>
+                <Item id="Enter copies, Esc closes" name="Enter копіює, Esc закриває"/>
+                <Item id="Copied" name="Скопійовано"/>
                 <Item id="hidden" name="приховано"/>
                 <Item id="Space shows or hides, Esc closes" name="Пробіл показує або ховає, Esc закриває"/>
                 <Item id="Shown" name="Показано"/>
@@ -508,6 +511,7 @@
                 <Item id="Volatile Find" name="Тимчасовий пошук"/>
                 <Item id="On" name="Увімк."/>
                 <Item id="Hash file:" name="Файл хешу:"/>
+                <Item id="Text to hash (empty: the document):" name="Текст для хешування (порожньо: документ):"/>
                 <Item id="Date time format:" name="Формат дати й часу:"/>
                 <Item id="Tab Width" name="Ширина табуляції"/>
                 <Item id="Indent Using" name="Відступ за допомогою"/>

@@ -431,6 +431,9 @@
                 <Item id="Hide Menu Bar" name="Скрыть строку меню"/>
                 <Item id="Menu Bar Buttons" name="Кнопки строки меню"/>
                 <Item id="Toolbar Buttons" name="Кнопки панели инструментов"/>
+                <Item id="the document" name="документ"/>
+                <Item id="Enter copies, Esc closes" name="Enter копирует, Esc закрывает"/>
+                <Item id="Copied" name="Скопировано"/>
                 <Item id="hidden" name="скрыто"/>
                 <Item id="Space shows or hides, Esc closes" name="Пробел показывает или скрывает, Esc закрывает"/>
                 <Item id="Shown" name="Показана"/>
@@ -509,6 +512,7 @@
                 <Item id="Zoom In" name="Увеличить"/>
                 <Item id="Zoom Out" name="Уменьшить"/>
                 <Item id="Hash file:" name="Файл хеша:"/>
+                <Item id="Text to hash (empty: the document):" name="Текст для хеширования (пусто: документ):"/>
                 <Item id="Date time format:" name="Формат даты и времени:"/>
                 <Item id="Play macro times:" name="Число выполнений макроса:"/>
                 <Item id="Tab Width" name="Ширина табуляции"/>

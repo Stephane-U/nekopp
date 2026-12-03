@@ -429,6 +429,9 @@
                 <Item id="Hide Menu Bar" name="Skjul menulinjen"/>
                 <Item id="Menu Bar Buttons" name="Knapper på menulinjen"/>
                 <Item id="Toolbar Buttons" name="Knapper på værktøjslinjen"/>
+                <Item id="the document" name="dokumentet"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopierer, Esc lukker"/>
+                <Item id="Copied" name="Kopieret"/>
                 <Item id="hidden" name="skjulte"/>
                 <Item id="Space shows or hides, Esc closes" name="Mellemrum viser eller skjuler, Esc lukker"/>
                 <Item id="Shown" name="Vist"/>
@@ -476,6 +479,7 @@
                 <Item id="no match" name="intet fundet"/>
                 <Item id="Col:" name="Kol:"/>
                 <Item id="Hash file:" name="Kontrolsumfil:"/>
+                <Item id="Text to hash (empty: the document):" name="Tekst der skal hashes (tom: dokumentet):"/>
                 <Item id="Run Multiple Macros" name="Kør flere makroer"/>
                 <Item id="Run:" name="Kør:"/>
                 <Item id="Ln:" name="Linje:"/>
