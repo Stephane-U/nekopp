@@ -369,6 +369,14 @@ pub struct EditorView {
     show_wrap_symbol: bool,
     /// How the line under the caret is marked.
     current_line: CurrentLine,
+    /// The character columns the vertical edges stand at, left to right.
+    ///
+    /// The manual's Multiple Vertical Edges box, parsed by the one rule in
+    /// `nn_shared::settings`: the window draws a line at each, and the terminal
+    /// has no cell to spare for one.
+    edges: Vec<usize>,
+    /// Whether an edge shades the text to its right instead of ruling it.
+    edge_background: bool,
     /// How thick that frame is, in pixels.
     frame_width: f32,
     /// The caret's shape.
@@ -443,6 +451,8 @@ impl EditorView {
             show_control_chars: false,
             show_wrap_symbol: false,
             current_line: CurrentLine::Highlight,
+            edges: Vec::new(),
+            edge_background: false,
             frame_width: 1.0,
             scale: 1.0,
             caret: CaretStyle::Bar2,
@@ -734,6 +744,16 @@ impl EditorView {
         self.current_line = line;
     }
 
+    /// Sets where the vertical edges stand, and how they are drawn.
+    ///
+    /// Taken together because they are one control on the manual's page: the
+    /// box that names the columns and the switch that says whether each is a
+    /// line or a shade.
+    pub fn set_edges(&mut self, columns: Vec<usize>, background: bool) {
+        self.edges = columns;
+        self.edge_background = background;
+    }
+
     /// Sets the thickness of the current-line frame, in pixels at scale one.
     pub fn set_frame_width(&mut self, width: f32) {
         self.frame_width = width.max(1.0);
@@ -972,6 +992,8 @@ impl EditorView {
             quads,
         );
 
+        self.push_edges(editor, quads);
+
         // The line under the caret: a band behind it, a rectangle round it, or
         // nothing at all. A wrapped line is several rows of one line, so the
         // rectangle goes round the whole of them -- its two horizontal edges
@@ -1113,6 +1135,50 @@ impl EditorView {
     ///
     /// The dot is a small filled square rather than a circle: the quad renderer
     /// draws rectangles, and at six pixels across the difference is invisible.
+    /// The vertical edges: one line per column, or a shade behind the text to
+    /// the right of each.
+    ///
+    /// The manual's `Edge Color` is a Global Style this build has not split out
+    /// as a slot of its own, so the tone is the gutter's: `gutter_foreground`,
+    /// which every bundled theme already keeps dim enough to be furniture. A
+    /// shade is a fifth of the way from the page to `gutter_background`, which
+    /// reads as a tint in both of the bundled themes without a second
+    /// preference.
+    ///
+    /// The column is a character column, so a tab counts as one -- the edge is a
+    /// guide for line length, and the character the reader is counting is the
+    /// one after the column they named, as the manual says.
+    fn push_edges(&self, editor: &Editor, quads: &mut QuadRenderer) {
+        if self.edges.is_empty() {
+            return;
+        }
+        let (left, right) = (self.text_left(), self.text_right());
+        let top = self.top();
+        let height = self.text_height();
+        let thin = self.frame_width * self.scale;
+        let colour = if self.edge_background {
+            nn_shared::color::mix(self.theme.background, self.theme.gutter_background, 0.2)
+                .to_linear()
+        } else {
+            self.theme.gutter_foreground.to_linear()
+        };
+        for &column in &self.edges {
+            // The edge stands *after* the column the reader named, which is the
+            // manual's own wording, so column 80 puts the line after the 80th
+            // character.
+            let x = self.text_left() + column as f32 * self.char_width
+                - editor.viewport.scroll_x;
+            if x <= left || x >= right {
+                continue;
+            }
+            if self.edge_background {
+                quads.push(x, top, right - x, height, colour);
+            } else {
+                quads.push(x, top, thin, height, colour);
+            }
+        }
+    }
+
     fn push_bookmarks(&self, editor: &Editor, quads: &mut QuadRenderer) {
         let doc = &editor.doc;
         let vp = &editor.viewport;

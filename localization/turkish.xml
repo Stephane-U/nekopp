@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Sözcük karakterleri"/>
                 <Item id="Word characters:" name="Sözcük karakterleri:"/>
                 <Item id="Auto-Insert Pairs" name="Otomatik çift ekleme"/>
+                <Item id="Vertical Edges" name="Dikey kenarlar"/>
+                <Item id="Edge Background" name="Kenar arka planı"/>
+                <Item id="Vertical edges:" name="Dikey kenarlar:"/>
                 <Item id="Auto-insert pairs:" name="Otomatik çift ekleme:"/>
                 <Item id="Large File Restriction" name="Büyük dosya kısıtlaması"/>
                 <Item id="Large File Size" name="Büyük dosya boyutu"/>

@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Sanamerkit"/>
                 <Item id="Word characters:" name="Sanamerkit:"/>
                 <Item id="Auto-Insert Pairs" name="Lisää parit automaattisesti"/>
+                <Item id="Vertical Edges" name="Pystyreunat"/>
+                <Item id="Edge Background" name="Reunan tausta"/>
+                <Item id="Vertical edges:" name="Pystyreunat:"/>
                 <Item id="Auto-insert pairs:" name="Lisää parit automaattisesti:"/>
                 <Item id="Large File Restriction" name="Suurten tiedostojen rajoitus"/>
                 <Item id="Large File Size" name="Suuren tiedoston koko"/>

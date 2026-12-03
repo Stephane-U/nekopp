@@ -2567,6 +2567,10 @@ impl App {
                         let start = self.settings.auto_pairs().describe();
                         self.prompt.open_with(PromptKind::AutoPairs, &start);
                     }
+                    nn_shared::prefs::Row::EdgeColumns => {
+                        let start = self.settings.edge_columns.clone();
+                        self.prompt.open_with(PromptKind::EdgeColumns, &start);
+                    }
                     _ => {}
                 }
             }
@@ -3531,6 +3535,26 @@ impl App {
         }
     }
 
+    /// Stores what the Vertical Edges row was answered with.
+    ///
+    /// Kept and saved like the window's: the terminal cannot draw the edge, but
+    /// the field is the same field and a number typed here is one the window
+    /// will draw down the same column.
+    fn set_edge_columns(&mut self, typed: &str) {
+        if !nn_shared::prefs::set_edge_columns(&mut self.settings, typed) {
+            return;
+        }
+        self.settings.save();
+        let columns = self.settings.edges();
+        let text = if columns.is_empty() {
+            "vertical edges: none".to_string()
+        } else {
+            let listed: Vec<String> = columns.iter().map(usize::to_string).collect();
+            format!("vertical edges: {}", listed.join(" "))
+        };
+        self.say(&text, false);
+    }
+
     /// Stores what the Auto-Insert Pairs row was answered with.
     fn set_auto_pairs(&mut self, typed: &str) {
         match nn_shared::prefs::set_auto_pairs(&mut self.settings, typed) {
@@ -3625,6 +3649,7 @@ impl App {
             PromptKind::BackupDirectory => self.set_backup_directory(&text),
             PromptKind::WordCharacters => self.set_word_chars(&text),
             PromptKind::AutoPairs => self.set_auto_pairs(&text),
+            PromptKind::EdgeColumns => self.set_edge_columns(&text),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),

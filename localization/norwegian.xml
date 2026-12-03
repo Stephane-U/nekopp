@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Ordtegn"/>
                 <Item id="Word characters:" name="Ordtegn:"/>
                 <Item id="Auto-Insert Pairs" name="Sett inn par automatisk"/>
+                <Item id="Vertical Edges" name="Loddrette kanter"/>
+                <Item id="Edge Background" name="Kantbakgrunn"/>
+                <Item id="Vertical edges:" name="Loddrette kanter:"/>
                 <Item id="Auto-insert pairs:" name="Sett inn par automatisk:"/>
                 <Item id="Large File Restriction" name="Begrensning for store filer"/>
                 <Item id="Large File Size" name="Stor fil-størrelse"/>

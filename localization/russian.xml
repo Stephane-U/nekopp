@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Символы слова"/>
                 <Item id="Word characters:" name="Символы слова:"/>
                 <Item id="Auto-Insert Pairs" name="Автовставка пар"/>
+                <Item id="Vertical Edges" name="Вертикальные границы"/>
+                <Item id="Edge Background" name="Фон границы"/>
+                <Item id="Vertical edges:" name="Вертикальные границы:"/>
                 <Item id="Auto-insert pairs:" name="Автовставка пар:"/>
                 <Item id="Large File Restriction" name="Ограничение больших файлов"/>
                 <Item id="Large File Size" name="Размер большого файла"/>

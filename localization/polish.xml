@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Znaki słowa"/>
                 <Item id="Word characters:" name="Znaki słowa:"/>
                 <Item id="Auto-Insert Pairs" name="Automatyczne wstawianie par"/>
+                <Item id="Vertical Edges" name="Pionowe krawędzie"/>
+                <Item id="Edge Background" name="Tło krawędzi"/>
+                <Item id="Vertical edges:" name="Pionowe krawędzie:"/>
                 <Item id="Auto-insert pairs:" name="Automatyczne wstawianie par:"/>
                 <Item id="Large File Restriction" name="Ograniczenie dużych plików"/>
                 <Item id="Large File Size" name="Rozmiar dużego pliku"/>

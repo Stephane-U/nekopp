@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Znaky slov"/>
                 <Item id="Word characters:" name="Znaky slov:"/>
                 <Item id="Auto-Insert Pairs" name="Automatické vkládání párů"/>
+                <Item id="Vertical Edges" name="Svislé okraje"/>
+                <Item id="Edge Background" name="Pozadí okraje"/>
+                <Item id="Vertical edges:" name="Svislé okraje:"/>
                 <Item id="Auto-insert pairs:" name="Automatické vkládání párů:"/>
                 <Item id="Large File Restriction" name="Omezení velkých souborů"/>
                 <Item id="Large File Size" name="Velikost velkého souboru"/>

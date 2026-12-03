@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Ordtecken"/>
                 <Item id="Word characters:" name="Ordtecken:"/>
                 <Item id="Auto-Insert Pairs" name="Infoga par automatiskt"/>
+                <Item id="Vertical Edges" name="Vertikala kanter"/>
+                <Item id="Edge Background" name="Kantbakgrund"/>
+                <Item id="Vertical edges:" name="Vertikala kanter:"/>
                 <Item id="Auto-insert pairs:" name="Infoga par automatiskt:"/>
                 <Item id="Large File Restriction" name="Begränsning för stora filer"/>
                 <Item id="Large File Size" name="Stor filstorlek"/>

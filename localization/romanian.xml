@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Caractere de cuvânt"/>
                 <Item id="Word characters:" name="Caractere de cuvânt:"/>
                 <Item id="Auto-Insert Pairs" name="Inserare automată a perechilor"/>
+                <Item id="Vertical Edges" name="Margini verticale"/>
+                <Item id="Edge Background" name="Fundal margine"/>
+                <Item id="Vertical edges:" name="Margini verticale:"/>
                 <Item id="Auto-insert pairs:" name="Inserare automată a perechilor:"/>
                 <Item id="Large File Restriction" name="Restricție fișiere mari"/>
                 <Item id="Large File Size" name="Dimensiune fișier mare"/>

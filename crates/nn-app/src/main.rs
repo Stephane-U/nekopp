@@ -1017,6 +1017,7 @@ impl State {
         view.set_tab_width(settings.tab_width);
         view.set_wrap(settings.wrap);
         view.set_current_line(settings.current_line);
+        view.set_edges(settings.edges(), settings.edge_background);
         view.set_frame_width(f32::from(settings.frame_width));
         view.set_caret(settings.caret);
         view.set_scale(scale);
@@ -3686,6 +3687,16 @@ impl State {
         }
     }
 
+    /// Stores what the Vertical Edges row was answered with.
+    fn set_edge_columns(&mut self, typed: &str) {
+        let mut settings = self.prefs.settings().clone();
+        if !nn_shared::prefs::set_edge_columns(&mut settings, typed) {
+            return;
+        }
+        self.prefs.set_settings(settings);
+        self.apply_settings();
+    }
+
     /// Stores what the Auto-Insert Pairs row was answered with.
     fn set_auto_pairs(&mut self, typed: &str) {
         let mut settings = self.prefs.settings().clone();
@@ -5304,6 +5315,12 @@ impl State {
             nn_shared::prefs::Row::AutoPairs => {
                 let start = self.prefs.settings().auto_pairs().describe();
                 self.prompt.open(PromptKind::AutoPairs, &start);
+            }
+            // The field as typed rather than as parsed: a word that draws
+            // nothing is still the reader's word, and the dialog shows it back.
+            nn_shared::prefs::Row::EdgeColumns => {
+                let start = self.prefs.settings().edge_columns.clone();
+                self.prompt.open(PromptKind::EdgeColumns, &start);
             }
             // The list is seeded from the settings being edited rather than from
             // the bar, so what it shows is the file the panel would write.
@@ -10256,6 +10273,11 @@ impl State {
             self.set_auto_pairs(&typed);
             return;
         }
+        if kind == PromptKind::EdgeColumns {
+            // And here: an empty field is no vertical edge at all.
+            self.set_edge_columns(&typed);
+            return;
+        }
         if kind == PromptKind::ValidateShortcuts {
             if !typed.is_empty() {
                 self.validate_shortcuts(Path::new(&typed));
@@ -10294,6 +10316,7 @@ impl State {
             | PromptKind::BackupDirectory
             | PromptKind::WordCharacters
             | PromptKind::AutoPairs
+            | PromptKind::EdgeColumns
             | PromptKind::Run => {}
         }
         self.window.request_redraw();

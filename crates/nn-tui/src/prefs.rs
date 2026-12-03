@@ -70,6 +70,10 @@ fn unhonoured(row: Row) -> Option<&'static str> {
         // A terminal has no toolbar at all: the row that shows it and the
         // dialog that trims it both have nothing to act on.
         Row::Toolbar | Row::ToolbarButtons => Some("no toolbar in a terminal"),
+        // A cell holds one glyph. An edge drawn over the text would eat the
+        // character it stands on, and the shade of a background mode has no
+        // depth to shade with: the page is one colour per cell in a terminal.
+        Row::EdgeColumns | Row::EdgeBackground => Some("no vertical edge in a cell grid"),
         _ => None,
     }
 }

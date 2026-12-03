@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="单词字符"/>
                 <Item id="Word characters:" name="单词字符："/>
                 <Item id="Auto-Insert Pairs" name="自动插入成对符号"/>
+                <Item id="Vertical Edges" name="垂直参考线"/>
+                <Item id="Edge Background" name="参考线背景"/>
+                <Item id="Vertical edges:" name="垂直参考线："/>
                 <Item id="Auto-insert pairs:" name="自动插入成对符号："/>
                 <Item id="Large File Restriction" name="大文件限制"/>
                 <Item id="Large File Size" name="大文件大小"/>

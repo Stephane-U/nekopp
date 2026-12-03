@@ -3189,6 +3189,8 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Caret Width | 1, 2 or 3 pixels, None, Block or Block After: the caret's shape | 2 px |
 | Blink Rate | The caret's blink period, 0 to 2000 milliseconds, or `Steady` at zero | 500 ms |
 | Scroll Beyond Last Line | On or off: whether the view scrolls a page past the end of the text | Off |
+| Vertical Edges | Character columns to rule a line down, spaced (`80 120`); empty is `Off` | Off |
+| Edge Background | On or off: whether each edge shades the text to its right instead of ruling it | Off |
 | Word Wrap | On or off | Off |
 | File Status Check | Disable, This document, All documents | All documents |
 | Update Silently | On or off: whether a change on disk is adopted without asking | On |
@@ -3345,6 +3347,18 @@ following a caret is pulled back onto the text, so `Ctrl+End` still ends at the
 last line, and a document shorter than the window gains no more than its own
 last line at the top. The terminal has no such space below its text, so it names
 that as the reason it does not offer the row.
+
+The two edge rows are the manual's Margins/Border/Edge page, whose one box takes
+zero or more character columns -- one number is one edge, several are an edge
+at each, and an empty box is none -- plus its Background mode box. The field is
+kept exactly as typed: a word that is not a number is dropped when the lines are
+drawn rather than when the field is saved, so a reader sees their own word again
+and one rule decides what the page looks like. The line is drawn in the gutter's
+tone, because the manual's `Edge Color` is a Global Style this build has not
+split out as a slot; the shade is that tone a fifth of the way off the page's
+colour. A vertical edge wants a pixel between two characters, which a cell grid
+has not got: the terminal offers both rows and names that as the reason it does
+not draw them, while still writing and reading the same two settings.
 
 The two large-file rows are the manual's Performance page, which Notepad++ added
 in v8.4.7 after quietly turning highlighting off above 200 MB for years. This

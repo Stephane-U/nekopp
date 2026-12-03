@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 58;
+pub const ROWS: usize = 60;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,6 +58,10 @@ pub enum Row {
     FrameWidth,
     /// Whether the view may scroll a page past the last line.
     ScrollBeyond,
+    /// The character columns the vertical edges stand at.
+    EdgeColumns,
+    /// Whether an edge shades the text beside it instead of ruling it.
+    EdgeBackground,
     Wrap,
     /// Which open documents are checked for a change on disk.
     FileStatus,
@@ -151,6 +155,8 @@ impl Row {
         Row::CaretBlink,
         Row::FrameWidth,
         Row::ScrollBeyond,
+        Row::EdgeColumns,
+        Row::EdgeBackground,
         Row::Wrap,
         Row::FileStatus,
         Row::UpdateSilently,
@@ -227,6 +233,12 @@ impl Row {
             // The manual's `Enable scrolling beyond last line`, on the same
             // page as the three above it.
             Row::ScrollBeyond => "Scroll Beyond Last Line",
+            // The manual's Margins/Border/Edge page, whose one box takes zero or
+            // more columns: the page calls it Multiple Vertical Edges, and the
+            // row says what it holds rather than how many there may be.
+            Row::EdgeColumns => "Vertical Edges",
+            // The page's Background mode box, beside it.
+            Row::EdgeBackground => "Edge Background",
             Row::Wrap => "Word Wrap",
             // The manual's name for the pair, kept short enough for the dialog:
             // the label says what is checked, and the values say how much.
@@ -342,6 +354,7 @@ impl Row {
                 | Row::RecentSubmenu
                 | Row::LargeFile
                 | Row::ScrollBeyond
+                | Row::EdgeBackground
         )
     }
 
@@ -356,6 +369,7 @@ impl Row {
                 | Row::BackupDirectory
                 | Row::WordChars
                 | Row::AutoPairs
+                | Row::EdgeColumns
                 | Row::ToolbarButtons
         )
     }
@@ -447,6 +461,19 @@ pub fn value_of_for(
         }
         Row::FrameWidth => format!("{} px", settings.frame_width),
         Row::ScrollBeyond => on_off(settings.scroll_beyond),
+        Row::EdgeColumns => {
+            let columns = settings.edges();
+            if columns.is_empty() {
+                tr("Off").to_string()
+            } else {
+                columns
+                    .iter()
+                    .map(usize::to_string)
+                    .collect::<Vec<String>>()
+                    .join(" ")
+            }
+        }
+        Row::EdgeBackground => on_off(settings.edge_background),
         Row::Wrap => on_off(settings.wrap),
         Row::FileStatus => tr(settings.file_status.label()).to_string(),
         Row::UpdateSilently => on_off(settings.update_silently),
@@ -699,6 +726,9 @@ pub fn adjust_for(
             settings.frame_width = width.clamp(MIN_FRAME_WIDTH as i32, MAX_FRAME_WIDTH as i32) as u16;
         }
         Row::ScrollBeyond => settings.scroll_beyond = !settings.scroll_beyond,
+        // A list of columns, opened as a field like the other three.
+        Row::EdgeColumns => {}
+        Row::EdgeBackground => settings.edge_background = !settings.edge_background,
         Row::Wrap => settings.wrap = !settings.wrap,
         // Three values, and none of them is an off position of the others, so
         // it steps rather than toggles -- `Disable` on a switch would read as
@@ -867,6 +897,18 @@ pub fn set_word_chars(settings: &mut Settings, typed: &str) -> Result<bool, &'st
     let before = settings.word_chars.clone();
     settings.word_chars = typed.to_string();
     Ok(settings.word_chars != before)
+}
+
+/// Stores what was typed into the Vertical Edges row.
+///
+/// Kept as typed rather than as parsed, which is what the manual's box does: a
+/// reader who typed `80 eighty` sees their word again the next time they open
+/// the field, and `Settings::edges` is the one place that decides it draws
+/// nothing. Returns whether anything changed.
+pub fn set_edge_columns(settings: &mut Settings, typed: &str) -> bool {
+    let before = settings.edge_columns.clone();
+    settings.edge_columns = typed.trim().to_string();
+    settings.edge_columns != before
 }
 
 /// Stores what was typed into the Auto-Insert Pairs row.
@@ -1392,6 +1434,46 @@ mod tests {
             value_of(&settings, Row::LargeFile, &languages, &identity),
             "Off"
         );
+    }
+
+    #[test]
+    fn the_two_edge_rows_are_a_field_and_a_switch() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        assert!(Row::EdgeColumns.is_action());
+        assert!(!Row::EdgeColumns.is_switch());
+        assert!(Row::EdgeBackground.is_switch());
+        // Empty is no edge at all, which is what the manual's empty box means.
+        assert_eq!(value_of(&settings, Row::EdgeColumns, &languages, &identity), "Off");
+        assert_eq!(value_of(&settings, Row::EdgeBackground, &languages, &identity), "Off");
+        // The field is kept as typed and the row reads the columns it holds.
+        assert!(set_edge_columns(&mut settings, " 80  120 "));
+        assert_eq!(settings.edge_columns, "80  120");
+        assert_eq!(
+            value_of(&settings, Row::EdgeColumns, &languages, &identity),
+            "80 120"
+        );
+        // A word that is not a column is still in the field, and the row says
+        // what it draws rather than what was typed.
+        assert!(set_edge_columns(&mut settings, "80 eighty"));
+        assert_eq!(settings.edge_columns, "80 eighty");
+        assert_eq!(value_of(&settings, Row::EdgeColumns, &languages, &identity), "80");
+        // The same answer twice is not a change, spacing and all: the field
+        // keeps what the reader typed rather than a canonical form.
+        assert!(!set_edge_columns(&mut settings, "80 eighty"));
+        // The switch steps, and the two stand one after the other.
+        assert!(adjust(&mut settings, Row::EdgeBackground, 1, &languages));
+        assert!(settings.edge_background);
+        assert_eq!(
+            value_of(&settings, Row::EdgeBackground, &languages, &identity),
+            "On"
+        );
+        let at = Row::ALL
+            .iter()
+            .position(|row| *row == Row::ScrollBeyond)
+            .expect("the scroll row");
+        assert_eq!(Row::ALL[at + 1], Row::EdgeColumns);
+        assert_eq!(Row::ALL[at + 2], Row::EdgeBackground);
     }
 
     #[test]

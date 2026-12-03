@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Caracteres de palabra"/>
                 <Item id="Word characters:" name="Caracteres de palabra:"/>
                 <Item id="Auto-Insert Pairs" name="Inserción automática de pares"/>
+                <Item id="Vertical Edges" name="Bordes verticales"/>
+                <Item id="Edge Background" name="Fondo del borde"/>
+                <Item id="Vertical edges:" name="Bordes verticales:"/>
                 <Item id="Auto-insert pairs:" name="Inserción automática de pares:"/>
                 <Item id="Large File Restriction" name="Restricción de archivos grandes"/>
                 <Item id="Large File Size" name="Tamaño de archivo grande"/>

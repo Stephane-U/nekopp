@@ -89,6 +89,8 @@ pub enum Kind {
     WordCharacters,
     /// The brackets and quotes that close themselves as they are typed.
     AutoPairs,
+    /// The character columns the vertical edges stand at.
+    EdgeColumns,
 }
 
 impl Kind {
@@ -147,6 +149,8 @@ impl Kind {
             // The row's own name, lowercased like the rest: the field takes the
             // pairs themselves, spaced.
             Kind::AutoPairs => "Auto-insert pairs:",
+            // The row's own name, lowercased like the rest.
+            Kind::EdgeColumns => "Vertical edges:",
         }
     }
 }

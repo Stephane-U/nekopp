@@ -87,6 +87,8 @@ pub enum PromptKind {
     WordCharacters,
     /// The brackets and quotes that close themselves as they are typed.
     AutoPairs,
+    /// The character columns the vertical edges stand at.
+    EdgeColumns,
 }
 
 impl PromptKind {
@@ -94,7 +96,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 28] = [
+    pub const ALL: [PromptKind; 29] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -123,6 +125,7 @@ impl PromptKind {
         PromptKind::BackupDirectory,
         PromptKind::WordCharacters,
         PromptKind::AutoPairs,
+        PromptKind::EdgeColumns,
     ];
 
     /// The label shown before the field.
@@ -162,6 +165,9 @@ impl PromptKind {
             // The row's own name, lowercased like the rest: the field takes the
             // pairs themselves, spaced.
             PromptKind::AutoPairs => "Auto-insert pairs:",
+            // The row's own name, lowercased like the rest: the field takes
+            // columns, spaced, and an empty answer is no edge at all.
+            PromptKind::EdgeColumns => "Vertical edges:",
         }
     }
 }

@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="單詞字元"/>
                 <Item id="Word characters:" name="單詞字元："/>
                 <Item id="Auto-Insert Pairs" name="自動插入成對符號"/>
+                <Item id="Vertical Edges" name="垂直邊界"/>
+                <Item id="Edge Background" name="邊界背景"/>
+                <Item id="Vertical edges:" name="垂直邊界："/>
                 <Item id="Auto-insert pairs:" name="自動插入成對符號："/>
                 <Item id="Large File Restriction" name="大檔案限制"/>
                 <Item id="Large File Size" name="大檔案大小"/>

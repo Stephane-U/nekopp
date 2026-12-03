@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Χαρακτήρες λέξης"/>
                 <Item id="Word characters:" name="Χαρακτήρες λέξης:"/>
                 <Item id="Auto-Insert Pairs" name="Αυτόματη εισαγωγή ζευγών"/>
+                <Item id="Vertical Edges" name="Κάθετα όρια"/>
+                <Item id="Edge Background" name="Φόντο ορίου"/>
+                <Item id="Vertical edges:" name="Κάθετα όρια:"/>
                 <Item id="Auto-insert pairs:" name="Αυτόματη εισαγωγή ζευγών:"/>
                 <Item id="Large File Restriction" name="Περιορισμός μεγάλων αρχείων"/>
                 <Item id="Large File Size" name="Μέγεθος μεγάλου αρχείου"/>

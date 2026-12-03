@@ -647,6 +647,17 @@ pub struct Settings {
     /// bottom edge. Notepad++ ships it on; the choice is the reader's here
     /// because a window that scrolls past its text needs a reason to.
     pub scroll_beyond: bool,
+    /// Where the vertical edges stand, as the reader typed them.
+    ///
+    /// The manual's Multiple Vertical Edges box: zero or more character columns,
+    /// separated by whitespace, and an empty box is no edge at all. Read through
+    /// [`Settings::edges`], which is the only place a column becomes a number.
+    pub edge_columns: String,
+    /// Whether an edge is drawn as a shaded background rather than as a line.
+    ///
+    /// The manual's Background mode box: the text to the right of each edge is
+    /// tinted instead of ruled.
+    pub edge_background: bool,
     /// Which open documents are checked for a change on disk.
     ///
     /// Every open document by default, which is what this build did before the
@@ -1027,6 +1038,18 @@ impl Settings {
         AutoPairs::parse(&self.auto_pairs).unwrap_or_default()
     }
 
+    /// The columns the vertical edges stand at, left to right.
+    ///
+    /// The manual's box takes zero or more numbers: one number is one edge after
+    /// that character column, several are an edge at each, and a word that is not
+    /// a number is dropped rather than guessed at -- the field is kept as it was
+    /// typed, and the reader sees their own word in it whether or not it counts.
+    /// Zero is not a column either, so it goes with them: an edge in front of the
+    /// first character would be a border.
+    pub fn edges(&self) -> Vec<usize> {
+        parse_edges(&self.edge_columns)
+    }
+
     /// The indentation `language` asks for, and the default when it asks for
     /// nothing.
     ///
@@ -1090,6 +1113,8 @@ impl Default for Settings {
             caret_blink_ms: DEFAULT_BLINK_MS,
             frame_width: MIN_FRAME_WIDTH,
             scroll_beyond: false,
+            edge_columns: String::new(),
+            edge_background: false,
             file_status: FileStatus::All,
             update_silently: true,
             search_hidden: false,
@@ -1267,6 +1292,8 @@ impl Settings {
                     }
                 }
                 "scroll_beyond" => settings.scroll_beyond = value == "on",
+                "edge_columns" => settings.edge_columns = value.to_string(),
+                "edge_background" => settings.edge_background = value == "on",
                 "file_status" => {
                     settings.file_status = FileStatus::from_key(value).unwrap_or_default()
                 }
@@ -1580,6 +1607,12 @@ impl Settings {
             out.push_str(&format!("auto_pairs {}\n", self.auto_pairs));
         }
         out.push_str(&format!("autosave {}\n", self.autosave_seconds));
+        if !self.edge_columns.is_empty() {
+            out.push_str(&format!("edge_columns {}\n", self.edge_columns));
+        }
+        if self.edge_background {
+            out.push_str("edge_background on\n");
+        }
         out.push_str(&format!(
             "remember_inaccessible {}\n",
             on_off(self.remember_inaccessible)
@@ -1668,6 +1701,23 @@ fn escape_tabs(text: &str) -> String {
 /// Reads `\t` back as a tab.
 fn unescape_tabs(text: &str) -> String {
     text.replace("\\t", "\t")
+}
+
+/// The columns a vertical-edge box names, in order and without repeats.
+///
+/// Shared by the two front-ends and by the preferences row, so a number typed
+/// once means one column everywhere. Sorting is what makes the field's order the
+/// reader's rather than the edge pass's: `120 80` and `80 120` draw the same two
+/// lines, because lines have no order.
+pub fn parse_edges(spec: &str) -> Vec<usize> {
+    let mut columns: Vec<usize> = spec
+        .split_whitespace()
+        .filter_map(|word| word.parse::<usize>().ok())
+        .filter(|column| *column > 0)
+        .collect();
+    columns.sort_unstable();
+    columns.dedup();
+    columns
 }
 
 /// Reads `#RRGGBB`, with or without the hash.
@@ -2075,6 +2125,45 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(broken.auto_pairs(), AutoPairs::default());
+    }
+
+    #[test]
+    fn the_vertical_edges_are_the_numbers_the_box_holds() {
+        assert!(Settings::default().edges().is_empty());
+        assert!(!Settings::default().edge_background);
+        let one = Settings {
+            edge_columns: "80".to_string(),
+            ..Settings::default()
+        };
+        assert_eq!(one.edges(), vec![80]);
+        // Several, in the order the lines are drawn rather than the order they
+        // were typed, and a column named twice is one line.
+        let many = Settings {
+            edge_columns: " 120  80 120 ".to_string(),
+            ..Settings::default()
+        };
+        assert_eq!(many.edges(), vec![80, 120]);
+        // A word that is not a column, and the column in front of the text, are
+        // both dropped -- the field keeps what was typed either way.
+        let mixed = Settings {
+            edge_columns: "80 eighty 0 -5 120".to_string(),
+            ..Settings::default()
+        };
+        assert_eq!(mixed.edges(), vec![80, 120]);
+        assert_eq!(mixed.edge_columns, "80 eighty 0 -5 120");
+        // And both are written only when they are not the built-in answer.
+        assert!(!Settings::default().render().contains("edge_"));
+        let ruled = Settings {
+            edge_columns: "80 120".to_string(),
+            edge_background: true,
+            ..Settings::default()
+        };
+        assert!(ruled.render().contains("\nedge_columns 80 120\n"), "{}", ruled.render());
+        assert!(ruled.render().contains("\nedge_background on\n"), "{}", ruled.render());
+        assert_eq!(Settings::parse(&ruled.render()), ruled);
+        // The one number the manual calls the single edge is the same field.
+        assert_eq!(crate::settings::parse_edges("100"), vec![100]);
+        assert!(crate::settings::parse_edges("   ").is_empty());
     }
 
     #[test]

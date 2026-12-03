@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="단어 문자"/>
                 <Item id="Word characters:" name="단어 문자:"/>
                 <Item id="Auto-Insert Pairs" name="괄호 자동 삽입"/>
+                <Item id="Vertical Edges" name="세로 가장자리"/>
+                <Item id="Edge Background" name="가장자리 배경"/>
+                <Item id="Vertical edges:" name="세로 가장자리:"/>
                 <Item id="Auto-insert pairs:" name="괄호 자동 삽입:"/>
                 <Item id="Large File Restriction" name="큰 파일 제한"/>
                 <Item id="Large File Size" name="큰 파일 크기"/>

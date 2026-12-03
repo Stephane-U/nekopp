@@ -579,6 +579,9 @@
                 <Item id="Word Characters" name="תווי מילה"/>
                 <Item id="Word characters:" name="תווי מילה:"/>
                 <Item id="Auto-Insert Pairs" name="הוספה אוטומטית של זוגות"/>
+                <Item id="Vertical Edges" name="שוליים אנכיים"/>
+                <Item id="Edge Background" name="רקע שוליים"/>
+                <Item id="Vertical edges:" name="שוליים אנכיים:"/>
                 <Item id="Auto-insert pairs:" name="הוספה אוטומטית של זוגות:"/>
                 <Item id="Large File Restriction" name="הגבלת קבצים גדולים"/>
                 <Item id="Large File Size" name="גודל קובץ גדול"/>

@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="単語文字"/>
                 <Item id="Word characters:" name="単語文字："/>
                 <Item id="Auto-Insert Pairs" name="かっこを自動挿入"/>
+                <Item id="Vertical Edges" name="垂直ガイド線"/>
+                <Item id="Edge Background" name="ガイド線の背景"/>
+                <Item id="Vertical edges:" name="垂直ガイド線："/>
                 <Item id="Auto-insert pairs:" name="かっこを自動挿入："/>
                 <Item id="Large File Restriction" name="大きなファイルの制限"/>
                 <Item id="Large File Size" name="大きなファイルのサイズ"/>

@@ -576,6 +576,9 @@
                 <Item id="Word Characters" name="Woordtekens"/>
                 <Item id="Word characters:" name="Woordtekens:"/>
                 <Item id="Auto-Insert Pairs" name="Paren automatisch invoegen"/>
+                <Item id="Vertical Edges" name="Verticale randen"/>
+                <Item id="Edge Background" name="Randachtergrond"/>
+                <Item id="Vertical edges:" name="Verticale randen:"/>
                 <Item id="Auto-insert pairs:" name="Paren automatisch invoegen:"/>
                 <Item id="Large File Restriction" name="Beperking grote bestanden"/>
                 <Item id="Large File Size" name="Grootte groot bestand"/>
