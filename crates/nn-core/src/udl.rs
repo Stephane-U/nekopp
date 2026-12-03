@@ -131,6 +131,55 @@ pub struct Delimiter {
     pub closes: Vec<String>,
 }
 
+/// Where a language lets a line comment start, its `forcePureLC` property.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum LineCommentAt {
+    /// Anywhere a marker appears.
+    #[default]
+    Anywhere,
+    /// Only at the start of a line.
+    Start,
+    /// Only at the start of a line or after whitespace.
+    AfterSpace,
+}
+
+impl LineCommentAt {
+    /// The number Notepad++ writes in the `<Global>` element.
+    fn code(self) -> u8 {
+        match self {
+            LineCommentAt::Anywhere => 0,
+            LineCommentAt::Start => 1,
+            LineCommentAt::AfterSpace => 2,
+        }
+    }
+
+    /// The property a number in the file names.
+    fn from_code(code: u8) -> Self {
+        match code {
+            1 => LineCommentAt::Start,
+            2 => LineCommentAt::AfterSpace,
+            _ => LineCommentAt::Anywhere,
+        }
+    }
+}
+
+/// The three markers of a line comment.
+///
+/// Not one string but three: what opens the comment, what carries it onto the
+/// next line and what ends it before the line ends. A shell script's comment is
+/// `#`, a backslash and nothing; a Markdown language built on the model closes
+/// its comment at a line ending and has no continuation at all.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LineComment {
+    /// Every string that starts a comment.
+    pub opens: Vec<String>,
+    /// Every string that, at the end of a line, makes the next line part of the
+    /// same comment.
+    pub continues: Vec<String>,
+    /// Every string that ends the comment before the line does.
+    pub closes: Vec<String>,
+}
+
 /// A language defined by data.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Udl {
@@ -140,10 +189,12 @@ pub struct Udl {
     pub extensions: Vec<String>,
     /// Whether keywords are matched case-sensitively.
     pub case_sensitive: bool,
-    /// Up to two markers that comment out the rest of a line.
-    pub line_comments: Vec<String>,
-    /// Up to two open/close pairs that comment out a span.
-    pub block_comments: Vec<(String, String)>,
+    /// The comment that runs to the end of a line, when the file defines one.
+    pub line_comment: Option<LineComment>,
+    /// Where that comment may start.
+    pub line_comment_at: LineCommentAt,
+    /// The open and close markers of a comment that spans lines.
+    pub block_comment: Option<(String, String)>,
     /// Up to eight pairs that mark a string-like span.
     pub delimiters: Vec<Delimiter>,
     /// The characters drawn as punctuation.
@@ -184,6 +235,10 @@ impl Udl {
         for global in elements(element.body, "Global") {
             if let Some(ignored) = attribute(&global, "caseIgnored") {
                 udl.case_sensitive = !ignored.eq_ignore_ascii_case("yes");
+            }
+            if let Some(code) = attribute(&global, "forcePureLC").and_then(|code| code.parse().ok())
+            {
+                udl.line_comment_at = LineCommentAt::from_code(code);
             }
         }
 
@@ -239,24 +294,27 @@ impl Udl {
         }
     }
 
-    /// Reads the six `Comments` slots.
+    /// Reads the `Comments` slots.
     ///
-    /// The encoding is two decimal digits naming the slot, then the text:
-    /// `00// 01 02/* 03*/`. Slots 0 and 1 are line comments, 2 and 3 are the
-    /// first block comment's open and close, 4 and 5 the second's.
+    /// Five slots, two groups: `00` opens a line comment, `01` carries it onto
+    /// the next line, `02` closes it before the line does, `03` and `04` open
+    /// and close a comment that spans lines. Notepad++ has one line comment and
+    /// one block comment per language, and each of the five slots may hold more
+    /// than one marker.
     fn read_comments(&mut self, body: &str) {
         let slots = slot_list(body);
-        for index in [0, 1] {
-            let text = slot_text(&slots, index);
-            if !text.is_empty() {
-                self.line_comments.push(text);
-            }
+        let line = LineComment {
+            opens: slot_entries(&slots, 0),
+            continues: slot_entries(&slots, 1),
+            closes: slot_entries(&slots, 2),
+        };
+        if !line.opens.is_empty() {
+            self.line_comment = Some(line);
         }
-        for index in [2, 4] {
-            let open = slot_text(&slots, index);
-            if !open.is_empty() {
-                self.block_comments.push((open, slot_text(&slots, index + 1)));
-            }
+        let open = slot_entries(&slots, 3);
+        let close = slot_entries(&slots, 4);
+        if let (Some(open), Some(close)) = (open.first(), close.first()) {
+            self.block_comment = Some((open.clone(), close.clone()));
         }
     }
 
@@ -297,15 +355,6 @@ impl Udl {
         let extension = extension.trim_start_matches('.').to_ascii_lowercase();
         self.extensions.contains(&extension)
     }
-}
-
-/// The text of one numbered slot, or an empty string.
-fn slot_text(slots: &[(usize, String)], index: usize) -> String {
-    slots
-        .iter()
-        .find(|(at, _)| *at == index)
-        .map(|(_, text)| text.clone())
-        .unwrap_or_default()
 }
 
 /// Every marker written in one numbered slot, with the groups expanded.
@@ -475,6 +524,53 @@ fn longest_open(construct: &Construct) -> usize {
     construct.opens.iter().map(Vec::len).max().unwrap_or(0)
 }
 
+/// A line comment's markers as characters, ready to compare.
+#[derive(Debug, Clone, Default)]
+struct LineMarkers {
+    opens: Vec<Vec<char>>,
+    continues: Vec<Vec<char>>,
+    closes: Vec<Vec<char>>,
+}
+
+impl LineMarkers {
+    /// The marker opening at `at`, if one does.
+    fn open_at(&self, chars: &[char], at: usize) -> Option<usize> {
+        self.opens
+            .iter()
+            .find(|marker| !marker.is_empty() && chars[at..].starts_with(marker))
+            .map(Vec::len)
+    }
+
+    /// The index just past the first close marker at or after `from`.
+    ///
+    /// No close marker is the ordinary case: a line comment ends where the line
+    /// does. `02((EOL))` in a language file is exactly the three line endings,
+    /// which never stand inside a line, so it closes nothing here and the
+    /// comment runs to the end -- which is what writing it means.
+    fn close_at(&self, chars: &[char], from: usize) -> Option<usize> {
+        let mut at = from;
+        while at < chars.len() {
+            if let Some(marker) = self
+                .closes
+                .iter()
+                .find(|marker| !marker.is_empty() && chars[at..].starts_with(marker))
+            {
+                return Some(at + marker.len());
+            }
+            at += 1;
+        }
+        None
+    }
+
+    /// Whether the line ends with a continue marker, which carries the comment
+    /// onto the next line.
+    fn continues(&self, chars: &[char]) -> bool {
+        self.continues
+            .iter()
+            .any(|marker| !marker.is_empty() && chars.ends_with(marker))
+    }
+}
+
 /// A lexer driven by a [`Udl`].
 ///
 /// The language is owned rather than borrowed because a [`crate::Highlighter`]
@@ -489,7 +585,10 @@ pub struct UdlLexer {
     /// Indices into `constructs`, longest opening marker first, so `"""` wins
     /// over `"` at the same position.
     order: Vec<usize>,
-    line_comments: Vec<Vec<char>>,
+    /// The line comment's three marker lists, as characters.
+    line_comment: LineMarkers,
+    /// Where the language lets one start.
+    line_comment_at: LineCommentAt,
     /// Every keyword, mapped to the style of the group it belongs to.
     keywords: HashMap<String, Style>,
 }
@@ -498,7 +597,7 @@ impl UdlLexer {
     /// Builds a lexer for `udl`.
     pub fn new(udl: Udl) -> Self {
         let mut constructs = Vec::new();
-        for (open, close) in &udl.block_comments {
+        for (open, close) in udl.block_comment.iter() {
             constructs.push(Construct {
                 opens: marker_chars(std::slice::from_ref(open)),
                 escapes: Vec::new(),
@@ -529,12 +628,18 @@ impl UdlLexer {
             }
         }
 
+        let line_comment = udl
+            .line_comment
+            .as_ref()
+            .map(|line| LineMarkers {
+                opens: marker_chars(&line.opens),
+                continues: marker_chars(&line.continues),
+                closes: marker_chars(&line.closes),
+            })
+            .unwrap_or_default();
         Self {
-            line_comments: udl
-                .line_comments
-                .iter()
-                .map(|marker| marker.chars().collect())
-                .collect(),
+            line_comment,
+            line_comment_at: udl.line_comment_at,
             udl,
             constructs,
             order,
@@ -559,11 +664,20 @@ impl UdlLexer {
         None
     }
 
-    /// Whether a line comment starts at `at`.
-    fn line_comment_at(&self, chars: &[char], at: usize) -> bool {
-        self.line_comments
-            .iter()
-            .any(|marker| !marker.is_empty() && chars[at..].starts_with(marker))
+    /// The length of the line-comment marker starting at `at`, or `None`.
+    ///
+    /// The language's own `forcePureLC` decides where a marker counts: anywhere,
+    /// only in the first column, or only where nothing but whitespace stands
+    /// before it. `#` in a Markdown title is a heading only at the start of a
+    /// line, which is the point of the property.
+    fn line_comment_len(&self, chars: &[char], at: usize) -> Option<usize> {
+        let len = self.line_comment.open_at(chars, at)?;
+        let allowed = match self.line_comment_at {
+            LineCommentAt::Anywhere => true,
+            LineCommentAt::Start => at == 0,
+            LineCommentAt::AfterSpace => chars[..at].iter().all(|ch| ch.is_whitespace()),
+        };
+        allowed.then_some(len)
     }
 
     /// The style for `word`, if it is one of the language's keywords.
@@ -581,6 +695,27 @@ impl Lexer for UdlLexer {
         let chars: Vec<char> = text.chars().collect();
         let mut styles = vec![style::DEFAULT; chars.len()];
         let mut i = 0;
+
+        // A comment the line before carried onto this one: all of this line is
+        // inside it until one of its close markers stands, and it carries on
+        // again only if this line ends with a continue marker too.
+        if state == LexState::UdlLineComment {
+            match self.line_comment.close_at(&chars, 0) {
+                Some(end) => {
+                    styles[..end].fill(style::COMMENT);
+                    i = end;
+                }
+                None => {
+                    styles.fill(style::COMMENT);
+                    let next = if self.line_comment.continues(&chars) {
+                        LexState::UdlLineComment
+                    } else {
+                        LexState::Normal
+                    };
+                    return (styles, next);
+                }
+            }
+        }
 
         // Finish whatever the previous line left open.
         if let LexState::Udl(number) = state {
@@ -630,9 +765,27 @@ impl Lexer for UdlLexer {
                 continue;
             }
 
-            if self.line_comment_at(&chars, i) {
-                styles[i..].fill(style::COMMENT);
-                return (styles, LexState::Normal);
+            if let Some(open_len) = self.line_comment_len(&chars, i) {
+                match self.line_comment.close_at(&chars, i + open_len) {
+                    // A close marker ends the comment before the line does, and
+                    // what follows it is read as ordinary text again.
+                    Some(end) => {
+                        styles[i..end].fill(style::COMMENT);
+                        i = end;
+                    }
+                    None => {
+                        styles[i..].fill(style::COMMENT);
+                        // A line ending with a continue marker carries the
+                        // comment onto the next line.
+                        let next = if self.line_comment.continues(&chars) {
+                            LexState::UdlLineComment
+                        } else {
+                            LexState::Normal
+                        };
+                        return (styles, next);
+                    }
+                }
+                continue;
             }
 
             let c = chars[i];
@@ -862,18 +1015,28 @@ impl UdlSet {
             ));
             out.push_str("        <Settings>\n");
             out.push_str(&format!(
-                "            <Global caseIgnored=\"{}\" />\n",
-                if udl.case_sensitive { "no" } else { "yes" }
+                "            <Global caseIgnored=\"{}\" forcePureLC=\"{}\" />\n",
+                if udl.case_sensitive { "no" } else { "yes" },
+                udl.line_comment_at.code()
             ));
             out.push_str("        </Settings>\n");
             out.push_str("        <KeywordLists>\n");
 
             let mut comments = String::new();
-            for (index, marker) in udl.line_comments.iter().take(2).enumerate() {
-                comments.push_str(&format!("{index:02}{marker} "));
+            let mut add = |slot: usize, markers: &[String]| {
+                let text = slot_markers(markers);
+                if !text.is_empty() {
+                    comments.push_str(&format!("{slot:02}{text} "));
+                }
+            };
+            if let Some(line) = &udl.line_comment {
+                add(0, &line.opens);
+                add(1, &line.continues);
+                add(2, &line.closes);
             }
-            for (index, (open, close)) in udl.block_comments.iter().take(2).enumerate() {
-                comments.push_str(&format!("{:02}{open} {:02}{close} ", 2 + index * 2, 3 + index * 2));
+            if let Some((open, close)) = &udl.block_comment {
+                add(3, std::slice::from_ref(open));
+                add(4, std::slice::from_ref(close));
             }
             out.push_str(&format!(
                 "            <Keywords name=\"Comments\">{}</Keywords>\n",
@@ -969,7 +1132,10 @@ fn slot_markers(markers: &[String]) -> String {
         words.push(markers[index].clone());
         index += 1;
     }
-    if words.len() == 1 {
+    if words.is_empty() {
+        return String::new();
+    }
+    if words.len() == 1 && words[0] != "EOL" {
         return words.remove(0);
     }
     format!("(({}))", words.join(" "))
@@ -1006,7 +1172,7 @@ mod tests {
             <Global caseIgnored="yes" />
         </Settings>
         <KeywordLists>
-            <Keywords name="Comments">00# 01 02/* 03*/ 04 05</Keywords>
+            <Keywords name="Comments">00# 01 02 03/* 04*/</Keywords>
             <Keywords name="Operators1">- + = &gt; &lt; [ ]</Keywords>
             <Keywords name="Delimiters">00&quot; 01\ 02&quot; 03' 04\ 05'</Keywords>
             <Keywords name="Keywords1">ERROR WARN</Keywords>
@@ -1056,34 +1222,72 @@ mod tests {
     #[test]
     fn the_comment_slots_split_into_line_and_block_markers() {
         let udl = sample();
-        assert_eq!(udl.line_comments, vec!["#"]);
-        assert_eq!(udl.block_comments, vec![("/*".to_string(), "*/".to_string())]);
+        assert_eq!(
+            udl.line_comment,
+            Some(LineComment {
+                opens: vec!["#".to_string()],
+                continues: Vec::new(),
+                closes: Vec::new(),
+            })
+        );
+        assert_eq!(
+            udl.block_comment,
+            Some(("/*".to_string(), "*/".to_string()))
+        );
+        assert_eq!(udl.line_comment_at, LineCommentAt::Anywhere);
     }
 
     #[test]
-    fn a_second_line_comment_is_read() {
+    fn a_continue_string_is_not_a_second_marker() {
+        // `01--` is not a second kind of comment: it is what carries the
+        // comment onto the next line when a line ends with it.
         let text = r#"<UserLang name="X" ext="x"><KeywordLists>
-            <Keywords name="Comments">00// 01-- 02 03 04 05</Keywords>
+            <Keywords name="Comments">00// 01-- 02 03 04</Keywords>
         </KeywordLists></UserLang>"#;
         let udl = Udl::parse(text).remove(0);
-        assert_eq!(udl.line_comments, vec!["//", "--"]);
-        assert!(udl.block_comments.is_empty());
+        let line = udl.line_comment.clone().expect("a line comment");
+        assert_eq!(line.opens, vec!["//".to_string()]);
+        assert_eq!(line.continues, vec!["--".to_string()]);
+        assert!(line.closes.is_empty());
+        assert!(udl.block_comment.is_none());
+        // `--` at the head of a line does not start a comment of its own.
+        assert_eq!(lex(&udl, "-- not a comment")[0], style::DEFAULT);
     }
 
     #[test]
-    fn a_second_block_comment_is_read() {
+    fn a_block_comment_is_read_from_the_third_and_fourth_slots() {
         let text = r#"<UserLang name="X" ext="x"><KeywordLists>
-            <Keywords name="Comments">00 01 02/* 03*/ 04&lt;!-- 05--&gt;</Keywords>
+            <Keywords name="Comments">00 01 02 03&lt;!-- 04--&gt;</Keywords>
         </KeywordLists></UserLang>"#;
         let udl = Udl::parse(text).remove(0);
         assert_eq!(
-            udl.block_comments,
-            vec![
-                ("/*".to_string(), "*/".to_string()),
-                ("<!--".to_string(), "-->".to_string()),
-            ]
+            udl.block_comment,
+            Some(("<!--".to_string(), "-->".to_string()))
         );
+        assert!(udl.line_comment.is_none());
     }
+
+    #[test]
+    fn force_pure_lc_says_where_a_line_comment_may_start() {
+        let text = r#"<UserLang name="X" ext="x">
+            <Settings><Global forcePureLC="2" /></Settings>
+            <KeywordLists><Keywords name="Comments">00# 01 02 03 04</Keywords></KeywordLists>
+        </UserLang>"#;
+        let udl = Udl::parse(text).remove(0);
+        assert_eq!(udl.line_comment_at, LineCommentAt::AfterSpace);
+        // `a#b` is not a comment: only whitespace may stand before the marker.
+        assert!(lex(&udl, "a#b").iter().all(|&s| s == style::DEFAULT));
+        let styles = lex(&udl, "  # a heading");
+        assert!(styles[2..].iter().all(|&s| s == style::COMMENT));
+
+        // `forcePureLC="1"` is stricter still: the first column only.
+        let strict = Udl::parse(&text.replace(r#"forcePureLC="2""#, r#"forcePureLC="1""#))
+            .remove(0);
+        assert_eq!(strict.line_comment_at, LineCommentAt::Start);
+        assert!(lex(&strict, "  # x").iter().all(|&s| s == style::DEFAULT));
+        assert_eq!(lex(&strict, "# x")[0], style::COMMENT);
+    }
+
 
     #[test]
     fn the_operator_list_is_unescaped() {
@@ -1301,8 +1505,16 @@ mod tests {
         assert_eq!(styles[7], style::DEFAULT);
     }
 
-    /// The delimiters list of the Markdown language Notepad++ ships, verbatim.
-    const MARKDOWN: &str = r#"<UserLang name="Markdown" ext="md"><KeywordLists>
+    /// The global and keyword lists of the Markdown language Notepad++ ships,
+    /// verbatim: `forcePureLC="2"` is a `#` only after whitespace, `02((EOL))`
+    /// closes the line comment at a line ending, and the delimiters are the
+    /// seven pairs that remain.
+    const MARKDOWN: &str = r#"<UserLang name="Markdown" ext="md">
+        <Settings>
+            <Global caseIgnored="yes" allowFoldOfComments="no" foldCompact="no" forcePureLC="2" decimalSeparator="0" />
+        </Settings>
+        <KeywordLists>
+            <Keywords name="Comments">00# 01 02((EOL)) 03&lt;!-- 04--&gt;</Keywords>
             <Keywords name="Delimiters">00![ 00[ 01\ 02] 02] 03``` 03` 03~~~ 04\ 05``` 05((EOL `)) 05~~~ 06*** 07\ 08((EOL ***)) 09** 10\ 11((EOL **)) 12* 13\ 14((EOL *)) 15** 16\ 17((EOL **)) 18* 19\ 20((EOL *)) 21 22 23</Keywords>
         </KeywordLists></UserLang>"#;
 
@@ -1381,6 +1593,68 @@ mod tests {
         let styles = lex(&plain, r#""a\"b"#);
         assert_eq!(styles[3], style::UDL_DELIMITER1);
         assert_eq!(styles[4], style::DEFAULT);
+    }
+
+    #[test]
+    fn the_markdown_line_comment_is_a_heading_only_after_whitespace() {
+        let udl = Udl::parse(MARKDOWN).remove(0);
+        assert_eq!(udl.line_comment_at, LineCommentAt::AfterSpace);
+        let line = udl.line_comment.clone().expect("a line comment");
+        assert_eq!(line.opens, vec!["#".to_string()]);
+        assert!(line.continues.is_empty());
+        // `02((EOL))` is the three line endings: the comment ends with the line.
+        assert_eq!(line.closes, vec!["\r\n", "\n", "\r"]);
+        assert_eq!(
+            udl.block_comment,
+            Some(("<!--".to_string(), "-->".to_string()))
+        );
+        // A heading, not a word with a hash in it.
+        assert_eq!(lex(&udl, "# Title")[0], style::COMMENT);
+        assert!(lex(&udl, "cue#tag").iter().all(|&s| s == style::DEFAULT));
+        // The comment never carries onto the next line: there is no continue
+        // string, so the line below starts outside it.
+        let mut lexer = udl.lexer();
+        let (styles, state) = lexer.lex_line("# Title", LexState::Normal);
+        assert_eq!(state, LexState::Normal);
+        assert!(styles.iter().all(|&s| s == style::COMMENT));
+    }
+
+    #[test]
+    fn a_continue_string_carries_the_comment_onto_the_next_line() {
+        let text = r#"<UserLang name="X" ext="x"><KeywordLists>
+            <Keywords name="Comments">00# 01\ 02 03 04</Keywords>
+        </KeywordLists></UserLang>"#;
+        let udl = Udl::parse(text).remove(0);
+        let mut lexer = udl.lexer();
+        // A line ending with the continue string leaves the next line inside
+        // the comment, whatever that line holds.
+        let (styles, state) = lexer.lex_line("# a comment \\", LexState::Normal);
+        assert_eq!(state, LexState::UdlLineComment);
+        assert!(styles.iter().all(|&s| s == style::COMMENT));
+        let (styles, state) = lexer.lex_line("still comment", state);
+        assert_eq!(state, LexState::Normal);
+        assert!(styles.iter().all(|&s| s == style::COMMENT));
+        // And a line without the marker ends the comment with itself.
+        let (styles, state) = lexer.lex_line("code # tail", LexState::Normal);
+        assert_eq!(state, LexState::Normal);
+        assert_eq!(styles[0], style::DEFAULT);
+        assert!(styles[5..].iter().all(|&s| s == style::COMMENT));
+    }
+
+    #[test]
+    fn a_line_comment_ends_at_its_close_marker() {
+        // The rare shape the close slot exists for: a comment that stops
+        // before the end of the line and gives the rest of the line back.
+        let text = r#"<UserLang name="X" ext="x"><KeywordLists>
+            <Keywords name="Comments">00%% 01 02%%&gt; 03 04</Keywords>
+        </KeywordLists></UserLang>"#;
+        let udl = Udl::parse(text).remove(0);
+        let styles = lex(&udl, "%% hidden %%> 42");
+        assert_eq!(styles[0], style::COMMENT);
+        assert_eq!(styles[12], style::COMMENT);
+        assert_eq!(styles[13], style::DEFAULT);
+        // `42` after the close marker is a number again, not comment text.
+        assert!(styles[14..].iter().all(|&s| s == style::NUMBER));
     }
 
     #[test]
@@ -1546,8 +1820,10 @@ mod tests {
         let text = set.render();
         assert!(text.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n"));
         assert!(text.contains(r#"<UserLang name="Logfile" ext="log txt" udlVersion="2.1">"#));
-        assert!(text.contains(r#"<Global caseIgnored="yes" />"#));
-        assert!(text.contains(r#"<Keywords name="Comments">00# 02/* 03*/</Keywords>"#));
+        assert!(text.contains(
+            r#"<Global caseIgnored="yes" forcePureLC="0" />"#
+        ));
+        assert!(text.contains(r#"<Keywords name="Comments">00# 03/* 04*/</Keywords>"#));
         assert!(text.contains(r#"<Keywords name="Operators1">- + = &gt; &lt; [ ]</Keywords>"#));
         assert!(text.contains(r#"<Keywords name="Keywords1">ERROR WARN</Keywords>"#));
         assert!(text.contains(r#"<WordsStyle name="KEYWORDS1" fgColor="F44747" />"#));
@@ -1575,7 +1851,10 @@ mod tests {
             <Keywords name="Comments">xx// 0 00#</Keywords>
         </KeywordLists></UserLang>"#;
         let udl = Udl::parse(text).remove(0);
-        assert_eq!(udl.line_comments, vec!["#"]);
+        assert_eq!(
+            udl.line_comment.map(|line| line.opens),
+            Some(vec!["#".to_string()])
+        );
     }
 
     #[test]

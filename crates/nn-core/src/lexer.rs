@@ -90,6 +90,9 @@ pub enum LexState {
     BlockComment,
     /// Inside a string opened with the given quote character.
     String(char),
+    /// Inside a line comment that carries onto this line, because the line
+    /// before it ended with the language's continue string.
+    UdlLineComment,
     /// Inside construct `n` of a user-defined language.
     ///
     /// A user-defined language can open any of a dozen constructs -- two block
@@ -109,8 +112,10 @@ impl LexState {
             LexState::String('\'') => 3,
             LexState::String(_) => 2,
             // Constructs are numbered from zero and there are at most a dozen,
-            // so the byte has room for all of them.
+            // so the byte has room for all of them; the carried line comment
+            // is put past them so the two cannot be confused.
             LexState::Udl(n) => 4u8.saturating_add(n),
+            LexState::UdlLineComment => 200,
         }
     }
 
@@ -120,6 +125,7 @@ impl LexState {
             1 => LexState::BlockComment,
             2 => LexState::String('"'),
             3 => LexState::String('\''),
+            200 => LexState::UdlLineComment,
             byte if byte >= 4 => LexState::Udl(byte - 4),
             _ => LexState::Normal,
         }
@@ -185,7 +191,7 @@ impl Lexer for CLikeLexer {
             },
             // A user-defined language's construct is not this lexer's to
             // finish; treat it as ordinary text rather than guessing.
-            LexState::Normal | LexState::Udl(_) => {}
+            LexState::Normal | LexState::Udl(_) | LexState::UdlLineComment => {}
         }
 
         while i < chars.len() {
@@ -392,7 +398,10 @@ impl Lexer for ConfigLexer {
             // A construct of a user-defined language is not this lexer's to
             // finish, and an apostrophe it never opened is not a literal:
             // both are ordinary text here.
-            LexState::Normal | LexState::String(_) | LexState::Udl(_) => {}
+            LexState::Normal
+            | LexState::String(_)
+            | LexState::Udl(_)
+            | LexState::UdlLineComment => {}
         }
 
         while i < chars.len() {
@@ -858,6 +867,13 @@ mod tests {
         assert_eq!(LexState::BlockComment.to_u8(), 1);
         assert_eq!(LexState::String('"').to_u8(), 2);
         assert_eq!(LexState::String('\'').to_u8(), 3);
+        // A carried line comment is past the constructs, so no byte a UDL
+        // construct can take reads back as one.
+        assert_eq!(
+            LexState::from_u8(LexState::UdlLineComment.to_u8()),
+            LexState::UdlLineComment
+        );
+        assert_eq!(LexState::Udl(11).to_u8(), 15);
     }
 
     #[test]

@@ -2713,6 +2713,16 @@ no escape marker has none, and its backslash is an ordinary character. The
 colour is the pair's own slot, so a language that defines only its third pair is
 drawn in the third delimiter colour rather than the first.
 
+A line comment is three markers rather than one: what opens it, what carries it
+onto the next line and what closes it before the line does. `00# 01\ 02 03/*
+04*/` is a comment that a trailing backslash continues, with no early close,
+followed by a block comment. A close marker that is a line ending, which is what
+`02((EOL))` in the Markdown language is, says the comment ends where the line
+does -- the ordinary case. Where a marker counts is the language's own
+`forcePureLC`: anywhere, only in the first column, or only after whitespace. The
+Markdown language asks for the last of the three, because there a `#` starts a
+heading and the hash inside a word is just a hash.
+
 The one judgement call is contrast. A language file is written against *some*
 theme, usually Notepad++'s light default, and applying its colours unchanged on a
 dark theme produces text that cannot be read. The palette therefore enforces a
