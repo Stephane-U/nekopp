@@ -2363,7 +2363,7 @@ impl App {
             // A session that names another session would open it and not the
             // tabs it lists, which is recursion rather than a session. Notepad++
             // drops those entries for the same reason.
-            if nn_shared::session::is_session_file(&self.settings.session_ext, &tab.path) {
+            if nn_shared::filekind::is_session_file(&self.settings.session_ext, &tab.path) {
                 continue;
             }
             let path = tab.path.clone();
@@ -2375,6 +2375,36 @@ impl App {
             session.tabs.len()
         );
         self.say(&said, false);
+    }
+
+    /// Reads `path` as a workspace: its projects become the three slots, and
+    /// the first panel shows what it names.
+    ///
+    /// Notepad++ gives one slot the file's path and reads that slot from it.
+    /// This build has no per-slot file, so the file loads as the whole list, as
+    /// the window does. A file that names no project is refused rather than
+    /// emptying what the reader had.
+    fn load_workspace(&mut self, path: &Path) {
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(error) => {
+                self.say(&format!("cannot read {}: {error}", path.display()), true);
+                return;
+            }
+        };
+        let projects = nn_core::project::Projects::parse(&text);
+        if projects.projects.is_empty() {
+            self.say(&format!("{} names no project", path.display()), true);
+            return;
+        }
+        let count = projects.projects.len();
+        self.projects = projects;
+        nn_core::project::save(&self.projects);
+        self.open_project_panel(0);
+        self.say(
+            &format!("Loaded {count} project(s) from {}", path.display()),
+            false,
+        );
     }
 
     /// Writes the open tabs to the file the prompt named.
@@ -2753,6 +2783,11 @@ impl App {
                         let start = self.settings.session_ext.clone();
                         self.prompt
                             .open_with(PromptKind::SessionExtension, &start);
+                    }
+                    nn_shared::prefs::Row::WorkspaceExt => {
+                        let start = self.settings.workspace_ext.clone();
+                        self.prompt
+                            .open_with(PromptKind::WorkspaceExtension, &start);
                     }
                     _ => {}
                 }
@@ -3780,6 +3815,23 @@ impl App {
         }
     }
 
+    /// Stores what the Workspace File Extension row was answered with.
+    fn set_workspace_ext(&mut self, typed: &str) {
+        match nn_shared::prefs::set_workspace_ext(&mut self.settings, typed) {
+            Ok(true) => {
+                self.settings.save();
+                let text = if self.settings.workspace_ext.is_empty() {
+                    "workspace file extension: none".to_string()
+                } else {
+                    format!("workspace file extension: {}", self.settings.workspace_ext)
+                };
+                self.say(&text, false);
+            }
+            Ok(false) => {}
+            Err(reason) => self.say(reason, true),
+        }
+    }
+
     /// Stores what the Auto-Insert Pairs row was answered with.
     fn set_auto_pairs(&mut self, typed: &str) {
         match nn_shared::prefs::set_auto_pairs(&mut self.settings, typed) {
@@ -3876,6 +3928,7 @@ impl App {
             PromptKind::AutoPairs => self.set_auto_pairs(&text),
             PromptKind::EdgeColumns => self.set_edge_columns(&text),
             PromptKind::SessionExtension => self.set_session_ext(&text),
+            PromptKind::WorkspaceExtension => self.set_workspace_ext(&text),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
@@ -4610,9 +4663,18 @@ impl App {
         // The rule is the shared one, so this shell and the window cannot
         // disagree about which files those are.
         if path.exists()
-            && nn_shared::session::is_session_file(&self.settings.session_ext, path)
+            && nn_shared::filekind::is_session_file(&self.settings.session_ext, path)
         {
             self.load_session_from(&path.display().to_string());
+            return true;
+        }
+        // The workspace row is the same idea against the panel: the file holds
+        // projects rather than text, so it fills the three slots and opens the
+        // first panel instead of becoming a tab.
+        if path.exists()
+            && nn_shared::filekind::is_workspace_file(&self.settings.workspace_ext, path)
+        {
+            self.load_workspace(path);
             return true;
         }
         if path.exists() {
@@ -16198,6 +16260,109 @@ mod tests {
         assert_eq!(
             app.message().unwrap_or_default(),
             "session file extension: none"
+        );
+    }
+
+    #[test]
+    fn a_file_with_the_workspace_extension_fills_the_panels() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let home = own_config("workspace-ext");
+        let dir = workspace_folder("workspace-ext");
+        // A workspace file in the shared project format: one project naming the
+        // folder. The file the row is about is exactly this, which is why the
+        // panel is what opens and not a tab.
+        let mut projects = nn_core::project::Projects::new();
+        let index = projects.add("Work").expect("a slot");
+        projects.projects[index].add_root(dir.clone());
+        let workspace = temp("workspace-ext.npp-ws");
+        std::fs::write(&workspace, projects.render()).expect("the workspace file");
+        let mut app = no_bar(
+            App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open"),
+        );
+        // With the row empty the file is a document like any other.
+        assert!(app.show_file(&workspace));
+        assert_eq!(app.tab().editor.doc.path(), Some(workspace.as_path()));
+        // With the row set, the same call fills the slots and opens the first
+        // panel, and the workspace file never becomes a tab.
+        let mut reader = no_bar(
+            App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open"),
+        );
+        reader.settings.workspace_ext = "npp-ws".to_string();
+        assert!(reader.show_file(&workspace));
+        assert_eq!(reader.projects.projects.len(), 1);
+        assert_eq!(reader.projects.projects[0].name, "Work");
+        assert_eq!(reader.projects.projects[0].roots, [dir.clone()]);
+        assert_eq!(reader.project_slot, Some(0));
+        assert!(reader.workspace.is_open(), "the panel did not show");
+        assert_eq!(reader.tabs.len(), 1, "the workspace file became a tab");
+        assert_eq!(
+            reader.message().unwrap_or_default(),
+            format!("Loaded 1 project(s) from {}", workspace.display())
+        );
+        // The slots are what the next run reads, the window's rule too.
+        let file = home.join("npp").join("projects.conf");
+        let text = std::fs::read_to_string(&file).expect("the project file");
+        assert!(text.contains("project Work"), "{text}");
+        // A file that names no project is refused rather than emptying the
+        // slots the reader had.
+        let empty = temp("workspace-ext-empty.npp-ws");
+        std::fs::write(&empty, "# nothing\n").expect("the empty file");
+        assert!(reader.show_file(&empty));
+        assert_eq!(reader.projects.projects.len(), 1);
+        assert!(
+            reader
+                .message()
+                .unwrap_or_default()
+                .contains("names no project"),
+            "{:?}",
+            reader.message()
+        );
+        let _ = std::fs::remove_file(&workspace);
+        let _ = std::fs::remove_file(&empty);
+        let _ = std::fs::remove_dir_all(&home);
+        let _ = std::fs::remove_dir_all(&dir);
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+    }
+
+    #[test]
+    fn the_workspace_extension_row_holds_what_is_typed() {
+        let mut app = app("one\n");
+        app.prefs.open();
+        let row = nn_shared::prefs::Row::ALL
+            .iter()
+            .position(|row| *row == nn_shared::prefs::Row::WorkspaceExt)
+            .expect("the row");
+        app.prefs.set_selected(row);
+        app.handle(Key::Enter);
+        assert!(app.prompt.is_open(), "the row opened nothing");
+        for ch in "npp-ws".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert_eq!(app.settings.workspace_ext, "npp-ws");
+        // The two rows hold two settings, which is what keeps a session
+        // extension from opening the project panel.
+        assert!(app.settings.session_ext.is_empty());
+        assert_eq!(
+            app.message().unwrap_or_default(),
+            "workspace file extension: npp-ws"
+        );
+        app.prefs.set_selected(row);
+        app.handle(Key::Enter);
+        for _ in 0..6 {
+            app.handle(Key::Backspace);
+        }
+        app.handle(Key::Enter);
+        assert!(app.settings.workspace_ext.is_empty());
+        assert_eq!(
+            app.message().unwrap_or_default(),
+            "workspace file extension: none"
         );
     }
 

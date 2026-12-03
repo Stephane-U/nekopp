@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="Порожня сторінка під час запуску"/>
                 <Item id="Session File Extension" name="Розширення файлу сеансу"/>
                 <Item id="Session file extension:" name="Розширення файлу сеансу:"/>
+                <Item id="Workspace File Extension" name="Розширення файлу робочої області"/>
+                <Item id="Workspace file extension:" name="Розширення файлу робочої області:"/>
             </Main>
         </Menu>
     </Native-Langue>

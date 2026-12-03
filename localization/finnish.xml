@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="Tyhjä sivu käynnistyksessä"/>
                 <Item id="Session File Extension" name="Istunnon tiedostopääte"/>
                 <Item id="Session file extension:" name="Istunnon tiedostopääte:"/>
+                <Item id="Workspace File Extension" name="Työtilan tiedostopääte"/>
+                <Item id="Workspace file extension:" name="Työtilan tiedostopääte:"/>
             </Main>
         </Menu>
     </Native-Langue>

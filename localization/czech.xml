@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="Prázdná stránka při spuštění"/>
                 <Item id="Session File Extension" name="Přípona souboru relace"/>
                 <Item id="Session file extension:" name="Přípona souboru relace:"/>
+                <Item id="Workspace File Extension" name="Přípona souboru pracovního prostoru"/>
+                <Item id="Workspace file extension:" name="Přípona souboru pracovního prostoru:"/>
             </Main>
         </Menu>
     </Native-Langue>

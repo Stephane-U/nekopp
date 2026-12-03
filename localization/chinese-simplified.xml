@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="启动时打开空白页"/>
                 <Item id="Session File Extension" name="会话文件扩展名"/>
                 <Item id="Session file extension:" name="会话文件扩展名："/>
+                <Item id="Workspace File Extension" name="工作区文件扩展名"/>
+                <Item id="Workspace file extension:" name="工作区文件扩展名："/>
             </Main>
         </Menu>
     </Native-Langue>

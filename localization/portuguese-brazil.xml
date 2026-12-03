@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="Página em branco ao iniciar"/>
                 <Item id="Session File Extension" name="Extensão de arquivo de sessão"/>
                 <Item id="Session file extension:" name="Extensão de arquivo de sessão:"/>
+                <Item id="Workspace File Extension" name="Extensão de arquivo de área de trabalho"/>
+                <Item id="Workspace file extension:" name="Extensão de arquivo de área de trabalho:"/>
             </Main>
         </Menu>
     </Native-Langue>

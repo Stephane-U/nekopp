@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="Lege pagina bij het starten"/>
                 <Item id="Session File Extension" name="Bestandsextensie voor sessie"/>
                 <Item id="Session file extension:" name="Bestandsextensie voor sessie:"/>
+                <Item id="Workspace File Extension" name="Bestandsextensie voor werkruimte"/>
+                <Item id="Workspace file extension:" name="Bestandsextensie voor werkruimte:"/>
             </Main>
         </Menu>
     </Native-Langue>

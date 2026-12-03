@@ -3370,9 +3370,18 @@ impl State {
         // never a document and must never become one -- the reference's own
         // sentence is `rather than showing and editing the contents of the file`.
         if path.exists()
-            && nn_shared::session::is_session_file(&self.settings.session_ext, path)
+            && nn_shared::filekind::is_session_file(&self.settings.session_ext, path)
         {
             self.load_session(path);
+            return;
+        }
+        // The workspace row is the same idea against the panel: the file holds
+        // projects rather than text, so it fills the three slots and opens the
+        // first panel instead of becoming a tab.
+        if path.exists()
+            && nn_shared::filekind::is_workspace_file(&self.settings.workspace_ext, path)
+        {
+            self.load_workspace(path);
             return;
         }
         if let Some(index) = Self::tab_holding(&self.tabs, path) {
@@ -3803,6 +3812,22 @@ impl State {
         }
     }
 
+    /// Stores what the Workspace File Extension row was answered with.
+    fn set_workspace_ext(&mut self, typed: &str) {
+        let mut settings = self.prefs.settings().clone();
+        match nn_shared::prefs::set_workspace_ext(&mut settings, typed) {
+            Ok(true) => {
+                self.prefs.set_settings(settings);
+                self.apply_settings();
+            }
+            Ok(false) => {}
+            Err(reason) => {
+                self.status.set_message(Some(reason.to_string()));
+                self.window.request_redraw();
+            }
+        }
+    }
+
     /// Stores what the Vertical Edges row was answered with.
     fn set_edge_columns(&mut self, typed: &str) {
         let mut settings = self.prefs.settings().clone();
@@ -4142,7 +4167,7 @@ impl State {
             // A session that names another session would open it and not the
             // tabs it lists, which is recursion rather than a session. Notepad++
             // drops those entries for the same reason.
-            if nn_shared::session::is_session_file(&self.settings.session_ext, &tab.path) {
+            if nn_shared::filekind::is_session_file(&self.settings.session_ext, &tab.path) {
                 continue;
             }
             self.open_path(&tab.path);
@@ -4151,6 +4176,39 @@ impl State {
         self.status.set_message(Some(format!(
             "Loaded {opened} of {} tab(s) from {}",
             session.tabs.len(),
+            path.display()
+        )));
+    }
+
+    /// Reads `path` as a workspace: its projects become the three slots, and
+    /// the first panel shows what it names.
+    ///
+    /// Notepad++ gives one slot the file's path and reads that slot from it.
+    /// This build has no per-slot file, so the file loads as the whole list: the
+    /// slots become what the file holds and the panel opens on the first. A file
+    /// that names no project is refused rather than emptying what the reader
+    /// had, because an empty panel is a state to choose and not one to land in.
+    fn load_workspace(&mut self, path: &std::path::Path) {
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(err) => {
+                self.status
+                    .set_message(Some(format!("Cannot read {}: {err}", path.display())));
+                return;
+            }
+        };
+        let projects = nn_core::project::Projects::parse(&text);
+        if projects.projects.is_empty() {
+            self.status
+                .set_message(Some(format!("{} names no project", path.display())));
+            return;
+        }
+        let count = projects.projects.len();
+        self.projects = projects;
+        self.save_projects();
+        self.open_project_panel(0);
+        self.status.set_message(Some(format!(
+            "Loaded {count} project(s) from {}",
             path.display()
         )));
     }
@@ -5502,6 +5560,10 @@ impl State {
             nn_shared::prefs::Row::SessionExt => {
                 let start = self.prefs.settings().session_ext.clone();
                 self.prompt.open(PromptKind::SessionExtension, &start);
+            }
+            nn_shared::prefs::Row::WorkspaceExt => {
+                let start = self.prefs.settings().workspace_ext.clone();
+                self.prompt.open(PromptKind::WorkspaceExtension, &start);
             }
             // The list is seeded from the settings being edited rather than from
             // the bar, so what it shows is the file the panel would write.
@@ -10484,6 +10546,11 @@ impl State {
             self.set_session_ext(&typed);
             return;
         }
+        if kind == PromptKind::WorkspaceExtension {
+            // The same, on the other extension.
+            self.set_workspace_ext(&typed);
+            return;
+        }
         if kind == PromptKind::WordCharacters {
             // Empty is an answer too: it puts the default list back.
             self.set_word_chars(&typed);
@@ -10539,6 +10606,7 @@ impl State {
             | PromptKind::AutoPairs
             | PromptKind::EdgeColumns
             | PromptKind::SessionExtension
+            | PromptKind::WorkspaceExtension
             | PromptKind::Run => {}
         }
         self.window.request_redraw();

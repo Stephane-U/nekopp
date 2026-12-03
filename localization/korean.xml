@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="시작 시 빈 문서 열기"/>
                 <Item id="Session File Extension" name="세션 파일 확장자"/>
                 <Item id="Session file extension:" name="세션 파일 확장자:"/>
+                <Item id="Workspace File Extension" name="작업 공간 파일 확장자"/>
+                <Item id="Workspace file extension:" name="작업 공간 파일 확장자:"/>
             </Main>
         </Menu>
     </Native-Langue>

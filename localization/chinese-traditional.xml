@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="啟動時開新頁面"/>
                 <Item id="Session File Extension" name="工作階段檔副檔名"/>
                 <Item id="Session file extension:" name="工作階段檔副檔名："/>
+                <Item id="Workspace File Extension" name="工作區檔案副檔名"/>
+                <Item id="Workspace file extension:" name="工作區檔案副檔名："/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -91,6 +91,8 @@ pub enum PromptKind {
     EdgeColumns,
     /// The extension whose files are loaded as sessions rather than shown.
     SessionExtension,
+    /// The extension whose files are loaded as workspaces rather than shown.
+    WorkspaceExtension,
 }
 
 impl PromptKind {
@@ -98,7 +100,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 30] = [
+    pub const ALL: [PromptKind; 31] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -129,6 +131,7 @@ impl PromptKind {
         PromptKind::AutoPairs,
         PromptKind::EdgeColumns,
         PromptKind::SessionExtension,
+        PromptKind::WorkspaceExtension,
     ];
 
     /// The label shown before the field.
@@ -175,6 +178,9 @@ impl PromptKind {
             // field takes one extension, and the label is the only place that
             // can say so.
             PromptKind::SessionExtension => "Session file extension:",
+            // The row's own name once more, for the second of the two fields on
+            // that page.
+            PromptKind::WorkspaceExtension => "Workspace file extension:",
         }
     }
 }

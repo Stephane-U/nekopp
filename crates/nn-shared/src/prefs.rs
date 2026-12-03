@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 67;
+pub const ROWS: usize = 68;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,6 +134,8 @@ pub enum Row {
     NewDocumentAtStartup,
     /// The extension whose files are loaded as sessions rather than shown.
     SessionExt,
+    /// The extension whose files are loaded as workspaces rather than shown.
+    WorkspaceExt,
     /// Whether a large document stops being highlighted and folded.
     LargeFile,
     /// The size above which that happens, in megabytes.
@@ -212,6 +214,7 @@ impl Row {
         Row::FollowSymlinks,
         Row::NewDocumentAtStartup,
         Row::SessionExt,
+        Row::WorkspaceExt,
         Row::LargeFile,
         Row::LargeFileSize,
         Row::AllowComplete,
@@ -340,6 +343,8 @@ impl Row {
             // the dialog's value column has room for the long form, and an
             // abbreviation is the one thing a settings row cannot explain.
             Row::SessionExt => "Session File Extension",
+            // The manual's next field, spelled out for the same reason.
+            Row::WorkspaceExt => "Workspace File Extension",
             // The manual's Performance page, whose two controls are the switch
             // and the size that triggers it. Prefixed rather than given a page
             // heading, for the reason the New Document rows give: this list has
@@ -419,6 +424,7 @@ impl Row {
                 | Row::EdgeColumns
                 | Row::ToolbarButtons
                 | Row::SessionExt
+                | Row::WorkspaceExt
         )
     }
 
@@ -623,6 +629,13 @@ pub fn value_of_for(
                 tr("Off")
             } else {
                 settings.session_ext.clone()
+            }
+        }
+        Row::WorkspaceExt => {
+            if settings.workspace_ext.is_empty() {
+                tr("Off")
+            } else {
+                settings.workspace_ext.clone()
             }
         }
         Row::LargeFile => on_off(settings.large_file),
@@ -903,6 +916,7 @@ pub fn adjust_for(
         }
         // An extension, not a value to step: the row opens a field instead.
         Row::SessionExt => {}
+        Row::WorkspaceExt => {}
         Row::LargeFile => settings.large_file = !settings.large_file,
         // One megabyte a press, clamped at both ends: the field is a size a
         // reader knows roughly, and a step of ten would jump past the file they
@@ -1017,14 +1031,28 @@ pub const NOT_AN_EXTENSION: &str = "an extension has no dot, space or separator"
 /// nothing and look like it had worked. Empty is an answer -- it puts the
 /// unticked row back, where every file is a document.
 pub fn set_session_ext(settings: &mut Settings, typed: &str) -> Result<bool, &'static str> {
+    set_extension(&mut settings.session_ext, typed)
+}
+
+/// Stores what was typed into the Workspace File Extension row.
+///
+/// The same rule as [`set_session_ext`], on the other setting: the two rows are
+/// read by the same comparison and write the same shape of line, so a reader
+/// who has learned one has learned both.
+pub fn set_workspace_ext(settings: &mut Settings, typed: &str) -> Result<bool, &'static str> {
+    set_extension(&mut settings.workspace_ext, typed)
+}
+
+/// The one rule both extension rows are answered with.
+fn set_extension(field: &mut String, typed: &str) -> Result<bool, &'static str> {
     let typed = typed.trim();
     let typed = typed.strip_prefix('.').unwrap_or(typed);
     if typed.contains(|ch: char| ch.is_whitespace() || ch == '.' || ch == '/' || ch == '\\') {
         return Err(NOT_AN_EXTENSION);
     }
-    let before = settings.session_ext.clone();
-    settings.session_ext = typed.to_string();
-    Ok(settings.session_ext != before)
+    let before = field.clone();
+    *field = typed.to_string();
+    Ok(*field != before)
 }
 
 // ---- the three new-document lists -----------------------------------------
@@ -1721,7 +1749,7 @@ mod tests {
         );
         assert_eq!(set_session_ext(&mut settings, ".NPS"), Ok(false));
         // Which is the one rule the open path asks, through the session module.
-        assert!(crate::session::is_session_file(
+        assert!(crate::filekind::is_session_file(
             &settings.session_ext,
             std::path::Path::new("/tmp/work.nps")
         ));
@@ -1748,7 +1776,54 @@ mod tests {
             .position(|row| *row == Row::NewDocumentAtStartup)
             .expect("the blank-page row");
         assert_eq!(rows[at + 1], Row::SessionExt);
-        assert_eq!(rows[at + 2], Row::LargeFile);
+        assert_eq!(rows[at + 2], Row::WorkspaceExt);
+        assert_eq!(rows[at + 3], Row::LargeFile);
+    }
+
+    #[test]
+    fn the_workspace_extension_row_is_the_session_one_on_the_other_setting() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // The manual's second field on the same page, with the same shape.
+        assert!(Row::WorkspaceExt.is_action());
+        assert!(!Row::WorkspaceExt.is_switch());
+        assert!(!Row::WorkspaceExt.opens_picker());
+        assert_eq!(Row::WorkspaceExt.label(), "Workspace File Extension");
+        assert_eq!(
+            value_of(&settings, Row::WorkspaceExt, &languages, &identity),
+            "Off",
+        );
+        assert!(!adjust(&mut settings, Row::WorkspaceExt, 1, &languages));
+        // The dash of `npp-ws` is part of one extension, not a separator the
+        // rule splits on, so a file named `w.npp-ws` is the one it names.
+        assert_eq!(set_workspace_ext(&mut settings, " .npp-ws "), Ok(true));
+        assert_eq!(settings.workspace_ext, "npp-ws");
+        assert!(crate::filekind::is_workspace_file(
+            &settings.workspace_ext,
+            std::path::Path::new("/tmp/w.npp-ws")
+        ));
+        // The two rows hold two settings, which is what keeps a session
+        // extension from opening the project panel.
+        assert!(settings.session_ext.is_empty());
+        assert_eq!(
+            set_workspace_ext(&mut settings, "npp ws"),
+            Err(NOT_AN_EXTENSION)
+        );
+        assert_eq!(set_workspace_ext(&mut settings, ""), Ok(true));
+        assert_eq!(
+            value_of(&settings, Row::WorkspaceExt, &languages, &identity),
+            "Off",
+        );
+        // The two lines are written side by side, in the order the rows stand.
+        settings.session_ext = "nps".to_string();
+        settings.workspace_ext = "npp-ws".to_string();
+        let text = settings.render();
+        let session_at = text.find("session_ext nps\n").expect("the session line");
+        let workspace_at = text.find("workspace_ext npp-ws\n").expect("the workspace line");
+        assert!(session_at < workspace_at, "{text}");
+        let read = Settings::parse(&text);
+        assert_eq!(read.session_ext, "nps");
+        assert_eq!(read.workspace_ext, "npp-ws");
     }
 
     #[test]
@@ -1927,7 +2002,8 @@ mod tests {
             .expect("the row is in the list");
         assert_eq!(rows[at - 1], Row::FollowSymlinks);
         assert_eq!(rows[at + 1], Row::SessionExt);
-        assert_eq!(rows[at + 2], Row::LargeFile);
+        assert_eq!(rows[at + 2], Row::WorkspaceExt);
+        assert_eq!(rows[at + 3], Row::LargeFile);
         assert!(Row::NewDocumentAtStartup.is_switch());
         assert_eq!(Row::NewDocumentAtStartup.label(), "Blank Page At Startup");
         assert_eq!(

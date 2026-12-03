@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="Açılışta boş sayfa"/>
                 <Item id="Session File Extension" name="Oturum dosyası uzantısı"/>
                 <Item id="Session file extension:" name="Oturum dosyası uzantısı:"/>
+                <Item id="Workspace File Extension" name="Çalışma alanı dosyası uzantısı"/>
+                <Item id="Workspace file extension:" name="Çalışma alanı dosyası uzantısı:"/>
             </Main>
         </Menu>
     </Native-Langue>

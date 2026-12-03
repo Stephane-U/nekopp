@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="Tom sida vid start"/>
                 <Item id="Session File Extension" name="Filändelse för session"/>
                 <Item id="Session file extension:" name="Filändelse för session:"/>
+                <Item id="Workspace File Extension" name="Filändelse för arbetsyta"/>
+                <Item id="Workspace file extension:" name="Filändelse för arbetsyta:"/>
             </Main>
         </Menu>
     </Native-Langue>

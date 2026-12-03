@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="Κενή σελίδα στην εκκίνηση"/>
                 <Item id="Session File Extension" name="Επέκταση αρχείου συνεδρίας"/>
                 <Item id="Session file extension:" name="Επέκταση αρχείου συνεδρίας:"/>
+                <Item id="Workspace File Extension" name="Επέκταση αρχείου χώρου εργασίας"/>
+                <Item id="Workspace file extension:" name="Επέκταση αρχείου χώρου εργασίας:"/>
             </Main>
         </Menu>
     </Native-Langue>

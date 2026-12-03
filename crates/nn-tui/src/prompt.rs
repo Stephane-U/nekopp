@@ -93,6 +93,8 @@ pub enum Kind {
     EdgeColumns,
     /// The extension whose files are loaded as sessions rather than shown.
     SessionExtension,
+    /// The extension whose files are loaded as workspaces rather than shown.
+    WorkspaceExtension,
 }
 
 impl Kind {
@@ -157,6 +159,9 @@ impl Kind {
             // field takes one extension, and the label is the only place that
             // can say so.
             Kind::SessionExtension => "Session file extension:",
+            // The row's own name once more, for the second of the two fields on
+            // that page.
+            Kind::WorkspaceExtension => "Workspace file extension:",
         }
     }
 }

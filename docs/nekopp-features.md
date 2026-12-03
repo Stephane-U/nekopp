@@ -3306,6 +3306,7 @@ Notepad++ page this build implements.
 | Allow Loading Symlinks | On or off: whether the workspace panels walk into a link to a directory | Off |
 | Blank Page At Startup | On or off: whether every launch adds an untitled buffer to the tabs it restores | Off |
 | Session File Extension | An extension without the dot: a file named with it opens as a session, not as text. Empty is off | Off |
+| Workspace File Extension | An extension without the dot: a file named with it fills the three project slots, not as text. Empty is off | Off |
 | Large File Restriction | On or off: whether a document past the size below stops being highlighted and folded | On |
 | Large File Size | The size that triggers it, in megabytes, 1 to 4096 | 16 MB |
 | Allow Auto-completion | On or off: whether a document past that size still completes words | Off |
@@ -3513,6 +3514,18 @@ with, so nobody who has not asked for this can lose a file's text to it. Both
 front-ends ask the same shared rule for the same reason the printers do, and
 both drop a session entry that names another session file, because opening it
 would open a session instead of the tabs the session is about.
+
+Workspace File Extension is the second field under it, and the same idea against
+the panel instead of the tabs: a file named with it holds projects, so opening
+one fills the three slots and opens the first panel rather than showing a list
+of paths as text. Both rules are one comparison in `nn_shared::filekind`, and
+both default to empty for the same reason -- a build nobody has configured
+opens every file as a document, so the feature cannot surprise anyone into
+losing a file's contents. The one place this build is smaller than Notepad++ is
+here, and it is worth saying: there, one slot is backed by the file's path and
+reads and writes that file; here there is no per-slot file, so a workspace file
+loads as the whole list of slots. A file that names no project is refused with
+the reason in the bar rather than emptying the slots a reader had.
 
 The Word Characters row is the manual's Delimiter page, and the second row here
 that opens a field rather than stepping a value. Notepad++ puts two boxes on

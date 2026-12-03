@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="起動時に白紙ページ"/>
                 <Item id="Session File Extension" name="セッションファイルの拡張子"/>
                 <Item id="Session file extension:" name="セッションファイルの拡張子:"/>
+                <Item id="Workspace File Extension" name="ワークスペースファイルの拡張子"/>
+                <Item id="Workspace file extension:" name="ワークスペースファイルの拡張子:"/>
             </Main>
         </Menu>
     </Native-Langue>

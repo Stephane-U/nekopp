@@ -607,6 +607,8 @@
                 <Item id="Blank Page At Startup" name="דף ריק בהפעלה"/>
                 <Item id="Session File Extension" name="סיומת קובץ הפעלה"/>
                 <Item id="Session file extension:" name="סיומת קובץ הפעלה:"/>
+                <Item id="Workspace File Extension" name="סיומת קובץ סביבת עבודה"/>
+                <Item id="Workspace file extension:" name="סיומת קובץ סביבת עבודה:"/>
             </Main>
         </Menu>
     </Native-Langue>

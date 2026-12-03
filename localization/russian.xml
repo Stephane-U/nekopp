@@ -604,6 +604,8 @@
                 <Item id="Blank Page At Startup" name="Пустая страница при запуске"/>
                 <Item id="Session File Extension" name="Расширение файла сеанса"/>
                 <Item id="Session file extension:" name="Расширение файла сеанса:"/>
+                <Item id="Workspace File Extension" name="Расширение файла рабочей области"/>
+                <Item id="Workspace file extension:" name="Расширение файла рабочей области:"/>
             </Main>
         </Menu>
     </Native-Langue>

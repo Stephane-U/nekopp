@@ -359,52 +359,10 @@ fn unescape(field: &str) -> Option<String> {
     Some(field.replace("%20", " ").replace("%25", "%"))
 }
 
-/// Whether `path` is a file the `Session File Extension` row asks to be loaded
-/// as a session rather than shown as text.
-///
-/// What Notepad++ does, and what the reference describes: the row holds an
-/// extension *without* the dot, the file's own extension is compared with it
-/// regardless of case, and an empty row matches nothing -- which is the shipping
-/// default, so a build that has never been told otherwise opens every file as a
-/// document. A value that carries the dot is taken as written rather than
-/// refused: a row that quietly stopped matching because of one character would
-/// look like a broken feature rather than a mistyped one.
-pub fn is_session_file(extension: &str, path: &Path) -> bool {
-    let extension = extension.trim();
-    let extension = extension.strip_prefix('.').unwrap_or(extension);
-    if extension.is_empty() {
-        return false;
-    }
-    let wanted = std::ffi::OsStr::new(extension);
-    path.extension()
-        .is_some_and(|found| found.eq_ignore_ascii_case(wanted))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn only_the_rows_extension_names_a_session_file() {
-        let path = Path::new("/tmp/work.nps");
-        assert!(is_session_file("nps", path));
-        // The dot is the manual's not to type, and it is taken when it is.
-        assert!(is_session_file(".nps", path));
-        // Case does not matter on either side.
-        assert!(is_session_file("NPS", path));
-        assert!(is_session_file("nps", Path::new("/tmp/work.NPS")));
-        // The surrounding spaces of a typed answer are not part of it.
-        assert!(is_session_file(" nps ", path));
-        // Empty is off, which is the default; a dot on its own is nothing.
-        assert!(!is_session_file("", path));
-        assert!(!is_session_file("  ", path));
-        assert!(!is_session_file(".", path));
-        // A file with no extension, and another extension, are documents.
-        assert!(!is_session_file("nps", Path::new("/tmp/work")));
-        assert!(!is_session_file("nps", Path::new("/tmp/work.txt")));
-        // The extension is the last segment, not a prefix of the name.
-        assert!(!is_session_file("nps", Path::new("/tmp/work.nps.txt")));
-    }
 
     /// A session of two tabs, for the launch tests.
     fn two_tabs() -> Session {

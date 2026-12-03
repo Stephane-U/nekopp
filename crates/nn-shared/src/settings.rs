@@ -977,9 +977,18 @@ pub struct Settings {
     /// document. Set, a file named with this extension is read as a session and
     /// the tabs it lists are opened, which is the manual's `Session file ext.`
     /// and the reason a saved session can be handed to the editor like any other
-    /// file. Compared through [`crate::session::is_session_file`], never by
+    /// file. Compared through [`crate::filekind::is_session_file`], never by
     /// hand, so the dot and the case stay in one place.
     pub session_ext: String,
+    /// The extension whose files are loaded as workspaces rather than shown.
+    ///
+    /// The same shape and the same default as [`Settings::session_ext`], and
+    /// the same reason: empty is off, so a build nobody has configured opens
+    /// every file as a document. Set, a file named with this extension fills
+    /// the three project slots and opens the first panel instead of showing its
+    /// bytes -- the manual's `Workspace file ext.`. Compared through
+    /// [`crate::filekind::is_workspace_file`], never by hand.
+    pub workspace_ext: String,
     /// Whether the recent files stand in a submenu of their own.
     ///
     /// Off by default, which is what this build did before: the rows sit
@@ -1264,6 +1273,7 @@ impl Default for Settings {
             follow_symlinks: false,
             new_document_at_startup: false,
             session_ext: String::new(),
+            workspace_ext: String::new(),
             recent_submenu: false,
             print_paper: "a4".to_string(),
             print_margins: "normal".to_string(),
@@ -1545,6 +1555,7 @@ impl Settings {
                 "save_all_confirm" => settings.save_all_confirm = value == "on",
                 "follow_symlinks" => settings.follow_symlinks = value == "on",
                 "session_ext" => settings.session_ext = value.trim().to_string(),
+                "workspace_ext" => settings.workspace_ext = value.trim().to_string(),
                 "new_document_at_startup" => {
                     settings.new_document_at_startup = value == "on"
                 }
@@ -1759,6 +1770,7 @@ impl Settings {
             on_off(self.new_document_at_startup)
         ));
         out.push_str(&format!("session_ext {}\n", self.session_ext));
+        out.push_str(&format!("workspace_ext {}\n", self.workspace_ext));
         out.push_str(&format!("print_paper {}\n", self.print_paper));
         out.push_str(&format!("print_margins {}\n", self.print_margins));
         out.push_str(&format!(
