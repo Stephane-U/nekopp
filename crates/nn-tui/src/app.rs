@@ -3138,6 +3138,28 @@ impl App {
             self.run(action);
             return;
         }
+        // The hint's overloads, after the keymap so a binding still wins. `Alt`
+        // rather than a bare arrow: an arrow is the caret's, and a hint must not
+        // take a key away from the text. `Alt+1` through `Alt+9` name a
+        // declaration outright, one-based at the keyboard because that is how a
+        // person counts a list.
+        if self.hint.is_open() {
+            match key {
+                Key::AltUp => {
+                    self.hint.overload(-1);
+                    return;
+                }
+                Key::AltDown => {
+                    self.hint.overload(1);
+                    return;
+                }
+                Key::Alt(ch) if ('1'..='9').contains(&ch) => {
+                    self.hint.choose(ch as usize - '1' as usize);
+                    return;
+                }
+                _ => {}
+            }
+        }
         let line = self.editor().caret_line();
         match key {
             Key::Char(ch) => {
@@ -3218,6 +3240,11 @@ impl App {
             Key::Down => self.moved(Motion::LineDown, false),
             Key::Left => self.moved(Motion::CharLeft, false),
             Key::Right => self.moved(Motion::CharRight, false),
+            // The two arrows that say something other than "move the caret" are
+            // caught above, while the hint is open; with it closed they are the
+            // motion a plain arrow is, since there is nothing else to mean.
+            Key::AltUp => self.moved(Motion::LineUp, false),
+            Key::AltDown => self.moved(Motion::LineDown, false),
             Key::ExtendUp => self.extended(Motion::LineUp),
             Key::ExtendDown => self.extended(Motion::LineDown),
             Key::ExtendLeft => self.extended(Motion::CharLeft),
@@ -9751,6 +9778,44 @@ mod tests {
     }
 
     #[test]
+    fn alt_walks_the_overloads_of_the_call_being_typed() {
+        // A document that declares the same name twice, with the caret on the
+        // call: typing the parenthesis is the moment the hint appears unasked.
+        let text = concat!(
+            "fn insert(a: u8) {}\n",
+            "fn insert(a: u8, b: u8) {}\n",
+            "insert",
+        );
+        let mut app = app(text);
+        // `app` puts the caret at the top of the document; the call being typed is
+        // at the end of it.
+        app.handle(Key::DocEnd);
+        app.handle(Key::Char('('));
+        assert!(app.hint.is_open());
+        assert_eq!(app.hint.text(), "insert(a: u8)  (1/2)");
+        // Alt+Down and Alt+Up walk the declarations, and round the ends.
+        app.handle(Key::AltDown);
+        assert_eq!(app.hint.text(), "insert(a: u8, b: u8)  (2/2)");
+        app.handle(Key::AltDown);
+        assert_eq!(app.hint.text(), "insert(a: u8)  (1/2)");
+        app.handle(Key::AltUp);
+        assert_eq!(app.hint.text(), "insert(a: u8, b: u8)  (2/2)");
+        // Alt and a number names one outright; a number past the last declaration
+        // changes nothing rather than wrapping.
+        app.handle(Key::Alt('1'));
+        assert_eq!(app.hint.text(), "insert(a: u8)  (1/2)");
+        app.handle(Key::Alt('9'));
+        assert_eq!(app.hint.text(), "insert(a: u8)  (1/2)");
+        // A bare arrow is still the caret's: the hint must not take navigation
+        // away from the text. Moving out of the call closes it, which is the rule
+        // the box already had.
+        let (line, _) = caret(&app);
+        app.handle(Key::Up);
+        assert_ne!(caret(&app).0, line);
+        assert!(!app.hint.is_open());
+    }
+
+    #[test]
     fn the_export_row_asks_where_and_writes_the_file_the_window_writes() {
         let mut app = app("one\n");
         app.run(Action::ExportShortcuts);
@@ -15375,8 +15440,9 @@ mod tests {
         typing.draw(frame.grid());
         frame.render();
         typing.hint.show(nn_shared::hint::Hint {
-            signature: "save(path: &Path, force: bool)".to_string(),
-            active: Some(5..16),
+            signatures: vec!["save(path: &Path, force: bool)".to_string()],
+            chosen: 0,
+            argument: Some(0),
         });
         let start = std::time::Instant::now();
         typing.draw(frame.grid());

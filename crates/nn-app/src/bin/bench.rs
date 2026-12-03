@@ -1057,13 +1057,13 @@ fn main() {
             editor
                 .viewport
                 .scroll_lines(line.saturating_sub(4) as i64, editor.doc.len_lines());
-            let signature = format!("{}({params})", call.name);
-            let offset = call.name.len() + 1;
-            let active = nn_core::arg_range(&params, call.arg)
-                .map(|r| offset + r.start..offset + r.end);
             let (x, y) = view.caret_point(&mut editor);
             param_hint.show(
-                nn_shared::hint::Hint { signature, active },
+                nn_shared::hint::Hint {
+                    signatures: vec![format!("{}({params})", call.name)],
+                    chosen: 0,
+                    argument: Some(call.arg),
+                },
                 (x, y + view.line_height()),
             );
         }

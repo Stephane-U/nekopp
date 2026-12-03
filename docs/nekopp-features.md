@@ -2823,6 +2823,19 @@ hints walk the arguments without moving the caret. It is a label rather than a
 list, because giving it a selection would invite the arrow keys to move a
 highlight that means nothing.
 
+A name the document declares more than once shows the first declaration and a
+count after it -- `insert(a: u8)  (1/2)` -- and the rest are one chord away:
+`Alt+Up` and `Alt+Down` walk the declarations, wrapping at the ends, and
+`Alt+1` through `Alt+9` name one outright. `Alt` rather than a bare arrow because
+an arrow is the caret's, and a hint must not take a key away from the text: with
+`Alt` held it was not doing anything the editor wanted anyway. A number past the
+last declaration changes nothing rather than wrapping, since a reader who types
+`Alt+4` has named a signature and should not silently get the first. Choosing an
+overload keeps the highlight on the argument the caret is in, when the new
+signature has one there; when it does not, nothing is lit rather than the wrong
+argument, which is the same rule a call with more arguments than the declaration
+already followed.
+
 Path completion (`Ctrl+Alt+Space`) completes a filesystem path from the text
 before the caret: directories first with a trailing separator, then files, each
 group sorted, hidden entries skipped unless the prefix starts with a dot.

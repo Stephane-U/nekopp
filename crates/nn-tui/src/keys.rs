@@ -62,6 +62,15 @@ pub enum Key {
     /// `Ctrl+Left` and `Ctrl+Right`: by the word.
     WordLeft,
     WordRight,
+    /// `Alt+Up` and `Alt+Down`: the overloads of the call the hint is showing.
+    ///
+    /// A terminal sends these as `ESC [ 1 ; 3 A` and `ESC [ 1 ; 3 B`, which is
+    /// the same shape `Shift` uses one modifier number lower. They are the two
+    /// arrows the shell answers itself rather than a binding, like the plain
+    /// ones: an arrow is navigation, and `Alt` is what makes it say something
+    /// else.
+    AltUp,
+    AltDown,
     /// An arrow with `Shift` held: the same motion, selecting.
     ExtendUp,
     ExtendDown,
@@ -251,6 +260,8 @@ fn sequence(bytes: &[u8]) -> Option<(Key, usize)> {
         (b'D', "") => Key::Left,
         (b'A', "1;2") => Key::ExtendUp,
         (b'B', "1;2") => Key::ExtendDown,
+        (b'A', "1;3") => Key::AltUp,
+        (b'B', "1;3") => Key::AltDown,
         (b'C', "1;2") => Key::ExtendRight,
         (b'D', "1;2") => Key::ExtendLeft,
         (b'C', "1;5") => Key::WordRight,

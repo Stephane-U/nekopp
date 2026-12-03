@@ -6541,6 +6541,37 @@ impl State {
             }
         }
 
+        // The hint's overloads, after the keymap so a binding still wins. `Alt`
+        // rather than a bare arrow: an arrow is the caret's, and a hint must not
+        // take a key away from the text. `Alt+1` through `Alt+9` name a
+        // declaration outright, one-based at the keyboard because that is how a
+        // person counts a list -- and a number past the last one changes nothing
+        // rather than wrapping, since the reader named a signature and got
+        // another.
+        if alt && self.param_hint.is_open() {
+            match &event.logical_key {
+                Key::Named(NamedKey::ArrowUp) => {
+                    self.param_hint.move_overload(-1);
+                    self.window.request_redraw();
+                    return;
+                }
+                Key::Named(NamedKey::ArrowDown) => {
+                    self.param_hint.move_overload(1);
+                    self.window.request_redraw();
+                    return;
+                }
+                Key::Character(text) => {
+                    if let Some(digit) = text.chars().next().and_then(|ch| ch.to_digit(10)) {
+                        if digit >= 1 && self.param_hint.choose_overload(digit as usize - 1) {
+                            self.window.request_redraw();
+                            return;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+
         let motion = match &event.logical_key {
             Key::Named(NamedKey::ArrowLeft) if ctrl => Some(Motion::WordLeft),
             Key::Named(NamedKey::ArrowRight) if ctrl => Some(Motion::WordRight),

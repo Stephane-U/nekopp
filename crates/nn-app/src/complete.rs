@@ -377,7 +377,7 @@ impl ParamHint {
 
     /// Shows `hint`, top-left at `anchor`.
     pub fn show(&mut self, hint: Hint, anchor: (f32, f32)) {
-        self.open = !hint.signature.is_empty();
+        self.open = hint.is_open();
         self.hint = hint;
         self.anchor = anchor;
         self.shaped.1 = 0;
@@ -395,9 +395,32 @@ impl ParamHint {
         self.open
     }
 
-    /// The signature being shown.
-    pub fn text(&self) -> &str {
-        &self.hint.signature
+    /// The signature being shown, with the count when the name is declared more
+    /// than once.
+    pub fn text(&self) -> String {
+        self.hint.label()
+    }
+
+    /// Shows the overload `delta` along, wrapping at both ends.
+    ///
+    /// The list is the document's declarations of the name being called, so a
+    /// name declared once has nothing to step through and the box does not move.
+    pub fn move_overload(&mut self, delta: isize) {
+        if !self.open {
+            return;
+        }
+        self.hint.overload(delta);
+        self.shaped.1 = 0;
+    }
+
+    /// Shows the `index`th declaration, zero-based. Returns whether there is
+    /// one: `Alt+4` on a name declared twice changes nothing.
+    pub fn choose_overload(&mut self, index: usize) -> bool {
+        if !self.open || !self.hint.choose(index) {
+            return false;
+        }
+        self.shaped.1 = 0;
+        true
     }
 
     /// Moves the highlight `delta` arguments along, wrapping at the ends.
@@ -427,7 +450,10 @@ impl ParamHint {
 
     /// The width the hint occupies.
     pub fn width(&self) -> f32 {
-        let columns = self.hint.signature.chars().count() as f32;
+        // The label, not the signature: a name with three declarations carries a
+        // `(1/3)` after it, and a box measured on the signature alone would cut
+        // the count it exists to show.
+        let columns = self.hint.label().chars().count() as f32;
         let scale = crate::renderer::scale_of(self.metrics);
         (columns * self.char_width + PADDING * 2.0).clamp(MIN_WIDTH * scale, MAX_WIDTH * scale)
     }
@@ -454,13 +480,14 @@ impl ParamHint {
         let columns = ((self.width() - PADDING * 2.0) / self.char_width)
             .max(4.0)
             .round() as usize;
-        let key = (self.hint.signature.clone(), columns, theme.toggle_on);
+        let key = (self.hint.label(), columns, theme.toggle_on);
         if key == self.shaped {
             return;
         }
         self.shaped = key;
 
-        let shown = truncate(&self.hint.signature, columns);
+        let label = self.hint.label();
+        let shown = truncate(&label, columns);
         let default = Attrs::new()
             .family(self.family)
             .color(theme.menu_text.to_cosmic());
@@ -468,7 +495,7 @@ impl ParamHint {
             .family(self.family)
             .color(theme.toggle_on.to_cosmic());
         let mut spans: Vec<(&str, Attrs)> = Vec::with_capacity(3);
-        match &self.hint.active {
+        match self.hint.active() {
             Some(range) if range.end <= shown.len() => {
                 spans.push((&shown[..range.start], default.clone()));
                 spans.push((&shown[range.clone()], active));
@@ -563,8 +590,9 @@ mod tests {
         let mut h = hint();
         h.show(
             Hint {
-                signature: "foo(a, b, c)".into(),
-                active: Some(4..5),
+                signatures: vec!["foo(a, b, c)".into()],
+                chosen: 0,
+                argument: Some(0),
             },
             (0.0, 0.0),
         );
@@ -573,7 +601,43 @@ mod tests {
         // The stepping itself is `nn-shared`'s; the widget has to pass it on and
         // earn the new highlight without a second rule of its own.
         h.move_selection(1);
-        assert_eq!(h.hint.active, Some(7..8));
+        assert_eq!(h.hint.active(), Some(7..8));
+    }
+
+    #[test]
+    fn the_box_names_which_overload_of_how_many_it_shows() {
+        let mut h = hint();
+        h.show(
+            Hint {
+                signatures: vec![
+                    "insert(a: u8)".into(),
+                    "insert(a: u8, b: u8)".into(),
+                ],
+                chosen: 0,
+                argument: Some(0),
+            },
+            (0.0, 0.0),
+        );
+        assert_eq!(h.text(), "insert(a: u8)  (1/2)");
+        // The count is part of the label, so the box has to be wide enough for it:
+        // a box cut to the signature would hide the very number that says there is
+        // another declaration.
+        assert!(h.width() >= "insert(a: u8)  (1/2)".len() as f32 * 8.0, "{}", h.width());
+        h.move_overload(1);
+        assert_eq!(h.text(), "insert(a: u8, b: u8)  (2/2)");
+        h.move_overload(1);
+        assert_eq!(h.text(), "insert(a: u8)  (1/2)", "Down wraps round");
+        assert!(h.choose_overload(1));
+        assert_eq!(h.text(), "insert(a: u8, b: u8)  (2/2)");
+        // A number past the last declaration changes nothing rather than wrapping:
+        // the reader named a signature.
+        assert!(!h.choose_overload(5));
+        assert_eq!(h.text(), "insert(a: u8, b: u8)  (2/2)");
+        // And a closed hint moves for nothing.
+        let mut closed = hint();
+        closed.move_overload(1);
+        assert!(!closed.choose_overload(0));
+        assert_eq!(closed.text(), "");
     }
 
     #[test]
@@ -707,8 +771,9 @@ mod tests {
     /// are about: the box, not the argument.
     fn hint_of(signature: &str) -> Hint {
         Hint {
-            signature: signature.to_string(),
-            active: None,
+            signatures: vec![signature.to_string()],
+            chosen: 0,
+            argument: None,
         }
     }
 
@@ -728,8 +793,9 @@ mod tests {
         let mut h = hint();
         h.show(
             Hint {
-                signature: "save(path: &Path)".into(),
-                active: Some(5..9),
+                signatures: vec!["save(path: &Path)".into()],
+                chosen: 0,
+                argument: Some(0),
             },
             (10.0, 20.0),
         );

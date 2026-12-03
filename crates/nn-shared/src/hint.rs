@@ -18,31 +18,108 @@
 //! The window draws the signature as a line of shaped glyphs floating under the
 //! caret, and the terminal draws it as a bordered row of cells; both say the same
 //! thing. Which call the caret is inside, what that call declares, where a
-//! signature starts and ends, and which argument the highlight is on are one set
-//! of decisions, and they live here so a fix to the comma rule cannot land in one
-//! front-end and be forgotten in the other.
+//! signature starts and ends, which of several declarations is shown, and which
+//! argument the highlight is on are one set of decisions, and they live here so a
+//! fix to the comma rule cannot land in one front-end and be forgotten in the
+//! other.
 //!
 //! The engine does the reading: `nn_core::call_at` finds the call the caret is
-//! inside, `params_of` finds the declaration, and `arg_range` splits the
-//! parameter list on the commas that are not inside brackets. What is here is the
-//! composition -- one string to show, one range to light -- and the stepping that
-//! lets the highlight disagree with the caret until the next keystroke.
+//! inside, `declarations_of` finds every declaration of the name, and `arg_range`
+//! splits a parameter list on the commas that are not inside brackets. What is
+//! here is the composition -- the signatures to show, one of them chosen, one
+//! range to light -- and the two steppings: the highlight along the arguments,
+//! and the choice along the overloads.
+//!
+//! Overloads are the reason the choice is state rather than an argument. A name
+//! declared three times has three signatures and nothing in the text says which
+//! one is being called, so the hint shows the first and lets the reader walk the
+//! list with Up and Down -- and `Alt+1`, `Alt+2`, `Alt+3` jump straight to a
+//! declaration, which is the same chord the reference puts on its hints.
 
 use std::ops::Range;
 
-use nn_core::{arg_range, call_at, params_of};
+use nn_core::{arg_range, call_at, declarations_of};
 
-/// The signature of the call the caret is inside, and the argument lit in it.
+/// The signatures of the call the caret is inside, and the argument lit in the
+/// one being shown.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Hint {
-    /// What is shown: `name(param: Type, other: Type)`, as the document declares
-    /// it and not as it was typed.
-    pub signature: String,
-    /// The argument the highlight is on, as a byte range *inside* `signature`.
-    pub active: Option<Range<usize>>,
+    /// Every signature the document declares for the name, in document order:
+    /// `name(param: Type)`, as written rather than as typed.
+    pub signatures: Vec<String>,
+    /// Which of them is shown.
+    pub chosen: usize,
+    /// Which argument of it is lit. `None` when the caret is past the last
+    /// argument of the signature shown, or when that signature has none.
+    pub argument: Option<usize>,
 }
 
 impl Hint {
+    /// The signature shown, or `""` when there is nothing to show.
+    pub fn signature(&self) -> &str {
+        self.signatures
+            .get(self.chosen)
+            .map_or("", String::as_str)
+    }
+
+    /// What the box says: the signature shown, and which of how many it is.
+    ///
+    /// The count trails the signature rather than standing in front of it, so the
+    /// lit argument keeps the same offsets it has in the signature alone -- both
+    /// front-ends slice the drawn string by the range `active` gives, and a
+    /// heading would have moved every one of them.
+    pub fn label(&self) -> String {
+        let signature = self.signature();
+        match self.signatures.len() {
+            0 | 1 => signature.to_string(),
+            count => format!("{signature}  ({}/{count})", self.chosen + 1),
+        }
+    }
+
+    /// Whether the hint is on screen.
+    pub fn is_open(&self) -> bool {
+        !self.signature().is_empty()
+    }
+
+    /// Whether the name is declared more than once.
+    pub fn many(&self) -> bool {
+        self.signatures.len() > 1
+    }
+
+    /// The argument lit, as a byte range inside [`Hint::signature`].
+    ///
+    /// Derived rather than stored, so the range always describes the signature
+    /// shown: choosing another overload re-places the highlight instead of
+    /// leaving it on a byte range that meant something in the one before.
+    pub fn active(&self) -> Option<Range<usize>> {
+        let signature = self.signature();
+        let open = signature.find('(')?;
+        let range = arg_range(self.parameters(), self.argument?)?;
+        Some(open + 1 + range.start..open + 1 + range.end)
+    }
+
+    /// The text between the parentheses of the signature shown.
+    fn parameters(&self) -> &str {
+        let signature = self.signature();
+        match (signature.find('('), signature.rfind(')')) {
+            (Some(open), Some(close)) if close > open => &signature[open + 1..close],
+            _ => "",
+        }
+    }
+
+    /// How many arguments the signature shown has.
+    fn arguments(&self) -> usize {
+        let params = self.parameters();
+        if params.trim().is_empty() {
+            return 0;
+        }
+        let mut count = 0;
+        while arg_range(params, count).is_some() {
+            count += 1;
+        }
+        count
+    }
+
     /// Moves the highlight `delta` arguments along, wrapping at both ends.
     ///
     /// The boundaries are recovered from the signature rather than stored, so a
@@ -50,45 +127,55 @@ impl Hint {
     /// from what the document says. A signature with no arguments has nothing to
     /// step through, and a highlight that has not been placed starts from the
     /// first argument, which is what makes the first press mean "the next one".
+    ///
+    /// The argument the caret is in can be past the end of the signature shown --
+    /// three arguments typed, a one-argument declaration -- and then there is
+    /// nothing lit. Stepping from there comes back in from the top when it goes
+    /// forward and from the bottom when it goes back, so a press always lands on
+    /// an argument the signature has.
     pub fn step(&mut self, delta: isize) {
         if delta == 0 {
             return;
         }
-        let Some(open) = self.signature.find('(') else {
+        let count = self.arguments() as isize;
+        if count == 0 {
+            self.argument = None;
             return;
+        }
+        let current = match self.argument {
+            // Never placed: the first argument, which one step forward turns into
+            // the second.
+            None => 0,
+            Some(at) if (at as isize) < count => at as isize,
+            Some(_) if delta > 0 => -1,
+            Some(_) => count,
         };
-        let Some(close) = self.signature.rfind(')') else {
-            return;
-        };
-        if close <= open {
-            return;
-        }
-        let params = &self.signature[open + 1..close];
-        if params.trim().is_empty() {
-            return;
-        }
-        let mut ranges = Vec::new();
-        for index in 0.. {
-            match arg_range(params, index) {
-                Some(range) => ranges.push(range),
-                None => break,
-            }
-        }
-        if ranges.is_empty() {
+        self.argument = Some((current + delta).rem_euclid(count) as usize);
+    }
+
+    /// Shows the overload `delta` along, wrapping at both ends.
+    ///
+    /// A name declared once has nothing to step through, and stepping past either
+    /// end comes back round: three overloads and three presses of Down is the
+    /// same hint it started as.
+    pub fn overload(&mut self, delta: isize) {
+        let count = self.signatures.len();
+        if delta == 0 || count < 2 {
             return;
         }
-        let current = self
-            .active
-            .as_ref()
-            .and_then(|active| {
-                let at = active.start.checked_sub(open + 1)?;
-                ranges.iter().position(|range| at >= range.start && at <= range.end)
-            })
-            .unwrap_or(0);
-        let count = ranges.len() as isize;
-        let next = (current as isize + delta).rem_euclid(count) as usize;
-        let range = ranges[next].clone();
-        self.active = Some(open + 1 + range.start..open + 1 + range.end);
+        self.chosen = (self.chosen as isize + delta).rem_euclid(count as isize) as usize;
+    }
+
+    /// Shows the `index`th overload, zero-based. Returns whether it exists.
+    ///
+    /// The index is zero-based here and one-based at the keyboard: `Alt+1` means
+    /// the first declaration, because that is how a person counts a list.
+    pub fn choose(&mut self, index: usize) -> bool {
+        if index >= self.signatures.len() {
+            return false;
+        }
+        self.chosen = index;
+        true
     }
 }
 
@@ -100,18 +187,35 @@ impl Hint {
 /// where a signature would be a guess.
 pub fn hint_at(text: &str, caret: usize) -> Option<Hint> {
     let call = call_at(text, caret)?;
-    let params = params_of(text, &call.name)?;
-    let signature = format!("{}({params})", call.name);
-    // The highlight is a range inside the signature, so it shifts by the name and
-    // the opening parenthesis.
-    let offset = call.name.len() + 1;
-    let active = arg_range(&params, call.arg).map(|range| offset + range.start..offset + range.end);
-    Some(Hint { signature, active })
+    let signatures: Vec<String> = declarations_of(text, &call.name)
+        .into_iter()
+        .map(|params| format!("{}({params})", call.name))
+        .collect();
+    if signatures.is_empty() {
+        return None;
+    }
+    // The argument the caret is in is remembered even when the declaration shown
+    // has no such argument: choosing another overload then lights it, which is
+    // the whole reason a reader steps through them.
+    Some(Hint {
+        signatures,
+        chosen: 0,
+        argument: Some(call.arg),
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// One signature, no overloads, no highlight yet.
+    fn one(signature: &str) -> Hint {
+        Hint {
+            signatures: vec![signature.to_string()],
+            chosen: 0,
+            argument: None,
+        }
+    }
 
     #[test]
     fn a_call_under_the_caret_gives_the_signature_the_document_declares() {
@@ -120,11 +224,14 @@ mod tests {
             "save(\"a\", t",
         );
         let hint = hint_at(text, text.len()).expect("a call to a declared name");
-        assert_eq!(hint.signature, "save(path: &Path, force: bool)");
+        assert_eq!(hint.signature(), "save(path: &Path, force: bool)");
         // The caret is in the second argument, so the second is what is lit: the
         // highlight is measured inside the signature, and the argument is trimmed
         // of the space after the comma.
-        assert_eq!(hint.active, Some("save(".len() + 13.."save(".len() + 24));
+        assert_eq!(
+            hint.active(),
+            Some("save(".len() + 13.."save(".len() + 24)
+        );
     }
 
     #[test]
@@ -137,52 +244,105 @@ mod tests {
     }
 
     #[test]
+    fn every_declaration_is_offered_and_the_first_is_shown() {
+        let text = concat!(
+            "fn insert(a: u8) {}\n",
+            "fn insert(a: u8, b: u8) {}\n",
+            "insert(1, ",
+        );
+        let mut hint = hint_at(text, text.len()).expect("a declared name");
+        assert_eq!(hint.signatures.len(), 2);
+        assert!(hint.many());
+        assert_eq!(hint.signature(), "insert(a: u8)");
+        assert_eq!(hint.label(), "insert(a: u8)  (1/2)");
+        // Down shows the next one and wraps; the highlight stays on the second
+        // argument when the signature it moves to has one.
+        // The caret is in the second argument, which this declaration does not
+        // have: nothing is lit rather than the wrong thing.
+        assert_eq!(hint.active(), None);
+        hint.overload(1);
+        assert_eq!(hint.signature(), "insert(a: u8, b: u8)");
+        assert_eq!(hint.label(), "insert(a: u8, b: u8)  (2/2)");
+        // The argument the caret is in is lit again, now that a declaration has
+        // one there: choosing an overload re-places the highlight rather than
+        // leaving it on a byte range from the signature before.
+        let at = hint.signature().find("b: u8").expect("the second argument");
+        assert_eq!(hint.active(), Some(at..at + "b: u8".len()));
+        hint.overload(1);
+        assert_eq!(hint.chosen, 0);
+        // Up goes the other way, and a jump lands straight on a declaration: the
+        // key is one-based, the index is zero-based.
+        hint.overload(-1);
+        assert_eq!(hint.chosen, 1);
+        assert!(hint.choose(0));
+        assert_eq!(hint.chosen, 0);
+        assert!(!hint.choose(2), "there is no third overload");
+        // A hint with one signature has nothing to step through, and its label
+        // carries no count.
+        let mut single = hint_at("fn one(a: u8) {}\none(", 22).expect("a declared name");
+        single.overload(1);
+        assert_eq!(single.chosen, 0);
+        assert_eq!(single.label(), "one(a: u8)");
+        assert!(!single.many());
+    }
+
+    #[test]
+    fn a_shorter_overload_lights_nothing_rather_than_the_wrong_argument() {
+        let text = "fn go(a: u8, b: u8) {}\nfn go(a: u8) {}\ngo(1, 2";
+        let mut hint = hint_at(text, text.len()).expect("a declared name");
+        assert_eq!(hint.argument, Some(1));
+        hint.overload(1);
+        assert_eq!(hint.signature(), "go(a: u8)");
+        // The caret's second argument does not exist here, so the highlight goes
+        // quiet; it does not slide onto the first argument, which would tell the
+        // reader their caret is somewhere it is not.
+        assert_eq!(hint.argument, Some(1));
+        assert_eq!(hint.active(), None);
+        // Stepping from there starts at the first argument, as it does from a
+        // highlight that was never placed.
+        hint.step(1);
+        assert_eq!(hint.argument, Some(0));
+        assert_eq!(hint.active(), Some("go(".len().."go(".len() + 5));
+    }
+
+    #[test]
     fn the_highlight_walks_the_arguments_and_wraps() {
-        let mut hint = Hint {
-            signature: "foo(a, b, c)".to_string(),
-            active: Some(4..5),
-        };
+        let mut hint = one("foo(a, b, c)");
+        hint.argument = Some(0);
         hint.step(1);
-        assert_eq!(hint.active, Some(7..8));
+        assert_eq!(hint.active(), Some(7..8));
         hint.step(1);
-        assert_eq!(hint.active, Some(10..11));
+        assert_eq!(hint.active(), Some(10..11));
         // Wraps at the end, and back again at the start.
         hint.step(1);
-        assert_eq!(hint.active, Some(4..5));
+        assert_eq!(hint.active(), Some(4..5));
         hint.step(-1);
-        assert_eq!(hint.active, Some(10..11));
+        assert_eq!(hint.active(), Some(10..11));
         // A highlight that was never placed starts from the first argument, so one
         // press means the second.
-        let mut unplaced = Hint {
-            signature: "foo(a, b)".to_string(),
-            active: None,
-        };
+        let mut unplaced = one("foo(a, b)");
         unplaced.step(1);
-        assert_eq!(unplaced.active, Some(7..8));
+        assert_eq!(unplaced.active(), Some(7..8));
     }
 
     #[test]
     fn a_nested_comma_does_not_split_an_argument() {
-        let mut hint = Hint {
-            // The comma inside `f(x, y)` belongs to the first argument.
-            signature: "g(f(x, y), z)".to_string(),
-            active: Some(3..10),
-        };
+        let mut hint = one("g(f(x, y), z)");
+        hint.argument = Some(0);
         hint.step(1);
-        assert_eq!(hint.active, Some(11..12));
+        assert_eq!(hint.active(), Some(11..12));
     }
 
     #[test]
     fn a_signature_with_no_arguments_has_nothing_to_step_through() {
-        let mut hint = Hint {
-            signature: "now()".to_string(),
-            active: None,
-        };
-        hint.step(1);
-        assert_eq!(hint.active, None);
+        let mut empty = one("now()");
+        empty.step(1);
+        assert_eq!(empty.active(), None);
         // A hint that was never shown is the same nothing.
-        let mut empty = Hint::default();
-        empty.step(-1);
-        assert_eq!(empty.active, None);
+        let mut none = Hint::default();
+        none.step(-1);
+        assert_eq!(none.active(), None);
+        assert!(!none.is_open());
+        assert_eq!(none.label(), "");
     }
 }

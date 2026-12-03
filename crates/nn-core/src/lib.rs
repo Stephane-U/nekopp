@@ -62,8 +62,8 @@ pub mod xml;
 pub use backup::{backup_before_save, prune_backups, BackupMode};
 pub use complete::{
     arg_range, call_at, collect as collect_words, collect_many as collect_words_many,
-    functions as scan_functions, matching as matching_words, params_of, path_prefix, prefix_range,
-    Call, Function, MAX_CANDIDATES,
+    declarations_of, functions as scan_functions, matching as matching_words, params_of,
+    path_prefix, prefix_range, Call, Function, MAX_CANDIDATES,
 };
 pub use datetime::{clock_stamp, file_stamp, local_stamp, now_secs, utc_stamp};
 pub use document::{

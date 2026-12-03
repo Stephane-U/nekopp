@@ -59,19 +59,20 @@ impl ParamHint {
 
     /// Whether the hint is on screen.
     pub fn is_open(&self) -> bool {
-        !self.hint.signature.is_empty()
+        self.hint.is_open()
     }
 
-    /// The signature being shown, which only the tests ask for.
+    /// The signature being shown, with the count when the name is declared more
+    /// than once, which only the tests ask for.
     #[cfg(test)]
-    pub fn text(&self) -> &str {
-        &self.hint.signature
+    pub fn text(&self) -> String {
+        self.hint.label()
     }
 
     /// The argument lit inside the signature, which only the tests ask for.
     #[cfg(test)]
     pub fn active(&self) -> Option<std::ops::Range<usize>> {
-        self.hint.active.clone()
+        self.hint.active()
     }
 
     /// Shows `hint`, or closes when there is nothing to say.
@@ -90,6 +91,22 @@ impl ParamHint {
             return;
         }
         self.hint.step(delta);
+    }
+
+    /// Shows the overload `delta` along, wrapping at both ends.
+    ///
+    /// The list is the document's declarations of the name being called, so a
+    /// name declared once has nothing to step through and the box does not move.
+    pub fn overload(&mut self, delta: isize) {
+        if !self.is_open() {
+            return;
+        }
+        self.hint.overload(delta);
+    }
+
+    /// Shows the `index`th declaration, zero-based. Returns whether there is one.
+    pub fn choose(&mut self, index: usize) -> bool {
+        self.is_open() && self.hint.choose(index)
     }
 
     /// Draws the box beside the cell the caret is drawn on.
@@ -132,11 +149,12 @@ impl ParamHint {
             grid.put(at, column, ' ', Tone::Menu);
         }
         let columns = width.saturating_sub(3);
-        let shown = truncate(&self.hint.signature, columns);
+        let label = self.hint.label();
+        let shown = truncate(&label, columns);
         let mut column = left + 2;
         // The lit argument is a byte range inside the signature, so it is only
         // drawn when the cut string still holds all of it.
-        match self.hint.active.clone() {
+        match self.hint.active() {
             Some(range) if shown.get(range.clone()).is_some() => {
                 column = grid.text(at, column, &shown[..range.start], Tone::Menu);
                 column = grid.text(at, column, &shown[range.clone()], Tone::Caret);
@@ -150,8 +168,12 @@ impl ParamHint {
 
     /// The box width for a screen `columns` wide: the signature, a space of
     /// padding on each side and the two borders.
+    ///
+    /// Measured on the label rather than on the signature, because a name with
+    /// three declarations carries a `(1/3)` after it and a box cut to the
+    /// signature alone would hide the count it exists to show.
     fn width(&self, columns: usize) -> usize {
-        let longest = self.hint.signature.chars().count();
+        let longest = self.hint.label().chars().count();
         (longest + 4).clamp(MIN_WIDTH, columns.max(MIN_WIDTH))
     }
 }
@@ -160,10 +182,12 @@ impl ParamHint {
 mod tests {
     use super::*;
 
-    fn value(signature: &str, active: Option<std::ops::Range<usize>>) -> Hint {
+    /// One signature with the argument at `argument` lit.
+    fn value(signature: &str, argument: Option<usize>) -> Hint {
         Hint {
-            signature: signature.to_string(),
-            active,
+            signatures: vec![signature.to_string()],
+            chosen: 0,
+            argument,
         }
     }
 
@@ -217,8 +241,8 @@ mod tests {
     #[test]
     fn the_argument_the_caret_is_in_is_the_lit_one() {
         let mut hint = ParamHint::new();
-        // `save(a: u8, b: u8)`: the second argument is bytes 12 to 17.
-        hint.show(value("save(a: u8, b: u8)", Some(12..17)));
+        // `save(a: u8, b: u8)`: the caret is in the second argument.
+        hint.show(value("save(a: u8, b: u8)", Some(1)));
         let mut grid = Grid::new(40, 10);
         hint.draw(&mut grid, (0, 0));
         // Row two: the border, a space of padding, then the signature from byte
@@ -233,9 +257,17 @@ mod tests {
     #[test]
     fn a_highlight_past_the_cut_is_not_drawn() {
         let mut hint = ParamHint::new();
-        // A range the cut signature no longer holds: the row is drawn whole in
+        // A lit argument the cut label no longer holds: the row is drawn whole in
         // the body tone rather than half-lit.
-        hint.show(value(&format!("save({})", "x".repeat(60)), Some(70..80)));
+        let mut wide = value(&format!("save({})", "x".repeat(60)), Some(0));
+        wide.chosen = 0;
+        wide.signatures.insert(
+            1,
+            format!("save({}, {})", "y".repeat(30), "z".repeat(30)),
+        );
+        wide.argument = Some(1);
+        wide.chosen = 1;
+        hint.show(wide);
         let mut grid = Grid::new(20, 10);
         hint.draw(&mut grid, (0, 0));
         for column in 2..17 {
@@ -279,7 +311,7 @@ mod tests {
         let mut hint = ParamHint::new();
         hint.step(1);
         assert!(!hint.is_open());
-        hint.show(value("foo(a, b)", Some(4..5)));
+        hint.show(value("foo(a, b)", Some(0)));
         hint.step(1);
         let mut grid = Grid::new(40, 10);
         hint.draw(&mut grid, (0, 0));

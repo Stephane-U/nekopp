@@ -201,16 +201,33 @@ pub fn functions(text: &str) -> Vec<Function> {
     out
 }
 
-/// The parameter list of the declaration of `name`, if the document has one.
+/// The parameter list of the first declaration of `name`, if the document has
+/// one.
 ///
-/// The first declaration wins. Overloads are a real thing in C++ and Java, but
-/// picking the first is what Notepad++ does and it is right far more often than
-/// it is wrong: the first declaration in a file is usually the one being called.
+/// The first declaration wins, which is right far more often than it is wrong:
+/// the first declaration in a file is usually the one being called. When it is
+/// not, the hint shows the rest of them and lets the reader pick -- see
+/// [`declarations_of`].
 pub fn params_of(text: &str, name: &str) -> Option<String> {
-    functions(text)
-        .into_iter()
-        .find(|f| f.name == name)
-        .map(|f| f.params)
+    declarations_of(text, name).into_iter().next()
+}
+
+/// Every parameter list `text` declares for `name`, in document order.
+///
+/// Overloads are a real thing in every language this editor highlights, and a
+/// hint that showed only the first one would be guessing at which of three
+/// `insert` overloads the reader meant. Identical lists are dropped: a name
+/// declared twice with the same signature -- a prototype and its definition, a
+/// declaration and a re-declaration -- is one signature to show, and a heading
+/// counting two identical lines would be worse than no heading at all.
+pub fn declarations_of(text: &str, name: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for function in functions(text).into_iter().filter(|f| f.name == name) {
+        if !out.contains(&function.params) {
+            out.push(function.params);
+        }
+    }
+    out
 }
 
 /// The parameter list that follows `name` on the line starting at `from`.
@@ -567,6 +584,25 @@ mod tests {
     fn the_first_declaration_wins() {
         let text = "fn alpha(a: u8) {}\nfn alpha(a: u8, b: u8) {}\n";
         assert_eq!(params_of(text, "alpha"), Some("a: u8".to_string()));
+    }
+
+    #[test]
+    fn every_overload_is_read_in_document_order_and_twice_is_once() {
+        let text = concat!(
+            "fn insert(a: u8) {}\n",
+            "fn insert(a: u8, b: u8) {}\n",
+            "fn other(x: u8) {}\n",
+            "fn insert(a: u8) {}\n",
+            "fn insert() {}\n",
+        );
+        assert_eq!(declarations_of(text, "insert"), vec![
+            "a: u8".to_string(),
+            "a: u8, b: u8".to_string(),
+            String::new(),
+        ]);
+        // A name the document does not declare has no overloads at all, which is
+        // what keeps the hint quiet rather than guessing.
+        assert!(declarations_of(text, "missing").is_empty());
     }
 
     #[test]
