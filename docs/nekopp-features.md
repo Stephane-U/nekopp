@@ -429,6 +429,13 @@ Backward"; and moved to the start or the end. A right-click opens the tab
 strip's context menu. With more tabs than fit, the strip clips rather than
 shrinks, and the document peeker (`Ctrl+Tab`) is the way to find one.
 
+A middle click closes the tab under the pointer, through the same path the cross
+and `Ctrl+W` take, so a pinned tab stays and unsaved work is asked about. It is
+not a double click and does not wait for the preference below: the middle button
+has no other use in the strip. Resting the pointer on a tab opens a tooltip with
+the document's full path, which is the one thing its title cannot show -- a
+buffer that has never been saved has no path and gets no tooltip.
+
 Two Tab Bar rows change what a tab does. "Tab Double Click Closes" makes the
 second press on a tab close its document, through the same path the cross and
 `Ctrl+W` take, so a pinned tab stays and unsaved work is asked about; the

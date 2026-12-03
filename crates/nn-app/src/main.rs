@@ -10498,11 +10498,15 @@ impl State {
 
     /// Tells the tooltip what the pointer is over.
     ///
-    /// The toolbar is the only control with a tooltip. It is asked through
-    /// `tip_at` rather than `hover_at` because the two answer different
-    /// questions: `hover_at` moves the highlight and is only called once the
-    /// pointer is known to be on the bar, while the tooltip has to be told about
-    /// every position so that leaving the bar clears the label.
+    /// Two controls have a tooltip. The toolbar is asked through `tip_at`
+    /// rather than `hover_at` because the two answer different questions:
+    /// `hover_at` moves the highlight and is only called once the pointer is
+    /// known to be on the bar, while the tooltip has to be told about every
+    /// position so that leaving the bar clears the label. A tab is asked the
+    /// other way round: the strip has no per-tab label, so the label is the
+    /// document's own path, which is the one thing a tab title cannot show --
+    /// Notepad++ shows the full path of the tab under the pointer for exactly
+    /// that reason.
     fn rest_tooltip(&mut self, x: f32, y: f32) {
         let target = if self.toolbar_height() > 0.0 && self.tooltips_allowed() {
             self.toolbar.tip_at(
@@ -10515,9 +10519,25 @@ impl State {
         } else {
             None
         };
+        // The path is built here and borrowed for the call, because the tooltip
+        // keeps its own copy of the label: a tooltip that borrowed from the
+        // document would have to be rebuilt whenever the document moved.
+        let mut path: Option<String> = None;
+        if target.is_none() && self.tooltips_allowed() {
+            if let Some(index) = self.tab_at(x as f64, y as f64) {
+                path = self
+                    .tabs
+                    .get(index)
+                    .and_then(|tab| tab_tip(&tab.editor.doc));
+            }
+        }
         let target = target
             .as_ref()
-            .map(|(label, anchor)| (label.as_str(), *anchor));
+            .map(|(label, anchor)| (label.as_str(), *anchor))
+            .or_else(|| {
+                path.as_deref()
+                    .map(|label| (label, (x, y + self.ui.line_height)))
+            });
         if self.tooltip.rest(target, std::time::Instant::now()) {
             self.window.request_redraw();
         }
@@ -12026,6 +12046,29 @@ impl ApplicationHandler<UserEvent> for App {
                     if pressed == ElementState::Pressed {
                         state.right_click(state.cursor.0, state.cursor.1);
                     }
+                } else if button == MouseButton::Middle {
+                    // Notepad++'s middle click on a tab closes it, and only on
+                    // a tab: the empty part of the strip is a place to drop a
+                    // tab, not a place to close one.
+                    if pressed == ElementState::Pressed {
+                        let (x, y) = (state.cursor.0, state.cursor.1);
+                        // The strip of the *other* pane is not asked: `tab_at`
+                        // reads the focused pane's bar, so a middle click over
+                        // the tab beside it would close a tab of the wrong
+                        // document. Closing there is a press that focuses the
+                        // pane first, which is what a left click does.
+                        let elsewhere = state
+                            .pane_rects()
+                            .1
+                            .is_some_and(|rect| rect.contains(x as f32, y as f32));
+                        if !elsewhere {
+                            if let Some(index) = state.tab_at(x, y) {
+                                state.switch_tab(index);
+                                state.close_tab();
+                                state.window.request_redraw();
+                            }
+                        }
+                    }
                 } else if button == MouseButton::Left {
                     state.dragging = pressed == ElementState::Pressed;
                     if state.dragging {
@@ -12484,6 +12527,15 @@ fn polls_disk(mode: nn_shared::settings::FileStatus, index: usize, front: usize)
     }
 }
 
+/// What a tab's tooltip says: the document's path, or nothing.
+///
+/// A buffer with no file has no path to show, and its tab title is already the
+/// whole of what it has to say; an entry with no label would still open a
+/// tooltip, one line of nothing over the strip.
+fn tab_tip(doc: &nn_core::Document) -> Option<String> {
+    doc.path().map(|path| path.display().to_string())
+}
+
 #[cfg(test)]
 mod pages {
     use super::*;
@@ -12495,6 +12547,17 @@ mod pages {
             text.push_str(&format!("fn f{line}() {{}}\n"));
         }
         text
+    }
+
+    #[test]
+    fn a_tab_s_tooltip_is_its_path_and_a_new_buffer_has_none() {
+        // The strip shows a file name; the tooltip is the one place the folder
+        // is said, which is why Notepad++ shows it and why this asks the
+        // document rather than the title.
+        let mut doc = Document::from_text("x\n");
+        assert_eq!(tab_tip(&doc), None);
+        doc.set_path(std::path::Path::new("/tmp/notes/todo.txt"));
+        assert_eq!(tab_tip(&doc).as_deref(), Some("/tmp/notes/todo.txt"));
     }
 
     #[test]
