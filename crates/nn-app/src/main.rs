@@ -8303,6 +8303,13 @@ impl State {
         for line in &outcome.log {
             println!("[plugin] {line}");
         }
+        // The bar's plugin field: a log line is a record that scrolls past, and
+        // this is a state the reader can look at while they work. An empty call
+        // gives the slot back, which is `Some("")` and not `None`.
+        if let Some(status) = &outcome.status {
+            self.status.set_plugin(Some(status.clone()));
+            self.window.request_redraw();
+        }
         if let Some(new) = outcome.text {
             if new != text {
                 self.after_edit(|ed| {

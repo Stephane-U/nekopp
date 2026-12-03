@@ -885,6 +885,13 @@ pub struct App {
     /// Whether a continuation row says so in the margin.
     show_wrap_symbol: bool,
     message: Option<Message>,
+    /// The status bar's plugin field: the one slot a plugin owns.
+    ///
+    /// Kept apart from `message`, which every command clears. A plugin that
+    /// says "3 of 12 replaced" means it to stand until the next plugin command
+    /// or until it takes the field back with an empty call, and a field wiped by
+    /// the next keystroke would be a message rather than a field.
+    plugin_field: Option<String>,
     /// Set once `Ctrl+Q` has been pressed with unsaved changes, so the second
     /// press means what the first one warned about.
     quit_armed: bool,
@@ -1532,6 +1539,7 @@ impl App {
             show_control_chars: false,
             show_wrap_symbol: false,
             message: None,
+            plugin_field: None,
             quit_armed: false,
             last_snapshot: std::time::Instant::now(),
             autosave_was: autosave,
@@ -2138,11 +2146,30 @@ impl App {
             self.editor().set_caret(caret);
         }
         self.editor().ensure_caret_visible();
+        // The plugin's field before the log lines, which are behind them in the
+        // order the reader reads: the field is a state, and the log is a trace
+        // of what the command did.
+        if let Some(status) = &outcome.status {
+            self.set_plugin_field(status);
+        }
         match outcome.log.len() {
             0 => {}
             1 => self.say(&outcome.log[0], false),
             _ => self.say(&outcome.log.join("; "), false),
         }
+    }
+
+    /// Puts what a plugin said in the bar, in front of the line and column.
+    ///
+    /// An empty string is the plugin taking its field back, which is why it is
+    /// a message of its own rather than a log line: a log line goes when the
+    /// next one arrives, and a field is a state the plugin keeps.
+    fn set_plugin_field(&mut self, status: &str) {
+        self.plugin_field = if status.is_empty() {
+            None
+        } else {
+            Some(status.to_string())
+        };
     }
 
     /// Records `path` as a recent file, and puts the bar's File menu back in step.
@@ -6923,8 +6950,16 @@ impl App {
         } else {
             String::new()
         };
+        // The plugin's slot stands in front of the recording marker: a plugin
+        // that has said something is answering a question the reader asked, and
+        // a recording is a state the bar has to show -- so the one that is
+        // harder to find elsewhere keeps the leftmost cell.
+        let plugin = match &self.plugin_field {
+            Some(text) => format!("{text}  "),
+            None => String::new(),
+        };
         let right = format!(
-            "{rec}Ln {}, Col {}  {}  {} ",
+            "{plugin}{rec}Ln {}, Col {}  {}  {} ",
             line,
             column,
             self.tab().editor.doc.encoding().name(),
@@ -11891,6 +11926,30 @@ mod tests {
                 Recorded::Backspace,
             ]
         );
+    }
+
+    #[test]
+    fn a_plugin_writes_the_bar_and_gives_it_back() {
+        let mut app = app("x\n");
+        app.set_plugin_field("3 of 12 replaced");
+        let rows = drawn(&mut app, 80, 4);
+        // In front of the numbers the reader is watching while it edits.
+        assert!(
+            rows[3].contains("3 of 12 replaced  Ln 1, Col 1"),
+            "{:?}",
+            rows[3]
+        );
+        // An empty string is the field given back: the bar starts where it did
+        // before rather than keeping a gap.
+        app.set_plugin_field("");
+        let rows = drawn(&mut app, 80, 4);
+        assert!(rows[3].contains("Ln 1, Col 1"), "{:?}", rows[3]);
+        assert!(!rows[3].contains("replaced"), "{:?}", rows[3]);
+        // A recording and a plugin's field share the bar without hiding either.
+        app.set_plugin_field("busy");
+        app.run(Action::ToggleRecording);
+        let rows = drawn(&mut app, 80, 4);
+        assert!(rows[3].contains("busy  REC 0"), "{:?}", rows[3]);
     }
 
     #[test]

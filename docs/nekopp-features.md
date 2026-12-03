@@ -3778,6 +3778,7 @@ Host functions live in the import module `npp`:
 | Import | Signature | Meaning |
 |---|---|---|
 | `log` | `(ptr, len)` | Append a line to the plugin's log |
+| `status` | `(ptr, len)` | Set the plugin's field in the status bar |
 | `text_len` | `() -> i32` | Document length in bytes |
 | `text_read` | `(offset, ptr, len) -> i32` | Copy bytes out; returns the count |
 | `text_replace` | `(ptr, len) -> i32` | Replace the whole document |
@@ -3792,6 +3793,14 @@ Host functions live in the import module `npp`:
 | `sel_start` | `() -> i32` | The selection's lower byte offset |
 | `sel_end` | `() -> i32` | The selection's upper byte offset |
 | `set_sel` | `(start, end)` | Select from `start` to `end` |
+
+The two that face the reader are `log` and `status`, and they are different in
+kind. A log line is a trace of what the last command did and belongs to that
+command. The status field is a state the plugin keeps: it stands in front of the
+line and column, in both the window and the terminal, and stays there until the
+plugin sends an empty string to give it back. A command that replaces twelve
+matches can leave `3 of 12` visible while the reader looks at the lines it
+changed, without holding a dialog open or overwriting the editor's own messages.
 
 `text_replace`, `text_insert` and `text_replace_range` return zero on success and
 non-zero on refusal -- a read-only document, or an offset past the end -- so a

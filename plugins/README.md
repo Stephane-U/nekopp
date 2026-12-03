@@ -91,7 +91,7 @@ name. A plugin with several commands offers each of them to `npp-mcp` by name.
 The SDK is in [`sdk/`](sdk/src/lib.rs) and its `host` module is the typed
 version of the ABI table below: `text`, `line`, `lines`, `range`, `replace`,
 `insert`, `replace_range`, `caret`, `set_caret`, `selection`, `select`, `log`,
-`line_count`, `line_start`, `line_len`, `line_of_pos`.
+`status`, `line_count`, `line_start`, `line_len`, `line_of_pos`.
 
 ## The ABI
 
@@ -104,12 +104,13 @@ Four exports, all of which the SDK writes for you:
 | `npp_command_name` | `(i32) -> i32` | pointer to command `i`'s name |
 | `npp_run` | `(i32) -> ()` | run command `i` |
 
-Fifteen imports, all from the module `npp`, all `i32` in and out. A pointer is
+Sixteen imports, all from the module `npp`, all `i32` in and out. A pointer is
 an offset into the plugin's own linear memory; a length is a byte count.
 
 | import | signature | meaning |
 |---|---|---|
 | `log` | `(ptr, len)` | append a line to the plugin log |
+| `status` | `(ptr, len)` | set the plugin's field in the status bar |
 | `text_len` | `() -> i32` | the document's length in bytes |
 | `text_read` | `(offset, ptr, len) -> i32` | copy document bytes into plugin memory |
 | `text_replace` | `(ptr, len) -> i32` | replace the whole document |
@@ -124,6 +125,13 @@ an offset into the plugin's own linear memory; a length is a byte count.
 | `sel_start` | `() -> i32` | the selection's lower byte offset |
 | `sel_end` | `() -> i32` | the selection's upper byte offset |
 | `set_sel` | `(start, end)` | select from `start` to `end` |
+
+The two that write to the bar are the two the reader sees: `log` appends a line
+to the plugin log, and `status` sets one field of its own, in front of the line
+and column, which stays until the plugin sends an empty string to give it back.
+A log line is a trace of what a command did and belongs to that command; the
+field is a state, which is why a plugin that replaces twelve matches can leave
+`3 of 12` there while the reader looks at the lines it changed.
 
 `text_read` returns how many bytes it copied, which is fewer than asked for at
 the end of the document. The three writing calls return zero on success and

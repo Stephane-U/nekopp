@@ -66,6 +66,13 @@ pub struct StatusBar {
     recording: Option<usize>,
     /// A one-off message that takes the place of the right-hand labels.
     message: Option<String>,
+    /// The plugin's field, which stands in front of the labels until the plugin
+    /// takes it back.
+    ///
+    /// Its own slot rather than a message: a message belongs to the editor and
+    /// goes when the next one arrives, and a plugin saying `3 of 12 replaced`
+    /// means it to stay while the reader looks at the lines it changed.
+    plugin: Option<String>,
     /// Where each clickable field sits in `right_text`, as character offsets.
     ///
     /// Recorded while the text is built rather than searched for afterwards: the
@@ -102,6 +109,7 @@ impl StatusBar {
             char_width,
             recording: None,
             message: None,
+            plugin: None,
             spans: Vec::new(),
             catalog: None,
         }
@@ -146,6 +154,14 @@ impl StatusBar {
     /// the next keystroke rather than disappearing mid-read.
     pub fn set_message(&mut self, message: Option<String>) {
         self.message = message;
+    }
+
+    /// Sets or clears the plugin's field.
+    ///
+    /// `None` is a bar with no plugin in it, and `Some("")` is the same thing:
+    /// a plugin that has taken its field back leaves no gap where it stood.
+    pub fn set_plugin(&mut self, text: Option<String>) {
+        self.plugin = text.filter(|text| !text.is_empty());
     }
 
     /// Shows or hides the recording indicator.
@@ -253,6 +269,9 @@ impl StatusBar {
         // press on a label has to know where the label is: the offsets are
         // counted as the text is written, so the two can never drift.
         let mut parts: Vec<(Option<Field>, String)> = Vec::new();
+        if let Some(plugin) = &self.plugin {
+            parts.push((None, plugin.clone()));
+        }
         if let Some(steps) = self.recording {
             parts.push((None, format!("{rec} {steps}")));
         }
@@ -426,6 +445,39 @@ mod tests {
         bar.set_message(Some("saved".to_string()));
         bar.update(&editor());
         assert_eq!(bar.field_at(left, width, padding), None);
+    }
+
+    #[test]
+    fn a_plugin_writes_a_field_in_front_of_the_labels() {
+        let mut bar = bar();
+        bar.set_plugin(Some("3 of 12 replaced".to_string()));
+        bar.update(&editor());
+        // In front of the labels, which keep the far end for themselves.
+        assert!(
+            bar.right_text.starts_with("3 of 12 replaced    UTF-8"),
+            "{:?}",
+            bar.right_text
+        );
+        // Its own field rather than a label: a press there lands on nothing.
+        assert!(
+            bar.spans.iter().all(|(_, start, _)| *start > 0),
+            "{:?}",
+            bar.spans
+        );
+        // An empty string is the plugin taking its field back: the bar starts
+        // where it did before, with no gap left where the text stood.
+        bar.set_plugin(Some(String::new()));
+        bar.update(&editor());
+        assert!(bar.right_text.starts_with("UTF-8"), "{:?}", bar.right_text);
+        // A message is still the whole right side while it is up, and the
+        // plugin's field comes back afterwards rather than being spent.
+        bar.set_plugin(Some("busy".to_string()));
+        bar.set_message(Some("saved".to_string()));
+        bar.update(&editor());
+        assert_eq!(bar.right_text, "saved");
+        bar.set_message(None);
+        bar.update(&editor());
+        assert!(bar.right_text.starts_with("busy"), "{:?}", bar.right_text);
     }
 
     #[test]

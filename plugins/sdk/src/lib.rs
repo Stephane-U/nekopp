@@ -79,6 +79,7 @@ pub mod host {
         #[link(wasm_import_module = "npp")]
         extern "C" {
             pub fn log(ptr: i32, len: i32);
+            pub fn status(ptr: i32, len: i32);
             pub fn text_len() -> i32;
             pub fn text_read(offset: i32, ptr: i32, len: i32) -> i32;
             pub fn text_replace(ptr: i32, len: i32) -> i32;
@@ -118,6 +119,7 @@ pub mod host {
         }
         unavailable! {
             log(ptr: i32, len: i32);
+            status(ptr: i32, len: i32);
             text_len() -> i32;
             text_read(offset: i32, ptr: i32, len: i32) -> i32;
             text_replace(ptr: i32, len: i32) -> i32;
@@ -258,6 +260,17 @@ pub mod host {
     /// for the log is the host's problem, not the plugin's.
     pub fn log(message: &str) {
         unsafe { raw::log(message.as_ptr() as i32, message.len() as i32) }
+    }
+
+    /// Puts `text` in the status bar's plugin field.
+    ///
+    /// The one place a plugin can write to that the reader sees without opening
+    /// anything: a log line is a record, and this is a state. The field belongs
+    /// to the plugin until the next one writes to it, or until this one gives it
+    /// back by writing the empty string -- so a command that has nothing to say
+    /// should call `status("")` rather than leave its last sentence standing.
+    pub fn status(text: &str) {
+        unsafe { raw::status(text.as_ptr() as i32, text.len() as i32) }
     }
 }
 

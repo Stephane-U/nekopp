@@ -77,6 +77,13 @@ pub struct Bridge {
     pub read_only: bool,
     /// Lines the plugin asked to be logged, in order.
     pub log: Vec<String>,
+    /// The text the plugin put in the status bar's own field.
+    ///
+    /// One slot rather than a numbered set of fields: the two bars have one
+    /// place a plugin can write to, and the last call wins. `None` means the
+    /// plugin wrote nothing, and an empty string is how it gives the field back,
+    /// so the shell can tell "leave it alone" from "clear it".
+    pub status: Option<String>,
     /// Whether the plugin replaced or inserted text.
     pub changed: bool,
     /// Whether the plugin moved the caret.
@@ -150,6 +157,15 @@ impl Host for DocumentHost {
                 let bytes = slice(memory, arg(0)? as u32, arg(1)? as u32)?;
                 let line = String::from_utf8_lossy(bytes).into_owned();
                 bridge.log.push(line);
+                Ok(None)
+            }
+            // The status bar's field, which the reader sees without opening
+            // anything. The empty string is kept rather than turned into `None`
+            // here: "give the field back" and "never wrote one" are different
+            // promises, and only the shell knows which slot to clear.
+            abi::STATUS => {
+                let bytes = slice(memory, arg(0)? as u32, arg(1)? as u32)?;
+                bridge.status = Some(String::from_utf8_lossy(bytes).into_owned());
                 Ok(None)
             }
             abi::TEXT_LEN => Ok(Some(Value::I32(bridge.text.len() as i32))),
@@ -314,6 +330,8 @@ pub struct Outcome {
     pub selection: Option<(usize, usize)>,
     /// Whatever the plugin logged.
     pub log: Vec<String>,
+    /// The text the plugin left in the status bar's field, if it wrote one.
+    pub status: Option<String>,
 }
 
 /// A running plugin: the module, and the cell its host writes into.
@@ -604,6 +622,7 @@ impl Plugins {
             caret: bridge.caret_moved.then_some(bridge.caret),
             selection: bridge.selection_moved.then_some(bridge.selection),
             log: bridge.log.clone(),
+            status: bridge.status.clone(),
         })
     }
 }
@@ -843,6 +862,111 @@ pub fn module() -> Vec<u8> {
     bytes.extend(section(11, data_body));
     bytes
 }
+
+/// A plugin with one command, `Status`, which writes `READY` into the status
+/// bar's field and touches nothing else.
+///
+/// The data segment is laid out as `Test\0Status\0READY\0`, so the name is at
+/// 0, the command name at 5 and the text at 12. Separate from [`module`] rather
+/// than a third command in it, because that fixture's offsets are written into
+/// its tests.
+pub fn status_module() -> Vec<u8> {
+    let mut data = Vec::new();
+    for text in ["Test", "Status", "READY"] {
+        data.extend_from_slice(text.as_bytes());
+        data.push(0);
+    }
+
+    // 0: () -> i32, 1: (i32, i32) -> (), 2: (i32) -> (),
+    // 3: (i32) -> i32
+    let types = vec_of(&[
+        vec![0x60, 0, 1, 0x7F],
+        vec![0x60, 2, 0x7F, 0x7F, 0],
+        vec![0x60, 1, 0x7F, 0],
+        vec![0x60, 1, 0x7F, 1, 0x7F],
+    ]);
+
+    let mut imports = leb(1);
+    let name = abi::STATUS;
+    imports.extend(leb(abi::HOST_MODULE.len() as u32));
+    imports.extend_from_slice(abi::HOST_MODULE.as_bytes());
+    imports.extend(leb(name.len() as u32));
+    imports.extend_from_slice(name.as_bytes());
+    imports.push(0x00);
+    imports.extend(leb(1));
+
+    let mut name_body = const_i32(0);
+    name_body.push(0x0B);
+
+    let mut count_body = const_i32(1);
+    count_body.push(0x0B);
+
+    let mut command_body = const_i32(5);
+    command_body.push(0x0B);
+
+    // i32.const 12, i32.const 5, call 0
+    let mut run_body = const_i32(12);
+    run_body.extend(const_i32(5));
+    run_body.extend_from_slice(&[0x10, 0]);
+    run_body.push(0x0B);
+
+    let funcs = [
+        (0u32, name_body),
+        (0, count_body),
+        (3, command_body),
+        (2, run_body),
+    ];
+    let function_section = vec_of(&funcs.iter().map(|(t, _)| leb(*t)).collect::<Vec<_>>());
+    let code_section = vec_of(
+        &funcs
+            .iter()
+            .map(|(_, body)| {
+                let mut locals = vec![0u8];
+                locals.extend_from_slice(body);
+                let mut out = leb(locals.len() as u32);
+                out.extend(locals);
+                out
+            })
+            .collect::<Vec<_>>(),
+    );
+
+    // One import, so the four exports are functions 1 to 4: the module's own
+    // functions start after it, not at it.
+    let exports = [
+        (abi::EXPORT_NAME, 1u32),
+        (abi::EXPORT_COMMAND_COUNT, 2),
+        (abi::EXPORT_COMMAND_NAME, 3),
+        (abi::EXPORT_RUN, 4),
+    ];
+    let export_section = vec_of(
+        &exports
+            .iter()
+            .map(|(name, index)| {
+                let mut out = leb(name.len() as u32);
+                out.extend_from_slice(name.as_bytes());
+                out.push(0x00);
+                out.extend(leb(*index));
+                out
+            })
+            .collect::<Vec<_>>(),
+    );
+
+    let mut data_body = leb(1);
+    data_body.extend_from_slice(&[0x00, 0x41, 0x00, 0x0B]);
+    data_body.extend(leb(data.len() as u32));
+    data_body.extend_from_slice(&data);
+
+    let mut bytes = b"\0asm".to_vec();
+    bytes.extend_from_slice(&[1, 0, 0, 0]);
+    bytes.extend(section(1, types));
+    bytes.extend(section(2, imports));
+    bytes.extend(section(3, function_section));
+    bytes.extend(section(5, vec_of(&[vec![0x00, 1]])));
+    bytes.extend(section(7, export_section));
+    bytes.extend(section(10, code_section));
+    bytes.extend(section(11, data_body));
+    bytes
+}
 }
 
 #[cfg(test)]
@@ -889,6 +1013,33 @@ mod tests {
         let outcome = plugins.run(0, 1, &doc("original", 3, (3, 3))).unwrap();
         assert_eq!(outcome.text, None);
         assert_eq!(outcome.log, vec!["REPLACED"]);
+    }
+
+    /// The plugins cell around the one-command status fixture.
+    fn status_plugins() -> Plugins {
+        let bridge = Rc::new(RefCell::new(Bridge::default()));
+        let host = DocumentHost::new(Rc::clone(&bridge));
+        let plugin = Plugin::load(&fixture::status_module(), "test", Box::new(host)).unwrap();
+        Plugins {
+            entries: vec![Entry {
+                name: "Test".to_string(),
+                path: PathBuf::from("status.wasm"),
+                commands: vec!["Status".to_string()],
+                loaded: Some(Loaded { plugin, bridge }),
+            }],
+            failures: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_command_that_writes_the_status_field_reports_it() {
+        let mut plugins = status_plugins();
+        let outcome = plugins.run(0, 0, &doc("original", 3, (3, 3))).unwrap();
+        assert_eq!(outcome.status.as_deref(), Some("READY"));
+        // And it is only the field: a status is not an edit and not a log line.
+        assert_eq!(outcome.text, None);
+        assert_eq!(outcome.caret, None);
+        assert!(outcome.log.is_empty());
     }
 
     #[test]
@@ -1172,6 +1323,25 @@ mod tests {
             Ok(value) => value.and_then(|v| v.as_i32()).unwrap_or(-7),
             Err(error) => panic!("{name}: {error}"),
         }
+    }
+
+    #[test]
+    fn a_plugin_can_write_the_status_field_and_give_it_back() {
+        let context = doc("hello", 0, (0, 0));
+        let (mut host, bridge) = host(&context);
+        assert_eq!(bridge.borrow().status, None, "the field starts untouched");
+        call_with(&mut host, abi::STATUS, &[0, 5], "hello");
+        assert_eq!(bridge.borrow().status.as_deref(), Some("hello"));
+        // The empty call is the plugin taking its field back, and it arrives as
+        // an empty string rather than nothing: the two are different promises,
+        // and the shell is what decides the slot is gone.
+        call_with(&mut host, abi::STATUS, &[0, 0], "");
+        assert_eq!(bridge.borrow().status.as_deref(), Some(""));
+        // The log is the other promise: it appends, and it does not touch the
+        // field.
+        call_with(&mut host, abi::LOG, &[0, 5], "hello");
+        assert_eq!(bridge.borrow().log, ["hello"]);
+        assert_eq!(bridge.borrow().status.as_deref(), Some(""));
     }
 
     #[test]

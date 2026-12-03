@@ -87,6 +87,7 @@ use super::{Error, Host, Instance, Module, Value};
 pub const HOST_MODULE: &str = "npp";
 
 pub const LOG: &str = "log";
+pub const STATUS: &str = "status";
 pub const TEXT_LEN: &str = "text_len";
 pub const TEXT_READ: &str = "text_read";
 pub const TEXT_REPLACE: &str = "text_replace";
@@ -113,6 +114,7 @@ pub const SET_SEL: &str = "set_sel";
 /// with this version needed them, and for no other reason.
 pub const HOST_FUNCTIONS: &[&str] = &[
     LOG,
+    STATUS,
     TEXT_LEN,
     TEXT_READ,
     TEXT_REPLACE,
@@ -506,8 +508,9 @@ mod tests {
 
     #[test]
     fn the_host_function_list_is_the_documented_one() {
-        assert_eq!(HOST_FUNCTIONS.len(), 15);
+        assert_eq!(HOST_FUNCTIONS.len(), 16);
         assert!(HOST_FUNCTIONS.contains(&LOG));
+        assert!(HOST_FUNCTIONS.contains(&STATUS));
         assert!(HOST_FUNCTIONS.contains(&SET_CARET));
         assert!(HOST_FUNCTIONS.contains(&TEXT_REPLACE_RANGE));
         assert!(HOST_FUNCTIONS.contains(&SET_SEL));
