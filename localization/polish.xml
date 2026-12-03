@@ -438,6 +438,12 @@
                 <Item id="Recent Files in Submenu" name="Ostatnie pliki w podmenu"/>
                 <Item id="Hide Menu Bar" name="Ukryj pasek menu"/>
                 <Item id="Menu Bar Buttons" name="Przyciski paska menu"/>
+                <Item id="Toolbar Buttons" name="Przyciski paska narzędzi"/>
+                <Item id="hidden" name="ukrytych"/>
+                <Item id="Space shows or hides, Esc closes" name="Spacja pokazuje lub ukrywa, Esc zamyka"/>
+                <Item id="Shown" name="Widoczny"/>
+                <Item id="Hidden" name="Ukryty"/>
+                <Item id="no toolbar in a terminal" name="brak paska narzędzi w terminalu"/>
                 <Item id="no buttons in a terminal" name="brak przycisków w terminalu"/>
                 <Item id="Hide Status Bar" name="Ukryj pasek stanu"/>
                 <Item id="Summary" name="Podsumowanie"/>

@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 56;
+pub const ROWS: usize = 57;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,6 +73,8 @@ pub enum Row {
     SearchDepth,
     Minimap,
     Toolbar,
+    /// The dialog that hides individual buttons of that bar.
+    ToolbarButtons,
     /// Whether the menu bar is hidden; F10 brings it back for the session.
     HideMenuBar,
     /// Whether the buttons at the right end of the menu bar are drawn.
@@ -156,6 +158,7 @@ impl Row {
         Row::SearchDepth,
         Row::Minimap,
         Row::Toolbar,
+        Row::ToolbarButtons,
         Row::HideMenuBar,
         Row::MenuButtons,
         Row::HideStatusBar,
@@ -237,6 +240,9 @@ impl Row {
             Row::SearchDepth => "Search Depth",
             Row::Minimap => "Minimap",
             Row::Toolbar => "Toolbar",
+            // The manual's Customize Toolbar, on the row under the switch that
+            // shows the bar: one row for the bar, one for what is on it.
+            Row::ToolbarButtons => "Toolbar Buttons",
             Row::HideMenuBar => "Hide Menu Bar",
             Row::MenuButtons => "Menu Bar Buttons",
             Row::HideStatusBar => "Hide Status Bar",
@@ -338,7 +344,10 @@ impl Row {
     /// An action row has nothing to step through, so Left and Right do nothing
     /// on it and Enter is the only way in.
     pub fn is_action(self) -> bool {
-        matches!(self, Row::Shortcuts | Row::BackupDirectory | Row::WordChars)
+        matches!(
+            self,
+            Row::Shortcuts | Row::BackupDirectory | Row::WordChars | Row::ToolbarButtons
+        )
     }
 
     /// Whether the row opens a list, rather than stepping through its values.
@@ -437,6 +446,15 @@ pub fn value_of_for(
         Row::SearchDepth => format!("{}", settings.search_depth),
         Row::Minimap => on_off(settings.minimap),
         Row::Toolbar => on_off(settings.toolbar),
+        // How many buttons are hidden, because the row is a way into a list
+        // rather than a value: "Edit..." says nothing about what was edited
+        // last time, and this row is the only place that count is written. A
+        // number followed by one word rather than a sentence, so a language
+        // that counts in another way still reads.
+        Row::ToolbarButtons => match settings.toolbar_hidden.len() {
+            0 => tr("Edit...").to_string(),
+            count => format!("{count} {}", tr("hidden")),
+        },
         Row::HideMenuBar => on_off(settings.hide_menu_bar),
         Row::MenuButtons => on_off(settings.menu_buttons),
         Row::HideStatusBar => on_off(settings.hide_status_bar),
@@ -788,7 +806,7 @@ pub fn adjust_for(
         }
         // Nothing to step through: the row opens a list or a dialog instead.
         Row::NewEol | Row::NewEncoding | Row::NewLanguage => {}
-        Row::Shortcuts => {}
+        Row::Shortcuts | Row::ToolbarButtons => {}
     }
     *settings != before
 }

@@ -483,6 +483,12 @@
                 <Item id="Recent Files in Submenu" name="최근 파일을 하위 메뉴에 표시"/>
                 <Item id="Hide Menu Bar" name="메뉴 표시줄 숨기기"/>
                 <Item id="Menu Bar Buttons" name="메뉴 표시줄 단추"/>
+                <Item id="Toolbar Buttons" name="도구 모음 단추"/>
+                <Item id="hidden" name="개 숨김"/>
+                <Item id="Space shows or hides, Esc closes" name="Space로 표시하거나 숨기고, Esc로 닫습니다"/>
+                <Item id="Shown" name="표시"/>
+                <Item id="Hidden" name="숨김"/>
+                <Item id="no toolbar in a terminal" name="터미널에는 도구 모음이 없습니다"/>
                 <Item id="no buttons in a terminal" name="터미널에는 단추가 없습니다"/>
                 <Item id="Hide Status Bar" name="상태 표시줄 숨기기"/>
                 <Item id="Summary" name="요약"/>

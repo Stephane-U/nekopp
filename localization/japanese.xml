@@ -445,6 +445,12 @@
                 <Item id="Recent Files in Submenu" name="最近使ったファイルをサブメニューに表示"/>
                 <Item id="Hide Menu Bar" name="メニューバーを隠す"/>
                 <Item id="Menu Bar Buttons" name="メニューバーのボタン"/>
+                <Item id="Toolbar Buttons" name="ツールバーのボタン"/>
+                <Item id="hidden" name="個を非表示"/>
+                <Item id="Space shows or hides, Esc closes" name="Space で表示または非表示、Esc で閉じる"/>
+                <Item id="Shown" name="表示"/>
+                <Item id="Hidden" name="非表示"/>
+                <Item id="no toolbar in a terminal" name="ターミナルにはツールバーがありません"/>
                 <Item id="no buttons in a terminal" name="ターミナルにはボタンがありません"/>
                 <Item id="Hide Status Bar" name="ステータスバーを隠す"/>
                 <Item id="Summary" name="概要"/>

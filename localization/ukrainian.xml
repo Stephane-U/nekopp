@@ -433,6 +433,12 @@
                 <Item id="Recent Files in Submenu" name="Недавні файли в підменю"/>
                 <Item id="Hide Menu Bar" name="Приховати рядок меню"/>
                 <Item id="Menu Bar Buttons" name="Кнопки рядка меню"/>
+                <Item id="Toolbar Buttons" name="Кнопки панелі інструментів"/>
+                <Item id="hidden" name="приховано"/>
+                <Item id="Space shows or hides, Esc closes" name="Пробіл показує або ховає, Esc закриває"/>
+                <Item id="Shown" name="Показано"/>
+                <Item id="Hidden" name="Приховано"/>
+                <Item id="no toolbar in a terminal" name="у терміналі немає панелі інструментів"/>
                 <Item id="no buttons in a terminal" name="у терміналі немає кнопок"/>
                 <Item id="Hide Status Bar" name="Приховати рядок стану"/>
                 <Item id="Summary" name="Підсумок"/>

@@ -1549,14 +1549,18 @@ mod tests {
     }
 
     #[test]
-    fn the_three_action_rows_open_something_and_the_rest_step() {
-        // Three now: the Shortcut Mapper, which is a dialog, and two fields --
-        // the backup directory and the word-character list. None of them holds a
-        // value Left and Right can step.
+    fn the_four_action_rows_open_something_and_the_rest_step() {
+        // Four now: the Shortcut Mapper and the toolbar customizer, which are
+        // dialogs of their own, and two fields -- the backup directory and the
+        // word-character list. None of them holds a value Left and Right can
+        // step.
         for row in Row::ALL {
             assert_eq!(
                 row.is_action(),
-                matches!(row, Row::Shortcuts | Row::BackupDirectory | Row::WordChars),
+                matches!(
+                    row,
+                    Row::Shortcuts | Row::BackupDirectory | Row::WordChars | Row::ToolbarButtons
+                ),
                 "{row:?}"
             );
         }

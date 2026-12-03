@@ -699,6 +699,16 @@ pub struct Settings {
     pub minimap: bool,
     /// Whether the toolbar is shown.
     pub toolbar: bool,
+    /// The labels of the toolbar's buttons the reader has hidden, in the
+    /// English the catalogue is keyed by.
+    ///
+    /// A list rather than one row per button, because a bar has thirty-two of
+    /// them and a settings dialog cannot: the Toolbar Buttons dialog is where
+    /// they are flipped, and this is what it writes. Empty by default, which is
+    /// the bar Notepad++ ships. A label the bar no longer has is kept as it is
+    /// written rather than dropped on the way in -- a button a later pass
+    /// renames would otherwise come back without a word.
+    pub toolbar_hidden: Vec<String>,
     /// Whether the menu bar is hidden. F10 brings it back for the session.
     pub hide_menu_bar: bool,
     /// Whether the two buttons at the right end of the menu bar are drawn.
@@ -1072,6 +1082,7 @@ impl Default for Settings {
             scroll_after_reload: false,
             minimap: true,
             toolbar: true,
+            toolbar_hidden: Vec::new(),
             hide_menu_bar: false,
             menu_buttons: true,
             hide_status_bar: false,
@@ -1255,6 +1266,7 @@ impl Settings {
                     }
                 }
                 "scroll_after_reload" => settings.scroll_after_reload = value == "on",
+                "toolbar_hidden" => settings.toolbar_hidden.push(value.to_string()),
                 "minimap" => settings.minimap = value == "on",
                 "toolbar" => settings.toolbar = value == "on",
                 "hide_menu_bar" => settings.hide_menu_bar = value == "on",
@@ -1465,6 +1477,17 @@ impl Settings {
             on_off(self.scroll_after_reload)
         ));
         out.push_str(&format!("minimap {}\n", on_off(self.minimap)));
+        // One line per hidden button, sorted and deduplicated, so the file is
+        // stable however the dialog was worked: a reader who hides the same
+        // button twice by hand gets one line rather than two.
+        let mut hidden = self.toolbar_hidden.clone();
+        hidden.sort();
+        hidden.dedup();
+        for label in &hidden {
+            if !label.is_empty() {
+                out.push_str(&format!("toolbar_hidden {label}\n"));
+            }
+        }
         out.push_str(&format!("function_list {}\n", on_off(self.function_list)));
         out.push_str(&format!("volatile_find {}\n", on_off(self.volatile_find)));
         out.push_str(&format!("new_eol {}\n", self.new_eol.key()));
@@ -1735,6 +1758,7 @@ mod tests {
             scroll_after_reload: true,
             minimap: false,
             toolbar: false,
+            toolbar_hidden: vec!["Find".to_string(), "Print".to_string()],
             hide_menu_bar: true,
             hide_status_bar: true,
             menu_buttons: false,

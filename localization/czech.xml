@@ -418,6 +418,12 @@
                 <Item id="Recent Files in Submenu" name="Poslední soubory v podnabídce"/>
                 <Item id="Hide Menu Bar" name="Skrýt řádek nabídek"/>
                 <Item id="Menu Bar Buttons" name="Tlačítka řádku nabídek"/>
+                <Item id="Toolbar Buttons" name="Tlačítka nástrojové lišty"/>
+                <Item id="hidden" name="skrytých"/>
+                <Item id="Space shows or hides, Esc closes" name="Mezerník zobrazí nebo skryje, Esc zavře"/>
+                <Item id="Shown" name="Zobrazeno"/>
+                <Item id="Hidden" name="Skryto"/>
+                <Item id="no toolbar in a terminal" name="v terminálu není nástrojová lišta"/>
                 <Item id="no buttons in a terminal" name="v terminálu nejsou tlačítka"/>
                 <Item id="Hide Status Bar" name="Skrýt stavový řádek"/>
                 <Item id="Summary" name="Souhrn"/>

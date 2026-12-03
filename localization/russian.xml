@@ -430,6 +430,12 @@
                 <Item id="Recent Files in Submenu" name="Недавние файлы в подменю"/>
                 <Item id="Hide Menu Bar" name="Скрыть строку меню"/>
                 <Item id="Menu Bar Buttons" name="Кнопки строки меню"/>
+                <Item id="Toolbar Buttons" name="Кнопки панели инструментов"/>
+                <Item id="hidden" name="скрыто"/>
+                <Item id="Space shows or hides, Esc closes" name="Пробел показывает или скрывает, Esc закрывает"/>
+                <Item id="Shown" name="Показана"/>
+                <Item id="Hidden" name="Скрыта"/>
+                <Item id="no toolbar in a terminal" name="в терминале нет панели инструментов"/>
                 <Item id="no buttons in a terminal" name="в терминале нет кнопок"/>
                 <Item id="Hide Status Bar" name="Скрыть строку состояния"/>
                 <Item id="Summary" name="Сводка"/>

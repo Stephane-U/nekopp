@@ -421,6 +421,12 @@
                 <Item id="Recent Files in Submenu" name="Ficheiros recentes em submenu"/>
                 <Item id="Hide Menu Bar" name="Ocultar a barra de menus"/>
                 <Item id="Menu Bar Buttons" name="Botões da barra de menus"/>
+                <Item id="Toolbar Buttons" name="Botões da barra de ferramentas"/>
+                <Item id="hidden" name="ocultos"/>
+                <Item id="Space shows or hides, Esc closes" name="Espaço mostra ou oculta, Esc fecha"/>
+                <Item id="Shown" name="Mostrado"/>
+                <Item id="Hidden" name="Oculto"/>
+                <Item id="no toolbar in a terminal" name="sem barra de ferramentas num terminal"/>
                 <Item id="no buttons in a terminal" name="sem botões num terminal"/>
                 <Item id="Hide Status Bar" name="Ocultar a barra de estado"/>
                 <Item id="Summary" name="Resumo"/>

@@ -431,6 +431,12 @@
                 <Item id="Recent Files in Submenu" name="Son dosyalar alt menüde"/>
                 <Item id="Hide Menu Bar" name="Menü çubuğunu gizle"/>
                 <Item id="Menu Bar Buttons" name="Menü çubuğu düğmeleri"/>
+                <Item id="Toolbar Buttons" name="Araç çubuğu düğmeleri"/>
+                <Item id="hidden" name="tanesi gizli"/>
+                <Item id="Space shows or hides, Esc closes" name="Boşluk gösterir veya gizler, Esc kapatır"/>
+                <Item id="Shown" name="Görünür"/>
+                <Item id="Hidden" name="Gizli"/>
+                <Item id="no toolbar in a terminal" name="terminalde araç çubuğu yok"/>
                 <Item id="no buttons in a terminal" name="terminalde düğme yok"/>
                 <Item id="Hide Status Bar" name="Durum çubuğunu gizle"/>
                 <Item id="Summary" name="Özet"/>

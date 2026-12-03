@@ -417,6 +417,20 @@ Macros, Save Current Macro.
 Each button has a tooltip that appears after the pointer rests on it, and the
 tooltip is the only text in the bar that is translated -- the icons are not.
 
+Any of the thirty-two can be hidden, one at a time, from the `Toolbar Buttons`
+row in Preferences: a modal list of the bar's own buttons in the bar's own order,
+with `Shown` or `Hidden` beside each, Space or Enter to flip the lit one and
+Escape to close. The bar follows every press rather than at the close, so the
+list is a preview of the bar and not a promise about it. A hidden button takes
+no room: the ones after it move left, the bar closes up rather than leaving a
+hole, and the group separator that stood before it goes too -- a rule with
+nothing on one side of it divides nothing. What is hidden is remembered per
+button in the settings file, keyed by the English label so that changing the
+language does not change which button is which. The last button cannot be
+hidden: an empty bar is the `Toolbar` switch turned off, which is a row of its
+own, and this dialog is the only way back into itself. A terminal says so on the
+row rather than pretending: it has no toolbar at all.
+
 ### Tab strip
 
 One tab per document, with the title, a modified marker, an optional pin and an
@@ -3103,6 +3117,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Search Depth | How many folders deep find-in-files walks, 1 to 64 | 24 |
 | Minimap | On or off | On |
 | Toolbar | On or off | On |
+| Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
 | Menu Bar Buttons | On or off: the `+` and `×` at the right end of the menu bar | On |
 | Hide Status Bar | On or off | Off |

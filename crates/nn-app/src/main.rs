@@ -36,7 +36,8 @@ use nn_app::{
     Renderer,
     ResultsPanel, Session,
     SessionTab, Settings, Shortcuts, Snapshot, SnapshotEntry, Split, StatusBar, StyleConfigurator,
-    TabBar, TabColour, TabInfo, TabLayout, Theme, ThemeChoice, Toolbar, Tooltip, WindowSort,
+    TabBar, TabColour, TabInfo, TabLayout, Theme, ThemeChoice, Toolbar, ToolbarList, Tooltip,
+    WindowSort,
 };
 use nn_app::context;
 use nn_app::plugin::Context;
@@ -749,6 +750,8 @@ struct State {
     prefs: Preferences,
     /// The plugin manager, closed until something opens it.
     plugin_list: PluginList,
+    /// The toolbar customizer, closed until the preferences panel asks for it.
+    toolbar_list: ToolbarList,
     print: PrintPreview,
     styles: StyleConfigurator,
     shortcuts: Shortcuts,
@@ -1916,6 +1919,11 @@ impl State {
             cosmic_text::Family::Monospace,
             view.char_width(),
         );
+        let toolbar_list = ToolbarList::new(
+            ui.metrics(),
+            cosmic_text::Family::Monospace,
+            view.char_width(),
+        );
         let print = PrintPreview::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
@@ -2016,6 +2024,7 @@ impl State {
             link_hover: false,
             prefs,
             plugin_list,
+            toolbar_list,
             print,
             styles,
             shortcuts,
@@ -2370,6 +2379,7 @@ impl State {
         self.catalog = catalog.clone();
         self.menu.set_catalog(catalog.clone());
         self.plugin_list.set_catalog(catalog.clone());
+        self.toolbar_list.set_catalog(catalog.clone());
         self.prefs.set_catalog(catalog.clone());
         self.status.set_catalog(catalog.clone());
         self.prompt.set_catalog(catalog.clone());
@@ -2441,6 +2451,9 @@ impl State {
         self.menu.set_keymap(settings.keymap.clone());
         // The bar's two right-hand buttons, which the manual makes a preference.
         self.menu.set_buttons(settings.menu_buttons);
+        // And the toolbar's own, which the manual puts behind its
+        // Customize Toolbar dialog.
+        self.toolbar.set_hidden(&settings.toolbar_hidden);
         // Turning autosave off has to take the snapshot with it. Leaving it
         // behind would restore buffers on the next launch that the user had
         // already decided not to keep.
@@ -4737,6 +4750,7 @@ impl State {
             &mut self.confirm,
             &mut self.prefs,
             &mut self.plugin_list,
+            &mut self.toolbar_list,
             &mut self.print,
             &mut self.styles,
             &mut self.shortcuts,
@@ -5118,6 +5132,7 @@ impl State {
         self.confirm.set_metrics(metrics);
         self.prefs.set_metrics(metrics);
         self.plugin_list.set_metrics(metrics);
+        self.toolbar_list.set_metrics(metrics);
         self.print.set_metrics(metrics);
         self.styles.set_metrics(metrics);
         self.shortcuts.set_metrics(metrics);
@@ -5254,6 +5269,12 @@ impl State {
             nn_shared::prefs::Row::WordChars => {
                 let start = self.prefs.settings().word_chars.clone();
                 self.prompt.open(PromptKind::WordCharacters, &start);
+            }
+            // The list is seeded from the settings being edited rather than from
+            // the bar, so what it shows is the file the panel would write.
+            nn_shared::prefs::Row::ToolbarButtons => {
+                self.toolbar_list
+                    .open(&self.prefs.settings().toolbar_hidden);
             }
             _ => {}
         }
@@ -6105,6 +6126,14 @@ impl State {
             return;
         }
 
+        // The toolbar customizer is opened from the preferences panel and sits
+        // over it, so it is asked first: a key aimed at the list must not step
+        // the row behind it.
+        if self.toolbar_list.is_open() {
+            self.handle_toolbar_list_key(event);
+            return;
+        }
+
         if self.prefs.is_open() {
             self.handle_prefs_key(event);
             return;
@@ -6701,6 +6730,25 @@ impl State {
                     self.window.request_redraw();
                 }
             }
+            self.dragging = false;
+            return;
+        }
+
+        // The toolbar customizer stands over that panel, so it is offered the
+        // click first: a click on a row flips it, a click anywhere else closes
+        // the list and leaves the panel underneath it open, which is what the
+        // shortcut editor does.
+        if self.toolbar_list.is_open() {
+            let (px, py) = (x as f32, y as f32);
+            match self.toolbar_list.row_at(px, py) {
+                Some(index) => {
+                    self.toolbar_list.set_selected(index);
+                    self.toolbar_list.toggle();
+                    self.apply_toolbar_hidden();
+                }
+                None => self.toolbar_list.close(),
+            }
+            self.window.request_redraw();
             self.dragging = false;
             return;
         }
@@ -8119,6 +8167,47 @@ impl State {
             _ => {}
         }
         self.window.request_redraw();
+    }
+
+    /// Handles a key while the toolbar customizer is open.
+    ///
+    /// Every key is consumed, as in the plugin manager: a modal that let typing
+    /// through to the document would be a modal you cannot trust. Space and
+    /// Enter flip the lit row and the bar follows at once -- a bar that waited
+    /// for the dialog to close would be a preview of nothing.
+    fn handle_toolbar_list_key(&mut self, event: &winit::event::KeyEvent) {
+        match &event.logical_key {
+            Key::Named(NamedKey::ArrowDown) => self.toolbar_list.move_selection(1),
+            Key::Named(NamedKey::ArrowUp) => self.toolbar_list.move_selection(-1),
+            Key::Named(NamedKey::PageDown) => self.toolbar_list.page(1),
+            Key::Named(NamedKey::PageUp) => self.toolbar_list.page(-1),
+            Key::Named(NamedKey::Home) => self.toolbar_list.home(),
+            Key::Named(NamedKey::End) => self.toolbar_list.end(),
+            Key::Named(NamedKey::Enter) | Key::Named(NamedKey::Space) => {
+                self.toolbar_list.toggle();
+                self.apply_toolbar_hidden();
+            }
+            Key::Named(NamedKey::Escape) => self.toolbar_list.close(),
+            _ => {}
+        }
+        self.window.request_redraw();
+    }
+
+    /// Writes the customizer's set into the settings and the bar, and saves.
+    ///
+    /// Through the preferences copy, not around it: the panel is the one place
+    /// the window reads its settings from, and a value written straight to the
+    /// file would come back as whatever the panel last had the next time a row
+    /// was stepped.
+    fn apply_toolbar_hidden(&mut self) {
+        let inert = self.toolbar_list.hidden();
+        let mut settings = self.prefs.settings().clone();
+        if settings.toolbar_hidden == inert {
+            return;
+        }
+        settings.toolbar_hidden = inert;
+        self.prefs.set_settings(settings);
+        self.apply_settings();
     }
 
     /// Stops the recorder, if it is running.

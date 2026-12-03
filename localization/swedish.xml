@@ -427,6 +427,12 @@
                 <Item id="Recent Files in Submenu" name="Senaste filer i undermeny"/>
                 <Item id="Hide Menu Bar" name="Dölj menyraden"/>
                 <Item id="Menu Bar Buttons" name="Knappar på menyraden"/>
+                <Item id="Toolbar Buttons" name="Knappar på verktygsfältet"/>
+                <Item id="hidden" name="dolda"/>
+                <Item id="Space shows or hides, Esc closes" name="Blanksteg visar eller döljer, Esc stänger"/>
+                <Item id="Shown" name="Visad"/>
+                <Item id="Hidden" name="Dold"/>
+                <Item id="no toolbar in a terminal" name="inget verktygsfält i en terminal"/>
                 <Item id="no buttons in a terminal" name="inga knappar i en terminal"/>
                 <Item id="Hide Status Bar" name="Dölj statusraden"/>
                 <Item id="Summary" name="Sammanfattning"/>

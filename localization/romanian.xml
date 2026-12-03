@@ -432,6 +432,12 @@
                 <Item id="Recent Files in Submenu" name="Fișiere recente în submeniu"/>
                 <Item id="Hide Menu Bar" name="Ascunde bara de meniuri"/>
                 <Item id="Menu Bar Buttons" name="Butoanele barei de meniuri"/>
+                <Item id="Toolbar Buttons" name="Butoanele barei de instrumente"/>
+                <Item id="hidden" name="ascunse"/>
+                <Item id="Space shows or hides, Esc closes" name="Spațiu arată sau ascunde, Esc închide"/>
+                <Item id="Shown" name="Afișat"/>
+                <Item id="Hidden" name="Ascuns"/>
+                <Item id="no toolbar in a terminal" name="nicio bară de instrumente într-un terminal"/>
                 <Item id="no buttons in a terminal" name="niciun buton într-un terminal"/>
                 <Item id="Hide Status Bar" name="Ascunde bara de stare"/>
                 <Item id="Summary" name="Rezumat"/>

@@ -473,6 +473,12 @@
                 <Item id="Recent Files in Submenu" name="Πρόσφατα αρχεία σε υπομενού"/>
                 <Item id="Hide Menu Bar" name="Απόκρυψη γραμμής μενού"/>
                 <Item id="Menu Bar Buttons" name="Κουμπιά της γραμμής μενού"/>
+                <Item id="Toolbar Buttons" name="Κουμπιά της γραμμής εργαλείων"/>
+                <Item id="hidden" name="κρυφά"/>
+                <Item id="Space shows or hides, Esc closes" name="Το Space εμφανίζει ή κρύβει, το Esc κλείνει"/>
+                <Item id="Shown" name="Εμφανίζεται"/>
+                <Item id="Hidden" name="Κρυφό"/>
+                <Item id="no toolbar in a terminal" name="δεν υπάρχει γραμμή εργαλείων σε τερματικό"/>
                 <Item id="no buttons in a terminal" name="δεν υπάρχουν κουμπιά σε τερματικό"/>
                 <Item id="Hide Status Bar" name="Απόκρυψη γραμμής κατάστασης"/>
                 <Item id="Summary" name="Σύνοψη"/>

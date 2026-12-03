@@ -419,6 +419,12 @@
                 <Item id="Recent Files in Submenu" name="Recente bestanden in submenu"/>
                 <Item id="Hide Menu Bar" name="Menubalk verbergen"/>
                 <Item id="Menu Bar Buttons" name="Knoppen in de menubalk"/>
+                <Item id="Toolbar Buttons" name="Knoppen op de werkbalk"/>
+                <Item id="hidden" name="verborgen"/>
+                <Item id="Space shows or hides, Esc closes" name="Spatie toont of verbergt, Esc sluit"/>
+                <Item id="Shown" name="Getoond"/>
+                <Item id="Hidden" name="Verborgen"/>
+                <Item id="no toolbar in a terminal" name="geen werkbalk in een terminal"/>
                 <Item id="no buttons in a terminal" name="geen knoppen in een terminal"/>
                 <Item id="Hide Status Bar" name="Statusbalk verbergen"/>
                 <Item id="Summary" name="Samenvatting"/>

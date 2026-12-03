@@ -498,6 +498,12 @@
                 <Item id="Recent Files in Submenu" name="קבצים אחרונים בתפריט משנה"/>
                 <Item id="Hide Menu Bar" name="הסתרת שורת התפריט"/>
                 <Item id="Menu Bar Buttons" name="כפתורי שורת התפריט"/>
+                <Item id="Toolbar Buttons" name="כפתורי סרגל הכלים"/>
+                <Item id="hidden" name="מוסתרים"/>
+                <Item id="Space shows or hides, Esc closes" name="רווח מציג או מסתיר, Esc סוגר"/>
+                <Item id="Shown" name="מוצג"/>
+                <Item id="Hidden" name="מוסתר"/>
+                <Item id="no toolbar in a terminal" name="אין סרגל כלים במסוף"/>
                 <Item id="no buttons in a terminal" name="אין כפתורים במסוף"/>
                 <Item id="Hide Status Bar" name="הסתרת שורת המצב"/>
                 <Item id="Summary" name="סיכום"/>

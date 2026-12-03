@@ -424,6 +424,12 @@
                 <Item id="Recent Files in Submenu" name="Letzte Dateien im Untermenü"/>
                 <Item id="Hide Menu Bar" name="Menüleiste ausblenden"/>
                 <Item id="Menu Bar Buttons" name="Schaltflächen der Menüleiste"/>
+                <Item id="Toolbar Buttons" name="Schaltflächen der Werkzeugleiste"/>
+                <Item id="hidden" name="ausgeblendet"/>
+                <Item id="Space shows or hides, Esc closes" name="Leertaste zeigt oder verbirgt, Esc schließt"/>
+                <Item id="Shown" name="Sichtbar"/>
+                <Item id="Hidden" name="Verborgen"/>
+                <Item id="no toolbar in a terminal" name="keine Werkzeugleiste im Terminal"/>
                 <Item id="no buttons in a terminal" name="keine Schaltflächen im Terminal"/>
                 <Item id="Hide Status Bar" name="Statusleiste ausblenden"/>
                 <Item id="Summary" name="Zusammenfassung"/>

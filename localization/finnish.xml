@@ -482,6 +482,12 @@
                 <Item id="Recent Files in Submenu" name="Viimeisimmät tiedostot alivalikossa"/>
                 <Item id="Hide Menu Bar" name="Piilota valikkorivi"/>
                 <Item id="Menu Bar Buttons" name="Valikkorivin painikkeet"/>
+                <Item id="Toolbar Buttons" name="Työkalurivin painikkeet"/>
+                <Item id="hidden" name="piilotettu"/>
+                <Item id="Space shows or hides, Esc closes" name="Välilyönti näyttää tai piilottaa, Esc sulkee"/>
+                <Item id="Shown" name="Näkyy"/>
+                <Item id="Hidden" name="Piilotettu"/>
+                <Item id="no toolbar in a terminal" name="ei työkaluriviä päätteessä"/>
                 <Item id="no buttons in a terminal" name="ei painikkeita päätteessä"/>
                 <Item id="Hide Status Bar" name="Piilota tilarivi"/>
                 <Item id="Summary" name="Yhteenveto"/>

@@ -52,6 +52,7 @@ use crate::results::ResultsPanel;
 use crate::statusbar::StatusBar;
 use crate::tabbar::TabBar;
 use crate::toolbar::Toolbar;
+use crate::toolbarlist::ToolbarList;
 use crate::tooltip::Tooltip;
 use crate::view::EditorView;
 
@@ -269,6 +270,7 @@ impl Renderer {
         confirm: &mut Confirm,
         prefs: &mut Preferences,
         plugin_list: &mut PluginList,
+        toolbar_list: &mut ToolbarList,
         print: &mut PrintPreview,
         styles: &mut StyleConfigurator,
         shortcuts: &mut Shortcuts,
@@ -449,6 +451,8 @@ impl Renderer {
         prefs.prepare(&mut self.font_system);
         plugin_list.set_viewport(width, height);
         plugin_list.prepare(&mut self.font_system);
+        toolbar_list.set_viewport(width, height);
+        toolbar_list.prepare(&mut self.font_system);
         print.set_viewport(width, height);
         print.prepare(&mut self.font_system);
         styles.set_viewport(width, height);
@@ -641,8 +645,13 @@ impl Renderer {
         // The shortcut editor is opened from the preferences dialog and covers
         // it, so only one of the two is ever painted.
         if !shortcuts.is_open() {
-            prefs.push_quads(&mut self.overlay, &theme);
+            // The toolbar customizer is opened from that panel and covers it,
+            // the way the shortcut editor does.
+            if !toolbar_list.is_open() {
+                prefs.push_quads(&mut self.overlay, &theme);
+            }
             plugin_list.push_quads(&mut self.overlay, &theme);
+            toolbar_list.push_quads(&mut self.overlay, &theme);
         }
         shortcuts.push_quads(&mut self.overlay, &theme);
         styles.push_quads(&mut self.overlay, &theme);
@@ -784,8 +793,11 @@ impl Renderer {
         menu_areas.extend(about.text_areas(ui, &theme));
         menu_areas.extend(confirm.text_areas(ui, &theme));
         if !shortcuts.is_open() {
-            menu_areas.extend(prefs.text_areas(&theme));
+            if !toolbar_list.is_open() {
+                menu_areas.extend(prefs.text_areas(&theme));
+            }
             menu_areas.extend(plugin_list.text_areas(&theme));
+            menu_areas.extend(toolbar_list.text_areas(&theme));
         }
         menu_areas.extend(print.text_areas(&theme));
         menu_areas.extend(shortcuts.text_areas(&theme));

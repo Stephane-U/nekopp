@@ -67,6 +67,9 @@ fn unhonoured(row: Row) -> Option<&'static str> {
         // The bar is there -- Midnight Commander's drops -- but the buttons at
         // its right end are a mouse gesture, and there is no mouse on a bar.
         Row::MenuButtons => Some("no buttons in a terminal"),
+        // A terminal has no toolbar at all: the row that shows it and the
+        // dialog that trims it both have nothing to act on.
+        Row::Toolbar | Row::ToolbarButtons => Some("no toolbar in a terminal"),
         _ => None,
     }
 }

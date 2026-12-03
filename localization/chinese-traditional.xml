@@ -470,6 +470,12 @@
                 <Item id="Recent Files in Submenu" name="最近檔案放在子選單"/>
                 <Item id="Hide Menu Bar" name="隱藏選單列"/>
                 <Item id="Menu Bar Buttons" name="選單列按鈕"/>
+                <Item id="Toolbar Buttons" name="工具列按鈕"/>
+                <Item id="hidden" name="已顯示的"/>
+                <Item id="Space shows or hides, Esc closes" name="Space 顯示或隱藏，Esc 關閉"/>
+                <Item id="Shown" name="顯示"/>
+                <Item id="Hidden" name="隱藏"/>
+                <Item id="no toolbar in a terminal" name="終端機中沒有工具列"/>
                 <Item id="no buttons in a terminal" name="終端機中沒有按鈕"/>
                 <Item id="Hide Status Bar" name="隱藏狀態列"/>
                 <Item id="Summary" name="摘要"/>

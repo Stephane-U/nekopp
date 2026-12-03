@@ -137,6 +137,12 @@ pub fn labels() -> Vec<&'static str> {
 /// The strip of command buttons.
 pub struct Toolbar {
     enabled: bool,
+    /// Which buttons the reader has hidden, one flag per entry of [`BUTTONS`].
+    ///
+    /// A flag per button rather than a list of labels, because layout asks the
+    /// question once per button per frame and a `Vec<bool>` answers it in a
+    /// load. Set from the settings file's `toolbar_hidden` lines.
+    hidden: Vec<bool>,
     /// The button the pointer is over, if any.
     hover: Option<usize>,
     /// The language's catalog, when one is set.
@@ -151,6 +157,7 @@ impl Toolbar {
     pub fn new() -> Self {
         Self {
             enabled: true,
+            hidden: vec![false; BUTTONS.len()],
             hover: None,
             catalog: None,
         }
@@ -180,6 +187,40 @@ impl Toolbar {
     /// Whether the bar is shown.
     pub fn is_enabled(&self) -> bool {
         self.enabled
+    }
+
+    /// Hides the buttons whose labels are in `hidden`, and shows the rest.
+    ///
+    /// The labels are the English ones, which is what the settings file carries
+    /// and what the catalogue is keyed by: a language changes what a button says
+    /// under the pointer, not which button it is. A label the bar does not have
+    /// is ignored, so a settings file from a later version loses nothing but the
+    /// button this one cannot draw.
+    pub fn set_hidden(&mut self, hidden: &[String]) {
+        self.hidden = BUTTONS
+            .iter()
+            .map(|button| hidden.iter().any(|label| label == button.label))
+            .collect();
+        // A highlight on a button that is no longer drawn would sit on whatever
+        // moved into its place.
+        if self.hover.is_some_and(|index| self.is_hidden(index)) {
+            self.hover = None;
+        }
+    }
+
+    /// Whether button `index` is hidden.
+    fn is_hidden(&self, index: usize) -> bool {
+        self.hidden.get(index).copied().unwrap_or(false)
+    }
+
+    /// Whether a drawn button stands before `index`.
+    ///
+    /// A group separator is a rule between two groups, so the first button left
+    /// on the bar has none even when its own table entry asks for one: hiding
+    /// the whole group in front of it would otherwise leave a rule against the
+    /// window's edge, dividing it from nothing.
+    fn has_shown_before(&self, index: usize) -> bool {
+        (0..index).any(|before| !self.is_hidden(before))
     }
 
     /// The side of one icon, in pixels.
@@ -216,15 +257,23 @@ impl Toolbar {
     }
 
     /// The x where button `index` starts.
+    ///
+    /// A hidden button takes no room, so the ones after it move left and the bar
+    /// closes up instead of leaving a gap where a button used to be.
     fn button_left(&self, index: usize, line_height: f32) -> f32 {
         let mut x = 0.0;
+        let mut drawn = false;
         for (i, button) in BUTTONS.iter().enumerate().take(index) {
-            if button.separator_before {
+            if self.is_hidden(i) {
+                continue;
+            }
+            if button.separator_before && drawn {
                 x += SEPARATOR_WIDTH;
             }
             x += self.button_width(i, line_height);
+            drawn = true;
         }
-        if BUTTONS[index].separator_before {
+        if !self.is_hidden(index) && BUTTONS[index].separator_before && drawn {
             x += SEPARATOR_WIDTH;
         }
         x
@@ -257,6 +306,9 @@ impl Toolbar {
             return None;
         }
         for (index, _) in BUTTONS.iter().enumerate() {
+            if self.is_hidden(index) {
+                continue;
+            }
             if !self.fits(index, width, line_height) {
                 break;
             }
@@ -363,11 +415,14 @@ impl Toolbar {
         );
 
         for (index, button) in BUTTONS.iter().enumerate() {
+            if self.is_hidden(index) {
+                continue;
+            }
             if !self.fits(index, width, line_height) {
                 break;
             }
             let left = self.button_left(index, line_height);
-            if button.separator_before {
+            if button.separator_before && self.has_shown_before(index) {
                 quads.push(
                     left - SEPARATOR_WIDTH * 0.5,
                     top + 4.0,
@@ -410,6 +465,9 @@ impl Toolbar {
         let size = self.icon_size(line_height);
         let y = top + (height - size) * 0.5;
         for (index, button) in BUTTONS.iter().enumerate() {
+            if self.is_hidden(index) {
+                continue;
+            }
             if !self.fits(index, width, line_height) {
                 break;
             }
@@ -648,6 +706,61 @@ mod tests {
         let end = b.button_left(last, 20.0) + b.button_width(last, 20.0);
         assert!(b.fits(last, end, 20.0));
         assert!(!b.fits(last, end - 1.0, 20.0));
+    }
+
+    #[test]
+    fn a_hidden_button_leaves_no_room_and_no_target() {
+        let mut b = bar();
+        let hidden = BUTTONS[1].label.to_string();
+        let before = b.button_left(2, 20.0);
+        b.set_hidden(&[hidden]);
+        // The bar closes up: what stood third now stands where the second was.
+        assert_eq!(b.button_left(2, 20.0), b.button_width(0, 20.0));
+        assert!(b.button_left(2, 20.0) < before);
+        // And the place the hidden button used to own belongs to its neighbour,
+        // so the old point is a click on Save rather than on nothing.
+        let left = b.button_left(1, 20.0);
+        let x = left + b.button_width(1, 20.0) * 0.5;
+        assert_eq!(b.button_at(x, 30.0, 26.0, WIDE, 20.0), Some(2));
+        // Every drawn button is still reachable and none of them is the hidden
+        // one, whatever the pointer does.
+        let drawn: Vec<usize> = (0..BUTTONS.len())
+            .filter(|index| *index != 1)
+            .collect();
+        for index in drawn {
+            let left = b.button_left(index, 20.0);
+            let x = left + b.button_width(index, 20.0) * 0.5;
+            assert_eq!(b.button_at(x, 30.0, 26.0, WIDE, 20.0), Some(index));
+        }
+        assert!(b.hover_at(x_of(&b, 0), 30.0, 26.0, WIDE, 20.0));
+    }
+
+    #[test]
+    fn hiding_a_whole_group_takes_its_separator_with_it() {
+        let mut b = bar();
+        // The first group is the eight file buttons, and Cut opens the next one.
+        let cut = BUTTONS
+            .iter()
+            .position(|button| button.separator_before)
+            .expect("a group separator");
+        assert!(b.button_left(cut, 20.0) > 0.0);
+        let hidden: Vec<String> = BUTTONS[..cut]
+            .iter()
+            .map(|button| button.label.to_string())
+            .collect();
+        b.set_hidden(&hidden);
+        // With nothing to its left, the rule would divide the window's edge from
+        // the button, so the group starts at the margin instead.
+        assert_eq!(b.button_left(cut, 20.0), 0.0);
+        // A label the bar does not have is not an error: the file may come from
+        // a build with more buttons than this one.
+        b.set_hidden(&["No Such Button".to_string()]);
+        assert_eq!(b.button_left(1, 20.0), b.button_width(0, 20.0));
+    }
+
+    /// The middle of button `index`, for a hover test.
+    fn x_of(toolbar: &Toolbar, index: usize) -> f32 {
+        toolbar.button_left(index, 20.0) + toolbar.button_width(index, 20.0) * 0.5
     }
 
     #[test]
