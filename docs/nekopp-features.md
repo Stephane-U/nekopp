@@ -1947,6 +1947,15 @@ puts what it wrote in a read-only tab, with the exit status in the status bar.
 The command runs in the document's own folder, so a relative path in it means
 what the tab shows rather than where the editor was started.
 
+A command line that is nothing but a web address is not handed to the shell: the
+desktop opens it through `xdg-open`, which is the program that knows which
+browser is installed, and the bar says so -- `Open: <address>` in the window,
+`opening <address>` in the terminal. Only the four schemes a desktop answers --
+`https`, `http`, `ftp` and `file` -- are read, and only when the whole line is
+the address, because `curl https://...` is a command and the shell is right
+about it. The document is still saved first when the row asks to be, so a
+`$(FULL_CURRENT_PATH)` inside an address means the saved path.
+
 "Validate shortcuts.xml" reads a shortcuts file and reports which rows this
 build does not know, which is what makes an import trustworthy.
 

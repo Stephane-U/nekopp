@@ -10325,6 +10325,18 @@ impl State {
             self.save_active();
         }
         let expanded = nn_core::run::expand(&command.command, &self.run_context());
+        // A command line that is nothing but an address is a place to look at
+        // rather than a program to start: the shell would answer `not found`,
+        // which is true of the shell and not of what the user asked for.
+        if let Some(url) = nn_core::run::url_of(&expanded) {
+            let said = match nn_core::run::open_url(url) {
+                Ok(_) => format!("Open: {url}"),
+                Err(error) => format!("Open failed: {error}"),
+            };
+            self.status.set_message(Some(said));
+            self.window.request_redraw();
+            return;
+        }
         if let Some(missing) = nn_core::run::missing_program(&expanded) {
             self.status
                 .set_message(Some(format!("Run: {missing} does not exist")));

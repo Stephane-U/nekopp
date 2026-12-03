@@ -343,6 +343,40 @@ pub fn spawn(command: &str, directory: Option<&Path>) -> std::io::Result<std::pr
     process.spawn()
 }
 
+/// The web address `command` is, when the whole line is one.
+///
+/// A command line that is a URL is what a user types here and what a shell
+/// cannot answer: `https://example.com` handed to `sh` is a program that does
+/// not exist, and the message it prints is about the shell rather than about the
+/// mistake. Only the four schemes a desktop knows how to open are read, and only
+/// when the whole line is the address -- `curl https://example.com` is a
+/// command, and the shell is right about it.
+pub fn url_of(command: &str) -> Option<&str> {
+    let command = command.trim();
+    if command.is_empty() || command.split_whitespace().count() != 1 {
+        return None;
+    }
+    let lower = command.to_ascii_lowercase();
+    let scheme = ["https://", "http://", "ftp://", "file://"]
+        .into_iter()
+        .find(|scheme| lower.starts_with(scheme))?;
+    // `https://` on its own is a scheme with nothing behind it, which is not an
+    // address anybody meant to open.
+    let rest = command.get(scheme.len()..)?;
+    (!rest.trim().is_empty()).then_some(command)
+}
+
+/// Hands `url` to the desktop, which is the program that knows what to do with
+/// it.
+///
+/// `xdg-open` rather than a browser's name: which browser a reader has installed
+/// is their business, and the desktop's own answer is the only one that does not
+/// guess. The child is not waited for, for the same reason the shell's is not.
+pub fn open_url(url: &str) -> std::io::Result<std::process::Child> {
+    std::process::Command::new("xdg-open").arg(url).spawn()
+}
+
+/// Splits a command line into the program and its arguments.
 /// Splits a command line into the program and its arguments.
 ///
 /// Not used to run anything — the shell does that — but the Run dialog shows the
@@ -381,6 +415,29 @@ mod tests {
             directory: PathBuf::from("/opt/npp"),
             program: PathBuf::from("/opt/npp/npp"),
         }
+    }
+
+    #[test]
+    fn a_line_that_is_only_an_address_is_one_and_a_command_holding_one_is_not() {
+        assert_eq!(url_of("https://example.com"), Some("https://example.com"));
+        assert_eq!(
+            url_of("  http://example.com/a?b=c  "),
+            Some("http://example.com/a?b=c")
+        );
+        // A scheme is case-insensitive, the address is not.
+        assert_eq!(url_of("HTTPS://example.com"), Some("HTTPS://example.com"));
+        assert_eq!(url_of("file:///tmp/notes.txt"), Some("file:///tmp/notes.txt"));
+        // A command line that carries an address is a command line.
+        assert_eq!(url_of("curl https://example.com"), None);
+        assert_eq!(url_of("xdg-open https://example.com"), None);
+        // And a scheme with nothing behind it is not an address.
+        assert_eq!(url_of("https://"), None);
+        assert_eq!(url_of("https://   "), None);
+        // Nothing else is read as one: a bare host is a name the DNS knows, and
+        // opening it is a guess.
+        assert_eq!(url_of("example.com"), None);
+        assert_eq!(url_of("ssh://host"), None);
+        assert_eq!(url_of(""), None);
     }
 
     #[test]

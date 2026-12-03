@@ -4825,6 +4825,21 @@ impl App {
         self.rebuild_menus();
         let context = self.run_context();
         let expanded = nn_core::run::expand(command, &context);
+        // A command line that is nothing but an address is a place to look at
+        // rather than a program to start, and there is no output to collect.
+        if let Some(url) = nn_core::run::url_of(&expanded) {
+            match nn_core::run::open_url(url) {
+                Ok(_) => {
+                    let said = format!("opening {url}");
+                    self.say(&said, false);
+                }
+                Err(error) => {
+                    let said = format!("open failed: {error}");
+                    self.say(&said, true);
+                }
+            }
+            return;
+        }
         // The document's folder when it has one, which is what a command that
         // builds the file in front expects: the shell's own directory is
         // wherever the editor was started from.
