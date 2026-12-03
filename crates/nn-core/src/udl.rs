@@ -201,6 +201,9 @@ pub struct Udl {
     pub operators: Vec<char>,
     /// The eight keyword groups.
     pub keywords: [Vec<String>; 8],
+    /// For each group, whether its words match the start of a longer word
+    /// rather than the whole of a word.
+    pub keyword_prefix: [bool; 8],
     /// One colour per [`slot`], `None` where the file named none.
     pub colours: [Option<Rgb8>; slot::COUNT],
 }
@@ -239,6 +242,20 @@ impl Udl {
             if let Some(code) = attribute(&global, "forcePureLC").and_then(|code| code.parse().ok())
             {
                 udl.line_comment_at = LineCommentAt::from_code(code);
+            }
+        }
+
+        // A 2.0 file names its groups `Keywords1`..`Keywords8`, an older one
+        // `words1`..`words4`. Both spellings are read whichever version the
+        // element claims, because a file that carries one does not carry the
+        // other and a name that is absent reads as "no".
+        for prefix in elements(element.body, "Prefix") {
+            for (group, yes) in udl.keyword_prefix.iter_mut().enumerate() {
+                let modern = attribute(&prefix, &format!("Keywords{}", group + 1));
+                let old = attribute(&prefix, &format!("words{}", group + 1));
+                if let Some(word) = modern.or(old) {
+                    *yes = word.eq_ignore_ascii_case("yes");
+                }
             }
         }
 
@@ -591,6 +608,9 @@ pub struct UdlLexer {
     line_comment_at: LineCommentAt,
     /// Every keyword, mapped to the style of the group it belongs to.
     keywords: HashMap<String, Style>,
+    /// The words of the groups that match a prefix rather than a whole word,
+    /// longest first so `iff` wins over `if` at the same place.
+    prefix_keywords: Vec<(String, Style)>,
 }
 
 impl UdlLexer {
@@ -617,16 +637,22 @@ impl UdlLexer {
         order.sort_by_key(|&index| std::cmp::Reverse(longest_open(&constructs[index])));
 
         let mut keywords = HashMap::new();
+        let mut prefix_keywords: Vec<(String, Style)> = Vec::new();
         for (group, words) in udl.keywords.iter().enumerate() {
+            let style = style::UDL_KEYWORD1 + group as Style;
             for word in words {
                 let key = if udl.case_sensitive {
                     word.clone()
                 } else {
                     word.to_lowercase()
                 };
-                keywords.insert(key, style::UDL_KEYWORD1 + group as Style);
+                if udl.keyword_prefix[group] {
+                    prefix_keywords.push((key.clone(), style));
+                }
+                keywords.insert(key, style);
             }
         }
+        prefix_keywords.sort_by_key(|(word, _)| std::cmp::Reverse(word.chars().count()));
 
         let line_comment = udl
             .line_comment
@@ -644,6 +670,7 @@ impl UdlLexer {
             constructs,
             order,
             keywords,
+            prefix_keywords,
         }
     }
 
@@ -687,6 +714,26 @@ impl UdlLexer {
         } else {
             self.keywords.get(&word.to_lowercase()).copied()
         }
+    }
+
+    /// The longest keyword that `word` starts with, in a group that asked for
+    /// prefix matching, with how many characters of `word` it covers.
+    ///
+    /// Prefix mode exists for languages whose keywords are stems -- a rule
+    /// language where `if` is a word, `iffy` a word that begins with it. The
+    /// covered characters are painted and the rest of the word is looked at
+    /// again, which is what Notepad++ does with its forward move after a
+    /// prefixed match.
+    fn prefix_style(&self, word: &str) -> Option<(usize, Style)> {
+        let word = if self.udl.case_sensitive {
+            word.to_string()
+        } else {
+            word.to_lowercase()
+        };
+        self.prefix_keywords
+            .iter()
+            .find(|(keyword, _)| word.starts_with(keyword))
+            .map(|(keyword, style)| (keyword.chars().count(), *style))
     }
 }
 
@@ -808,6 +855,13 @@ impl Lexer for UdlLexer {
                 let word: String = chars[i..j].iter().collect();
                 if let Some(style) = self.keyword_style(&word) {
                     styles[i..j].fill(style);
+                    i = j;
+                    continue;
+                }
+                if let Some((len, style)) = self.prefix_style(&word) {
+                    styles[i..i + len].fill(style);
+                    i += len;
+                    continue;
                 }
                 i = j;
                 continue;
@@ -1018,6 +1072,18 @@ impl UdlSet {
                 "            <Global caseIgnored=\"{}\" forcePureLC=\"{}\" />\n",
                 if udl.case_sensitive { "no" } else { "yes" },
                 udl.line_comment_at.code()
+            ));
+            let prefix: Vec<String> = udl
+                .keyword_prefix
+                .iter()
+                .enumerate()
+                .map(|(group, yes)| {
+                    format!("Keywords{}=\"{}\"", group + 1, if *yes { "yes" } else { "no" })
+                })
+                .collect();
+            out.push_str(&format!(
+                "            <Prefix {} />\n",
+                prefix.join(" ")
             ));
             out.push_str("        </Settings>\n");
             out.push_str("        <KeywordLists>\n");
@@ -1658,6 +1724,72 @@ mod tests {
     }
 
     #[test]
+    fn a_prefix_group_matches_the_start_of_a_word() {
+        let text = r#"<UserLang name="X" ext="x">
+            <Settings><Prefix Keywords1="yes" Keywords2="no" /></Settings>
+            <KeywordLists>
+                <Keywords name="Keywords1">if</Keywords>
+                <Keywords name="Keywords2">else</Keywords>
+            </KeywordLists>
+        </UserLang>"#;
+        let udl = Udl::parse(text).remove(0);
+        assert_eq!(udl.keyword_prefix, [true, false, false, false, false, false, false, false]);
+        // `if` is a prefix, so it colours the head of `iffy` and leaves the rest.
+        let styles = lex(&udl, "iffy");
+        assert_eq!(styles[0], style::UDL_KEYWORD1);
+        assert_eq!(styles[2], style::DEFAULT);
+        // `else` is not a prefix, so `elsewhere` is not the keyword.
+        let styles = lex(&udl, "elsewhere");
+        assert!(styles.iter().all(|&s| s == style::DEFAULT));
+        assert_eq!(lex(&udl, "else")[0], style::UDL_KEYWORD2);
+    }
+
+    #[test]
+    fn the_longest_prefix_wins_and_case_still_counts() {
+        let text = r#"<UserLang name="X" ext="x">
+            <Settings><Global caseIgnored="yes" /><Prefix Keywords1="yes" /></Settings>
+            <KeywordLists><Keywords name="Keywords1">if iff</Keywords></KeywordLists>
+        </UserLang>"#;
+        let udl = Udl::parse(text).remove(0);
+        // All three characters of `iff` are the keyword, not the two of `if`.
+        let styles = lex(&udl, "iffy");
+        assert_eq!(styles[2], style::UDL_KEYWORD1);
+        assert_eq!(styles[3], style::DEFAULT);
+        // The language ignores case, so a capitalised stem is the same word.
+        assert_eq!(lex(&udl, "IFFY")[2], style::UDL_KEYWORD1);
+    }
+
+    #[test]
+    fn an_older_file_names_its_prefixes_words() {
+        // Before 2.0 the groups were `words1`..`words4`.
+        let text = r#"<UserLang name="X" ext="x" udlVersion="1.0">
+            <Settings><Prefix words2="yes" /></Settings>
+            <KeywordLists>
+                <Keywords name="Keywords1">a</Keywords>
+                <Keywords name="Keywords2">b</Keywords>
+            </KeywordLists>
+        </UserLang>"#;
+        let udl = Udl::parse(text).remove(0);
+        assert!(udl.keyword_prefix[1]);
+        assert!(!udl.keyword_prefix[0]);
+        let styles = lex(&udl, "bee");
+        assert_eq!(styles[0], style::UDL_KEYWORD2);
+        assert_eq!(styles[1], style::DEFAULT);
+    }
+
+    #[test]
+    fn a_prefix_group_round_trips_through_the_written_file() {
+        let text = r#"<UserLang name="X" ext="x">
+            <Settings><Prefix Keywords1="yes" /></Settings>
+            <KeywordLists><Keywords name="Keywords1">if</Keywords></KeywordLists>
+        </UserLang>"#;
+        let set = UdlSet::parse(text);
+        let written = set.render();
+        assert!(written.contains(r#"<Prefix Keywords1="yes""#), "{written}");
+        assert_eq!(UdlSet::parse(&written), set);
+    }
+
+    #[test]
     fn a_group_round_trips_through_the_written_file() {
         let set = UdlSet::parse(MARKDOWN);
         let text = set.render();
@@ -1824,6 +1956,12 @@ mod tests {
             r#"<Global caseIgnored="yes" forcePureLC="0" />"#
         ));
         assert!(text.contains(r#"<Keywords name="Comments">00# 03/* 04*/</Keywords>"#));
+        // Every group says whether it is a prefix group, the way Notepad++
+        // writes the element: eight attributes, `no` where nothing asked.
+        assert!(
+            text.contains(r#"<Prefix Keywords1="no" Keywords2="no" Keywords3="no""#),
+            "{text}"
+        );
         assert!(text.contains(r#"<Keywords name="Operators1">- + = &gt; &lt; [ ]</Keywords>"#));
         assert!(text.contains(r#"<Keywords name="Keywords1">ERROR WARN</Keywords>"#));
         assert!(text.contains(r#"<WordsStyle name="KEYWORDS1" fgColor="F44747" />"#));
