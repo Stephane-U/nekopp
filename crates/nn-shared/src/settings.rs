@@ -640,6 +640,13 @@ pub struct Settings {
     /// The thickness of the current-line frame in pixels, when the row above
     /// says the line is marked with a frame.
     pub frame_width: u16,
+    /// Whether the view may scroll a page past the last line.
+    ///
+    /// Off, which is what this build did before the row existed and what a
+    /// reader expects of a document that ends: the last line stops at the
+    /// bottom edge. Notepad++ ships it on; the choice is the reader's here
+    /// because a window that scrolls past its text needs a reason to.
+    pub scroll_beyond: bool,
     /// Which open documents are checked for a change on disk.
     ///
     /// Every open document by default, which is what this build did before the
@@ -1048,6 +1055,7 @@ impl Default for Settings {
             caret: CaretStyle::Bar2,
             caret_blink_ms: DEFAULT_BLINK_MS,
             frame_width: MIN_FRAME_WIDTH,
+            scroll_beyond: false,
             file_status: FileStatus::All,
             update_silently: true,
             search_hidden: false,
@@ -1221,6 +1229,7 @@ impl Settings {
                             width.clamp(MIN_FRAME_WIDTH, MAX_FRAME_WIDTH);
                     }
                 }
+                "scroll_beyond" => settings.scroll_beyond = value == "on",
                 "file_status" => {
                     settings.file_status = FileStatus::from_key(value).unwrap_or_default()
                 }
@@ -1429,6 +1438,7 @@ impl Settings {
         out.push_str(&format!("caret {}\n", self.caret.key()));
         out.push_str(&format!("caret_blink {}\n", self.caret_blink_ms));
         out.push_str(&format!("frame_width {}\n", self.frame_width));
+        out.push_str(&format!("scroll_beyond {}\n", on_off(self.scroll_beyond)));
         out.push_str(&format!("file_status {}\n", self.file_status.key()));
         out.push_str(&format!(
             "update_silently {}\n",
@@ -1707,6 +1717,7 @@ mod tests {
             caret: CaretStyle::BlockAfter,
             caret_blink_ms: 800,
             frame_width: 3,
+            scroll_beyond: true,
             file_status: FileStatus::Current,
             update_silently: false,
             search_hidden: true,

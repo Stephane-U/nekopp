@@ -573,6 +573,8 @@
                 <Item id="Block After" name="Blocco dopo"/>
                 <Item id="the terminal's cursor" name="il cursore del terminale"/>
                 <Item id="no frame in a terminal" name="nessuna cornice in un terminale"/>
+                <Item id="Scroll Beyond Last Line" name="Scorrimento oltre l'ultima riga"/>
+                <Item id="the terminal stops at the last line" name="il terminale si ferma all'ultima riga"/>
             </Main>
         </Menu>
     </Native-Langue>

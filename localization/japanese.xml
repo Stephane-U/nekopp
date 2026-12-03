@@ -573,6 +573,8 @@
                 <Item id="Block After" name="ブロック（後方）"/>
                 <Item id="the terminal's cursor" name="ターミナルのカーソル"/>
                 <Item id="no frame in a terminal" name="ターミナルでは枠なし"/>
+                <Item id="Scroll Beyond Last Line" name="最終行を超えてスクロール"/>
+                <Item id="the terminal stops at the last line" name="ターミナルは最終行で止まります"/>
             </Main>
         </Menu>
     </Native-Langue>

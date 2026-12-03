@@ -41,6 +41,14 @@ pub struct Viewport {
     pub line_height: f32,
     /// Width of one character in pixels. Monospace assumption, for now.
     pub char_width: f32,
+    /// Whether the view may scroll a page past the last line.
+    ///
+    /// Notepad++'s `Enable scrolling beyond last line`: off, the last line
+    /// stops at the bottom edge of the window and the scroll ends there; on, the
+    /// whole last page can be lifted until the last line is at the top, with
+    /// blank space under it, which is what a reader typing at the end of a
+    /// document wants of the window.
+    pub beyond: bool,
 }
 
 impl Default for Viewport {
@@ -53,6 +61,7 @@ impl Default for Viewport {
             height: 600.0,
             line_height: 20.0,
             char_width: 8.0,
+            beyond: false,
         }
     }
 }
@@ -62,6 +71,11 @@ impl Viewport {
     pub fn set_size(&mut self, width: f32, height: f32) {
         self.width = width.max(1.0);
         self.height = height.max(1.0);
+    }
+
+    /// Says whether the view may scroll a page past the last line.
+    pub fn set_beyond(&mut self, beyond: bool) {
+        self.beyond = beyond;
     }
 
     /// Sets the font metrics.
@@ -88,6 +102,11 @@ impl Viewport {
     pub fn visible_lines(&self, total_lines: usize) -> std::ops::Range<usize> {
         if total_lines == 0 {
             return 0..0;
+        }
+        // A view scrolled a page past the last line draws nothing rather than
+        // the last line at a negative offset: there is no text there to draw.
+        if self.first_line >= total_lines {
+            return total_lines..total_lines;
         }
         let start = self.first_line.min(total_lines - 1);
         let end = (start + self.visible_line_count()).min(total_lines);
@@ -151,7 +170,26 @@ impl Viewport {
     /// document ends. `scroll_to_bottom` already used this value; the others
     /// used `total_lines - 1` and could scroll the text off the top of the
     /// window.
+    ///
+    /// [`Viewport::beyond`] adds a page to it, which is the manual's `Enable
+    /// scrolling beyond last line`: the last line can then be lifted to the top
+    /// of the window with nothing under it, rather than stopping at the bottom
+    /// edge.
     fn max_first_line(&self, total_lines: usize) -> usize {
+        let page = if self.beyond { self.full_line_count() } else { 0 };
+        // Never further than the last line at the top of the window: a page
+        // added to a document shorter than the window would otherwise scroll
+        // every line of it off the top, and the reader would be looking at a
+        // blank window with a document behind it.
+        (total_lines.saturating_sub(self.full_line_count()) + page).min(total_lines)
+    }
+
+    /// The largest `first_line` that still fills the window with the document.
+    ///
+    /// The end a caret is pulled back to: following a caret never scrolls past
+    /// the last line, whatever the scroll bar is allowed to do, or `Ctrl+End`
+    /// would put the caret's own line out of sight.
+    fn last_page_first_line(&self, total_lines: usize) -> usize {
         total_lines.saturating_sub(self.full_line_count())
     }
 
@@ -171,10 +209,12 @@ impl Viewport {
             self.first_line = line + 1 - full;
             self.top_offset = 0.0;
         }
-        // Clamped to the same far end as the scroll paths, so a viewport that
-        // was scrolled while its height was unknown is pulled back into the
-        // document the first time it is asked to show anything.
-        self.first_line = self.first_line.min(self.max_first_line(total_lines));
+        // Clamped to the end of the document rather than to the end of the
+        // scroll bar, so a viewport that was scrolled while its height was
+        // unknown -- or scrolled a page past the last line, with the setting on
+        // -- is pulled back onto the text the first time it is asked to show a
+        // caret that is in it.
+        self.first_line = self.first_line.min(self.last_page_first_line(total_lines));
     }
 
     /// Scrolls the minimum amount needed to bring pixel `x` into view.
@@ -195,8 +235,13 @@ impl Viewport {
     }
 
     /// Jumps to the bottom of the document.
+    ///
+    /// The end of the document, not the end of the scroll bar: `Ctrl+End` is a
+    /// jump to where the text ends, and a page of blank space under it is not
+    /// part of that. Scrolling further is what the scroll bar and the wheel are
+    /// for.
     pub fn scroll_to_bottom(&mut self, total_lines: usize) {
-        self.first_line = total_lines.saturating_sub(self.full_line_count());
+        self.first_line = self.last_page_first_line(total_lines);
         self.top_offset = 0.0;
     }
 }
@@ -274,6 +319,56 @@ mod tests {
         // 100 lines, 30 fit: the last line belongs at the bottom, so the
         // furthest the text may scroll is line 70 at the top.
         v.scroll_pixels(1e9, 100);
+        assert_eq!(v.first_line, 70);
+    }
+
+    #[test]
+    fn scrolling_beyond_the_last_line_is_a_page_and_only_when_asked() {
+        let mut v = vp();
+        // Off, the last line stops at the bottom edge, which is the end of the
+        // scroll bar this build has always had.
+        v.scroll_lines(1000, 100);
+        assert_eq!(v.first_line, 70);
+        // On, the last page can be lifted: the last line reaches the top of a
+        // window that holds thirty, and no further.
+        v.set_beyond(true);
+        v.scroll_lines(1000, 100);
+        assert_eq!(v.first_line, 100);
+        v.scroll_pixels(1e9, 100);
+        assert_eq!(v.first_line, 100);
+        // A caret's line is still pulled back onto the document: following a
+        // caret never leaves the text, whatever the scroll bar may do.
+        v.ensure_line_visible(99, 100);
+        assert_eq!(v.first_line, 70);
+        // A document shorter than the window gains no more than its own last
+        // line at the top: the point of the setting is a page of blank space
+        // under the text, not a blank window with the text behind it.
+        let mut short = vp();
+        short.scroll_lines(1000, 10);
+        assert_eq!(short.first_line, 0);
+        short.set_beyond(true);
+        short.scroll_lines(1000, 10);
+        assert_eq!(short.first_line, 10);
+    }
+
+    #[test]
+    fn a_view_scrolled_past_the_last_line_draws_nothing() {
+        let mut v = vp();
+        v.set_beyond(true);
+        v.scroll_lines(1000, 100);
+        assert_eq!(v.first_line, 100);
+        // There is no text under the last line, so no row is asked for: the
+        // alternative is the last line drawn at a negative offset.
+        assert_eq!(v.visible_lines(100), 100..100);
+    }
+
+    #[test]
+    fn scroll_to_bottom_is_the_end_of_the_text_not_the_end_of_the_bar() {
+        let mut v = vp();
+        v.set_beyond(true);
+        // `Ctrl+End` goes to where the text ends; the blank page under it is
+        // reached by scrolling, not by jumping.
+        v.scroll_to_bottom(100);
         assert_eq!(v.first_line, 70);
     }
 

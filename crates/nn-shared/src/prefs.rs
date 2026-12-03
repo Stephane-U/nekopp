@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 54;
+pub const ROWS: usize = 55;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +56,8 @@ pub enum Row {
     CaretBlink,
     /// How thick the current-line frame is, in pixels.
     FrameWidth,
+    /// Whether the view may scroll a page past the last line.
+    ScrollBeyond,
     Wrap,
     /// Which open documents are checked for a change on disk.
     FileStatus,
@@ -142,6 +144,7 @@ impl Row {
         Row::CaretStyle,
         Row::CaretBlink,
         Row::FrameWidth,
+        Row::ScrollBeyond,
         Row::Wrap,
         Row::FileStatus,
         Row::UpdateSilently,
@@ -212,6 +215,9 @@ impl Row {
             Row::CaretStyle => "Caret Width",
             Row::CaretBlink => "Blink Rate",
             Row::FrameWidth => "Frame Width",
+            // The manual's `Enable scrolling beyond last line`, on the same
+            // page as the three above it.
+            Row::ScrollBeyond => "Scroll Beyond Last Line",
             Row::Wrap => "Word Wrap",
             // The manual's name for the pair, kept short enough for the dialog:
             // the label says what is checked, and the values say how much.
@@ -318,6 +324,7 @@ impl Row {
                 | Row::AppendExtension
                 | Row::RecentSubmenu
                 | Row::LargeFile
+                | Row::ScrollBeyond
         )
     }
 
@@ -415,6 +422,7 @@ pub fn value_of_for(
             }
         }
         Row::FrameWidth => format!("{} px", settings.frame_width),
+        Row::ScrollBeyond => on_off(settings.scroll_beyond),
         Row::Wrap => on_off(settings.wrap),
         Row::FileStatus => tr(settings.file_status.label()).to_string(),
         Row::UpdateSilently => on_off(settings.update_silently),
@@ -646,6 +654,7 @@ pub fn adjust_for(
             let width = settings.frame_width as i32 + delta;
             settings.frame_width = width.clamp(MIN_FRAME_WIDTH as i32, MAX_FRAME_WIDTH as i32) as u16;
         }
+        Row::ScrollBeyond => settings.scroll_beyond = !settings.scroll_beyond,
         Row::Wrap => settings.wrap = !settings.wrap,
         // Three values, and none of them is an off position of the others, so
         // it steps rather than toggles -- `Disable` on a switch would read as
@@ -1020,6 +1029,19 @@ mod tests {
         assert!(!adjust(&mut settings, Row::FrameWidth, -1, &[]));
         settings.frame_width = MAX_FRAME_WIDTH;
         assert!(!adjust(&mut settings, Row::FrameWidth, 1, &[]));
+
+        // The scroll row is a switch, off, which is what this build did before
+        // it existed.
+        assert!(Row::ScrollBeyond.is_switch());
+        assert_eq!(
+            value_of(&settings, Row::ScrollBeyond, &languages, &identity),
+            "Off"
+        );
+        assert!(adjust(&mut settings, Row::ScrollBeyond, 1, &[]));
+        assert_eq!(
+            value_of(&settings, Row::ScrollBeyond, &languages, &identity),
+            "On"
+        );
     }
 
     #[test]

@@ -3070,6 +3070,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Frame Width | Pixels of the current line's frame, 1 to 5 | 1 |
 | Caret Width | 1, 2 or 3 pixels, None, Block or Block After: the caret's shape | 2 px |
 | Blink Rate | The caret's blink period, 0 to 2000 milliseconds, or `Steady` at zero | 500 ms |
+| Scroll Beyond Last Line | On or off: whether the view scrolls a page past the end of the text | Off |
 | Word Wrap | On or off | Off |
 | File Status Check | Disable, This document, All documents | All documents |
 | Update Silently | On or off: whether a change on disk is adopted without asking | On |
@@ -3212,6 +3213,17 @@ seen, and a window without focus does not blink at all -- there is nobody
 looking. A terminal cannot be told any of it: the cursor there belongs to the
 terminal emulator, so both rows name that as their reason rather than pretending
 to obey.
+
+Scroll Beyond Last Line is the manual's `Enable scrolling beyond last line`.
+Off, the last line of a document stops at the bottom edge of the window, which
+is where this editor has always stopped. On, the view may be scrolled a whole
+page further, until the last line is at the top with blank space under it --
+which is what a reader typing at the end of a document wants of the window, and
+what the scroll bar and the wheel can then do. The caret never goes there:
+following a caret is pulled back onto the text, so `Ctrl+End` still ends at the
+last line, and a document shorter than the window gains no more than its own
+last line at the top. The terminal has no such space below its text, so it names
+that as the reason it does not offer the row.
 
 The two large-file rows are the manual's Performance page, which Notepad++ added
 in v8.4.7 after quietly turning highlighting off above 200 MB for years. This

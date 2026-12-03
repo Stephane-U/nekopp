@@ -573,6 +573,8 @@
                 <Item id="Block After" name="Lohko jälkeen"/>
                 <Item id="the terminal's cursor" name="päätteen kohdistin"/>
                 <Item id="no frame in a terminal" name="ei kehystä päätteessä"/>
+                <Item id="Scroll Beyond Last Line" name="Vieritys viimeisen rivin yli"/>
+                <Item id="the terminal stops at the last line" name="pääte pysähtyy viimeiseen riviin"/>
             </Main>
         </Menu>
     </Native-Langue>

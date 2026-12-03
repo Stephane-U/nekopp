@@ -573,6 +573,8 @@
                 <Item id="Block After" name="Blok efter"/>
                 <Item id="the terminal's cursor" name="terminalens markør"/>
                 <Item id="no frame in a terminal" name="ingen ramme i en terminal"/>
+                <Item id="Scroll Beyond Last Line" name="Rul forbi sidste linje"/>
+                <Item id="the terminal stops at the last line" name="terminalen stopper ved sidste linje"/>
             </Main>
         </Menu>
     </Native-Langue>

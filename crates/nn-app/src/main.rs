@@ -2455,6 +2455,9 @@ impl State {
         self.apply_language();
         self.apply_saved_theme();
         self.reload_context_layout();
+        // The editor's own settings follow the dialog as it is pressed, not
+        // only once it closes: the two panes are drawn while it is open.
+        self.sync_editor();
         self.resize_view();
     }
 
@@ -2877,10 +2880,15 @@ impl State {
         };
         let words = self.settings.words();
         let large = self.settings.large_file_limit();
+        // A viewport question rather than an editor one: how far the view may
+        // scroll past the end of the text it is showing. Read before the
+        // editor is borrowed, because it lives on `self` too.
+        let beyond = self.settings.scroll_beyond;
         let editor = &mut self.tab_mut().editor;
         editor.set_indentation(indent);
         editor.set_words(words);
         editor.set_large_limit(large);
+        editor.viewport.set_beyond(beyond);
     }
 
     /// Whether the focus came back a moment ago, close enough that a key

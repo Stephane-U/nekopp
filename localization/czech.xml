@@ -573,6 +573,8 @@
                 <Item id="Block After" name="Blok za"/>
                 <Item id="the terminal's cursor" name="kurzor terminálu"/>
                 <Item id="no frame in a terminal" name="v terminálu žádný rámeček"/>
+                <Item id="Scroll Beyond Last Line" name="Posun za poslední řádek"/>
+                <Item id="the terminal stops at the last line" name="terminál končí u posledního řádku"/>
             </Main>
         </Menu>
     </Native-Langue>

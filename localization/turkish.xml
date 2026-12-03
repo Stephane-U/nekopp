@@ -573,6 +573,8 @@
                 <Item id="Block After" name="Sonra blok"/>
                 <Item id="the terminal's cursor" name="terminalin imleci"/>
                 <Item id="no frame in a terminal" name="terminalde çerçeve yok"/>
+                <Item id="Scroll Beyond Last Line" name="Son satırın ötesine kaydır"/>
+                <Item id="the terminal stops at the last line" name="terminal son satırda durur"/>
             </Main>
         </Menu>
     </Native-Langue>

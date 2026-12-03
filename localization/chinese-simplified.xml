@@ -573,6 +573,8 @@
                 <Item id="Block After" name="方块（后置）"/>
                 <Item id="the terminal's cursor" name="终端的光标"/>
                 <Item id="no frame in a terminal" name="终端中无边框"/>
+                <Item id="Scroll Beyond Last Line" name="滚动超过最后一行"/>
+                <Item id="the terminal stops at the last line" name="终端停在最后一行"/>
             </Main>
         </Menu>
     </Native-Langue>

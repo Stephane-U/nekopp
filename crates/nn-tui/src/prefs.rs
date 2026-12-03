@@ -60,6 +60,10 @@ fn unhonoured(row: Row) -> Option<&'static str> {
         // frame to make thicker.
         Row::CaretStyle | Row::CaretBlink => Some("the terminal's cursor"),
         Row::FrameWidth => Some("no frame in a terminal"),
+        // The terminal's scroll ends with the last line: the rows below it are
+        // the shell's own, and a pane that scrolled past its text would be
+        // showing the bar under the document.
+        Row::ScrollBeyond => Some("the terminal stops at the last line"),
         _ => None,
     }
 }

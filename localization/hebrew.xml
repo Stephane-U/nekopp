@@ -576,6 +576,8 @@
                 <Item id="Block After" name="בלוק אחרי"/>
                 <Item id="the terminal's cursor" name="הסמן של המסוף"/>
                 <Item id="no frame in a terminal" name="אין מסגרת במסוף"/>
+                <Item id="Scroll Beyond Last Line" name="גלילה מעבר לשורה האחרונה"/>
+                <Item id="the terminal stops at the last line" name="המסוף נעצר בשורה האחרונה"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -573,6 +573,8 @@
                 <Item id="Block After" name="Μπλοκ μετά"/>
                 <Item id="the terminal's cursor" name="ο κέρσορας του τερματικού"/>
                 <Item id="no frame in a terminal" name="χωρίς πλαίσιο στο τερματικό"/>
+                <Item id="Scroll Beyond Last Line" name="Κύλιση πέρα από την τελευταία γραμμή"/>
+                <Item id="the terminal stops at the last line" name="το τερματικό σταματά στην τελευταία γραμμή"/>
             </Main>
         </Menu>
     </Native-Langue>

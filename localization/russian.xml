@@ -573,6 +573,8 @@
                 <Item id="Block After" name="Блок после"/>
                 <Item id="the terminal's cursor" name="курсор терминала"/>
                 <Item id="no frame in a terminal" name="без рамки в терминале"/>
+                <Item id="Scroll Beyond Last Line" name="Прокрутка за последнюю строку"/>
+                <Item id="the terminal stops at the last line" name="терминал заканчивается на последней строке"/>
             </Main>
         </Menu>
     </Native-Langue>

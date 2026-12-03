@@ -573,6 +573,8 @@
                 <Item id="Block After" name="Blok za"/>
                 <Item id="the terminal's cursor" name="kursor terminala"/>
                 <Item id="no frame in a terminal" name="brak ramki w terminalu"/>
+                <Item id="Scroll Beyond Last Line" name="Przewijanie poza ostatni wiersz"/>
+                <Item id="the terminal stops at the last line" name="terminal kończy się na ostatnim wierszu"/>
             </Main>
         </Menu>
     </Native-Langue>
