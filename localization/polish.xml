@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Nie zapisuj"/>
                 <Item id="Save changes to %s?" name="Zapisać zmiany w %s?"/>
                 <Item id="Save this new file?" name="Zapisać ten nowy plik?"/>
+                <Item id="Update Silently" name="Aktualizuj po cichu"/>
+                <Item id="Keep" name="Zachowaj"/>
+                <Item id="Reload" name="Wczytaj ponownie"/>
+                <Item id="%s changed on disk. Reload it?" name="%s zmienił się na dysku. Wczytać ponownie?"/>
             </Main>
         </Menu>
     </Native-Langue>

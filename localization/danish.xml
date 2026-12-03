@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Gem ikke"/>
                 <Item id="Save changes to %s?" name="Gem ændringer i %s?"/>
                 <Item id="Save this new file?" name="Gem denne nye fil?"/>
+                <Item id="Update Silently" name="Opdater stille"/>
+                <Item id="Keep" name="Behold"/>
+                <Item id="Reload" name="Genindlæs"/>
+                <Item id="%s changed on disk. Reload it?" name="%s er ændret på disken. Vil du genindlæse?"/>
             </Main>
         </Menu>
     </Native-Langue>

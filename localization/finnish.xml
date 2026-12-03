@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Älä tallenna"/>
                 <Item id="Save changes to %s?" name="Tallennetaanko tiedoston %s muutokset?"/>
                 <Item id="Save this new file?" name="Tallennetaanko tämä uusi tiedosto?"/>
+                <Item id="Update Silently" name="Päivitä hiljaisesti"/>
+                <Item id="Keep" name="Säilytä"/>
+                <Item id="Reload" name="Lataa uudelleen"/>
+                <Item id="%s changed on disk. Reload it?" name="%s on muuttunut levyllä. Ladataanko uudelleen?"/>
             </Main>
         </Menu>
     </Native-Langue>

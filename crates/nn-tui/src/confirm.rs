@@ -64,6 +64,8 @@ pub struct Confirm {
     answers: Vec<String>,
     /// The answer `Enter` gives.
     chosen: usize,
+    /// The answer `Escape` gives: the last one, unless the caller names another.
+    cancel: usize,
 }
 
 impl Confirm {
@@ -74,6 +76,7 @@ impl Confirm {
             message: String::new(),
             answers: Vec::new(),
             chosen: 0,
+            cancel: 0,
         }
     }
 
@@ -88,8 +91,20 @@ impl Confirm {
     /// read the box gives: every caller passes the destructive answer second for
     /// that reason, so a stray `Enter` cannot throw work away.
     pub fn ask(&mut self, message: &str, answers: &[&str]) {
+        self.ask_cancelling(message, answers, answers.len().saturating_sub(1));
+    }
+
+    /// The same question, with `cancel` as the answer `Escape` gives.
+    ///
+    /// The last answer is the way out for every box of three, which is why
+    /// [`Confirm::ask`] means exactly that. A box of two where neither answer is
+    /// Cancel has to say so: asking whether to reload a file that changed under
+    /// an open buffer, `Escape` must mean `Keep`, and the answer that loses the
+    /// buffer must not be the one a key pressed to dismiss things gives.
+    pub fn ask_cancelling(&mut self, message: &str, answers: &[&str], cancel: usize) {
         self.message = message.to_string();
         self.answers = answers.iter().map(|answer| answer.to_string()).collect();
+        self.cancel = cancel.min(self.answers.len().saturating_sub(1));
         self.chosen = 0;
         self.open = true;
     }
@@ -100,6 +115,7 @@ impl Confirm {
         self.message.clear();
         self.answers.clear();
         self.chosen = 0;
+        self.cancel = 0;
     }
 
     /// The question, as it was asked.
@@ -126,7 +142,7 @@ impl Confirm {
 
     /// The answer `Escape` gives: the last one, which every caller makes Cancel.
     pub fn cancel_index(&self) -> usize {
-        self.answers.len().saturating_sub(1)
+        self.cancel.min(self.answers.len().saturating_sub(1))
     }
 
     /// The answer whose label starts with `letter`, if one does.
@@ -439,6 +455,23 @@ mod tests {
         // what stops it landing in the document behind the box.
         assert_eq!(confirm.handle(Key::Char('z')), Step::Moved);
         assert!(confirm.is_open());
+    }
+
+    #[test]
+    fn a_box_with_no_cancel_answer_names_its_own_way_out() {
+        // The reload question: `Keep` and `Reload`, and neither of them is the
+        // way out of a box. Escape must give `Keep`, because the other answer
+        // throws the buffer away and Escape is the key pressed to dismiss things.
+        let mut confirm = Confirm::new();
+        confirm.ask_cancelling("asked.txt changed on disk. Reload it?", &["Keep", "Reload"], 0);
+        assert_eq!(confirm.cancel_index(), 0);
+        assert_eq!(confirm.handle(Key::Escape), Step::Answered(0));
+        // Enter is still the chosen answer, which is the same one here.
+        assert_eq!(confirm.handle(Key::Enter), Step::Answered(0));
+        // And a box that asks the ordinary way keeps the last answer for Escape.
+        confirm.ask("Close it?", &["Save", "Don't Save", "Cancel"]);
+        assert_eq!(confirm.cancel_index(), 2);
+        assert_eq!(confirm.handle(Key::Escape), Step::Answered(2));
     }
 
     #[test]

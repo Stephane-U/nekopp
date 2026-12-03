@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Не зберігати"/>
                 <Item id="Save changes to %s?" name="Зберегти зміни в %s?"/>
                 <Item id="Save this new file?" name="Зберегти цей новий файл?"/>
+                <Item id="Update Silently" name="Оновлювати тихо"/>
+                <Item id="Keep" name="Залишити"/>
+                <Item id="Reload" name="Перезавантажити"/>
+                <Item id="%s changed on disk. Reload it?" name="%s змінено на диску. Перезавантажити?"/>
             </Main>
         </Menu>
     </Native-Langue>

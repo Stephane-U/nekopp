@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Να μη γίνει αποθήκευση"/>
                 <Item id="Save changes to %s?" name="Αποθήκευση αλλαγών στο %s;"/>
                 <Item id="Save this new file?" name="Αποθήκευση αυτού του νέου αρχείου;"/>
+                <Item id="Update Silently" name="Σιωπηλή ενημέρωση"/>
+                <Item id="Keep" name="Διατήρηση"/>
+                <Item id="Reload" name="Επαναφόρτωση"/>
+                <Item id="%s changed on disk. Reload it?" name="Το %s άλλαξε στον δίσκο. Επαναφόρτωση;"/>
             </Main>
         </Menu>
     </Native-Langue>

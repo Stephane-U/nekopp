@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Spara inte"/>
                 <Item id="Save changes to %s?" name="Spara ändringar i %s?"/>
                 <Item id="Save this new file?" name="Spara den här nya filen?"/>
+                <Item id="Update Silently" name="Uppdatera tyst"/>
+                <Item id="Keep" name="Behåll"/>
+                <Item id="Reload" name="Läs in igen"/>
+                <Item id="%s changed on disk. Reload it?" name="%s har ändrats på disken. Vill du läsa in igen?"/>
             </Main>
         </Menu>
     </Native-Langue>

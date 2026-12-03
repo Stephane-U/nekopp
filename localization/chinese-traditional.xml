@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="不儲存"/>
                 <Item id="Save changes to %s?" name="要儲存對 %s 的變更嗎？"/>
                 <Item id="Save this new file?" name="要儲存這個新檔案嗎？"/>
+                <Item id="Update Silently" name="靜默更新"/>
+                <Item id="Keep" name="保留"/>
+                <Item id="Reload" name="重新載入"/>
+                <Item id="%s changed on disk. Reload it?" name="%s 已在磁碟上變更。是否重新載入？"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Kaydetme"/>
                 <Item id="Save changes to %s?" name="%s üzerindeki değişiklikler kaydedilsin mi?"/>
                 <Item id="Save this new file?" name="Bu yeni dosya kaydedilsin mi?"/>
+                <Item id="Update Silently" name="Sessizce güncelle"/>
+                <Item id="Keep" name="Koru"/>
+                <Item id="Reload" name="Yeniden yükle"/>
+                <Item id="%s changed on disk. Reload it?" name="%s diskte değişti. Yeniden yüklensin mi?"/>
             </Main>
         </Menu>
     </Native-Langue>

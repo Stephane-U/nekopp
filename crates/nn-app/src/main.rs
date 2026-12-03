@@ -51,7 +51,7 @@ use nn_core::run::{RunCommand, RunContext};
 use nn_core::{
     file_stamp, lines, now_secs, path_prefix, prefix_range,
     parse_query, scan_symbols, split_replacement,
-    DiskChange, Document, Editor, Encoding, EolMode, FindInFiles, Highlighter, Macro, Motion,
+    Document, Editor, Encoding, EolMode, FindInFiles, Highlighter, Macro, Motion,
     Projects, Step, Tree, Typed, UdlSet,
     MAX_CANDIDATES, MAX_REPEAT,
 };
@@ -878,6 +878,14 @@ struct State {
     /// question was asked in: the count is answered on one click and the write
     /// happens on the next.
     pending_replace: Option<(FindInFiles, String, String)>,
+    /// The files that changed on disk and have not been answered about yet.
+    ///
+    /// One question at a time, in the order the poll met them: a second box would
+    /// be a second thing to answer, and the paths name tabs that a click could
+    /// have moved. Kept by path rather than by index for that reason.
+    pending_reloads: std::collections::VecDeque<std::path::PathBuf>,
+    /// The file the question on screen is about.
+    reload_pending: Option<std::path::PathBuf>,
     /// The program's own update: the release feed, the download and the swap.
     ///
     /// One for the process rather than one per document: there is one program
@@ -2040,6 +2048,8 @@ impl State {
             result_cursor: None,
             pending_hash: None,
             pending_replace: None,
+            pending_reloads: std::collections::VecDeque::new(),
+            reload_pending: None,
             updates,
             pending_update: false,
             update_box: false,
@@ -2547,29 +2557,35 @@ impl State {
             return;
         }
         let follow = self.settings.scroll_after_reload;
+        let silently = self.settings.update_silently;
         // The tab in front is at this offset of the flat list: `all_tabs` walks
         // the focused pane first, and `self.active` indexes that pane.
         let front = self.active;
         let mut reloaded = 0;
         let mut conflicts = 0;
+        let mut asked: Vec<std::path::PathBuf> = Vec::new();
         for (index, tab) in self.all_tabs().enumerate() {
             if !polls_disk(mode, index, front) {
                 continue;
             }
-            match tab.editor.doc.disk_change() {
-                DiskChange::None => continue,
-                DiskChange::Conflict => {
-                    // A monitored tab is a file being watched, not edited: the
-                    // whole point of tail -f is that the newest bytes win, so the
-                    // conflict is resolved in the file's favour rather than the
-                    // buffer's. Every other tab keeps the user's unsaved work.
-                    if !tab.monitoring {
-                        tab.editor.doc.note_disk_conflict();
-                        conflicts += 1;
-                        continue;
-                    }
+            let change = tab.editor.doc.disk_change();
+            // A monitored tab is a file being watched, not edited: the whole
+            // point of tail -f is that the newest bytes win. Every other tab
+            // keeps the user's unsaved work, and asks when the switch says so.
+            match nn_shared::disk::action(change, silently, tab.monitoring) {
+                nn_shared::disk::DiskAction::Nothing => continue,
+                nn_shared::disk::DiskAction::Flag => {
+                    tab.editor.doc.note_disk_conflict();
+                    conflicts += 1;
+                    continue;
                 }
-                DiskChange::Reload => {}
+                nn_shared::disk::DiskAction::Ask => {
+                    if let Some(path) = tab.editor.doc.path() {
+                        asked.push(path.to_path_buf());
+                    }
+                    continue;
+                }
+                nn_shared::disk::DiskAction::Adopt => {}
             }
             if tab.editor.doc.reload().is_ok() {
                 // The text is new, so the styling and the folds are stale. Both
@@ -2590,6 +2606,16 @@ impl State {
                 reloaded += 1;
             }
         }
+        for path in asked {
+            // The poll runs five times a second and a question stays up until it
+            // is answered, so the same file arrives here again and again: asking
+            // twice about one file is a box the reader has to answer twice.
+            if self.reload_pending.as_deref() != Some(path.as_path())
+                && !self.pending_reloads.contains(&path)
+            {
+                self.pending_reloads.push_back(path);
+            }
+        }
         if reloaded > 0 {
             self.status
                 .set_message(Some(nn_shared::host::disk_reloaded(reloaded)));
@@ -2602,6 +2628,80 @@ impl State {
             self.update_title();
             self.window.request_redraw();
         }
+        self.ask_next_reload();
+    }
+
+    /// Asks about the next file that changed on disk, if the box is free.
+    ///
+    /// One question at a time and in the order the poll met them, because the
+    /// box is one box: two questions would be two answers to give to the same
+    /// key. A path whose tab has gone is skipped rather than asked about.
+    fn ask_next_reload(&mut self) {
+        if self.confirm.is_open() {
+            return;
+        }
+        while let Some(path) = self.pending_reloads.pop_front() {
+            if self.tab_at_path(&path).is_none() {
+                continue;
+            }
+            let name = path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.display().to_string());
+            let question = self.tr_with(nn_shared::disk::RELOAD_QUESTION, &name);
+            let answers: Vec<String> = nn_shared::disk::RELOAD_ANSWERS
+                .iter()
+                .map(|answer| self.tr(answer))
+                .collect();
+            let answers: Vec<&str> = answers.iter().map(String::as_str).collect();
+            self.reload_pending = Some(path);
+            // Escape has to mean `Keep`: the last answer is `Reload`, and the key
+            // a reader presses to dismiss a box must not throw a buffer away.
+            self.confirm.ask_cancelling(&question, &answers, 0);
+            self.window.request_redraw();
+            return;
+        }
+    }
+
+    /// Reads `path` again into whichever tab holds it, and says so.
+    ///
+    /// Returns whether it could: a file that has been deleted between the
+    /// question and the answer is not read, and the buffer keeps what it has.
+    fn adopt_disk_change(&mut self, path: &std::path::Path) -> bool {
+        let follow = self.settings.scroll_after_reload;
+        let Some(tab) = self.tab_at_path(path) else {
+            return false;
+        };
+        if tab.editor.doc.reload().is_err() {
+            return false;
+        }
+        tab.style_all();
+        // The caret may now be past the end of a shorter file.
+        let caret = tab.editor.caret();
+        tab.editor.set_caret(caret);
+        if follow {
+            let total = tab.editor.doc.visible_line_count();
+            tab.editor.viewport.scroll_to_bottom(total);
+        }
+        self.update_title();
+        true
+    }
+
+    /// Keeps the buffer and flags the file as changed under it.
+    fn keep_disk_change(&mut self, path: &std::path::Path) {
+        if let Some(tab) = self.tab_at_path(path) {
+            tab.editor.doc.note_disk_conflict();
+        }
+        self.update_title();
+    }
+
+    /// The tab holding `path`, in either pane.
+    fn tab_at_path(&mut self, path: &std::path::Path) -> Option<&mut Tab> {
+        let second = self.other.as_mut().map(|pane| pane.tabs.iter_mut());
+        self.tabs
+            .iter_mut()
+            .chain(second.into_iter().flatten())
+            .find(|tab| tab.editor.doc.path() == Some(path))
     }
 
     /// Whether any open buffer has unsaved changes.
@@ -3387,6 +3487,22 @@ impl State {
     /// Answers the question box.
     fn answer_confirm(&mut self, index: usize) {
         self.confirm.close();
+        if let Some(path) = self.reload_pending.take() {
+            // Keep first, Reload second, for the reason the answers are in that
+            // order at all: reloading is the answer that loses text.
+            let said = if index == 0 {
+                self.keep_disk_change(&path);
+                nn_shared::host::disk_conflicts(1)
+            } else if self.adopt_disk_change(&path) {
+                nn_shared::host::disk_reloaded(1)
+            } else {
+                "The file could not be read again".to_string()
+            };
+            self.status.set_message(Some(said));
+            self.ask_next_reload();
+            self.window.request_redraw();
+            return;
+        }
         if self.pending_update {
             self.pending_update = false;
             if index == 0 {

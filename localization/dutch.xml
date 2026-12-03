@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Niet opslaan"/>
                 <Item id="Save changes to %s?" name="Wijzigingen in %s opslaan?"/>
                 <Item id="Save this new file?" name="Dit nieuwe bestand opslaan?"/>
+                <Item id="Update Silently" name="Stil bijwerken"/>
+                <Item id="Keep" name="Behouden"/>
+                <Item id="Reload" name="Opnieuw laden"/>
+                <Item id="%s changed on disk. Reload it?" name="%s is gewijzigd op schijf. Opnieuw laden?"/>
             </Main>
         </Menu>
     </Native-Langue>

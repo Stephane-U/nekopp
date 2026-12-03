@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Не сохранять"/>
                 <Item id="Save changes to %s?" name="Сохранить изменения в %s?"/>
                 <Item id="Save this new file?" name="Сохранить этот новый файл?"/>
+                <Item id="Update Silently" name="Обновлять молча"/>
+                <Item id="Keep" name="Оставить"/>
+                <Item id="Reload" name="Перезагрузить"/>
+                <Item id="%s changed on disk. Reload it?" name="%s изменён на диске. Перезагрузить?"/>
             </Main>
         </Menu>
     </Native-Langue>

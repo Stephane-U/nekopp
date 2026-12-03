@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Ikke lagre"/>
                 <Item id="Save changes to %s?" name="Lagre endringer i %s?"/>
                 <Item id="Save this new file?" name="Lagre denne nye filen?"/>
+                <Item id="Update Silently" name="Oppdater stille"/>
+                <Item id="Keep" name="Behold"/>
+                <Item id="Reload" name="Last inn på nytt"/>
+                <Item id="%s changed on disk. Reload it?" name="%s er endret på disken. Vil du laste inn på nytt?"/>
             </Main>
         </Menu>
     </Native-Langue>

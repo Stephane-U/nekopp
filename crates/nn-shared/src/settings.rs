@@ -450,6 +450,15 @@ pub struct Settings {
     /// choice existed: a build that rewrites a header while it is open in a tab
     /// behind the one being edited is the case the poll is for.
     pub file_status: FileStatus,
+    /// Whether a change on disk is adopted without asking.
+    ///
+    /// On, which is what this build did before the question existed: a clean
+    /// buffer was reloaded and a dirty one was flagged. Off, every change is
+    /// asked about in both front-ends, which is the manual's `Update silently`
+    /// left unchecked -- the reader decides which of the two texts is the one
+    /// they meant, because two writers of one file is exactly the case where
+    /// neither answer can be guessed.
+    pub update_silently: bool,
     /// Whether find-in-files walks into folders whose name starts with a dot.
     ///
     /// Off, so a tree's `.git` and `.cache` stay out of a search. A source tree
@@ -739,6 +748,7 @@ impl Default for Settings {
             indent_overrides: Vec::new(),
             wrap: false,
             file_status: FileStatus::All,
+            update_silently: true,
             search_hidden: false,
             search_depth: 24,
             auto_close_tags: true,
@@ -887,6 +897,7 @@ impl Settings {
                 "file_status" => {
                     settings.file_status = FileStatus::from_key(value).unwrap_or_default()
                 }
+                "update_silently" => settings.update_silently = value == "on",
                 "search_hidden" => settings.search_hidden = value == "on",
                 "auto_close_tags" => settings.auto_close_tags = value == "on",
                 "search_depth" => {
@@ -1076,6 +1087,10 @@ impl Settings {
         }
         out.push_str(&format!("wrap {}\n", on_off(self.wrap)));
         out.push_str(&format!("file_status {}\n", self.file_status.key()));
+        out.push_str(&format!(
+            "update_silently {}\n",
+            on_off(self.update_silently)
+        ));
         out.push_str(&format!("search_hidden {}\n", on_off(self.search_hidden)));
         out.push_str(&format!("search_depth {}\n", self.search_depth));
         out.push_str(&format!(
@@ -1327,6 +1342,7 @@ mod tests {
             tab_width: 8,
             wrap: true,
             file_status: FileStatus::Current,
+            update_silently: false,
             search_hidden: true,
             search_depth: 5,
             auto_close_tags: false,

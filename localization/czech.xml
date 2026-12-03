@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Neukládat"/>
                 <Item id="Save changes to %s?" name="Uložit změny v souboru %s?"/>
                 <Item id="Save this new file?" name="Uložit tento nový soubor?"/>
+                <Item id="Update Silently" name="Aktualizovat tiše"/>
+                <Item id="Keep" name="Ponechat"/>
+                <Item id="Reload" name="Znovu načíst"/>
+                <Item id="%s changed on disk. Reload it?" name="%s se na disku změnil. Načíst znovu?"/>
             </Main>
         </Menu>
     </Native-Langue>

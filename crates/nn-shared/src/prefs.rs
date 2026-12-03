@@ -15,7 +15,7 @@
 
 //! The rows of the preferences dialog.
 //!
-//! The dialog is the same dialog in both front-ends: same thirty-one
+//! The dialog is the same dialog in both front-ends: the same forty-two
 //! settings in the same order, because a user who has learned where Tab Width
 //! sits should find it there whichever one they opened. So the order, the
 //! labels and -- the part that matters more -- which rows are switches, which
@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 41;
+pub const ROWS: usize = 42;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +49,8 @@ pub enum Row {
     Wrap,
     /// Which open documents are checked for a change on disk.
     FileStatus,
+    /// Whether a change on disk is adopted without asking.
+    UpdateSilently,
     /// Whether a reload scrolls to the end of the document.
     ScrollAfterReload,
     /// Whether a `>` typed in HTML or XML writes the closing tag.
@@ -112,6 +114,7 @@ impl Row {
         Row::LanguageIndentUsing,
         Row::Wrap,
         Row::FileStatus,
+        Row::UpdateSilently,
         Row::ScrollAfterReload,
         Row::AutoCloseTags,
         Row::SearchHiddenFolders,
@@ -165,6 +168,9 @@ impl Row {
             // The manual's name for the pair, kept short enough for the dialog:
             // the label says what is checked, and the values say how much.
             Row::FileStatus => "File Status Check",
+            // The manual's name for the switch that turns the question off: a
+            // tick box under the pulldown that says what the check does.
+            Row::UpdateSilently => "Update Silently",
             Row::ScrollAfterReload => "Scroll After Reload",
             Row::AutoCloseTags => "Auto-Close Tags",
             // The two rows a search of a tree is tuned with. Prefixed like the
@@ -218,6 +224,7 @@ impl Row {
             self,
             Row::BackspaceUnindents
                 | Row::Wrap
+                | Row::UpdateSilently
                 | Row::ScrollAfterReload
                 | Row::AutoCloseTags
                 | Row::SearchHiddenFolders
@@ -322,6 +329,7 @@ pub fn value_of_for(
         }
         Row::Wrap => on_off(settings.wrap),
         Row::FileStatus => tr(settings.file_status.label()).to_string(),
+        Row::UpdateSilently => on_off(settings.update_silently),
         Row::ScrollAfterReload => on_off(settings.scroll_after_reload),
         Row::AutoCloseTags => on_off(settings.auto_close_tags),
         Row::SearchHiddenFolders => on_off(settings.search_hidden),
@@ -512,6 +520,7 @@ pub fn adjust_for(
             let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
             settings.file_status = all[next];
         }
+        Row::UpdateSilently => settings.update_silently = !settings.update_silently,
         Row::ScrollAfterReload => settings.scroll_after_reload = !settings.scroll_after_reload,
         Row::AutoCloseTags => settings.auto_close_tags = !settings.auto_close_tags,
         Row::SearchHiddenFolders => settings.search_hidden = !settings.search_hidden,
@@ -998,6 +1007,35 @@ mod tests {
         // The direction is ignored, which is what a switch row is.
         assert!(adjust(&mut settings, Row::ScrollAfterReload, -1, &languages));
         assert!(!settings.scroll_after_reload);
+    }
+
+    #[test]
+    fn the_update_silently_row_is_a_switch_beside_the_file_status_one() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // On, which is what the poll did before the switch existed: a settings
+        // file with no line for it keeps the build's own answer.
+        assert!(settings.update_silently);
+        assert_eq!(
+            value_of(&settings, Row::UpdateSilently, &languages, &identity),
+            "On",
+        );
+        // The three rows the poll is asked about stand together, in the order
+        // the poll reads them: which files, whether to ask, where to scroll.
+        let at = Row::ALL
+            .iter()
+            .position(|row| *row == Row::FileStatus)
+            .expect("the File Status Check row");
+        assert_eq!(Row::ALL[at + 1], Row::UpdateSilently);
+        assert_eq!(Row::ALL[at + 2], Row::ScrollAfterReload);
+        assert!(Row::UpdateSilently.is_switch());
+        // A switch ignores the direction, which is what makes it one.
+        assert!(adjust(&mut settings, Row::UpdateSilently, -1, &languages));
+        assert!(!settings.update_silently);
+        assert_eq!(
+            value_of(&settings, Row::UpdateSilently, &languages, &identity),
+            "Off",
+        );
     }
 
     #[test]

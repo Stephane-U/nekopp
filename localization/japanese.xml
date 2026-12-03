@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="保存しない"/>
                 <Item id="Save changes to %s?" name="%s への変更を保存しますか？"/>
                 <Item id="Save this new file?" name="この新しいファイルを保存しますか？"/>
+                <Item id="Update Silently" name="サイレント更新"/>
+                <Item id="Keep" name="保持"/>
+                <Item id="Reload" name="再読み込み"/>
+                <Item id="%s changed on disk. Reload it?" name="%s はディスク上で変更されました。再読み込みしますか？"/>
             </Main>
         </Menu>
     </Native-Langue>

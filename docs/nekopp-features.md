@@ -3061,6 +3061,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Language Indent Using | Same as default, Space characters or Tab character, for the document's language | Same as default |
 | Word Wrap | On or off | Off |
 | File Status Check | Disable, This document, All documents | All documents |
+| Update Silently | On or off: whether a change on disk is adopted without asking | On |
 | Scroll After Reload | On or off: whether a reload follows the end of the file | Off |
 | Auto-Close Tags | On or off: whether a `>` typed in HTML or XML writes the closing tag | On |
 | Search Hidden Folders | On or off: whether find-in-files walks into folders whose name starts with a dot | Off |
@@ -3135,7 +3136,7 @@ and keeps the last ten per file, deleting the oldest. The document's read-only
 state, the zoom, the split and the tab layout are not in this dialog: they belong
 to a view rather than to the program, and they are reachable from the View menu.
 
-The two file status rows are the manual's File Status Auto-Detection. Both
+The three file status rows are the manual's File Status Auto-Detection. Both
 front-ends poll: once a second, one `stat` per checked document, which is
 microseconds and holds no descriptor open the way a watch would. The first row
 decides how many documents that is: none, the one in front, or every open one.
@@ -3143,14 +3144,18 @@ The default is every open one, which is what the build did before the row
 existed. A document whose file changed is read again unless it has unsaved
 edits, in which case the buffer wins and the tab is flagged instead; a tab
 monitored with tail -f resolves the other way, because there the file is the
-point. The second row decides where the view lands after a reload: off, the
-scroll stays where it was, which is what someone editing wants; on, the view
-goes to the last line, which is what a log being appended to wants. The two
-front-ends get there differently, because a window has a view position of its
-own and a cell grid does not: the window scrolls and leaves the caret where it
-was, and the terminal moves the caret to the end, since every frame there
-scrolls just enough to keep the caret on screen. On is off by default, so a
-reload never moves anything unless it was asked to.
+point. That is what Update Silently decides, and it is on by default: off, every
+change is a question -- `<name> changed on disk. Reload it?` with Keep and
+Reload, Keep first so a stray Enter cannot throw a buffer away -- asked one
+document at a time, in the order the poll met them. The last row decides where
+the view lands after a reload: off, the scroll stays where it was, which is what
+someone editing wants; on, the view goes to the last line, which is what a log
+being appended to wants. The two front-ends get there differently, because a
+window has a view position of its own and a cell grid does not: the window
+scrolls and leaves the caret where it was, and the terminal moves the caret to
+the end, since every frame there scrolls just enough to keep the caret on
+screen. It is off by default, so a reload never moves anything unless it was
+asked to.
 
 The file dialog choice exists because neither answer is right everywhere. The
 XDG portal is the native chooser and respects the desktop's bookmarks, but it

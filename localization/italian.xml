@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Non salvare"/>
                 <Item id="Save changes to %s?" name="Salvare le modifiche a %s?"/>
                 <Item id="Save this new file?" name="Salvare questo nuovo file?"/>
+                <Item id="Update Silently" name="Aggiorna silenziosamente"/>
+                <Item id="Keep" name="Mantieni"/>
+                <Item id="Reload" name="Ricarica"/>
+                <Item id="%s changed on disk. Reload it?" name="%s è cambiato su disco. Ricaricarlo?"/>
             </Main>
         </Menu>
     </Native-Langue>

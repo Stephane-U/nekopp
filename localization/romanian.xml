@@ -548,6 +548,10 @@
                 <Item id="Don't Save" name="Nu salva"/>
                 <Item id="Save changes to %s?" name="Salvați modificările în %s?"/>
                 <Item id="Save this new file?" name="Salvați acest fișier nou?"/>
+                <Item id="Update Silently" name="Actualizează în silențios"/>
+                <Item id="Keep" name="Păstrează"/>
+                <Item id="Reload" name="Reîncarcă"/>
+                <Item id="%s changed on disk. Reload it?" name="%s s-a modificat pe disc. Reîncărcați?"/>
             </Main>
         </Menu>
     </Native-Langue>

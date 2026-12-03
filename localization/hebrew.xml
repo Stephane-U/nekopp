@@ -551,6 +551,10 @@
                 <Item id="Don't Save" name="לא לשמור"/>
                 <Item id="Save changes to %s?" name="לשמור שינויים ב-%s?"/>
                 <Item id="Save this new file?" name="לשמור את הקובץ החדש הזה?"/>
+                <Item id="Update Silently" name="עדכון שקט"/>
+                <Item id="Keep" name="השאר"/>
+                <Item id="Reload" name="טען מחדש"/>
+                <Item id="%s changed on disk. Reload it?" name="%s השתנה בדיסק. לטעון מחדש?"/>
             </Main>
         </Menu>
     </Native-Langue>
