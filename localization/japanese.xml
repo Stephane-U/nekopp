@@ -563,6 +563,8 @@
                 <Item id="Frame" name="枠"/>
                 <Item id="Word Characters" name="単語文字"/>
                 <Item id="Word characters:" name="単語文字："/>
+                <Item id="Large File Restriction" name="大きなファイルの制限"/>
+                <Item id="Large File Size" name="大きなファイルのサイズ"/>
             </Main>
         </Menu>
     </Native-Langue>

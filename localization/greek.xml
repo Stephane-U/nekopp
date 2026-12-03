@@ -563,6 +563,8 @@
                 <Item id="Frame" name="Πλαίσιο"/>
                 <Item id="Word Characters" name="Χαρακτήρες λέξης"/>
                 <Item id="Word characters:" name="Χαρακτήρες λέξης:"/>
+                <Item id="Large File Restriction" name="Περιορισμός μεγάλων αρχείων"/>
+                <Item id="Large File Size" name="Μέγεθος μεγάλου αρχείου"/>
             </Main>
         </Menu>
     </Native-Langue>

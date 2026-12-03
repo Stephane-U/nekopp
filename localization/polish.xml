@@ -563,6 +563,8 @@
                 <Item id="Frame" name="Ramka"/>
                 <Item id="Word Characters" name="Znaki słowa"/>
                 <Item id="Word characters:" name="Znaki słowa:"/>
+                <Item id="Large File Restriction" name="Ograniczenie dużych plików"/>
+                <Item id="Large File Size" name="Rozmiar dużego pliku"/>
             </Main>
         </Menu>
     </Native-Langue>

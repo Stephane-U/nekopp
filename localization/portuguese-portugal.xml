@@ -563,6 +563,8 @@
                 <Item id="Frame" name="Moldura"/>
                 <Item id="Word Characters" name="Caracteres de palavra"/>
                 <Item id="Word characters:" name="Caracteres de palavra:"/>
+                <Item id="Large File Restriction" name="Restrição de ficheiros grandes"/>
+                <Item id="Large File Size" name="Tamanho de ficheiro grande"/>
             </Main>
         </Menu>
     </Native-Langue>

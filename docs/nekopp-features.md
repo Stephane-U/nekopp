@@ -3097,6 +3097,8 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Default Directory | Follow the document, or the last used: where the browser and the Save As field start | Follow the document |
 | Recent Files Count | How many recent files the File menu lists, 1 to 30 | 10 |
 | Recent Files in Submenu | On or off: whether the list stands in a `Recent Files` submenu of the File menu | Off |
+| Large File Restriction | On or off: whether a document past the size below stops being highlighted and folded | On |
+| Large File Size | The size that triggers it, in megabytes, 1 to 4096 | 16 MB |
 | Tab Bar | Single Row, Multi-line or Vertical | Single Row |
 | Tab Double Click Closes | On or off; the window only, as the terminal has no mouse | Off |
 | Tab Exit On Last | On or off: closing the last document closes the editor | Off |
@@ -3193,6 +3195,25 @@ terminal has no pixel between two rows to draw a rectangle in, so it draws
 `Frame` as the lit line number in the margin and keeps the band for `Highlight
 Background`; `None` takes even the number away, and the caret block is left
 saying where the caret is.
+
+The two large-file rows are the manual's Performance page, which Notepad++ added
+in v8.4.7 after quietly turning highlighting off above 200 MB for years. This
+editor never had the quiet part: past sixteen million characters a document is
+not highlighted and not folded, and the status bar says `LARGE` so that a reader
+knows why. That constant is a preference now. The switch is the page's `Enable
+Large File Restriction`, and the size is its `Define Large File Size`, in
+megabytes, one to four thousand and ninety-six -- a ceiling nobody can reach is
+the switch turned off with extra steps. The default stays sixteen rather than the
+manual's two hundred, because sixteen million characters is where highlighting
+already costs several seconds on the machines this editor runs on. The page's
+other four rows, which say what *stays* available in a large file -- completion,
+Smart Highlighting, brace match, clickable links -- are not here: those four are
+off for a large file in this build and are not choices yet. Turning the
+restriction off is one number rather than a second flag, so a front-end asks
+`Settings::large_file_limit` once and hands the answer to the editor.
+`Document::is_large` is gone with it: the ceiling belongs to the editor, which is
+where the preference arrives, and every call site that used to ask a document
+asks the editor that holds it.
 
 The Word Characters row is the manual's Delimiter page, and the second row here
 that opens a field rather than stepping a value. Notepad++ puts two boxes on

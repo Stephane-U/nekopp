@@ -1395,15 +1395,6 @@ impl Document {
         }
     }
 
-    /// Whether the document is big enough to open in large-file mode.
-    ///
-    /// Measured on a 100 MB file: parsing takes 1.3 s, highlighting 6.5 s, and
-    /// folding 4.1 s. Skipping the last two is the difference between a file that
-    /// opens and a file that appears to hang.
-    pub fn is_large(&self) -> bool {
-        self.len_chars() > LARGE_FILE_CHARS
-    }
-
     /// Whether the document has unsaved changes.
     pub fn is_dirty(&self) -> bool {
         self.dirty
@@ -2315,23 +2306,6 @@ mod tests {
         // there and cannot be read stays an error, so the editor never offers
         // to replace something the user has not seen with an empty buffer.
         assert!(Document::open(std::env::temp_dir()).is_err());
-    }
-
-    #[test]
-    fn a_small_document_is_not_large() {
-        assert!(!Document::from_text("hello\nworld\n").is_large());
-    }
-
-    #[test]
-    fn a_document_over_the_threshold_is_large() {
-        let text = "a".repeat(LARGE_FILE_CHARS + 1);
-        assert!(Document::from_text(&text).is_large());
-    }
-
-    #[test]
-    fn the_threshold_itself_is_not_large() {
-        let text = "a".repeat(LARGE_FILE_CHARS);
-        assert!(!Document::from_text(&text).is_large());
     }
 
     #[test]

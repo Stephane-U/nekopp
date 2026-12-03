@@ -563,6 +563,8 @@
                 <Item id="Frame" name="Kader"/>
                 <Item id="Word Characters" name="Woordtekens"/>
                 <Item id="Word characters:" name="Woordtekens:"/>
+                <Item id="Large File Restriction" name="Beperking grote bestanden"/>
+                <Item id="Large File Size" name="Grootte groot bestand"/>
             </Main>
         </Menu>
     </Native-Langue>

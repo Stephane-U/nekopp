@@ -563,6 +563,8 @@
                 <Item id="Frame" name="Kehys"/>
                 <Item id="Word Characters" name="Sanamerkit"/>
                 <Item id="Word characters:" name="Sanamerkit:"/>
+                <Item id="Large File Restriction" name="Suurten tiedostojen rajoitus"/>
+                <Item id="Large File Size" name="Suuren tiedoston koko"/>
             </Main>
         </Menu>
     </Native-Langue>

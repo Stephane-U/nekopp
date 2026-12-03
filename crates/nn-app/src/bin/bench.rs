@@ -198,7 +198,7 @@ fn slowload(path: Option<&Path>) {
                  to do on the drawing thread",
                 colour.as_secs_f64() * 1000.0,
                 folder.elapsed().as_secs_f64() * 1000.0,
-                doc.is_large()
+                doc.len_chars() > nn_core::LARGE_FILE_CHARS
             );
             // What a tab does now: the page it opens on, and nothing else. The
             // read is outside the clock, because it is the half that moved to a

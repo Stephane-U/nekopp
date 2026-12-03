@@ -142,7 +142,7 @@ pub fn occurrences(editor: &Editor, key: &Key) -> Vec<Range<usize>> {
     let Some((match_case, whole_word)) = key.rules else {
         return Vec::new();
     };
-    if editor.doc.is_large() || key.word.chars().count() < MIN_WORD {
+    if editor.is_large() || key.word.chars().count() < MIN_WORD {
         return Vec::new();
     }
     editor.find_all_matching(&key.word, match_case, whole_word, LIMIT)

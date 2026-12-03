@@ -340,6 +340,20 @@ pub use crate::theme::ThemeChoice;
 pub const MIN_SEARCH_DEPTH: u8 = 1;
 pub const MAX_SEARCH_DEPTH: u8 = 64;
 
+/// The smallest large-file ceiling the Performance row offers, in megabytes.
+///
+/// One, because a reader who ticks the switch and leaves the field alone gets
+/// the default, and a reader who empties it gets the smallest number that still
+/// means "a file bigger than this". Zero would mean every document, which is
+/// the switch turned off said the other way round.
+pub const MIN_LARGE_MB: u32 = 1;
+
+/// The largest: four gigabytes of text.
+///
+/// Past it the number stops describing a file a person opens in an editor, and
+/// a ceiling nobody can reach is the switch turned off with extra steps.
+pub const MAX_LARGE_MB: u32 = 4096;
+
 /// How the line the caret stands on is marked.
 ///
 /// Notepad++'s Editing 1 page: nothing at all, the line's background, or a
@@ -522,6 +536,21 @@ pub struct Settings {
     pub search_hidden: bool,
     /// How many folders deep find-in-files walks.
     pub search_depth: u8,
+    /// Whether a large document stops being highlighted and folded.
+    ///
+    /// On by default, which is what this build did before the switch existed:
+    /// syntax highlighting and fold computation are both O(file), and on a file
+    /// being scrolled through rather than read they are the difference between a
+    /// document that opens and one that appears to hang.
+    pub large_file: bool,
+    /// The ceiling that decision is made at, in megabytes.
+    ///
+    /// Sixteen by default, which is the constant this build had before the row
+    /// existed rather than the manual's two hundred: sixteen million characters
+    /// is where highlighting already costs several seconds on the machines this
+    /// editor is used on, and a reader who has the memory to spend can say so
+    /// here. Read through [`Settings::large_file_limit`].
+    pub large_mb: u32,
     /// Whether typing `>` in an HTML or an XML document writes the closing tag.
     ///
     /// On, which is the manual's default for the two markup languages and the
@@ -790,6 +819,20 @@ pub struct Settings {
 }
 
 impl Settings {
+    /// The ceiling, in characters, above which a document is in large-file mode.
+    ///
+    /// `usize::MAX` when the reader has turned the restriction off, which is the
+    /// switch said as one number: no document is ever above it. The two are one
+    /// answer rather than two flags the front-ends would have to combine
+    /// themselves, and the one place they are combined is here.
+    pub fn large_file_limit(&self) -> usize {
+        if self.large_file {
+            self.large_mb as usize * 1024 * 1024
+        } else {
+            usize::MAX
+        }
+    }
+
     /// The characters a word may be made of, as the Delimiter page holds them.
     ///
     /// Built rather than stored: the list is two tables and this is a file
@@ -863,6 +906,8 @@ impl Default for Settings {
             update_silently: true,
             search_hidden: false,
             search_depth: 24,
+            large_file: true,
+            large_mb: 16,
             auto_close_tags: true,
             scroll_after_reload: false,
             minimap: true,
@@ -1021,6 +1066,12 @@ impl Settings {
                 "update_silently" => settings.update_silently = value == "on",
                 "search_hidden" => settings.search_hidden = value == "on",
                 "auto_close_tags" => settings.auto_close_tags = value == "on",
+                "large_file" => settings.large_file = value == "on",
+                "large_mb" => {
+                    if let Ok(megabytes) = value.parse::<u32>() {
+                        settings.large_mb = megabytes.clamp(MIN_LARGE_MB, MAX_LARGE_MB);
+                    }
+                }
                 "search_depth" => {
                     if let Ok(depth) = value.parse::<u8>() {
                         settings.search_depth = depth.clamp(MIN_SEARCH_DEPTH, MAX_SEARCH_DEPTH);
@@ -1221,6 +1272,8 @@ impl Settings {
         ));
         out.push_str(&format!("search_hidden {}\n", on_off(self.search_hidden)));
         out.push_str(&format!("search_depth {}\n", self.search_depth));
+        out.push_str(&format!("large_file {}\n", on_off(self.large_file)));
+        out.push_str(&format!("large_mb {}\n", self.large_mb));
         out.push_str(&format!(
             "auto_close_tags {}\n",
             on_off(self.auto_close_tags)
@@ -1399,6 +1452,7 @@ fn parse_hex(text: &str) -> Option<Rgb> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nn_core::document::LARGE_FILE_CHARS;
     use crate::catalogue::{is_light_of, palette_of, theme_of};
 
     #[test]
@@ -1513,6 +1567,8 @@ mod tests {
             backup_dir: "/home/me/bk".to_string(),
             backup_keep: 4,
             word_chars: ".-".to_string(),
+            large_file: false,
+            large_mb: 200,
             autosave_seconds: 30,
             remember_inaccessible: true,
             tab_layout: TabLayout::MultiLine,
@@ -1696,6 +1752,33 @@ mod tests {
         assert!(added.words().is_word('.'));
         assert!(added.words().is_word('-'));
         assert!(added.words().is_word('a'), "the default list is still there");
+    }
+
+    #[test]
+    fn the_large_file_ceiling_is_one_number_from_two_fields() {
+        // The switch on and the size in megabytes is the constant this build had
+        // before the row existed.
+        let settings = Settings::default();
+        assert!(settings.large_file);
+        assert_eq!(settings.large_mb, 16);
+        assert_eq!(settings.large_file_limit(), LARGE_FILE_CHARS);
+        // A size of its own is that many megabytes of characters.
+        let bigger = Settings {
+            large_mb: 200,
+            ..Settings::default()
+        };
+        assert_eq!(bigger.large_file_limit(), 200 * 1024 * 1024);
+        // And the switch off is a ceiling nothing can reach, which is the whole
+        // of what "no restriction" means here.
+        let off = Settings {
+            large_file: false,
+            ..Settings::default()
+        };
+        assert_eq!(off.large_file_limit(), usize::MAX);
+        // A hand-edited number outside the range is clamped rather than refused,
+        // so a file written by a build with a wider range still loads.
+        assert_eq!(Settings::parse("large_mb 0\n").large_file_limit(), MIN_LARGE_MB as usize * 1024 * 1024);
+        assert_eq!(Settings::parse("large_mb 99999\n").large_mb, MAX_LARGE_MB);
     }
 
     #[test]

@@ -563,6 +563,8 @@
                 <Item id="Frame" name="Ram"/>
                 <Item id="Word Characters" name="Ordtecken"/>
                 <Item id="Word characters:" name="Ordtecken:"/>
+                <Item id="Large File Restriction" name="Begränsning för stora filer"/>
+                <Item id="Large File Size" name="Stor filstorlek"/>
             </Main>
         </Menu>
     </Native-Langue>

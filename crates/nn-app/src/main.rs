@@ -389,7 +389,7 @@ impl Tab {
     /// see. Anything smaller gets it: a Fold All over a file whose levels were
     /// only written for the pages visited would fold half of what it says.
     fn style_all(&mut self) {
-        if self.editor.doc.is_large() {
+        if self.editor.is_large() {
             return;
         }
         self.highlighter.highlight_all(&mut self.editor.doc);
@@ -412,7 +412,7 @@ impl Tab {
         // Every line's state is written by a new lexer, so a large document is
         // left with the page it had and anything else is coloured whole, which
         // is what a language change has always meant.
-        if self.editor.doc.is_large() {
+        if self.editor.is_large() {
             let (from, to) = (self.styled_from, self.styled_to);
             self.style_lines(from, to);
         } else {
@@ -2776,8 +2776,9 @@ impl State {
     ///
     /// Called on every key rather than only when the dialog closes: a tab opened
     /// after a change is a new editor with the defaults, and one assignment here
-    /// is cheaper than remembering every place an editor is built. Two settings
-    /// so far -- how it indents, and what it calls a word.
+    /// is cheaper than remembering every place an editor is built. Three
+    /// settings so far -- how it indents, what it calls a word, and where it
+    /// stops highlighting.
     fn sync_editor(&mut self) {
         // The two values a language can override are asked for by name; the two
         // that are about the keystroke come straight from the settings.
@@ -2804,9 +2805,11 @@ impl State {
             auto: self.settings.auto_indent,
         };
         let words = self.settings.words();
+        let large = self.settings.large_file_limit();
         let editor = &mut self.tab_mut().editor;
         editor.set_indentation(indent);
         editor.set_words(words);
+        editor.set_large_limit(large);
     }
 
     /// Whether the focus came back a moment ago, close enough that a key
@@ -4690,7 +4693,7 @@ impl State {
         // as the lexer state converges.
         let after = tab.editor.doc.char_to_line(tab.editor.caret());
         let from = before.min(after);
-        if !tab.editor.doc.is_large() {
+        if !tab.editor.is_large() {
             tab.highlighter.highlight_from(&mut tab.editor.doc, from);
             // Folding reads the styles the highlighter just wrote, so it runs
             // second.
@@ -4773,7 +4776,7 @@ impl State {
     /// scrolled costs nothing. The scan is one pass over the text, but on a
     /// 20k-line file that is still work worth skipping.
     fn refresh_symbols(&mut self) {
-        if !self.functions.is_open() || self.tab().editor.doc.is_large() {
+        if !self.functions.is_open() || self.tab().editor.is_large() {
             return;
         }
         let key = (self.active, self.tab().editor.doc.revision());
@@ -4793,7 +4796,7 @@ impl State {
     fn open_completion_in(&mut self, mode: CompletionMode) {
         // Every mode but path completion copies the document, which a large file
         // cannot afford per keystroke.
-        if mode != CompletionMode::Path && self.tab().editor.doc.is_large() {
+        if mode != CompletionMode::Path && self.tab().editor.is_large() {
             self.status
                 .set_message(Some("Completion is off for large files".into()));
             return;
@@ -4852,7 +4855,7 @@ impl State {
         let mut texts: Vec<String> = Vec::new();
         let mut total = 0usize;
         for tab in &self.tabs {
-            if tab.editor.doc.is_large() {
+            if tab.editor.is_large() {
                 continue;
             }
             let text = tab.editor.doc.text();
@@ -4927,7 +4930,7 @@ impl State {
     fn follow_param_hint(&mut self) {
         // A large file is refused before the document is copied: the hint is a
         // convenience, and reading a hundred megabytes per keystroke is not.
-        if self.tab().editor.doc.is_large() {
+        if self.tab().editor.is_large() {
             self.param_hint.close();
             return;
         }
@@ -8827,7 +8830,7 @@ impl State {
                 replaced += edits.len();
                 files += 1;
                 tab.editor.replace_ranges(&edits);
-                if !tab.editor.doc.is_large() {
+                if !tab.editor.is_large() {
                     tab.highlighter.highlight_from(&mut tab.editor.doc, 0);
                     tab.folder.apply_from(&mut tab.editor.doc, 0);
                 }

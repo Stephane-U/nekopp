@@ -417,7 +417,7 @@ impl Tab {
     /// can see. Anything smaller gets the pass: folding the half that had been
     /// visited would be a command that quietly did half of what it says.
     fn style_all(&mut self) {
-        if self.editor.doc.is_large() {
+        if self.editor.is_large() {
             return;
         }
         self.highlighter.highlight_all(&mut self.editor.doc);
@@ -441,7 +441,7 @@ impl Tab {
         // filled is worth nothing: a large document keeps the page it had, and
         // anything else is coloured whole, which is what a language change has
         // always meant.
-        if self.editor.doc.is_large() {
+        if self.editor.is_large() {
             self.style_lines(self.styled_from, self.styled_to);
         } else {
             self.style_all();
@@ -456,7 +456,7 @@ impl Tab {
     /// [`Tab::new`] does with one and for the same reason -- the pass is O(file)
     /// and the pause is not worth it.
     fn relex(&mut self) {
-        if self.editor.doc.is_large() {
+        if self.editor.is_large() {
             return;
         }
         self.style_all();
@@ -1577,9 +1577,9 @@ impl App {
     /// Called from the key handler rather than from `apply_settings` alone: the
     /// dialog writes the settings and then calls it, but a tab opened afterwards
     /// is a new editor with the defaults, and one line here is a great deal
-    /// simpler than remembering every place a tab is built. Two settings so far
-    /// -- how it indents, and what it calls a word, which the completion list
-    /// reads as well.
+    /// simpler than remembering every place a tab is built. Three settings so
+    /// far -- how it indents, what it calls a word (which the completion list
+    /// reads too), and where it stops highlighting.
     fn sync_editor(&mut self) {
         // The two values a language can override are asked for by name; the two
         // that are about the keystroke come straight from the settings.
@@ -1592,9 +1592,11 @@ impl App {
             auto: self.settings.auto_indent,
         };
         let words = self.settings.words();
+        let large = self.settings.large_file_limit();
         let editor = self.editor();
         editor.set_indentation(indent);
         editor.set_words(words.clone());
+        editor.set_large_limit(large);
         self.complete.set_words(words);
     }
 
@@ -3034,7 +3036,7 @@ impl App {
     /// A large file is refused before the document is copied: the hint is a
     /// convenience, and reading a hundred megabytes per keystroke is not.
     fn follow_hint(&mut self) {
-        if self.editor().doc.is_large() {
+        if self.editor().is_large() {
             self.hint.close();
             return;
         }
@@ -5465,7 +5467,7 @@ impl App {
         tab.highlighter.highlight_from(&mut tab.editor.doc, line);
         // Folding reads the styles the highlighter just wrote, and a large file
         // is left unfolded for the reason it is left unhighlighted.
-        if !tab.editor.doc.is_large() {
+        if !tab.editor.is_large() {
             BraceFolder.apply_from(&mut tab.editor.doc, line);
         }
     }
@@ -5481,7 +5483,7 @@ impl App {
     fn open_completion(&mut self, mode: CompletionMode) {
         // Every mode but path completion copies the document, which a large file
         // cannot afford per keystroke; a directory listing is not the document.
-        if mode != CompletionMode::Path && self.editor().doc.is_large() {
+        if mode != CompletionMode::Path && self.editor().is_large() {
             self.complete.close();
             self.say("Completion is off for large files", true);
             return;
@@ -5501,7 +5503,7 @@ impl App {
                 let mut texts: Vec<String> = Vec::new();
                 let mut total = 0usize;
                 for tab in &self.tabs {
-                    if tab.editor.doc.is_large() {
+                    if tab.editor.is_large() {
                         continue;
                     }
                     let text = tab.editor.doc.text();
@@ -5574,7 +5576,7 @@ impl App {
 
     /// Re-lexes everything: undo and redo can have changed any line.
     fn refresh_all(&mut self) {
-        if self.editor().doc.is_large() {
+        if self.editor().is_large() {
             let line = self.editor().caret_line();
             self.refresh_from(line);
         } else {
@@ -7337,7 +7339,7 @@ impl nn_shared::host::Host for App {
         let message = if tab.editor.doc.path().is_some() && !tab.editor.doc.is_dirty() {
             match tab.editor.doc.reload_as(encoding) {
                 Ok(()) => {
-                    if !tab.editor.doc.is_large() {
+                    if !tab.editor.is_large() {
                         tab.highlighter.highlight_all(&mut tab.editor.doc);
                         BraceFolder.apply(&mut tab.editor.doc);
                     }

@@ -22,7 +22,7 @@
 use std::ops::Range;
 
 use crate::datetime::now_secs;
-use crate::document::Document;
+use crate::document::{Document, LARGE_FILE_CHARS};
 use crate::word::WordChars;
 use crate::numbering::Numbering;
 use crate::selection::{map_position, Selection, Selections};
@@ -286,6 +286,12 @@ pub struct Editor {
     /// hands in: a split view's two editors are handed the same list, and a
     /// test builds an editor with the list it wants to ask about.
     words: WordChars,
+    /// Above how many characters this editor stops highlighting and folding.
+    ///
+    /// [`LARGE_FILE_CHARS`] until a front-end hands in the preference, and
+    /// `usize::MAX` when the reader has turned the restriction off, which is
+    /// the whole of that switch: no document is ever above the ceiling.
+    large: usize,
     /// The carets.
     pub selections: Selections,
     /// The scroll window.
@@ -312,6 +318,7 @@ impl Editor {
             doc,
             indent: Indent::default(),
             words: WordChars::default(),
+            large: LARGE_FILE_CHARS,
             selections: Selections::single(0),
             viewport: Viewport::default(),
             overwrite: false,
@@ -334,6 +341,28 @@ impl Editor {
     /// Which characters this editor counts as part of a word.
     pub fn words(&self) -> &WordChars {
         &self.words
+    }
+
+    /// Whether this document is big enough to stop highlighting and folding.
+    ///
+    /// Measured on a 100 MB file: parsing takes 1.3 s, highlighting 6.5 s, and
+    /// folding 4.1 s. Skipping the last two is the difference between a file that
+    /// opens and a file that appears to hang. The ceiling is a preference rather
+    /// than a constant because a machine with 128 GB of memory can afford the
+    /// 6.5 s on a file that is worth reading closely, and a machine with 4 GB
+    /// cannot afford it on a file half the size.
+    pub fn is_large(&self) -> bool {
+        self.doc.len_chars() > self.large
+    }
+
+    /// Sets that ceiling, from the preferences.
+    pub fn set_large_limit(&mut self, limit: usize) {
+        self.large = limit;
+    }
+
+    /// The ceiling in force.
+    pub fn large_limit(&self) -> usize {
+        self.large
     }
 
     /// Swaps in the word-character list, on a settings change.
@@ -3445,6 +3474,29 @@ mod tests {
         ed.set_caret(2);
         assert!(ed.delete_lines());
         assert_eq!(ed.doc.text(), "a");
+    }
+
+    #[test]
+    fn the_large_file_ceiling_is_the_preference_or_nothing() {
+        // A short document is never large, whatever the ceiling is.
+        let mut ed = editor("hello\nworld\n");
+        assert!(!ed.is_large());
+        assert_eq!(ed.large_limit(), LARGE_FILE_CHARS);
+        // The ceiling itself is not large; one character past it is. Eighty
+        // characters stand in for eighty megabytes here, because the question is
+        // which side of the line a length falls on and not how long a line is.
+        ed.set_large_limit(20);
+        assert!(!ed.is_large(), "{} characters", ed.doc.len_chars());
+        let mut big = editor(&"a".repeat(21));
+        big.set_large_limit(20);
+        assert!(big.is_large());
+        big.set_large_limit(21);
+        assert!(!big.is_large(), "the ceiling itself is not over it");
+        // The switch turned off is the ceiling set out of reach: no document is
+        // ever above `usize::MAX`.
+        big.set_large_limit(usize::MAX);
+        assert!(!big.is_large());
+        assert_eq!(big.large_limit(), usize::MAX);
     }
 
     #[test]

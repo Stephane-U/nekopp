@@ -563,6 +563,8 @@
                 <Item id="Frame" name="边框"/>
                 <Item id="Word Characters" name="单词字符"/>
                 <Item id="Word characters:" name="单词字符："/>
+                <Item id="Large File Restriction" name="大文件限制"/>
+                <Item id="Large File Size" name="大文件大小"/>
             </Main>
         </Menu>
     </Native-Langue>

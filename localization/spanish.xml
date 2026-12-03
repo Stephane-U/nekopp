@@ -563,6 +563,8 @@
                 <Item id="Frame" name="Marco"/>
                 <Item id="Word Characters" name="Caracteres de palabra"/>
                 <Item id="Word characters:" name="Caracteres de palabra:"/>
+                <Item id="Large File Restriction" name="Restricción de archivos grandes"/>
+                <Item id="Large File Size" name="Tamaño de archivo grande"/>
             </Main>
         </Menu>
     </Native-Langue>

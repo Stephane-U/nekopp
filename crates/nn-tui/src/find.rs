@@ -617,7 +617,7 @@ impl Find {
         self.current = None;
         self.stale = true;
         self.error = None;
-        if self.query.is_empty() || (!force && editor.doc.is_large()) {
+        if self.query.is_empty() || (!force && editor.is_large()) {
             return;
         }
         // Through `Search` rather than the editor's literal finder, because the

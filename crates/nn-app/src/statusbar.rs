@@ -238,7 +238,7 @@ impl StatusBar {
         let mode = if editor.overwrite() { "OVR" } else { "INS" };
         // A large file is unhighlighted and unfolded, and a user who does not
         // know that will think the editor is broken rather than thrifty.
-        let large = if doc.is_large() {
+        let large = if editor.is_large() {
             format!("    {}", self.tr("LARGE"))
         } else {
             String::new()

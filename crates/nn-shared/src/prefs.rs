@@ -15,7 +15,7 @@
 
 //! The rows of the preferences dialog.
 //!
-//! The dialog is the same dialog in both front-ends: the same forty-nine
+//! The dialog is the same dialog in both front-ends: the same fifty-one
 //! settings in the same order, because a user who has learned where Tab Width
 //! sits should find it there whichever one they opened. So the order, the
 //! labels and -- the part that matters more -- which rows are switches, which
@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 49;
+pub const ROWS: usize = 51;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,6 +107,10 @@ pub enum Row {
     RecentCount,
     /// Whether they stand in a submenu of it.
     RecentSubmenu,
+    /// Whether a large document stops being highlighted and folded.
+    LargeFile,
+    /// The size above which that happens, in megabytes.
+    LargeFileSize,
     /// What a new document is written with, and in.
     NewEol,
     NewEncoding,
@@ -162,6 +166,8 @@ impl Row {
         Row::DefaultDirectory,
         Row::RecentCount,
         Row::RecentSubmenu,
+        Row::LargeFile,
+        Row::LargeFileSize,
         Row::NewEol,
         Row::NewEncoding,
         Row::NewLanguage,
@@ -246,6 +252,12 @@ impl Row {
             // place a dialog-looking row belongs.
             Row::RecentCount => "Recent Files Count",
             Row::RecentSubmenu => "Recent Files in Submenu",
+            // The manual's Performance page, whose two controls are the switch
+            // and the size that triggers it. Prefixed rather than given a page
+            // heading, for the reason the New Document rows give: this list has
+            // no headings.
+            Row::LargeFile => "Large File Restriction",
+            Row::LargeFileSize => "Large File Size",
             // Prefixed rather than given a page of their own: this dialog is one
             // list, and three rows that belong together say so in their labels
             // instead of in a heading the list does not have.
@@ -289,6 +301,7 @@ impl Row {
                 | Row::FileDialog
                 | Row::AppendExtension
                 | Row::RecentSubmenu
+                | Row::LargeFile
         )
     }
 
@@ -445,6 +458,8 @@ pub fn value_of_for(
         Row::DefaultDirectory => tr(settings.default_directory.label()).to_string(),
         Row::RecentCount => format!("{}", settings.recent_count),
         Row::RecentSubmenu => on_off(settings.recent_submenu),
+        Row::LargeFile => on_off(settings.large_file),
+        Row::LargeFileSize => format!("{} MB", settings.large_mb),
         Row::NewEol => tr(settings.new_eol.label()).to_string(),
         Row::NewEncoding => settings.new_encoding.name().to_string(),
         Row::NewLanguage => match settings.new_language.as_deref() {
@@ -684,6 +699,15 @@ pub fn adjust_for(
             settings.recent_count = count.clamp(1, crate::settings::MAX_RECENT_ROWS as i32) as usize;
         }
         Row::RecentSubmenu => settings.recent_submenu = !settings.recent_submenu,
+        Row::LargeFile => settings.large_file = !settings.large_file,
+        // One megabyte a press, clamped at both ends: the field is a size a
+        // reader knows roughly, and a step of ten would jump past the file they
+        // are trying to stop the editor from highlighting.
+        Row::LargeFileSize => {
+            let size = settings.large_mb as i32 + delta;
+            settings.large_mb =
+                size.clamp(MIN_LARGE_MB as i32, MAX_LARGE_MB as i32) as u32;
+        }
         Row::Language => {
             // Clamped, not wrapped: a language list is short and a wrap
             // from the last entry back to English reads as a mistake.
@@ -856,8 +880,9 @@ use nn_core::codepage::CodePage;
 use nn_core::{Document, Encoding, EolMode};
 
 use crate::settings::{FileDialog, Settings, UiScale, MAX_AUTOSAVE, MAX_FONT_SIZE,
-    MAX_PLAYGROUND_MINUTES, MAX_SEARCH_DEPTH, MAX_TAB_LABEL, MAX_TAB_WIDTH, MIN_AUTOSAVE,
-    MIN_FONT_SIZE, MIN_PLAYGROUND_MINUTES, MIN_SEARCH_DEPTH, MIN_TAB_WIDTH};
+    MAX_LARGE_MB, MAX_PLAYGROUND_MINUTES, MAX_SEARCH_DEPTH, MAX_TAB_LABEL, MAX_TAB_WIDTH,
+    MIN_AUTOSAVE, MIN_FONT_SIZE, MIN_LARGE_MB, MIN_PLAYGROUND_MINUTES, MIN_SEARCH_DEPTH,
+    MIN_TAB_WIDTH};
 
 #[cfg(test)]
 mod tests {
@@ -1147,6 +1172,39 @@ mod tests {
         // The direction is ignored, which is what a switch row is.
         assert!(adjust(&mut settings, Row::ScrollAfterReload, -1, &languages));
         assert!(!settings.scroll_after_reload);
+    }
+
+    #[test]
+    fn the_two_performance_rows_are_a_switch_and_a_size() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // The switch, then the size it triggers: the manual's own order on its
+        // Performance page.
+        assert!(Row::LargeFile.is_switch());
+        assert!(!Row::LargeFileSize.is_switch());
+        assert_eq!(value_of(&settings, Row::LargeFile, &languages, &identity), "On");
+        assert_eq!(value_of(&settings, Row::LargeFileSize, &languages, &identity), "16 MB");
+        let at = Row::ALL
+            .iter()
+            .position(|row| *row == Row::LargeFile)
+            .expect("the switch");
+        assert_eq!(Row::ALL[at + 1], Row::LargeFileSize);
+        // One megabyte a press, clamped at both ends rather than wrapping.
+        assert!(adjust(&mut settings, Row::LargeFileSize, 1, &languages));
+        assert_eq!(settings.large_mb, 17);
+        settings.large_mb = MAX_LARGE_MB;
+        assert!(!adjust(&mut settings, Row::LargeFileSize, 1, &languages));
+        assert_eq!(settings.large_mb, MAX_LARGE_MB);
+        settings.large_mb = MIN_LARGE_MB;
+        assert!(!adjust(&mut settings, Row::LargeFileSize, -1, &languages));
+        assert_eq!(settings.large_mb, MIN_LARGE_MB);
+        // And the switch itself, which is what the size is for.
+        assert!(adjust(&mut settings, Row::LargeFile, 1, &languages));
+        assert!(!settings.large_file);
+        assert_eq!(
+            value_of(&settings, Row::LargeFile, &languages, &identity),
+            "Off"
+        );
     }
 
     #[test]

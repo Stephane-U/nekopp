@@ -563,6 +563,8 @@
                 <Item id="Frame" name="테두리"/>
                 <Item id="Word Characters" name="단어 문자"/>
                 <Item id="Word characters:" name="단어 문자:"/>
+                <Item id="Large File Restriction" name="큰 파일 제한"/>
+                <Item id="Large File Size" name="큰 파일 크기"/>
             </Main>
         </Menu>
     </Native-Langue>

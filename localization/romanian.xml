@@ -563,6 +563,8 @@
                 <Item id="Frame" name="Chenar"/>
                 <Item id="Word Characters" name="Caractere de cuvânt"/>
                 <Item id="Word characters:" name="Caractere de cuvânt:"/>
+                <Item id="Large File Restriction" name="Restricție fișiere mari"/>
+                <Item id="Large File Size" name="Dimensiune fișier mare"/>
             </Main>
         </Menu>
     </Native-Langue>

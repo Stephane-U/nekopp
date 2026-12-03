@@ -563,6 +563,8 @@
                 <Item id="Frame" name="Cornice"/>
                 <Item id="Word Characters" name="Caratteri di parola"/>
                 <Item id="Word characters:" name="Caratteri di parola:"/>
+                <Item id="Large File Restriction" name="Restrizione file di grandi dimensioni"/>
+                <Item id="Large File Size" name="Dimensione file grande"/>
             </Main>
         </Menu>
     </Native-Langue>

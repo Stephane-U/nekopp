@@ -563,6 +563,8 @@
                 <Item id="Frame" name="Ramme"/>
                 <Item id="Word Characters" name="Ordtegn"/>
                 <Item id="Word characters:" name="Ordtegn:"/>
+                <Item id="Large File Restriction" name="Begrensning for store filer"/>
+                <Item id="Large File Size" name="Stor fil-størrelse"/>
             </Main>
         </Menu>
     </Native-Langue>
