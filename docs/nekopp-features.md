@@ -1140,7 +1140,9 @@ The terminal has the first three. A selection that names a folder opens the
 workspace tree; one that names a file opens it as a tab beside the buffer it was
 written in; one that names nothing says `Select a path first`. Redaction writes
 the same block character the window writes, once per selected character, so the
-field keeps its width and the value cannot be read back out of a log.
+field keeps its width and the value cannot be read back out of a log. A
+selection that spans lines comes back as one run of blocks: the line endings
+were characters too, and keeping them would keep the shape of what was hidden.
 
 "Change Search Engine" is the row that edits that template: `Search URL:` opens
 on the address in force, with `%s` where the query goes, and the answer is

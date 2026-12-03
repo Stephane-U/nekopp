@@ -2564,10 +2564,16 @@ impl App {
             })
             .filter(|range| !range.is_empty())
             .collect();
+        // The characters of the range rather than its length: the mask is one
+        // block per character, and a byte count is not a column count. A
+        // selection is counted in characters here, so the slice is the way to
+        // reach it -- a byte offset would land somewhere else past the first
+        // accented letter.
+        let doc = &self.tabs[self.active].editor.doc;
         let edits: Vec<(std::ops::Range<usize>, String)> = ranges
             .into_iter()
             .map(|range| {
-                let blocks = "\u{2588}".repeat(range.end - range.start);
+                let blocks = nn_core::redact::mask(&doc.slice(range.clone()));
                 (range, blocks)
             })
             .collect();
@@ -16228,6 +16234,17 @@ mod tests {
         assert_eq!(
             masked.tab().editor.doc.text(),
             "password=\u{2588}\u{2588}\u{2588}\u{2588}\u{2588}\u{2588}\u{2588}\n"
+        );
+        // One block per character and not per byte: `é` is two bytes and an
+        // emoji four, and either would leave a longer run behind than the text
+        // it hides. Six characters, six blocks, and the newline not selected is
+        // still there.
+        let mut wide = app("café 🙂\n");
+        wide.tab_mut().editor.select_range(0..6);
+        wide.run(Action::RedactSelection);
+        assert_eq!(
+            wide.tab().editor.doc.text(),
+            format!("{}\n", "\u{2588}".repeat(6))
         );
         let mut empty = app("one\n");
         empty.run(Action::RedactSelection);

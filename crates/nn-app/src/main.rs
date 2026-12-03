@@ -8982,10 +8982,16 @@ impl State {
             })
             .filter(|range| !range.is_empty())
             .collect();
+        // The characters of the range rather than its length: the mask is one
+        // block per character, and a byte count is not a column count. A
+        // selection is counted in characters here, so the slice is the way to
+        // reach it -- a byte offset would land somewhere else past the first
+        // accented letter.
+        let doc = &self.tabs[self.active].editor.doc;
         let edits: Vec<(std::ops::Range<usize>, String)> = ranges
             .into_iter()
             .map(|range| {
-                let blocks = "\u{2588}".repeat(range.end - range.start);
+                let blocks = nn_core::redact::mask(&doc.slice(range.clone()));
                 (range, blocks)
             })
             .collect();

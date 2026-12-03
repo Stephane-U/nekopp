@@ -45,6 +45,7 @@ pub mod plugin;
 pub mod print;
 pub mod project;
 pub mod recorder;
+pub mod redact;
 pub mod run;
 pub mod search;
 pub mod selection;
