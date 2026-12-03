@@ -4412,16 +4412,13 @@ impl State {
         self.window.request_redraw();
     }
 
-    /// Inserts `text` at the caret's column on every line the selection covers.
-    fn column_insert(&mut self, text: &str) {
-        if text.is_empty() {
-            return;
-        }
+    /// Writes a column at the caret's column on every line the selection covers.
+    fn column_insert(&mut self, column: &nn_core::Column) {
         // The edit is the editor's, so the terminal's Column Editor writes the same
         // text on the same lines: the dialog is a prompt in both shells, and only
         // the prompt is theirs.
         self.after_edit(|ed| {
-            ed.insert_at_column(text);
+            ed.insert_column(column);
         });
     }
 
@@ -4440,7 +4437,7 @@ impl State {
             }
         };
         self.after_edit(|ed| {
-            ed.insert_numbers(&numbering);
+            ed.insert_column(&nn_core::Column::numbers(&numbering));
         });
     }
 
@@ -10117,8 +10114,13 @@ impl State {
             self.export_shortcuts(&typed);
             return;
         }
+        // An empty answer writes nothing: it is not a column whose text is
+        // empty, it is a prompt the user closed. A text with a `%d` in it is a
+        // numbering with words around it, so this answer is a column either way.
         if kind == PromptKind::ColumnText {
-            self.column_insert(&typed);
+            if !typed.is_empty() {
+                self.column_insert(&nn_core::Column::text(&typed));
+            }
             return;
         }
         if kind == PromptKind::NumberSpec {

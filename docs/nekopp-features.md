@@ -742,16 +742,21 @@ letter. `Column Editor...` asks the window's one question -- `Insert at column:`
 -- and writes the answer at the caret's column on every line the selection
 covers, as one undo step; a line too short to reach the column takes the text at
 its end rather than being padded out to it, because the padding would be an edit
-nobody asked for.
+nobody asked for. A `%d` in that text stands for a number, so `%d. ` numbers the
+rows of a list: the first line of the block takes the first number, and every
+`%d` in one line takes the same one.
 
 `Column Editor: Insert Number...` is the manual's second tab of the same dialog,
-which neither front-end has; it is the row beside it instead. It asks for
-`first step format digits` -- `1 1 dec 0` is what the field comes prefilled
-with, so the grammar is on screen -- and writes one number per selected line at
-the caret's column. Format is `dec`, `hex`, `oct` or `bin` (or the format's
-first letter, or its name); digits pads with leading zeros and leaves a negative
-number's sign in front of the padding. A line that does not parse writes nothing
-and says why, because half a column of numbers is worse than none.
+which neither front-end has; it is the row beside it instead, and it is the same
+edit with `%d` as the whole text. It asks for `first step format digits repeat`
+-- `1 1 dec 0` is what the field comes prefilled with, so the grammar is on
+screen -- and writes one number per selected line at the caret's column. Format
+is `dec`, `hex`, `oct` or `bin` (or the format's first letter, or its name);
+digits pads with leading zeros and leaves a negative number's sign in front of
+the padding; repeat is how many lines share one number, so `1 1 dec 0 3` writes
+`1 1 1 2 2 2` down six lines, and a repeat left off counts on every line. A line
+that does not parse writes nothing and says why, because half a column of
+numbers is worse than none.
 
 **The playground** runs in cells, in two tiers chosen from the environment rather
 than from a preference row: plain, the page, the furniture and the kitten in
@@ -2171,16 +2176,21 @@ typing into one inserts at the same column on every line, padding with spaces
 when a line is too short.
 
 "Column Editor..." asks for text and inserts it at the caret's column on every
-selected line, which is the padding-free version of the same operation.
+selected line, which is the padding-free version of the same operation. A `%d`
+in that text stands for a number, so `%d. ` numbers the rows of a list, and a
+text without one writes what was typed on every line.
 
-"Column Editor: Insert Number..." counts instead of repeating: it asks for four
-values on one line -- the first number, the step, the format and the least
-number of digits -- and writes one number per selected line at the caret's
-column. The field is prefilled with `1 1 dec 0`, and the four values are read in
-that order with the ones after the first optional, so `1`, `1 1 hex`, `1 1 hex 4`
-and the empty field (all defaults) all parse. Hexadecimal digits are upper case,
-padding is with zeros, and a negative number keeps its sign outside the padding.
-The block is numbered from its first line, not from the first line of the file.
+"Column Editor: Insert Number..." counts instead of repeating: it asks for five
+values on one line -- the first number, the step, the format, the least number
+of digits and the repeat -- and writes one number per selected line at the
+caret's column. The field is prefilled with `1 1 dec 0`, and the values are read
+in that order with the ones after the first optional, so `1`, `1 1 hex`,
+`1 1 hex 4` and the empty field (all defaults) all parse. The repeat is how many
+lines share one number, which is the manual's box of the same name:
+`1 1 dec 0 3` writes `1 1 1 2 2 2` down six lines. Hexadecimal digits are upper
+case, padding is with zeros, and a negative number keeps its sign outside the
+padding. The block is numbered from its first line, not from the first line of
+the file.
 
 ### Deleting
 

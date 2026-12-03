@@ -24,7 +24,7 @@ use std::ops::Range;
 use crate::datetime::now_secs;
 use crate::document::{Document, LARGE_FILE_CHARS};
 use crate::word::WordChars;
-use crate::numbering::Numbering;
+use crate::numbering::Column;
 use crate::selection::{map_position, Selection, Selections};
 use crate::undo::{Edit, Step, UndoStack};
 use crate::viewport::Viewport;
@@ -906,19 +906,23 @@ impl Editor {
         self.desired_col = None;
     }
 
-    /// Inserts `text` at the caret's column on every line the selection covers.
+    /// Writes a column down the caret's column on every line the selection
+    /// covers.
     ///
     /// The column is counted in characters from the line's start, which is the
-    /// number `caret_column` reports; a line too short to reach it gets the text at
-    /// its end rather than padded out to the column, because the padding would be an
-    /// edit nobody asked for. Returns how many lines were written, which is what the
-    /// caller's sentence, if it has one, counts.
+    /// number `caret_column` reports; a line too short to reach it gets the text
+    /// at its end rather than padded out to the column, because the padding
+    /// would be an edit nobody asked for. Returns how many lines were written,
+    /// which is what the caller's sentence, if it has one, counts.
     ///
     /// This is the Column Editor's whole answer: with one caret and one line it
-    /// inserts into that line, and with a column block selected it writes the same
-    /// text on every line of the block, which is the thing the dialog exists for.
-    pub fn insert_at_column(&mut self, text: &str) -> usize {
-        self.insert_each_column(|_| text.to_string())
+    /// inserts into that line, and with a column block selected it writes one
+    /// line of the column on each line of the block, which is the thing the
+    /// dialog exists for. The column decides whether that text is the same on
+    /// every line or counted, so the two tabs of the manual's dialog are one
+    /// edit here.
+    pub fn insert_column(&mut self, column: &Column) -> usize {
+        self.insert_each_column(|index| column.text_at(index))
     }
 
     /// Hides the lines the selection covers, and says how many went.
@@ -933,18 +937,6 @@ impl Editor {
             self.set_caret(self.doc.line_to_char(first));
         }
         lines
-    }
-
-    /// Writes a number at the caret's column on every line the selection covers.
-    ///
-    /// The same column and the same clamping as [`Editor::insert_at_column`];
-    /// what changes is that each line is given its own text, which is what the
-    /// Column Editor's Number tab is for. The first line of the block is the
-    /// numbering's first number, whatever the block's line number in the
-    /// document is: a column of numbers is about the block, not about where in
-    /// the file it stands.
-    pub fn insert_numbers(&mut self, numbering: &Numbering) -> usize {
-        self.insert_each_column(|index| numbering.text_at(index))
     }
 
     /// Writes one line's text at the caret's column on every selected line.
@@ -2230,6 +2222,7 @@ fn display_width(doc: &Document, from: usize, to: usize, width: usize) -> usize 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::numbering::Numbering;
 
     fn editor(text: &str) -> Editor {
         Editor::new(Document::from_text(text))
@@ -2245,7 +2238,7 @@ mod tests {
         let to = ed.doc.line_to_char(3) + 1;
         ed.select_range(from..to);
         assert_eq!(ed.caret_column(), 1);
-        assert_eq!(ed.insert_at_column(">"), 2);
+        assert_eq!(ed.insert_column(&Column::text(">")), 2);
         assert_eq!(ed.doc.text(), "one\ntwo\nt>hree\nf>our\n");
         // One undo step for the pair, which is what the window's dialog leaves.
         ed.undo();
@@ -2283,11 +2276,11 @@ mod tests {
         let to = ed.doc.line_to_char(1) + 4;
         ed.select_range(from..to);
         assert_eq!(ed.caret_column(), 4);
-        assert_eq!(ed.insert_at_column("!"), 2);
+        assert_eq!(ed.insert_column(&Column::text("!")), 2);
         assert_eq!(ed.doc.text(), "ab!\nabcd!\n");
         // Nothing typed is nothing to write, and an empty answer must not be
         // recorded as an edit the reader has to undo.
-        assert_eq!(ed.insert_at_column(""), 0);
+        assert_eq!(ed.insert_column(&Column::text("")), 0);
         assert!(ed.undo(), "the empty answer recorded nothing");
         assert_eq!(ed.doc.text(), "ab\nabcd\n");
     }
@@ -2303,15 +2296,42 @@ mod tests {
             step: 2,
             radix: crate::numbering::Radix::Hex,
             digits: 2,
+            repeat: 1,
         };
         // The caret sits one character into the last line, so the column is
         // one and the numbers land in front of each line's first letter.
         assert_eq!(ed.caret_column(), 1);
-        assert_eq!(ed.insert_numbers(&numbering), 3);
+        assert_eq!(ed.insert_column(&Column::numbers(&numbering)), 3);
         assert_eq!(ed.doc.text(), "one\nt01wo\nt03hree\nf05our\n");
         // One undo step, which is the shape the text answer leaves too.
         ed.undo();
         assert_eq!(ed.doc.text(), "one\ntwo\nthree\nfour\n");
+    }
+
+    #[test]
+    fn a_column_of_text_with_a_placeholder_numbers_the_lines_it_writes() {
+        let mut ed = editor("a\nb\nc\n");
+        let to = ed.doc.line_to_char(2) + 1;
+        ed.select_range(0..to);
+        // The caret sits one character into the last line, so the column is one
+        // and the text lands after each line's first letter.
+        assert_eq!(ed.caret_column(), 1);
+        // A text carrying `%d` is a numbering with words around it, one number
+        // per line, from the first line of the block.
+        assert_eq!(ed.insert_column(&Column::text(" %d")), 3);
+        assert_eq!(ed.doc.text(), "a 1\nb 2\nc 3\n");
+        ed.undo();
+        // A repeat of two puts the same number on two lines, which is the whole
+        // of what the manual's Repeat box does. The undo leaves a caret rather
+        // than a selection, so the block is taken again.
+        let to = ed.doc.line_to_char(2) + 1;
+        ed.select_range(0..to);
+        let numbering = Numbering {
+            repeat: 2,
+            ..Numbering::default()
+        };
+        assert_eq!(ed.insert_column(&Column::numbers(&numbering)), 3);
+        assert_eq!(ed.doc.text(), "a1\nb1\nc2\n");
     }
 
     #[test]

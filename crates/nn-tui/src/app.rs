@@ -3632,13 +3632,17 @@ impl App {
             // a column of text up.
             PromptKind::ColumnText => {
                 if !text.is_empty() {
-                    self.edit(|ed| ed.insert_at_column(&text) > 0);
+                    let column = nn_core::Column::text(&text);
+                    self.edit(|ed| ed.insert_column(&column) > 0);
                 }
             }
             // A line that does not parse says why on the bar and writes
             // nothing: half a column of numbers is worse than none.
             PromptKind::NumberSpec => match nn_core::Numbering::parse(&text) {
-                Ok(numbering) => self.edit(|ed| ed.insert_numbers(&numbering) > 0),
+                Ok(numbering) => {
+                    let column = nn_core::Column::numbers(&numbering);
+                    self.edit(|ed| ed.insert_column(&column) > 0)
+                }
                 Err(why) => self.say(&why, true),
             },
         }
@@ -7845,8 +7849,9 @@ impl nn_shared::host::Host for App {
                 }
             }
             // The Column Editor asks one question, as it does in the window: the
-            // text. The column is the caret's, and the lines are the selection's,
-            // so the edit is `Editor::insert_at_column` in both shells.
+            // text, with `%d` for a number. The column is the caret's, and the
+            // lines are the selection's, so the edit is `Editor::insert_column`
+            // in both shells.
             Action::ColumnEditor => self.prompt.open(PromptKind::ColumnText),
             // `1 1 dec 0` is the prefill, so the grammar is on screen: first,
             // step, format, digits.
@@ -12961,6 +12966,34 @@ mod tests {
         assert_eq!(app.tab().editor.doc.text(), "one\ntwo\n");
         let said = app.message().unwrap_or_default().to_string();
         assert!(said.contains("dec, hex, oct or bin"), "{said}");
+    }
+
+    #[test]
+    fn a_placeholder_in_the_column_text_counts_and_the_repeat_holds_a_number_back() {
+        let mut app = app("one\ntwo\nthree\n");
+        app.editor().select_range(0..13);
+        // The Column Editor's text field is a numbering with words around it:
+        // `%d` takes the number and the rest is written as it stands.
+        app.run(Action::ColumnEditor);
+        for ch in " %d.".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert_eq!(app.tab().editor.doc.text(), "one 1.\ntwo 2.\nthree 3.\n");
+        app.run(Action::Undo);
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\nthree\n");
+        // The fifth value of the number line is the repeat, and it puts the same
+        // number on two lines before counting on.
+        app.editor().select_range(0..13);
+        app.run(Action::InsertNumber);
+        for _ in 0..9 {
+            app.handle(Key::Backspace);
+        }
+        for ch in "1 1 dec 0 2".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert_eq!(app.tab().editor.doc.text(), "one1\ntwo1\nthree2\n");
     }
 
     #[test]
