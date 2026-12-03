@@ -969,8 +969,8 @@ impl MenuBar {
     ///
     /// Two menus can start with the same letter -- Edit and Encoding, Search and
     /// Settings -- so pressing the same chord again moves to the next one, which
-    /// is how Windows and Notepad++ resolve the collision. A letter that names
-    /// only one menu toggles it, so the chord that opened a menu closes it.
+    /// is how Notepad++ resolves the collision. A letter that names only one
+    /// menu toggles it, so the chord that opened a menu closes it.
     ///
     /// Returns false when no menu starts with that letter, which is the caller's
     /// cue to let the key through to whatever else wanted it.

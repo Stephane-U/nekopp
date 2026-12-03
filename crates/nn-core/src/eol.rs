@@ -24,12 +24,12 @@ use std::borrow::Cow;
 /// The line terminator a document is written with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum EolMode {
-    /// `\n` — Unix, macOS 10+.
+    /// `\n` -- the LF format.
     #[default]
     Lf,
-    /// `\r\n` — Windows.
+    /// `\r\n` -- the CRLF format.
     CrLf,
-    /// `\r` — classic Mac OS.
+    /// `\r` -- the CR format.
     Cr,
 }
 

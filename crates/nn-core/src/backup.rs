@@ -110,9 +110,9 @@ pub fn simple_backup_path(path: &Path) -> PathBuf {
 /// Encodes a full path into a single file name component.
 ///
 /// Separators become `@` because a backup directory is flat: two files called
-/// `main.rs` in different projects must not share one backup. The drive colon on
-/// Windows goes the same way, and a leading separator is dropped so the name
-/// does not start with the separator character.
+/// `main.rs` in different projects must not share one backup. A drive colon goes
+/// the same way, and a leading separator is dropped so the name does not start
+/// with the separator character.
 pub fn encode_path(path: &Path) -> String {
     let text = path.to_string_lossy();
     let mut out = String::with_capacity(text.len());

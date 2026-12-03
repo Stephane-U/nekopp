@@ -9,7 +9,7 @@ editors has to relearn. The engine underneath is new: a rope document, an
 incremental lexer, a WebAssembly plugin interpreter, and a renderer that draws
 the page with `wgpu`. It shares no code with Notepad++ or Scintilla.
 
-Version 0.3.0. Linux today; Windows and macOS are not ported yet.
+Version 0.7.4. Linux.
 
 ## Screenshots
 

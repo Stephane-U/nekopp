@@ -276,10 +276,10 @@ that exited would take the one sentence that says why with it. The terminal has
 no page to print, so it refuses the switch by name.
 
 `-notepadStyleCmdline` exists for the one word a notepad replacement is handed:
-Windows passes `/p` when a file is printed from a shell menu, and a path starting
-with a slash is a real path here. The switch says that word means print, and it
-is converted to `-quickPrint` rather than dropped. Without the switch `/p` is a
-file, which is the honest reading of a path.
+Notepad++ passes `/p` when a file is printed from a shell menu, and a path
+starting with a slash is a real path here. The switch says that word means
+print, and it is converted to `-quickPrint` rather than dropped. Without the
+switch `/p` is a file, which is the honest reading of a path.
 
 `-monitor` starts with the watcher on for the files the line named, which is
 `View > Monitoring (tail -f)` pressed by a recipe instead of by hand.
@@ -351,13 +351,8 @@ side by side on two monitors.
 
 ### Files the editor writes
 
-Configuration lives where the platform says it should:
-
-| Platform | Directory |
-|---|---|
-| Linux | `$XDG_CONFIG_HOME/npp` or `~/.config/npp` |
-| Windows | `%APPDATA%\npp` |
-| macOS | `~/Library/Application Support/npp` |
+Configuration follows the XDG specification: `$XDG_CONFIG_HOME/npp`, or
+`~/.config/npp` when that variable is unset or empty.
 
 | File | Contents |
 |---|---|
@@ -1119,8 +1114,9 @@ completion from the symbol scan, parameter hints, and path completion against
 the filesystem.
 
 "EOL Conversion" and "Blank Operations" are the two groups a user reaches for
-when a file arrives from Windows or from a form: CRLF/LF/CR, and trimming,
-converting end-of-line runs to spaces, and converting between tabs and spaces.
+when a file arrives with CRLF, LF or CR line endings: converting between them,
+and trimming, converting end-of-line runs to spaces, and switching between
+tabs and spaces.
 
 "On Selection" opens the selected text as a file, opens its folder, redacts it
 in place with a fixed-width mask, or searches the internet for it -- with an

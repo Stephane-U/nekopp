@@ -13,24 +13,16 @@
 // You should have received a copy of the GNU General Public License along with
 // this program. If not, see <https://www.gnu.org/licenses/>.
 
-//! Where per-user files live, per platform.
+//! Where per-user files live.
 //!
 //! Both the session and the settings need this, and getting it wrong means the
-//! file is invisible to the tools that back it up, so it lives in one place.
+//! file is invisible to the tools that back it up, so it lives in one place:
+//! the XDG specification, which is what the desktops on this platform read.
 
 use std::path::{Path, PathBuf};
 
-/// The per-user configuration directory, per platform.
+/// The per-user configuration directory.
 pub fn config_dir() -> Option<PathBuf> {
-    if cfg!(target_os = "windows") {
-        // %APPDATA% is the roaming profile, which is what a user expects to
-        // follow them between machines.
-        return std::env::var_os("APPDATA").map(PathBuf::from);
-    }
-    if cfg!(target_os = "macos") {
-        return std::env::var_os("HOME")
-            .map(|home| PathBuf::from(home).join("Library").join("Application Support"));
-    }
     std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|path| !path.as_os_str().is_empty())

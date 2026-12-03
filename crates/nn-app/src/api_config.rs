@@ -162,19 +162,12 @@ pub fn load() -> Result<Option<Loaded>, Error> {
     }))
 }
 
-/// The permission bits of a file, where the platform has them.
-#[cfg(unix)]
+/// The permission bits of a file.
 fn mode_of(path: &Path) -> Option<u32> {
     use std::os::unix::fs::PermissionsExt;
     std::fs::metadata(path)
         .ok()
         .map(|metadata| metadata.permissions().mode() & 0o777)
-}
-
-/// The permission bits of a file, where the platform has them.
-#[cfg(not(unix))]
-fn mode_of(_path: &Path) -> Option<u32> {
-    None
 }
 
 /// Parses one configuration document.

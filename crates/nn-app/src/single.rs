@@ -16,9 +16,8 @@
 //! One editor per session.
 //!
 //! Notepad++ is single-instance by default: a second launch hands its file to
-//! the running window and exits. On Windows that is a window message; on Linux
-//! the equivalent that survives both X11 and Wayland is a name on the session
-//! bus. A second process asks the bus who owns `org.npp.Editor`; if nobody
+//! the running window and exits. The mechanism that survives both X11 and
+//! Wayland is a name on the session bus. A second process asks the bus who owns `org.npp.Editor`; if nobody
 //! does, it takes the name and becomes the server; if somebody does, it calls
 //! `Open` on them and exits.
 //!
