@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Akıllı büyük-küçük harf"/>
                 <Item id="Smart Whole Word" name="Akıllı tam sözcük"/>
                 <Item id="Smart Follows Find Bar" name="Akıllı arama çubuğunu izle"/>
+                <Item id="Current Line Indicator" name="Geçerli satır göstergesi"/>
+                <Item id="Highlight Background" name="Arka planı vurgula"/>
+                <Item id="Frame" name="Çerçeve"/>
             </Main>
         </Menu>
     </Native-Langue>

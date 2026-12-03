@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Inteligentna wielkość liter"/>
                 <Item id="Smart Whole Word" name="Inteligentne całe słowa"/>
                 <Item id="Smart Follows Find Bar" name="Inteligentne według wyszukiwania"/>
+                <Item id="Current Line Indicator" name="Wskaźnik bieżącego wiersza"/>
+                <Item id="Highlight Background" name="Podświetl tło"/>
+                <Item id="Frame" name="Ramka"/>
             </Main>
         </Menu>
     </Native-Langue>

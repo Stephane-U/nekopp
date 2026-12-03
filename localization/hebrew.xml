@@ -561,6 +561,9 @@
                 <Item id="Smart Match Case" name="הבחנה בין אותיות גדולות"/>
                 <Item id="Smart Whole Word" name="מילה שלמה בלבד"/>
                 <Item id="Smart Follows Find Bar" name="מעקב אחר שורת החיפוש"/>
+                <Item id="Current Line Indicator" name="מחוון השורה הנוכחית"/>
+                <Item id="Highlight Background" name="הדגשת הרקע"/>
+                <Item id="Frame" name="מסגרת"/>
             </Main>
         </Menu>
     </Native-Langue>

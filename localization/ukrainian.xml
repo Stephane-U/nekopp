@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Враховувати регістр"/>
                 <Item id="Smart Whole Word" name="Лише цілі слова"/>
                 <Item id="Smart Follows Find Bar" name="Слідувати за пошуком"/>
+                <Item id="Current Line Indicator" name="Індикатор поточного рядка"/>
+                <Item id="Highlight Background" name="Підсвітити тло"/>
+                <Item id="Frame" name="Рамка"/>
             </Main>
         </Menu>
     </Native-Langue>

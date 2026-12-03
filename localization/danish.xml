@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Intelligent store og små bogstaver"/>
                 <Item id="Smart Whole Word" name="Intelligent hele ord"/>
                 <Item id="Smart Follows Find Bar" name="Intelligent følg søgefeltet"/>
+                <Item id="Current Line Indicator" name="Indikator for aktuel linje"/>
+                <Item id="Highlight Background" name="Fremhæv baggrund"/>
+                <Item id="Frame" name="Ramme"/>
             </Main>
         </Menu>
     </Native-Langue>

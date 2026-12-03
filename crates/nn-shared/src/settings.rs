@@ -340,6 +340,55 @@ pub use crate::theme::ThemeChoice;
 pub const MIN_SEARCH_DEPTH: u8 = 1;
 pub const MAX_SEARCH_DEPTH: u8 = 64;
 
+/// How the line the caret stands on is marked.
+///
+/// Notepad++'s Editing 1 page: nothing at all, the line's background, or a
+/// rectangle around the line. The band is the default and the one that was here
+/// before the row existed -- the line under the caret was always shaded, and a
+/// settings file written by an older build reads back as this.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CurrentLine {
+    /// No indicator at all: the caret says where the caret is, and the line it
+    /// stands on looks like every other line.
+    None,
+    /// The line's background, in the theme's current-line colour. The default,
+    /// and what this build did before the row existed.
+    #[default]
+    Highlight,
+    /// A rectangle around the line, in that same colour: the window's shape for
+    /// a reader who wants the line marked without a band behind the text.
+    Frame,
+}
+
+impl CurrentLine {
+    /// Every value, in the order the dialog steps through them.
+    pub const ALL: [CurrentLine; 3] =
+        [CurrentLine::None, CurrentLine::Highlight, CurrentLine::Frame];
+
+    /// The word the settings file holds.
+    pub fn key(self) -> &'static str {
+        match self {
+            CurrentLine::None => "none",
+            CurrentLine::Highlight => "highlight",
+            CurrentLine::Frame => "frame",
+        }
+    }
+
+    /// Reads a keyword back, or `None` when it is not one of ours.
+    pub fn from_key(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.key() == text)
+    }
+
+    /// The label the preferences dialog shows, which is the manual's.
+    pub fn label(self) -> &'static str {
+        match self {
+            CurrentLine::None => "None",
+            CurrentLine::Highlight => "Highlight Background",
+            CurrentLine::Frame => "Frame",
+        }
+    }
+}
+
 /// Which open documents are watched for a change on disk.
 ///
 /// A poll, not a watch: one `stat` per document per second costs microseconds
@@ -444,6 +493,13 @@ pub struct Settings {
     pub indent_overrides: Vec<(String, IndentOverride)>,
     /// Whether long lines wrap.
     pub wrap: bool,
+    /// How the line the caret stands on is marked: nothing, a band, or a
+    /// rectangle around it.
+    ///
+    /// The band by default, which is what both front-ends drew before the row
+    /// existed. `None` is the row's own name for "no indicator", and a reader who
+    /// wants it is looking at a split view where two bands are one too many.
+    pub current_line: CurrentLine,
     /// Which open documents are checked for a change on disk.
     ///
     /// Every open document by default, which is what this build did before the
@@ -783,6 +839,7 @@ impl Default for Settings {
             auto_indent: AutoIndent::Advanced,
             indent_overrides: Vec::new(),
             wrap: false,
+            current_line: CurrentLine::Highlight,
             file_status: FileStatus::All,
             update_silently: true,
             search_hidden: false,
@@ -935,6 +992,9 @@ impl Settings {
                     }
                 }
                 "wrap" => settings.wrap = value == "on",
+                "current_line" => {
+                    settings.current_line = CurrentLine::from_key(value).unwrap_or_default()
+                }
                 "file_status" => {
                     settings.file_status = FileStatus::from_key(value).unwrap_or_default()
                 }
@@ -1132,6 +1192,7 @@ impl Settings {
             out.push_str(&format!("indent {language} {width} {using}\n"));
         }
         out.push_str(&format!("wrap {}\n", on_off(self.wrap)));
+        out.push_str(&format!("current_line {}\n", self.current_line.key()));
         out.push_str(&format!("file_status {}\n", self.file_status.key()));
         out.push_str(&format!(
             "update_silently {}\n",
@@ -1400,6 +1461,7 @@ mod tests {
             font_size: 22.0,
             tab_width: 8,
             wrap: true,
+            current_line: CurrentLine::Frame,
             file_status: FileStatus::Current,
             update_silently: false,
             search_hidden: true,
@@ -1435,6 +1497,20 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(Settings::parse(&settings.render()), settings);
+    }
+
+    #[test]
+    fn the_current_line_setting_reads_and_writes_the_manual_s_words() {
+        let mut settings = Settings::default();
+        assert_eq!(settings.current_line, CurrentLine::Highlight);
+        settings.current_line = CurrentLine::Frame;
+        let text = settings.render();
+        assert!(text.contains("\ncurrent_line frame\n"), "{text}");
+        assert_eq!(Settings::parse(&text).current_line, CurrentLine::Frame);
+        // A word from another build, or a typo, is the band: a settings file that
+        // says nothing this build knows must not leave the caret's line unmarked.
+        let odd = Settings::parse("current_line sideways\n");
+        assert_eq!(odd.current_line, CurrentLine::Highlight);
     }
 
     #[test]

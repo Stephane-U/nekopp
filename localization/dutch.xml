@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Slimme hoofdlettergevoeligheid"/>
                 <Item id="Smart Whole Word" name="Slimme hele woorden"/>
                 <Item id="Smart Follows Find Bar" name="Slimme volg zoekbalk"/>
+                <Item id="Current Line Indicator" name="Indicator van de huidige regel"/>
+                <Item id="Highlight Background" name="Achtergrond markeren"/>
+                <Item id="Frame" name="Kader"/>
             </Main>
         </Menu>
     </Native-Langue>

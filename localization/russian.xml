@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Учитывать регистр"/>
                 <Item id="Smart Whole Word" name="Только целые слова"/>
                 <Item id="Smart Follows Find Bar" name="Следовать за поиском"/>
+                <Item id="Current Line Indicator" name="Индикатор текущей строки"/>
+                <Item id="Highlight Background" name="Подсветить фон"/>
+                <Item id="Frame" name="Рамка"/>
             </Main>
         </Menu>
     </Native-Langue>

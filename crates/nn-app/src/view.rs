@@ -39,6 +39,7 @@ use std::ops::Range;
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
 use nn_core::{Document, Editor, Style};
+use nn_shared::settings::CurrentLine;
 
 use crate::text::shaping_for;
 
@@ -366,6 +367,8 @@ pub struct EditorView {
     show_control_chars: bool,
     /// Draw a chevron where a long line was wrapped.
     show_wrap_symbol: bool,
+    /// How the line under the caret is marked.
+    current_line: CurrentLine,
 }
 
 impl EditorView {
@@ -421,6 +424,7 @@ impl EditorView {
             show_non_printing: false,
             show_control_chars: false,
             show_wrap_symbol: false,
+            current_line: CurrentLine::Highlight,
         }
     }
 
@@ -703,6 +707,11 @@ impl EditorView {
         self.wrap = wrap;
     }
 
+    /// Picks how the line under the caret is marked.
+    pub fn set_current_line(&mut self, line: CurrentLine) {
+        self.current_line = line;
+    }
+
     /// Swaps the palette.
     ///
     /// Every cached shape carries its colours baked in, so the cache is dropped
@@ -921,15 +930,48 @@ impl EditorView {
             quads,
         );
 
-        for &(row, line, _) in &self.rows {
-            if line == caret_line {
-                quads.push(
-                    self.text_left(),
-                    self.y(editor.viewport.line_y(row)),
-                    self.text_right() - self.text_left(),
-                    self.line_height(),
-                    self.theme.current_line.to_linear(),
-                );
+        // The line under the caret: a band behind it, a rectangle round it, or
+        // nothing at all. A wrapped line is several rows of one line, so the
+        // rectangle goes round the whole of them -- its two horizontal edges
+        // belong to the ends of the line, not to every row, or a rule between two
+        // segments would say the line stops there.
+        let current: Vec<usize> = self
+            .rows
+            .iter()
+            .filter(|(_, line, _)| *line == caret_line)
+            .map(|(row, _, _)| *row)
+            .collect();
+        let marked = self.theme.current_line.to_linear();
+        let (left, right) = (self.text_left(), self.text_right());
+        // One pixel: the manual's Width slider sets a frame's thickness, and its
+        // smallest answer is the one a HiDPI display scales up for itself.
+        let thin = 1.0;
+        match self.current_line {
+            CurrentLine::None => {}
+            CurrentLine::Highlight => {
+                for &row in &current {
+                    quads.push(
+                        left,
+                        self.y(editor.viewport.line_y(row)),
+                        right - left,
+                        self.line_height(),
+                        marked,
+                    );
+                }
+            }
+            CurrentLine::Frame => {
+                for &row in &current {
+                    let top = self.y(editor.viewport.line_y(row));
+                    let height = self.line_height();
+                    quads.push(left, top, thin, height, marked);
+                    quads.push(right - thin, top, thin, height, marked);
+                    if Some(&row) == current.first() {
+                        quads.push(left, top, right - left, thin, marked);
+                    }
+                    if Some(&row) == current.last() {
+                        quads.push(left, top + height - thin, right - left, thin, marked);
+                    }
+                }
             }
         }
 

@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Smart skiftläge"/>
                 <Item id="Smart Whole Word" name="Smart hela ord"/>
                 <Item id="Smart Follows Find Bar" name="Smart följ sökfältet"/>
+                <Item id="Current Line Indicator" name="Indikator för aktuell rad"/>
+                <Item id="Highlight Background" name="Markera bakgrund"/>
+                <Item id="Frame" name="Ram"/>
             </Main>
         </Menu>
     </Native-Langue>

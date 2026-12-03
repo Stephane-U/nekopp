@@ -457,10 +457,10 @@ driven from the keyboard, and the menus are one keystroke away.
 
 ### Editor pane
 
-The text area itself: a gutter with line numbers and fold markers, the current
-line band, the selection, the caret and any additional carets, the minimap on
-the right edge when it is on, and the whitespace and end-of-line marks when they
-are on.
+The text area itself: a gutter with line numbers and fold markers, the mark on
+the line the caret stands on, the selection, the caret and any additional
+carets, the minimap on the right edge when it is on, and the whitespace and
+end-of-line marks when they are on.
 
 The word under the caret is the other thing the pane lights up: every other
 occurrence of it takes a tint, which is the highlight that answers "where else is
@@ -3066,6 +3066,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Auto-Indent | None, Basic, Advanced | Advanced |
 | Language Tab Width | Same as default, or a width for the document's language | Same as default |
 | Language Indent Using | Same as default, Space characters or Tab character, for the document's language | Same as default |
+| Current Line Indicator | Highlight Background, Frame or None: how the line the caret is on is marked | Highlight Background |
 | Word Wrap | On or off | Off |
 | File Status Check | Disable, This document, All documents | All documents |
 | Update Silently | On or off: whether a change on disk is adopted without asking | On |
@@ -3176,6 +3177,20 @@ scrolls and leaves the caret where it was, and the terminal moves the caret to
 the end, since every frame there scrolls just enough to keep the caret on
 screen. It is off by default, so a reload never moves anything unless it was
 asked to.
+
+The Current Line Indicator row is the manual's Editing 1 control of that name.
+`Highlight Background` paints the theme's current-line colour behind the line,
+which is what the window has always done and what the terminal now draws too;
+`Frame` draws a one-pixel rectangle round the line in the same colour instead,
+so the text keeps the page's own background; `None` marks nothing, which is the answer for a split
+view where two bands are one too many. A wrapped line is several rows of one
+line, so the frame goes round the whole of them -- its two horizontal edges sit
+on the line's first and last row, and a rule between two segments would say the
+line stops there. The manual's Width slider, which sets the frame's thickness,
+is one pixel here and follows the display scale. The terminal has no pixel
+between two rows to draw a rectangle in, so it draws `Frame` as the lit line
+number in the margin and keeps the band for `Highlight Background`; `None` takes
+even the number away, and the caret block is left saying where the caret is.
 
 The four Smart rows are the manual's Highlighting page. Notepad++ shows the two
 matching rules twice, once under `Style All Occurrences of Token` and once under

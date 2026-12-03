@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Distinguir mayúsculas"/>
                 <Item id="Smart Whole Word" name="Palabra completa inteligente"/>
                 <Item id="Smart Follows Find Bar" name="Seguir la barra de búsqueda"/>
+                <Item id="Current Line Indicator" name="Indicador de línea actual"/>
+                <Item id="Highlight Background" name="Resaltar el fondo"/>
+                <Item id="Frame" name="Marco"/>
             </Main>
         </Menu>
     </Native-Langue>

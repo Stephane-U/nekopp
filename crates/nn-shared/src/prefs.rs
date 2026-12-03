@@ -15,7 +15,7 @@
 
 //! The rows of the preferences dialog.
 //!
-//! The dialog is the same dialog in both front-ends: the same forty-seven
+//! The dialog is the same dialog in both front-ends: the same forty-eight
 //! settings in the same order, because a user who has learned where Tab Width
 //! sits should find it there whichever one they opened. So the order, the
 //! labels and -- the part that matters more -- which rows are switches, which
@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 47;
+pub const ROWS: usize = 48;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,6 +46,9 @@ pub enum Row {
     LanguageTabWidth,
     /// What Tab types in the document in front's language.
     LanguageIndentUsing,
+    /// Whether the caret's line is marked with a band, a rectangle, or not at
+    /// all.
+    CurrentLine,
     Wrap,
     /// Which open documents are checked for a change on disk.
     FileStatus,
@@ -122,6 +125,7 @@ impl Row {
         Row::AutoIndent,
         Row::LanguageTabWidth,
         Row::LanguageIndentUsing,
+        Row::CurrentLine,
         Row::Wrap,
         Row::FileStatus,
         Row::UpdateSilently,
@@ -179,6 +183,10 @@ impl Row {
             // rows that belong to a language rather than to the program.
             Row::LanguageTabWidth => "Language Tab Width",
             Row::LanguageIndentUsing => "Language Indent Using",
+            // The manual's Editing 1 heading, on the row that carries it: the
+            // page calls the control Current Line Indicator and offers None,
+            // Highlight Background and Frame.
+            Row::CurrentLine => "Current Line Indicator",
             Row::Wrap => "Word Wrap",
             // The manual's name for the pair, kept short enough for the dialog:
             // the label says what is checked, and the values say how much.
@@ -358,6 +366,7 @@ pub fn value_of_for(
                 None => tr("Same as default"),
             }
         }
+        Row::CurrentLine => tr(settings.current_line.label()).to_string(),
         Row::Wrap => on_off(settings.wrap),
         Row::FileStatus => tr(settings.file_status.label()).to_string(),
         Row::UpdateSilently => on_off(settings.update_silently),
@@ -548,6 +557,17 @@ pub fn adjust_for(
                 over.indent_using = all[next];
                 settings.set_indent_override(language, over);
             }
+        }
+        // Three values and none of them is the off position of another, so it
+        // steps rather than toggles.
+        Row::CurrentLine => {
+            let all = crate::settings::CurrentLine::ALL;
+            let at = all
+                .iter()
+                .position(|mode| *mode == settings.current_line)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+            settings.current_line = all[next];
         }
         Row::Wrap => settings.wrap = !settings.wrap,
         // Three values, and none of them is an off position of the others, so
@@ -814,6 +834,26 @@ mod tests {
                 "{row:?} is in the list twice",
             );
         }
+    }
+
+    #[test]
+    fn the_current_line_row_steps_through_the_manual_s_three_values() {
+        let mut settings = Settings::default();
+        assert!(!Row::CurrentLine.is_switch(), "a switch would say None is off");
+        // The default reads as the band this build has always drawn.
+        assert_eq!(
+            value_of(&settings, Row::CurrentLine, &[], &identity),
+            "Highlight Background"
+        );
+        // Down to None and back up past the band to the frame, clamped at both
+        // ends: three values, not a wrap.
+        assert!(adjust(&mut settings, Row::CurrentLine, -1, &[]));
+        assert_eq!(settings.current_line, crate::settings::CurrentLine::None);
+        assert!(!adjust(&mut settings, Row::CurrentLine, -1, &[]));
+        assert!(adjust(&mut settings, Row::CurrentLine, 1, &[]));
+        assert!(adjust(&mut settings, Row::CurrentLine, 1, &[]));
+        assert_eq!(settings.current_line, crate::settings::CurrentLine::Frame);
+        assert!(!adjust(&mut settings, Row::CurrentLine, 1, &[]));
     }
 
     #[test]

@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Inteligentní rozlišování velikosti písmen"/>
                 <Item id="Smart Whole Word" name="Inteligentní celá slova"/>
                 <Item id="Smart Follows Find Bar" name="Inteligentní podle hledání"/>
+                <Item id="Current Line Indicator" name="Indikátor aktuálního řádku"/>
+                <Item id="Highlight Background" name="Zvýraznit pozadí"/>
+                <Item id="Frame" name="Rámeček"/>
             </Main>
         </Menu>
     </Native-Langue>

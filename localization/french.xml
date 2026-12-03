@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Casse du surlignage"/>
                 <Item id="Smart Whole Word" name="Mot entier du surlignage"/>
                 <Item id="Smart Follows Find Bar" name="Suivre la barre de recherche"/>
+                <Item id="Current Line Indicator" name="Indicateur de ligne courante"/>
+                <Item id="Highlight Background" name="Surligner l'arrière-plan"/>
+                <Item id="Frame" name="Cadre"/>
             </Main>
         </Menu>
     </Native-Langue>

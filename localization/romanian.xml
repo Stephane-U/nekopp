@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Sensibil la majuscule"/>
                 <Item id="Smart Whole Word" name="Cuvânt întreg inteligent"/>
                 <Item id="Smart Follows Find Bar" name="Urmărește bara de căutare"/>
+                <Item id="Current Line Indicator" name="Indicatorul liniei curente"/>
+                <Item id="Highlight Background" name="Evidențiază fundalul"/>
+                <Item id="Frame" name="Chenar"/>
             </Main>
         </Menu>
     </Native-Langue>

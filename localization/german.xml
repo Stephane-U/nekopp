@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Groß-/Kleinschreibung"/>
                 <Item id="Smart Whole Word" name="Nur ganze Wörter"/>
                 <Item id="Smart Follows Find Bar" name="Suchleiste folgen"/>
+                <Item id="Current Line Indicator" name="Anzeige der aktuellen Zeile"/>
+                <Item id="Highlight Background" name="Hintergrund hervorheben"/>
+                <Item id="Frame" name="Rahmen"/>
             </Main>
         </Menu>
     </Native-Langue>

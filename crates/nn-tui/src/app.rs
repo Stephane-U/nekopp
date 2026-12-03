@@ -53,7 +53,7 @@ use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::{files_noun, hits_noun};
 use nn_shared::saveas::with_extension;
 use nn_shared::session::{Session, SessionTab};
-use nn_shared::settings::{FileStatus, Settings};
+use nn_shared::settings::{CurrentLine, FileStatus, Settings};
 use nn_shared::tabcolour::TabColour;
 use unicode_width::UnicodeWidthChar;
 
@@ -6171,7 +6171,13 @@ impl App {
         if gutter <= left + 2 {
             return;
         }
-        let tone = if line == caret {
+        // The lit number is the one indicator a cell grid always has, so it is
+        // what `Frame` is drawn as: a rectangle round a line needs a pixel above
+        // and below the text, and a cell holds one glyph one row high. `None`
+        // takes even this away, which leaves the caret block to say where the
+        // caret is.
+        let marked = line == caret && self.settings.current_line != CurrentLine::None;
+        let tone = if marked {
             Tone::GutterActive
         } else {
             Tone::Gutter
@@ -6429,6 +6435,12 @@ impl App {
         // that only ever moves forward answers "is this cell lit" in a
         // comparison or two, instead of a scan of the list per character.
         let mut lit_at = lit.partition_point(|range| range.end <= line_start);
+        // Whether this line is the one under the caret and the preferences row
+        // asks for a band behind it. The band is the lowest of the backgrounds --
+        // the window paints it before the search marks and the smart highlight --
+        // so it answer below both.
+        let banded = self.settings.current_line == CurrentLine::Highlight
+            && line == tab.editor.caret_line();
         for (index, ch) in tab.editor.doc.line_chars(line).enumerate() {
             if ch == '\n' || ch == '\r' {
                 break;
@@ -6470,10 +6482,13 @@ impl App {
             } else {
                 // The tint goes under the colour the language gave the word: a
                 // keyword stays a keyword, which is what the window's own
-                // rectangle leaves it as.
+                // rectangle leaves it as. The band is the background a cell gets
+                // when nothing else is on it.
                 let tone = palette::tone(tab.editor.doc.style_at(char_index));
                 if lit_here {
                     tone.lit()
+                } else if banded {
+                    tone.banded()
                 } else {
                     tone
                 }
@@ -8521,15 +8536,15 @@ mod tests {
         // The caret is at display column fourteen, which is the sixth cell of
         // the second row: three of gutter and five more.
         assert_eq!(grid.get(0, 3).ch, 'f', "{:?}", (0, 3));
-        assert_eq!(grid.get(0, 3).tone, Tone::Keyword);
+        assert_eq!(ink(grid.get(0, 3).tone), Tone::Keyword);
         assert_eq!(grid.get(1, 8).ch, 't', "{:?}", (1, 8));
         assert_eq!(grid.get(1, 8).tone, Tone::Caret);
         // The row a line continues on is text, not gutter: it starts with the
         // character the previous row ran out of room for, and the cells past the
         // end of it keep the text background.
         assert_eq!(grid.get(1, 4).ch, '{', "{:?}", (1, 4));
-        assert_eq!(grid.get(1, 4).tone, Tone::Operator);
-        assert_eq!(grid.get(1, 11).tone, Tone::Text);
+        assert_eq!(ink(grid.get(1, 4).tone), Tone::Operator);
+        assert_eq!(ink(grid.get(1, 11).tone), Tone::Text);
     }
 
     #[test]
@@ -10262,14 +10277,39 @@ mod tests {
         assert_eq!(app.tabs.len(), 1);
     }
 
+    /// The colour `tone` is drawn in, with the highlights that sit on top of it
+    /// taken back off.
+    ///
+    /// A cell carries one tone, so the band behind the caret's line and the tint
+    /// on a smart occurrence replace the ink rather than layering under it. A test
+    /// that asks which colour a word is drawn in is asking about the ink, and the
+    /// band and the tint have tests of their own.
+    fn ink(tone: Tone) -> Tone {
+        match tone {
+            Tone::LitText | Tone::BandText => Tone::Text,
+            Tone::LitKeyword | Tone::BandKeyword => Tone::Keyword,
+            Tone::LitType | Tone::BandType => Tone::Type,
+            Tone::LitString | Tone::BandString => Tone::String,
+            Tone::LitComment | Tone::BandComment => Tone::Comment,
+            Tone::LitNumber | Tone::BandNumber => Tone::Number,
+            Tone::LitFunction | Tone::BandFunction => Tone::Function,
+            Tone::LitOperator | Tone::BandOperator => Tone::Operator,
+            Tone::LitPreprocessor | Tone::BandPreprocessor => Tone::Preprocessor,
+            other => other,
+        }
+    }
+
     /// The tone of `word` on the row it is drawn on, if that row is on screen.
+    ///
+    /// The ink, not the highlights: a word on the caret's line is banded, and the
+    /// question these tests ask is which colour the lexer gave it.
     fn tone_of(app: &mut App, word: &str) -> Option<Tone> {
         let mut grid = Grid::new(60, 8);
         app.draw(&mut grid);
         for row in 0..8 {
             let line: String = (0..60).map(|col| grid.get(row, col).ch).collect();
             if let Some(at) = line.find(word) {
-                return Some(grid.get(row, at).tone);
+                return Some(ink(grid.get(row, at).tone));
             }
         }
         None
@@ -12252,7 +12292,7 @@ mod tests {
         app.handle(Key::LineEnd);
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
-        assert_eq!(grid.get(1, 3).tone, Tone::Comment);
+        assert_eq!(ink(grid.get(1, 3).tone), Tone::Comment);
         let _ = std::fs::remove_file(&path);
     }
 
@@ -12267,7 +12307,7 @@ mod tests {
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
         // The document has no name, so it is drawn as code, and `fn` is a keyword.
-        assert_eq!(grid.get(0, 3).tone, Tone::Keyword);
+        assert_eq!(ink(grid.get(0, 3).tone), Tone::Keyword);
         prompt(&mut app, Action::SaveAs, &path.display().to_string());
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
@@ -14391,14 +14431,14 @@ mod tests {
         app.draw(&mut grid);
         // `fn` starts after the gutter, which is three columns for two lines.
         assert_eq!(grid.get(0, 3).ch, 'f');
-        assert_eq!(grid.get(0, 3).tone, Tone::Keyword);
-        assert_eq!(grid.get(0, 4).tone, Tone::Keyword);
+        assert_eq!(ink(grid.get(0, 3).tone), Tone::Keyword);
+        assert_eq!(ink(grid.get(0, 4).tone), Tone::Keyword);
         // The space after the word, then the name of the function, then a
         // bracket: three tones in seven columns, which is what a line of code
         // costs to draw.
-        assert_eq!(grid.get(0, 5).tone, Tone::Text);
-        assert_eq!(grid.get(0, 6).tone, Tone::Function);
-        assert_eq!(grid.get(0, 10).tone, Tone::Operator);
+        assert_eq!(ink(grid.get(0, 5).tone), Tone::Text);
+        assert_eq!(ink(grid.get(0, 6).tone), Tone::Function);
+        assert_eq!(ink(grid.get(0, 10).tone), Tone::Operator);
     }
     /// A snapshot directory for one test, with the buffers a run would write in
     /// it.
@@ -14704,6 +14744,9 @@ mod tests {
     #[test]
     fn the_other_occurrences_of_the_word_under_the_caret_are_tinted() {
         let mut app = app("total = total + total\n");
+        // The band behind the caret's line would replace the same ink, so it is
+        // out of the way here: what these two tests read is the smart tint.
+        app.settings.current_line = CurrentLine::None;
         let tones = painted(&mut app, "total", 40, 8);
         // The cell the caret stands on keeps its own tone and the rest of the
         // word it stands on is tinted, like the two occurrences after it.
@@ -14723,6 +14766,7 @@ mod tests {
     #[test]
     fn the_smart_rows_say_which_words_the_frame_tints() {
         let mut app = app("total = TOTAL\n");
+        app.settings.current_line = CurrentLine::None;
         let tones = painted(&mut app, "total", 20, 8);
         assert_eq!(
             &tones[0..5],
@@ -14739,6 +14783,52 @@ mod tests {
         app.settings.smart_highlight = false;
         let tones = painted(&mut app, "total", 20, 8);
         assert_eq!(&tones[1..5], [Tone::Text; 4], "switched off");
+    }
+
+    #[test]
+    fn the_current_line_row_marks_the_caret_s_line_the_three_ways_it_names() {
+        /// The row holding `needle`, from the left edge, so a test can read the
+        /// gutter beside the text.
+        fn row(app: &mut App, needle: &str) -> Vec<(char, Tone)> {
+            let mut grid = Grid::new(20, 4);
+            app.draw(&mut grid);
+            for row in 0..4 {
+                let line: String = (0..20).map(|col| grid.get(row, col).ch).collect();
+                if line.contains(needle) {
+                    return (0..20)
+                        .map(|col| (grid.get(row, col).ch, grid.get(row, col).tone))
+                        .collect();
+                }
+            }
+            panic!("{needle} is not on screen");
+        }
+
+        let mut app = app("total = 1\nsecond\n");
+        // Highlight, the default: the line's own cells take the band, which keeps
+        // the ink and paints the theme's current-line colour behind it, and the
+        // number in the margin is lit.
+        let cells = row(&mut app, "total");
+        assert_eq!(cells[0], ('1', Tone::GutterActive), "the number is lit");
+        assert_eq!(cells[3], ('t', Tone::Caret), "{cells:?}");
+        // The space after the word is the band and nothing else: the word itself
+        // is lit by smart highlighting, which is a background of its own.
+        assert_eq!(cells[8], (' ', Tone::BandText));
+        // None: the line is drawn like every other line, and even the number goes
+        // back to the gutter's own tone.
+        app.settings.current_line = CurrentLine::None;
+        let cells = row(&mut app, "total");
+        assert_eq!(cells[0].1, Tone::Gutter);
+        assert_eq!(cells[8], (' ', Tone::Text));
+        // Frame: no band, because a cell grid has no pixel between two rows to
+        // draw a rectangle in, and the lit number is what says which line it is.
+        app.settings.current_line = CurrentLine::Frame;
+        let cells = row(&mut app, "total");
+        assert_eq!(cells[0].1, Tone::GutterActive);
+        assert_eq!(cells[8], (' ', Tone::Text));
+        // The line the caret is not on is banded in no mode, which is what makes
+        // the mark mean anything.
+        let second = row(&mut app, "second");
+        assert_eq!(ink(second[4].1), Tone::Text);
     }
 
     #[test]

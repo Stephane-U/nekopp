@@ -1005,6 +1005,7 @@ impl State {
         view.set_font_size(font_system, (settings.font_size * scale).round());
         view.set_tab_width(settings.tab_width);
         view.set_wrap(settings.wrap);
+        view.set_current_line(settings.current_line);
         view.minimap_mut().set_enabled(settings.minimap);
     }
 

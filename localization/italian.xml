@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Maiuscole intelligenti"/>
                 <Item id="Smart Whole Word" name="Parola intera intelligente"/>
                 <Item id="Smart Follows Find Bar" name="Segui la barra di ricerca"/>
+                <Item id="Current Line Indicator" name="Indicatore della riga corrente"/>
+                <Item id="Highlight Background" name="Evidenzia lo sfondo"/>
+                <Item id="Frame" name="Cornice"/>
             </Main>
         </Menu>
     </Native-Langue>

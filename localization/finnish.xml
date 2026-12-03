@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Älykäs kirjainkoko"/>
                 <Item id="Smart Whole Word" name="Älykäs kokonaiset sanat"/>
                 <Item id="Smart Follows Find Bar" name="Älykäs haun mukaisesti"/>
+                <Item id="Current Line Indicator" name="Nykyisen rivin osoitin"/>
+                <Item id="Highlight Background" name="Korosta tausta"/>
+                <Item id="Frame" name="Kehys"/>
             </Main>
         </Menu>
     </Native-Langue>

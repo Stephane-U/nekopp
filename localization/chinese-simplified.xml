@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="智能匹配大小写"/>
                 <Item id="Smart Whole Word" name="智能全字匹配"/>
                 <Item id="Smart Follows Find Bar" name="智能跟随查找栏"/>
+                <Item id="Current Line Indicator" name="当前行指示"/>
+                <Item id="Highlight Background" name="高亮背景"/>
+                <Item id="Frame" name="边框"/>
             </Main>
         </Menu>
     </Native-Langue>

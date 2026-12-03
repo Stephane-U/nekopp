@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="大文字と小文字を区別"/>
                 <Item id="Smart Whole Word" name="単語単位で一致"/>
                 <Item id="Smart Follows Find Bar" name="検索バーに従う"/>
+                <Item id="Current Line Indicator" name="現在行の表示"/>
+                <Item id="Highlight Background" name="背景を強調"/>
+                <Item id="Frame" name="枠"/>
             </Main>
         </Menu>
     </Native-Langue>

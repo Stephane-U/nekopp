@@ -558,6 +558,9 @@
                 <Item id="Smart Match Case" name="Έξυπνη διάκριση πεζών-κεφαλαίων"/>
                 <Item id="Smart Whole Word" name="Έξυπνη ολόκληρη λέξη"/>
                 <Item id="Smart Follows Find Bar" name="Έξυπνη παρακολούθηση αναζήτησης"/>
+                <Item id="Current Line Indicator" name="Ένδειξη τρέχουσας γραμμής"/>
+                <Item id="Highlight Background" name="Επισήμανση φόντου"/>
+                <Item id="Frame" name="Πλαίσιο"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -122,6 +122,21 @@ pub enum Tone {
     LitFunction,
     LitOperator,
     LitPreprocessor,
+
+    /// The same nine, on the theme's current-line colour.
+    ///
+    /// The band behind the line the caret stands on is the window's own
+    /// `Highlight Background`, and it keeps the text's colour there for the same
+    /// reason the smart tint does. [`Tone::banded`] is the way in.
+    BandText,
+    BandKeyword,
+    BandType,
+    BandString,
+    BandComment,
+    BandNumber,
+    BandFunction,
+    BandOperator,
+    BandPreprocessor,
 }
 
 impl Tone {
@@ -151,9 +166,29 @@ impl Tone {
         }
     }
 
+    /// This tone, on the current-line band.
+    ///
+    /// The same nine twins as [`Tone::lit`], on the other colour the document is
+    /// ever drawn over: the band behind the caret's line, which is the window's
+    /// `Highlight Background`.
+    pub fn banded(self) -> Tone {
+        match self {
+            Tone::Text => Tone::BandText,
+            Tone::Keyword => Tone::BandKeyword,
+            Tone::Type => Tone::BandType,
+            Tone::String => Tone::BandString,
+            Tone::Comment => Tone::BandComment,
+            Tone::Number => Tone::BandNumber,
+            Tone::Function => Tone::BandFunction,
+            Tone::Operator => Tone::BandOperator,
+            Tone::Preprocessor => Tone::BandPreprocessor,
+            other => other,
+        }
+    }
+
     /// Every tone, in the order the escapes are built.
     #[cfg(test)]
-    const ALL: [Tone; 32] = [
+    const ALL: [Tone; 41] = [
         Tone::Text,
         Tone::Keyword,
         Tone::Type,
@@ -186,6 +221,15 @@ impl Tone {
         Tone::LitFunction,
         Tone::LitOperator,
         Tone::LitPreprocessor,
+        Tone::BandText,
+        Tone::BandKeyword,
+        Tone::BandType,
+        Tone::BandString,
+        Tone::BandComment,
+        Tone::BandNumber,
+        Tone::BandFunction,
+        Tone::BandOperator,
+        Tone::BandPreprocessor,
     ];
 }
 
@@ -268,6 +312,12 @@ impl Palette {
         pairs.extend(
             ink.iter()
                 .map(|(foreground, _)| (*foreground, theme.smart_highlight)),
+        );
+        // And once more on the current-line band, which is the window's other
+        // background behind a whole line of text.
+        pairs.extend(
+            ink.iter()
+                .map(|(foreground, _)| (*foreground, theme.current_line)),
         );
         Palette {
             backgrounds: pairs.iter().map(|(_, background)| *background).collect(),
@@ -415,7 +465,7 @@ mod tests {
     #[test]
     fn every_tone_gets_an_escape_that_sets_both_colours() {
         let palette = Palette::of(&Theme::DARK);
-        assert_eq!(palette.len(), 32);
+        assert_eq!(palette.len(), 41);
         for one in Tone::ALL {
             let sgr = palette.sgr(one);
             assert!(sgr.starts_with("\x1b["), "{one:?} is not an escape");
@@ -454,6 +504,36 @@ mod tests {
         // the document.
         assert_eq!(Tone::Menu.lit(), Tone::Menu);
         assert_eq!(Tone::Caret.lit(), Tone::Caret);
+        // The band is the same nine inks on the current-line colour, which is the
+        // window's `Highlight Background`.
+        for one in [
+            Tone::Text,
+            Tone::Keyword,
+            Tone::Type,
+            Tone::String,
+            Tone::Comment,
+            Tone::Number,
+            Tone::Function,
+            Tone::Operator,
+            Tone::Preprocessor,
+        ] {
+            let band = one.banded();
+            assert_ne!(band, one, "the band of {one:?} is not a twin");
+            assert_eq!(palette.background(band), theme.current_line);
+            let ink = palette
+                .sgr(one)
+                .split_once(";48;2;")
+                .expect("a background")
+                .0
+                .to_string();
+            let twin = palette
+                .sgr(band)
+                .split_once(";48;2;")
+                .expect("a background")
+                .0;
+            assert_eq!(ink, twin, "the band of {one:?} changed its ink");
+        }
+        assert_eq!(Tone::Menu.banded(), Tone::Menu);
     }
 
     #[test]
