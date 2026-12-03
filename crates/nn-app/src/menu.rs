@@ -30,7 +30,6 @@ use glyphon::{TextArea, TextBounds};
 use crate::i18n::Catalog;
 use crate::keymap::Keymap;
 use crate::quad::QuadRenderer;
-use crate::settings::ThemeChoice;
 use crate::text::shaping_for;
 use crate::theme::{Theme, ToGpu};
 
@@ -59,13 +58,15 @@ pub use nn_shared::menu::{
 // mean the same command in both -- `theme_dracula` included.
 pub use nn_shared::menu::action_from_name;
 
-/// The theme names, in the order the preference row steps through them.
+/// The theme names, in the order the Theme rows offer them.
 ///
 /// The Settings menu's Theme submenu is built from this list, and
-/// `Action::Theme(n)` is an index into it, so the menu and the cycling row can
-/// only agree: both read `ThemeChoice::ALL`.
-fn theme_labels() -> Vec<&'static str> {
-    ThemeChoice::ALL.iter().map(|choice| choice.label()).collect()
+/// `Action::Theme(n)` is an index into it, so the menu, the picker and the
+/// cycling row can only agree: all three read `nn_shared::themes::rows`, which
+/// is the built-in palettes followed by the `stylers.xml` files in the themes
+/// folder.
+fn theme_labels() -> Vec<String> {
+    nn_shared::themes::labels()
 }
 
 /// Where one dropdown panel sits on screen.
@@ -334,8 +335,12 @@ impl MenuBar {
         char_width: f32,
         keymap: Keymap,
     ) -> Self {
+        // Borrowed for the length of the call: the shared builder wants the
+        // labels, not the list they come from, and it copies what it needs.
+        let themes = theme_labels();
+        let themes: Vec<&str> = themes.iter().map(String::as_str).collect();
         let mut menus = nn_shared::menu::menus(nn_shared::menu::Contents {
-            themes: &theme_labels(),
+            themes: &themes,
             ..Default::default()
         });
         // The Plugins rows are composed from the catalogue and from names the
@@ -1426,6 +1431,7 @@ impl MenuBar {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::ThemeChoice;
     use nn_core::{CodePage, Encoding};
 
     fn bar() -> MenuBar {
@@ -2429,14 +2435,17 @@ mod tests {
             .find(|item| item.label == "Theme")
             .expect("the theme submenu");
         let actions: Vec<Action> = theme.children.iter().map(|row| row.action).collect();
-        let expected: Vec<Action> = (0..ThemeChoice::ALL.len()).map(Action::Theme).collect();
+        // Every entry of the list is a row, at the index `Action::Theme` runs,
+        // and the list is the built-ins first: a themes folder on this machine
+        // lengthens the submenu rather than renumbering it.
+        let expected: Vec<Action> = (0..theme_labels().len()).map(Action::Theme).collect();
         assert_eq!(actions, expected);
         assert_eq!(
             theme.children[0].label,
             ThemeChoice::ALL[0].label(),
             "the rows are labelled in the same order the row steps"
         );
-        assert_eq!(theme.children.len(), ThemeChoice::ALL.len());
+        assert!(theme.children.len() >= ThemeChoice::ALL.len());
     }
 
     #[test]

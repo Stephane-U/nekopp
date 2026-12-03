@@ -7860,21 +7860,47 @@ impl State {
         self.window.request_redraw();
     }
 
-    /// Switches to `choice` and records it.
+    /// Switches to the theme row `index` names, and records it.
     ///
     /// The Settings menu is the discoverable half of the theme choice: the
-    /// Preferences row opens a list of fifty palettes, which is where you go to
-    /// browse them, while this is where you name one you already know.
-    fn choose_theme(&mut self, choice: ThemeChoice) {
-        if self.settings.theme == choice {
+    /// Preferences row opens the same list, which is where you go to browse it,
+    /// while this is where you name one you already know.
+    ///
+    /// A row is either a built-in palette or a `stylers.xml` from the themes
+    /// folder, and the two are stored differently, which is why the choice is
+    /// not just a `ThemeChoice`: the file goes into `theme_path`, which is the
+    /// field the import fills in, and picking a built-in clears it. Clearing is
+    /// the half that matters: a file wins over the built-in palette when the
+    /// settings are applied, so a user who imported a theme and then named
+    /// "Dark" in the menu used to be told nothing while the screen kept the
+    /// imported colours.
+    fn choose_theme_row(&mut self, index: usize) {
+        let Some(row) = nn_shared::themes::rows().get(index).cloned() else {
             return;
+        };
+        // A file has to be read before it is recorded: one that will not parse
+        // would leave the screen on the palette it was already drawing while
+        // the settings named a theme that never appears.
+        if let Some(path) = row.path() {
+            if let Err(reason) = nn_shared::theme::read_stylers(path) {
+                self.status.set_message(Some(reason));
+                return;
+            }
         }
         let mut settings = self.settings.clone();
-        settings.theme = choice;
+        match row.choice() {
+            Some(choice) if settings.theme == choice && settings.theme_path.is_none() => return,
+            Some(choice) => {
+                settings.theme = choice;
+                settings.theme_path = None;
+            }
+            None if settings.theme_path == row.stored_path() => return,
+            None => settings.theme_path = row.stored_path(),
+        }
         self.prefs.set_settings(settings);
         self.apply_settings();
         self.status
-            .set_message(Some(format!("Theme: {}", choice.label())));
+            .set_message(Some(format!("Theme: {}", row.label())));
     }
 
     /// Flips between the dark and the light palette.
@@ -11937,7 +11963,7 @@ impl nn_shared::host::Host for State {
                 }
             }
             Action::ToggleTheme => self.toggle_theme(),
-            Action::Theme(index) => self.choose_theme(ThemeChoice::ALL[index]),
+            Action::Theme(index) => self.choose_theme_row(index),
             Action::ImportNotepad => self.import_prompt(),
             Action::Language(index) => self.set_language(Language::Udl(index)),
             Action::LanguagePlain => self.set_language(Language::Plain),

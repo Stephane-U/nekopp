@@ -2928,6 +2928,22 @@ a Notepad++ `stylers.xml` is stored as a path rather than as copied colours, so
 an edit to the file takes effect without a second import; a path that no longer
 exists falls back to the built-in pair rather than failing to start.
 
+### The themes folder
+
+A `stylers.xml` copied into `<config>/npp/themes/` -- `~/.config/npp/themes/` on
+Linux -- is offered beside the built-in palettes, under the file's own name, as a
+row of `Settings > Theme` and an entry of the Preferences dialog's Theme list. The
+folder is scanned when the list is built, once at start-up, so a theme goes in by
+copying the file and is dropped by deleting it: no import step, and no second copy
+of its colours. Both front-ends read the same list, so the row and the window name
+the same theme.
+
+Picking a built-in palette puts a file theme down again. It has to: a file wins
+over the palette when the settings are applied, so a row that only wrote the
+palette would report a change the screen never made. A file that will not parse is
+refused where it is picked, in the words the import command uses, rather than
+being recorded and failing to appear on the next start.
+
 ## Playground
 
 "View > Playground" (`Ctrl+Alt+K`) hands the window to a page: a line-number
@@ -4706,7 +4722,7 @@ able to fix in an editor when it goes wrong.
 | `zoom_sync` | `on`, `off` | `off` |
 | `sync_scroll_v` | `on`, `off` | `off` |
 | `sync_scroll_h` | `on`, `off` | `off` |
-| `theme_path` | path to an imported `stylers.xml` | none |
+| `theme_path` | path to an imported `stylers.xml`, or to one picked from the themes folder | none |
 | `rest` | `on`, `off`: start the REST listener with the window | `off` |
 | `rest_port` | the port `--rest` takes when it names none | `8085` |
 | `file_dialog` | `portal`, `builtin` | `portal` |

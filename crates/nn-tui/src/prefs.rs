@@ -29,7 +29,6 @@
 use nn_shared::i18n::{Catalog, Language};
 use nn_shared::prefs::{self, Row, ROWS};
 use nn_shared::settings::Settings;
-use nn_shared::theme::ThemeChoice;
 
 use crate::keys::Key;
 use crate::palette::Tone;
@@ -98,10 +97,10 @@ impl Picker {
     /// The list `row` offers, with the entry in force lit.
     fn open(row: Row, settings: &Settings, languages: &[(String, String)]) -> Picker {
         let items: Vec<String> = match row {
-            Row::Theme => ThemeChoice::ALL
-                .iter()
-                .map(|choice| choice.label().to_string())
-                .collect(),
+            // The built-in palettes and then the `stylers.xml` files of the
+            // themes folder, from the list the Settings menu is built from, so
+            // an entry's index means the same thing in both.
+            Row::Theme => nn_shared::themes::labels(),
             // The three New Document rows offer one plain list each, in the
             // order the shared module answers for, so the label a list shows is
             // the value that gets saved.
@@ -109,9 +108,11 @@ impl Picker {
             _ => languages.iter().map(|(_, name)| name.clone()).collect(),
         };
         let selected = match row {
-            Row::Theme => ThemeChoice::ALL
+            Row::Theme => nn_shared::themes::rows()
                 .iter()
-                .position(|choice| *choice == settings.theme)
+                .position(|row| {
+                    row.in_force(settings.theme, settings.theme_path.as_deref())
+                })
                 .unwrap_or(0),
             Row::NewEol | Row::NewEncoding | Row::NewLanguage => {
                 nn_shared::prefs::choice_of(settings, row)
@@ -143,8 +144,18 @@ impl Picker {
     fn choose(&self, settings: &mut Settings, languages: &[(String, String)]) {
         match self.row {
             Row::Theme => {
-                if let Some(choice) = ThemeChoice::ALL.get(self.selected) {
-                    settings.theme = *choice;
+                if let Some(row) = nn_shared::themes::rows().get(self.selected) {
+                    match row.choice() {
+                        Some(choice) => {
+                            settings.theme = choice;
+                            // A file wins over the palette when the settings are
+                            // applied, so a picked built-in clears it; otherwise
+                            // the picker would report one theme and the screen
+                            // would draw another.
+                            settings.theme_path = None;
+                        }
+                        None => settings.theme_path = row.stored_path(),
+                    }
                 }
             }
             Row::NewEol | Row::NewEncoding | Row::NewLanguage => {
@@ -481,6 +492,7 @@ fn draw_box(grid: &mut Grid, left: usize, top: usize, width: usize, height: usiz
 mod tests {
     use super::*;
     use nn_shared::settings::{AutoIndent, IndentUsing};
+    use nn_shared::theme::ThemeChoice;
 
     /// The index of `row` in the dialog. Derived rather than typed, because a
     /// row added above it would make a fixed number point at something else.
@@ -713,11 +725,12 @@ mod tests {
     fn enter_on_a_list_row_opens_the_list() {
         let mut prefs = dialog();
         let mut settings = Settings::default();
-        // The first row is the theme, which has fifty values and a list.
+        // The first row is the theme, which has as many values as the themes
+        // folder holds plus the built-in palettes, and a list.
         prefs.handle(Key::Enter, &mut settings);
         let picker = prefs.picker.as_ref().expect("a list");
         assert_eq!(picker.row, Row::Theme);
-        assert_eq!(picker.items.len(), ThemeChoice::ALL.len());
+        assert_eq!(picker.items, nn_shared::themes::labels());
         // It opens on the value in force rather than at the top.
         assert_eq!(picker.selected, 0);
         // And the dialog is still up behind it.

@@ -476,7 +476,14 @@ pub fn value_of_for(
 ) -> String {
     let on_off = |value: bool| tr(if value { "On" } else { "Off" });
     match row {
-        Row::Theme => tr(settings.theme.label()).to_string(),
+        // A file theme wins over the palette, so the row reports the file: a
+        // dialog that said "Dark" while the screen was drawing an imported set
+        // of colours would be the one line in it that lies.
+        Row::Theme => {
+            let shown = crate::themes::label_of(settings.theme_path.as_deref())
+                .unwrap_or_else(|| settings.theme.label().to_string());
+            tr(&shown).to_string()
+        }
         Row::FontSize => format!("{}", settings.font_size),
         Row::UiScale => {
             if settings.ui_scale <= 0.0 {
@@ -685,13 +692,17 @@ pub fn adjust_for(
 ) -> bool {
     let before = settings.clone();
     match row {
-        // Fifty values, so it steps rather than toggles.
+        // Fifty values, so it steps rather than toggles. Stepping is a way of
+        // naming a built-in palette, so it puts a file theme down for the same
+        // reason the picker does: the file would otherwise stay on screen and
+        // the row would look like it did nothing.
         Row::Theme => {
             settings.theme = if delta >= 0 {
                 settings.theme.next()
             } else {
                 settings.theme.previous()
             };
+            settings.theme_path = None;
         }
         Row::FontSize => {
             let size = settings.font_size + delta as f32;

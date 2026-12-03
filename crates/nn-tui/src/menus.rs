@@ -45,7 +45,6 @@ use nn_shared::action::Action;
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, Keymap};
 use nn_shared::menu::{menus, mnemonics, Contents, Item, Menu, Mnemonic};
-use nn_shared::theme::ThemeChoice;
 
 use crate::keys::{Erase, Key};
 use crate::palette::Tone;
@@ -130,16 +129,15 @@ impl Menus {
         language_problems: &[String],
         erase: Erase,
     ) -> Self {
-        // The fifty themes, from the list the Preferences dialog's Theme row
-        // steps through, so the menu and the row cannot disagree about the names
-        // or their order. Read here rather than handed in through an argument:
-        // the list is the shared vocabulary's, not the shell's, and the shell
-        // that passes the recent files and the languages has no more claim to
-        // it.
-        let themes: Vec<&str> = ThemeChoice::ALL
-            .iter()
-            .map(|choice| choice.label())
-            .collect();
+        // The themes, from the list the Preferences dialog's Theme row shows,
+        // so the menu and the row cannot disagree about the names or their
+        // order. Read here rather than handed in through an argument: the list
+        // is the shared vocabulary's -- the built-in palettes and then the
+        // `stylers.xml` files in the themes folder -- not the shell's, and the
+        // shell that passes the recent files and the languages has no more
+        // claim to it.
+        let names = nn_shared::themes::labels();
+        let themes: Vec<&str> = names.iter().map(String::as_str).collect();
         let mut menus = menus(Contents {
             recent,
             recent_submenu,
@@ -941,6 +939,7 @@ fn chord_for(keymap: &Keymap, action: Action) -> Option<Chord> {
 mod tests {
     use super::*;
     use crate::screen::Grid;
+    use nn_shared::theme::ThemeChoice;
 
     fn bar() -> Menus {
         Menus::new(&Keymap::default(), &[], false, &[], &[], &[], Erase::CtrlH)
@@ -1757,9 +1756,11 @@ mod tests {
 
     #[test]
     fn the_settings_menu_offers_every_theme_the_dialog_steps_through() {
-        // The same fifty names in the same order as the Preferences dialog's
-        // Theme row, both read from `ThemeChoice::ALL`, so the menu cannot offer
-        // a theme the row cannot reach.
+        // The same names in the same order as the Preferences dialog's Theme
+        // row, both read from `nn_shared::themes::rows`, so the menu cannot
+        // offer a theme the row cannot reach. The built-in palettes come first:
+        // a themes folder on this machine lengthens the submenu at the end
+        // rather than renumbering it.
         let mut menus = bar();
         let at = menus
             .menus
@@ -1778,13 +1779,10 @@ mod tests {
         }
         {
             let children = &menus.items_at(0)[row].children;
-            assert_eq!(
-                children.len(),
-                ThemeChoice::ALL.len(),
-                "the Theme submenu is empty"
-            );
-            for (index, choice) in ThemeChoice::ALL.iter().enumerate() {
-                assert_eq!(children[index].english, choice.label());
+            let labels = nn_shared::themes::labels();
+            assert!(children.len() >= ThemeChoice::ALL.len(), "the Theme submenu is short");
+            for (index, label) in labels.iter().enumerate() {
+                assert_eq!(children[index].english, *label);
                 assert_eq!(children[index].action, Action::Theme(index));
             }
         }

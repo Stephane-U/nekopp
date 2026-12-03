@@ -8235,15 +8235,39 @@ impl nn_shared::host::Host for App {
             // edit, so the file is left alone -- but the sentence is said either
             // way, since a press that changed nothing is still a press.
             Action::Theme(index) => {
-                let Some(choice) = nn_shared::theme::ThemeChoice::ALL.get(index).copied() else {
+                let Some(row) = nn_shared::themes::rows().get(index).cloned() else {
                     return;
                 };
-                if self.settings.theme != choice {
-                    self.settings.theme = choice;
+                let in_force = row.in_force(
+                    self.settings.theme,
+                    self.settings.theme_path.as_deref(),
+                );
+                // A file has to be read before it is recorded: one that will
+                // not parse would leave the screen on the theme it was already
+                // drawing while the settings named a theme that never appears,
+                // and the next start would be wrong in the same silence.
+                if !in_force {
+                    if let Some(path) = row.path() {
+                        if let Err(reason) = nn_shared::theme::read_stylers(path) {
+                            self.say(&reason, true);
+                            return;
+                        }
+                    }
+                    match row.choice() {
+                        Some(choice) => {
+                            self.settings.theme = choice;
+                            // The file goes: it wins over the palette, so a
+                            // built-in picked while one was in force would
+                            // otherwise change nothing on screen.
+                            self.settings.theme_path = None;
+                        }
+                        None => self.settings.theme_path = row.stored_path(),
+                    }
                     self.apply_theme();
+                    self.apply_saved_theme();
                     self.settings.save();
                 }
-                let said = format!("theme: {}", choice.label());
+                let said = format!("theme: {}", row.label());
                 self.say(&said, false);
             }
             // The window's `Ctrl+Alt+T`, by brightness rather than by identity:
@@ -9876,6 +9900,79 @@ mod tests {
             None => std::env::remove_var("XDG_CONFIG_HOME"),
         }
         let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_theme_file_in_the_folder_is_a_row_that_sticks_and_lets_go() {
+        // The settings are written by this row, so it takes the lock and points
+        // the configuration directory at a folder of its own: the file of
+        // whoever runs the suite is never touched.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = std::env::temp_dir().join(format!("npp-tui-themes-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let themes = home.join("npp").join("themes");
+        std::fs::create_dir_all(&themes).expect("the themes folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        // One file, written the way a user would: a `stylers.xml` copied into
+        // the folder. Its keyword colour is nothing like the built-in one, so
+        // the change shows in the escape the screen writes.
+        let path = themes.join("mine.xml");
+        std::fs::write(
+            &path,
+            concat!(
+                "<NotepadPlus><GlobalStyles>",
+                r#"<WidgetStyle name="GlobalStyles" fgColor="C0C0C0" bgColor="101820" />"#,
+                "</GlobalStyles><LexerStyles><LexerType name=\"c\"><WordsStyle name=\"KEYWORD\" ",
+                r#"fgColor="FF00AA" bgColor="101820" />"#,
+                "</LexerType></LexerStyles></NotepadPlus>",
+            ),
+        )
+        .expect("the file");
+        let mut app = app("one\n");
+        let before = app.palette().sgr(Tone::Keyword).to_string();
+        // The files come after the built-in palettes, so the first one is the
+        // next index. `Action::Theme` runs the same list the menu was built
+        // from, which is what makes the row addressable at all.
+        let row = ThemeChoice::ALL.len();
+        app.run(Action::Theme(row));
+        assert_eq!(
+            app.settings.theme_path.as_deref(),
+            Some(path.display().to_string().as_str()),
+            "the row did not keep the file"
+        );
+        assert_ne!(
+            app.palette().sgr(Tone::Keyword),
+            before,
+            "the palette kept the old escape"
+        );
+        let said = app.message().unwrap_or_default().to_string();
+        assert_eq!(said, "theme: mine");
+        // The written file is what the next start reads, which is the only
+        // reason the row writes anything at all.
+        let text = std::fs::read_to_string(home.join("npp").join("settings.txt"))
+            .expect("the settings file");
+        assert!(
+            text.contains(&format!("theme_path {}", path.display())),
+            "{text}"
+        );
+        // Naming a built-in puts the file down: it wins over the palette when
+        // the settings are applied, so leaving it in place would tell the user
+        // their press worked while the screen kept the imported colours.
+        app.run(Action::Theme(0));
+        assert_eq!(app.settings.theme_path, None, "the file stayed in force");
+        assert_eq!(
+            app.palette().sgr(Tone::Keyword),
+            before,
+            "the palette kept the file's escape"
+        );
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
         let _ = std::fs::remove_dir_all(&home);
     }
 

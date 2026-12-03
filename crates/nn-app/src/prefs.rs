@@ -78,8 +78,8 @@ enum Entry {
     /// A choice, and the index it stands for in the row's own list.
     Choice {
         label: String,
-        /// Into `ThemeChoice::ALL` for the theme row, into `languages` for the
-        /// language row.
+        /// Into `nn_shared::themes::rows` for the theme row, into `languages`
+        /// for the language row.
         index: usize,
     },
 }
@@ -366,13 +366,20 @@ impl Preferences {
         let row = self.selected();
         let (entries, selected) = match row {
             Row::Theme => {
-                let entries = self.theme_entries();
+                // One scan, shared by the labels and by the entry in force, so
+                // a file dropped in the folder while the dialog is open cannot
+                // renumber the two against each other.
+                let rows = nn_shared::themes::rows();
+                let entries = self.theme_entries(&rows);
                 let at = entries
                     .iter()
                     .position(|entry| match entry {
-                        Entry::Choice { index, .. } => {
-                            ThemeChoice::ALL[*index] == self.settings.theme
-                        }
+                        Entry::Choice { index, .. } => rows.get(*index).is_some_and(|row| {
+                            row.in_force(
+                                self.settings.theme,
+                                self.settings.theme_path.as_deref(),
+                            )
+                        }),
                         Entry::Divider => false,
                     })
                     .unwrap_or(0);
@@ -540,8 +547,17 @@ impl Preferences {
     fn set_choice(&mut self, row: Row, index: usize) -> bool {
         let before = self.settings.clone();
         match row {
-            Row::Theme => match ThemeChoice::ALL.get(index) {
-                Some(choice) => self.settings.theme = *choice,
+            Row::Theme => match nn_shared::themes::rows().get(index) {
+                Some(row) => match row.choice() {
+                    Some(choice) => {
+                        self.settings.theme = choice;
+                        // The file has to go: it wins over the palette, so a
+                        // picked built-in would otherwise change nothing on
+                        // screen.
+                        self.settings.theme_path = None;
+                    }
+                    None => self.settings.theme_path = row.stored_path(),
+                },
                 None => return false,
             },
             Row::Language => match self.languages.get(index) {
@@ -580,20 +596,39 @@ impl Preferences {
         Some(index)
     }
 
-    /// The theme row's entries: the three built-ins, a rule, the catalogue.
-    fn theme_entries(&self) -> Vec<Entry> {
+    /// The theme row's entries: the three built-ins, a rule, the catalogue, a
+    /// rule, then the `stylers.xml` files of the themes folder.
+    ///
+    /// The index an entry carries is an index into `rows`, which is what
+    /// `Action::Theme` runs and what the Settings menu was built from, so the
+    /// two lists address the same entries.
+    fn theme_entries(&self, rows: &[nn_shared::themes::Row]) -> Vec<Entry> {
         let mut entries = Vec::new();
         let mut ruled = false;
-        for (index, choice) in ThemeChoice::ALL.iter().enumerate() {
-            // The first named palette is where "follow the desktop or not" stops
-            // and the list of palettes starts, so that is where the rule goes --
-            // derived rather than hard-coded, so adding a built-in moves it.
-            if !ruled && crate::themes::palette_of(*choice).is_some() {
-                entries.push(Entry::Divider);
-                ruled = true;
+        let mut ruled_files = false;
+        for (index, row) in rows.iter().enumerate() {
+            match row.choice() {
+                // The first named palette is where "follow the desktop or not"
+                // stops and the list of palettes starts, so that is where the
+                // rule goes -- derived rather than hard-coded, so adding a
+                // built-in moves it.
+                Some(choice) => {
+                    if !ruled && crate::themes::palette_of(choice).is_some() {
+                        entries.push(Entry::Divider);
+                        ruled = true;
+                    }
+                }
+                // The files are a different kind of thing -- the user's, not
+                // the catalogue's -- so they get a rule of their own, once.
+                None => {
+                    if !ruled_files {
+                        entries.push(Entry::Divider);
+                        ruled_files = true;
+                    }
+                }
             }
             entries.push(Entry::Choice {
-                label: self.tr(choice.label()).to_string(),
+                label: self.tr(row.label()).to_string(),
                 index,
             });
         }
@@ -1307,6 +1342,59 @@ mod tests {
         assert_eq!(prefs.selected(), Row::Theme);
         prefs.move_selection(100);
         assert_eq!(prefs.selected(), Row::Shortcuts);
+    }
+
+    #[test]
+    fn the_theme_list_offers_the_files_after_the_catalogue() {
+        // The rows are handed in rather than scanned, so this test says what
+        // the dialog does with a themes folder without needing one: the built-in
+        // palettes, then a rule, then the files, each entry carrying the index
+        // the Settings menu's `Action::Theme` runs.
+        let prefs = dialog();
+        let files = vec![
+            nn_shared::themes::ThemeFile {
+                name: "amber".to_string(),
+                path: std::path::PathBuf::from("/tmp/amber.xml"),
+            },
+            nn_shared::themes::ThemeFile {
+                name: "zephyr".to_string(),
+                path: std::path::PathBuf::from("/tmp/zephyr.xml"),
+            },
+        ];
+        let rows = nn_shared::themes::rows_of(files);
+        let entries = prefs.theme_entries(&rows);
+        let choices: Vec<(String, usize)> = entries
+            .iter()
+            .filter_map(|entry| match entry {
+                Entry::Choice { label, index } => Some((label.clone(), *index)),
+                Entry::Divider => None,
+            })
+            .collect();
+        assert_eq!(choices.len(), rows.len());
+        for (position, (label, index)) in choices.iter().enumerate() {
+            assert_eq!(*index, position, "the entries and the rows are numbered alike");
+            assert_eq!(*label, rows[position].label());
+        }
+        // Two rules: one where the catalogue starts, one where the files do.
+        assert_eq!(
+            entries
+                .iter()
+                .filter(|entry| matches!(entry, Entry::Divider))
+                .count(),
+            2
+        );
+        let first_file = entries
+            .iter()
+            .position(|entry| matches!(entry, Entry::Choice { label, .. } if label == "amber"))
+            .expect("the first file");
+        assert!(
+            matches!(entries[first_file - 1], Entry::Divider),
+            "the files have no rule above them"
+        );
+        assert_eq!(
+            choices.last().map(|(label, _)| label.as_str()),
+            Some("zephyr")
+        );
     }
 
     #[test]
