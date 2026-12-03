@@ -5482,6 +5482,21 @@ impl State {
     /// The caret and the scroll are recorded first, because Escape has to put
     /// them back: a search you abandoned should leave the document where it
     /// found it, not where the last match happened to be.
+    /// Lights "In selection" when the bar opens over a block long enough that a
+    /// search for it is a search inside it.
+    ///
+    /// The manual's rule and the manual's number, from the same constant the
+    /// terminal's bar reads: more than 1024 characters of selected text, and the
+    /// region is what the search gets rather than the pattern.
+    fn mark_long_selection(&mut self) {
+        if self.find.in_selection {
+            return;
+        }
+        if self.tab().editor.selection_len() > nn_core::search::AUTO_IN_SELECTION {
+            self.find.in_selection = true;
+        }
+    }
+
     fn open_incremental_search(&mut self) {
         let editor = &self.tab().editor;
         self.incremental_anchor = Some((
@@ -5490,6 +5505,7 @@ impl State {
             editor.viewport.top_offset,
         ));
         self.find.open_incremental();
+        self.mark_long_selection();
         self.status
             .set_message(Some("Incremental search".to_string()));
         self.refresh_find();
@@ -11167,6 +11183,7 @@ impl nn_shared::host::Host for State {
                 .set_field_text(nn_app::findbar::Field::Query, &query);
         }
         self.find.open_find();
+        self.mark_long_selection();
         self.find_dialog.set_tab(nn_app::finddialog::Tab::Find);
         self.refresh_find();
     }
@@ -11178,6 +11195,7 @@ impl nn_shared::host::Host for State {
                 .set_field_text(nn_app::findbar::Field::Query, &query);
         }
         self.find.open_replace();
+        self.mark_long_selection();
         self.find_dialog.set_tab(nn_app::finddialog::Tab::Replace);
         self.refresh_find();
     }

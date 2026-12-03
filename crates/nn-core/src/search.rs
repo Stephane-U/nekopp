@@ -375,6 +375,62 @@ impl Search {
     }
 }
 
+/// The selected-text length at which a find bar lights "In selection" itself.
+///
+/// The manual's number: a window opened over more than 1024 characters of
+/// selected text turns the option on, because a search for a block that long is
+/// a search *inside* it rather than for it. Short enough to be the word the
+/// reader highlighted, and the field is filled with that word instead.
+pub const AUTO_IN_SELECTION: usize = 1024;
+
+/// Whether `pattern` holds an escape Extended mode would read, anywhere in it.
+///
+/// A whole pattern arriving at once -- the word a reader highlighted, a paste --
+/// is read as a whole, so an escape anywhere in it counts. Typing is read a
+/// keystroke at a time, which is [`ends_with_escape`]'s question, and the
+/// difference is what keeps a reader who picks Normal with an escape still in the
+/// field from being switched back on the next letter.
+pub fn holds_escape(pattern: &str) -> bool {
+    unescape(pattern) != pattern
+}
+
+/// Whether `pattern` ends with an escape Extended mode would read.
+/// Whether `pattern` ends with an escape Extended mode would read.
+///
+/// This is what makes typing a `\n` switch the reading: the pattern has just
+/// grown an escape, and the person who typed it meant a line break. Only the
+/// escapes that parse count -- `\p` and `\d` are left alone, because a reader
+/// typing a path or a regex habit into a Normal-mode field means the two
+/// characters, and the rule is the reading itself rather than a second list of
+/// names beside it.
+pub fn ends_with_escape(pattern: &str) -> bool {
+    let mut chars = pattern.chars();
+    let mut ends_with = false;
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            ends_with = false;
+            continue;
+        }
+        ends_with = match chars.next() {
+            Some('n' | 'r' | 't' | '0' | '\\') => true,
+            Some(letter @ ('x' | 'u')) => {
+                let digits = if letter == 'x' { 2 } else { 4 };
+                let mut read = 0;
+                for digit in chars.by_ref().take(digits) {
+                    if !digit.is_ascii_hexdigit() {
+                        break;
+                    }
+                    read += 1;
+                }
+                read == digits
+            }
+            Some(_) | None => false,
+        };
+    }
+    ends_with
+}
+
+/// Reads the escapes Notepad++ reads in Extended mode.
 /// Reads the escapes Notepad++ reads in Extended mode.
 ///
 /// `\n`, `\r`, `\t`, `\0`, `\\`, `\xHH` and `\uHHHH` are translated; anything
@@ -648,6 +704,42 @@ mod tests {
                 ..Default::default()
             },
         )
+    }
+
+    #[test]
+    fn the_reading_switches_only_when_an_escape_has_just_been_typed() {
+        // A recognised escape, in the keystroke that completes it.
+        assert!(ends_with_escape(r"\n"));
+        assert!(ends_with_escape(r"a\n"));
+        assert!(ends_with_escape(r"\t"));
+        assert!(ends_with_escape(r"caf\xE9"));
+        assert!(ends_with_escape(r"\u20AC"));
+        assert!(ends_with_escape(r"\\"));
+        assert!(ends_with_escape(r"a\\"));
+        // Text typed after it puts the escape behind the keystroke, so the
+        // switch has already happened and nothing here fires again.
+        assert!(!ends_with_escape(r"a\nb"));
+        // A backslash that starts nothing Extended reads is the character it is,
+        // which is what keeps a path being a path.
+        assert!(!ends_with_escape(r"C:\path"));
+        assert!(!ends_with_escape(r"\d+"));
+        assert!(!ends_with_escape(r"\xZZ"));
+        assert!(!ends_with_escape("plain"));
+        assert!(!ends_with_escape(""));
+        assert!(!ends_with_escape(r"trailing\"));
+    }
+
+    #[test]
+    fn a_whole_pattern_holds_an_escape_anywhere_and_a_typed_one_ends_with_it() {
+        assert!(holds_escape(r"a\tb"));
+        assert!(holds_escape(r"\n"));
+        assert!(holds_escape(r"caf\xE9!"));
+        assert!(!holds_escape(r"C:\path"));
+        assert!(!holds_escape(r"\d+"));
+        assert!(!holds_escape("plain"));
+        // The two questions are not the same one, which is why both exist.
+        assert!(holds_escape(r"a\nb"));
+        assert!(!ends_with_escape(r"a\nb"));
     }
 
     #[test]

@@ -823,6 +823,31 @@ impl FindBar {
         self.stale = true;
     }
 
+    /// Switches Normal to Extended when the pattern has grown an escape.
+    ///
+    /// The same rule the terminal's bar follows, from the same functions in
+    /// `nn_core`: an escape that parses as one is what the reader meant, and a
+    /// backslash that starts nothing Extended reads -- a path, a `\d` habit --
+    /// leaves the reading alone. `whole` is the difference between a pattern that
+    /// arrived at once and a keystroke: a paste is read as a whole, and typing is
+    /// read one character at a time, which is what keeps a reader who picks
+    /// Normal with an escape still in the field from being switched back on the
+    /// next letter.
+    fn follow_escape(&mut self, whole: bool) {
+        if self.options.mode != SearchMode::Normal {
+            return;
+        }
+        let pattern = self.query.text();
+        let escape = if whole {
+            nn_core::search::holds_escape(pattern)
+        } else {
+            nn_core::search::ends_with_escape(pattern)
+        };
+        if escape {
+            self.options.mode = SearchMode::Extended;
+        }
+    }
+
     /// The field with the caret.
     fn focused(&mut self) -> &mut TextField {
         match self.focus {
@@ -836,6 +861,7 @@ impl FindBar {
         self.focused().insert(c);
         if self.focus == Field::Query {
             self.stale = true;
+            self.follow_escape(false);
         }
     }
 
@@ -1200,6 +1226,7 @@ impl FindBar {
         target.set_text(text);
         if field == Field::Query {
             self.stale = true;
+            self.follow_escape(true);
         }
     }
 
@@ -2497,6 +2524,36 @@ mod tests {
         assert_eq!(bar.prev_from(0), None);
         bar.wrap = true;
         assert_eq!(bar.prev_from(0), Some(5..7));
+    }
+
+    #[test]
+    fn an_escape_typed_into_the_pattern_switches_the_reading() {
+        let mut typed = bar();
+        typed.open_find();
+        assert_eq!(typed.options.mode, SearchMode::Normal);
+        for c in "fn".chars() {
+            typed.insert_char(c);
+        }
+        assert_eq!(typed.options.mode, SearchMode::Normal, "a plain word switched");
+        // The keystroke that completes `\n` switches, which is the same rule the
+        // terminal's bar follows.
+        typed.insert_char('\\');
+        assert_eq!(typed.options.mode, SearchMode::Normal, "a lone backslash");
+        typed.insert_char('n');
+        assert_eq!(typed.options.mode, SearchMode::Extended);
+        // A backslash that starts nothing Extended reads is a character, so a
+        // path typed into a Normal-mode field stays one.
+        let mut path = bar();
+        path.open_find();
+        for c in r"C:\path".chars() {
+            path.insert_char(c);
+        }
+        assert_eq!(path.options.mode, SearchMode::Normal);
+        // And a pattern set rather than typed follows the same rule.
+        let mut filled = bar();
+        filled.open_find();
+        filled.set_field_text(Field::Query, r"a\tb");
+        assert_eq!(filled.options.mode, SearchMode::Extended);
     }
 
     #[test]

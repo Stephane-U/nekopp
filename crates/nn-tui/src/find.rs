@@ -288,6 +288,7 @@ impl Find {
         self.replace = false;
         self.focus = Focus::Query;
         self.take_selection(editor);
+        self.auto_marks(editor);
         self.refresh(editor, true);
     }
 
@@ -301,6 +302,7 @@ impl Find {
         self.replace = true;
         self.focus = Focus::Query;
         self.take_selection(editor);
+        self.auto_marks(editor);
         self.refresh(editor, true);
     }
 
@@ -312,6 +314,44 @@ impl Find {
     fn take_selection(&mut self, editor: &Editor) {
         if let Some(query) = editor.selection_query() {
             self.query = query;
+            // A pattern that arrives whole is read as a whole, which is the
+            // window's rule for the same path: an escape anywhere in it counts.
+            self.follow_escape(true);
+        }
+    }
+
+    /// Lights "In selection" when the bar opens over a block long enough that a
+    /// search for it is a search inside it.
+    ///
+    /// The manual's rule and the manual's number: more than 1024 characters of
+    /// selected text, and the field is *not* filled with them -- a match for a
+    /// block that long in a one-line field is a pattern nobody can read, which
+    /// is why the region is what the search gets instead.
+    fn auto_marks(&mut self, editor: &Editor) {
+        if self.in_selection || editor.selection_len() <= nn_core::search::AUTO_IN_SELECTION {
+            return;
+        }
+        self.in_selection = true;
+        self.within = Some(editor.selection_start()..editor.selection_end());
+    }
+
+    /// Switches Normal to Extended when the pattern has just grown an escape.
+    ///
+    /// Only a complete escape counts, so a path typed into a Normal-mode field
+    /// stays a path; and the switch happens in the keystroke that completes the
+    /// escape, so picking Normal again afterwards is an answer the bar keeps
+    /// rather than one it undoes on the next letter.
+    fn follow_escape(&mut self, whole: bool) {
+        if self.mode != SearchMode::Normal {
+            return;
+        }
+        let escape = if whole {
+            nn_core::search::holds_escape(&self.query)
+        } else {
+            nn_core::search::ends_with_escape(&self.query)
+        };
+        if escape {
+            self.mode = SearchMode::Extended;
         }
     }
 
@@ -423,6 +463,7 @@ impl Find {
             Focus::Query => match key {
                 Key::Char(ch) => {
                     self.query.push(ch);
+                    self.follow_escape(false);
                     self.retyped(editor);
                     true
                 }
@@ -1382,11 +1423,16 @@ mod tests {
         let mut bar = Find::new();
         bar.open(&editor);
         type_in(&mut bar, &mut editor, "a\\tb");
-        assert_eq!(bar.count().0, "no match", "{:?}", bar.hits);
-        bar.focus = Focus::Extended;
-        bar.handle(Key::Char(' '), &mut editor);
+        // Typing the escape switched the reading on its own, so the tab is what
+        // the bar found.
         assert_eq!(bar.mode, SearchMode::Extended);
-        assert_eq!(bar.hits.len(), 1, "{:?}", bar.hits);
+        assert_eq!(bar.count().0, "0/1", "{:?}", bar.hits);
+        // Asking for the literal reading finds nothing here: `\t` as two
+        // characters is not in the document.
+        bar.focus = Focus::Normal;
+        bar.handle(Key::Char(' '), &mut editor);
+        assert_eq!(bar.mode, SearchMode::Normal);
+        assert_eq!(bar.count().0, "no match", "{:?}", bar.hits);
     }
 
     #[test]
@@ -1457,6 +1503,50 @@ mod tests {
         }
         assert_eq!(editor.selection_start(), 8, "the search wrapped anyway");
         assert_eq!(bar.count().0, "2/2", "the count moved off the last match");
+    }
+
+    #[test]
+    fn opening_over_a_long_block_lights_the_selection_mark_by_itself() {
+        // The manual's rule: more than 1024 characters, and the region is what
+        // the search gets, because a pattern that long is not a pattern.
+        let text = "x".repeat(2000);
+        let mut ed = editor(&text);
+        ed.select_range(0..2000);
+        let mut bar = Find::new();
+        bar.open(&ed);
+        assert!(bar.in_selection, "the mark stayed off over 2000 characters");
+        assert_eq!(bar.within, Some(0..2000));
+        // A word is the other half of the same rule, so it goes in the field and
+        // the mark stays off.
+        let mut word = editor("one two");
+        word.select_range(0..3);
+        let mut other = Find::new();
+        other.open(&word);
+        assert!(!other.in_selection);
+        assert_eq!(other.query, "one");
+    }
+
+    #[test]
+    fn an_escape_typed_into_the_pattern_switches_the_reading() {
+        let mut ed = editor("one\ntwo\n");
+        let mut bar = Find::new();
+        bar.open(&ed);
+        assert_eq!(bar.mode, SearchMode::Normal);
+        type_in(&mut bar, &mut ed, "one");
+        assert_eq!(bar.mode, SearchMode::Normal, "a plain word switched");
+        // The keystroke that completes `\n` switches, and what the bar finds is
+        // the line break rather than the two characters.
+        type_in(&mut bar, &mut ed, r"\n");
+        assert_eq!(bar.mode, SearchMode::Extended);
+        assert_eq!(bar.count().0, "0/1", "{:?}", bar.hits);
+        // A backslash that starts nothing Extended reads is a character: a path
+        // stays a path and the reading stays where it was.
+        let mut path = editor("C:\\path");
+        let mut other = Find::new();
+        other.open(&path);
+        type_in(&mut other, &mut path, r"C:\path");
+        assert_eq!(other.mode, SearchMode::Normal);
+        assert_eq!(other.count().0, "0/1", "{:?}", other.hits);
     }
 
     #[test]

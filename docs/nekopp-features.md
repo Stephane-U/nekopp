@@ -1281,11 +1281,27 @@ search", which clears the marks left by earlier searches before laying down the
 new ones. Without "P", marks of different styles accumulate, which is what makes
 several searches visible at once.
 
+Two of the eleven move on their own, from the rule in `nn_core::search` that
+both front-ends read: an escape typed into the pattern switches Normal to
+Extended, and a bar opened over more than 1024 characters of selected text
+lights "in selection", because a search for a block that long is a search inside
+it.
+
 Both fields remember what was searched for. `Alt+Down` or the little arrow at the
 right end of the field opens the list, and the twenty most recent entries are
 kept, eight of them visible at a time. The list hangs over the document, so a
 click in it counts as a click on the bar even though the list is outside the
 bar's own rectangle.
+
+Two of the chips move on their own, as the manual describes. Typing a `\n`, a
+`\t` or another escape Extended mode reads switches the reading from Normal to
+Extended in the keystroke that completes it, because a pattern that just grew an
+escape is a pattern about a character nobody can type into a one-line field.
+Only an escape that parses counts, so a path typed into a Normal-mode field
+stays a path, and a reading chosen by hand afterwards is kept until another
+escape is typed. And a bar opened over more than 1024 characters of selected
+text lights "In selection" by itself: a search for a block that long is a search
+inside it rather than for it, which is the manual's number and its reason.
 
 The bar is incremental in the sense that matters -- the count updates as you
 type -- and it never moves the caret until you ask for the next match.
