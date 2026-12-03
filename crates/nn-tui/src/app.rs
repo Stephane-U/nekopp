@@ -2360,6 +2360,12 @@ impl App {
         let session = Session::parse(&text);
         let before = self.tabs.len();
         for tab in &session.tabs {
+            // A session that names another session would open it and not the
+            // tabs it lists, which is recursion rather than a session. Notepad++
+            // drops those entries for the same reason.
+            if nn_shared::session::is_session_file(&self.settings.session_ext, &tab.path) {
+                continue;
+            }
             let path = tab.path.clone();
             self.show_file(&path);
         }
@@ -2740,6 +2746,13 @@ impl App {
                     nn_shared::prefs::Row::EdgeColumns => {
                         let start = self.settings.edge_columns.clone();
                         self.prompt.open_with(PromptKind::EdgeColumns, &start);
+                    }
+                    // Seeded with the extension in force, like the three fields
+                    // above: the row is an edit, not a retype.
+                    nn_shared::prefs::Row::SessionExt => {
+                        let start = self.settings.session_ext.clone();
+                        self.prompt
+                            .open_with(PromptKind::SessionExtension, &start);
                     }
                     _ => {}
                 }
@@ -3747,6 +3760,26 @@ impl App {
         self.say(&text, false);
     }
 
+    /// Stores what the Session File Extension row was answered with.
+    ///
+    /// The rule and the refusal are the shared ones, so both front-ends write
+    /// the same line and refuse the same answer.
+    fn set_session_ext(&mut self, typed: &str) {
+        match nn_shared::prefs::set_session_ext(&mut self.settings, typed) {
+            Ok(true) => {
+                self.settings.save();
+                let text = if self.settings.session_ext.is_empty() {
+                    "session file extension: none".to_string()
+                } else {
+                    format!("session file extension: {}", self.settings.session_ext)
+                };
+                self.say(&text, false);
+            }
+            Ok(false) => {}
+            Err(reason) => self.say(reason, true),
+        }
+    }
+
     /// Stores what the Auto-Insert Pairs row was answered with.
     fn set_auto_pairs(&mut self, typed: &str) {
         match nn_shared::prefs::set_auto_pairs(&mut self.settings, typed) {
@@ -3842,6 +3875,7 @@ impl App {
             PromptKind::WordCharacters => self.set_word_chars(&text),
             PromptKind::AutoPairs => self.set_auto_pairs(&text),
             PromptKind::EdgeColumns => self.set_edge_columns(&text),
+            PromptKind::SessionExtension => self.set_session_ext(&text),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
@@ -4571,6 +4605,16 @@ impl App {
         // first save, as the window does; anything that can be read comes in
         // through the opener, which reads a big file on a thread and hands back
         // its first page to show meanwhile.
+        // A file named with the Session File Extension holds tabs and not text:
+        // the session is read and the files it lists are opened in its place.
+        // The rule is the shared one, so this shell and the window cannot
+        // disagree about which files those are.
+        if path.exists()
+            && nn_shared::session::is_session_file(&self.settings.session_ext, path)
+        {
+            self.load_session_from(&path.display().to_string());
+            return true;
+        }
         if path.exists() {
             return match nn_core::opening::open(path) {
                 Ok(mut opening) => {
@@ -16058,6 +16102,103 @@ mod tests {
         let _ = std::fs::remove_file(&session);
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn a_file_with_the_session_extension_opens_as_a_session() {
+        let first = temp("session-ext-one.txt");
+        std::fs::write(&first, "one\n").expect("the first file");
+        let saved = Session {
+            tabs: vec![SessionTab {
+                path: first.clone(),
+                line: 0,
+                column: 0,
+                pinned: false,
+                colour: TabColour::None,
+                language: None,
+            }],
+            active: 0,
+            last_directory: None,
+            ..Session::default()
+        };
+        let session = temp("session-ext.nps");
+        std::fs::write(&session, saved.render()).expect("the session file");
+        // With the row empty the file is a document like any other, which is
+        // what this build did before the row existed.
+        let mut plain = app("");
+        assert!(plain.show_file(&session));
+        assert_eq!(plain.tab().editor.doc.path(), Some(session.as_path()));
+        // With the row set, the same call opens the tabs the session lists and
+        // never the session file itself. `show_file` is File > Open, a drop and
+        // the command line at once, so this is every way in.
+        let mut reader = app("");
+        reader.settings.session_ext = "nps".to_string();
+        assert!(reader.show_file(&session));
+        assert_eq!(reader.tabs.len(), 2);
+        assert_eq!(reader.tabs[1].editor.doc.path(), Some(first.as_path()));
+        assert_eq!(
+            reader.message(),
+            Some(format!("Loaded 1 of 1 tab(s) from {}", session.display()).as_str())
+        );
+        assert!(reader
+            .tabs
+            .iter()
+            .all(|tab| tab.editor.doc.path() != Some(session.as_path())));
+        let _ = std::fs::remove_file(&session);
+        let _ = std::fs::remove_file(&first);
+    }
+
+    #[test]
+    fn the_session_extension_row_holds_what_is_typed() {
+        let mut app = app("one\n");
+        app.prefs.open();
+        let row = nn_shared::prefs::Row::ALL
+            .iter()
+            .position(|row| *row == nn_shared::prefs::Row::SessionExt)
+            .expect("the row");
+        app.prefs.set_selected(row);
+        // Enter opens the field, empty because nothing is set yet.
+        app.handle(Key::Enter);
+        assert!(app.prompt.is_open(), "the row opened nothing");
+        for ch in " .nps ".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        // Trimmed and without the dot, which is the one form the setting has.
+        assert_eq!(app.settings.session_ext, "nps");
+        assert_eq!(
+            app.message().unwrap_or_default(),
+            "session file extension: nps"
+        );
+        // The field opens on what stands, so a correction is an edit; a word
+        // that is not one extension is refused with the reason and nothing is
+        // written.
+        app.prefs.set_selected(row);
+        app.handle(Key::Enter);
+        for _ in 0..3 {
+            app.handle(Key::Backspace);
+        }
+        for ch in "nps old".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert_eq!(app.settings.session_ext, "nps");
+        assert_eq!(
+            app.message().unwrap_or_default(),
+            nn_shared::prefs::NOT_AN_EXTENSION
+        );
+        // And an empty answer puts the unticked row back.
+        app.prefs.set_selected(row);
+        app.handle(Key::Enter);
+        for _ in 0..3 {
+            app.handle(Key::Backspace);
+        }
+        app.handle(Key::Enter);
+        assert!(app.settings.session_ext.is_empty());
+        assert_eq!(
+            app.message().unwrap_or_default(),
+            "session file extension: none"
+        );
     }
 
     #[test]

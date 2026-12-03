@@ -91,6 +91,8 @@ pub enum Kind {
     AutoPairs,
     /// The character columns the vertical edges stand at.
     EdgeColumns,
+    /// The extension whose files are loaded as sessions rather than shown.
+    SessionExtension,
 }
 
 impl Kind {
@@ -151,6 +153,10 @@ impl Kind {
             Kind::AutoPairs => "Auto-insert pairs:",
             // The row's own name, lowercased like the rest.
             Kind::EdgeColumns => "Vertical edges:",
+            // The row's own name again, and the manual's `ext.` spelled out: the
+            // field takes one extension, and the label is the only place that
+            // can say so.
+            Kind::SessionExtension => "Session file extension:",
         }
     }
 }

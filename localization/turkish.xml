@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="Her zaman evet"/>
                 <Item id="Allow Loading Symlinks" name="Sembolik bağlantıları izle"/>
                 <Item id="Blank Page At Startup" name="Açılışta boş sayfa"/>
+                <Item id="Session File Extension" name="Oturum dosyası uzantısı"/>
+                <Item id="Session file extension:" name="Oturum dosyası uzantısı:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -1599,11 +1599,11 @@ mod tests {
     }
 
     #[test]
-    fn the_six_action_rows_open_something_and_the_rest_step() {
-        // Six now: the Shortcut Mapper and the toolbar customizer, which are
-        // dialogs of their own, and four fields -- the backup directory, the
-        // word-character list, the pair list and the vertical edges. None of them
-        // holds a value Left and Right can step.
+    fn the_seven_action_rows_open_something_and_the_rest_step() {
+        // Seven now: the Shortcut Mapper and the toolbar customizer, which are
+        // dialogs of their own, and five fields -- the backup directory, the
+        // word-character list, the pair list, the vertical edges and the session
+        // file extension. None of them holds a value Left and Right can step.
         for row in Row::ALL {
             assert_eq!(
                 row.is_action(),
@@ -1615,6 +1615,7 @@ mod tests {
                         | Row::AutoPairs
                         | Row::EdgeColumns
                         | Row::ToolbarButtons
+                        | Row::SessionExt
                 ),
                 "{row:?}"
             );

@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="항상 예"/>
                 <Item id="Allow Loading Symlinks" name="심볼릭 링크 따라가기"/>
                 <Item id="Blank Page At Startup" name="시작 시 빈 문서 열기"/>
+                <Item id="Session File Extension" name="세션 파일 확장자"/>
+                <Item id="Session file extension:" name="세션 파일 확장자:"/>
             </Main>
         </Menu>
     </Native-Langue>

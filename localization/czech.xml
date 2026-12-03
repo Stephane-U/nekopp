@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="Vždy ano"/>
                 <Item id="Allow Loading Symlinks" name="Sledovat symbolické odkazy"/>
                 <Item id="Blank Page At Startup" name="Prázdná stránka při spuštění"/>
+                <Item id="Session File Extension" name="Přípona souboru relace"/>
+                <Item id="Session file extension:" name="Přípona souboru relace:"/>
             </Main>
         </Menu>
     </Native-Langue>

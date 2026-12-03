@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="Всегда да"/>
                 <Item id="Allow Loading Symlinks" name="Переходить по символическим ссылкам"/>
                 <Item id="Blank Page At Startup" name="Пустая страница при запуске"/>
+                <Item id="Session File Extension" name="Расширение файла сеанса"/>
+                <Item id="Session file extension:" name="Расширение файла сеанса:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="一律是"/>
                 <Item id="Allow Loading Symlinks" name="載入符號連結"/>
                 <Item id="Blank Page At Startup" name="啟動時開新頁面"/>
+                <Item id="Session File Extension" name="工作階段檔副檔名"/>
+                <Item id="Session file extension:" name="工作階段檔副檔名："/>
             </Main>
         </Menu>
     </Native-Langue>

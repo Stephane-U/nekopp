@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="Zawsze tak"/>
                 <Item id="Allow Loading Symlinks" name="Podążaj za dowiązaniami"/>
                 <Item id="Blank Page At Startup" name="Pusta strona przy starcie"/>
+                <Item id="Session File Extension" name="Rozszerzenie pliku sesji"/>
+                <Item id="Session file extension:" name="Rozszerzenie pliku sesji:"/>
             </Main>
         </Menu>
     </Native-Langue>

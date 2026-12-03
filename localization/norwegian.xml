@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="Alltid ja"/>
                 <Item id="Allow Loading Symlinks" name="Følg symbolske lenker"/>
                 <Item id="Blank Page At Startup" name="Tom side ved oppstart"/>
+                <Item id="Session File Extension" name="Filendelse for økt"/>
+                <Item id="Session file extension:" name="Filendelse for økt:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="总是是"/>
                 <Item id="Allow Loading Symlinks" name="载入符号链接"/>
                 <Item id="Blank Page At Startup" name="启动时打开空白页"/>
+                <Item id="Session File Extension" name="会话文件扩展名"/>
+                <Item id="Session file extension:" name="会话文件扩展名："/>
             </Main>
         </Menu>
     </Native-Langue>

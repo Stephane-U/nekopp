@@ -970,6 +970,16 @@ pub struct Settings {
     /// and it is the one in front unless the command line named a file, because
     /// a launch that names a file asked to see that file.
     pub new_document_at_startup: bool,
+    /// The extension whose files are loaded as sessions rather than shown.
+    ///
+    /// Empty by default, which is Notepad++'s default too and the only
+    /// behaviour this build had before the row existed: every file is a
+    /// document. Set, a file named with this extension is read as a session and
+    /// the tabs it lists are opened, which is the manual's `Session file ext.`
+    /// and the reason a saved session can be handed to the editor like any other
+    /// file. Compared through [`crate::session::is_session_file`], never by
+    /// hand, so the dot and the case stay in one place.
+    pub session_ext: String,
     /// Whether the recent files stand in a submenu of their own.
     ///
     /// Off by default, which is what this build did before: the rows sit
@@ -1253,6 +1263,7 @@ impl Default for Settings {
             save_all_confirm: false,
             follow_symlinks: false,
             new_document_at_startup: false,
+            session_ext: String::new(),
             recent_submenu: false,
             print_paper: "a4".to_string(),
             print_margins: "normal".to_string(),
@@ -1533,6 +1544,7 @@ impl Settings {
                 "recent_submenu" => settings.recent_submenu = value == "on",
                 "save_all_confirm" => settings.save_all_confirm = value == "on",
                 "follow_symlinks" => settings.follow_symlinks = value == "on",
+                "session_ext" => settings.session_ext = value.trim().to_string(),
                 "new_document_at_startup" => {
                     settings.new_document_at_startup = value == "on"
                 }
@@ -1746,6 +1758,7 @@ impl Settings {
             "new_document_at_startup {}\n",
             on_off(self.new_document_at_startup)
         ));
+        out.push_str(&format!("session_ext {}\n", self.session_ext));
         out.push_str(&format!("print_paper {}\n", self.print_paper));
         out.push_str(&format!("print_margins {}\n", self.print_margins));
         out.push_str(&format!(

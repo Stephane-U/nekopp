@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="Aina kyllä"/>
                 <Item id="Allow Loading Symlinks" name="Seuraa symbolisia linkkejä"/>
                 <Item id="Blank Page At Startup" name="Tyhjä sivu käynnistyksessä"/>
+                <Item id="Session File Extension" name="Istunnon tiedostopääte"/>
+                <Item id="Session file extension:" name="Istunnon tiedostopääte:"/>
             </Main>
         </Menu>
     </Native-Langue>

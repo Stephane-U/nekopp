@@ -89,6 +89,8 @@ pub enum PromptKind {
     AutoPairs,
     /// The character columns the vertical edges stand at.
     EdgeColumns,
+    /// The extension whose files are loaded as sessions rather than shown.
+    SessionExtension,
 }
 
 impl PromptKind {
@@ -96,7 +98,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 29] = [
+    pub const ALL: [PromptKind; 30] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -126,6 +128,7 @@ impl PromptKind {
         PromptKind::WordCharacters,
         PromptKind::AutoPairs,
         PromptKind::EdgeColumns,
+        PromptKind::SessionExtension,
     ];
 
     /// The label shown before the field.
@@ -168,6 +171,10 @@ impl PromptKind {
             // The row's own name, lowercased like the rest: the field takes
             // columns, spaced, and an empty answer is no edge at all.
             PromptKind::EdgeColumns => "Vertical edges:",
+            // The row's own name again, and the manual's `ext.` spelled out: the
+            // field takes one extension, and the label is the only place that
+            // can say so.
+            PromptKind::SessionExtension => "Session file extension:",
         }
     }
 }

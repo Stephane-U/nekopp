@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 66;
+pub const ROWS: usize = 67;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +132,8 @@ pub enum Row {
     FollowSymlinks,
     /// Whether a launch opens a blank page beside what it restored.
     NewDocumentAtStartup,
+    /// The extension whose files are loaded as sessions rather than shown.
+    SessionExt,
     /// Whether a large document stops being highlighted and folded.
     LargeFile,
     /// The size above which that happens, in megabytes.
@@ -209,6 +211,7 @@ impl Row {
         Row::SaveAllConfirm,
         Row::FollowSymlinks,
         Row::NewDocumentAtStartup,
+        Row::SessionExt,
         Row::LargeFile,
         Row::LargeFileSize,
         Row::AllowComplete,
@@ -333,6 +336,10 @@ impl Row {
             // startup`, said in four words: the row is a switch and the value
             // beside it says whether a blank page comes up.
             Row::NewDocumentAtStartup => "Blank Page At Startup",
+            // The manual's own words for the field, with `ext.` spelled out:
+            // the dialog's value column has room for the long form, and an
+            // abbreviation is the one thing a settings row cannot explain.
+            Row::SessionExt => "Session File Extension",
             // The manual's Performance page, whose two controls are the switch
             // and the size that triggers it. Prefixed rather than given a page
             // heading, for the reason the New Document rows give: this list has
@@ -411,6 +418,7 @@ impl Row {
                 | Row::AutoPairs
                 | Row::EdgeColumns
                 | Row::ToolbarButtons
+                | Row::SessionExt
         )
     }
 
@@ -608,6 +616,15 @@ pub fn value_of_for(
         Row::SaveAllConfirm => on_off(settings.save_all_confirm),
         Row::FollowSymlinks => on_off(settings.follow_symlinks),
         Row::NewDocumentAtStartup => on_off(settings.new_document_at_startup),
+        // Empty is the box unticked: no extension is a session, and every file
+        // opens as a document.
+        Row::SessionExt => {
+            if settings.session_ext.is_empty() {
+                tr("Off")
+            } else {
+                settings.session_ext.clone()
+            }
+        }
         Row::LargeFile => on_off(settings.large_file),
         Row::LargeFileSize => format!("{} MB", settings.large_mb),
         Row::AllowComplete => on_off(settings.large_allow_complete),
@@ -884,6 +901,8 @@ pub fn adjust_for(
         Row::NewDocumentAtStartup => {
             settings.new_document_at_startup = !settings.new_document_at_startup
         }
+        // An extension, not a value to step: the row opens a field instead.
+        Row::SessionExt => {}
         Row::LargeFile => settings.large_file = !settings.large_file,
         // One megabyte a press, clamped at both ends: the field is a size a
         // reader knows roughly, and a step of ten would jump past the file they
@@ -983,6 +1002,29 @@ pub fn set_auto_pairs(settings: &mut Settings, typed: &str) -> Result<bool, &'st
     let before = settings.auto_pairs.clone();
     settings.auto_pairs = pairs.describe();
     Ok(settings.auto_pairs != before)
+}
+
+/// Why a Session File Extension answer is refused when it is not one.
+pub const NOT_AN_EXTENSION: &str = "an extension has no dot, space or separator";
+
+/// Stores what was typed into the Session File Extension row.
+///
+/// Trimmed and stripped of the dot the manual tells a reader not to type, so
+/// `nps`, ` .nps ` and `NPS` all come back as the same setting and the file
+/// carries the same one line. A space, a dot or a separator inside the answer is
+/// refused with the sentence that says why rather than stored: an extension is
+/// one segment of a name, and a field that accepted `nps old` would match
+/// nothing and look like it had worked. Empty is an answer -- it puts the
+/// unticked row back, where every file is a document.
+pub fn set_session_ext(settings: &mut Settings, typed: &str) -> Result<bool, &'static str> {
+    let typed = typed.trim();
+    let typed = typed.strip_prefix('.').unwrap_or(typed);
+    if typed.contains(|ch: char| ch.is_whitespace() || ch == '.' || ch == '/' || ch == '\\') {
+        return Err(NOT_AN_EXTENSION);
+    }
+    let before = settings.session_ext.clone();
+    settings.session_ext = typed.to_string();
+    Ok(settings.session_ext != before)
 }
 
 // ---- the three new-document lists -----------------------------------------
@@ -1654,6 +1696,62 @@ mod tests {
     }
 
     #[test]
+    fn the_session_extension_row_holds_one_extension_or_says_off() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // A field, not a switch and not a value to step, and it says `Off` until
+        // it holds something: an empty row is the manual's unticked checkbox.
+        assert!(Row::SessionExt.is_action());
+        assert!(!Row::SessionExt.is_switch());
+        assert!(!Row::SessionExt.opens_picker());
+        assert_eq!(Row::SessionExt.label(), "Session File Extension");
+        assert_eq!(
+            value_of(&settings, Row::SessionExt, &languages, &identity),
+            "Off",
+        );
+        assert!(!adjust(&mut settings, Row::SessionExt, 1, &languages));
+        assert!(settings.session_ext.is_empty());
+        // The dot is optional and the case does not matter: one extension, one
+        // line in the file, whatever the reader typed.
+        assert_eq!(set_session_ext(&mut settings, " NPS "), Ok(true));
+        assert_eq!(settings.session_ext, "NPS");
+        assert_eq!(
+            value_of(&settings, Row::SessionExt, &languages, &identity),
+            "NPS",
+        );
+        assert_eq!(set_session_ext(&mut settings, ".NPS"), Ok(false));
+        // Which is the one rule the open path asks, through the session module.
+        assert!(crate::session::is_session_file(
+            &settings.session_ext,
+            std::path::Path::new("/tmp/work.nps")
+        ));
+        // Anything with a space, a dot or a separator in it is refused rather
+        // than stored, because a field holding one would match nothing.
+        assert_eq!(set_session_ext(&mut settings, "nps old"), Err(NOT_AN_EXTENSION));
+        assert_eq!(set_session_ext(&mut settings, "a.b"), Err(NOT_AN_EXTENSION));
+        assert_eq!(set_session_ext(&mut settings, "a/b"), Err(NOT_AN_EXTENSION));
+        assert_eq!(settings.session_ext, "NPS");
+        // Empty puts the row back to `Off`, and the file writes the empty line.
+        assert_eq!(set_session_ext(&mut settings, "  "), Ok(true));
+        assert_eq!(
+            value_of(&settings, Row::SessionExt, &languages, &identity),
+            "Off",
+        );
+        assert!(settings.render().contains("\nsession_ext \n"), "{}", settings.render());
+        // A value that is there survives the file, and the row stands where the
+        // manual's page puts it: after the blank-page box and before Performance.
+        settings.session_ext = "nps".to_string();
+        assert_eq!(Settings::parse(&settings.render()).session_ext, "nps");
+        let rows = Row::ALL;
+        let at = rows
+            .iter()
+            .position(|row| *row == Row::NewDocumentAtStartup)
+            .expect("the blank-page row");
+        assert_eq!(rows[at + 1], Row::SessionExt);
+        assert_eq!(rows[at + 2], Row::LargeFile);
+    }
+
+    #[test]
     fn the_backup_directory_row_holds_a_path_or_says_off() {
         let mut settings = Settings::default();
         let languages = vec![(String::new(), "English".to_string())];
@@ -1828,7 +1926,8 @@ mod tests {
             .position(|row| *row == Row::NewDocumentAtStartup)
             .expect("the row is in the list");
         assert_eq!(rows[at - 1], Row::FollowSymlinks);
-        assert_eq!(rows[at + 1], Row::LargeFile);
+        assert_eq!(rows[at + 1], Row::SessionExt);
+        assert_eq!(rows[at + 2], Row::LargeFile);
         assert!(Row::NewDocumentAtStartup.is_switch());
         assert_eq!(Row::NewDocumentAtStartup.label(), "Blank Page At Startup");
         assert_eq!(

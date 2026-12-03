@@ -605,6 +605,8 @@
                 <Item id="Always Yes" name="תמיד כן"/>
                 <Item id="Allow Loading Symlinks" name="מעקב אחר קישורים סימבוליים"/>
                 <Item id="Blank Page At Startup" name="דף ריק בהפעלה"/>
+                <Item id="Session File Extension" name="סיומת קובץ הפעלה"/>
+                <Item id="Session file extension:" name="סיומת קובץ הפעלה:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="Πάντα ναι"/>
                 <Item id="Allow Loading Symlinks" name="Ακολούθηση συμβολικών συνδέσμων"/>
                 <Item id="Blank Page At Startup" name="Κενή σελίδα στην εκκίνηση"/>
+                <Item id="Session File Extension" name="Επέκταση αρχείου συνεδρίας"/>
+                <Item id="Session file extension:" name="Επέκταση αρχείου συνεδρίας:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="Întotdeauna da"/>
                 <Item id="Allow Loading Symlinks" name="Urmărește legăturile simbolice"/>
                 <Item id="Blank Page At Startup" name="Pagină goală la pornire"/>
+                <Item id="Session File Extension" name="Extensia fișierului de sesiune"/>
+                <Item id="Session file extension:" name="Extensia fișierului de sesiune:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -3305,6 +3305,7 @@ Notepad++ page this build implements.
 | Ask Before Save All | On or off: whether Save All asks `Save all open files?` before it writes | Off |
 | Allow Loading Symlinks | On or off: whether the workspace panels walk into a link to a directory | Off |
 | Blank Page At Startup | On or off: whether every launch adds an untitled buffer to the tabs it restores | Off |
+| Session File Extension | An extension without the dot: a file named with it opens as a session, not as text. Empty is off | Off |
 | Large File Restriction | On or off: whether a document past the size below stops being highlighted and folded | On |
 | Large File Size | The size that triggers it, in megabytes, 1 to 4096 | 16 MB |
 | Allow Auto-completion | On or off: whether a document past that size still completes words | Off |
@@ -3501,6 +3502,17 @@ names a file asked to see that file. Off, a launch puts back what it left and
 nothing else, which is what this build did before the row existed. Both
 front-ends read the same settings file, so the row means the same thing to the
 window and to the terminal.
+
+Session File Extension is the field under that box on the same page, and the
+one row here whose answer changes what a file *is* rather than what a command
+does. Set, a file whose extension matches -- the dot not typed, the case not
+mattered -- opens as a session rather than showing its bytes: the tabs it lists
+come in, and the session file itself never becomes a document. Empty is off,
+which is what this build did before the row existed and what Notepad++ ships
+with, so nobody who has not asked for this can lose a file's text to it. Both
+front-ends ask the same shared rule for the same reason the printers do, and
+both drop a session entry that names another session file, because opening it
+would open a session instead of the tabs the session is about.
 
 The Word Characters row is the manual's Delimiter page, and the second row here
 that opens a field rather than stepping a value. Notepad++ puts two boxes on

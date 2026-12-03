@@ -602,6 +602,8 @@
                 <Item id="Always Yes" name="Altijd ja"/>
                 <Item id="Allow Loading Symlinks" name="Symbolische koppelingen volgen"/>
                 <Item id="Blank Page At Startup" name="Lege pagina bij het starten"/>
+                <Item id="Session File Extension" name="Bestandsextensie voor sessie"/>
+                <Item id="Session file extension:" name="Bestandsextensie voor sessie:"/>
             </Main>
         </Menu>
     </Native-Langue>

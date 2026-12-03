@@ -3364,6 +3364,17 @@ impl State {
         // line and a recent entry all holding `test/01-object.json`, which named
         // a file only until the next launch.
         let path = &nn_app::paths::absolute(path);
+        // A file named with the Session File Extension holds tabs and not text:
+        // the session is read and the files it lists are opened in its place.
+        // Checked before the tabs and before the opener, because this file is
+        // never a document and must never become one -- the reference's own
+        // sentence is `rather than showing and editing the contents of the file`.
+        if path.exists()
+            && nn_shared::session::is_session_file(&self.settings.session_ext, path)
+        {
+            self.load_session(path);
+            return;
+        }
         if let Some(index) = Self::tab_holding(&self.tabs, path) {
             self.active = index;
             self.after_tab_change();
@@ -3773,6 +3784,25 @@ impl State {
         }
     }
 
+    /// Stores what the Session File Extension row was answered with.
+    ///
+    /// The rule and the refusal are the shared ones, so both front-ends write
+    /// the same line and refuse the same answer.
+    fn set_session_ext(&mut self, typed: &str) {
+        let mut settings = self.prefs.settings().clone();
+        match nn_shared::prefs::set_session_ext(&mut settings, typed) {
+            Ok(true) => {
+                self.prefs.set_settings(settings);
+                self.apply_settings();
+            }
+            Ok(false) => {}
+            Err(reason) => {
+                self.status.set_message(Some(reason.to_string()));
+                self.window.request_redraw();
+            }
+        }
+    }
+
     /// Stores what the Vertical Edges row was answered with.
     fn set_edge_columns(&mut self, typed: &str) {
         let mut settings = self.prefs.settings().clone();
@@ -4109,6 +4139,12 @@ impl State {
         let session = nn_app::Session::parse(&text);
         let before = self.tabs.len();
         for tab in &session.tabs {
+            // A session that names another session would open it and not the
+            // tabs it lists, which is recursion rather than a session. Notepad++
+            // drops those entries for the same reason.
+            if nn_shared::session::is_session_file(&self.settings.session_ext, &tab.path) {
+                continue;
+            }
             self.open_path(&tab.path);
         }
         let opened = self.tabs.len().saturating_sub(before);
@@ -5460,6 +5496,12 @@ impl State {
             nn_shared::prefs::Row::EdgeColumns => {
                 let start = self.prefs.settings().edge_columns.clone();
                 self.prompt.open(PromptKind::EdgeColumns, &start);
+            }
+            // Seeded with the extension in force, like the three fields above:
+            // the row is an edit, not a retype.
+            nn_shared::prefs::Row::SessionExt => {
+                let start = self.prefs.settings().session_ext.clone();
+                self.prompt.open(PromptKind::SessionExtension, &start);
             }
             // The list is seeded from the settings being edited rather than from
             // the bar, so what it shows is the file the panel would write.
@@ -10437,6 +10479,11 @@ impl State {
             self.set_backup_directory(&typed);
             return;
         }
+        if kind == PromptKind::SessionExtension {
+            // Empty is an answer too: it puts the unticked row back.
+            self.set_session_ext(&typed);
+            return;
+        }
         if kind == PromptKind::WordCharacters {
             // Empty is an answer too: it puts the default list back.
             self.set_word_chars(&typed);
@@ -10491,6 +10538,7 @@ impl State {
             | PromptKind::WordCharacters
             | PromptKind::AutoPairs
             | PromptKind::EdgeColumns
+            | PromptKind::SessionExtension
             | PromptKind::Run => {}
         }
         self.window.request_redraw();
