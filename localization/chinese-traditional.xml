@@ -469,6 +469,8 @@
                 <Item id="Recent Files Count" name="最近檔案數量"/>
                 <Item id="Recent Files in Submenu" name="最近檔案放在子選單"/>
                 <Item id="Hide Menu Bar" name="隱藏選單列"/>
+                <Item id="Menu Bar Buttons" name="選單列按鈕"/>
+                <Item id="no buttons in a terminal" name="終端機中沒有按鈕"/>
                 <Item id="Hide Status Bar" name="隱藏狀態列"/>
                 <Item id="Summary" name="摘要"/>
                 <Item id="Path" name="路徑"/>

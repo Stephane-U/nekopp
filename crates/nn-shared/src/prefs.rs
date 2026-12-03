@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 55;
+pub const ROWS: usize = 56;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,6 +75,8 @@ pub enum Row {
     Toolbar,
     /// Whether the menu bar is hidden; F10 brings it back for the session.
     HideMenuBar,
+    /// Whether the buttons at the right end of the menu bar are drawn.
+    MenuButtons,
     /// Whether the status bar is hidden.
     HideStatusBar,
     FunctionList,
@@ -155,6 +157,7 @@ impl Row {
         Row::Minimap,
         Row::Toolbar,
         Row::HideMenuBar,
+        Row::MenuButtons,
         Row::HideStatusBar,
         Row::FunctionList,
         Row::TabLayout,
@@ -235,6 +238,7 @@ impl Row {
             Row::Minimap => "Minimap",
             Row::Toolbar => "Toolbar",
             Row::HideMenuBar => "Hide Menu Bar",
+            Row::MenuButtons => "Menu Bar Buttons",
             Row::HideStatusBar => "Hide Status Bar",
             Row::FunctionList => "Function List",
             Row::TabLayout => "Tab Bar",
@@ -307,6 +311,7 @@ impl Row {
                 | Row::Minimap
                 | Row::Toolbar
                 | Row::HideMenuBar
+                | Row::MenuButtons
                 | Row::HideStatusBar
                 | Row::FunctionList
                 | Row::TabDoubleClickCloses
@@ -433,6 +438,7 @@ pub fn value_of_for(
         Row::Minimap => on_off(settings.minimap),
         Row::Toolbar => on_off(settings.toolbar),
         Row::HideMenuBar => on_off(settings.hide_menu_bar),
+        Row::MenuButtons => on_off(settings.menu_buttons),
         Row::HideStatusBar => on_off(settings.hide_status_bar),
         Row::FunctionList => on_off(settings.function_list),
         Row::TabLayout => tr(settings.tab_layout.label()),
@@ -682,6 +688,7 @@ pub fn adjust_for(
         Row::Minimap => settings.minimap = !settings.minimap,
         Row::Toolbar => settings.toolbar = !settings.toolbar,
         Row::HideMenuBar => settings.hide_menu_bar = !settings.hide_menu_bar,
+        Row::MenuButtons => settings.menu_buttons = !settings.menu_buttons,
         Row::HideStatusBar => settings.hide_status_bar = !settings.hide_status_bar,
         Row::FunctionList => settings.function_list = !settings.function_list,
         Row::TabLayout => settings.tab_layout = settings.tab_layout.next(),

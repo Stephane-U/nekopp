@@ -136,6 +136,16 @@ pub struct MenuBar {
     path: Vec<usize>,
     /// The active localization, if one was loaded.
     catalog: Option<Catalog>,
+    /// Whether the buttons at the right end of the bar are drawn.
+    ///
+    /// Notepad++'s `Settings > Preferences > General > Menu`, which can hide
+    /// the `+` and `×`: a reader who reaches for the menu bar with the keyboard
+    /// has no use for two targets at the far end of it.
+    buttons: bool,
+    /// The button the pointer is over, if any.
+    hover_button: Option<usize>,
+    /// Shaped glyphs for [`MENU_BUTTONS`], in its order.
+    button_glyphs: Vec<Buffer>,
     /// The plugins the Plugins menu was last built from.
     ///
     /// Kept rather than counted, because a language change rebuilds the menu and
@@ -162,6 +172,15 @@ const PANEL_OVERLAP: f32 = 4.0;
 /// U+25B8, which Noto Sans Mono has. A `>` would have been safe in any font and
 /// would have looked like a typo.
 const SUBMENU_ARROW: &str = "\u{25b8}";
+
+/// The buttons at the right end of the bar, left to right, with what they run.
+///
+/// Notepad++'s three: `+` for a new file, `▼` for the list of open files and
+/// `×` for closing the active tab. The middle one is not here yet -- a list of
+/// open documents is a panel this bar does not draw -- so the two that are run
+/// a command the menu already has, which is why they need no state of their
+/// own.
+const MENU_BUTTONS: &[(&str, Action)] = &[("+", Action::New), ("\u{00d7}", Action::CloseTab)];
 
 
 
@@ -339,6 +358,9 @@ impl MenuBar {
             arrow: Buffer::new_empty(metrics),
             path: Vec::new(),
             catalog: None,
+            buttons: true,
+            hover_button: None,
+            button_glyphs: Vec::new(),
             plugins: Vec::new(),
             shaped: false,
         };
@@ -564,6 +586,10 @@ impl MenuBar {
             .collect();
         self.title_widths = self.titles.iter().map(widest_line).collect();
         self.arrow = self.shape(font_system, SUBMENU_ARROW);
+        self.button_glyphs = MENU_BUTTONS
+            .iter()
+            .map(|(glyph, _)| self.shape(font_system, glyph))
+            .collect();
         self.shaped_rows = self
             .menus
             .iter()
@@ -596,6 +622,47 @@ impl MenuBar {
     /// The width of menu `index`'s title button.
     fn title_width(&self, index: usize) -> f32 {
         self.title_widths[index] + 2.0 * TITLE_PADDING
+    }
+
+    /// Shows or hides the buttons at the right end of the bar.
+    pub fn set_buttons(&mut self, on: bool) {
+        if self.buttons != on {
+            self.buttons = on;
+            self.hover_button = None;
+        }
+    }
+
+    /// Whether the buttons are drawn.
+    pub fn buttons_shown(&self) -> bool {
+        self.buttons
+    }
+
+    /// The side of one button: a square as tall as the bar.
+    fn button_size(&self, line_height: f32) -> f32 {
+        self.height(line_height)
+    }
+
+    /// The x where button `index` of [`MENU_BUTTONS`] starts.
+    ///
+    /// Laid out from the right edge inwards, because that is the edge the
+    /// buttons belong to: the bar's left side is the menus, whose number and
+    /// width change with the language.
+    fn button_left(&self, index: usize, line_height: f32, width: f32) -> f32 {
+        let size = self.button_size(line_height);
+        let from_right = MENU_BUTTONS.len() - index;
+        width - from_right as f32 * size
+    }
+
+    /// The button under `(x, y)`, if the buttons are shown and it is one.
+    fn button_at(&self, x: f32, y: f32, line_height: f32, width: f32) -> Option<usize> {
+        if !self.buttons || y >= self.height(line_height) {
+            return None;
+        }
+        let size = self.button_size(line_height);
+        MENU_BUTTONS.iter().enumerate().position(|(index, _)| {
+            let left = self.button_left(index, line_height, width);
+            x >= left && x < left + size
+        })
     }
 
     /// The x pixel where menu `index`'s dropdown starts.
@@ -801,7 +868,19 @@ impl MenuBar {
 
     /// Handles a pointer move. Returns true when the bar consumed it.
     pub fn hover_at(&mut self, x: f32, y: f32, line_height: f32, width: f32) -> bool {
+        // Leaving the bar leaves the buttons too, which the hit test below
+        // cannot see: it is only asked about points inside the bar.
+        if y >= self.height(line_height) {
+            self.hover_button = None;
+        }
         if y < self.height(line_height) {
+            // The buttons are not menu titles and do not switch menus: they run
+            // a command, and a pointer crossing them on the way to Help must not
+            // close the dropdown that is open.
+            self.hover_button = self.button_at(x, y, line_height, width);
+            if self.hover_button.is_some() {
+                return true;
+            }
             // Hovering the bar while a menu is open switches to that menu, which
             // is how every desktop menu bar behaves.
             if self.open.is_some() {
@@ -944,6 +1023,12 @@ impl MenuBar {
 
     pub fn click(&mut self, x: f32, y: f32, line_height: f32, width: f32) -> Option<Action> {
         if y < self.height(line_height) {
+            // A button runs its command, and closes whatever was open: the click
+            // is a decision about the document, not about the menu.
+            if let Some(index) = self.button_at(x, y, line_height, width) {
+                self.close();
+                return MENU_BUTTONS.get(index).map(|(_, action)| *action);
+            }
             match self.title_at(x) {
                 Some(index) => {
                     self.open = if self.open == Some(index) {
@@ -1107,6 +1192,21 @@ impl MenuBar {
             );
         }
 
+        // The buttons at the right end, in the same highlight the open menu's
+        // title wears: one hover colour in the bar, so a pointer can be seen on
+        // either kind of target.
+        for index in 0..self.button_glyphs.len() {
+            if self.hover_button == Some(index) {
+                quads.push(
+                    self.button_left(index, line_height, width),
+                    0.0,
+                    self.button_size(line_height),
+                    bar,
+                    theme.menu_hover.to_linear(),
+                );
+            }
+        }
+
     }
 
     /// The quads of the open dropdown, empty when nothing is open.
@@ -1194,11 +1294,26 @@ impl MenuBar {
             right: width as i32,
             bottom: bar as i32,
         };
-        let mut areas = Vec::with_capacity(self.menus.len());
+        let mut areas = Vec::with_capacity(self.menus.len() + self.button_glyphs.len());
         for (index, buffer) in self.titles.iter().enumerate() {
             areas.push(TextArea {
                 buffer,
                 left: self.title_left(index) + TITLE_PADDING,
+                top: 3.0,
+                scale: 1.0,
+                bounds,
+                default_color: theme.menu_text.to_cosmic(),
+                custom_glyphs: &[],
+            });
+        }
+        for (index, buffer) in self.button_glyphs.iter().enumerate() {
+            // Centred in its square: the glyph is one character wide and the
+            // button is a bar tall, so half the difference either side.
+            let left = self.button_left(index, line_height, width);
+            let slack = (self.button_size(line_height) - widest_line(buffer)).max(0.0) / 2.0;
+            areas.push(TextArea {
+                buffer,
+                left: left + slack,
                 top: 3.0,
                 scale: 1.0,
                 bounds,
@@ -1290,6 +1405,62 @@ mod tests {
             8.0,
             Keymap::default(),
         )
+    }
+
+    #[test]
+    fn the_two_buttons_sit_at_the_right_end_and_run_their_commands() {
+        let mut bar = bar();
+        bar.prepare(&mut FontSystem::new());
+        let line = 20.0;
+        let height = bar.height(line);
+        let width = 800.0;
+        // A square each, against the right edge, the close button outermost:
+        // the bar's left side belongs to the menus, whose width changes with the
+        // language.
+        assert_eq!(bar.button_left(1, line, width) + height, width);
+        assert_eq!(bar.button_left(0, line, width) + height, bar.button_left(1, line, width));
+        // The middle of each square is a click on it, and what comes back is the
+        // command the menu already runs.
+        let (new_at, close_at) = (
+            bar.button_left(0, line, width) + height / 2.0,
+            bar.button_left(1, line, width) + height / 2.0,
+        );
+        assert_eq!(
+            bar.click(new_at, height / 2.0, line, width),
+            Some(Action::New)
+        );
+        assert_eq!(
+            bar.click(close_at, height / 2.0, line, width),
+            Some(Action::CloseTab)
+        );
+        // A click there closes an open dropdown: the click is a decision about
+        // the document, not about the menu.
+        bar.open_menu(0);
+        assert!(bar.is_open());
+        assert_eq!(
+            bar.click(close_at, height / 2.0, line, width),
+            Some(Action::CloseTab)
+        );
+        assert!(!bar.is_open());
+    }
+
+    #[test]
+    fn the_buttons_can_be_hidden_and_then_they_are_not_targets() {
+        let mut bar = bar();
+        bar.prepare(&mut FontSystem::new());
+        let (line, width) = (20.0, 800.0);
+        let middle = bar.button_left(1, line, width) + bar.height(line) / 2.0;
+        // Hovering one highlights it rather than switching menus.
+        assert!(bar.hover_at(middle, bar.height(line) / 2.0, line, width));
+        assert_eq!(bar.hover_button, Some(1));
+        bar.set_buttons(false);
+        assert!(!bar.buttons_shown());
+        assert_eq!(bar.hover_button, None);
+        // Hidden, the point is not a button any more, and the click falls
+        // through to whatever is behind it -- nothing, at the far end of the bar.
+        assert!(bar.button_at(middle, bar.height(line) / 2.0, line, width).is_none());
+        assert!(bar.hover_at(middle, bar.height(line) / 2.0, line, width));
+        assert_eq!(bar.hover_button, None);
     }
 
     /// Finds a row anywhere in a menu, submenus included.

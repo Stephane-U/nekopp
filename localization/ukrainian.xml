@@ -432,6 +432,8 @@
                 <Item id="Recent Files Count" name="Кількість недавніх файлів"/>
                 <Item id="Recent Files in Submenu" name="Недавні файли в підменю"/>
                 <Item id="Hide Menu Bar" name="Приховати рядок меню"/>
+                <Item id="Menu Bar Buttons" name="Кнопки рядка меню"/>
+                <Item id="no buttons in a terminal" name="у терміналі немає кнопок"/>
                 <Item id="Hide Status Bar" name="Приховати рядок стану"/>
                 <Item id="Summary" name="Підсумок"/>
                 <Item id="Path" name="Шлях"/>

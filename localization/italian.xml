@@ -440,6 +440,8 @@
                 <Item id="Recent Files Count" name="Numero di file recenti"/>
                 <Item id="Recent Files in Submenu" name="File recenti in un sottomenu"/>
                 <Item id="Hide Menu Bar" name="Nascondi la barra dei menu"/>
+                <Item id="Menu Bar Buttons" name="Pulsanti della barra dei menu"/>
+                <Item id="no buttons in a terminal" name="nessun pulsante in un terminale"/>
                 <Item id="Hide Status Bar" name="Nascondi la barra di stato"/>
                 <Item id="Summary" name="Riepilogo"/>
                 <Item id="Path" name="Percorso"/>

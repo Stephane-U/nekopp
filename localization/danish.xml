@@ -427,6 +427,8 @@
                 <Item id="Recent Files Count" name="Antal seneste filer"/>
                 <Item id="Recent Files in Submenu" name="Seneste filer i undermenu"/>
                 <Item id="Hide Menu Bar" name="Skjul menulinjen"/>
+                <Item id="Menu Bar Buttons" name="Knapper på menulinjen"/>
+                <Item id="no buttons in a terminal" name="ingen knapper i en terminal"/>
                 <Item id="Hide Status Bar" name="Skjul statuslinjen"/>
                 <Item id="Summary" name="Oversigt"/>
                 <Item id="Path" name="Sti"/>

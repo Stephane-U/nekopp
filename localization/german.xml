@@ -423,6 +423,8 @@
                 <Item id="Recent Files Count" name="Anzahl letzter Dateien"/>
                 <Item id="Recent Files in Submenu" name="Letzte Dateien im Untermenü"/>
                 <Item id="Hide Menu Bar" name="Menüleiste ausblenden"/>
+                <Item id="Menu Bar Buttons" name="Schaltflächen der Menüleiste"/>
+                <Item id="no buttons in a terminal" name="keine Schaltflächen im Terminal"/>
                 <Item id="Hide Status Bar" name="Statusleiste ausblenden"/>
                 <Item id="Summary" name="Zusammenfassung"/>
                 <Item id="Path" name="Pfad"/>

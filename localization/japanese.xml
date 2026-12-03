@@ -444,6 +444,8 @@
                 <Item id="Recent Files Count" name="最近使ったファイルの数"/>
                 <Item id="Recent Files in Submenu" name="最近使ったファイルをサブメニューに表示"/>
                 <Item id="Hide Menu Bar" name="メニューバーを隠す"/>
+                <Item id="Menu Bar Buttons" name="メニューバーのボタン"/>
+                <Item id="no buttons in a terminal" name="ターミナルにはボタンがありません"/>
                 <Item id="Hide Status Bar" name="ステータスバーを隠す"/>
                 <Item id="Summary" name="概要"/>
                 <Item id="Path" name="パス"/>

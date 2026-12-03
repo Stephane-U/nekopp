@@ -2439,6 +2439,8 @@ impl State {
             settings.find_wrap,
         );
         self.menu.set_keymap(settings.keymap.clone());
+        // The bar's two right-hand buttons, which the manual makes a preference.
+        self.menu.set_buttons(settings.menu_buttons);
         // Turning autosave off has to take the snapshot with it. Leaving it
         // behind would restore buffers on the next launch that the user had
         // already decided not to keep.

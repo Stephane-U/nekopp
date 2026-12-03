@@ -701,6 +701,12 @@ pub struct Settings {
     pub toolbar: bool,
     /// Whether the menu bar is hidden. F10 brings it back for the session.
     pub hide_menu_bar: bool,
+    /// Whether the two buttons at the right end of the menu bar are drawn.
+    ///
+    /// On, which is what Notepad++ ships. Off, the bar is a list of menus and
+    /// nothing else, which is what a reader who reaches it with the keyboard
+    /// wants of it.
+    pub menu_buttons: bool,
     /// Whether the status bar is hidden.
     pub hide_status_bar: bool,
     /// Whether the function list is shown.
@@ -1067,6 +1073,7 @@ impl Default for Settings {
             minimap: true,
             toolbar: true,
             hide_menu_bar: false,
+            menu_buttons: true,
             hide_status_bar: false,
             function_list: false,
             volatile_find: true,
@@ -1251,6 +1258,7 @@ impl Settings {
                 "minimap" => settings.minimap = value == "on",
                 "toolbar" => settings.toolbar = value == "on",
                 "hide_menu_bar" => settings.hide_menu_bar = value == "on",
+                "menu_buttons" => settings.menu_buttons = value == "on",
                 "hide_status_bar" => settings.hide_status_bar = value == "on",
                 "function_list" => settings.function_list = value == "on",
                 "volatile_find" => settings.volatile_find = value == "on",
@@ -1487,6 +1495,7 @@ impl Settings {
             "hide_menu_bar {}\n",
             on_off(self.hide_menu_bar)
         ));
+        out.push_str(&format!("menu_buttons {}\n", on_off(self.menu_buttons)));
         out.push_str(&format!(
             "hide_status_bar {}\n",
             on_off(self.hide_status_bar)
@@ -1728,6 +1737,7 @@ mod tests {
             toolbar: false,
             hide_menu_bar: true,
             hide_status_bar: true,
+            menu_buttons: false,
             function_list: true,
             volatile_find: false,
             append_extension: true,

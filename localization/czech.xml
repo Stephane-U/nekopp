@@ -417,6 +417,8 @@
                 <Item id="Recent Files Count" name="Počet posledních souborů"/>
                 <Item id="Recent Files in Submenu" name="Poslední soubory v podnabídce"/>
                 <Item id="Hide Menu Bar" name="Skrýt řádek nabídek"/>
+                <Item id="Menu Bar Buttons" name="Tlačítka řádku nabídek"/>
+                <Item id="no buttons in a terminal" name="v terminálu nejsou tlačítka"/>
                 <Item id="Hide Status Bar" name="Skrýt stavový řádek"/>
                 <Item id="Summary" name="Souhrn"/>
                 <Item id="Path" name="Cesta"/>

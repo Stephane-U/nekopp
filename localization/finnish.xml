@@ -481,6 +481,8 @@
                 <Item id="Recent Files Count" name="Viimeisimpien tiedostojen määrä"/>
                 <Item id="Recent Files in Submenu" name="Viimeisimmät tiedostot alivalikossa"/>
                 <Item id="Hide Menu Bar" name="Piilota valikkorivi"/>
+                <Item id="Menu Bar Buttons" name="Valikkorivin painikkeet"/>
+                <Item id="no buttons in a terminal" name="ei painikkeita päätteessä"/>
                 <Item id="Hide Status Bar" name="Piilota tilarivi"/>
                 <Item id="Summary" name="Yhteenveto"/>
                 <Item id="Path" name="Polku"/>

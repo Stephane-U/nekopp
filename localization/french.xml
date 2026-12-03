@@ -419,6 +419,8 @@
                 <Item id="Recent Files Count" name="Nombre de fichiers récents"/>
                 <Item id="Recent Files in Submenu" name="Fichiers récents dans un sous-menu"/>
                 <Item id="Hide Menu Bar" name="Masquer la barre de menus"/>
+                <Item id="Menu Bar Buttons" name="Boutons de la barre de menus"/>
+                <Item id="no buttons in a terminal" name="pas de boutons dans un terminal"/>
                 <Item id="Hide Status Bar" name="Masquer la barre d'état"/>
                 <Item id="Summary" name="Résumé"/>
                 <Item id="Path" name="Chemin"/>

@@ -430,6 +430,8 @@
                 <Item id="Recent Files Count" name="Son dosya sayısı"/>
                 <Item id="Recent Files in Submenu" name="Son dosyalar alt menüde"/>
                 <Item id="Hide Menu Bar" name="Menü çubuğunu gizle"/>
+                <Item id="Menu Bar Buttons" name="Menü çubuğu düğmeleri"/>
+                <Item id="no buttons in a terminal" name="terminalde düğme yok"/>
                 <Item id="Hide Status Bar" name="Durum çubuğunu gizle"/>
                 <Item id="Summary" name="Özet"/>
                 <Item id="Path" name="Yol"/>

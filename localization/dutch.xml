@@ -418,6 +418,8 @@
                 <Item id="Recent Files Count" name="Aantal recente bestanden"/>
                 <Item id="Recent Files in Submenu" name="Recente bestanden in submenu"/>
                 <Item id="Hide Menu Bar" name="Menubalk verbergen"/>
+                <Item id="Menu Bar Buttons" name="Knoppen in de menubalk"/>
+                <Item id="no buttons in a terminal" name="geen knoppen in een terminal"/>
                 <Item id="Hide Status Bar" name="Statusbalk verbergen"/>
                 <Item id="Summary" name="Samenvatting"/>
                 <Item id="Path" name="Pad"/>

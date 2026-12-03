@@ -64,6 +64,9 @@ fn unhonoured(row: Row) -> Option<&'static str> {
         // the shell's own, and a pane that scrolled past its text would be
         // showing the bar under the document.
         Row::ScrollBeyond => Some("the terminal stops at the last line"),
+        // The bar is there -- Midnight Commander's drops -- but the buttons at
+        // its right end are a mouse gesture, and there is no mouse on a bar.
+        Row::MenuButtons => Some("no buttons in a terminal"),
         _ => None,
     }
 }

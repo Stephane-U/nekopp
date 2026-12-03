@@ -497,6 +497,8 @@
                 <Item id="Recent Files Count" name="מספר קבצים אחרונים"/>
                 <Item id="Recent Files in Submenu" name="קבצים אחרונים בתפריט משנה"/>
                 <Item id="Hide Menu Bar" name="הסתרת שורת התפריט"/>
+                <Item id="Menu Bar Buttons" name="כפתורי שורת התפריט"/>
+                <Item id="no buttons in a terminal" name="אין כפתורים במסוף"/>
                 <Item id="Hide Status Bar" name="הסתרת שורת המצב"/>
                 <Item id="Summary" name="סיכום"/>
                 <Item id="Path" name="נתיב"/>

@@ -472,6 +472,8 @@
                 <Item id="Recent Files Count" name="Αριθμός πρόσφατων αρχείων"/>
                 <Item id="Recent Files in Submenu" name="Πρόσφατα αρχεία σε υπομενού"/>
                 <Item id="Hide Menu Bar" name="Απόκρυψη γραμμής μενού"/>
+                <Item id="Menu Bar Buttons" name="Κουμπιά της γραμμής μενού"/>
+                <Item id="no buttons in a terminal" name="δεν υπάρχουν κουμπιά σε τερματικό"/>
                 <Item id="Hide Status Bar" name="Απόκρυψη γραμμής κατάστασης"/>
                 <Item id="Summary" name="Σύνοψη"/>
                 <Item id="Path" name="Διαδρομή"/>
