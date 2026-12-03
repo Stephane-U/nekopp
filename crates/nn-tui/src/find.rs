@@ -176,10 +176,132 @@ pub struct Find {
     /// Search window is -- less the tabs and the transparency, which are things
     /// a pointer does.
     floating: bool,
+    /// The patterns this shell remembers, newest first.
+    ///
+    /// The same list the window keeps and the same file: `nn_shared::history`
+    /// owns the cap, the move-to-front, the removal and the two words the file
+    /// is written with, so a pattern searched for in one front-end is in the
+    /// other.
+    history: Vec<String>,
+    /// The replacements, remembered the same way.
+    replacement_history: Vec<String>,
+    /// Which remembered entry the field is showing, when it is showing one.
+    ///
+    /// The terminal's answer to the window's dropdown, which a cell grid has no
+    /// room for: `Ctrl+P` and `Ctrl+N` walk the list in the field itself, and
+    /// Delete takes out the entry the field is showing. That is the manual's
+    /// "highlight the item to be removed, and press the Delete key" with the
+    /// field standing where the highlight stands.
+    history_at: Option<usize>,
+    /// What was in the field before the walk started, given back when the walk
+    /// goes past the newest entry.
+    history_draft: String,
 }
 
 impl Find {
     /// A closed bar with no pattern.
+    /// Hands in the history the file held.
+    pub fn set_history(&mut self, find: Vec<String>, replace: Vec<String>) {
+        let mut history = nn_shared::history::History { find, replace };
+        history.truncate();
+        self.history = history.find;
+        self.replacement_history = history.replace;
+        self.history_at = None;
+    }
+
+    /// The patterns this shell remembers, newest first.
+    pub fn history(&self) -> &[String] {
+        &self.history
+    }
+
+    /// The replacements it remembers, newest first.
+    pub fn replacement_history(&self) -> &[String] {
+        &self.replacement_history
+    }
+
+    /// Files both fields' text away at the front of their history.
+    ///
+    /// Called when the bar closes and whenever a search runs, which is the
+    /// window's rule: a pattern used twice in one session is remembered whether
+    /// or not the bar was shut in between. Empty text is not a search.
+    pub fn remember(&mut self) {
+        nn_shared::history::remember(&mut self.history, &self.query);
+        nn_shared::history::remember(&mut self.replacement_history, &self.replacement);
+    }
+
+    /// Whether the field is showing a remembered entry rather than typed text.
+    pub fn on_history(&self) -> bool {
+        self.history_at.is_some()
+    }
+
+    /// Walks the field through the entries it remembers.
+    ///
+    /// Newer first, as the window's dropdown lists them: the first press shows
+    /// the newest entry and remembers what was typed, `Ctrl+P` walks back through
+    /// the older ones, and `Ctrl+N` walks forward again, giving the typed text
+    /// back once it passes the newest entry.
+    fn history_step(&mut self, editor: &mut Editor, back: bool) {
+        let replace = self.focus == Focus::Replacement;
+        let len = if replace {
+            self.replacement_history.len()
+        } else {
+            self.history.len()
+        };
+        if len == 0 {
+            return;
+        }
+        let next = match self.history_at {
+            // The first press starts at the newest and keeps what was typed.
+            None => Some(0),
+            Some(at) if back => Some((at + 1).min(len - 1)),
+            Some(0) => None,
+            Some(at) => Some(at - 1),
+        };
+        if self.history_at.is_none() {
+            self.history_draft = if replace {
+                self.replacement.clone()
+            } else {
+                self.query.clone()
+            };
+        }
+        let text = match next {
+            Some(at) if replace => self.replacement_history[at].clone(),
+            Some(at) => self.history[at].clone(),
+            None => std::mem::take(&mut self.history_draft),
+        };
+        self.history_at = next;
+        if replace {
+            self.replacement = text;
+        } else {
+            self.query = text;
+            self.retyped(editor);
+        }
+    }
+
+    /// Takes the remembered entry the field is showing out of the history.
+    ///
+    /// The field keeps its text, which is what the window does with a list the
+    /// reader deleted a row from, and says what went on the status bar: a delete
+    /// that only changed the list would be a delete nobody could see.
+    fn forget_remembered(&mut self) {
+        let Some(at) = self.history_at else {
+            return;
+        };
+        let replace = self.focus == Focus::Replacement;
+        let list = if replace {
+            &mut self.replacement_history
+        } else {
+            &mut self.history
+        };
+        let Some(removed) = nn_shared::history::remove(list, at) else {
+            return;
+        };
+        // The entry after this one is not the entry this one was: the field is
+        // showing text that no longer stands in the list.
+        self.history_at = None;
+        self.notice = Some(format!("removed from the search history: {removed}"));
+    }
+
     /// Which characters this search counts as part of a word.
     ///
     /// The next count uses it: `refresh` compiles the pattern again whenever the
@@ -216,6 +338,10 @@ impl Find {
             stale: true,
             catalog: None,
             floating: false,
+            history: Vec::new(),
+            replacement_history: Vec::new(),
+            history_at: None,
+            history_draft: String::new(),
         }
     }
 
@@ -377,6 +503,9 @@ impl Find {
     /// dropped so that the next `F3` searches the document as it is now rather
     /// than as it was when the bar closed.
     pub fn close(&mut self) {
+        // Before it goes: what was searched for is worth keeping, which is the
+        // window's rule for the same moment.
+        self.remember();
         self.open = false;
         self.hits.clear();
         self.current = None;
@@ -406,6 +535,24 @@ impl Find {
             // and the keymap binds nothing to it.
             Key::Ctrl('r') => {
                 self.replace_current(editor);
+                return true;
+            }
+            // The two chords a terminal spells "history" with, in the field
+            // that has one: `Ctrl+P` walks back through what was searched for,
+            // `Ctrl+N` forward again. The arrows cannot do it -- on this bar they
+            // are the two directions of the search.
+            Key::Ctrl('p') if matches!(self.focus, Focus::Query | Focus::Replacement) => {
+                self.history_step(editor, true);
+                return true;
+            }
+            Key::Ctrl('n') if matches!(self.focus, Focus::Query | Focus::Replacement) => {
+                self.history_step(editor, false);
+                return true;
+            }
+            // The manual's per-entry delete, with the field standing where the
+            // window's highlight stands: the entry the field is showing goes.
+            Key::Delete if self.on_history() => {
+                self.forget_remembered();
                 return true;
             }
             // The arrows walk the matches wherever the focus stands, because a
@@ -462,12 +609,16 @@ impl Find {
         match self.focus {
             Focus::Query => match key {
                 Key::Char(ch) => {
+                    // Editing the text ends the walk: what is in the field is
+                    // the reader's again, not a remembered entry.
+                    self.history_at = None;
                     self.query.push(ch);
                     self.follow_escape(false);
                     self.retyped(editor);
                     true
                 }
                 Key::Backspace => {
+                    self.history_at = None;
                     self.query.pop();
                     self.retyped(editor);
                     true
@@ -476,10 +627,12 @@ impl Find {
             },
             Focus::Replacement => match key {
                 Key::Char(ch) => {
+                    self.history_at = None;
                     self.replacement.push(ch);
                     true
                 }
                 Key::Backspace => {
+                    self.history_at = None;
                     self.replacement.pop();
                     true
                 }
@@ -698,6 +851,9 @@ impl Find {
     /// the bottom of the file finds the one at the top, which is what a reader
     /// expects from a search that says `no match` nowhere else.
     pub fn step(&mut self, editor: &mut Editor, forward: bool) {
+        // A step is a search: the pattern in the field is one the reader used,
+        // and the shell writes the list out when the program ends.
+        self.remember();
         if self.stale {
             self.refresh(editor, true);
         }
@@ -1048,6 +1204,81 @@ mod tests {
         for ch in text.chars() {
             bar.handle(Key::Char(ch), editor);
         }
+    }
+
+    #[test]
+    fn the_pattern_field_walks_what_was_searched_for_before() {
+        let mut editor = editor("one two one\n");
+        let mut bar = Find::new();
+        bar.set_history(vec!["first".into(), "second".into()], Vec::new());
+        bar.open(&editor);
+        // Something typed and not yet searched for, to be given back at the end.
+        type_in(&mut bar, &mut editor, "half");
+        bar.handle(Key::Ctrl('p'), &mut editor);
+        assert_eq!(bar.pattern(), "first");
+        assert!(bar.on_history());
+        // Older, and the oldest is where the walk stops.
+        bar.handle(Key::Ctrl('p'), &mut editor);
+        assert_eq!(bar.pattern(), "second");
+        bar.handle(Key::Ctrl('p'), &mut editor);
+        assert_eq!(bar.pattern(), "second");
+        // Forward again, and past the newest the typed text comes back.
+        bar.handle(Key::Ctrl('n'), &mut editor);
+        assert_eq!(bar.pattern(), "first");
+        assert!(bar.on_history());
+        bar.handle(Key::Ctrl('n'), &mut editor);
+        assert_eq!(bar.pattern(), "half");
+        assert!(!bar.on_history());
+        // Typing ends the walk: what follows is the reader's own text.
+        bar.handle(Key::Ctrl('p'), &mut editor);
+        bar.handle(Key::Char('x'), &mut editor);
+        assert!(!bar.on_history());
+        assert_eq!(bar.pattern(), "firstx");
+    }
+
+    #[test]
+    fn the_entry_the_field_is_showing_can_be_deleted() {
+        let mut editor = editor("one\n");
+        let mut bar = Find::new();
+        bar.set_history(vec!["kept".into(), "doomed".into()], Vec::new());
+        bar.open(&editor);
+        // Nothing from the history: Delete is not the bar's key.
+        assert!(!bar.handle(Key::Delete, &mut editor));
+        bar.handle(Key::Ctrl('p'), &mut editor);
+        bar.handle(Key::Ctrl('p'), &mut editor);
+        assert_eq!(bar.pattern(), "doomed");
+        // Deleted from the list, kept in the field, and said out loud.
+        assert!(bar.handle(Key::Delete, &mut editor));
+        assert_eq!(bar.history(), ["kept"]);
+        assert_eq!(bar.pattern(), "doomed");
+        assert!(!bar.on_history());
+        let notice = bar.take_notice().expect("a word about it");
+        assert!(notice.contains("doomed"), "{notice}");
+        // A search files the pattern again, which is what the window does: the
+        // text is still in the field, and searching for it makes it an entry.
+        bar.step(&mut editor, true);
+        assert_eq!(bar.history(), ["doomed", "kept"]);
+    }
+
+    #[test]
+    fn the_replacement_field_has_its_own_history() {
+        let mut editor = editor("one\n");
+        let mut bar = Find::new();
+        bar.set_history(Vec::new(), vec!["text".into()]);
+        bar.open_replace(&editor);
+        // The pattern field has nothing to walk, so the chord does nothing.
+        bar.handle(Key::Ctrl('p'), &mut editor);
+        assert_eq!(bar.pattern(), "");
+        // The replacement field walks its own list, and its Delete takes from it.
+        bar.handle(Key::Tab, &mut editor);
+        for _ in 0..9 {
+            bar.handle(Key::Tab, &mut editor);
+        }
+        bar.handle(Key::Ctrl('p'), &mut editor);
+        assert_eq!(bar.replacement, "text");
+        assert!(bar.handle(Key::Delete, &mut editor));
+        assert!(bar.replacement_history().is_empty());
+        assert_eq!(bar.replacement, "text");
     }
 
     #[test]

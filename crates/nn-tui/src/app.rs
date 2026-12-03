@@ -1102,6 +1102,7 @@ impl App {
         // it is made: a file the imported set claims would otherwise be
         // highlighted by the built-in table for the whole session.
         app.langs = load_langs();
+        app.load_find_history();
         app.launch_tabs(path)?;
         if let Some(path) = path {
             // The file the command line named is a recent one, as it is in the
@@ -1217,6 +1218,43 @@ impl App {
             return;
         }
         self.session_now().save();
+    }
+
+    /// Reads the find bar's history, the one file it shares with the window.
+    ///
+    /// Read at startup rather than when the bar opens, so a pattern searched for
+    /// in the window is in the terminal's `Ctrl+P` without the bar having been
+    /// opened twice.
+    fn load_find_history(&mut self) {
+        let Some(path) = nn_core::paths::config_file("find_history.txt") else {
+            return;
+        };
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            return;
+        };
+        let history = nn_shared::history::History::parse(&text);
+        self.find.set_history(history.find, history.replace);
+    }
+
+    /// Writes the find bar's history, for the loop that is leaving.
+    ///
+    /// Both fields are read after `remember`, which the bar does itself as it
+    /// closes: quitting with a half-typed pattern is neither a search nor
+    /// anything to keep.
+    pub fn save_find_history(&self) {
+        let Some(path) = nn_core::paths::config_file("find_history.txt") else {
+            return;
+        };
+        let history = nn_shared::history::History {
+            find: self.find.history().to_vec(),
+            replace: self.find.replacement_history().to_vec(),
+        };
+        let dir_ok = path.parent().is_none_or(|dir| {
+            std::fs::create_dir_all(dir).is_ok()
+        });
+        if dir_ok {
+            let _ = std::fs::write(&path, history.render());
+        }
     }
 
     /// How long until the next snapshot of the unsaved buffers.

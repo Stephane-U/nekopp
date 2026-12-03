@@ -217,6 +217,9 @@ fn run(args: &nn_shared::cli::Args) -> std::io::Result<()> {
     // once, on the way out, as the window writes them: a shell that is killed
     // rather than quit loses the same thing the window would.
     app.save_session();
+    // And the patterns the bar remembered, in the file the window writes: one
+    // list, so a search made in either front-end is in both.
+    app.save_find_history();
     Ok(())
 }
 

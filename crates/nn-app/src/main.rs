@@ -5679,6 +5679,26 @@ impl State {
                     redraw(self);
                     return true;
                 }
+                // The manual's per-entry delete: the box is open, the arrows
+                // stand on an entry, and Delete takes it out of the list. The
+                // file is written here rather than at the next close, because a
+                // delete a restart undoes is not a delete.
+                Key::Named(NamedKey::Delete) => {
+                    if let Some(pick) = self.find.history_pick() {
+                        if let Some(removed) = self.find.remove_history(field, pick) {
+                            self.write_find_history();
+                            let field = match field {
+                                nn_app::findbar::Field::Query => "find",
+                                nn_app::findbar::Field::Replacement => "replace",
+                            };
+                            self.status.set_message(Some(format!(
+                                "removed from the {field} history: {removed}"
+                            )));
+                        }
+                    }
+                    redraw(self);
+                    return true;
+                }
                 _ => {}
             }
         }
@@ -9562,16 +9582,11 @@ impl State {
         let Ok(text) = std::fs::read_to_string(&path) else {
             return;
         };
-        let mut patterns = Vec::new();
-        let mut replacements = Vec::new();
-        for line in text.lines() {
-            if let Some(rest) = line.strip_prefix("find ") {
-                patterns.push(rest.to_string());
-            } else if let Some(rest) = line.strip_prefix("replace ") {
-                replacements.push(rest.to_string());
-            }
-        }
-        self.find.set_history(patterns, replacements);
+        // One reader for the file, shared with the terminal: the two shells
+        // remember one history between them.
+        let history = nn_shared::history::History::parse(&text);
+        self.find
+            .set_history(history.find, history.replace);
     }
 
     /// Writes the search history, so the next launch remembers it.
@@ -9581,21 +9596,23 @@ impl State {
     /// is neither.
     fn save_find_history(&mut self) {
         self.find.remember();
+        self.write_find_history();
+    }
+
+    /// Writes the history as it stands, without filing what is in the fields.
+    ///
+    /// The delete path uses this: filing the field's text first would put back
+    /// the entry the reader just removed, whenever the two happened to be the
+    /// same text.
+    fn write_find_history(&self) {
         let Some(path) = nn_app::paths::config_file("find_history.txt") else {
             return;
         };
-        let mut text = String::new();
-        for pattern in &self.find.history {
-            text.push_str("find ");
-            text.push_str(pattern);
-            text.push('\n');
-        }
-        for replacement in &self.find.replacement_history {
-            text.push_str("replace ");
-            text.push_str(replacement);
-            text.push('\n');
-        }
-        nn_app::paths::write(&path, &text);
+        let history = nn_shared::history::History {
+            find: self.find.history.clone(),
+            replace: self.find.replacement_history.clone(),
+        };
+        nn_app::paths::write(&path, &history.render());
     }
 
     /// Writes the project file.

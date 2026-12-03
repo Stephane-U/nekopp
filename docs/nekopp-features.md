@@ -1291,7 +1291,13 @@ Both fields remember what was searched for. `Alt+Down` or the little arrow at th
 right end of the field opens the list, and the twenty most recent entries are
 kept, eight of them visible at a time. The list hangs over the document, so a
 click in it counts as a click on the bar even though the list is outside the
-bar's own rectangle.
+bar's own rectangle. With the list open, the arrows stand on an entry and
+`Delete` removes it from the history -- the manual's way of clearing a pattern
+that is no longer worth keeping -- and the list is written to
+`find_history.txt` at once, because a delete a restart undoes is not a delete.
+The terminal reads and writes that same file, so the two front-ends share one
+history; there the list is stepped in the field itself, with `Ctrl+P` and
+`Ctrl+N`, and `Delete` removes the entry the field is showing.
 
 Two of the chips move on their own, as the manual describes. Typing a `\n`, a
 `\t` or another escape Extended mode reads switches the reading from Normal to
@@ -2360,6 +2366,12 @@ the arrow at the right end of the field or by `Alt+Down` when that field has the
 caret. The list grows upwards over the document, so a press inside it belongs to
 the bar even though it lies outside the bar's rectangle.
 
+The manual's third gesture on that list is here too: with the list open, the
+arrows stand on an entry and `Delete` takes it out of the history for good, and
+the status bar says which one went. The list is one file, `find_history.txt`,
+that both front-ends read and write, so a pattern deleted in the window is gone
+from the terminal as well.
+
 `Enter` does what the bar is set up to do: Find Next in the direction that is
 lit, Replace when the caret is in the replacement field, and Replace All with
 `Ctrl` held. `Shift+Enter` takes the opposite direction.
@@ -2394,7 +2406,8 @@ file when they change, which is once per press of a chip and never per keystroke
 and the bar comes back the way it was left. `. matches newline` is not among
 them, because it is a detail of one pattern rather than a habit. The pattern and
 the replacement text are not kept either: a search is about the document in
-front of you, and the bar's own history holds the last twenty of each.
+front of you, and the bar's own history holds the last twenty of each -- in the
+same file the terminal writes, `find_history.txt`.
 
 Case-insensitivity is the default, which is what a user typing a word into a
 file expects. The counter turns red when there is no match, which is the only

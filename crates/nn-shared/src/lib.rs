@@ -123,6 +123,7 @@ pub mod disk;
 pub mod filetype;
 pub mod group;
 pub mod hint;
+pub mod history;
 pub mod host;
 pub mod i18n;
 pub mod keymap;

@@ -67,7 +67,10 @@ const BUTTON_PAD: f32 = 10.0;
 const TOGGLE_W: f32 = 18.0;
 
 /// How many remembered patterns a field keeps.
-pub const MAX_HISTORY: usize = 20;
+///
+/// The number itself lives in `nn_shared::history`, beside the rule that keeps
+/// the list to it, because the terminal keeps the same list of the same file.
+pub const MAX_HISTORY: usize = nn_shared::history::MAX;
 
 /// How many of them the open list shows at once.
 const VISIBLE_HISTORY: usize = 8;
@@ -1104,6 +1107,30 @@ impl FindBar {
         }
     }
 
+    /// Drops one entry of a field's history, and returns it.
+    ///
+    /// The manual's third gesture on the open list: the arrow drops the box,
+    /// the arrows stand on an entry, and Delete takes it out of the list for
+    /// good -- the file is written by the shell, which is the next place to read
+    /// it. The cursor stays inside the shorter list, so pressing Delete twice
+    /// removes two entries rather than closing the box.
+    pub fn remove_history(&mut self, field: Field, index: usize) -> Option<String> {
+        let list = match field {
+            Field::Query => &mut self.history,
+            Field::Replacement => &mut self.replacement_history,
+        };
+        let removed = nn_shared::history::remove(list, index)?;
+        let left = list.len().min(VISIBLE_HISTORY);
+        self.history_pick = self.history_pick.and_then(|pick| {
+            if left == 0 {
+                None
+            } else {
+                Some(pick.min(left - 1))
+            }
+        });
+        Some(removed)
+    }
+
     /// Whether the search is drawn as a floating window.
     pub fn floating(&self) -> bool {
         self.floating
@@ -1962,12 +1989,9 @@ pub struct BarLayout {
 /// The list is most-recent-first and holds each pattern once, so using the same
 /// pattern twice does not fill it with a run of one entry.
 fn remember_into(list: &mut Vec<String>, text: &str) {
-    if text.is_empty() {
-        return;
-    }
-    list.retain(|entry| entry != text);
-    list.insert(0, text.to_string());
-    list.truncate(MAX_HISTORY);
+    // The cap, the move-to-front and the empty text that is not a search are
+    // `nn_shared::history`'s: the terminal keeps the same list of the same file.
+    nn_shared::history::remember(list, text);
 }
 
 /// The widest line of a shaped buffer, in pixels.
@@ -2644,6 +2668,38 @@ mod tests {
         assert_eq!(bar.history_pick(), Some(2));
         bar.toggle_history(Field::Query);
         assert_eq!(bar.history_open(), None);
+    }
+
+    #[test]
+    fn an_entry_of_the_history_can_be_deleted() {
+        let mut bar = bar();
+        bar.open_find();
+        bar.set_history(
+            vec!["one".into(), "two".into(), "three".into()],
+            Vec::new(),
+        );
+        bar.toggle_history(Field::Query);
+        // Standing on the second entry, and taking it out of the list.
+        bar.move_history(1);
+        bar.move_history(1);
+        assert_eq!(bar.history_pick(), Some(1));
+        assert_eq!(bar.remove_history(Field::Query, 1).as_deref(), Some("two"));
+        assert_eq!(bar.history_entries(Field::Query), ["one", "three"]);
+        // The box stays open with its cursor inside the shorter list, so the
+        // next Delete removes another entry rather than closing it.
+        assert_eq!(bar.history_open(), Some(Field::Query));
+        assert_eq!(bar.history_pick(), Some(1));
+        assert_eq!(bar.remove_history(Field::Query, 9), None);
+        assert_eq!(bar.history_entries(Field::Query), ["one", "three"]);
+        // The last two go, and the cursor with them.
+        assert_eq!(bar.remove_history(Field::Query, 1).as_deref(), Some("three"));
+        assert_eq!(bar.remove_history(Field::Query, 0).as_deref(), Some("one"));
+        assert_eq!(bar.history_pick(), None);
+        assert!(bar.history_entries(Field::Query).is_empty());
+        // And the replacement field's history is its own.
+        bar.set_history(Vec::new(), vec!["kept".into()]);
+        assert_eq!(bar.remove_history(Field::Query, 0), None);
+        assert_eq!(bar.history_entries(Field::Replacement), ["kept"]);
     }
 
     #[test]
