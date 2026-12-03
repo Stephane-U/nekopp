@@ -39,7 +39,7 @@ use nn_core::backup::BackupMode;
 use nn_core::paths;
 use nn_core::recorder::SavedMacros;
 use nn_core::run::RunList;
-use nn_core::{Encoding, EolMode, WordChars};
+use nn_core::{AutoPairs, Encoding, EolMode, WordChars};
 use nn_core::search::SearchMode;
 
 use crate::color::Rgb;
@@ -853,6 +853,14 @@ pub struct Settings {
     /// whole-word search calls a word, and where completion starts. Read through
     /// [`Settings::words`], never directly, so the one rule stays in one place.
     pub word_chars: String,
+    /// Which brackets and quotes close themselves as they are typed, as one
+    /// line: the pairs themselves, spaced.
+    ///
+    /// Empty closes nothing at all, which is what Notepad++ calls an unticked
+    /// box; the file's line is written from [`AutoPairs::describe`], so it reads
+    /// `() [] {} "" ''`. Read through [`Settings::auto_pairs`], never directly,
+    /// so the one reading of that line stays in one place.
+    pub auto_pairs: String,
     /// The paper the print preview starts on, as a `Paper` key.
     pub print_paper: String,
     /// The margin preset the print setup uses: `narrow`, `normal` or `wide`.
@@ -1009,6 +1017,16 @@ impl Settings {
         WordChars::new(&self.word_chars)
     }
 
+    /// The pairs a document closes as it is typed.
+    ///
+    /// The line is parsed here, once per settings change, and a line that does
+    /// not parse -- a settings file edited by hand, or written by a build that
+    /// allowed something this one does not -- gives the built-in five rather
+    /// than leaving the editor with no pairs at all.
+    pub fn auto_pairs(&self) -> AutoPairs {
+        AutoPairs::parse(&self.auto_pairs).unwrap_or_default()
+    }
+
     /// The indentation `language` asks for, and the default when it asks for
     /// nothing.
     ///
@@ -1114,6 +1132,7 @@ impl Default for Settings {
             backup_dir: String::new(),
             backup_keep: 10,
             word_chars: String::new(),
+            auto_pairs: AutoPairs::default().describe(),
             autosave_seconds: 7,
             remember_inaccessible: false,
             datetime_format: "%Y-%m-%d %H:%M:%S".to_string(),
@@ -1322,6 +1341,9 @@ impl Settings {
                 }
                 "backup_dir" => settings.backup_dir = value.to_string(),
                 "word_chars" => settings.word_chars = value.to_string(),
+                // Kept as written even when it does not parse, so a hand-edited
+                // file is not silently rewritten: `auto_pairs` falls back.
+                "auto_pairs" => settings.auto_pairs = value.to_string(),
                 "backup_keep" => {
                     if let Ok(keep) = value.parse::<usize>() {
                         settings.backup_keep = keep.clamp(MIN_BACKUP_KEEP, MAX_BACKUP_KEEP);
@@ -1553,6 +1575,9 @@ impl Settings {
         out.push_str(&format!("backup_keep {}\n", self.backup_keep));
         if !self.word_chars.is_empty() {
             out.push_str(&format!("word_chars {}\n", self.word_chars));
+        }
+        if self.auto_pairs != AutoPairs::default().describe() {
+            out.push_str(&format!("auto_pairs {}\n", self.auto_pairs));
         }
         out.push_str(&format!("autosave {}\n", self.autosave_seconds));
         out.push_str(&format!(
@@ -2014,6 +2039,42 @@ mod tests {
         assert!(added.words().is_word('.'));
         assert!(added.words().is_word('-'));
         assert!(added.words().is_word('a'), "the default list is still there");
+    }
+
+    #[test]
+    fn auto_pairs_are_written_only_when_they_are_not_the_built_in_ones() {
+        let settings = Settings::default();
+        assert!(!settings.render().contains("auto_pairs"), "{}", settings.render());
+        assert_eq!(settings.auto_pairs(), AutoPairs::default());
+        // A document that turns `{}` off and adds `<>` writes both.
+        let changed = Settings {
+            auto_pairs: AutoPairs::parse("() [] \"\" '' `` <>")
+                .expect("a pair list")
+                .describe(),
+            ..Settings::default()
+        };
+        assert!(
+            changed.render().contains("\nauto_pairs () [] \"\" '' `` <>\n"),
+            "{}",
+            changed.render()
+        );
+        assert_eq!(Settings::parse(&changed.render()), changed);
+        assert_eq!(changed.auto_pairs().close_for('<'), Some('>'));
+        assert_eq!(changed.auto_pairs().close_for('{'), None);
+        // Nothing on at all is written as an empty line, which is what an
+        // unticked box means here, and a line that does not parse falls back to
+        // the built-in five rather than to no pairs at all.
+        let none = Settings {
+            auto_pairs: String::new(),
+            ..Settings::default()
+        };
+        assert!(none.render().contains("\nauto_pairs \n"), "{}", none.render());
+        assert!(none.auto_pairs().is_empty());
+        let broken = Settings {
+            auto_pairs: "() nope".to_string(),
+            ..Settings::default()
+        };
+        assert_eq!(broken.auto_pairs(), AutoPairs::default());
     }
 
     #[test]

@@ -575,6 +575,8 @@
                 <Item id="Frame" name="Rámeček"/>
                 <Item id="Word Characters" name="Znaky slov"/>
                 <Item id="Word characters:" name="Znaky slov:"/>
+                <Item id="Auto-Insert Pairs" name="Automatické vkládání párů"/>
+                <Item id="Auto-insert pairs:" name="Automatické vkládání párů:"/>
                 <Item id="Large File Restriction" name="Omezení velkých souborů"/>
                 <Item id="Large File Size" name="Velikost velkého souboru"/>
                 <Item id="Caret Width" name="Šířka kurzoru"/>

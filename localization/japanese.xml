@@ -575,6 +575,8 @@
                 <Item id="Frame" name="枠"/>
                 <Item id="Word Characters" name="単語文字"/>
                 <Item id="Word characters:" name="単語文字："/>
+                <Item id="Auto-Insert Pairs" name="かっこを自動挿入"/>
+                <Item id="Auto-insert pairs:" name="かっこを自動挿入："/>
                 <Item id="Large File Restriction" name="大きなファイルの制限"/>
                 <Item id="Large File Size" name="大きなファイルのサイズ"/>
                 <Item id="Caret Width" name="カーソル幅"/>

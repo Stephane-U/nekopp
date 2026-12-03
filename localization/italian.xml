@@ -575,6 +575,8 @@
                 <Item id="Frame" name="Cornice"/>
                 <Item id="Word Characters" name="Caratteri di parola"/>
                 <Item id="Word characters:" name="Caratteri di parola:"/>
+                <Item id="Auto-Insert Pairs" name="Inserimento automatico coppie"/>
+                <Item id="Auto-insert pairs:" name="Inserimento automatico coppie:"/>
                 <Item id="Large File Restriction" name="Restrizione file di grandi dimensioni"/>
                 <Item id="Large File Size" name="Dimensione file grande"/>
                 <Item id="Caret Width" name="Larghezza cursore"/>

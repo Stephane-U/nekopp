@@ -575,6 +575,8 @@
                 <Item id="Frame" name="Çerçeve"/>
                 <Item id="Word Characters" name="Sözcük karakterleri"/>
                 <Item id="Word characters:" name="Sözcük karakterleri:"/>
+                <Item id="Auto-Insert Pairs" name="Otomatik çift ekleme"/>
+                <Item id="Auto-insert pairs:" name="Otomatik çift ekleme:"/>
                 <Item id="Large File Restriction" name="Büyük dosya kısıtlaması"/>
                 <Item id="Large File Size" name="Büyük dosya boyutu"/>
                 <Item id="Caret Width" name="İmleç genişliği"/>

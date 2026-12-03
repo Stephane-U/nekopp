@@ -1370,7 +1370,9 @@ them either has its end already or needs none. The switch is `Auto-Close Tags` i
 the preferences, and it is off for every other language whatever it says: a
 `Vec<T>` in Rust is not a tag. Brackets and quotes are paired in both front-ends
 by the same rule -- a `(` writes `()`, a `)` in front of a `)` steps over it
-instead of doubling it -- which the terminal learned in this release.
+instead of doubling it -- which the terminal learned in this release. Which
+pairs close is the Auto-Insert Pairs row, read from the settings file by both
+front-ends, so a pair turned off is off in the window and in the terminal.
 
 "Go to Matching Brace" jumps between the bracket under the caret and its
 partner, using the highlighter's styles so a brace inside a string does not
@@ -2185,6 +2187,16 @@ them; typing the closer when it is already there steps over it instead of
 doubling it; typing a quote next to a word character does not pair, because
 `don't` is more common than `don''t`. Auto-indent copies the current line's
 indent, and adds one level after a line that ends in `{`.
+
+Which pairs close is a preference, `Auto-Insert Pairs`: the field holds the
+pairs themselves, spaced, so `() [] {}` closes three and `()` closes one. The
+five the manual names -- parenthesis, bracket, brace, double quote, single
+quote -- are the built-in ones, and up to three pairs of your own may follow,
+`<>`, `«»` or any other two characters: only single characters are allowed, as
+in Notepad++'s two fields per custom pair. A pair that is left out stops
+closing, and so does stepping over its closer. The backtick ships as a custom
+pair, because this build has always closed it; delete it and backticks are
+plain again.
 
 `Insert` toggles overwrite mode: the next character typed replaces the one under
 the caret instead of pushing it right. The mode is per document and it is
@@ -3189,6 +3201,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Backup on Save | None, Simple, Verbose | None |
 | Custom Backup Directory | A path, absolute or starting with `~`, or `Off` | Off |
 | Word Characters | Characters added to the default word list, or `Default` | Default |
+| Auto-Insert Pairs | The pairs that close themselves, written as the pairs: `() [] {} "" ''`, plus up to three of your own; empty closes nothing | `() [] {} "" '' ``` |
 | Autosave | Seconds between snapshots; zero is off | 7 |
 | Remember Inaccessible Files | On or off: whether a session entry whose file is gone comes back as an empty read-only tab | Off |
 | File Dialog | System dialog (XDG portal) or built-in browser | System dialog |
@@ -3354,6 +3367,17 @@ is refused rather than quietly dropped: a run of spaces is already a unit a
 double click takes whole, and the manual warns about the same field for the same
 reason. `$(CURRENT_WORD)` reads the list too, since it asks the document for the
 word under the caret.
+
+The Auto-Insert Pairs row is the manual's Auto-Insert page, whose five boxes are
+the five built-in pairs here: one field, seeded with the pairs in force, is what
+a dialog with one list can offer for five switches and three pairs of
+characters. Notepad++ gives each custom pair two fields and says only single
+characters are allowed in them; a token in this field is one pair written the
+way a reader reads it, `<>` or `«»`, and letters are refused because a pair
+that opens on a letter would fire in the middle of a word. Empty is a real
+answer -- nothing closes -- and a line that does not parse, in a settings file
+edited by hand, falls back to the built-in five plus the backtick rather than
+leaving the editor with no pair at all.
 
 The four Smart rows are the manual's Highlighting page. Notepad++ shows the two
 matching rules twice, once under `Style All Occurrences of Token` and once under

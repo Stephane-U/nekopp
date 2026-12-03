@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 57;
+pub const ROWS: usize = 58;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,6 +107,8 @@ pub enum Row {
     BackupDirectory,
     /// The characters added to the default word-character list.
     WordChars,
+    /// Which brackets and quotes close themselves as they are typed.
+    AutoPairs,
     Autosave,
     /// Whether a session entry whose file is not there comes back as a
     /// placeholder.
@@ -178,6 +180,7 @@ impl Row {
         Row::Backup,
         Row::BackupDirectory,
         Row::WordChars,
+        Row::AutoPairs,
         Row::Autosave,
         Row::RememberInaccessible,
         Row::FileDialog,
@@ -272,6 +275,9 @@ impl Row {
             // and its two boxes one choice: the default list as it is, or this
             // one. The row is the field, and empty is the default.
             Row::WordChars => "Word Characters",
+            // The manual's Auto-Insert page, whose five boxes this row's field
+            // holds in one line: the pairs themselves, spaced.
+            Row::AutoPairs => "Auto-Insert Pairs",
             Row::Autosave => "Autosave",
             Row::RememberInaccessible => "Remember Inaccessible Files",
             Row::FileDialog => "File Dialog",
@@ -346,7 +352,11 @@ impl Row {
     pub fn is_action(self) -> bool {
         matches!(
             self,
-            Row::Shortcuts | Row::BackupDirectory | Row::WordChars | Row::ToolbarButtons
+            Row::Shortcuts
+                | Row::BackupDirectory
+                | Row::WordChars
+                | Row::AutoPairs
+                | Row::ToolbarButtons
         )
     }
 
@@ -496,6 +506,16 @@ pub fn value_of_for(
                 tr("Default")
             } else {
                 settings.word_chars.clone()
+            }
+        }
+        Row::AutoPairs => {
+            let pairs = settings.auto_pairs();
+            if pairs.is_default() {
+                tr("Default")
+            } else if pairs.is_empty() {
+                tr("Off")
+            } else {
+                pairs.summary()
             }
         }
         Row::Autosave => {
@@ -737,6 +757,8 @@ pub fn adjust_for(
         Row::BackupDirectory => {}
         // A list of characters, for the same reason.
         Row::WordChars => {}
+        // And a list of pairs, for the third time.
+        Row::AutoPairs => {}
         // Three values rather than two, so it steps rather than toggles.
         Row::Backup => {
             settings.backup_mode = if delta >= 0 {
@@ -845,6 +867,21 @@ pub fn set_word_chars(settings: &mut Settings, typed: &str) -> Result<bool, &'st
     let before = settings.word_chars.clone();
     settings.word_chars = typed.to_string();
     Ok(settings.word_chars != before)
+}
+
+/// Stores what was typed into the Auto-Insert Pairs row.
+///
+/// The line is the pairs themselves, spaced, and it is written back in the one
+/// form the row shows: `() [] {}` is one answer however it was spaced, so a
+/// reader who typed `[]  ()` gets the same list as `() []`. A pair that cannot
+/// be held is refused with the sentence that says why, rather than quietly
+/// dropped -- the three of them are the field's own length, letters, and the
+/// three-custom limit.
+pub fn set_auto_pairs(settings: &mut Settings, typed: &str) -> Result<bool, &'static str> {
+    let pairs = nn_core::AutoPairs::parse(typed)?;
+    let before = settings.auto_pairs.clone();
+    settings.auto_pairs = pairs.describe();
+    Ok(settings.auto_pairs != before)
 }
 
 // ---- the three new-document lists -----------------------------------------
@@ -1355,6 +1392,44 @@ mod tests {
             value_of(&settings, Row::LargeFile, &languages, &identity),
             "Off"
         );
+    }
+
+    #[test]
+    fn the_auto_insert_row_holds_the_pairs_or_says_default() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // A field like the two above it: the pairs are typed, not stepped.
+        assert!(Row::AutoPairs.is_action());
+        assert!(!Row::AutoPairs.is_switch());
+        assert!(!Row::AutoPairs.opens_picker());
+        assert_eq!(value_of(&settings, Row::AutoPairs, &languages, &identity), "Default");
+        // It stands after the word characters, both being about what typing
+        // does rather than what a command does.
+        let at = Row::ALL
+            .iter()
+            .position(|row| *row == Row::WordChars)
+            .expect("the word characters row");
+        assert_eq!(Row::ALL[at + 1], Row::AutoPairs);
+        // A pair list is stored in the one form the field shows, whatever the
+        // spacing it was typed with.
+        assert_eq!(set_auto_pairs(&mut settings, "[]  ()  <>"), Ok(true));
+        assert_eq!(settings.auto_pairs, "() [] <>");
+        assert_eq!(value_of(&settings, Row::AutoPairs, &languages, &identity), "2 of 5 + 1");
+        assert_eq!(settings.auto_pairs().close_for('{'), None);
+        // The same answer twice is not a change.
+        assert_eq!(set_auto_pairs(&mut settings, "() [] <>"), Ok(false));
+        // A pair that is not two characters, a pair of letters and a fourth
+        // custom pair are refused by the sentence that says why.
+        assert_eq!(set_auto_pairs(&mut settings, "("), Err(nn_core::pairs::PAIR_LENGTH));
+        assert_eq!(set_auto_pairs(&mut settings, "ab"), Err(nn_core::pairs::PAIR_LETTER));
+        assert_eq!(
+            set_auto_pairs(&mut settings, "() <> «» ‹› ||"),
+            Err(nn_core::pairs::PAIR_FULL)
+        );
+        // Nothing at all is an answer: an empty field closes nothing.
+        assert_eq!(set_auto_pairs(&mut settings, ""), Ok(true));
+        assert!(settings.auto_pairs.is_empty());
+        assert_eq!(value_of(&settings, Row::AutoPairs, &languages, &identity), "Off");
     }
 
     #[test]

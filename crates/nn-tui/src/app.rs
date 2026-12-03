@@ -1593,9 +1593,12 @@ impl App {
         };
         let words = self.settings.words();
         let large = self.settings.large_file_limit();
+        // Read before the editor borrows `self` mutably, like the ones above.
+        let pairs = self.settings.auto_pairs();
         let editor = self.editor();
         editor.set_indentation(indent);
         editor.set_words(words.clone());
+        editor.set_auto_pairs(pairs);
         editor.set_large_limit(large);
         self.complete.set_words(words);
     }
@@ -2518,6 +2521,13 @@ impl App {
                         let start = self.settings.word_chars.clone();
                         self.prompt
                             .open_with(PromptKind::WordCharacters, &start);
+                    }
+                    // Seeded with what the editor is doing rather than with the
+                    // file line, so a line this build cannot read still opens
+                    // as a list the reader can edit.
+                    nn_shared::prefs::Row::AutoPairs => {
+                        let start = self.settings.auto_pairs().describe();
+                        self.prompt.open_with(PromptKind::AutoPairs, &start);
                     }
                     _ => {}
                 }
@@ -3483,6 +3493,24 @@ impl App {
         }
     }
 
+    /// Stores what the Auto-Insert Pairs row was answered with.
+    fn set_auto_pairs(&mut self, typed: &str) {
+        match nn_shared::prefs::set_auto_pairs(&mut self.settings, typed) {
+            Ok(true) => {
+                self.settings.save();
+                let text = if self.settings.auto_pairs().is_empty() {
+                    "auto-insert pairs: none".to_string()
+                } else {
+                    format!("auto-insert pairs: {}", self.settings.auto_pairs().describe())
+                };
+                self.say(&text, false);
+                self.sync_editor();
+            }
+            Ok(false) => {}
+            Err(reason) => self.say(reason, true),
+        }
+    }
+
     /// Stores what the Word Characters row was answered with.
     fn set_word_chars(&mut self, typed: &str) {
         match nn_shared::prefs::set_word_chars(&mut self.settings, typed) {
@@ -3558,6 +3586,7 @@ impl App {
             PromptKind::Command => self.start_run(&text),
             PromptKind::BackupDirectory => self.set_backup_directory(&text),
             PromptKind::WordCharacters => self.set_word_chars(&text),
+            PromptKind::AutoPairs => self.set_auto_pairs(&text),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),

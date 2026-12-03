@@ -2874,9 +2874,9 @@ impl State {
     ///
     /// Called on every key rather than only when the dialog closes: a tab opened
     /// after a change is a new editor with the defaults, and one assignment here
-    /// is cheaper than remembering every place an editor is built. Three
-    /// settings so far -- how it indents, what it calls a word, and where it
-    /// stops highlighting.
+    /// is cheaper than remembering every place an editor is built. Four
+    /// settings so far -- how it indents, what it calls a word, which pairs
+    /// close themselves, and where it stops highlighting.
     fn sync_editor(&mut self) {
         // The two values a language can override are asked for by name; the two
         // that are about the keystroke come straight from the settings.
@@ -2908,9 +2908,13 @@ impl State {
         // scroll past the end of the text it is showing. Read before the
         // editor is borrowed, because it lives on `self` too.
         let beyond = self.settings.scroll_beyond;
+        // Read here for the same reason as the ones above: the editor borrows
+        // `self` mutably below.
+        let pairs = self.settings.auto_pairs();
         let editor = &mut self.tab_mut().editor;
         editor.set_indentation(indent);
         editor.set_words(words);
+        editor.set_auto_pairs(pairs);
         editor.set_large_limit(large);
         editor.viewport.set_beyond(beyond);
     }
@@ -3670,6 +3674,22 @@ impl State {
     fn set_word_chars(&mut self, typed: &str) {
         let mut settings = self.prefs.settings().clone();
         match nn_shared::prefs::set_word_chars(&mut settings, typed) {
+            Ok(true) => {
+                self.prefs.set_settings(settings);
+                self.apply_settings();
+            }
+            Ok(false) => {}
+            Err(reason) => {
+                self.status.set_message(Some(reason.to_string()));
+                self.window.request_redraw();
+            }
+        }
+    }
+
+    /// Stores what the Auto-Insert Pairs row was answered with.
+    fn set_auto_pairs(&mut self, typed: &str) {
+        let mut settings = self.prefs.settings().clone();
+        match nn_shared::prefs::set_auto_pairs(&mut settings, typed) {
             Ok(true) => {
                 self.prefs.set_settings(settings);
                 self.apply_settings();
@@ -5277,6 +5297,13 @@ impl State {
             nn_shared::prefs::Row::WordChars => {
                 let start = self.prefs.settings().word_chars.clone();
                 self.prompt.open(PromptKind::WordCharacters, &start);
+            }
+            // Seeded from what the editor is doing rather than from the file
+            // line, so a line this build cannot read still opens as a list the
+            // reader can edit rather than as nothing.
+            nn_shared::prefs::Row::AutoPairs => {
+                let start = self.prefs.settings().auto_pairs().describe();
+                self.prompt.open(PromptKind::AutoPairs, &start);
             }
             // The list is seeded from the settings being edited rather than from
             // the bar, so what it shows is the file the panel would write.
@@ -10207,6 +10234,11 @@ impl State {
             self.set_word_chars(&typed);
             return;
         }
+        if kind == PromptKind::AutoPairs {
+            // Empty is an answer too here, and a different one: nothing closes.
+            self.set_auto_pairs(&typed);
+            return;
+        }
         if kind == PromptKind::ValidateShortcuts {
             if !typed.is_empty() {
                 self.validate_shortcuts(Path::new(&typed));
@@ -10244,6 +10276,7 @@ impl State {
             | PromptKind::FindChar
             | PromptKind::BackupDirectory
             | PromptKind::WordCharacters
+            | PromptKind::AutoPairs
             | PromptKind::Run => {}
         }
         self.window.request_redraw();

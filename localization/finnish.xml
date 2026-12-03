@@ -575,6 +575,8 @@
                 <Item id="Frame" name="Kehys"/>
                 <Item id="Word Characters" name="Sanamerkit"/>
                 <Item id="Word characters:" name="Sanamerkit:"/>
+                <Item id="Auto-Insert Pairs" name="Lisää parit automaattisesti"/>
+                <Item id="Auto-insert pairs:" name="Lisää parit automaattisesti:"/>
                 <Item id="Large File Restriction" name="Suurten tiedostojen rajoitus"/>
                 <Item id="Large File Size" name="Suuren tiedoston koko"/>
                 <Item id="Caret Width" name="Kohdistimen leveys"/>

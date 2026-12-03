@@ -87,6 +87,8 @@ pub enum Kind {
     BackupDirectory,
     /// The characters added to the default word-character list.
     WordCharacters,
+    /// The brackets and quotes that close themselves as they are typed.
+    AutoPairs,
 }
 
 impl Kind {
@@ -142,6 +144,9 @@ impl Kind {
             // The row's own name, lowercased and with a colon like the rest:
             // the field takes characters, not a path.
             Kind::WordCharacters => "Word characters:",
+            // The row's own name, lowercased like the rest: the field takes the
+            // pairs themselves, spaced.
+            Kind::AutoPairs => "Auto-insert pairs:",
         }
     }
 }

@@ -575,6 +575,8 @@
                 <Item id="Frame" name="Ramka"/>
                 <Item id="Word Characters" name="Znaki słowa"/>
                 <Item id="Word characters:" name="Znaki słowa:"/>
+                <Item id="Auto-Insert Pairs" name="Automatyczne wstawianie par"/>
+                <Item id="Auto-insert pairs:" name="Automatyczne wstawianie par:"/>
                 <Item id="Large File Restriction" name="Ograniczenie dużych plików"/>
                 <Item id="Large File Size" name="Rozmiar dużego pliku"/>
                 <Item id="Caret Width" name="Szerokość kursora"/>

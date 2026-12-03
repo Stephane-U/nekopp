@@ -575,6 +575,8 @@
                 <Item id="Frame" name="Рамка"/>
                 <Item id="Word Characters" name="Символи слова"/>
                 <Item id="Word characters:" name="Символи слова:"/>
+                <Item id="Auto-Insert Pairs" name="Автовставлення пар"/>
+                <Item id="Auto-insert pairs:" name="Автовставлення пар:"/>
                 <Item id="Large File Restriction" name="Обмеження великих файлів"/>
                 <Item id="Large File Size" name="Розмір великого файлу"/>
                 <Item id="Caret Width" name="Ширина курсора"/>

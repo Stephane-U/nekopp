@@ -575,6 +575,8 @@
                 <Item id="Frame" name="Πλαίσιο"/>
                 <Item id="Word Characters" name="Χαρακτήρες λέξης"/>
                 <Item id="Word characters:" name="Χαρακτήρες λέξης:"/>
+                <Item id="Auto-Insert Pairs" name="Αυτόματη εισαγωγή ζευγών"/>
+                <Item id="Auto-insert pairs:" name="Αυτόματη εισαγωγή ζευγών:"/>
                 <Item id="Large File Restriction" name="Περιορισμός μεγάλων αρχείων"/>
                 <Item id="Large File Size" name="Μέγεθος μεγάλου αρχείου"/>
                 <Item id="Caret Width" name="Πλάτος κέρσορα"/>

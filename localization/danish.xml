@@ -575,6 +575,8 @@
                 <Item id="Frame" name="Ramme"/>
                 <Item id="Word Characters" name="Ordtegn"/>
                 <Item id="Word characters:" name="Ordtegn:"/>
+                <Item id="Auto-Insert Pairs" name="Autoindsæt par"/>
+                <Item id="Auto-insert pairs:" name="Autoindsæt par:"/>
                 <Item id="Large File Restriction" name="Begrænsning for store filer"/>
                 <Item id="Large File Size" name="Stor fil-størrelse"/>
                 <Item id="Caret Width" name="Markørbredde"/>

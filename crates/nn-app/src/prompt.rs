@@ -85,6 +85,8 @@ pub enum PromptKind {
     BackupDirectory,
     /// The characters added to the default word-character list.
     WordCharacters,
+    /// The brackets and quotes that close themselves as they are typed.
+    AutoPairs,
 }
 
 impl PromptKind {
@@ -92,7 +94,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 27] = [
+    pub const ALL: [PromptKind; 28] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -120,6 +122,7 @@ impl PromptKind {
         PromptKind::ImportPlugin,
         PromptKind::BackupDirectory,
         PromptKind::WordCharacters,
+        PromptKind::AutoPairs,
     ];
 
     /// The label shown before the field.
@@ -156,6 +159,9 @@ impl PromptKind {
             // The row's own name, lowercased and with a colon like the rest:
             // the field takes the characters themselves, not a path.
             PromptKind::WordCharacters => "Word characters:",
+            // The row's own name, lowercased like the rest: the field takes the
+            // pairs themselves, spaced.
+            PromptKind::AutoPairs => "Auto-insert pairs:",
         }
     }
 }

@@ -575,6 +575,8 @@
                 <Item id="Frame" name="Rahmen"/>
                 <Item id="Word Characters" name="Wortzeichen"/>
                 <Item id="Word characters:" name="Wortzeichen:"/>
+                <Item id="Auto-Insert Pairs" name="Paare automatisch einfügen"/>
+                <Item id="Auto-insert pairs:" name="Paare automatisch einfügen:"/>
                 <Item id="Large File Restriction" name="Beschränkung großer Dateien"/>
                 <Item id="Large File Size" name="Größe großer Dateien"/>
                 <Item id="Caret Width" name="Cursorbreite"/>

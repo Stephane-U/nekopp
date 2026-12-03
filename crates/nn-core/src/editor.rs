@@ -23,6 +23,7 @@ use std::ops::Range;
 
 use crate::datetime::now_secs;
 use crate::document::{Document, LARGE_FILE_CHARS};
+use crate::pairs::AutoPairs;
 use crate::word::WordChars;
 use crate::numbering::Column;
 use crate::selection::{map_position, Selection, Selections};
@@ -83,24 +84,6 @@ pub enum Typed {
     Pair(char),
     /// The closer is already there; move the caret over it instead.
     Skip,
-}
-
-/// Whether `c` closes something.
-fn is_closer(c: char) -> bool {
-    matches!(c, ')' | ']' | '}' | '"' | '\'' | '`')
-}
-
-/// The character that closes `open`, if `open` opens anything.
-fn closer_for(open: char) -> Option<char> {
-    match open {
-        '(' => Some(')'),
-        '[' => Some(']'),
-        '{' => Some('}'),
-        '"' => Some('"'),
-        '\'' => Some('\''),
-        '`' => Some('`'),
-        _ => None,
-    }
 }
 
 /// The kind of character a double click treats as one unit.
@@ -286,6 +269,11 @@ pub struct Editor {
     /// hands in: a split view's two editors are handed the same list, and a
     /// test builds an editor with the list it wants to ask about.
     words: WordChars,
+    /// Which brackets and quotes this editor closes as it is typed.
+    ///
+    /// Per editor for the same reason as `words`: the preference is handed in by
+    /// the front-end, and a test builds an editor with the pairs it asks about.
+    pairs: AutoPairs,
     /// Above how many characters this editor stops highlighting and folding.
     ///
     /// [`LARGE_FILE_CHARS`] until a front-end hands in the preference, and
@@ -318,6 +306,7 @@ impl Editor {
             doc,
             indent: Indent::default(),
             words: WordChars::default(),
+            pairs: AutoPairs::default(),
             large: LARGE_FILE_CHARS,
             selections: Selections::single(0),
             viewport: Viewport::default(),
@@ -373,6 +362,16 @@ impl Editor {
     /// taking it as an argument.
     pub fn set_words(&mut self, words: WordChars) {
         self.words = words;
+    }
+
+    /// Hands in which brackets and quotes close themselves.
+    pub fn set_auto_pairs(&mut self, pairs: AutoPairs) {
+        self.pairs = pairs;
+    }
+
+    /// What this editor closes, for a front-end that shows it.
+    pub fn auto_pairs(&self) -> &AutoPairs {
+        &self.pairs
     }
 
     // ---- caret ----------------------------------------------------------
@@ -1328,10 +1327,10 @@ impl Editor {
 
         // Typing a closer that is already there steps over it rather than
         // doubling it, which is what makes typing `()` by hand feel right.
-        if is_closer(c) && next == Some(c) {
+        if self.pairs.closes(c) && next == Some(c) {
             return Typed::Skip;
         }
-        let Some(close) = closer_for(c) else {
+        let Some(close) = self.pairs.close_for(c) else {
             return Typed::Plain;
         };
         let primary = self.selections.primary();
@@ -3655,6 +3654,26 @@ mod tests {
         let mut ed = editor("abc");
         ed.selections.set_single(Selection::new(0, 3));
         assert_eq!(ed.typed('('), Typed::Pair(')'));
+    }
+
+    #[test]
+    fn typed_follows_the_pairs_it_was_handed() {
+        // `{}` is the only pair left on, so `(` is now an ordinary character.
+        let mut ed = editor("");
+        ed.set_auto_pairs(AutoPairs::parse("{}").expect("one pair"));
+        ed.set_caret(0);
+        assert_eq!(ed.typed('('), Typed::Plain);
+        assert_eq!(ed.typed('{'), Typed::Pair('}'));
+        // A pair the reader added closes too, and a closer that is off no
+        // longer steps over the one in the text.
+        let mut ed = editor("<>");
+        ed.set_auto_pairs(AutoPairs::parse("<>").expect("one pair"));
+        ed.set_caret(0);
+        assert_eq!(ed.typed('<'), Typed::Pair('>'));
+        ed.set_caret(1);
+        assert_eq!(ed.typed('>'), Typed::Skip);
+        ed.set_auto_pairs(AutoPairs::parse("()").expect("one pair"));
+        assert_eq!(ed.typed('>'), Typed::Plain);
     }
 
     #[test]
