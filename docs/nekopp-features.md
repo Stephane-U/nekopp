@@ -2052,6 +2052,9 @@ match at a time.
 More than one caret is allowed. A caret is added above or below with
 `Ctrl+Alt+Up` and `Ctrl+Alt+Down`, or with Alt and a click; every caret has its
 own selection, and typing, deleting, pasting and indenting apply at all of them.
+`Ctrl+click` on a place that already has a caret takes it away again, which is
+how a caret placed by mistake is undone without dropping the rest; the last one
+is never removed, because a document with no caret has nowhere to type.
 Multi-select (`Edit > Multi-select All` / `Next`) adds a caret at every match of
 the selection under one of four rules: ignore case and whole word, match case
 only, whole word only, or both. "Undo the Latest Added Multi-Select" removes the

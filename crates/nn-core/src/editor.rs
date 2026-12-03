@@ -529,15 +529,39 @@ impl Editor {
     /// Ctrl+click lands here. The new caret becomes primary so the next
     /// keystroke anchors where the user just pointed, which is what makes
     /// "click, click, click, type" behave the way it looks like it should.
-    pub fn add_caret_at(&mut self, pos: usize) {
+    /// Adds a caret at `pos`, or takes it away when one already stands there.
+    ///
+    /// Notepad++'s `Ctrl+Click` is a toggle rather than an addition: a caret
+    /// placed by mistake is removed by clicking it again, and a click on a caret
+    /// is the only gesture a reader who has just made one tries first. The last
+    /// caret is never removed -- a document with no caret has nowhere to type.
+    ///
+    /// Returns whether the set grew, which is what a status line wants to say.
+    pub fn toggle_caret_at(&mut self, pos: usize) -> bool {
         let pos = pos.min(self.doc.len_chars());
         let mut sels: Vec<Selection> = self.selections.iter().collect();
+        let at = sels.iter().position(|sel| sel.caret == pos);
+        if let Some(at) = at {
+            if sels.len() == 1 {
+                return false;
+            }
+            sels.remove(at);
+            // The caret that was primary may be the one that left; the last one
+            // standing takes over rather than the index running past the end.
+            let main = self.selections.primary_index().min(sels.len() - 1);
+            self.selections.set_selections(sels, main);
+            self.selections.normalize();
+            self.undo.break_group();
+            self.desired_col = None;
+            return false;
+        }
         sels.push(Selection::caret(pos));
         let main = sels.len() - 1;
         self.selections.set_selections(sels, main);
         self.selections.normalize();
         self.undo.break_group();
         self.desired_col = None;
+        true
     }
 
     /// Drops every caret but the primary one. Returns whether any were dropped.
@@ -3750,18 +3774,38 @@ mod tests {
     }
 
     #[test]
-    fn add_caret_at_makes_the_new_caret_primary() {
+    fn a_click_on_a_new_place_makes_that_caret_the_primary_one() {
         let mut ed = editor("hello");
-        ed.add_caret_at(4);
+        assert!(ed.toggle_caret_at(4));
         assert_eq!(ed.caret_count(), 2);
         assert_eq!(ed.caret(), 4);
     }
 
     #[test]
-    fn add_caret_at_the_same_place_does_not_duplicate_it() {
+    fn a_click_on_a_caret_that_is_there_takes_it_away() {
         let mut ed = editor("hello");
-        ed.add_caret_at(0);
+        ed.toggle_caret_at(4);
+        assert_eq!(ed.caret_count(), 2);
+        // The same click again removes it, which is what makes the gesture a
+        // toggle rather than a way to fill the document with carets.
+        assert!(!ed.toggle_caret_at(4));
         assert_eq!(ed.caret_count(), 1);
+        assert_eq!(ed.caret(), 0);
+        // A click on the one caret left is not a way to empty the set: a
+        // document with no caret has nowhere to type.
+        assert!(!ed.toggle_caret_at(0));
+        assert_eq!(ed.caret_count(), 1);
+    }
+
+    #[test]
+    fn removing_the_primary_caret_leaves_the_last_one_standing_as_primary() {
+        let mut ed = editor("aa\nbb");
+        ed.selections.set_carets(vec![0, 3], 1);
+        // The caret that leaves is the primary one, so the index has to be
+        // brought back inside the set rather than run past its end.
+        assert!(!ed.toggle_caret_at(3));
+        assert_eq!(ed.caret_count(), 1);
+        assert_eq!(ed.caret(), 0);
     }
 
     #[test]

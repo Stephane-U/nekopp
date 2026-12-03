@@ -7057,13 +7057,14 @@ impl State {
             self.window.request_redraw();
             return;
         }
-        // Ctrl+click drops another caret instead of moving the one there is.
-        // Notepad++ reaches multi-caret this way and so does everything else,
-        // and it is the only way to place carets on lines that are not
-        // adjacent.
+        // Ctrl+click drops another caret instead of moving the one there is, and
+        // takes it away again when one already stands there: Notepad++'s gesture
+        // is a toggle, which is the only way to undo a caret placed by mistake
+        // without dropping all of them. It is also the only way to place carets
+        // on lines that are not adjacent.
         if self.modifiers.control_key() {
             let pos = self.tab_mut().editor.char_at_point(text_x, text_y);
-            self.tab_mut().editor.add_caret_at(pos);
+            self.tab_mut().editor.toggle_caret_at(pos);
             self.block_anchor = None;
             self.refresh_brace();
             self.window.request_redraw();
