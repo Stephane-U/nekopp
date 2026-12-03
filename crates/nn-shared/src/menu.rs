@@ -78,6 +78,13 @@ pub struct Item {
     pub action: Action,
     /// Draws a separator line above this row instead of a label.
     pub separator: bool,
+    /// Whether the row can be run.
+    ///
+    /// A row that is shown but cannot be run is greyed rather than dropped,
+    /// which is what Notepad++ does with a language it cannot apply: a reader
+    /// who edited the file sees their entry still there, with what is wrong
+    /// with it in the log, instead of wondering whether it was ever read.
+    pub enabled: bool,
     /// Whether the label is a word of its own that no catalog translates.
     ///
     /// A plugin's name and the names of its commands are the plugin's text. A
@@ -101,6 +108,7 @@ impl Item {
             shortcut: String::new(),
             action,
             separator: false,
+            enabled: true,
             literal: false,
             children: Vec::new(),
         }
@@ -113,6 +121,7 @@ impl Item {
             shortcut: String::new(),
             action: Action::About,
             separator: true,
+            enabled: true,
             literal: false,
             children: Vec::new(),
         }
@@ -131,6 +140,7 @@ impl Item {
             shortcut: String::new(),
             action,
             separator: false,
+            enabled: true,
             literal: false,
             children: Vec::new(),
         }
@@ -145,6 +155,7 @@ impl Item {
             shortcut: String::new(),
             action: Action::Submenu,
             separator: false,
+            enabled: true,
             literal: false,
             children,
         }
@@ -163,6 +174,7 @@ impl Item {
             shortcut: String::new(),
             action,
             separator: false,
+            enabled: true,
             literal: true,
             children: Vec::new(),
         }
@@ -177,9 +189,22 @@ impl Item {
             shortcut: String::new(),
             action: Action::Submenu,
             separator: false,
+            enabled: true,
             literal: true,
             children,
         }
+    }
+
+    /// A row that is shown and cannot be run.
+    ///
+    /// Its label says what is wrong, because a greyed row is the only place the
+    /// news can stand: a reader who never opens the log still sees that the
+    /// language they expected is there and out of order. Notepad++ does the same
+    /// thing with an entry whose parser it cannot build.
+    pub fn disabled(label: impl Into<String>) -> Self {
+        let mut item = Item::new(label, Action::NoOp);
+        item.enabled = false;
+        item
     }
 
     /// Whether this row opens a submenu.
@@ -327,6 +352,9 @@ pub struct Contents<'a> {
     pub macros: &'a [String],
     /// The user-defined languages, in the order the folder listing gave them.
     pub languages: &'a [String],
+    /// The lines of `userDefineLang.xml` no language could be made of, in the
+    /// words the reader gets: these become greyed rows under the languages.
+    pub language_problems: &'a [String],
     /// The themes, in the order the preference row steps through them.
     pub themes: &'a [&'a str],
 }
@@ -368,7 +396,7 @@ pub fn menus(contents: Contents<'_>) -> Vec<Menu> {
         Menu {
             title: "Language".to_string(),
             english: "Language",
-            items: language_items(contents.languages),
+            items: language_items(contents.languages, contents.language_problems),
         },
         Menu {
             title: "Settings".to_string(),
@@ -1337,7 +1365,7 @@ const UNGROUPED: [&str; 3] = ["KIXtart", "XML", "YAML"];
 ///
 /// The user-defined languages go under `User-Defined` for the same reason, and
 /// the three commands that manage them go under `User Defined Language`.
-pub fn language_items(names: &[String]) -> Vec<Item> {
+pub fn language_items(names: &[String], problems: &[String]) -> Vec<Item> {
     let mut items = vec![
         Item::new("None (Normal Text)", Action::LanguagePlain),
         Item::separator(),
@@ -1402,6 +1430,14 @@ pub fn language_items(names: &[String]) -> Vec<Item> {
         .enumerate()
         .map(|(index, name)| Item::new(name.clone(), Action::Language(index)))
         .collect();
+    // A language the file held and the reader could not use keeps a row of its
+    // own, greyed, after the ones that work -- Notepad++'s answer to a language
+    // it cannot build, and the reason the row is not simply dropped: the reader
+    // edited that file, and a menu that swallowed the entry would leave them
+    // looking for a typo that is not there.
+    for problem in problems {
+        udl.push(Item::disabled(problem.clone()));
+    }
     if udl.is_empty() {
         udl.push(Item::new("(none installed)", Action::NoOp));
     }
@@ -1490,6 +1526,49 @@ mod tests {
             letters(&["&File", "  x"]),
             vec![Some((1, 'F')), Some((2, 'x'))]
         );
+    }
+
+    /// The `User-Defined` submenu of the Language menu.
+    fn user_defined(names: &[String], problems: &[String]) -> Vec<Item> {
+        language_items(names, problems)
+            .into_iter()
+            .find(|item| item.english == "User-Defined")
+            .expect("the submenu is always there")
+            .children
+    }
+
+    #[test]
+    fn a_language_that_could_not_be_read_keeps_a_greyed_row() {
+        let names = ["Logfile".to_string()];
+        let problems = [
+            "`<UserLang>` number 2 has no name".to_string(),
+            "userDefineLang.xml could not be read".to_string(),
+        ];
+        let rows = user_defined(&names, &problems);
+        // The installed language first, then one row per fault, in file order:
+        // a reader whose second entry is broken still sees the first one work.
+        assert_eq!(rows.len(), 3);
+        assert!(rows[0].enabled, "an installed language can be picked");
+        assert_eq!(rows[0].label, "Logfile");
+        for (row, sentence) in rows[1..].iter().zip(&problems) {
+            assert!(!row.enabled, "{}", row.label);
+            assert_eq!(&row.label, sentence);
+            // Greyed rather than dropped, and nothing else: a row that cannot
+            // run has no command behind it to run by accident.
+            assert_eq!(row.action, Action::NoOp);
+            assert!(!row.separator);
+        }
+    }
+
+    #[test]
+    fn a_fault_with_no_language_beside_it_is_still_a_row() {
+        let rows = user_defined(&[], &["userDefineLang.xml could not be read".to_string()]);
+        // Not "(none installed)": there is something to say, so the note that
+        // would be a lie is the one thing that is left out.
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].label, "userDefineLang.xml could not be read");
+        assert!(!rows[0].enabled);
+        assert!(user_defined(&[], &[])[0].enabled, "nothing installed still says so");
     }
 
     #[test]

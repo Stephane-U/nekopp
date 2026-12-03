@@ -514,8 +514,12 @@ impl MenuBar {
     }
 
     /// Replaces the user-defined languages shown in the Language menu.
-    pub fn set_languages(&mut self, names: &[String]) {
-        let items = language_items(names);
+    ///
+    /// `problems` are the entries the file held that no language could be made
+    /// of: each becomes a greyed row after the installed ones, so a language
+    /// that will not load is visibly there rather than silently gone.
+    pub fn set_languages(&mut self, names: &[String], problems: &[String]) {
+        let items = language_items(names, problems);
         if same_rows(&self.menus[LANGUAGE_MENU].items, &items) {
             return;
         }
@@ -1057,7 +1061,13 @@ impl MenuBar {
         // Copied out before anything mutates: the row borrows the menu.
         let item = self.level_items(level).get(row)?;
         let (separator, submenu, action) = (item.separator, item.is_submenu(), item.action);
+        let enabled = item.enabled;
         if separator {
+            return None;
+        }
+        // A greyed row is a sentence, not a command: the click lands on nothing
+        // and the menu stays up, so the reader can go on to the row under it.
+        if !enabled {
             return None;
         }
         if submenu {
@@ -1137,7 +1147,8 @@ impl MenuBar {
             if row >= count as isize {
                 row = 0;
             }
-            if !self.level_items(level)[row as usize].separator {
+            let item = &self.level_items(level)[row as usize];
+            if !item.separator && item.enabled {
                 self.hover = Some(row as usize);
                 return;
             }
@@ -1148,11 +1159,16 @@ impl MenuBar {
     pub fn activate(&mut self) -> Option<Action> {
         let level = self.path.len();
         let row = self.hover?;
-        let (separator, submenu, action) = {
+        let (separator, submenu, action, enabled) = {
             let item = self.level_items(level).get(row)?;
-            (item.separator, item.is_submenu(), item.action)
+            (
+                item.separator,
+                item.is_submenu(),
+                item.action,
+                item.enabled,
+            )
         };
-        if separator {
+        if separator || !enabled {
             return None;
         }
         if submenu {
@@ -1359,13 +1375,22 @@ impl MenuBar {
                     continue;
                 };
                 let y = panel.top + 1.0 + row as f32 * row_height + ROW_EXTRA * 0.5;
+                // A row that cannot be run is greyed, which is what Notepad++
+                // does with a language it cannot apply: the entry the reader
+                // wrote stays where they expect it, out of order and explained,
+                // rather than gone.
+                let ink = if item.enabled {
+                    theme.menu_text
+                } else {
+                    theme.menu_text_disabled
+                };
                 areas.push(TextArea {
                     buffer: &shaped.label,
                     left: panel.left + ROW_PADDING,
                     top: y,
                     scale: 1.0,
                     bounds,
-                    default_color: theme.menu_text.to_cosmic(),
+                    default_color: ink.to_cosmic(),
                     custom_glyphs: &[],
                 });
                 if !item.shortcut.is_empty() {
@@ -2531,7 +2556,7 @@ mod tests {
     #[test]
     fn a_user_defined_language_becomes_a_row_under_its_own_submenu() {
         let mut b = bar();
-        b.set_languages(&["Logfile".to_string(), "Ini".to_string()]);
+        b.set_languages(&["Logfile".to_string(), "Ini".to_string()], &[]);
         let items = &b.menus[LANGUAGE_MENU].items;
         let udl = items
             .iter()
@@ -2541,6 +2566,40 @@ mod tests {
         assert_eq!(udl.children[0].label, "Logfile");
         assert_eq!(udl.children[0].action, Action::Language(0));
         assert_eq!(udl.children[1].action, Action::Language(1));
+    }
+
+    #[test]
+    fn a_greyed_language_row_cannot_be_run_or_landed_on() {
+        let mut b = bar();
+        b.set_languages(&["Logfile".to_string()], &["`<UserLang>` number 2 has no name".to_string()]);
+        let items = &b.menus[LANGUAGE_MENU].items;
+        let udl = items.iter().find(|item| item.label == "User-Defined").unwrap();
+        assert_eq!(udl.children.len(), 2, "the language and the line about the other");
+        assert!(udl.children[0].enabled);
+        assert!(!udl.children[1].enabled);
+        // Down from the working language stops on nothing: a row whose whole
+        // content is a sentence is not a command the cursor can sit on.
+        b.open_menu(LANGUAGE_MENU);
+        let at = b.menus[LANGUAGE_MENU]
+            .items
+            .iter()
+            .position(|item| item.label == "User-Defined")
+            .unwrap();
+        b.set_hover(Some(at));
+        assert_eq!(b.activate(), None);
+        assert_eq!(b.depth(), 1);
+        // Pressing it runs nothing and leaves the dropdown up, so the reader
+        // goes on rather than losing their place.
+        b.set_hover(Some(1));
+        assert_eq!(b.activate(), None);
+        assert!(b.is_open());
+        assert_eq!(b.depth(), 1);
+        // And Down from the working language never lands on it: one step round
+        // comes back to the language, and Enter then picks that language.
+        b.set_hover(Some(0));
+        b.step(1);
+        assert_eq!(b.activate(), Some(Action::Language(0)));
+        assert!(!b.is_open());
     }
 
     #[test]
@@ -2579,12 +2638,12 @@ mod tests {
     #[test]
     fn setting_the_same_languages_twice_keeps_the_menu_closed() {
         let mut b = bar();
-        b.set_languages(&["Logfile".to_string()]);
+        b.set_languages(&["Logfile".to_string()], &[]);
         b.open_menu(LANGUAGE_MENU);
         assert!(b.is_open());
-        b.set_languages(&["Logfile".to_string()]);
+        b.set_languages(&["Logfile".to_string()], &[]);
         assert!(b.is_open());
-        b.set_languages(&["Other".to_string()]);
+        b.set_languages(&["Other".to_string()], &[]);
         assert!(!b.is_open());
     }
 

@@ -331,7 +331,7 @@ fn a_written_keymap_reads_back_as_the_one_that_was_written() {
 fn the_menu_prints_a_chord_exactly_where_that_key_exists() {
     let keymap = keymap();
     let mut printed = 0;
-    for menu in Menus::new(&keymap, &[], false, &[], &[], Erase::CtrlH).tree() {
+    for menu in Menus::new(&keymap, &[], false, &[], &[], &[], Erase::CtrlH).tree() {
         check_rows(&keymap, &menu.items, &mut printed);
     }
     // Every row that has a chord a terminal can send prints it, and the count is
@@ -462,7 +462,7 @@ fn offered_actions() -> Vec<Action> {
         }
     }
     let mut out = Vec::new();
-    for menu in Menus::new(&keymap(), &[], false, &[], &[], Erase::CtrlH).tree() {
+    for menu in Menus::new(&keymap(), &[], false, &[], &[], &[], Erase::CtrlH).tree() {
         walk(&menu.items, &mut out);
     }
     out

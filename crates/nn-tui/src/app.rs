@@ -1115,6 +1115,7 @@ impl App {
         // it is made: a file the imported set claims would otherwise be
         // highlighted by the built-in table for the whole session.
         app.langs = load_langs();
+        app.report_language_problems();
         app.load_find_history();
         app.launch_tabs(path)?;
         if let Some(path) = path {
@@ -1473,7 +1474,7 @@ impl App {
             view_cols: 0,
             view_rows: 0,
             menus: {
-                let mut menus = Menus::new(&Keymap::default(), &[], false, &[], &[], Erase::CtrlH);
+                let mut menus = Menus::new(&Keymap::default(), &[], false, &[], &[], &[], Erase::CtrlH);
                 menus.set_permanent(!settings.hide_menu_bar);
                 menus
             },
@@ -1843,6 +1844,7 @@ impl App {
             self.settings.recent_submenu,
             &macros,
             &languages,
+            self.langs.problems(),
             self.erase,
         );
         menus.set_catalog(self.catalog.clone());
@@ -3874,6 +3876,7 @@ impl App {
     /// not changed, and what has changed is the words behind it.
     fn reload_langs(&mut self) {
         self.langs = load_langs();
+        self.report_language_problems();
         self.rebuild_menus();
         let langs = self.langs.clone();
         for tab in &mut self.tabs {
@@ -5607,6 +5610,25 @@ impl App {
         }
     }
 
+    /// Says, once, what the language file held that no language could be made of.
+    ///
+    /// The greyed rows in the Language menu carry the same sentences, and this is
+    /// for the reader who never opens that menu: a language that did not load is
+    /// not a thing to find out about weeks later. The bar is one line, so only
+    /// the first is said, with a count of the rest.
+    fn report_language_problems(&mut self) {
+        let Some(first) = self.langs.problems().first().cloned() else {
+            return;
+        };
+        let more = self.langs.problems().len().saturating_sub(1);
+        let text = if more == 0 {
+            format!("Language: {first}")
+        } else {
+            format!("Language: {first} (and {more} more)")
+        };
+        self.say(&text, true);
+    }
+
     fn say(&mut self, text: &str, alert: bool) {
         self.message = Some(Message {
             text: text.to_string(),
@@ -7106,7 +7128,10 @@ fn load_langs() -> UdlSet {
     };
     match std::fs::read_to_string(&path) {
         Ok(text) => UdlSet::parse(&text),
-        Err(_) => UdlSet::new(),
+        // A file that is there and cannot be read is not the same as no file,
+        // in the terminal as in the window: the Language menu greys a row
+        // saying so rather than looking like an installation with none.
+        Err(_) => UdlSet::unreadable("userDefineLang.xml"),
     }
 }
 

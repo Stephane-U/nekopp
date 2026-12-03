@@ -558,15 +558,40 @@ fn find_close(chars: &[char], from: usize, close: &[char]) -> Option<usize> {
     None
 }
 
-/// The user-defined languages an installation has.
+/// The user-defined languages an installation has, and what the file held that
+/// no language could be made of.
+///
+/// The two travel together because the menu needs both: a language that is
+/// installed and a line of XML that was refused are two things a reader has to
+/// be able to see, and a set that dropped the second would make a broken file
+/// look like an empty one. Notepad++ greys the entry it cannot use rather than
+/// leaving the gap unexplained, and so does this.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UdlSet {
     langs: Vec<Udl>,
+    problems: Vec<String>,
 }
 
 impl UdlSet {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The set a file that could not be read gives.
+    ///
+    /// The name is what the reader recognises -- the file they edited, not the
+    /// error the operating system gave -- because the row it becomes sits in a
+    /// menu beside the languages.
+    pub fn unreadable(name: &str) -> Self {
+        UdlSet {
+            langs: Vec::new(),
+            problems: vec![format!("{name} could not be read")],
+        }
+    }
+
+    /// What could not be read as a language, one sentence each.
+    pub fn problems(&self) -> &[String] {
+        &self.problems
     }
 
     pub fn is_empty(&self) -> bool {
@@ -624,10 +649,24 @@ impl UdlSet {
     }
 
     /// Reads every `<UserLang>` in `text`.
+    ///
+    /// An element with no `name` is not a language: it cannot be picked from a
+    /// menu, saved back, or told apart from another nameless one, so it is left
+    /// out and said so in [`problems`](Self::problems).
     pub fn parse(text: &str) -> UdlSet {
-        UdlSet {
-            langs: Udl::parse(text),
+        let mut set = UdlSet::new();
+        for (index, element) in elements(text, "UserLang").iter().enumerate() {
+            let udl = Udl::parse_one(element);
+            if udl.name.trim().is_empty() {
+                set.problems.push(format!(
+                    "`<UserLang>` number {} has no name",
+                    index + 1
+                ));
+                continue;
+            }
+            set.langs.push(udl);
         }
+        set
     }
 
     /// Writes the set back as a `userDefineLang.xml`.
@@ -1094,6 +1133,40 @@ mod tests {
         let set = UdlSet::parse(text);
         assert_eq!(set.len(), 2);
         assert_eq!(set.names(), vec!["A", "B"]);
+    }
+
+    #[test]
+    fn a_language_with_no_name_is_left_out_and_reported() {
+        let text = r#"<NotepadPlus>
+            <UserLang name="A" ext="a" />
+            <UserLang ext="b" />
+            <UserLang name="   " ext="c" />
+        </NotepadPlus>"#;
+        let set = UdlSet::parse(text);
+        // A nameless language cannot be picked from a menu or saved back, so it
+        // is not one; the two are numbered as they stand in the file.
+        assert_eq!(set.names(), vec!["A"]);
+        assert_eq!(
+            set.problems(),
+            [
+                "`<UserLang>` number 2 has no name",
+                "`<UserLang>` number 3 has no name",
+            ]
+        );
+        // What is written back holds the language and no sentence about the
+        // rest: the file is a list of languages, not a report.
+        assert!(set.render().contains(r#"<UserLang name="A""#), "{}", set.render());
+        assert!(!set.render().contains("has no name"), "{}", set.render());
+    }
+
+    #[test]
+    fn a_file_that_could_not_be_read_says_which_one() {
+        let set = UdlSet::unreadable("userDefineLang.xml");
+        assert!(set.is_empty());
+        assert_eq!(set.problems(), ["userDefineLang.xml could not be read"]);
+        // The name is the one the reader wrote, not the operating system's
+        // complaint about it.
+        assert_eq!(UdlSet::new().problems().len(), 0);
     }
 
     #[test]

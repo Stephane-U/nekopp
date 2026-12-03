@@ -229,7 +229,10 @@ fn load_langs() -> UdlSet {
     };
     match std::fs::read_to_string(&path) {
         Ok(text) => UdlSet::parse(&text),
-        Err(_) => UdlSet::new(),
+        // A file that is there and cannot be read is not the same as no file:
+        // the reader wrote it, and the Language menu greys a row saying so
+        // rather than looking like an installation with no languages at all.
+        Err(_) => UdlSet::unreadable("userDefineLang.xml"),
     }
 }
 
@@ -2100,6 +2103,7 @@ impl State {
         state.load_projects();
         state.load_find_history();
         state.sync_language_menu();
+        state.report_language_problems();
         state.sync_plugin_menu();
         state.sync_palette();
         // After the session, so a buffer that is both in the session and in the
@@ -9795,9 +9799,32 @@ impl State {
     }
 
     /// Rebuilds the Language menu from the current set.
+    ///
+    /// The lines the file held that no language could be made of go with the
+    /// names, as greyed rows: the menu is where a reader looks for the language
+    /// they edited, so that is where the news that it did not load has to stand.
     fn sync_language_menu(&mut self) {
         let names: Vec<String> = self.langs.names().iter().map(|n| n.to_string()).collect();
-        self.menu.set_languages(&names);
+        self.menu.set_languages(&names, self.langs.problems());
+    }
+
+    /// Says, once, what the language file held that no language could be made of.
+    ///
+    /// The greyed rows in the Language menu carry the same sentences, and this
+    /// is for the reader who never opens that menu: a language that did not
+    /// load is not a thing to find out about weeks later. Only the first is
+    /// said, with a count of the rest, because the status line is one line.
+    fn report_language_problems(&mut self) {
+        let Some(first) = self.langs.problems().first().cloned() else {
+            return;
+        };
+        let more = self.langs.problems().len().saturating_sub(1);
+        let message = if more == 0 {
+            format!("Language: {first}")
+        } else {
+            format!("Language: {first} (and {more} more)")
+        };
+        self.status.set_message(Some(message));
     }
 
     /// Rewrites the Plugins menu from the plugins the editor has now.

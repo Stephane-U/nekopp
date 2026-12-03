@@ -1246,7 +1246,7 @@ fn main() {
                     );
                 }
                 let names: Vec<String> = set.names().iter().map(|n| n.to_string()).collect();
-                menu.set_languages(&names);
+                menu.set_languages(&names, set.problems());
             }
             Err(err) => eprintln!("bench: cannot read {path}: {err}"),
         }

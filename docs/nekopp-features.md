@@ -2703,6 +2703,16 @@ user's INI language rather than the built-in one when both claim it. The
 installed languages appear under Language > User-Defined, and the submenu exists
 even when it is empty.
 
+An entry the file holds and no language can be made of -- a `<UserLang>` with no
+`name`, or a file that is there and cannot be read -- keeps a row of its own in
+that submenu, greyed and worded with what is wrong, instead of vanishing. The
+same sentence is said once in the status bar (the window's) or on the message
+line (the terminal's) when the file is loaded, because a language that did not
+load is not something to find out about weeks later. A greyed row is a sentence
+rather than a command: neither front-end will run it, and Down steps over it, so
+what the reader wrote stays where they look for it without becoming a command
+that does nothing.
+
 The terminal reads the same file at launch and after the file is saved, so a
 language defined in either front-end is one the other draws. Eight keyword groups
 and eight delimiter pairs are sixteen colours in the window; a cell carries one

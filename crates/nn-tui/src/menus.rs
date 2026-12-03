@@ -127,6 +127,7 @@ impl Menus {
         recent_submenu: bool,
         macros: &[String],
         languages: &[String],
+        language_problems: &[String],
         erase: Erase,
     ) -> Self {
         // The fifty themes, from the list the Preferences dialog's Theme row
@@ -144,6 +145,7 @@ impl Menus {
             recent_submenu,
             macros,
             languages,
+            language_problems,
             themes: &themes,
             ..Contents::default()
         });
@@ -545,7 +547,8 @@ impl Menus {
         let mut next = None;
         for _ in 0..count {
             at = (at + delta).rem_euclid(count as isize);
-            if !self.items_at(depth)[at as usize].separator {
+            let item = &self.items_at(depth)[at as usize];
+            if !item.separator && item.enabled {
                 next = Some(at as usize);
                 break;
             }
@@ -623,6 +626,12 @@ impl Menus {
         let items = self.items_at(depth);
         let item = items.get(row)?;
         if item.separator {
+            return None;
+        }
+        // A greyed row is a sentence rather than a command: pressing it does
+        // nothing and the dropdown stays up, so the reader can move on. The
+        // sentence is the row's own label, which is why it is drawn there.
+        if !item.enabled {
             return None;
         }
         if !item.children.is_empty() {
@@ -750,7 +759,7 @@ impl Menus {
             let refused = crate::refusal::why(item.action).is_some();
             let tone = if lit {
                 Tone::MenuHover
-            } else if refused {
+            } else if !item.enabled || refused {
                 Tone::MenuDim
             } else {
                 Tone::Menu
@@ -934,7 +943,7 @@ mod tests {
     use crate::screen::Grid;
 
     fn bar() -> Menus {
-        Menus::new(&Keymap::default(), &[], false, &[], &[], Erase::CtrlH)
+        Menus::new(&Keymap::default(), &[], false, &[], &[], &[], Erase::CtrlH)
     }
 
     /// A catalogue written in this editor's own schema: one file, no ids.
@@ -966,14 +975,14 @@ mod tests {
         let names = ["one.txt".to_string(), "two.txt".to_string()];
         // Inline by default: the rows are the File menu's own, between Open and
         // the next separator.
-        let inline = Menus::new(&Keymap::default(), &names, false, &[], &[], Erase::CtrlH);
+        let inline = Menus::new(&Keymap::default(), &names, false, &[], &[], &[], Erase::CtrlH);
         let file = &inline.tree()[0].items;
         assert!(file.iter().any(|i| i.action == Action::OpenRecent(0)));
         assert!(file.iter().any(|i| i.action == Action::ClearRecent));
         assert!(!file.iter().any(|i| i.english == "Recent Files"));
         // One level down when it is on: nothing of the list is left at the top,
         // and the submenu holds the entries and the three rows about them.
-        let nested = Menus::new(&Keymap::default(), &names, true, &[], &[], Erase::CtrlH);
+        let nested = Menus::new(&Keymap::default(), &names, true, &[], &[], &[], Erase::CtrlH);
         let file = &nested.tree()[0].items;
         assert!(!file.iter().any(|i| i.action == Action::OpenRecent(0)));
         let submenu = file
@@ -984,6 +993,94 @@ mod tests {
         assert_eq!(submenu.children[0].english, "one.txt");
         assert_eq!(submenu.children[2].action, Action::RestoreRecent);
         assert_eq!(submenu.children[4].action, Action::ClearRecent);
+    }
+
+    #[test]
+    fn a_language_that_could_not_be_read_is_greyed_and_runs_nothing() {
+        let names = ["Logfile".to_string()];
+        let problems = ["`<UserLang>` number 2 has no name".to_string()];
+        let mut menus = Menus::new(
+            &Keymap::default(),
+            &[],
+            false,
+            &[],
+            &names,
+            &problems,
+            Erase::CtrlH,
+        );
+        menus.open_menu(nn_shared::menu::LANGUAGE_MENU);
+        // Walk into `User-Defined`, which holds the language and then the
+        // sentence about the entry that was refused.
+        let at = menus.tree()[nn_shared::menu::LANGUAGE_MENU]
+            .items
+            .iter()
+            .position(|item| item.english == "User-Defined")
+            .expect("the submenu is always there");
+        menus.open.last_mut().unwrap().row = Some(at);
+        assert_eq!(menus.handle(Key::Enter), None);
+        assert_eq!(menus.open.len(), 2);
+        let rows = menus.items_at(1);
+        assert_eq!(rows.len(), 2, "the language and the line about the other");
+        assert!(rows[0].enabled);
+        assert!(!rows[1].enabled);
+        // Enter on the sentence does nothing and leaves the dropdown up.
+        menus.open.last_mut().unwrap().row = Some(1);
+        assert_eq!(menus.handle(Key::Enter), None);
+        assert!(menus.is_open());
+        // Down from the sentence comes back to the language, so Enter picks it.
+        menus.handle(Key::Down);
+        assert_eq!(menus.handle(Key::Enter), Some(Action::Language(0)));
+    }
+
+    #[test]
+    fn a_greyed_row_is_drawn_in_the_dim_ink() {
+        let names = ["Logfile".to_string()];
+        let problems = ["`<UserLang>` number 2 has no name".to_string()];
+        let mut menus = Menus::new(
+            &Keymap::default(),
+            &[],
+            false,
+            &[],
+            &names,
+            &problems,
+            Erase::CtrlH,
+        );
+        menus.open_menu(nn_shared::menu::LANGUAGE_MENU);
+        let at = menus.tree()[nn_shared::menu::LANGUAGE_MENU]
+            .items
+            .iter()
+            .position(|item| item.english == "User-Defined")
+            .unwrap();
+        menus.open.last_mut().unwrap().row = Some(at);
+        menus.handle(Key::Enter);
+        // Nothing lit, so the two inks are the only thing that differs: the
+        // highlight would otherwise stand in for the row's own ink.
+        menus.open.last_mut().unwrap().row = None;
+        // Tall enough for the Language dropdown and its submenu both: the box
+        // of groups is longer than a screen, so a short grid would cut the
+        // second level off before it was drawn.
+        let mut grid = Grid::new(120, 40);
+        menus.draw(&mut grid);
+        // Every cell of both rows, found by their first letter: the working
+        // language keeps the menu's ink, and the sentence is the one dim thing
+        // in the box. The row's own label is its sentence, which is the point.
+        let ink = |first: char| {
+            // From row one: row zero is the bar, where the lit title would be
+            // read as a row of the box.
+            for row in 1..grid.height() {
+                for column in 0..grid.width() {
+                    if grid.get(row, column).ch == first {
+                        return Some(grid.get(row, column).tone);
+                    }
+                }
+            }
+            None
+        };
+        assert_eq!(ink('`'), Some(Tone::MenuDim));
+        // The language beside it is not dim whatever the highlight is doing:
+        // the cursor's row is drawn lit, and a row that can be run is never
+        // drawn as one that cannot.
+        assert_ne!(ink('L'), Some(Tone::MenuDim));
     }
 
     #[test]
