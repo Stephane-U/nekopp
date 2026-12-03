@@ -1266,16 +1266,26 @@ impl App {
             }
             tabs.push(tab);
         }
+        // A blank page when there is nothing else to show, and one more of them
+        // when the row says so -- Notepad++'s `Always open a new document in
+        // addition at startup`. It joins the session's tabs rather than
+        // replacing them.
+        let mut extra_blank = false;
         if tabs.is_empty() {
             tabs.push(self.blank_tab());
+        } else if self.settings.new_document_at_startup {
+            tabs.push(self.blank_tab());
+            extra_blank = true;
         }
         // The file the command line named is the one in front, because it is what
-        // the user asked to see; the session's own active index otherwise.
+        // the user asked to see; the blank page when one was asked for and
+        // nothing was named; the session's own active index otherwise.
         self.active = match &named {
             Some(path) => tabs
                 .iter()
                 .position(|tab| tab.editor.doc.path() == Some(path.as_path()))
                 .unwrap_or(tabs.len() - 1),
+            None if extra_blank => tabs.len() - 1,
             None => self.session.active.min(tabs.len() - 1),
         };
         self.tabs = tabs;
@@ -14556,6 +14566,49 @@ mod tests {
         };
         stale.launch_tabs(None).expect("open");
         assert_eq!(stale.tab().language.name(&stale.langs), "C-like");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_launch_adds_a_blank_page_when_the_row_asks_for_one() {
+        let path = temp("startup-blank.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let session = Session {
+            tabs: vec![SessionTab {
+                path: path.clone(),
+                line: 0,
+                column: 0,
+                pinned: false,
+                colour: TabColour::None,
+                language: None,
+            }],
+            active: 0,
+            last_directory: None,
+            ..Session::default()
+        };
+        // Off, which is the default: the session's tab and nothing else.
+        let mut quiet = app("");
+        quiet.session = session.clone();
+        quiet.launch_tabs(None).expect("open");
+        assert_eq!(quiet.tabs.len(), 1);
+        // On: the blank page joins it and is the one in front, because nothing
+        // was named on the command line and a reader who asked for a blank page
+        // asked to type in it.
+        let mut eager = app("");
+        eager.session = session.clone();
+        eager.settings.new_document_at_startup = true;
+        eager.launch_tabs(None).expect("open");
+        assert_eq!(eager.tabs.len(), 2);
+        assert_eq!(eager.active, 1);
+        assert_eq!(eager.tab().editor.doc.path(), None);
+        // A file on the command line stays in front: the launch named it, and
+        // the blank page is the addition, not the answer.
+        let mut named = app("");
+        named.session = session;
+        named.settings.new_document_at_startup = true;
+        named.launch_tabs(Some(&path)).expect("open");
+        assert_eq!(named.tabs.len(), 2);
+        assert_eq!(named.tab().editor.doc.path(), Some(path.as_path()));
         let _ = std::fs::remove_file(&path);
     }
 

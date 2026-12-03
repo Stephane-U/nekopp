@@ -601,6 +601,7 @@
                 <Item id="No" name="No"/>
                 <Item id="Always Yes" name="Siempre sí"/>
                 <Item id="Allow Loading Symlinks" name="Seguir enlaces simbólicos"/>
+                <Item id="Blank Page At Startup" name="Página en blanco al iniciar"/>
             </Main>
         </Menu>
     </Native-Langue>

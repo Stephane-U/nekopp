@@ -601,6 +601,7 @@
                 <Item id="No" name="Nee"/>
                 <Item id="Always Yes" name="Altijd ja"/>
                 <Item id="Allow Loading Symlinks" name="Symbolische koppelingen volgen"/>
+                <Item id="Blank Page At Startup" name="Lege pagina bij het starten"/>
             </Main>
         </Menu>
     </Native-Langue>

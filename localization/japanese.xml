@@ -601,6 +601,7 @@
                 <Item id="No" name="いいえ"/>
                 <Item id="Always Yes" name="常にはい"/>
                 <Item id="Allow Loading Symlinks" name="シンボリックリンクをたどる"/>
+                <Item id="Blank Page At Startup" name="起動時に白紙ページ"/>
             </Main>
         </Menu>
     </Native-Langue>

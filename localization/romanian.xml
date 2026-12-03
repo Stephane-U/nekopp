@@ -601,6 +601,7 @@
                 <Item id="No" name="Nu"/>
                 <Item id="Always Yes" name="Întotdeauna da"/>
                 <Item id="Allow Loading Symlinks" name="Urmărește legăturile simbolice"/>
+                <Item id="Blank Page At Startup" name="Pagină goală la pornire"/>
             </Main>
         </Menu>
     </Native-Langue>

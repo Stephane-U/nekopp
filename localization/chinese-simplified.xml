@@ -601,6 +601,7 @@
                 <Item id="No" name="否"/>
                 <Item id="Always Yes" name="总是是"/>
                 <Item id="Allow Loading Symlinks" name="载入符号链接"/>
+                <Item id="Blank Page At Startup" name="启动时打开空白页"/>
             </Main>
         </Menu>
     </Native-Langue>

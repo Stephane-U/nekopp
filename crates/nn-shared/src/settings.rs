@@ -962,6 +962,14 @@ pub struct Settings {
     /// the directory it names, once -- a directory the scan already visited is
     /// listed and not entered again.
     pub follow_symlinks: bool,
+    /// Whether a launch opens a blank page beside whatever it restored.
+    ///
+    /// Off by default, which is what this build did before the row existed: the
+    /// session's tabs come back and nothing else. On, one untitled buffer joins
+    /// them -- Notepad++'s `Always open a new document in addition at startup` --
+    /// and it is the one in front unless the command line named a file, because
+    /// a launch that names a file asked to see that file.
+    pub new_document_at_startup: bool,
     /// Whether the recent files stand in a submenu of their own.
     ///
     /// Off by default, which is what this build did before: the rows sit
@@ -1244,6 +1252,7 @@ impl Default for Settings {
             recent_count: 10,
             save_all_confirm: false,
             follow_symlinks: false,
+            new_document_at_startup: false,
             recent_submenu: false,
             print_paper: "a4".to_string(),
             print_margins: "normal".to_string(),
@@ -1524,6 +1533,9 @@ impl Settings {
                 "recent_submenu" => settings.recent_submenu = value == "on",
                 "save_all_confirm" => settings.save_all_confirm = value == "on",
                 "follow_symlinks" => settings.follow_symlinks = value == "on",
+                "new_document_at_startup" => {
+                    settings.new_document_at_startup = value == "on"
+                }
                 "tab_double_click_closes" => {
                     settings.tab_double_click_closes = value == "on"
                 }
@@ -1729,6 +1741,10 @@ impl Settings {
         out.push_str(&format!(
             "follow_symlinks {}\n",
             on_off(self.follow_symlinks)
+        ));
+        out.push_str(&format!(
+            "new_document_at_startup {}\n",
+            on_off(self.new_document_at_startup)
         ));
         out.push_str(&format!("print_paper {}\n", self.print_paper));
         out.push_str(&format!("print_margins {}\n", self.print_margins));
@@ -2423,6 +2439,17 @@ mod tests {
         assert!(!Settings::parse("recent_count 5\n").follow_symlinks);
         let round = Settings::parse(&following.render());
         assert!(round.follow_symlinks);
+    }
+
+    #[test]
+    fn a_blank_page_at_startup_is_asked_for() {
+        // Off by default: a launch puts back what it left, and nothing else.
+        assert!(!Settings::default().new_document_at_startup);
+        let asked = Settings::parse("new_document_at_startup on\n");
+        assert!(asked.new_document_at_startup);
+        assert!(!Settings::parse("new_document_at_startup off\n").new_document_at_startup);
+        let round = Settings::parse(&asked.render());
+        assert!(round.new_document_at_startup);
     }
 
     #[test]

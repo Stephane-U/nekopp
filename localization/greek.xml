@@ -601,6 +601,7 @@
                 <Item id="No" name="Όχι"/>
                 <Item id="Always Yes" name="Πάντα ναι"/>
                 <Item id="Allow Loading Symlinks" name="Ακολούθηση συμβολικών συνδέσμων"/>
+                <Item id="Blank Page At Startup" name="Κενή σελίδα στην εκκίνηση"/>
             </Main>
         </Menu>
     </Native-Langue>

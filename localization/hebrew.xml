@@ -604,6 +604,7 @@
                 <Item id="No" name="לא"/>
                 <Item id="Always Yes" name="תמיד כן"/>
                 <Item id="Allow Loading Symlinks" name="מעקב אחר קישורים סימבוליים"/>
+                <Item id="Blank Page At Startup" name="דף ריק בהפעלה"/>
             </Main>
         </Menu>
     </Native-Langue>

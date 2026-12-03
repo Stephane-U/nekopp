@@ -601,6 +601,7 @@
                 <Item id="No" name="Ei"/>
                 <Item id="Always Yes" name="Aina kyllä"/>
                 <Item id="Allow Loading Symlinks" name="Seuraa symbolisia linkkejä"/>
+                <Item id="Blank Page At Startup" name="Tyhjä sivu käynnistyksessä"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -1815,6 +1815,11 @@ impl State {
                 }
             }
         }
+        // A blank page when there is nothing else to show, and one more of them
+        // when the row says so -- Notepad++'s `Always open a new document in
+        // addition at startup`. It joins the session's tabs rather than
+        // replacing them, and it is the one in front unless the launch named a
+        // file, because a launch that names a file asked to see that file.
         if tabs.is_empty() {
             // The settings are read here because the window has not loaded them
             // yet: the blank tab is the first thing built. One small file, once,
@@ -1823,6 +1828,15 @@ impl State {
             // endings, until the first New, is the worse trade.
             tabs.push(blank_tab(&startup_settings, &langs));
             active = 0;
+        } else if startup_settings.new_document_at_startup {
+            tabs.push(blank_tab(&startup_settings, &langs));
+            // The blank page is the one in front when the launch named nothing:
+            // a reader who asked for a blank page at startup asked to type in
+            // it. A file on the command line stays where the command line put
+            // it, because that is what the launch asked to see.
+            if path.is_none() {
+                active = tabs.len() - 1;
+            }
         }
         let find = FindBar::new(
             ui.metrics(),

@@ -601,6 +601,7 @@
                 <Item id="No" name="Ні"/>
                 <Item id="Always Yes" name="Завжди так"/>
                 <Item id="Allow Loading Symlinks" name="Переходити за символічними посиланнями"/>
+                <Item id="Blank Page At Startup" name="Порожня сторінка під час запуску"/>
             </Main>
         </Menu>
     </Native-Langue>

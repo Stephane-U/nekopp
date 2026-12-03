@@ -601,6 +601,7 @@
                 <Item id="No" name="Hayır"/>
                 <Item id="Always Yes" name="Her zaman evet"/>
                 <Item id="Allow Loading Symlinks" name="Sembolik bağlantıları izle"/>
+                <Item id="Blank Page At Startup" name="Açılışta boş sayfa"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -3302,6 +3302,7 @@ Notepad++ page this build implements.
 | Recent Files in Submenu | On or off: whether the list stands in a `Recent Files` submenu of the File menu | Off |
 | Ask Before Save All | On or off: whether Save All asks `Save all open files?` before it writes | Off |
 | Allow Loading Symlinks | On or off: whether the workspace panels walk into a link to a directory | Off |
+| Blank Page At Startup | On or off: whether every launch adds an untitled buffer to the tabs it restores | Off |
 | Large File Restriction | On or off: whether a document past the size below stops being highlighted and folded | On |
 | Large File Size | The size that triggers it, in megabytes, 1 to 4096 | 16 MB |
 | Allow Auto-completion | On or off: whether a document past that size still completes words | Off |
@@ -3489,6 +3490,15 @@ directory. The guard that makes it safe is not a depth count: the scan keeps the
 real path of every directory it enters, so a link pointing back into the tree is
 listed once and never entered again. A link whose target is gone keeps its row,
 because a name that is there should not vanish from the panel.
+
+Blank Page At Startup is the third box on that page, `Always open a new document
+in addition at startup`, and it does what it says: with the row on, a launch
+adds one untitled buffer to the tabs the session restores, and that buffer is
+the one in front -- unless the command line named a file, because a launch that
+names a file asked to see that file. Off, a launch puts back what it left and
+nothing else, which is what this build did before the row existed. Both
+front-ends read the same settings file, so the row means the same thing to the
+window and to the terminal.
 
 The Word Characters row is the manual's Delimiter page, and the second row here
 that opens a field rather than stepping a value. Notepad++ puts two boxes on

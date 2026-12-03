@@ -601,6 +601,7 @@
                 <Item id="No" name="Nei"/>
                 <Item id="Always Yes" name="Alltid ja"/>
                 <Item id="Allow Loading Symlinks" name="Følg symbolske lenker"/>
+                <Item id="Blank Page At Startup" name="Tom side ved oppstart"/>
             </Main>
         </Menu>
     </Native-Langue>
