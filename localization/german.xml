@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Behalten"/>
                 <Item id="Reload" name="Neu laden"/>
                 <Item id="%s changed on disk. Reload it?" name="%s wurde auf dem Datenträger geändert. Neu laden?"/>
+                <Item id="Custom Backup Directory" name="Eigenes Sicherungsverzeichnis"/>
+                <Item id="Backup directory:" name="Sicherungsverzeichnis:"/>
             </Main>
         </Menu>
     </Native-Langue>

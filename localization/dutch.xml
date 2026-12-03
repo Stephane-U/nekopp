@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Behouden"/>
                 <Item id="Reload" name="Opnieuw laden"/>
                 <Item id="%s changed on disk. Reload it?" name="%s is gewijzigd op schijf. Opnieuw laden?"/>
+                <Item id="Custom Backup Directory" name="Eigen back-upmap"/>
+                <Item id="Backup directory:" name="Back-upmap:"/>
             </Main>
         </Menu>
     </Native-Langue>

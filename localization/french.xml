@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Conserver"/>
                 <Item id="Reload" name="Recharger"/>
                 <Item id="%s changed on disk. Reload it?" name="%s a changé sur le disque. Le recharger ?"/>
+                <Item id="Custom Backup Directory" name="Répertoire de sauvegarde personnalisé"/>
+                <Item id="Backup directory:" name="Dossier de sauvegarde :"/>
             </Main>
         </Menu>
     </Native-Langue>

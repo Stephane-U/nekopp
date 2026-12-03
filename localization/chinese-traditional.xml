@@ -552,6 +552,8 @@
                 <Item id="Keep" name="保留"/>
                 <Item id="Reload" name="重新載入"/>
                 <Item id="%s changed on disk. Reload it?" name="%s 已在磁碟上變更。是否重新載入？"/>
+                <Item id="Custom Backup Directory" name="自訂備份目錄"/>
+                <Item id="Backup directory:" name="備份目錄："/>
             </Main>
         </Menu>
     </Native-Langue>

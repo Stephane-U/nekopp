@@ -3076,6 +3076,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Playground | On or off: whether the page can be opened at all | On |
 | Playground After | Minutes of no input before the page opens by itself, up to 60; zero shows "Never" | Never |
 | Backup on Save | None, Simple, Verbose | None |
+| Custom Backup Directory | A path, absolute or starting with `~`, or `Off` | Off |
 | Autosave | Seconds between snapshots; zero is off | 7 |
 | Remember Inaccessible Files | On or off: whether a session entry whose file is gone comes back as an empty read-only tab | Off |
 | File Dialog | System dialog (XDG portal) or built-in browser | System dialog |
@@ -3132,9 +3133,17 @@ and costing nothing.
 
 Backup modes: `Simple` writes `foo.txt.bak` beside the file before overwriting
 it; `Verbose` writes a timestamped copy into the application's backup directory
-and keeps the last ten per file, deleting the oldest. The document's read-only
-state, the zoom, the split and the tab layout are not in this dialog: they belong
-to a view rather than to the program, and they are reachable from the View menu.
+and keeps the last ten per file, deleting the oldest. `Custom Backup Directory`
+moves both: a simple copy becomes `<dir>/foo.txt.bak`, and a verbose one goes
+into that directory instead of the editor's own, pruned there. It is the
+manual's rule with the manual's refusal: a relative path is not accepted, since
+`backup` would mean a directory that moves with whatever ran the editor, while
+a leading `~` is expanded because that is the short form a person types on
+purpose. The row opens a field rather than stepping a value, and an empty answer
+puts the built-in location back. The document's read-only
+state, the zoom, the split and the tab layout are not in this dialog: they
+belong to a view rather than to the program, and they are reachable from the
+View menu.
 
 The three file status rows are the manual's File Status Auto-Detection. Both
 front-ends poll: once a second, one `stat` per checked document, which is
@@ -4218,6 +4227,7 @@ able to fix in an editor when it goes wrong.
 | `macro <steps>` | one line per saved macro, steps separated by `;` | none |
 | `tab_layout` | `horizontal`, `multiline`, `vertical` | `horizontal` |
 | `backup` | `none`, `simple`, `verbose` | `none` |
+| `backup_dir` | an absolute path, written only when one is set | none |
 | `backup_keep` | count | `10` |
 | `autosave_seconds` | seconds, `0` is off | `7` |
 | `datetime_format` | a `strftime` pattern | `%Y-%m-%d %H:%M:%S` |

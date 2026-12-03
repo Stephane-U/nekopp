@@ -158,27 +158,92 @@ pub fn verbose_backup_path(dir: &Path, path: &Path, stamp: &str) -> PathBuf {
     dir.join(name)
 }
 
+/// Why a typed directory is refused: the manual's own rule, and the one that
+/// keeps a backup from being written into whatever the process happens to be
+/// standing in.
+pub const RELATIVE: &str = "a backup directory has to be an absolute path";
+
+/// The directory a typed `Custom Backup Directory` stands for.
+///
+/// `Ok(None)` is the field left blank, which is the built-in location; `Err` is a
+/// path that cannot be used, with the sentence to say about it. A leading `~` is
+/// expanded because it is the one relative form a person types on purpose, and
+/// everything else relative is refused: `backup` means a directory that moves
+/// with whatever ran the editor.
+pub fn custom_dir(field: &str) -> Result<Option<PathBuf>, &'static str> {
+    let text = field.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    if let Some(rest) = text.strip_prefix('~') {
+        if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+            let rest = rest.trim_start_matches('/');
+            return Ok(Some(if rest.is_empty() {
+                home
+            } else {
+                home.join(rest)
+            }));
+        }
+    }
+    let path = PathBuf::from(text);
+    if path.is_absolute() {
+        Ok(Some(path))
+    } else {
+        Err(RELATIVE)
+    }
+}
+
+/// Where a backup of `path` goes, or `None` when the mode writes none.
+///
+/// `custom` is the preferences field, already resolved by [`custom_dir`]; `own`
+/// is the editor's own backup directory, where a verbose copy goes when the
+/// field is blank. A simple copy always sits beside its file unless a custom
+/// directory says otherwise: that is what makes it the one you find without
+/// knowing the editor exists.
+pub fn target(
+    mode: BackupMode,
+    path: &Path,
+    custom: Option<&Path>,
+    own: &Path,
+    stamp: &str,
+) -> Option<PathBuf> {
+    match mode {
+        BackupMode::None => None,
+        BackupMode::Simple => Some(match custom {
+            Some(dir) => dir.join(simple_backup_name(path)),
+            None => simple_backup_path(path),
+        }),
+        BackupMode::Verbose => Some(verbose_backup_path(custom.unwrap_or(own), path, stamp)),
+    }
+}
+
+/// The name a simple backup of `path` takes, without its directory.
+fn simple_backup_name(path: &Path) -> std::ffi::OsString {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".bak");
+    name
+}
+
 /// Copies `path` to its backup location before it is overwritten.
 ///
 /// Returns the backup's path, or `None` when there was nothing to do: the mode
 /// is off, or the file does not exist yet because this is its first save. A
-/// missing file is not an error — there is no previous version to keep.
+/// missing file is not an error: there is no previous version to keep.
 ///
 /// The copy is made before the write, not after, because the point is to hold
 /// the bytes that are about to be replaced.
 pub fn backup_before_save(
     mode: BackupMode,
     path: &Path,
-    dir: &Path,
+    custom: Option<&Path>,
+    own: &Path,
     stamp: &str,
 ) -> std::io::Result<Option<PathBuf>> {
-    if mode == BackupMode::None || !path.is_file() {
+    if !path.is_file() {
         return Ok(None);
     }
-    let target = match mode {
-        BackupMode::None => return Ok(None),
-        BackupMode::Simple => simple_backup_path(path),
-        BackupMode::Verbose => verbose_backup_path(dir, path, stamp),
+    let Some(target) = target(mode, path, custom, own, stamp) else {
+        return Ok(None);
     };
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent)?;
@@ -363,7 +428,8 @@ mod tests {
         let dir = temp_dir("none");
         let file = dir.join("a.txt");
         std::fs::write(&file, "one").unwrap();
-        let made = backup_before_save(BackupMode::None, &file, &dir, "20240102-030405").unwrap();
+        let made =
+            backup_before_save(BackupMode::None, &file, None, &dir, "20240102-030405").unwrap();
         assert_eq!(made, None);
         assert!(!dir.join("a.txt.bak").exists());
     }
@@ -373,7 +439,7 @@ mod tests {
         let dir = temp_dir("simple");
         let file = dir.join("a.txt");
         std::fs::write(&file, "before").unwrap();
-        let made = backup_before_save(BackupMode::Simple, &file, &dir, "20240102-030405")
+        let made = backup_before_save(BackupMode::Simple, &file, None, &dir, "20240102-030405")
             .unwrap()
             .expect("a backup");
         assert_eq!(made, dir.join("a.txt.bak"));
@@ -391,6 +457,7 @@ mod tests {
         let made = backup_before_save(
             BackupMode::Verbose,
             &file,
+            None,
             &dir.join("backup"),
             "20240102-030405",
         )
@@ -406,7 +473,8 @@ mod tests {
     fn a_file_that_does_not_exist_yet_has_nothing_to_back_up() {
         let dir = temp_dir("missing");
         let file = dir.join("new.txt");
-        let made = backup_before_save(BackupMode::Simple, &file, &dir, "20240102-030405").unwrap();
+        let made =
+            backup_before_save(BackupMode::Simple, &file, None, &dir, "20240102-030405").unwrap();
         assert_eq!(made, None);
     }
 
@@ -464,6 +532,85 @@ mod tests {
         let dir = std::env::temp_dir().join("npp-backup-absent-does-not-exist");
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(prune_backups(&dir, 3).unwrap(), 0);
+    }
+
+    #[test]
+    fn a_custom_directory_is_taken_only_as_an_absolute_path() {
+        assert_eq!(custom_dir(""), Ok(None));
+        assert_eq!(custom_dir("   "), Ok(None));
+        assert_eq!(
+            custom_dir("/home/me/bk"),
+            Ok(Some(PathBuf::from("/home/me/bk")))
+        );
+        // A relative path moves with whatever ran the editor, which is why the
+        // manual refuses it and so does this.
+        assert_eq!(custom_dir("bk"), Err(RELATIVE));
+        assert_eq!(custom_dir("./bk"), Err(RELATIVE));
+        // `~` is the one short form a person types on purpose, so it is expanded.
+        if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+            assert_eq!(custom_dir("~/bk"), Ok(Some(home.join("bk"))));
+            assert_eq!(custom_dir("~"), Ok(Some(home)));
+        }
+    }
+
+    #[test]
+    fn a_custom_directory_moves_both_shapes_of_backup() {
+        let file = Path::new("/work/a.txt");
+        let own = Path::new("/config/backup");
+        let custom = Path::new("/custom");
+        // Simple: beside the file, or in the custom directory by its own name.
+        assert_eq!(
+            target(BackupMode::Simple, file, None, own, "20240102-030405"),
+            Some(PathBuf::from("/work/a.txt.bak"))
+        );
+        assert_eq!(
+            target(BackupMode::Simple, file, Some(custom), own, "20240102-030405"),
+            Some(PathBuf::from("/custom/a.txt.bak"))
+        );
+        // Verbose: the editor's own directory, or the custom one. Both keep the
+        // encoded path, so two files called `a.txt` do not share one backup.
+        let in_custom = target(
+            BackupMode::Verbose,
+            file,
+            Some(custom),
+            own,
+            "20240102-030405",
+        )
+        .expect("a backup");
+        assert_eq!(
+            in_custom,
+            PathBuf::from("/custom/work@a.txt@20240102-030405.bak")
+        );
+        assert!(target(BackupMode::Verbose, file, None, own, "20240102-030405")
+            .expect("a backup")
+            .starts_with(own));
+        // And no mode writes none.
+        assert_eq!(
+            target(BackupMode::None, file, Some(custom), own, "20240102-030405"),
+            None
+        );
+    }
+
+    #[test]
+    fn a_simple_backup_in_a_custom_directory_holds_the_replaced_bytes() {
+        let dir = temp_dir("custom-simple");
+        let work = dir.join("work");
+        std::fs::create_dir_all(&work).unwrap();
+        let file = work.join("a.txt");
+        std::fs::write(&file, "before").unwrap();
+        let made = backup_before_save(
+            BackupMode::Simple,
+            &file,
+            Some(&dir.join("custom")),
+            &dir.join("own"),
+            "20240102-030405",
+        )
+        .unwrap()
+        .expect("a backup");
+        assert_eq!(made, dir.join("custom/a.txt.bak"));
+        assert_eq!(std::fs::read_to_string(&made).unwrap(), "before");
+        // Nothing was written beside the file.
+        assert!(!work.join("a.txt.bak").exists());
     }
 
     #[test]

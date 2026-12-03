@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Säilytä"/>
                 <Item id="Reload" name="Lataa uudelleen"/>
                 <Item id="%s changed on disk. Reload it?" name="%s on muuttunut levyllä. Ladataanko uudelleen?"/>
+                <Item id="Custom Backup Directory" name="Oma varmuuskopiokansio"/>
+                <Item id="Backup directory:" name="Varmuuskopiokansio:"/>
             </Main>
         </Menu>
     </Native-Langue>

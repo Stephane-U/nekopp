@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Залишити"/>
                 <Item id="Reload" name="Перезавантажити"/>
                 <Item id="%s changed on disk. Reload it?" name="%s змінено на диску. Перезавантажити?"/>
+                <Item id="Custom Backup Directory" name="Власний каталог резервних копій"/>
+                <Item id="Backup directory:" name="Каталог резервних копій:"/>
             </Main>
         </Menu>
     </Native-Langue>

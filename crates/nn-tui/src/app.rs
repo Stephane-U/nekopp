@@ -2458,10 +2458,42 @@ impl App {
             }
             return;
         }
+        // The prompt is modal, as the window's is: a letter belongs to the field
+        // rather than to the document behind it, and a key the field has no use
+        // for is dropped rather than handed on. It is checked before the
+        // preferences dialog because a row there can open it -- the backup
+        // directory -- and the field is drawn over the dialog that asked for it.
+        if self.prompt.is_open() {
+            self.prompt.handle(key);
+            // Enter closes the row and leaves the answer behind, so the command
+            // runs on the keystroke that answered it rather than on the next one.
+            if let Some((kind, text)) = self.prompt.take_answer() {
+                self.run_prompt(kind, text);
+            } else if !self.prompt.is_open() {
+                // Escape, which is an answer too: a Save As opened on the way to a
+                // close is that whole close, so the intent goes with the dialog
+                // rather than waiting to close whatever saves next.
+                self.close_after_save = false;
+            }
+            return;
+        }
         // The preferences dialog is modal in both front-ends: while it is up,
         // every key is either one it understands or is dropped.
         if self.prefs.is_open() {
             self.prefs.handle(key, &mut self.settings);
+            // An action row opens something the dialog does not own. The
+            // directory is asked for in the prompt, seeded with what the row
+            // holds, because editing a path is cheaper than typing one.
+            if let Some(row) = self.prefs.take_action() {
+                match row {
+                    nn_shared::prefs::Row::BackupDirectory => {
+                        let start = self.settings.backup_dir.clone();
+                        self.prompt
+                            .open_with(PromptKind::BackupDirectory, &start);
+                    }
+                    _ => {}
+                }
+            }
             if !self.prefs.is_open() {
                 // Closing writes: the dialog is the only thing that changes
                 // settings, so leaving is the moment they are worth keeping. The
@@ -2581,23 +2613,6 @@ impl App {
             self.message = None;
             self.complete.close();
             self.menus.toggle();
-            return;
-        }
-        // The prompt is modal, as the window's is: a letter belongs to the field
-        // rather than to the document behind it, and a key the field has no use
-        // for is dropped rather than handed on.
-        if self.prompt.is_open() {
-            self.prompt.handle(key);
-            // Enter closes the row and leaves the answer behind, so the command
-            // runs on the keystroke that answered it rather than on the next one.
-            if let Some((kind, text)) = self.prompt.take_answer() {
-                self.run_prompt(kind, text);
-            } else if !self.prompt.is_open() {
-                // Escape, which is an answer too: a Save As opened on the way to a
-                // close is that whole close, so the intent goes with the dialog
-                // rather than waiting to close whatever saves next.
-                self.close_after_save = false;
-            }
             return;
         }
         // The file browser is the window's modal dialog in cells, so it is modal
@@ -3394,6 +3409,19 @@ impl App {
             .doc
             .path()
             .is_some_and(|path| nn_core::paths::config_file("userDefineLang.xml").as_deref() == Some(path));
+        // The previous bytes are kept before they are replaced, the window's
+        // rule and the manual's: the one save that skipped this would be the one
+        // that mattered.
+        if let Some(path) = self.editor().doc.path().map(std::path::Path::to_path_buf) {
+            let own = nn_core::paths::config_file("backup").unwrap_or_default();
+            let stamp = nn_core::file_stamp(nn_core::now_secs());
+            let settings = self.settings.clone();
+            if let nn_shared::backup::Kept::Trouble(reason) =
+                nn_shared::backup::before_save(&settings, &path, &own, &stamp)
+            {
+                self.say(&reason, true);
+            }
+        }
         match self.editor().doc.save() {
             Ok(()) => {
                 self.clear_group_dirty(group);
@@ -3403,6 +3431,27 @@ impl App {
                 self.say("saved", false);
             }
             Err(error) => self.say(&format!("save failed: {error}"), true),
+        }
+    }
+
+    /// Stores the backup directory a prompt was given.
+    ///
+    /// A path that cannot be used is refused with the reason and the setting is
+    /// left alone: a directory that silently became the process's own working
+    /// directory would put backups somewhere nobody would look for them.
+    fn set_backup_directory(&mut self, typed: &str) {
+        match nn_shared::prefs::set_backup_dir(&mut self.settings, typed) {
+            Ok(true) => {
+                self.settings.save();
+                let text = if self.settings.backup_dir.is_empty() {
+                    "backup directory: beside the file".to_string()
+                } else {
+                    format!("backup directory: {}", self.settings.backup_dir)
+                };
+                self.say(&text, false);
+            }
+            Ok(false) => {}
+            Err(reason) => self.say(reason, true),
         }
     }
 
@@ -3458,6 +3507,7 @@ impl App {
             // was typed, because a quoted space is the user's and the shell's
             // business, not the prompt's.
             PromptKind::Command => self.start_run(&text),
+            PromptKind::BackupDirectory => self.set_backup_directory(&text),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
@@ -9572,6 +9622,73 @@ mod tests {
         );
         assert_eq!(app.tab().editor.doc.text(), "changed\n");
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_backup_directory_row_opens_the_field_and_stores_what_is_typed() {
+        let mut app = app("one\n");
+        app.prefs.open();
+        let row = nn_shared::prefs::Row::ALL
+            .iter()
+            .position(|row| *row == nn_shared::prefs::Row::BackupDirectory)
+            .expect("the row");
+        app.prefs.set_selected(row);
+        // Enter opens the field, empty because nothing is set yet.
+        app.handle(Key::Enter);
+        assert!(app.prompt.is_open(), "the row opened nothing");
+        for ch in "/tmp/npp-bk".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert_eq!(app.settings.backup_dir, "/tmp/npp-bk");
+        let said = app.message().unwrap_or_default().to_string();
+        assert_eq!(said, "backup directory: /tmp/npp-bk");
+        // A relative path is refused with the reason, and the setting stands.
+        // The field opens seeded with what the row holds, so the erase comes
+        // first: a path is edited, not retyped.
+        app.prefs.set_selected(row);
+        app.handle(Key::Enter);
+        for _ in 0.."/tmp/npp-bk".chars().count() {
+            app.handle(Key::Backspace);
+        }
+        for ch in "bk".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert_eq!(app.settings.backup_dir, "/tmp/npp-bk");
+        let said = app.message().unwrap_or_default().to_string();
+        assert_eq!(said, nn_core::backup::RELATIVE);
+        // And an empty answer puts the built-in location back.
+        app.prefs.set_selected(row);
+        app.handle(Key::Enter);
+        for _ in 0.."/tmp/npp-bk".chars().count() {
+            app.handle(Key::Backspace);
+        }
+        app.handle(Key::Enter);
+        assert!(app.settings.backup_dir.is_empty());
+        assert_eq!(
+            app.message().unwrap_or_default(),
+            "backup directory: beside the file"
+        );
+    }
+
+    #[test]
+    fn a_save_keeps_the_bytes_it_replaced_when_the_mode_says_so() {
+        let path = temp("backed.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = app("first\n");
+        app.load(Document::from_file(&path).expect("open"));
+        app.settings_mut().backup_mode = nn_core::backup::BackupMode::Simple;
+        app.editor().insert("two\n");
+        app.save();
+        // The file holds the new text and the backup the text it replaced.
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "two\none\n");
+        // Appended rather than replaced: `with_file_name` would look for
+        // `/tmp/backed.txt.bak`, which is not where a backup of this file goes.
+        let backup = std::path::PathBuf::from(format!("{}.bak", path.display()));
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), "one\n");
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(&backup);
     }
 
     #[test]

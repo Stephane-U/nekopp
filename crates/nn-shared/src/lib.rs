@@ -107,6 +107,7 @@
 
 pub mod about;
 pub mod action;
+pub mod backup;
 pub mod browse;
 pub mod catalogue;
 pub mod cli;

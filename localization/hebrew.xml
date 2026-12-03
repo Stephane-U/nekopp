@@ -555,6 +555,8 @@
                 <Item id="Keep" name="השאר"/>
                 <Item id="Reload" name="טען מחדש"/>
                 <Item id="%s changed on disk. Reload it?" name="%s השתנה בדיסק. לטעון מחדש?"/>
+                <Item id="Custom Backup Directory" name="תיקיית גיבוי מותאמת"/>
+                <Item id="Backup directory:" name="תיקיית גיבוי:"/>
             </Main>
         </Menu>
     </Native-Langue>

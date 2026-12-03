@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Manter"/>
                 <Item id="Reload" name="Recarregar"/>
                 <Item id="%s changed on disk. Reload it?" name="%s foi alterado no disco. Recarregar?"/>
+                <Item id="Custom Backup Directory" name="Pasta de backup personalizada"/>
+                <Item id="Backup directory:" name="Pasta de backup:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -81,6 +81,8 @@ pub enum Kind {
     FindChar,
     /// A command line for the shell.
     Command,
+    /// Where backups go instead of beside the file.
+    BackupDirectory,
 }
 
 impl Kind {
@@ -126,6 +128,9 @@ impl Kind {
             Kind::DateTimeFormat => "Date time format:",
             Kind::SearchEngine => "Search URL:",
             Kind::FindChar => "Character code:",
+            // The preferences row's own name, lowercased like the rest of these
+            // labels: the field is a path, and the row is what explains it.
+            Kind::BackupDirectory => "Backup directory:",
         }
     }
 }

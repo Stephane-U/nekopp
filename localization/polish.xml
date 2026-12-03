@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Zachowaj"/>
                 <Item id="Reload" name="Wczytaj ponownie"/>
                 <Item id="%s changed on disk. Reload it?" name="%s zmienił się na dysku. Wczytać ponownie?"/>
+                <Item id="Custom Backup Directory" name="Własny katalog kopii"/>
+                <Item id="Backup directory:" name="Katalog kopii:"/>
             </Main>
         </Menu>
     </Native-Langue>

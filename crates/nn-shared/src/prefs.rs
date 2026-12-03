@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 42;
+pub const ROWS: usize = 43;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,6 +79,8 @@ pub enum Row {
     Playground,
     PlaygroundAfter,
     Backup,
+    /// Where the backups go, when they do not go beside the file.
+    BackupDirectory,
     Autosave,
     /// Whether a session entry whose file is not there comes back as a
     /// placeholder.
@@ -133,6 +135,7 @@ impl Row {
         Row::Playground,
         Row::PlaygroundAfter,
         Row::Backup,
+        Row::BackupDirectory,
         Row::Autosave,
         Row::RememberInaccessible,
         Row::FileDialog,
@@ -192,6 +195,9 @@ impl Row {
             Row::Playground => "Playground",
             Row::PlaygroundAfter => "Playground After",
             Row::Backup => "Backup on Save",
+            // The manual's name for the field under the mode, kept short enough
+            // for the dialog.
+            Row::BackupDirectory => "Custom Backup Directory",
             Row::Autosave => "Autosave",
             Row::RememberInaccessible => "Remember Inaccessible Files",
             Row::FileDialog => "File Dialog",
@@ -251,7 +257,7 @@ impl Row {
     /// An action row has nothing to step through, so Left and Right do nothing
     /// on it and Enter is the only way in.
     pub fn is_action(self) -> bool {
-        matches!(self, Row::Shortcuts)
+        matches!(self, Row::Shortcuts | Row::BackupDirectory)
     }
 
     /// Whether the row opens a list, rather than stepping through its values.
@@ -360,6 +366,13 @@ pub fn value_of_for(
             }
         }
         Row::Backup => tr(settings.backup_mode.label()).to_string(),
+        Row::BackupDirectory => {
+            if settings.backup_dir.is_empty() {
+                tr("Off")
+            } else {
+                settings.backup_dir.clone()
+            }
+        }
         Row::Autosave => {
             if settings.autosave_seconds == 0 {
                 tr("Off")
@@ -556,6 +569,8 @@ pub fn adjust_for(
                 .clamp(MIN_PLAYGROUND_MINUTES as i32, MAX_PLAYGROUND_MINUTES as i32)
                 as u32;
         }
+        // A path, not a value to step: the row opens a field instead.
+        Row::BackupDirectory => {}
         // Three values rather than two, so it steps rather than toggles.
         Row::Backup => {
             settings.backup_mode = if delta >= 0 {
@@ -619,6 +634,20 @@ pub fn adjust_for(
         Row::Shortcuts => {}
     }
     *settings != before
+}
+
+/// Stores what was typed into the Custom Backup Directory row.
+///
+/// The field is kept as typed rather than as resolved, so a `~` stays readable
+/// in the settings file; `nn_core::backup::custom_dir` is what turns it into a
+/// directory, and it is the same call the save itself makes. Returns whether
+/// anything changed, or the sentence to say when the path cannot be used.
+pub fn set_backup_dir(settings: &mut Settings, typed: &str) -> Result<bool, &'static str> {
+    let text = typed.trim();
+    nn_core::backup::custom_dir(text)?;
+    let before = settings.backup_dir.clone();
+    settings.backup_dir = text.to_string();
+    Ok(settings.backup_dir != before)
 }
 
 // ---- the three new-document lists -----------------------------------------
@@ -1007,6 +1036,47 @@ mod tests {
         // The direction is ignored, which is what a switch row is.
         assert!(adjust(&mut settings, Row::ScrollAfterReload, -1, &languages));
         assert!(!settings.scroll_after_reload);
+    }
+
+    #[test]
+    fn the_backup_directory_row_holds_a_path_or_says_off() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // The row is a field, not a value to step: it opens a prompt.
+        assert!(Row::BackupDirectory.is_action());
+        assert!(!Row::BackupDirectory.is_switch());
+        assert!(!Row::BackupDirectory.opens_picker());
+        assert_eq!(
+            value_of(&settings, Row::BackupDirectory, &languages, &identity),
+            "Off",
+        );
+        // It stands under the mode it belongs to, which is the order the manual's
+        // page takes them in.
+        let at = Row::ALL
+            .iter()
+            .position(|row| *row == Row::Backup)
+            .expect("the Backup on Save row");
+        assert_eq!(Row::ALL[at + 1], Row::BackupDirectory);
+        // A path is stored as typed, and it is what the row then reads.
+        assert_eq!(
+            set_backup_dir(&mut settings, "  /home/me/bk "),
+            Ok(true)
+        );
+        assert_eq!(settings.backup_dir, "/home/me/bk");
+        assert_eq!(
+            value_of(&settings, Row::BackupDirectory, &languages, &identity),
+            "/home/me/bk",
+        );
+        // The same answer twice is not a change.
+        assert_eq!(set_backup_dir(&mut settings, "/home/me/bk"), Ok(false));
+        // An empty answer puts the built-in location back.
+        assert_eq!(set_backup_dir(&mut settings, "  "), Ok(true));
+        assert!(settings.backup_dir.is_empty());
+        // A relative path is refused with the sentence, and nothing is stored.
+        assert_eq!(set_backup_dir(&mut settings, "bk"), Err(nn_core::backup::RELATIVE));
+        assert!(settings.backup_dir.is_empty());
+        // Dropping it on the dialog's Left and Right does nothing at all.
+        assert!(!adjust(&mut settings, Row::BackupDirectory, 1, &languages));
     }
 
     #[test]

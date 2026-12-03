@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Koru"/>
                 <Item id="Reload" name="Yeniden yükle"/>
                 <Item id="%s changed on disk. Reload it?" name="%s diskte değişti. Yeniden yüklensin mi?"/>
+                <Item id="Custom Backup Directory" name="Özel yedekleme klasörü"/>
+                <Item id="Backup directory:" name="Yedekleme klasörü:"/>
             </Main>
         </Menu>
     </Native-Langue>

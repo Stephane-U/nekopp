@@ -159,6 +159,12 @@ pub struct Prefs {
     /// The language of the document in front, which the two per-language rows
     /// are about. `None` when that document has no named language.
     language: Option<String>,
+    /// The action row Enter was pressed on, waiting to be read by the shell.
+    ///
+    /// An action row opens something the dialog does not own -- the Shortcut
+    /// Mapper, the backup directory's field -- so the dialog says which row was
+    /// pressed and the shell does the opening, exactly as it does for a command.
+    action: Option<Row>,
 }
 
 impl Prefs {
@@ -171,6 +177,7 @@ impl Prefs {
             languages: vec![(String::new(), "English".to_string())],
             picker: None,
             language: None,
+            action: None,
         }
     }
 
@@ -200,6 +207,14 @@ impl Prefs {
 
     pub fn is_open(&self) -> bool {
         self.open
+    }
+
+    /// The action row Enter was pressed on, once.
+    ///
+    /// Read by the shell on the same keystroke, so a row pressed twice opens
+    /// twice rather than once and a stale one never opens at all.
+    pub fn take_action(&mut self) -> Option<Row> {
+        self.action.take()
     }
 
     /// Names the language the two per-language rows are about.
@@ -263,6 +278,11 @@ impl Prefs {
             }
             // Enter opens the list for the two rows that have one, because
             // stepping through fifty themes is not a way to find one.
+            // An action row opens something the dialog does not own, so the
+            // shell is told which row and does the opening itself.
+            Key::Enter if row.is_action() && unhonoured(row).is_none() => {
+                self.action = Some(row);
+            }
             Key::Enter if row.opens_picker() && unhonoured(row).is_none() => {
                 self.picker = Some(Picker::open(row, settings, &self.languages));
             }

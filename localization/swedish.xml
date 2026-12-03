@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Behåll"/>
                 <Item id="Reload" name="Läs in igen"/>
                 <Item id="%s changed on disk. Reload it?" name="%s har ändrats på disken. Vill du läsa in igen?"/>
+                <Item id="Custom Backup Directory" name="Egen säkerhetskopiemapp"/>
+                <Item id="Backup directory:" name="Säkerhetskopiemapp:"/>
             </Main>
         </Menu>
     </Native-Langue>

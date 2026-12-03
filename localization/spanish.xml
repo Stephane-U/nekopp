@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Conservar"/>
                 <Item id="Reload" name="Recargar"/>
                 <Item id="%s changed on disk. Reload it?" name="%s ha cambiado en el disco. ¿Recargarlo?"/>
+                <Item id="Custom Backup Directory" name="Carpeta de copia de seguridad personalizada"/>
+                <Item id="Backup directory:" name="Carpeta de copia de seguridad:"/>
             </Main>
         </Menu>
     </Native-Langue>

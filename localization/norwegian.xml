@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Behold"/>
                 <Item id="Reload" name="Last inn på nytt"/>
                 <Item id="%s changed on disk. Reload it?" name="%s er endret på disken. Vil du laste inn på nytt?"/>
+                <Item id="Custom Backup Directory" name="Egen sikkerhetskopimappe"/>
+                <Item id="Backup directory:" name="Sikkerhetskopimappe:"/>
             </Main>
         </Menu>
     </Native-Langue>

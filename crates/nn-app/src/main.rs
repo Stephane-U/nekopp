@@ -45,7 +45,6 @@ use nn_app::layout::{self, Rect};
 use nn_shared::nppconfig::{self, Honoured};
 use nn_shared::nppshortcuts;
 use nn_app::themes;
-use nn_core::backup::BackupMode;
 use nn_core::fold::BraceFolder;
 use nn_core::run::{RunCommand, RunContext};
 use nn_core::{
@@ -179,22 +178,13 @@ fn portal_filters(langs: &nn_core::UdlSet) -> Vec<nn_app::portal::Filter> {
 /// editor that will not save because a directory is full, which loses more than
 /// it protects.
 fn backup_before_write(path: &Path, settings: &Settings) {
-    if settings.backup_mode == BackupMode::None {
-        return;
-    }
-    let dir = backup_dir();
     let stamp = file_stamp(now_secs());
-    match nn_core::backup_before_save(settings.backup_mode, path, &dir, &stamp) {
-        Ok(Some(_)) => {
-            if settings.backup_mode == BackupMode::Verbose {
-                // Pruned here rather than on a timer: the only moment the
-                // directory grows is a save, so the only moment it needs
-                // trimming is the same one.
-                let _ = nn_core::prune_backups(&dir, settings.backup_keep);
-            }
-        }
-        Ok(None) => {}
-        Err(err) => eprintln!("npp: backup of {} failed: {err}", path.display()),
+    if let nn_shared::backup::Kept::Trouble(reason) =
+        nn_shared::backup::before_save(settings, path, &backup_dir(), &stamp)
+    {
+        // The save goes ahead regardless: an editor that will not save because a
+        // backup directory is full loses more than it protects.
+        eprintln!("npp: {reason}");
     }
 }
 
@@ -3539,6 +3529,27 @@ impl State {
         self.window.request_redraw();
     }
 
+    /// Stores the backup directory a prompt was given.
+    ///
+    /// It is written through the preferences dialog's own settings, because that
+    /// is the copy the dialog behind the field is drawing from: a value stored
+    /// anywhere else would be a row that changed nothing until the dialog was
+    /// reopened.
+    fn set_backup_directory(&mut self, typed: &str) {
+        let mut settings = self.prefs.settings().clone();
+        match nn_shared::prefs::set_backup_dir(&mut settings, typed) {
+            Ok(true) => {
+                self.prefs.set_settings(settings);
+                self.apply_settings();
+            }
+            Ok(false) => {}
+            Err(reason) => {
+                self.status.set_message(Some(reason.to_string()));
+                self.window.request_redraw();
+            }
+        }
+    }
+
     /// Saves the document in front, then closes it.
     ///
     /// An untitled buffer has nowhere to be written yet, so the answer is a Save
@@ -5099,7 +5110,7 @@ impl State {
             }
             Key::Named(NamedKey::Enter) | Key::Named(NamedKey::Space) => {
                 if self.prefs.selected().is_action() {
-                    self.shortcuts.open(&self.settings.keymap);
+                    self.open_prefs_action(self.prefs.selected());
                 } else if !self.prefs.open_picker() && self.prefs.adjust(1) {
                     self.apply_settings();
                 }
@@ -5109,6 +5120,23 @@ impl State {
         }
         self.window.request_redraw();
         true
+    }
+
+    /// Opens whatever the action row the reader pressed stands for.
+    ///
+    /// The dialog owns the row and the shell owns what it opens: the Shortcut
+    /// Mapper is a dialog of its own, and the backup directory is a field, which
+    /// this window asks for in the prompt bar.
+    fn open_prefs_action(&mut self, row: nn_shared::prefs::Row) {
+        match row {
+            nn_shared::prefs::Row::Shortcuts => self.shortcuts.open(&self.settings.keymap),
+            nn_shared::prefs::Row::BackupDirectory => {
+                let start = self.prefs.settings().backup_dir.clone();
+                self.prompt.open(PromptKind::BackupDirectory, &start);
+            }
+            _ => {}
+        }
+        self.window.request_redraw();
     }
 
     /// Opens the Style Configurator on the theme in force.
@@ -6583,7 +6611,7 @@ impl State {
             if let Some(row) = self.prefs.row_at(px, py) {
                 self.prefs.set_selected(row);
                 if self.prefs.selected().is_action() {
-                    self.shortcuts.open(&self.settings.keymap);
+                    self.open_prefs_action(self.prefs.selected());
                 } else if !self.prefs.open_picker() && self.prefs.adjust(1) {
                     self.apply_settings();
                 }
@@ -9815,6 +9843,12 @@ impl State {
             }
             return;
         }
+        if kind == PromptKind::BackupDirectory {
+            // Before the path handling, because an empty answer here is an
+            // answer: it puts the built-in location back.
+            self.set_backup_directory(&typed);
+            return;
+        }
         if kind == PromptKind::ValidateShortcuts {
             if !typed.is_empty() {
                 self.validate_shortcuts(Path::new(&typed));
@@ -9850,6 +9884,7 @@ impl State {
             | PromptKind::ValidateShortcuts
             | PromptKind::MacroRepeat
             | PromptKind::FindChar
+            | PromptKind::BackupDirectory
             | PromptKind::Run => {}
         }
         self.window.request_redraw();

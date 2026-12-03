@@ -552,6 +552,8 @@
                 <Item id="Keep" name="유지"/>
                 <Item id="Reload" name="다시 읽기"/>
                 <Item id="%s changed on disk. Reload it?" name="%s이(가) 디스크에서 변경되었습니다. 다시 읽으시겠습니까?"/>
+                <Item id="Custom Backup Directory" name="사용자 지정 백업 폴더"/>
+                <Item id="Backup directory:" name="백업 폴더:"/>
             </Main>
         </Menu>
     </Native-Langue>

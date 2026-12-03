@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Behold"/>
                 <Item id="Reload" name="Genindlæs"/>
                 <Item id="%s changed on disk. Reload it?" name="%s er ændret på disken. Vil du genindlæse?"/>
+                <Item id="Custom Backup Directory" name="Brugerdefineret backup-mappe"/>
+                <Item id="Backup directory:" name="Backup-mappe:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Păstrează"/>
                 <Item id="Reload" name="Reîncarcă"/>
                 <Item id="%s changed on disk. Reload it?" name="%s s-a modificat pe disc. Reîncărcați?"/>
+                <Item id="Custom Backup Directory" name="Director de rezervă personalizat"/>
+                <Item id="Backup directory:" name="Director de rezervă:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Διατήρηση"/>
                 <Item id="Reload" name="Επαναφόρτωση"/>
                 <Item id="%s changed on disk. Reload it?" name="Το %s άλλαξε στον δίσκο. Επαναφόρτωση;"/>
+                <Item id="Custom Backup Directory" name="Προσαρμοσμένος φάκελος αντιγράφων"/>
+                <Item id="Backup directory:" name="Φάκελος αντιγράφων:"/>
             </Main>
         </Menu>
     </Native-Langue>

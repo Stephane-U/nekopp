@@ -81,6 +81,8 @@ pub enum PromptKind {
     ImportTheme,
     /// A plugin file to copy into the plugins directory.
     ImportPlugin,
+    /// Where backups go instead of beside the file.
+    BackupDirectory,
 }
 
 impl PromptKind {
@@ -88,7 +90,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 25] = [
+    pub const ALL: [PromptKind; 26] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -114,6 +116,7 @@ impl PromptKind {
         PromptKind::FindChar,
         PromptKind::ImportTheme,
         PromptKind::ImportPlugin,
+        PromptKind::BackupDirectory,
     ];
 
     /// The label shown before the field.
@@ -144,6 +147,9 @@ impl PromptKind {
             PromptKind::FindChar => "Character code:",
             PromptKind::ImportTheme => "Import theme from:",
             PromptKind::ImportPlugin => "Import plugin from:",
+            // The preferences row's own name, lowercased like the rest of these
+            // labels: the field is a path, and the row is what explains it.
+            PromptKind::BackupDirectory => "Backup directory:",
         }
     }
 }

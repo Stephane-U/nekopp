@@ -552,6 +552,8 @@
                 <Item id="Keep" name="保持"/>
                 <Item id="Reload" name="再読み込み"/>
                 <Item id="%s changed on disk. Reload it?" name="%s はディスク上で変更されました。再読み込みしますか？"/>
+                <Item id="Custom Backup Directory" name="カスタムバックアップフォルダ"/>
+                <Item id="Backup directory:" name="バックアップフォルダ："/>
             </Main>
         </Menu>
     </Native-Langue>

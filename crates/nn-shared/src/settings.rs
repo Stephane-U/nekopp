@@ -572,6 +572,13 @@ pub struct Settings {
     pub tab_label_length: usize,
     /// What to do with a file's previous contents when it is saved over.
     pub backup_mode: BackupMode,
+    /// Where backups go, when the Custom Backup Directory row is set.
+    ///
+    /// Empty is the built-in answer: a simple copy beside its file, a verbose one
+    /// in the editor's own directory. A path here has to be absolute to be used;
+    /// `nn_core::backup::custom_dir` is what decides, and it keeps the text as
+    /// typed so a `~` stays readable in this file.
+    pub backup_dir: String,
     /// How many verbose backups to keep per file before the oldest is deleted.
     pub backup_keep: usize,
     /// The paper the print preview starts on, as a `Paper` key.
@@ -778,6 +785,7 @@ impl Default for Settings {
             tab_exit_on_last: false,
             tab_label_length: 0,
             backup_mode: BackupMode::None,
+            backup_dir: String::new(),
             backup_keep: 10,
             autosave_seconds: 7,
             remember_inaccessible: false,
@@ -954,6 +962,7 @@ impl Settings {
                 "backup" => {
                     settings.backup_mode = BackupMode::from_key(value).unwrap_or(BackupMode::None);
                 }
+                "backup_dir" => settings.backup_dir = value.to_string(),
                 "backup_keep" => {
                     if let Ok(keep) = value.parse::<usize>() {
                         settings.backup_keep = keep.clamp(MIN_BACKUP_KEEP, MAX_BACKUP_KEEP);
@@ -1150,6 +1159,9 @@ impl Settings {
         ));
         out.push_str(&format!("tab_label_length {}\n", self.tab_label_length));
         out.push_str(&format!("backup {}\n", self.backup_mode.key()));
+        if !self.backup_dir.is_empty() {
+            out.push_str(&format!("backup_dir {}\n", self.backup_dir));
+        }
         out.push_str(&format!("backup_keep {}\n", self.backup_keep));
         out.push_str(&format!("autosave {}\n", self.autosave_seconds));
         out.push_str(&format!(
@@ -1361,6 +1373,7 @@ mod tests {
             playground: false,
             playground_after: 7,
             backup_mode: BackupMode::Verbose,
+            backup_dir: "/home/me/bk".to_string(),
             backup_keep: 4,
             autosave_seconds: 30,
             remember_inaccessible: true,
@@ -1490,6 +1503,25 @@ mod tests {
         assert!(text.contains("\nbackup simple\n"), "{text}");
         assert!(text.contains("\nbackup_keep 3\n"), "{text}");
         assert!(text.contains("\nautosave 15\n"), "{text}");
+    }
+
+    #[test]
+    fn a_backup_directory_is_written_only_when_one_is_set() {
+        // A blank field is the built-in location, and a line saying so would be a
+        // line every settings file carried for nothing.
+        let settings = Settings::default();
+        assert!(settings.backup_dir.is_empty());
+        assert!(!settings.render().contains("backup_dir"), "{}", settings.render());
+        let set = Settings {
+            backup_dir: "/home/me/bk".to_string(),
+            ..Settings::default()
+        };
+        assert!(set.render().contains("\nbackup_dir /home/me/bk\n"));
+        assert_eq!(Settings::parse(&set.render()), set);
+        // A `~` is kept as typed: it is the reader's word for a directory, and
+        // the expansion is the resolver's business.
+        let tilde = Settings::parse("backup_dir ~/bk\n");
+        assert_eq!(tilde.backup_dir, "~/bk");
     }
 
     #[test]

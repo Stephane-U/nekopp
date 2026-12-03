@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Ponechat"/>
                 <Item id="Reload" name="Znovu načíst"/>
                 <Item id="%s changed on disk. Reload it?" name="%s se na disku změnil. Načíst znovu?"/>
+                <Item id="Custom Backup Directory" name="Vlastní adresář záloh"/>
+                <Item id="Backup directory:" name="Adresář záloh:"/>
             </Main>
         </Menu>
     </Native-Langue>

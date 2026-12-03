@@ -552,6 +552,8 @@
                 <Item id="Keep" name="Mantieni"/>
                 <Item id="Reload" name="Ricarica"/>
                 <Item id="%s changed on disk. Reload it?" name="%s è cambiato su disco. Ricaricarlo?"/>
+                <Item id="Custom Backup Directory" name="Cartella di backup personalizzata"/>
+                <Item id="Backup directory:" name="Cartella di backup:"/>
             </Main>
         </Menu>
     </Native-Langue>
