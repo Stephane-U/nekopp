@@ -232,6 +232,36 @@ impl Projects {
     }
 }
 
+/// The projects file's name inside the configuration directory.
+pub const FILE: &str = "projects.conf";
+
+/// Reads the projects file, or an empty set when there is none to read.
+///
+/// One reader for both front-ends: the window arranges the projects and the
+/// terminal shows the same ones, so a missing file, an unreadable one and a line
+/// that makes no sense all have to come back the same way in both.
+pub fn load() -> Projects {
+    let Some(path) = crate::paths::config_file(FILE) else {
+        return Projects::new();
+    };
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Projects::new();
+    };
+    Projects::parse(&text)
+}
+
+/// Writes the projects file, ignoring a failure to write it.
+///
+/// Written on every change rather than at exit: a project list is a deliberate
+/// arrangement, and losing it because the process was killed would be a
+/// surprise.
+pub fn save(projects: &Projects) {
+    let Some(path) = crate::paths::config_file(FILE) else {
+        return;
+    };
+    crate::paths::write(&path, &projects.render());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

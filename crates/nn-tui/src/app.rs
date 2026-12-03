@@ -788,6 +788,19 @@ pub struct App {
     /// bar: a tree wants height, and it wants the left edge, which is where the
     /// window puts it.
     workspace: Workspace,
+    /// The three project slots, read from the file the window writes.
+    ///
+    /// Read once at startup and written when a slot gains its first root, so a
+    /// project arranged in the window is one this shell shows, and one arranged
+    /// here is what the window opens next time.
+    projects: nn_core::project::Projects,
+    /// The project slot the tree is showing, when it is showing one.
+    ///
+    /// `None` when the dock holds the folder-as-workspace tree or is down. Both
+    /// panels are the same widget, so the shell has to remember which one it put
+    /// there: a second press on the slot that is up has to put it away, and a
+    /// press on another has to replace it.
+    project_slot: Option<usize>,
     /// The character grid: the window's "Insert Character" palette, a table of
     /// the 256 code points of Latin-1 with a cursor in it.
     ///
@@ -1527,6 +1540,8 @@ impl App {
             mru: nn_shared::mru::Mru::new(),
             recorder: Macro::new(),
             workspace: Workspace::new(),
+            projects: nn_core::project::load(),
+            project_slot: None,
             charset: Charset::new(),
             updates: nn_shared::update::Flow::new(
                 nn_shared::update::current_version(),
@@ -5264,6 +5279,10 @@ impl App {
     /// document in front lives in, and this shell's working directory for a
     /// buffer that has no file yet.
     fn toggle_workspace(&mut self) {
+        // The dock holds one tree: showing the folder is what puts a project
+        // panel away, so the slot is forgotten here rather than left to say a
+        // project is up when the folder is.
+        self.project_slot = None;
         if self.workspace.is_open() {
             self.workspace.close();
             return;
@@ -5271,6 +5290,89 @@ impl App {
         let root = self.workspace_root();
         let tree = Tree::scan(&[root]);
         self.workspace.show(tree, "Folder as Workspace");
+    }
+
+    /// Shows project panel `index`, or puts it away when it is the one up.
+    fn toggle_project_panel(&mut self, index: usize) {
+        if self.workspace.is_open() && self.project_slot == Some(index) {
+            self.workspace.close();
+            self.project_slot = None;
+            return;
+        }
+        self.open_project_panel(index);
+    }
+
+    /// Opens project panel `index`, creating the slot if it is empty.
+    ///
+    /// The window's rule: a slot nobody has used is named after its number, and
+    /// a project with no roots gets the folder the document in front is in. An
+    /// empty tree would be a dead end the reader has to escape from a menu row
+    /// they have not found, and a tree showing where they already are is a
+    /// starting point.
+    fn open_project_panel(&mut self, index: usize) {
+        while self.projects.projects.len() <= index {
+            let next = self.projects.projects.len() + 1;
+            if self.projects.add(format!("Project {next}")).is_none() {
+                break;
+            }
+        }
+        let root = self.workspace_root();
+        let mut created = false;
+        if let Some(project) = self.projects.projects.get_mut(index) {
+            if project.is_empty() {
+                project.add_root(root);
+                created = true;
+            }
+        }
+        if created {
+            nn_core::project::save(&self.projects);
+        }
+        if !self.projects.set_active(index) {
+            return;
+        }
+        let roots = self.projects.active_roots().to_vec();
+        let name = self
+            .projects
+            .active_project()
+            .map(|project| project.name.clone())
+            .unwrap_or_else(|| format!("Project {}", index + 1));
+        let tree = Tree::scan(&roots);
+        self.workspace.show(tree, name);
+        self.project_slot = Some(index);
+    }
+
+    /// Adds the folder the document in front is in to the active project.
+    ///
+    /// The window's row, including what it does when there is no project yet: a
+    /// first one is made rather than the command refusing on a fresh machine.
+    fn add_project_root(&mut self) {
+        let root = self.workspace_root();
+        if self.projects.projects.is_empty() {
+            self.projects.add("Project 1");
+        }
+        let index = self.projects.active();
+        let added = match self.projects.projects.get_mut(index) {
+            Some(project) => project.add_root(root),
+            None => false,
+        };
+        if !added {
+            self.say("Already in the project", true);
+            return;
+        }
+        nn_core::project::save(&self.projects);
+        self.open_project_panel(index);
+    }
+
+    /// Re-reads the filesystem behind the tree, whether it holds a folder or a
+    /// project: a file added by another program is one the reader expects to see
+    /// without closing the dock and opening it again.
+    fn refresh_workspace(&mut self) {
+        if !self.workspace.is_open() {
+            self.say("no folder tree to refresh", true);
+            return;
+        }
+        self.workspace.tree_mut().rescan();
+        self.say("folder tree refreshed", false);
     }
 
     /// The folder a workspace command starts from.
@@ -5303,6 +5405,7 @@ impl App {
         }
         let tree = Tree::scan(std::slice::from_ref(&path));
         self.workspace.show(tree, "Folder as Workspace");
+        self.project_slot = None;
         self.say(&format!("workspace: {}", path.display()), false);
     }
 
@@ -8636,6 +8739,12 @@ impl nn_shared::host::Host for App {
                     self.start_run(&command);
                 }
             }
+            // The three project panels, and the root that makes one worth
+            // showing. The tree is the folder dock's own widget, so the two rows
+            // are a scan and a slot number rather than a second panel.
+            Action::ProjectPanel(index) => self.toggle_project_panel(index),
+            Action::AddProjectRoot => self.add_project_root(),
+            Action::RefreshFolder => self.refresh_workspace(),
             Action::SaveMacro => self.save_macro(),
             Action::PlaySavedMacro(index) => self.play_saved_macro(index),
             // Everything else here is a command this shell has not got. A terminal
@@ -12363,6 +12472,117 @@ mod tests {
         assert_eq!(app.tabs.len(), 2);
         assert_eq!(app.tab().editor.doc.path(), Some(dir.join("two.txt").as_path()));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Points the configuration directory at a folder of its own.
+    ///
+    /// The two tests below write `projects.conf`, and a suite that wrote the
+    /// file of whoever runs it would be a suite that changed a reader's projects
+    /// while claiming to check a panel.
+    fn own_config(name: &str) -> std::path::PathBuf {
+        let home = temp(name);
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).expect("a folder");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        home
+    }
+
+    #[test]
+    fn a_project_panel_shows_the_project_and_a_second_press_puts_it_away() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let home = own_config("project-panel");
+        let dir = workspace_folder("project");
+        let mut app = no_bar(
+            App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open"),
+        );
+        // The first slot is empty and starts where the reader already is: a tree
+        // of the document's own folder, under the name the slot was given.
+        app.run(Action::ProjectPanel(0));
+        assert!(app.workspace.is_open());
+        let rows = drawn(&mut app, 80, 14);
+        assert!(rows[0].contains("Project 1"), "{rows:?}");
+        assert!(rows.iter().any(|row| row.contains("two.txt")), "{rows:?}");
+        // The slot is written the moment it gains its root, so the window opens
+        // the same project next time.
+        let file = home.join("npp").join("projects.conf");
+        let text = std::fs::read_to_string(&file).expect("the project file");
+        assert!(text.contains("project Project 1"), "{text}");
+        assert!(text.contains(&format!("root {}", dir.display())), "{text}");
+        // A second press puts it away, a third brings it back to the same root
+        // rather than seeding another one.
+        app.run(Action::ProjectPanel(0));
+        assert!(!app.workspace.is_open());
+        app.run(Action::ProjectPanel(0));
+        assert!(app.workspace.is_open());
+        assert_eq!(app.projects.projects[0].roots.len(), 1, "a root per press");
+        // A second slot is its own project: the dock switches rather than
+        // closing, which is what a panel number is for.
+        app.run(Action::ProjectPanel(1));
+        let rows = drawn(&mut app, 80, 14);
+        assert!(rows[0].contains("Project 2"), "{rows:?}");
+        assert_eq!(app.projects.projects.len(), 2);
+        // The folder tree is the same dock, and showing it forgets the slot: the
+        // two panels cannot both be up.
+        app.run(Action::FolderAsWorkspace);
+        assert!(!app.workspace.is_open(), "the dock stayed up");
+        app.run(Action::FolderAsWorkspace);
+        let rows = drawn(&mut app, 80, 14);
+        assert!(rows[0].contains("Folder as"), "{rows:?}");
+        let _ = std::fs::remove_dir_all(&home);
+        let _ = std::fs::remove_dir_all(&dir);
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+    }
+
+    #[test]
+    fn a_second_root_is_added_and_the_tree_is_read_again_from_disk() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let home = own_config("project-roots");
+        let one = workspace_folder("root-one");
+        let two = workspace_folder("root-two");
+        let mut app = no_bar(
+            App::open_from(Some(&one.join("one.txt")), Session::default(), true).expect("open"),
+        );
+        // No project exists yet: the row makes one instead of refusing, which is
+        // what the window does on a machine that has never had one.
+        app.run(Action::AddProjectRoot);
+        assert_eq!(app.projects.projects.len(), 1);
+        assert_eq!(app.projects.projects[0].roots, [one.clone()]);
+        assert!(app.workspace.is_open(), "the panel did not show");
+        let before = app.workspace.row_count();
+        // A document from another folder adds a second root, and the tree lists
+        // both: one scan per root, one after the other.
+        app.open_path(&two.join("one.txt").display().to_string());
+        app.run(Action::AddProjectRoot);
+        assert_eq!(app.projects.projects[0].roots, [one.clone(), two.clone()]);
+        assert!(app.workspace.row_count() > before, "the second root is blank");
+        // The same folder twice is refused and said, rather than listed twice.
+        app.run(Action::AddProjectRoot);
+        assert_eq!(app.projects.projects[0].roots.len(), 2);
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("Already in the project"), "{said}");
+        // A file written by another program arrives on `Refresh Folder`.
+        std::fs::write(one.join("later.txt"), "later\n").expect("write");
+        let rows = drawn(&mut app, 90, 16);
+        assert!(!rows.iter().any(|row| row.contains("later.txt")), "{rows:?}");
+        app.run(Action::RefreshFolder);
+        let rows = drawn(&mut app, 90, 16);
+        assert!(rows.iter().any(|row| row.contains("later.txt")), "{rows:?}");
+        let _ = std::fs::remove_dir_all(&home);
+        let _ = std::fs::remove_dir_all(&one);
+        let _ = std::fs::remove_dir_all(&two);
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]

@@ -602,28 +602,17 @@ draws that row to refuse it -- its bar has no end to put a square on.
 view both ways round and turned a quarter, the menu bar and its thirteen
 dropdowns with the window's labels, shortcut column, dim disabled rows, check
 marks and rules, the find bar with its options, Find in Files and its results
-panel, the change history, the function list, the folder tree, word and path
-completion, the parameter hint, bookmarks with the margin dot, folding with the
-gutter's triangles, macros, the style configurator, the plugin list, the About
-box, the preferences dialog with the same rows and the same choices, the file
-browser,
-and the tab's own menu: the four closes, the pin, the colour, save, save as,
-reload, `Copy Path`, open the containing folder, the two view commands and
-read-only. A document can be cloned into the other view and the two stay equal:
-each tab carries a group number and the text is copied from whichever member
-changed before a frame is drawn, because a tab owns its document and two tabs of
-one group are how a terminal shows one file twice.
-
-**The change history.** `Ctrl+Alt+H` docks the same list the window docks: the
-active document's undo stack, oldest at the top, each row the line the change
-happened on, the clock and what it did. `Enter` reverts the document to the
-state it was in after the picked change -- the row's count of steps kept, the
-same number the window reverts to -- and the rows are rebuilt after every edit,
-so the list never shows a history the document no longer has. The wording is
-`nn_shared::changelog`'s, so a row reads the same on both sides; what is here is
-the cells and the cursor standing on the newest row, because a list that stayed
-put would slide the row out from under the reader with every keystroke. It is a
-picker in a terminal: `Escape` puts it away.
+panel, the change history, the function list, the folder tree with the three
+project panels beside it, word and path completion, the parameter hint,
+bookmarks with the margin dot, folding with the gutter's triangles, macros, the
+style configurator, the plugin list, the About box, the preferences dialog with
+the same rows and the same choices, the file browser, and the tab's own menu:
+the four closes, the pin, the colour, save, save as, reload, `Copy Path`, open
+the containing folder, the two view commands and read-only. A document can be
+cloned into the other view and the two stay equal: each tab carries a group
+number and the text is copied from whichever member changed before a frame is
+drawn, because a tab owns its document and two tabs of one group are how a
+terminal shows one file twice.
 
 **Open walks the disk.** `Ctrl+O` used to ask for a path to be typed blind; it
 now opens the window's file browser in cells: the folder on the row under the
@@ -3656,6 +3645,13 @@ every project, and the search deduplicates by canonical path so a project that
 lists both a directory and something inside it does not report twice. That is the
 Notepad++ model exactly: a project is a named list of directories, not a build
 system.
+
+The terminal docks the same panel. The three rows are in its View menu, the tree
+is the folder dock's widget under the project's own name, a slot nobody has used
+starts from the folder the document in front is in -- an empty tree would look
+like an empty folder -- and "Refresh Folder" scans it again. The file is read
+and written by `nn_core::project`, so a project arranged in the window is one
+the terminal opens, and the other way round.
 
 ### Document Map
 

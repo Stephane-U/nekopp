@@ -9619,13 +9619,9 @@ impl State {
 
     /// Reads the project file, if there is one.
     fn load_projects(&mut self) {
-        let Some(path) = nn_app::paths::config_file("projects.conf") else {
-            return;
-        };
-        let Ok(text) = std::fs::read_to_string(&path) else {
-            return;
-        };
-        self.projects = Projects::parse(&text);
+        // One reader and one writer for the file, shared with the terminal: a
+        // project arranged in either shell is the project the other one shows.
+        self.projects = nn_core::project::load();
     }
 
     /// Reads the patterns and replacements used before.
@@ -9679,10 +9675,7 @@ impl State {
     /// deliberate arrangement, and losing it because the process was killed
     /// would be a surprise.
     fn save_projects(&mut self) {
-        let Some(path) = nn_app::paths::config_file("projects.conf") else {
-            return;
-        };
-        nn_app::paths::write(&path, &self.projects.render());
+        nn_core::project::save(&self.projects);
     }
 
     /// Switches the active tab's language and re-highlights it.
