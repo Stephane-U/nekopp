@@ -114,6 +114,7 @@ pub mod backup;
 pub mod browse;
 pub mod catalogue;
 pub mod cli;
+pub mod changelog;
 pub mod clipboard;
 pub mod color;
 pub mod completion;

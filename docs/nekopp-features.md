@@ -602,16 +602,28 @@ draws that row to refuse it -- its bar has no end to put a square on.
 view both ways round and turned a quarter, the menu bar and its thirteen
 dropdowns with the window's labels, shortcut column, dim disabled rows, check
 marks and rules, the find bar with its options, Find in Files and its results
-panel, the function list, the folder tree, word and path completion, the
-parameter hint, bookmarks with the margin dot, folding with the gutter's
-triangles, macros, the style configurator, the plugin list, the About box, the
-preferences dialog with the same rows and the same choices, the file browser,
+panel, the change history, the function list, the folder tree, word and path
+completion, the parameter hint, bookmarks with the margin dot, folding with the
+gutter's triangles, macros, the style configurator, the plugin list, the About
+box, the preferences dialog with the same rows and the same choices, the file
+browser,
 and the tab's own menu: the four closes, the pin, the colour, save, save as,
 reload, `Copy Path`, open the containing folder, the two view commands and
 read-only. A document can be cloned into the other view and the two stay equal:
 each tab carries a group number and the text is copied from whichever member
 changed before a frame is drawn, because a tab owns its document and two tabs of
 one group are how a terminal shows one file twice.
+
+**The change history.** `Ctrl+Alt+H` docks the same list the window docks: the
+active document's undo stack, oldest at the top, each row the line the change
+happened on, the clock and what it did. `Enter` reverts the document to the
+state it was in after the picked change -- the row's count of steps kept, the
+same number the window reverts to -- and the rows are rebuilt after every edit,
+so the list never shows a history the document no longer has. The wording is
+`nn_shared::changelog`'s, so a row reads the same on both sides; what is here is
+the cells and the cursor standing on the newest row, because a list that stayed
+put would slide the row out from under the reader with every keystroke. It is a
+picker in a terminal: `Escape` puts it away.
 
 **Open walks the disk.** `Ctrl+O` used to ask for a path to be typed blind; it
 now opens the window's file browser in cells: the folder on the row under the
@@ -881,11 +893,11 @@ where the window keeps their neighbours: `Document Peeker` in Window,
 Edit. The window has its own half of the audit, in `crates/nn-app/src/main.rs`:
 every default chord is handed to `chord_of` as the key event a platform reports,
 and has to come back as the chord it was written as, which is the test that
-would have caught `Ctrl+H` being read as a Backspace. Two commands are still a
+would have caught `Ctrl+H` being read as a Backspace. One command is still a
 debt, and the list is pinned so it cannot grow quietly: `Ctrl+Alt+B` is the tab
-layout, whose two other layouts are a strip of more than one row, and
-`Ctrl+Alt+H` is the change history, a list of the edits a tab has lived through
-that the core does not keep.
+layout, whose two other layouts are a strip of more than one row. The change
+history left that list when its panel was ported; the undo stack it reads was
+always in the core.
 
 
 **The search floats where it is asked to.** "Floating Search" is one row in the

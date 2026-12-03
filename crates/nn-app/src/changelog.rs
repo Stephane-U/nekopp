@@ -32,34 +32,18 @@
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
-use nn_core::clock_stamp;
 
 use crate::quad::QuadRenderer;
 use crate::theme::{Theme, ToGpu};
 
-/// How many rows the panel shows at once.
+/// How many rows the panel shows at once, from the shared rule.
+pub use nn_shared::changelog::VISIBLE_ROWS;
+/// One line of the history, and its text.
 ///
-/// Eight, the same as the results panel, so the two docked lists are the same
-/// height and swapping between them does not move the editor.
-const VISIBLE_ROWS: usize = 8;
-
-/// One line of the history.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Row {
-    /// How many undo steps remain if the document is reverted to this row.
-    ///
-    /// A count rather than a step index because the panel is rebuilt from the
-    /// stack on every change, and an index would go stale the moment a new edit
-    /// arrived. A count is stable: "revert to this row" means "undo until this
-    /// many steps are left".
-    pub keep: usize,
-    /// The 1-based line the change happened on.
-    pub line: usize,
-    /// Wall-clock second the change was recorded at, or 0 when unknown.
-    pub at: u64,
-    /// What the change did, from `Step::describe`.
-    pub what: String,
-}
+/// The rows and their wording moved to `nn_shared::changelog` in the
+/// three-hundred-and-fifteenth pass: the terminal draws the same list, and two
+/// answers to "what does a row of the change history say" would drift.
+pub use nn_shared::changelog::{header, row_text, rows, truncate, Row};
 
 /// The docked change-history list.
 pub struct ChangeHistory {
@@ -127,11 +111,7 @@ impl ChangeHistory {
     /// The list is scrolled to the bottom, because the newest change is the one
     /// the user just made and the one they are most likely to want to undo.
     pub fn set_rows(&mut self, rows: Vec<Row>) {
-        self.header_text = match rows.len() {
-            0 => "No changes".to_string(),
-            1 => "1 change".to_string(),
-            n => format!("{n} changes"),
-        };
+        self.header_text = header(rows.len());
         self.rows = rows;
         self.scroll = self.rows.len().saturating_sub(VISIBLE_ROWS);
         self.open = true;
@@ -307,35 +287,10 @@ impl ChangeHistory {
     }
 }
 
-/// The display text of one row, truncated to `columns`.
-///
-/// `line`, then the clock, then what happened. The line comes first because it
-/// is the column the eye scans when looking for "the change I made in that
-/// function"; the clock is second because it is only useful once the row has been
-/// found.
-fn row_text(row: &Row, columns: usize) -> String {
-    let clock = if row.at == 0 {
-        "--:--:--".to_string()
-    } else {
-        clock_stamp(row.at as i64)
-    };
-    let text = format!("{:>6}  {}  {}", row.line, clock, row.what);
-    truncate(&text, columns)
-}
-
-/// Cuts `text` to `columns` characters, marking the cut with an ellipsis.
-fn truncate(text: &str, columns: usize) -> String {
-    if text.chars().count() <= columns {
-        return text.to_string();
-    }
-    let mut out: String = text.chars().take(columns.saturating_sub(1)).collect();
-    out.push('…');
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nn_core::clock_stamp;
 
     fn panel() -> ChangeHistory {
         let mut font_system = FontSystem::new();

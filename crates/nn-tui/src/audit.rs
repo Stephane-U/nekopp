@@ -82,18 +82,18 @@ const UNREACHABLE: &[&str] = &[
 /// The chords a terminal can send whose command it has not converted yet.
 ///
 /// Every other sendable chord runs its command, and the test below proves it by
-/// pressing it. These two are the debt: pressing one says what it is and that
-/// the conversion is still to come, which is honest and is not what a reader
+/// pressing it. This one is the debt: pressing it says what it is and that the
+/// conversion is still to come, which is honest and is not what a reader
 /// pressing a key expects. The list is here so the debt cannot grow quietly --
 /// a new binding that lands on the sentence fails the audit -- and so the day
-/// one of them is converted, the test says so.
+/// it is converted, the test says so.
 ///
 /// `Ctrl+Alt+B` is the tab layout, and both other layouts are a strip with more
 /// than one row: the striped one this shell draws is the horizontal layout, and
-/// wrapping the strip is a frame's work rather than a command's. `Ctrl+Alt+H` is
-/// the change history, a list of the edits a tab has lived through, which the
-/// core does not keep. Both are conversions to write, not keys to doubt.
-const LATER: &[&str] = &["Ctrl+Alt+B", "Ctrl+Alt+H"];
+/// wrapping the strip is a frame's work rather than a command's. It is a
+/// conversion to write, not a key to doubt. The change history left this list
+/// when the panel was ported; the stack it reads was always in the core.
+const LATER: &[&str] = &["Ctrl+Alt+B"];
 
 /// The commands a test must not press.
 ///

@@ -74,6 +74,7 @@ use crate::playground::Playground;
 use crate::plugins::Plugins;
 use crate::prefs::Prefs;
 use crate::prompt::{Kind as PromptKind, Prompt};
+use crate::changelog::{ChangeHistory, Step as HistoryStep};
 use crate::results::{Results, Step};
 use crate::screen::Grid;
 use crate::split::{self, Rect, Split};
@@ -741,6 +742,21 @@ pub struct App {
     /// Outlives the list itself, which is what lets `Search Results Window`
     /// bring back the search that was made rather than an empty panel.
     results: Results,
+    /// The document change history, as a docked list of the undo stack.
+    ///
+    /// Called `changes` rather than `history` because the clipboard's history
+    /// owns that name here. It outlives the list itself: the rows are rebuilt
+    /// from the active document's stack on every edit, and the panel keeps where
+    /// the cursor stands, so a second press of `Change History` comes back to
+    /// the same list.
+    changes: ChangeHistory,
+    /// The tab the change history's rows were built from.
+    ///
+    /// The rows carry counts of the undo steps of one document, so a panel left
+    /// standing while the reader switches tabs would pick a count out of another
+    /// document's stack. Comparing this against `active` is one integer per
+    /// keystroke and nothing per frame.
+    changes_tab: usize,
     /// What the document in front declares, and where its cursor stands.
     ///
     /// A list of its own rather than a second use of `results`: the two answer
@@ -1504,6 +1520,8 @@ impl App {
             smart: Vec::new(),
             smart_key: (usize::MAX, nn_shared::smart::Key::default()),
             results: Results::new(),
+            changes: ChangeHistory::new(),
+            changes_tab: usize::MAX,
             symbols: Symbols::new(),
             docs: Docs::new(),
             mru: nn_shared::mru::Mru::new(),
@@ -2904,6 +2922,28 @@ impl App {
                 Step::Chosen(index) => {
                     self.docs.close();
                     self.focus_document(index);
+                    return;
+                }
+            }
+        }
+        // The change history is the same kind of list as the results one, and
+        // takes the same keys, for the same reason: a chord has to keep working
+        // with a panel up. It is asked first, because it is the panel the reader
+        // just opened.
+        if self.changes.is_open() {
+            // The rows belong to the document they were built from, so a panel
+            // left up while the reader switched tabs is rebuilt before it is
+            // asked anything.
+            if self.changes_tab != self.active {
+                self.refresh_change_history();
+            }
+            match self.changes.handle(key) {
+                HistoryStep::No => {}
+                HistoryStep::Moved => return,
+                HistoryStep::Closed => return,
+                HistoryStep::Chosen(keep) => {
+                    self.revert_to_step(keep);
+                    self.refresh_change_history();
                     return;
                 }
             }
@@ -4845,6 +4885,53 @@ impl App {
         self.say(&message, false);
     }
 
+    /// Opens the change history, or puts it away.
+    ///
+    /// The rows are built on the press rather than kept up to date all the time:
+    /// a document with a thousand steps would otherwise rebuild a thousand rows
+    /// on every keystroke for a panel nobody is looking at.
+    fn toggle_change_history(&mut self) {
+        if self.changes.is_open() {
+            self.changes.close();
+            return;
+        }
+        self.show_change_history();
+    }
+
+    /// Builds the rows from the active document and shows the list.
+    fn show_change_history(&mut self) {
+        let rows = nn_shared::changelog::rows(self.tab().editor.history());
+        self.changes.show(rows);
+        self.changes_tab = self.active;
+    }
+
+    /// Rebuilds the rows, if the list is up.
+    ///
+    /// Called after every edit for the same reason the frame is redrawn: a list
+    /// that stopped at the state it opened in would show a history the document
+    /// no longer has, and the row a reader picks would revert to a count that is
+    /// no longer there.
+    fn refresh_change_history(&mut self) {
+        if !self.changes.is_open() {
+            return;
+        }
+        let rows = nn_shared::changelog::rows(self.tab().editor.history());
+        self.changes.set_rows(rows);
+        self.changes_tab = self.active;
+    }
+
+    /// Reverts the active document to the state it was in after `keep` steps.
+    fn revert_to_step(&mut self, keep: usize) {
+        let reverted = self.tab_mut().editor.revert_to(keep);
+        if reverted == 0 {
+            return;
+        }
+        self.refresh_all();
+        let said = format!("Reverted {reverted} change(s)");
+        self.say(&said, false);
+    }
+
+
     /// Records `step`, if a recording is running.
     ///
     /// One line at each place the shell calls the editor, which is the same
@@ -5808,6 +5895,9 @@ impl App {
             tab.highlighter.highlight_all(&mut tab.editor.doc);
             BraceFolder.apply(&mut tab.editor.doc);
         }
+        // The change history is a list of what has just been edited, so every
+        // edit is a row: this is the one place they all pass through.
+        self.refresh_change_history();
     }
 
     /// Moves the caret by rows instead of by lines, while wrapping is on.
@@ -6020,6 +6110,8 @@ impl App {
             self.docs.screen_rows(room)
         } else if self.symbols.is_open() {
             self.symbols.screen_rows(room)
+        } else if self.changes.is_open() {
+            self.changes.screen_rows(room)
         } else {
             self.results.screen_rows(room)
         };
@@ -6217,6 +6309,8 @@ impl App {
                 self.docs.draw(grid, top, rows, width);
             } else if self.symbols.is_open() {
                 self.symbols.draw(grid, top, rows, width);
+            } else if self.changes.is_open() {
+                self.changes.draw(grid, top, rows, width);
             } else {
                 self.results.draw(grid, top, rows, width);
             }
@@ -8255,6 +8349,9 @@ impl nn_shared::host::Host for App {
             // window's two rows do: `undo` and `redo` are the same stack.
             Action::ChangeNext => self.step_change(true),
             Action::ChangePrev => self.step_change(false),
+            // The panel, which is the window's `Change History` row: the undo
+            // stack of the active document, as a list a reader can pick from.
+            Action::ChangeHistory => self.toggle_change_history(),
             Action::ClearChangeHistory => {
                 self.editor().clear_history();
                 self.refresh_all();
@@ -10372,6 +10469,38 @@ mod tests {
             "{:?}",
             rows
         );
+    }
+
+    #[test]
+    fn the_change_history_lists_the_edits_and_picking_one_reverts_to_it() {
+        let mut app = app("one\n");
+        // Two edits, so there is something to revert to. A run of typing is one
+        // step, so the second one is set apart the way a person sets it apart:
+        // the caret moves back before the next key.
+        for ch in "two".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Left);
+        app.handle(Key::Char('X'));
+        assert_eq!(app.tab().editor.doc.text(), "twXoone\n");
+        app.run(Action::ChangeHistory);
+        let rows = drawn(&mut app, 40, 10);
+        assert!(
+            rows.iter().any(|row| row.contains("2 changes")),
+            "{rows:?}"
+        );
+        assert_eq!(app.changes.rows().len(), 2);
+        // The cursor stands on the newest row; the oldest is the typing.
+        app.handle(Key::LineStart);
+        app.handle(Key::Enter);
+        // Which is what "revert to this row" means: one step kept, the `X`
+        // taken back.
+        assert_eq!(app.tab().editor.doc.text(), "twoone\n");
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("Reverted 1 change"), "{said}");
+        // The list is still up, a row shorter.
+        assert!(app.changes.is_open());
+        assert_eq!(app.changes.rows().len(), 1);
     }
 
     #[test]

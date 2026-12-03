@@ -30,6 +30,7 @@ mod about;
 mod audit;
 mod app;
 mod browser;
+mod changelog;
 mod charset;
 mod complete;
 mod confirm;
