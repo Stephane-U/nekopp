@@ -146,6 +146,7 @@ pub mod paths;
 pub mod tabcolour;
 pub mod tabs;
 pub mod theme;
+pub mod udlfiles;
 pub mod marks;
 pub mod mru;
 pub mod windoworder;

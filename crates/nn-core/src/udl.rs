@@ -648,6 +648,32 @@ impl UdlSet {
         self.langs.len() - 1
     }
 
+    /// Words every problem with the document it came from.
+    ///
+    /// A folder of one document per language has to say which of them is the
+    /// broken one: the rows a problem becomes sit in a menu beside the
+    /// languages, and "a `<UserLang>` has no name" in a folder full of them
+    /// would be a riddle rather than a report.
+    pub fn name_source(&mut self, name: &str) {
+        for problem in &mut self.problems {
+            *problem = format!("{name}: {problem}");
+        }
+    }
+
+    /// Takes everything `other` holds, keeping what is here.
+    ///
+    /// A language of the same name replaces the one here, which is `add`'s rule
+    /// and the reason the folder cannot shadow the single file silently: the
+    /// file is read first, so a copy in `userDefineLangs` is the one that wins,
+    /// and a reader who renamed nothing sees one entry rather than two with the
+    /// same name in a menu.
+    pub fn absorb(&mut self, other: UdlSet) {
+        for udl in other.langs {
+            self.add(udl);
+        }
+        self.problems.extend(other.problems);
+    }
+
     /// Reads every `<UserLang>` in `text`.
     ///
     /// An element with no `name` is not a language: it cannot be picked from a

@@ -41,9 +41,17 @@ pub const APP_DIR: &str = "npp";
 /// Kept only so [`migrate_legacy`] can find the old files. Nothing writes here.
 pub const LEGACY_APP_DIR: &str = "npp-rs";
 
+/// The application's own directory inside the configuration directory.
+///
+/// Separate from [`config_file`] because one thing here is a directory of files
+/// rather than a file: `userDefineLangs`, which holds one language per document.
+pub fn config_app_dir() -> Option<PathBuf> {
+    Some(config_dir()?.join(APP_DIR))
+}
+
 /// The path of `name` inside the application's configuration directory.
 pub fn config_file(name: &str) -> Option<PathBuf> {
-    Some(config_dir()?.join(APP_DIR).join(name))
+    Some(config_app_dir()?.join(name))
 }
 
 /// Moves a pre-rename configuration directory into place, once.

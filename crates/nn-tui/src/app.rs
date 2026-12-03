@@ -7123,16 +7123,13 @@ fn tab_marks(doc: &Document) -> String {
 /// Notepad++'s, so a language defined there can be dropped in and one defined
 /// here can be taken back.
 fn load_langs() -> UdlSet {
-    let Some(path) = nn_core::paths::config_file("userDefineLang.xml") else {
+    let Some(dir) = nn_core::paths::config_app_dir() else {
         return UdlSet::new();
     };
-    match std::fs::read_to_string(&path) {
-        Ok(text) => UdlSet::parse(&text),
-        // A file that is there and cannot be read is not the same as no file,
-        // in the terminal as in the window: the Language menu greys a row
-        // saying so rather than looking like an installation with none.
-        Err(_) => UdlSet::unreadable("userDefineLang.xml"),
-    }
+    // The single document and the folder of one-per-language, from the reader
+    // the window uses: a language installed in either front-end is one the
+    // other draws.
+    nn_shared::udlfiles::load(&dir)
 }
 
 /// Writes the languages back beside the settings.
@@ -7141,10 +7138,10 @@ fn load_langs() -> UdlSet {
 /// which the `Define your language` row opens, and a second writer would be a
 /// second way to say the same thing.
 fn save_langs(langs: &UdlSet) {
-    let Some(path) = nn_core::paths::config_file("userDefineLang.xml") else {
+    let Some(dir) = nn_core::paths::config_app_dir() else {
         return;
     };
-    nn_core::paths::write(&path, &langs.render());
+    nn_shared::udlfiles::save(&dir, langs);
 }
 
 /// The lexer for a language choice.
@@ -8218,7 +8215,7 @@ impl nn_shared::host::Host for App {
             // row that looks like a keystroke that did nothing.
             // The language editor, as a document: see `define_language`.
             Action::DefineLanguage => self.define_language(),
-            Action::OpenUdlFolder => match nn_core::paths::config_dir() {
+            Action::OpenUdlFolder => match nn_core::paths::config_app_dir() {
                 Some(dir) => match nn_shared::desktop::open_path(&dir) {
                     Ok(()) => {
                         let said = format!("user defined languages: {}", dir.display());

@@ -224,16 +224,13 @@ fn load_plugins() -> Plugins {
 }
 
 fn load_langs() -> UdlSet {
-    let Some(path) = nn_app::paths::config_file("userDefineLang.xml") else {
+    let Some(dir) = nn_app::paths::config_app_dir() else {
         return UdlSet::new();
     };
-    match std::fs::read_to_string(&path) {
-        Ok(text) => UdlSet::parse(&text),
-        // A file that is there and cannot be read is not the same as no file:
-        // the reader wrote it, and the Language menu greys a row saying so
-        // rather than looking like an installation with no languages at all.
-        Err(_) => UdlSet::unreadable("userDefineLang.xml"),
-    }
+    // The single document and the folder of one-per-language, in the order
+    // Notepad++ reads them: `nn_shared::udlfiles` owns which is which, because
+    // the terminal reads the same two places.
+    nn_shared::udlfiles::load(&dir)
 }
 
 /// Writes the user-defined languages beside the settings.
@@ -241,10 +238,10 @@ fn load_langs() -> UdlSet {
 /// The file is the format Notepad++ reads, so a language imported from a
 /// Notepad++ installation can be edited here and taken back.
 fn save_langs(langs: &UdlSet) {
-    let Some(path) = nn_app::paths::config_file("userDefineLang.xml") else {
+    let Some(dir) = nn_app::paths::config_app_dir() else {
         return;
     };
-    nn_app::paths::write(&path, &langs.render());
+    nn_shared::udlfiles::save(&dir, langs);
 }
 
 struct Tab {
@@ -9790,9 +9787,14 @@ impl State {
     /// The file manager rather than a built-in browser: the point of the command
     /// is to drop a file in, and the file manager is where a user does that.
     fn open_udl_folder(&mut self) {
-        let Some(dir) = nn_app::paths::config_dir() else {
+        // The application's own directory rather than the configuration root
+        // above it: `userDefineLang.xml` and the `userDefineLangs` folder are
+        // both here, and a reader sent one level up would have to know the
+        // program's directory name to find either.
+        let Some(dir) = nn_app::paths::config_app_dir() else {
             return;
         };
+        let _ = std::fs::create_dir_all(&dir);
         if let Err(err) = nn_app::desktop::open_path(&dir) {
             eprintln!("npp: cannot open {}: {err}", dir.display());
         }

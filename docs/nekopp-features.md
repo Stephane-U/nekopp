@@ -2698,6 +2698,15 @@ minimum contrast against the theme's background and lifts a colour that fails
 it. That is a deviation from Notepad++ and it is deliberate: unreadable text is
 not a feature.
 
+A language can also live in its own document, in a `userDefineLangs` folder
+beside `userDefineLang.xml`: this is the shape to use when a definition is to be
+shared, because it is a file to hand over rather than a line in somebody else's
+list. The folder is read after the file, in file-name order, and only `.xml`
+documents in it are languages. A language defined in both places is the folder's
+copy, since it was read last. "Open User Defined Language folder..." opens the
+directory the two live in, and an import from a Notepad++ installation reads
+both, because a Notepad++ that keeps one file per language keeps them there.
+
 A user-defined language claims file extensions, so opening `foo.ini` selects the
 user's INI language rather than the built-in one when both claim it. The
 installed languages appear under Language > User-Defined, and the submenu exists

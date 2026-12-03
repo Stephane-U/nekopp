@@ -111,9 +111,10 @@ impl Import {
         if let Ok(text) = std::fs::read_to_string(dir.join("shortcuts.xml")) {
             import.read_shortcuts(&text);
         }
-        if let Ok(text) = std::fs::read_to_string(dir.join("userDefineLang.xml")) {
-            import.langs = UdlSet::parse(&text);
-        }
+        // The single document and the `userDefineLangs` folder beside it: a
+        // Notepad++ installation keeps its languages in either, and an import
+        // that read one of the two would be an import that lost half of them.
+        import.langs = crate::udlfiles::load(dir);
         import
     }
 
@@ -463,6 +464,25 @@ mod tests {
         assert_eq!(import.langs.len(), 1);
         assert_eq!(import.langs.names(), vec!["Logfile"]);
         assert_eq!(import.langs.by_extension(Path::new("a.log")), Some(0));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_language_folder_beside_the_file_is_imported_too() {
+        let dir = std::env::temp_dir().join("npp-config-langfolder-test");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("userDefineLangs")).expect("temp dir");
+        std::fs::write(dir.join("userDefineLang.xml"), LANGS).expect("langs");
+        std::fs::write(
+            dir.join("userDefineLangs").join("ini.xml"),
+            r#"<NotepadPlus><UserLang name="Ini" ext="ini" /></NotepadPlus>"#,
+        )
+        .expect("a document");
+        let import = Import::read(&dir);
+        // Both places, the file's languages first: an installation that keeps
+        // one language per document keeps them in the folder, and the import
+        // has to bring them along.
+        assert_eq!(import.langs.names(), vec!["Logfile", "Ini"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
