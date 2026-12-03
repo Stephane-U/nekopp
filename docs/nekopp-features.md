@@ -3293,6 +3293,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Default Directory | Follow the document, or the last used: where the browser and the Save As field start | Follow the document |
 | Recent Files Count | How many recent files the File menu lists, 1 to 30 | 10 |
 | Recent Files in Submenu | On or off: whether the list stands in a `Recent Files` submenu of the File menu | Off |
+| Ask Before Save All | On or off: whether Save All asks `Save all open files?` before it writes | Off |
 | Large File Restriction | On or off: whether a document past the size below stops being highlighted and folded | On |
 | Large File Size | The size that triggers it, in megabytes, 1 to 4096 | 16 MB |
 | Allow Auto-completion | On or off: whether a document past that size still completes words | Off |
@@ -3460,6 +3461,16 @@ editor.
 `Document::is_large` is gone with it: the ceiling belongs to the editor, which is
 where the preference arrives, and every call site that used to ask a document
 asks the editor that holds it.
+
+The Ask Before Save All row is the manual's `Enable Save All confirm dialog`,
+from its MISC page, and it is the one row there that is a question rather than a
+list. Off, `Ctrl+Alt+S` writes every open file as it always did. On, it asks
+`Save all open files?` first, with three answers: `Yes` writes, `No` writes
+nothing and says `Save All cancelled` in the bar, and `Always Yes` writes and
+clears the row, which is the manual's own route back to the one-keystroke
+command. Both front-ends ask through the same three shared functions, so the
+window's box and the terminal's prompt line ask the same thing in the same
+words, and the answer means the same three things in both.
 
 The Word Characters row is the manual's Delimiter page, and the second row here
 that opens a field rather than stepping a value. Notepad++ puts two boxes on

@@ -595,6 +595,11 @@
                 <Item id="no frame in a terminal" name="终端中无边框"/>
                 <Item id="Scroll Beyond Last Line" name="滚动超过最后一行"/>
                 <Item id="the terminal stops at the last line" name="终端停在最后一行"/>
+                <Item id="Ask Before Save All" name="「全部保存」时确认"/>
+                <Item id="Save all open files?" name="保存所有打开的文件？"/>
+                <Item id="Yes" name="是"/>
+                <Item id="No" name="否"/>
+                <Item id="Always Yes" name="总是是"/>
             </Main>
         </Menu>
     </Native-Langue>

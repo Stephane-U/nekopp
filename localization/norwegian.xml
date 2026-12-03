@@ -595,6 +595,11 @@
                 <Item id="no frame in a terminal" name="ingen ramme i en terminal"/>
                 <Item id="Scroll Beyond Last Line" name="Rull forbi siste linje"/>
                 <Item id="the terminal stops at the last line" name="terminalen stopper ved siste linje"/>
+                <Item id="Ask Before Save All" name="Bekreftelse ved Lagre alle"/>
+                <Item id="Save all open files?" name="Lagre alle åpne filer?"/>
+                <Item id="Yes" name="Ja"/>
+                <Item id="No" name="Nei"/>
+                <Item id="Always Yes" name="Alltid ja"/>
             </Main>
         </Menu>
     </Native-Langue>

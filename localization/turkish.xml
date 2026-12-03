@@ -595,6 +595,11 @@
                 <Item id="no frame in a terminal" name="terminalde çerçeve yok"/>
                 <Item id="Scroll Beyond Last Line" name="Son satırın ötesine kaydır"/>
                 <Item id="the terminal stops at the last line" name="terminal son satırda durur"/>
+                <Item id="Ask Before Save All" name="Tümünü kaydetmeden önce onay iste"/>
+                <Item id="Save all open files?" name="Açık tüm dosyalar kaydedilsin mi?"/>
+                <Item id="Yes" name="Evet"/>
+                <Item id="No" name="Hayır"/>
+                <Item id="Always Yes" name="Her zaman evet"/>
             </Main>
         </Menu>
     </Native-Langue>

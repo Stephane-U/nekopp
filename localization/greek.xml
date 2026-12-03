@@ -595,6 +595,11 @@
                 <Item id="no frame in a terminal" name="χωρίς πλαίσιο στο τερματικό"/>
                 <Item id="Scroll Beyond Last Line" name="Κύλιση πέρα από την τελευταία γραμμή"/>
                 <Item id="the terminal stops at the last line" name="το τερματικό σταματά στην τελευταία γραμμή"/>
+                <Item id="Ask Before Save All" name="Επιβεβαίωση για Αποθήκευση όλων"/>
+                <Item id="Save all open files?" name="Αποθήκευση όλων των ανοιχτών αρχείων;"/>
+                <Item id="Yes" name="Ναι"/>
+                <Item id="No" name="Όχι"/>
+                <Item id="Always Yes" name="Πάντα ναι"/>
             </Main>
         </Menu>
     </Native-Langue>

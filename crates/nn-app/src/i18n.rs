@@ -45,6 +45,7 @@ mod coverage_tests {
         labels.extend(crate::hashdialog::HashDialog::labels());
         labels.extend(crate::toolbar::labels());
         labels.extend(nn_shared::host::close_prompt_labels());
+        labels.extend(nn_shared::host::save_all_prompt_labels());
         labels.extend(nn_shared::disk::prompt_labels());
         labels.sort_unstable();
         labels.dedup();

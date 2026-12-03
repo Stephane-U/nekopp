@@ -829,6 +829,8 @@ pub struct App {
     /// The count is answered on one keystroke and the write happens on the next,
     /// so the search and the replacement have to be carried across it.
     pending_replace: Option<(FindInFiles, String)>,
+    /// Whether the question box on screen is Save All's.
+    pending_save_all: bool,
     /// The files that changed on disk and have not been answered about yet.
     ///
     /// One question at a time, in the order the poll met them: a second box would
@@ -941,6 +943,37 @@ pub struct App {
 }
 
 impl App {
+    /// The write Save All was answered about.
+    ///
+    /// Inherent rather than a `Host` method: the trait is the commands both
+    /// front-ends answer, and this is the second half of one of them.
+    ///
+    fn save_all_now(&mut self) {
+        let mut saved = 0usize;
+        let mut failed = 0usize;
+        // A group is only clean once its file is written, so the groups are
+        // collected from the tabs that saved rather than from every tab on screen:
+        // a failed write has to keep its pencil.
+        let mut written: Vec<u64> = Vec::new();
+        for tab in self.all_tabs_mut() {
+            if tab.editor.doc.path().is_none() {
+                continue;
+            }
+            match tab.editor.doc.save() {
+                Ok(()) => {
+                    saved += 1;
+                    written.push(tab.group);
+                }
+                Err(_) => failed += 1,
+            }
+        }
+        for group in written {
+            self.clear_group_dirty(group);
+        }
+        let text = nn_shared::host::saved_files(saved, failed);
+        self.say(&text, failed > 0);
+    }
+
     /// Opens the editor for a command line: the session's tabs, the unsaved
     /// buffers the last run left behind, the files the command line named, and
     /// every switch it carried on top.
@@ -1559,6 +1592,7 @@ impl App {
             confirm: Confirm::new(),
             close_after_save: false,
             pending_replace: None,
+            pending_save_all: false,
             pending_reloads: std::collections::VecDeque::new(),
             reload_pending: None,
             shortcuts: Shortcuts::new(),
@@ -4222,6 +4256,21 @@ impl App {
                 self.update_box = false;
                 if let Some(line) = self.updates.status() {
                     self.say(&line, false);
+                }
+            }
+            return;
+        }
+        if self.pending_save_all {
+            self.pending_save_all = false;
+            match nn_shared::host::save_all_answer(index) {
+                nn_shared::host::SaveAllAnswer::Save => self.save_all_now(),
+                nn_shared::host::SaveAllAnswer::NotNow => {
+                    self.say(nn_shared::host::save_all_declined(), false);
+                }
+                nn_shared::host::SaveAllAnswer::Always => {
+                    self.settings.save_all_confirm = false;
+                    self.save_all_now();
+                    self.say(nn_shared::host::save_all_stopped_asking(), false);
                 }
             }
             return;
@@ -7796,30 +7845,24 @@ impl nn_shared::host::Host for App {
         self.say(&text, false);
     }
 
+    /// Saves every named document, asking first when the preference says so.
+    ///
+    /// The window's `save_all`, with the window's question: `Yes` writes, `No`
+    /// writes nothing this time and asks again on the next press, `Always Yes`
+    /// writes and clears the preference that asked.
     fn save_all(&mut self) {
-        let mut saved = 0usize;
-        let mut failed = 0usize;
-        // A group is only clean once its file is written, so the groups are
-        // collected from the tabs that saved rather than from every tab on screen:
-        // a failed write has to keep its pencil.
-        let mut written: Vec<u64> = Vec::new();
-        for tab in self.all_tabs_mut() {
-            if tab.editor.doc.path().is_none() {
-                continue;
-            }
-            match tab.editor.doc.save() {
-                Ok(()) => {
-                    saved += 1;
-                    written.push(tab.group);
-                }
-                Err(_) => failed += 1,
-            }
+        if self.settings.save_all_confirm {
+            let question = self.tr(nn_shared::host::SAVE_ALL_QUESTION);
+            let answers: Vec<String> = nn_shared::host::SAVE_ALL_ANSWERS
+                .iter()
+                .map(|answer| self.tr(answer))
+                .collect();
+            let answers: Vec<&str> = answers.iter().map(String::as_str).collect();
+            self.confirm.ask(&question, &answers);
+            self.pending_save_all = true;
+            return;
         }
-        for group in written {
-            self.clear_group_dirty(group);
-        }
-        let text = nn_shared::host::saved_files(saved, failed);
-        self.say(&text, failed > 0);
+        self.save_all_now();
     }
 
     fn pin_tab(&mut self) {
@@ -13409,6 +13452,42 @@ mod tests {
         assert_eq!(app.tabs[0].editor.doc.text().as_str(), "!two\n");
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn save_all_asks_when_the_row_is_ticked() {
+        let path = temp("save-all-asked.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = no_bar(App::open_from(Some(&path), Session::default(), true).expect("open"));
+        app.handle(Key::Char('!'));
+        app.settings.save_all_confirm = true;
+        app.run(Action::SaveAll);
+        // The box is up, and nothing was written while it waits.
+        assert!(app.confirm.is_open(), "no question was asked");
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "one\n");
+        // `No` writes nothing and says so; the row stays ticked, so the next
+        // press asks again.
+        app.answer_confirm(1);
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "one\n");
+        assert_eq!(app.message(), Some("Save All cancelled"));
+        assert!(app.settings.save_all_confirm);
+        // `Yes` writes.
+        app.run(Action::SaveAll);
+        app.answer_confirm(0);
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "!one\n");
+        // `Always Yes` writes, and clears the row that asked.
+        app.handle(Key::Char('?'));
+        app.run(Action::SaveAll);
+        app.answer_confirm(2);
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "!?one\n");
+        assert!(!app.settings.save_all_confirm);
+        assert_eq!(app.message(), Some("Save All will not ask again"));
+        // With the row clear the command is one keystroke again.
+        app.handle(Key::Char('#'));
+        app.run(Action::SaveAll);
+        assert!(!app.confirm.is_open());
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "!?#one\n");
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

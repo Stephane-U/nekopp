@@ -638,6 +638,57 @@ pub const SAVE_NEW_FILE: &str = "Save this new file?";
 /// is the one a stray Enter gives.
 pub const CLOSE_ANSWERS: [&str; 3] = ["Save", "Don't Save", "Cancel"];
 
+/// The question Save All asks when its preference is on.
+pub const SAVE_ALL_QUESTION: &str = "Save all open files?";
+
+/// The answers to it, in the manual's order: save, not this time, and save from
+/// now on without asking -- the third turns the preference off.
+pub const SAVE_ALL_ANSWERS: [&str; 3] = ["Yes", "No", "Always Yes"];
+
+/// What a Save All answer means.
+///
+/// One question rather than a table of indices in two shells: the box is drawn
+/// twice, but the third answer's job -- clearing the preference that asked --
+/// is decided once, here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SaveAllAnswer {
+    /// Write every open file.
+    Save,
+    /// Write nothing, and ask again next time.
+    NotNow,
+    /// Write every open file, and stop asking.
+    Always,
+}
+
+/// The meaning of the answer at `index`, which is the box's left-to-right order.
+pub fn save_all_answer(index: usize) -> SaveAllAnswer {
+    match index {
+        0 => SaveAllAnswer::Save,
+        2 => SaveAllAnswer::Always,
+        _ => SaveAllAnswer::NotNow,
+    }
+}
+
+/// What the bar says when Save All was answered `No`.
+pub fn save_all_declined() -> &'static str {
+    "Save All cancelled"
+}
+
+/// What the bar says when the answer stopped the question being asked again.
+pub fn save_all_stopped_asking() -> &'static str {
+    "Save All will not ask again"
+}
+
+/// Every label the Save All question can draw, for the translation test.
+pub fn save_all_prompt_labels() -> Vec<&'static str> {
+    vec![
+        SAVE_ALL_QUESTION,
+        SAVE_ALL_ANSWERS[0],
+        SAVE_ALL_ANSWERS[1],
+        SAVE_ALL_ANSWERS[2],
+    ]
+}
+
 /// Every label the close question can draw, for the translation coverage test.
 pub fn close_prompt_labels() -> Vec<&'static str> {
     vec![

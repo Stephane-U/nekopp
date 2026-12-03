@@ -595,6 +595,11 @@
                 <Item id="no frame in a terminal" name="sem moldura no terminal"/>
                 <Item id="Scroll Beyond Last Line" name="Deslocar para além da última linha"/>
                 <Item id="the terminal stops at the last line" name="o terminal para na última linha"/>
+                <Item id="Ask Before Save All" name="Pedir confirmação em Guardar tudo"/>
+                <Item id="Save all open files?" name="Guardar todos os ficheiros abertos?"/>
+                <Item id="Yes" name="Sim"/>
+                <Item id="No" name="Não"/>
+                <Item id="Always Yes" name="Sempre sim"/>
             </Main>
         </Menu>
     </Native-Langue>

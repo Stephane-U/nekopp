@@ -595,6 +595,11 @@
                 <Item id="no frame in a terminal" name="без рамки в терміналі"/>
                 <Item id="Scroll Beyond Last Line" name="Прокручування за останній рядок"/>
                 <Item id="the terminal stops at the last line" name="термінал закінчується на останньому рядку"/>
+                <Item id="Ask Before Save All" name="Підтверджувати «Зберегти все»"/>
+                <Item id="Save all open files?" name="Зберегти всі відкриті файли?"/>
+                <Item id="Yes" name="Так"/>
+                <Item id="No" name="Ні"/>
+                <Item id="Always Yes" name="Завжди так"/>
             </Main>
         </Menu>
     </Native-Langue>

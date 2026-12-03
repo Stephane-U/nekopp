@@ -945,6 +945,14 @@ pub struct Settings {
     /// [`MAX_RECENT_ROWS`] entries, so raising this shows files that were
     /// already remembered rather than starting the history again.
     pub recent_count: usize,
+    /// Whether Save All asks before it writes every open file.
+    ///
+    /// Off by default, which is what this build did before the row existed:
+    /// Save All without a question is the answer most people give it. On, the
+    /// command asks, and the answer `Always Yes` turns this off again -- the
+    /// manual's own checkbox behaviour, so the box that starts a prompt is the
+    /// box the prompt can clear.
+    pub save_all_confirm: bool,
     /// Whether the recent files stand in a submenu of their own.
     ///
     /// Off by default, which is what this build did before: the rows sit
@@ -1225,6 +1233,7 @@ impl Default for Settings {
             append_extension: false,
             default_directory: DefaultDirectory::FollowDocument,
             recent_count: 10,
+            save_all_confirm: false,
             recent_submenu: false,
             print_paper: "a4".to_string(),
             print_margins: "normal".to_string(),
@@ -1503,6 +1512,7 @@ impl Settings {
                     }
                 }
                 "recent_submenu" => settings.recent_submenu = value == "on",
+                "save_all_confirm" => settings.save_all_confirm = value == "on",
                 "tab_double_click_closes" => {
                     settings.tab_double_click_closes = value == "on"
                 }
@@ -1700,6 +1710,10 @@ impl Settings {
         out.push_str(&format!(
             "recent_submenu {}\n",
             on_off(self.recent_submenu)
+        ));
+        out.push_str(&format!(
+            "save_all_confirm {}\n",
+            on_off(self.save_all_confirm)
         ));
         out.push_str(&format!("print_paper {}\n", self.print_paper));
         out.push_str(&format!("print_margins {}\n", self.print_margins));
@@ -2365,6 +2379,20 @@ mod tests {
         // The submenu is off by default, which is where the rows stand today.
         assert!(!Settings::default().recent_submenu);
         assert!(Settings::parse("recent_submenu on\n").recent_submenu);
+    }
+
+    #[test]
+    fn save_all_asks_only_when_the_row_is_ticked() {
+        // Off by default: Save All has always written without a question here,
+        // and the row exists for the reader who wants one asked.
+        assert!(!Settings::default().save_all_confirm);
+        let asked = Settings::parse("save_all_confirm on\n");
+        assert!(asked.save_all_confirm);
+        // The answer `Always Yes` writes the off value, which is the same word
+        // the dialog writes when the box is cleared.
+        assert!(!Settings::parse("save_all_confirm off\n").save_all_confirm);
+        let round = Settings::parse(&asked.render());
+        assert!(round.save_all_confirm);
     }
 
     #[test]

@@ -595,6 +595,11 @@
                 <Item id="no frame in a terminal" name="kein Rahmen im Terminal"/>
                 <Item id="Scroll Beyond Last Line" name="Über die letzte Zeile scrollen"/>
                 <Item id="the terminal stops at the last line" name="das Terminal endet an der letzten Zeile"/>
+                <Item id="Ask Before Save All" name="Bestätigung für Alles speichern"/>
+                <Item id="Save all open files?" name="Alle geöffneten Dateien speichern?"/>
+                <Item id="Yes" name="Ja"/>
+                <Item id="No" name="Nein"/>
+                <Item id="Always Yes" name="Immer ja"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -880,6 +880,9 @@ struct State {
     /// question was asked in: the count is answered on one click and the write
     /// happens on the next.
     pending_replace: Option<(FindInFiles, String, String)>,
+    /// Whether the question on screen is Save All's, which is answered on the
+    /// next press rather than now.
+    pending_save_all: bool,
     /// The files that changed on disk and have not been answered about yet.
     ///
     /// One question at a time, in the order the poll met them: a second box would
@@ -2070,6 +2073,7 @@ impl State {
             result_cursor: None,
             pending_hash: None,
             pending_replace: None,
+            pending_save_all: false,
             pending_reloads: std::collections::VecDeque::new(),
             reload_pending: None,
             updates,
@@ -3662,6 +3666,31 @@ impl State {
             self.window.request_redraw();
             return;
         }
+        if self.pending_save_all {
+            self.pending_save_all = false;
+            match nn_shared::host::save_all_answer(index) {
+                nn_shared::host::SaveAllAnswer::Save => self.save_all_now(),
+                nn_shared::host::SaveAllAnswer::NotNow => {
+                    let said = nn_shared::host::save_all_declined().to_string();
+                    self.status.set_message(Some(said));
+                }
+                nn_shared::host::SaveAllAnswer::Always => {
+                    // The row that asked becomes the row the answer clears, and
+                    // it is written through the dialog's own copy: a value
+                    // stored anywhere else would leave the panel drawing a tick
+                    // the file no longer has.
+                    let mut settings = self.prefs.settings().clone();
+                    settings.save_all_confirm = false;
+                    self.prefs.set_settings(settings);
+                    self.apply_settings();
+                    self.save_all_now();
+                    let said = nn_shared::host::save_all_stopped_asking().to_string();
+                    self.status.set_message(Some(said));
+                }
+            }
+            self.window.request_redraw();
+            return;
+        }
         if self.pending_replace.is_some() {
             if index == 0 {
                 self.replace_now();
@@ -3781,7 +3810,29 @@ impl State {
     ///
     /// Untitled tabs are skipped rather than prompted for: a save-all that stops
     /// to ask for a filename is not a save-all.
+    /// Saves every named document, asking first when the preference says so.
+    ///
+    /// The question is the manual's: `Yes` writes, `No` writes nothing this
+    /// time and asks again on the next press, `Always Yes` writes and clears the
+    /// preference that asked. Off by default, so the command is the one
+    /// keystroke it has always been until somebody ticks the row.
     fn save_all(&mut self) {
+        if self.settings.save_all_confirm {
+            let question = self.tr(nn_shared::host::SAVE_ALL_QUESTION);
+            let answers: Vec<String> = nn_shared::host::SAVE_ALL_ANSWERS
+                .iter()
+                .map(|answer| self.tr(answer))
+                .collect();
+            let answers: Vec<&str> = answers.iter().map(String::as_str).collect();
+            self.confirm.ask(&question, &answers);
+            self.pending_save_all = true;
+            self.window.request_redraw();
+            return;
+        }
+        self.save_all_now();
+    }
+
+    fn save_all_now(&mut self) {
         let mut saved = 0;
         let mut failed = 0;
         let settings = self.settings.clone();

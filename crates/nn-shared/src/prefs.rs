@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 63;
+pub const ROWS: usize = 64;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,6 +126,8 @@ pub enum Row {
     RecentCount,
     /// Whether they stand in a submenu of it.
     RecentSubmenu,
+    /// Whether Save All asks before it writes every open file.
+    SaveAllConfirm,
     /// Whether a large document stops being highlighted and folded.
     LargeFile,
     /// The size above which that happens, in megabytes.
@@ -200,6 +202,7 @@ impl Row {
         Row::DefaultDirectory,
         Row::RecentCount,
         Row::RecentSubmenu,
+        Row::SaveAllConfirm,
         Row::LargeFile,
         Row::LargeFileSize,
         Row::AllowComplete,
@@ -311,6 +314,11 @@ impl Row {
             // place a dialog-looking row belongs.
             Row::RecentCount => "Recent Files Count",
             Row::RecentSubmenu => "Recent Files in Submenu",
+            // The manual's MISC page: the box the Save All command consults,
+            // and the one its `Always Yes` answer clears. The page calls it
+            // `Enable Save All confirm dialog`, shortened here like the other
+            // labels that would push the value column of every row right.
+            Row::SaveAllConfirm => "Ask Before Save All",
             // The manual's Performance page, whose two controls are the switch
             // and the size that triggers it. Prefixed rather than given a page
             // heading, for the reason the New Document rows give: this list has
@@ -364,6 +372,7 @@ impl Row {
                 | Row::FileDialog
                 | Row::AppendExtension
                 | Row::RecentSubmenu
+                | Row::SaveAllConfirm
                 | Row::LargeFile
                 | Row::AllowComplete
                 | Row::AllowSmart
@@ -580,6 +589,7 @@ pub fn value_of_for(
         Row::DefaultDirectory => tr(settings.default_directory.label()).to_string(),
         Row::RecentCount => format!("{}", settings.recent_count),
         Row::RecentSubmenu => on_off(settings.recent_submenu),
+        Row::SaveAllConfirm => on_off(settings.save_all_confirm),
         Row::LargeFile => on_off(settings.large_file),
         Row::LargeFileSize => format!("{} MB", settings.large_mb),
         Row::AllowComplete => on_off(settings.large_allow_complete),
@@ -851,6 +861,7 @@ pub fn adjust_for(
             settings.recent_count = count.clamp(1, crate::settings::MAX_RECENT_ROWS as i32) as usize;
         }
         Row::RecentSubmenu => settings.recent_submenu = !settings.recent_submenu,
+        Row::SaveAllConfirm => settings.save_all_confirm = !settings.save_all_confirm,
         Row::LargeFile => settings.large_file = !settings.large_file,
         // One megabyte a press, clamped at both ends: the field is a size a
         // reader knows roughly, and a step of ten would jump past the file they
@@ -1783,6 +1794,36 @@ mod tests {
             value_of(&settings, Row::RecentSubmenu, &languages, &identity),
             "On",
         );
+    }
+
+    #[test]
+    fn the_save_all_row_is_a_switch_beside_the_recent_files() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // The manual's MISC page, placed where the recent-files rows end
+        // because that is the last dialog-looking block before Performance.
+        let rows = Row::ALL;
+        let at = rows
+            .iter()
+            .position(|row| *row == Row::SaveAllConfirm)
+            .expect("the row is in the list");
+        assert_eq!(rows[at - 1], Row::RecentSubmenu);
+        assert_eq!(rows[at + 1], Row::LargeFile);
+        assert!(Row::SaveAllConfirm.is_switch());
+        assert_eq!(Row::SaveAllConfirm.label(), "Ask Before Save All");
+        assert_eq!(
+            value_of(&settings, Row::SaveAllConfirm, &languages, &identity),
+            "Off",
+        );
+        assert!(adjust(&mut settings, Row::SaveAllConfirm, 1, &languages));
+        assert!(settings.save_all_confirm);
+        assert_eq!(
+            value_of(&settings, Row::SaveAllConfirm, &languages, &identity),
+            "On",
+        );
+        // A switch flips whichever way it is stepped.
+        assert!(adjust(&mut settings, Row::SaveAllConfirm, -1, &languages));
+        assert!(!settings.save_all_confirm);
     }
 
     #[test]

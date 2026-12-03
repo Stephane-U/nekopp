@@ -598,6 +598,11 @@
                 <Item id="no frame in a terminal" name="אין מסגרת במסוף"/>
                 <Item id="Scroll Beyond Last Line" name="גלילה מעבר לשורה האחרונה"/>
                 <Item id="the terminal stops at the last line" name="המסוף נעצר בשורה האחרונה"/>
+                <Item id="Ask Before Save All" name="בקשת אישור לשמירת הכול"/>
+                <Item id="Save all open files?" name="לשמור את כל הקבצים הפתוחים?"/>
+                <Item id="Yes" name="כן"/>
+                <Item id="No" name="לא"/>
+                <Item id="Always Yes" name="תמיד כן"/>
             </Main>
         </Menu>
     </Native-Langue>
