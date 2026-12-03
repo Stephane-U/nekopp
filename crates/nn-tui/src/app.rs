@@ -7737,6 +7737,25 @@ impl nn_shared::host::Host for App {
     }
     fn own(&mut self, action: Action) {
         match action {
+            // A row of `Settings > Theme`. The window's answer to the same
+            // command, in the terminal's words: the choice is written into the
+            // settings, the palette is resolved again from it, and the file is
+            // saved, because closing the program is the only thing that happens
+            // between one run and the next. A theme already in force is not an
+            // edit, so the file is left alone -- but the sentence is said either
+            // way, since a press that changed nothing is still a press.
+            Action::Theme(index) => {
+                let Some(choice) = nn_shared::theme::ThemeChoice::ALL.get(index).copied() else {
+                    return;
+                };
+                if self.settings.theme != choice {
+                    self.settings.theme = choice;
+                    self.apply_theme();
+                    self.settings.save();
+                }
+                let said = format!("theme: {}", choice.label());
+                self.say(&said, false);
+            }
             // The window's `Ctrl+Alt+T`, by brightness rather than by identity:
             // the theme in force may be one of the imported ones, which is
             // neither of the two built-ins, and a toggle that did nothing there
@@ -9227,6 +9246,60 @@ mod tests {
         assert_eq!(written, export.text);
         assert_eq!(app.message(), Some(export.summary().as_str()));
         let _ = std::fs::remove_dir_all(path.parent().expect("a folder"));
+    }
+
+    #[test]
+    fn a_theme_picked_from_the_menu_is_applied_and_saved() {
+        // The row writes the settings, so it takes the lock and points the
+        // configuration directory at a folder of its own, as the import row
+        // below does: the file of whoever runs the suite is never touched.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = std::env::temp_dir().join(format!("npp-tui-menu-home-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).expect("a folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let mut app = app("one\n");
+        let before = app.palette().sgr(Tone::Keyword).to_string();
+        // The eighth of the fifty: a named theme from the catalogue rather than
+        // either of the two built-ins, so the press lands on a row a reader
+        // scrolled to.
+        let at = 8;
+        let choice = ThemeChoice::ALL[at];
+        app.run(Action::Theme(at));
+        assert_eq!(app.settings.theme, choice);
+        assert_ne!(
+            app.palette().sgr(Tone::Keyword).to_string(),
+            before,
+            "the palette kept the old escapes"
+        );
+        let said = app.message().unwrap_or_default().to_string();
+        assert_eq!(said, format!("theme: {}", choice.label()));
+        let written = home.join("npp").join("settings.txt");
+        let text = std::fs::read_to_string(&written).expect("the settings file");
+        assert!(text.contains(&format!("theme {}", choice.key())), "{text}");
+        // The theme already in force is not an edit: the sentence is said again
+        // and the file is left alone, which is why nothing is written here.
+        std::fs::remove_file(&written).expect("the file");
+        app.run(Action::Theme(at));
+        assert!(!written.exists(), "the same theme was written again");
+        assert_eq!(app.settings.theme, choice);
+        assert_eq!(
+            app.message().unwrap_or_default(),
+            format!("theme: {}", choice.label())
+        );
+        // A row past the end of the list is nothing to apply and says nothing,
+        // rather than putting the terminal on a theme that does not exist.
+        app.run(Action::Theme(ThemeChoice::ALL.len()));
+        assert_eq!(app.settings.theme, choice);
+        assert!(app.message().is_none(), "{:?}", app.message());
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]

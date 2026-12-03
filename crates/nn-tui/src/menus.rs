@@ -45,6 +45,7 @@ use nn_shared::action::Action;
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, Keymap};
 use nn_shared::menu::{menus, mnemonics, Contents, Item, Menu, Mnemonic};
+use nn_shared::theme::ThemeChoice;
 
 use crate::keys::{Erase, Key};
 use crate::palette::Tone;
@@ -128,11 +129,22 @@ impl Menus {
         languages: &[String],
         erase: Erase,
     ) -> Self {
+        // The fifty themes, from the list the Preferences dialog's Theme row
+        // steps through, so the menu and the row cannot disagree about the names
+        // or their order. Read here rather than handed in through an argument:
+        // the list is the shared vocabulary's, not the shell's, and the shell
+        // that passes the recent files and the languages has no more claim to
+        // it.
+        let themes: Vec<&str> = ThemeChoice::ALL
+            .iter()
+            .map(|choice| choice.label())
+            .collect();
         let mut menus = menus(Contents {
             recent,
             recent_submenu,
             macros,
             languages,
+            themes: &themes,
             ..Contents::default()
         });
         for menu in &mut menus {
@@ -1644,5 +1656,54 @@ mod tests {
             assert_eq!(menus.press(letter.letter), None, "{}", titles[index]);
             assert_eq!(menus.open[0].at, index, "{}", titles[index]);
         }
+    }
+
+    #[test]
+    fn the_settings_menu_offers_every_theme_the_dialog_steps_through() {
+        // The same fifty names in the same order as the Preferences dialog's
+        // Theme row, both read from `ThemeChoice::ALL`, so the menu cannot offer
+        // a theme the row cannot reach.
+        let mut menus = bar();
+        let at = menus
+            .menus
+            .iter()
+            .position(|menu| menu.title == "Settings")
+            .expect("Settings");
+        menus.toggle();
+        menus.open[0] = Open::at(at);
+        let row = menus
+            .items_at(0)
+            .iter()
+            .position(|item| item.english == "Theme")
+            .expect("the Theme row");
+        while menus.open[0].row != Some(row) {
+            menus.handle(Key::Down);
+        }
+        {
+            let children = &menus.items_at(0)[row].children;
+            assert_eq!(
+                children.len(),
+                ThemeChoice::ALL.len(),
+                "the Theme submenu is empty"
+            );
+            for (index, choice) in ThemeChoice::ALL.iter().enumerate() {
+                assert_eq!(children[index].english, choice.label());
+                assert_eq!(children[index].action, Action::Theme(index));
+            }
+        }
+        // And it opens. A submenu with no children returns before it puts a box
+        // up, which is why the press used to read as ignored.
+        assert_eq!(menus.handle(Key::Enter), None, "a submenu runs nothing");
+        assert_eq!(menus.open.len(), 2, "the Theme submenu did not open");
+        // A list on the grid, not a box with nothing in it, on a screen tall
+        // enough to hold all fifty rows.
+        let mut grid = Grid::new(70, 100);
+        menus.draw(&mut grid);
+        let drawn: String = (0..100)
+            .map(|row| (0..70).map(|column| grid.get(row, column).ch).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(drawn.contains("System"), "{drawn}");
+        assert!(drawn.contains("Catppuccin Mocha"), "{drawn}");
     }
 }
