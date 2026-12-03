@@ -2,6 +2,10 @@
 /target/
 /dist/
 
+# The bench writes the frame it drew as a PPM when it is handed a path to write
+# it to. A dump is a picture of one run, not source.
+*.ppm
+
 # The plugins are their own workspace, so they get their own target directory.
 # It is 49 MB of wasm object code and none of it is source.
 /plugins/target/
