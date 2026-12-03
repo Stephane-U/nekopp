@@ -13,7 +13,7 @@ npp (0.7.4-1) unstable; urgency=medium
   * The terminal front-end runs the same check through the same code, with the
     same sentences and the same two answers.
 
- -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 09:20:00 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 09:20:00 +0100
 
 npp (0.7.3-1) unstable; urgency=medium
 
@@ -25,7 +25,7 @@ npp (0.7.3-1) unstable; urgency=medium
   * The AppImage keeps one name, npp-x86_64.AppImage, and carries update
     information for the release it came from, so a copy can update itself.
 
- -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 08:05:00 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 08:05:00 +0100
 
 npp (0.7.2-1) unstable; urgency=medium
 
@@ -34,7 +34,7 @@ npp (0.7.2-1) unstable; urgency=medium
     one, and Enter is the only key that opens a submenu. Left is one step back,
     out of a submenu first. 0.7.1's release note described the opposite.
 
- -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 07:40:00 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 07:40:00 +0100
 
 npp (0.7.1-1) unstable; urgency=medium
 
@@ -45,7 +45,7 @@ npp (0.7.1-1) unstable; urgency=medium
     0.7.0's archives carried debian/npp-tui/, debian/npp-mcp/ and
     debian/npp-full/ because .gitignore named only debian/npp/.
 
- -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 07:20:00 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 07:20:00 +0100
 
 npp (0.7.0-1) unstable; urgency=medium
 
@@ -93,7 +93,7 @@ npp (0.7.0-1) unstable; urgency=medium
     language surviving a restart.
   * Build four Debian packages from a `3.0 (quilt)` source package.
 
- -- Stephane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 04:36:56 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 02 Dec 2026 04:36:56 +0100
 
 npp (0.5.0) unstable; urgency=medium
 
@@ -132,7 +132,7 @@ npp (0.5.0) unstable; urgency=medium
     the headless commands served over the Model Context Protocol. A machine
     with no display needs only the second, and a client needs only the third.
 
- -- Neko++ maintainers <npp@example.invalid>  Mon, 30 Nov 2026 00:00:00 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Mon, 30 Nov 2026 00:00:00 +0100
 
 npp (0.4.0) unstable; urgency=medium
 
@@ -154,7 +154,7 @@ npp (0.4.0) unstable; urgency=medium
     narrow window.
   * Keep a toolbar label from appearing under an open menu.
 
- -- Neko++ maintainers <npp@example.invalid>  Thu, 26 Nov 2026 00:30:00 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Thu, 26 Nov 2026 00:30:00 +0100
 
 npp (0.3.3) unstable; urgency=medium
 
@@ -171,7 +171,7 @@ npp (0.3.3) unstable; urgency=medium
   * Give the accessibility tree its first 64 KiB from the document rather than a
     copy of the whole file, which was 131 MB allocated per update on that file.
 
- -- Neko++ maintainers <npp@example.invalid>  Wed, 25 Nov 2026 21:55:47 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 25 Nov 2026 21:55:47 +0100
 
 npp (0.3.2) unstable; urgency=medium
 
@@ -184,7 +184,7 @@ npp (0.3.2) unstable; urgency=medium
   * Colour a number only as far as it goes: a range like 4..end is a number,
     two dots and a name, instead of one number that swallowed the name after it.
 
- -- Neko++ maintainers <npp@example.invalid>  Wed, 25 Nov 2026 20:49:24 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 25 Nov 2026 20:49:24 +0100
 
 npp (0.3.1) unstable; urgency=medium
 
@@ -197,7 +197,7 @@ npp (0.3.1) unstable; urgency=medium
   * Draw a long line only as far as the pane shows, instead of shaping the rest
     of a line nobody can see.
 
- -- Neko++ maintainers <npp@example.invalid>  Tue, 24 Nov 2026 16:13:53 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Tue, 24 Nov 2026 16:13:53 +0100
 
 npp (0.3.0) unstable; urgency=medium
 
@@ -214,7 +214,7 @@ npp (0.3.0) unstable; urgency=medium
     mends, a wall of furniture to climb, super jumps across the page, and a page
     rebuilt every three minutes in fireworks.
 
- -- Neko++ maintainers <npp@example.invalid>  Mon, 23 Nov 2026 16:52:18 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Mon, 23 Nov 2026 16:52:18 +0100
 
 npp (0.2.0) unstable; urgency=medium
 
@@ -230,7 +230,7 @@ npp (0.2.0) unstable; urgency=medium
   * Scan the fonts and measure the text beside the graphics device: 282 ms from
     launch to a focused window becomes 235 ms.
 
- -- Neko++ maintainers <npp@example.invalid>  Sun, 22 Nov 2026 06:52:10 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Sun, 22 Nov 2026 06:52:10 +0100
 
 npp (0.1.0) unstable; urgency=medium
 
@@ -240,4 +240,4 @@ npp (0.1.0) unstable; urgency=medium
     though the binary does not link against them: winit loads them with
     dlopen, so dpkg-shlibdeps cannot see them.
 
- -- Neko++ maintainers <npp@example.invalid>  Thu, 19 Nov 2026 17:00:00 +0100
+ -- Stéphane Urdy <fafanito76@gmail.com>  Thu, 19 Nov 2026 17:00:00 +0100

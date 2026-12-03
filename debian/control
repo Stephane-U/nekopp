@@ -1,7 +1,7 @@
 Source: npp
 Section: editors
 Priority: optional
-Maintainer: Stephane Urdy <fafanito76@gmail.com>
+Maintainer: Stéphane Urdy <fafanito76@gmail.com>
 Build-Depends: debhelper-compat (= 13),
                cargo,
                rustc,
