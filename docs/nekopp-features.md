@@ -3242,6 +3242,13 @@ choice, Enter on a switch toggles it, and the dialog edits a *copy* of the
 settings which is committed or discarded as a whole. That contract is the same
 one the shortcut editor uses, and it is what makes Escape mean "forget it".
 
+The list is taller than a 1080p window, so the box stops at the edge of the
+window and pages its rows: the highlighted row is always drawn, and the rows
+above it follow it up the box. That is what the terminal has always done, and
+the window now does the same, because a row past the bottom edge is a setting
+no key reaches -- the list is one line per setting and it grows with every
+Notepad++ page this build implements.
+
 | Row | Values | Default |
 |---|---|---|
 | Theme | The 50 choices | System |

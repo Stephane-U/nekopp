@@ -659,8 +659,12 @@ impl Preferences {
         }
         let (left, top) = self.origin();
         let rows_top = top + PADDING + self.line_height() * 2.0;
+        // The row's index on screen, not in the list: a list opened on a row the
+        // window has paged to belongs under that row and not under the one its
+        // number in `Row::ALL` would place it at.
         let row = Row::ALL.iter().position(|r| *r == picker.row)?;
-        let anchor = rows_top + row as f32 * self.line_height() + self.line_height();
+        let drawn = row.checked_sub(self.first())?;
+        let anchor = rows_top + drawn as f32 * self.line_height() + self.line_height();
         let (viewport_width, viewport_height) = self.viewport;
         let wanted = entries as f32 * self.line_height() + PICKER_PADDING * 2.0;
         // Without a window there is nothing to fit into, which is the state a
@@ -851,9 +855,44 @@ impl Preferences {
     /// The height the dialog occupies.
     ///
     /// Title, a gap, the rows, a gap, and the hint, plus the padding above and
-    /// below.
+    /// below -- and never taller than the window it stands in. The list is one
+    /// line per setting and it has grown past what a 1080p screen has, so a box
+    /// that ignored the window would draw its last rows past the bottom edge,
+    /// where no key reaches them.
     pub fn height(&self) -> f32 {
-        PADDING * 2.0 + (ROWS as f32 + 4.0) * self.line_height()
+        let boxed = PADDING * 2.0 + (ROWS as f32 + 4.0) * self.line_height();
+        let (_, viewport) = self.viewport;
+        if viewport > 0.0 {
+            boxed.min(viewport)
+        } else {
+            // No window to fit into: the state a test builds and a headless
+            // frame renders. Show the list whole.
+            boxed
+        }
+    }
+
+    /// How many rows fit in the box, between the title and the hint.
+    ///
+    /// Four lines are not rows: the title and the gap under it, then the gap
+    /// and the hint under the rows. Everything else is one setting per line.
+    fn rows_room(&self) -> usize {
+        let lines = ((self.height() - PADDING * 2.0) / self.line_height()).floor();
+        let room = (lines - 4.0).max(1.0) as usize;
+        room.min(ROWS)
+    }
+
+    /// The first row drawn, chosen so the highlighted one is always in the box.
+    ///
+    /// The terminal's dialog pages its list the same way and for the same
+    /// reason: a window shorter than the list is the ordinary case, and a
+    /// highlight walked onto a row nobody can see is a dialog that looks stuck.
+    fn first(&self) -> usize {
+        let room = self.rows_room();
+        if self.selected < room {
+            0
+        } else {
+            self.selected + 1 - room
+        }
     }
 
     /// The top-left corner, centred in the window.
@@ -877,8 +916,13 @@ impl Preferences {
         if y < rows_top {
             return None;
         }
+        // Only the rows that were drawn answer: the blank line and the hint
+        // under them are inside the box and are not settings.
         let row = ((y - rows_top) / self.line_height()) as usize;
-        (row < ROWS).then_some(row)
+        if row >= self.rows_room() {
+            return None;
+        }
+        Some(self.first() + row)
     }
 
     /// Shapes the title and the body if they changed.
@@ -921,12 +965,14 @@ impl Preferences {
         }
 
         let mut text = String::new();
+        let first = self.first();
+        let room = self.rows_room();
         // Where an open list covers a row's value, the value is not drawn.
         // Glyph passes here run after every rectangle, so a panel background
         // cannot hide text queued beside it -- blanking the covered cells is what
         // stops the values showing through the list.
-        for (index, row) in Row::ALL.iter().enumerate() {
-            if index > 0 {
+        for (index, row) in Row::ALL.iter().enumerate().skip(first).take(room) {
+            if index > first {
                 text.push('\n');
             }
             let label = self.label(*row);
@@ -937,7 +983,7 @@ impl Preferences {
             }
             let value = self.value(*row);
             let hidden = covered.is_some_and(|(panel_top, panel_bottom)| {
-                let row_top = rows_top + index as f32 * self.line_height();
+                let row_top = rows_top + (index - first) as f32 * self.line_height();
                 let row_bottom = row_top + self.line_height();
                 panel_top < row_bottom && panel_bottom > row_top
             });
@@ -952,7 +998,7 @@ impl Preferences {
         // last rows sit right above the hint, so a list opened on one of them
         // hangs past the bottom of the dialog and over the keys.
         text.push_str("\n\n");
-        let hint_top = rows_top + ROWS as f32 * self.line_height() + self.line_height();
+        let hint_top = rows_top + room as f32 * self.line_height() + self.line_height();
         let hint_hidden = covered.is_some_and(|(panel_top, panel_bottom)| {
             panel_top < hint_top + self.line_height() && panel_bottom > hint_top
         });
@@ -1039,7 +1085,7 @@ impl Preferences {
         let rows_top = top + PADDING + self.line_height() * 2.0;
         quads.push(
             left + 1.0,
-            rows_top + self.selected as f32 * self.line_height(),
+            rows_top + (self.selected - self.first()) as f32 * self.line_height(),
             width - 2.0,
             self.line_height(),
             theme.menu_hover.to_linear(),
@@ -1497,7 +1543,9 @@ mod tests {
     fn a_new_density_moves_the_rows_and_their_highlight() {
         let mut prefs = dialog();
         prefs.open(&Settings::default());
-        prefs.set_viewport(1000.0, 900.0);
+        // Tall enough for the whole box at either density: this test is about
+        // the row pitch, and a window that capped the box would change it.
+        prefs.set_viewport(1000.0, 4000.0);
         // The row pitch and the highlight over it are the metrics' line height.
         // A copy kept beside the metrics is what left both at the size the
         // window opened at while the labels grew, which is the fault this test
@@ -1886,12 +1934,13 @@ mod tests {
     }
 
     #[test]
-    fn a_panel_too_tall_for_the_title_blanks_it() {
+    fn a_panel_too_tall_for_the_window_blanks_the_title() {
         let mut prefs = dialog();
-        // A list this long cannot fit under the title in a window this short,
-        // so the panel takes the whole dialog and the title is blanked rather
-        // than drawn through it.
-        prefs.set_viewport(1000.0, 300.0);
+        // A panel that cannot stand under the title anywhere in the window
+        // takes the dialog from the top, and the title is blanked rather than
+        // drawn through it. A window this short is the only way there now: the
+        // rows are paged, so the panel hangs off a row that is on screen.
+        prefs.set_viewport(1000.0, 60.0);
         let mut installed: Vec<crate::i18n::Language> = Vec::new();
         for index in 0..30 {
             installed.push(language(
@@ -1907,6 +1956,122 @@ mod tests {
         prefs.close_picker();
         prefs.prepare(&mut FontSystem::new());
         assert_eq!(prefs.title_shaped, prefs.title());
+    }
+
+    #[test]
+    fn a_window_shorter_than_the_list_pages_to_the_lit_row() {
+        let mut prefs = dialog();
+        // A 1080p window at scale one: the box would be 1,408 pixels tall, so it
+        // is capped at the window and the rows are paged.
+        prefs.set_viewport(1000.0, 1000.0);
+        prefs.open(&Settings::default());
+        assert_eq!(prefs.height(), 1000.0);
+        // Forty-four rows of the sixty-five fit; the rest are reached by
+        // walking,
+        // and the lit row stays inside the box rather than scrolling past the
+        // frame where nobody can see it.
+        assert_eq!(prefs.rows_room(), 44);
+        assert_eq!(prefs.first(), 0);
+        let mut seen = Vec::new();
+        for _ in 0..(ROWS + 5) {
+            prefs.move_selection(1);
+            seen.push(prefs.first());
+        }
+        let last = *seen.last().expect("a step");
+        assert_eq!(last, ROWS - prefs.rows_room());
+        // The label of the last row is in the body, and the first row's is not.
+        prefs.prepare(&mut FontSystem::new());
+        assert!(prefs.body_shaped.contains(Row::Shortcuts.label()));
+        assert!(!prefs.body_shaped.contains(Row::Theme.label()));
+        // Home puts it back, which is the same rule the walk down used.
+        prefs.move_selection(-(ROWS as isize));
+        assert_eq!(prefs.first(), 0);
+        assert_eq!(prefs.selected(), Row::Theme);
+    }
+
+    #[test]
+    fn a_click_lands_on_the_row_under_it_after_paging() {
+        let mut prefs = dialog();
+        prefs.set_viewport(1000.0, 1000.0);
+        prefs.open(&Settings::default());
+        let (left, top) = prefs.origin();
+        let rows_top = top + PADDING + prefs.line_height() * 2.0;
+        // The first click is the first row, the second is the row after it.
+        assert_eq!(prefs.row_at(left + 20.0, rows_top + 5.0), Some(0));
+        assert_eq!(
+            prefs.row_at(left + 20.0, rows_top + prefs.line_height() + 5.0),
+            Some(1)
+        );
+        // Walked to the end, the same two pixels are the last two rows on
+        // screen, which is the whole point of the offset.
+        prefs.move_selection(ROWS as isize);
+        let bottom = top + PADDING + (2.0 + prefs.rows_room() as f32 - 1.0) * prefs.line_height();
+        assert_eq!(
+            prefs.row_at(left + 20.0, bottom + 5.0),
+            Some(ROWS - 1)
+        );
+        // And the blank line under the last row is not a row at all.
+        assert_eq!(
+            prefs.row_at(left + 20.0, rows_top + prefs.rows_room() as f32 * prefs.line_height() + 5.0),
+            None
+        );
+    }
+
+    #[test]
+    fn a_list_belongs_under_the_row_it_belongs_to_after_paging() {
+        let mut prefs = dialog();
+        prefs.set_viewport(1000.0, 1000.0);
+        let mut installed: Vec<crate::i18n::Language> = Vec::new();
+        for index in 0..30 {
+            installed.push(language(
+                &format!("lang{index}.xml"),
+                &format!("Language {index:02}"),
+            ));
+        }
+        prefs.set_languages(&installed);
+        prefs.open(&Settings::default());
+        // The Language row is near the end of the list, so a paged window draws
+        // it at the bottom of the box rather than at its number in `Row::ALL`.
+        open_row(&mut prefs, Row::Language);
+        prefs.prepare(&mut FontSystem::new());
+        let panel = prefs.picker_layout().expect("a panel");
+        let (_, top) = prefs.origin();
+        let rows_top = top + PADDING + prefs.line_height() * 2.0;
+        let drawn = prefs.selected - prefs.first();
+        let anchor = rows_top + drawn as f32 * prefs.line_height();
+        // The panel is the row's neighbour, above it or below it, and it is in
+        // the window either way.
+        assert!(panel.top + panel.height <= 1000.0, "{}", panel.top);
+        assert!(
+            panel.top <= anchor + prefs.line_height() + 1.0
+                && panel.top + panel.height >= anchor - 1.0,
+            "{} {}",
+            panel.top,
+            anchor
+        );
+    }
+
+    #[test]
+    fn a_short_window_leaves_the_title_readable() {
+        let mut prefs = dialog();
+        // The ordinary short window: the rows are paged, so the row a list
+        // belongs to is one of the rows on screen and the panel stands under
+        // the title rather than over it.
+        prefs.set_viewport(1000.0, 300.0);
+        let mut installed: Vec<crate::i18n::Language> = Vec::new();
+        for index in 0..30 {
+            installed.push(language(
+                &format!("lang{index}.xml"),
+                &format!("Language {index:02}"),
+            ));
+        }
+        prefs.set_languages(&installed);
+        prefs.open(&Settings::default());
+        open_row(&mut prefs, Row::Language);
+        prefs.prepare(&mut FontSystem::new());
+        assert_eq!(prefs.title_shaped, prefs.title());
+        let panel = prefs.picker_layout().expect("a panel");
+        assert!(panel.top >= PADDING + prefs.line_height(), "{}", panel.top);
     }
 
     #[test]
@@ -2160,9 +2325,9 @@ mod tests {
     #[test]
     fn a_list_over_the_hint_blanks_it() {
         let mut prefs = dialog();
-        // Ten rows fit in a short window, and they end well above the hint, so
-        // the keys stay on screen for as long as the list is short enough.
-        prefs.set_viewport(1000.0, 300.0);
+        // A window that holds the whole list: the rows end well above the hint,
+        // so the keys stay on screen for as long as the list is short enough.
+        prefs.set_viewport(1000.0, prefs.height() + 40.0);
         prefs.open(&Settings::default());
         open_row(&mut prefs, Row::Theme);
         prefs.prepare(&mut FontSystem::new());
