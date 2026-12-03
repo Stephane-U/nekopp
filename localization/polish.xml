@@ -600,6 +600,7 @@
                 <Item id="Yes" name="Tak"/>
                 <Item id="No" name="Nie"/>
                 <Item id="Always Yes" name="Zawsze tak"/>
+                <Item id="Allow Loading Symlinks" name="Podążaj za dowiązaniami"/>
             </Main>
         </Menu>
     </Native-Langue>

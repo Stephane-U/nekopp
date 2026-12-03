@@ -600,6 +600,7 @@
                 <Item id="Yes" name="Так"/>
                 <Item id="No" name="Ні"/>
                 <Item id="Always Yes" name="Завжди так"/>
+                <Item id="Allow Loading Symlinks" name="Переходити за символічними посиланнями"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -600,6 +600,7 @@
                 <Item id="Yes" name="はい"/>
                 <Item id="No" name="いいえ"/>
                 <Item id="Always Yes" name="常にはい"/>
+                <Item id="Allow Loading Symlinks" name="シンボリックリンクをたどる"/>
             </Main>
         </Menu>
     </Native-Langue>

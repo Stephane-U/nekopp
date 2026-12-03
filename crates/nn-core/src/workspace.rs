@@ -97,6 +97,13 @@ pub struct Tree {
     matched: HashSet<PathBuf>,
     /// Whether the scan hit `MAX_ENTRIES` and stopped early.
     truncated: bool,
+    /// Whether a link to a directory is walked like the directory it names.
+    ///
+    /// Off by default, which is what this scan did before the switch existed:
+    /// a link shows as a row and is never entered. That is also the only cheap
+    /// answer, since following one is a stat per link, and it is the safe one,
+    /// since a link can lead back to a directory already walked.
+    follow_symlinks: bool,
 }
 
 impl Tree {
@@ -127,6 +134,11 @@ impl Tree {
         self.all.clear();
         self.truncated = false;
         let roots = self.roots.clone();
+        // The directories already walked, by their real path, so that a link
+        // leading back into the tree is listed once and not entered again.
+        // The set is built whether or not links are followed: a root that is
+        // itself a link would otherwise be the one loop the guard cannot see.
+        let mut seen: HashSet<PathBuf> = HashSet::new();
         for root in &roots {
             let name = root
                 .file_name()
@@ -139,7 +151,10 @@ impl Tree {
                 dir: true,
                 depth: 0,
             });
-            self.walk(root, 1);
+            if let Ok(real) = root.canonicalize() {
+                seen.insert(real);
+            }
+            self.walk(root, 1, &mut seen);
             if self.truncated {
                 break;
             }
@@ -147,7 +162,7 @@ impl Tree {
         self.rebuild_matched();
     }
 
-    fn walk(&mut self, dir: &Path, depth: u8) {
+    fn walk(&mut self, dir: &Path, depth: u8, seen: &mut HashSet<PathBuf>) {
         // Too deep is not the same as too big: a tree that stops descending is
         // complete as far as the panel is concerned, while one that stops
         // collecting has rows missing and says so in its header.
@@ -161,12 +176,24 @@ impl Tree {
         let Ok(entries) = std::fs::read_dir(dir) else {
             return;
         };
-        let mut children: Vec<(PathBuf, bool)> = entries
+        let follow = self.follow_symlinks;
+        let mut children: Vec<(PathBuf, bool, bool)> = entries
             .filter_map(|e| e.ok())
             .filter_map(|e| {
                 let path = e.path();
-                let meta = e.metadata().ok()?;
-                Some((path, meta.is_dir()))
+                // `DirEntry::metadata` describes the link, not what it names,
+                // which is why a link to a directory was a leaf here: the row
+                // said file because the link is not a directory.
+                let own = e.metadata().ok()?;
+                let link = own.file_type().is_symlink();
+                let target = match (link, follow) {
+                    (true, true) => std::fs::metadata(&path).ok(),
+                    _ => None,
+                };
+                // A link whose target is gone keeps the row the link itself
+                // gives, so the panel does not hide a name that is there.
+                let meta = target.unwrap_or(own);
+                Some((path, meta.is_dir(), link))
             })
             .collect();
         // Directories first, then by name, case-insensitively. The same order a
@@ -179,7 +206,7 @@ impl Tree {
                 an.to_lowercase().cmp(&bn.to_lowercase())
             })
         });
-        for (path, is_dir) in children {
+        for (path, is_dir, link) in children {
             if self.all.len() >= MAX_ENTRIES {
                 self.truncated = true;
                 return;
@@ -198,8 +225,23 @@ impl Tree {
                 dir: is_dir,
                 depth,
             });
-            if is_dir {
-                self.walk(&path, depth + 1);
+            // A directory reached through a link is entered only if the scan
+            // has not already walked it: a link back to the root would
+            // otherwise walk the whole tree again, once per loop.
+            let enter = if !is_dir {
+                false
+            } else if link && follow {
+                match path.canonicalize() {
+                    Ok(real) => seen.insert(real),
+                    // A link the system cannot resolve is a row with nothing
+                    // under it, which is what the panel should show.
+                    Err(_) => false,
+                }
+            } else {
+                true
+            };
+            if enter {
+                self.walk(&path, depth + 1, seen);
             }
         }
     }
@@ -222,6 +264,35 @@ impl Tree {
     /// Whether the last scan stopped at `MAX_ENTRIES`.
     pub fn is_truncated(&self) -> bool {
         self.truncated
+    }
+
+    /// Whether the scan follows a link to a directory into it.
+    pub fn follows_symlinks(&self) -> bool {
+        self.follow_symlinks
+    }
+
+    /// Tells the tree whether to follow links, and rescans when that changes.
+    ///
+    /// Nothing happens when the answer is already the one asked for, which is
+    /// what makes it safe to call on every preference change: a scan walks ten
+    /// thousand entries and a reader stepping past a row they did not mean to
+    /// touch should not pay for one.
+    pub fn set_follow_symlinks(&mut self, follow: bool) {
+        if self.follow_symlinks == follow {
+            return;
+        }
+        self.follow_symlinks = follow;
+        self.rescan();
+    }
+
+    /// The same tree, told whether to follow links, and rescanned if that is
+    /// news.
+    ///
+    /// The builder a panel wants: `Tree::scan(&roots).with_follow_symlinks(on)`
+    /// is one expression, and the flag then survives every later `rescan`.
+    pub fn with_follow_symlinks(mut self, follow: bool) -> Tree {
+        self.set_follow_symlinks(follow);
+        self
     }
 
     /// Every entry the scan found, visible or not.
@@ -423,6 +494,19 @@ mod tests {
 
         fn dir(&self, rel: &str) {
             std::fs::create_dir_all(self.0.join(rel)).unwrap();
+        }
+
+        /// A link at `rel` naming `target`, and whether the system made one.
+        ///
+        /// Every caller returns early when it cannot: the scan under test is
+        /// this crate's, not the filesystem's, and a platform without links has
+        /// nothing to prove about them.
+        fn link(&self, rel: &str, target: &Path) -> bool {
+            let path = self.0.join(rel);
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).unwrap();
+            }
+            std::os::unix::fs::symlink(target, path).is_ok()
         }
     }
 
@@ -633,6 +717,96 @@ mod tests {
         let mut tree = Tree::scan(&[one.root()]);
         tree.set_roots(&[two.root()]);
         assert_eq!(names(&tree.rows()), vec!["root", "b.txt"]);
+    }
+
+    #[test]
+    fn a_link_is_a_leaf_until_the_tree_is_told_to_follow_it() {
+        let scratch = Scratch::new("symlink");
+        scratch.dir("real");
+        scratch.file("real/inner.txt");
+        if !scratch.link("linked", &scratch.root().join("real")) {
+            return;
+        }
+        // Off, which is the default: the row is there and it is a file, because
+        // the metadata of a link describes the link and not what it names.
+        let tree = Tree::scan(std::slice::from_ref(&scratch.root()));
+        assert!(!tree.follows_symlinks());
+        let row = tree
+            .entries()
+            .iter()
+            .find(|entry| entry.name == "linked")
+            .expect("the link is a row");
+        assert!(!row.dir, "a link should not claim to be a directory");
+        // Nothing stands under the link's own path: what the target holds is in
+        // the scan, but only through the real directory the target is.
+        let linked = scratch.root().join("linked");
+        assert!(
+            !tree
+                .entries()
+                .iter()
+                .any(|entry| entry.depth > row.depth && entry.path.starts_with(&linked))
+        );
+        // On: the same row is the directory it names, and what is inside it is
+        // in the scan -- at the link's depth, under the link's name.
+        let tree = Tree::scan(std::slice::from_ref(&scratch.root())).with_follow_symlinks(true);
+        assert!(tree.follows_symlinks());
+        let row = tree
+            .entries()
+            .iter()
+            .find(|entry| entry.name == "linked")
+            .expect("the link is a row");
+        assert!(row.dir);
+        let inner = tree
+            .entries()
+            .iter()
+            .find(|entry| entry.path == linked.join("inner.txt"))
+            .expect("the file behind the link is in the scan");
+        assert_eq!(inner.depth, row.depth + 1);
+    }
+
+    #[test]
+    fn a_link_back_into_the_tree_is_walked_once() {
+        let scratch = Scratch::new("symlink-loop");
+        scratch.file("deep/file.txt");
+        if !scratch.link("deep/loop", &scratch.root()) {
+            return;
+        }
+        let tree = Tree::scan(std::slice::from_ref(&scratch.root())).with_follow_symlinks(true);
+        // The loop names the root, which the scan has already walked, so the
+        // row is there and nothing under it is walked a second time. Without the
+        // guard this file is reached once per level of `MAX_DEPTH`.
+        assert_eq!(
+            tree.entries()
+                .iter()
+                .filter(|entry| entry.name == "file.txt")
+                .count(),
+            1
+        );
+        assert_eq!(
+            tree.entries()
+                .iter()
+                .filter(|entry| entry.name == "loop")
+                .count(),
+            1
+        );
+        assert!(!tree.is_truncated());
+    }
+
+    #[test]
+    fn asking_for_the_flag_a_tree_already_has_keeps_the_scan() {
+        let scratch = Scratch::new("symlink-noop");
+        scratch.file("one.txt");
+        let mut tree = Tree::scan(std::slice::from_ref(&scratch.root()));
+        let before = tree.entries().len();
+        // The tree does not follow, so being told not to is not news and no
+        // second scan happens: the shell calls this on every settings change.
+        tree.set_follow_symlinks(false);
+        assert_eq!(tree.entries().len(), before);
+        tree.set_follow_symlinks(true);
+        assert!(tree.follows_symlinks());
+        // A flag that survives a rescan is the whole point of keeping it.
+        tree.set_roots(std::slice::from_ref(&scratch.root()));
+        assert!(tree.follows_symlinks());
     }
 
     #[test]

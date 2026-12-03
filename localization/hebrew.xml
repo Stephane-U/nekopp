@@ -603,6 +603,7 @@
                 <Item id="Yes" name="כן"/>
                 <Item id="No" name="לא"/>
                 <Item id="Always Yes" name="תמיד כן"/>
+                <Item id="Allow Loading Symlinks" name="מעקב אחר קישורים סימבוליים"/>
             </Main>
         </Menu>
     </Native-Langue>

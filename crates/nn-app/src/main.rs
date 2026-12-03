@@ -2483,6 +2483,14 @@ impl State {
         // Count row decides how many rows it has and the submenu row decides
         // where they stand.
         self.sync_recent();
+        // The workspace panel follows links only when the row says so, and the
+        // row is read here rather than on the next scan so that the panel in
+        // front changes with the dialog.
+        if self.folder.is_open() {
+            self.folder
+                .tree_mut()
+                .set_follow_symlinks(self.settings.follow_symlinks);
+        }
         self.apply_language();
         self.apply_saved_theme();
         self.reload_context_layout();
@@ -4116,6 +4124,15 @@ impl State {
         }
     }
 
+    /// A panel tree from `roots`, following links when the row says so.
+    ///
+    /// One function rather than the flag repeated at each of the three places a
+    /// tree is built: the Folder as Workspace panel and the ten project panels
+    /// are scanned by the same scan and answer the same preference.
+    fn panel_tree(&self, roots: &[std::path::PathBuf]) -> Tree {
+        Tree::scan(roots).with_follow_symlinks(self.settings.follow_symlinks)
+    }
+
     /// Adopts a directory as the workspace root and shows the panel.
     fn adopt_workspace(&mut self, path: &std::path::Path) {
         if !path.is_dir() {
@@ -4123,7 +4140,7 @@ impl State {
                 .set_message(Some(format!("{} is not a folder", path.display())));
             return;
         }
-        let tree = Tree::scan(&[path.to_path_buf()]);
+        let tree = self.panel_tree(&[path.to_path_buf()]);
         self.folder.show(tree, "Folder as Workspace");
         // The panel is now showing a plain folder, not a project, so the project
         // it was showing before must not come back on the next refresh.
@@ -9462,7 +9479,7 @@ impl State {
             self.folder.close();
         } else {
             let root = self.workspace_root();
-            let tree = Tree::scan(&[root]);
+            let tree = self.panel_tree(&[root]);
             self.folder.show(tree, "Folder as Workspace");
             self.workspace = None;
         }
@@ -9501,7 +9518,8 @@ impl State {
             .active_project()
             .map(|p| p.name.clone())
             .unwrap_or_else(|| format!("Project {}", index + 1));
-        self.folder.show(Tree::scan(&roots), name);
+        let tree = self.panel_tree(&roots);
+        self.folder.show(tree, name);
         self.workspace = Some(index);
         self.resize_view();
         self.window.request_redraw();

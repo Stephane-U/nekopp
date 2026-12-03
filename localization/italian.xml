@@ -600,6 +600,7 @@
                 <Item id="Yes" name="Sì"/>
                 <Item id="No" name="No"/>
                 <Item id="Always Yes" name="Sempre sì"/>
+                <Item id="Allow Loading Symlinks" name="Segui i collegamenti simbolici"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -600,6 +600,7 @@
                 <Item id="Yes" name="Ja"/>
                 <Item id="No" name="Nei"/>
                 <Item id="Always Yes" name="Alltid ja"/>
+                <Item id="Allow Loading Symlinks" name="Følg symbolske lenker"/>
             </Main>
         </Menu>
     </Native-Langue>

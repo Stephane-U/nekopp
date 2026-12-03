@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 64;
+pub const ROWS: usize = 65;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,6 +128,8 @@ pub enum Row {
     RecentSubmenu,
     /// Whether Save All asks before it writes every open file.
     SaveAllConfirm,
+    /// Whether the workspace panels follow a link into the directory it names.
+    FollowSymlinks,
     /// Whether a large document stops being highlighted and folded.
     LargeFile,
     /// The size above which that happens, in megabytes.
@@ -203,6 +205,7 @@ impl Row {
         Row::RecentCount,
         Row::RecentSubmenu,
         Row::SaveAllConfirm,
+        Row::FollowSymlinks,
         Row::LargeFile,
         Row::LargeFileSize,
         Row::AllowComplete,
@@ -319,6 +322,10 @@ impl Row {
             // `Enable Save All confirm dialog`, shortened here like the other
             // labels that would push the value column of every row right.
             Row::SaveAllConfirm => "Ask Before Save All",
+            // The manual's MISC page again, and its own sentence: the box
+            // decides whether the workspace panel follows a link, and it is
+            // cleared because following one costs a stat and can lead back.
+            Row::FollowSymlinks => "Allow Loading Symlinks",
             // The manual's Performance page, whose two controls are the switch
             // and the size that triggers it. Prefixed rather than given a page
             // heading, for the reason the New Document rows give: this list has
@@ -373,6 +380,7 @@ impl Row {
                 | Row::AppendExtension
                 | Row::RecentSubmenu
                 | Row::SaveAllConfirm
+                | Row::FollowSymlinks
                 | Row::LargeFile
                 | Row::AllowComplete
                 | Row::AllowSmart
@@ -590,6 +598,7 @@ pub fn value_of_for(
         Row::RecentCount => format!("{}", settings.recent_count),
         Row::RecentSubmenu => on_off(settings.recent_submenu),
         Row::SaveAllConfirm => on_off(settings.save_all_confirm),
+        Row::FollowSymlinks => on_off(settings.follow_symlinks),
         Row::LargeFile => on_off(settings.large_file),
         Row::LargeFileSize => format!("{} MB", settings.large_mb),
         Row::AllowComplete => on_off(settings.large_allow_complete),
@@ -862,6 +871,7 @@ pub fn adjust_for(
         }
         Row::RecentSubmenu => settings.recent_submenu = !settings.recent_submenu,
         Row::SaveAllConfirm => settings.save_all_confirm = !settings.save_all_confirm,
+        Row::FollowSymlinks => settings.follow_symlinks = !settings.follow_symlinks,
         Row::LargeFile => settings.large_file = !settings.large_file,
         // One megabyte a press, clamped at both ends: the field is a size a
         // reader knows roughly, and a step of ten would jump past the file they
@@ -1797,6 +1807,35 @@ mod tests {
     }
 
     #[test]
+    fn the_symlink_row_is_a_switch_beside_the_save_all_one() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // The manual's next box on the same page, and the same shape: a switch,
+        // cleared, in the place the page's own order puts it.
+        let rows = Row::ALL;
+        let at = rows
+            .iter()
+            .position(|row| *row == Row::FollowSymlinks)
+            .expect("the row is in the list");
+        assert_eq!(rows[at - 1], Row::SaveAllConfirm);
+        assert_eq!(rows[at + 1], Row::LargeFile);
+        assert!(Row::FollowSymlinks.is_switch());
+        assert_eq!(Row::FollowSymlinks.label(), "Allow Loading Symlinks");
+        assert_eq!(
+            value_of(&settings, Row::FollowSymlinks, &languages, &identity),
+            "Off",
+        );
+        assert!(adjust(&mut settings, Row::FollowSymlinks, 1, &languages));
+        assert!(settings.follow_symlinks);
+        assert_eq!(
+            value_of(&settings, Row::FollowSymlinks, &languages, &identity),
+            "On",
+        );
+        assert!(adjust(&mut settings, Row::FollowSymlinks, -1, &languages));
+        assert!(!settings.follow_symlinks);
+    }
+
+    #[test]
     fn the_save_all_row_is_a_switch_beside_the_recent_files() {
         let mut settings = Settings::default();
         let languages = vec![(String::new(), "English".to_string())];
@@ -1808,7 +1847,9 @@ mod tests {
             .position(|row| *row == Row::SaveAllConfirm)
             .expect("the row is in the list");
         assert_eq!(rows[at - 1], Row::RecentSubmenu);
-        assert_eq!(rows[at + 1], Row::LargeFile);
+        // The next box on the same page follows it, and the Performance rows
+        // come after both.
+        assert_eq!(rows[at + 1], Row::FollowSymlinks);
         assert!(Row::SaveAllConfirm.is_switch());
         assert_eq!(Row::SaveAllConfirm.label(), "Ask Before Save All");
         assert_eq!(

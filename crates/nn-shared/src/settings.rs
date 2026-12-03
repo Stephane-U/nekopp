@@ -953,6 +953,15 @@ pub struct Settings {
     /// manual's own checkbox behaviour, so the box that starts a prompt is the
     /// box the prompt can clear.
     pub save_all_confirm: bool,
+    /// Whether the workspace panels follow symbolic links.
+    ///
+    /// Off by default, which is both what this build did before the row existed
+    /// and what the manual asks for: a link can lead to a directory that leads
+    /// back to itself, and the cap on entries is the only thing between a reader
+    /// and a scan that never ends. Ticked, a link to a directory is walked like
+    /// the directory it names, once -- a directory the scan already visited is
+    /// listed and not entered again.
+    pub follow_symlinks: bool,
     /// Whether the recent files stand in a submenu of their own.
     ///
     /// Off by default, which is what this build did before: the rows sit
@@ -1234,6 +1243,7 @@ impl Default for Settings {
             default_directory: DefaultDirectory::FollowDocument,
             recent_count: 10,
             save_all_confirm: false,
+            follow_symlinks: false,
             recent_submenu: false,
             print_paper: "a4".to_string(),
             print_margins: "normal".to_string(),
@@ -1513,6 +1523,7 @@ impl Settings {
                 }
                 "recent_submenu" => settings.recent_submenu = value == "on",
                 "save_all_confirm" => settings.save_all_confirm = value == "on",
+                "follow_symlinks" => settings.follow_symlinks = value == "on",
                 "tab_double_click_closes" => {
                     settings.tab_double_click_closes = value == "on"
                 }
@@ -1714,6 +1725,10 @@ impl Settings {
         out.push_str(&format!(
             "save_all_confirm {}\n",
             on_off(self.save_all_confirm)
+        ));
+        out.push_str(&format!(
+            "follow_symlinks {}\n",
+            on_off(self.follow_symlinks)
         ));
         out.push_str(&format!("print_paper {}\n", self.print_paper));
         out.push_str(&format!("print_margins {}\n", self.print_margins));
@@ -2393,6 +2408,21 @@ mod tests {
         assert!(!Settings::parse("save_all_confirm off\n").save_all_confirm);
         let round = Settings::parse(&asked.render());
         assert!(round.save_all_confirm);
+    }
+
+    #[test]
+    fn symlinks_are_followed_only_when_the_row_is_ticked() {
+        // Off by default, which is the manual's own default and the only cheap
+        // answer: following a link is a stat per link, and a loop is a scan
+        // that stops at the entry cap instead of at the end of the tree.
+        assert!(!Settings::default().follow_symlinks);
+        let following = Settings::parse("follow_symlinks on\n");
+        assert!(following.follow_symlinks);
+        assert!(!Settings::parse("follow_symlinks off\n").follow_symlinks);
+        // A file that predates the row reads as a tree that does not follow.
+        assert!(!Settings::parse("recent_count 5\n").follow_symlinks);
+        let round = Settings::parse(&following.render());
+        assert!(round.follow_symlinks);
     }
 
     #[test]

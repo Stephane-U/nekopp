@@ -3294,6 +3294,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Recent Files Count | How many recent files the File menu lists, 1 to 30 | 10 |
 | Recent Files in Submenu | On or off: whether the list stands in a `Recent Files` submenu of the File menu | Off |
 | Ask Before Save All | On or off: whether Save All asks `Save all open files?` before it writes | Off |
+| Allow Loading Symlinks | On or off: whether the workspace panels walk into a link to a directory | Off |
 | Large File Restriction | On or off: whether a document past the size below stops being highlighted and folded | On |
 | Large File Size | The size that triggers it, in megabytes, 1 to 4096 | 16 MB |
 | Allow Auto-completion | On or off: whether a document past that size still completes words | Off |
@@ -3471,6 +3472,16 @@ clears the row, which is the manual's own route back to the one-keystroke
 command. Both front-ends ask through the same three shared functions, so the
 window's box and the terminal's prompt line ask the same thing in the same
 words, and the answer means the same three things in both.
+
+Allow Loading Symlinks is the next box on that page, and the manual is honest
+about why it starts cleared: following a link costs a stat per link, and in the
+worst case a scan that never finishes. So the row is off, a link is a row with
+nothing under it, and ticking it makes the workspace panels -- the folder and
+the three projects, in both front-ends -- treat a link to a directory as that
+directory. The guard that makes it safe is not a depth count: the scan keeps the
+real path of every directory it enters, so a link pointing back into the tree is
+listed once and never entered again. A link whose target is gone keeps its row,
+because a name that is there should not vanish from the panel.
 
 The Word Characters row is the manual's Delimiter page, and the second row here
 that opens a field rather than stepping a value. Notepad++ puts two boxes on
@@ -3684,9 +3695,19 @@ minimap: a text editor's job is the text.
 
 A tree of one directory, docked on the left, with a filter field. Directories
 expand on click, files open on double click, and the tree is rescanned when the
-panel is opened or refreshed. The scan is depth-limited and skips hidden entries,
-symbolic links and anything that is not readable, because a tree that follows a
-symlink loop is a tree that hangs the editor.
+panel is opened or refreshed. The scan is depth-limited and skips hidden entries
+and anything that is not readable.
+
+A symbolic link is a row like any other, and whether the scan walks into it is
+the Allow Loading Symlinks row's answer, off by default. Off, a link to a
+directory is drawn as a leaf: the row is there and the directory behind it is
+not, which is what the panel showed before the row existed. On, the row is the
+directory it names and opening it shows what stands behind the link. Either way
+no directory is walked twice -- the scan remembers the real path of everything
+it has entered -- so a link that leads back up the tree is a row with nothing
+under it rather than a scan that never ends. Both front-ends build their trees
+through the same `nn_core::workspace::Tree`, so the row means the same thing in
+the dock of the window and of the terminal.
 
 A filter is a substring match on the name, applied to the flattened rows rather
 than to the tree, so a match deep inside an unexpanded directory still appears.

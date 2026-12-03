@@ -600,6 +600,7 @@
                 <Item id="Yes" name="是"/>
                 <Item id="No" name="否"/>
                 <Item id="Always Yes" name="一律是"/>
+                <Item id="Allow Loading Symlinks" name="載入符號連結"/>
             </Main>
         </Menu>
     </Native-Langue>

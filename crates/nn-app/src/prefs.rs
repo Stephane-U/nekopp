@@ -1463,11 +1463,13 @@ mod tests {
     fn the_dialog_is_centred_in_the_window() {
         let mut prefs = dialog();
         // Tall enough for every row: the dialog is one line per setting, and a
-        // viewport shorter than the list pins it to the corner instead.
-        prefs.set_viewport(1000.0, 1400.0);
+        // viewport shorter than the list pins it to the corner instead. The
+        // number has to clear `Row::ROWS` lines plus the four around them,
+        // which the sixty-five rows of the list have now outgrown at 1400.
+        prefs.set_viewport(1000.0, 1600.0);
         let (left, top) = prefs.origin();
         assert_eq!(left, (1000.0 - WIDTH) / 2.0);
-        assert_eq!(top, (1400.0 - prefs.height()) / 2.0);
+        assert_eq!(top, (1600.0 - prefs.height()) / 2.0);
     }
 
     #[test]

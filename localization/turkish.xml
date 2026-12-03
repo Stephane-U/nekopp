@@ -600,6 +600,7 @@
                 <Item id="Yes" name="Evet"/>
                 <Item id="No" name="Hayır"/>
                 <Item id="Always Yes" name="Her zaman evet"/>
+                <Item id="Allow Loading Symlinks" name="Sembolik bağlantıları izle"/>
             </Main>
         </Menu>
     </Native-Langue>

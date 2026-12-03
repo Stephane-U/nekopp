@@ -1773,6 +1773,14 @@ impl App {
         // decides: the window hands the same list to its own bar.
         self.find.set_words(self.settings.words());
         self.apply_language();
+        // The dock follows links only when the row says so, and the row is read
+        // here rather than on the next scan so that an open tree changes with
+        // the dialog.
+        if self.workspace.is_open() {
+            self.workspace
+                .tree_mut()
+                .set_follow_symlinks(self.settings.follow_symlinks);
+        }
         self.keymap = self.settings.keymap.clone();
         self.bind_focus_other();
         // The imported theme last, because a file wins over the theme choice and
@@ -5327,6 +5335,14 @@ impl App {
     /// The window's command and the window's starting folder: the one the
     /// document in front lives in, and this shell's working directory for a
     /// buffer that has no file yet.
+    /// A dock tree from `roots`, following links when the row says so.
+    ///
+    /// The window's helper, one for one: the folder panel and the ten project
+    /// panels are the same scan and answer the same preference.
+    fn panel_tree(&self, roots: &[PathBuf]) -> Tree {
+        Tree::scan(roots).with_follow_symlinks(self.settings.follow_symlinks)
+    }
+
     fn toggle_workspace(&mut self) {
         // The dock holds one tree: showing the folder is what puts a project
         // panel away, so the slot is forgotten here rather than left to say a
@@ -5337,7 +5353,7 @@ impl App {
             return;
         }
         let root = self.workspace_root();
-        let tree = Tree::scan(&[root]);
+        let tree = self.panel_tree(&[root]);
         self.workspace.show(tree, "Folder as Workspace");
     }
 
@@ -5385,7 +5401,7 @@ impl App {
             .active_project()
             .map(|project| project.name.clone())
             .unwrap_or_else(|| format!("Project {}", index + 1));
-        let tree = Tree::scan(&roots);
+        let tree = self.panel_tree(&roots);
         self.workspace.show(tree, name);
         self.project_slot = Some(index);
     }
@@ -5452,7 +5468,7 @@ impl App {
             self.say(&message, true);
             return;
         }
-        let tree = Tree::scan(std::slice::from_ref(&path));
+        let tree = self.panel_tree(std::slice::from_ref(&path));
         self.workspace.show(tree, "Folder as Workspace");
         self.project_slot = None;
         self.say(&format!("workspace: {}", path.display()), false);
@@ -12496,6 +12512,59 @@ mod tests {
             column_of(&rows[text], "the document"),
             Some(dock + 3),
             "{rows:?}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_dock_follows_a_link_only_when_the_row_is_on() {
+        let dir = workspace_folder("symlink");
+        // A link to the subfolder, so the same file is reachable two ways.
+        if std::os::unix::fs::symlink(dir.join("sub"), dir.join("linked")).is_err() {
+            let _ = std::fs::remove_dir_all(&dir);
+            return;
+        }
+        let mut app = no_bar(App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open"));
+        // Off, which is the default: the link is a row with nothing under it.
+        app.run(Action::FolderAsWorkspace);
+        let mut off = Vec::new();
+        for index in 0..app.workspace.row_count() {
+            let path = app.workspace.path_at(index).expect("a row");
+            off.push(path.to_string_lossy().into_owned());
+        }
+        assert!(
+            !off.iter().any(|path| path.contains("/linked/")),
+            "{off:?}"
+        );
+        // On: the row is the folder it names, so opening it shows what stands
+        // behind the link. The dock is rebuilt with the row on, which is what
+        // pressing Folder as Workspace again does.
+        app.workspace.close();
+        app.settings.follow_symlinks = true;
+        app.run(Action::FolderAsWorkspace);
+        walk_to(&mut app, "linked");
+        app.handle(Key::Enter);
+        let mut on = Vec::new();
+        for index in 0..app.workspace.row_count() {
+            let path = app.workspace.path_at(index).expect("a row");
+            on.push(path.to_string_lossy().into_owned());
+        }
+        assert!(
+            on.iter().any(|path| path.ends_with("/linked/deep.txt")),
+            "{on:?}"
+        );
+        // Flipping the row reaches the tree that is already open, which is what
+        // `apply_settings` is for: no second Folder as Workspace press.
+        app.settings.follow_symlinks = false;
+        app.apply_settings();
+        let mut again = Vec::new();
+        for index in 0..app.workspace.row_count() {
+            let path = app.workspace.path_at(index).expect("a row");
+            again.push(path.to_string_lossy().into_owned());
+        }
+        assert!(
+            !again.iter().any(|path| path.contains("/linked/")),
+            "{again:?}"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -600,6 +600,7 @@
                 <Item id="Yes" name="Ano"/>
                 <Item id="No" name="Ne"/>
                 <Item id="Always Yes" name="Vždy ano"/>
+                <Item id="Allow Loading Symlinks" name="Sledovat symbolické odkazy"/>
             </Main>
         </Menu>
     </Native-Langue>

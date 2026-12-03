@@ -600,6 +600,7 @@
                 <Item id="Yes" name="Ναι"/>
                 <Item id="No" name="Όχι"/>
                 <Item id="Always Yes" name="Πάντα ναι"/>
+                <Item id="Allow Loading Symlinks" name="Ακολούθηση συμβολικών συνδέσμων"/>
             </Main>
         </Menu>
     </Native-Langue>
