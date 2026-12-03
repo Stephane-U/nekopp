@@ -97,7 +97,7 @@ pub use run::{
 pub use search::{next_match, Search, SearchError, SearchMode, SearchOptions, STEP_LIMIT};
 pub use selection::{map_position, Selection, Selections};
 pub use symbols::{scan as scan_symbols, Kind as SymbolKind, Symbol};
-pub use udl::{Construct, Rgb8, Udl, UdlLexer, UdlSet};
+pub use udl::{Construct, Delimiter, Rgb8, Udl, UdlLexer, UdlSet};
 pub use undo::{Edit, Step as UndoStep, UndoStack};
 pub use viewport::Viewport;
 pub use word::WordChars;

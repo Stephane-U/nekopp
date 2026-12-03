@@ -109,6 +109,28 @@ pub mod slot {
     pub const COUNT: usize = 21;
 }
 
+/// One of the eight delimiter pairs a language can open.
+///
+/// A pair is written in three slots -- opening, escape and closing marker --
+/// and a slot can hold more than one marker, so each side is a list rather than
+/// a string. The shipped Markdown language closes its second pair with
+/// `05((EOL `))`, a close list of the three line endings and a backtick.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Delimiter {
+    /// Which of the eight pairs this is, counted from zero.
+    ///
+    /// Kept because a language that defines only its third pair colours that
+    /// pair with the third `DELIMITERS` style, not the first: Notepad++ numbers
+    /// the styles by slot, not by order of definition.
+    pub pair: usize,
+    /// Every string that opens the span.
+    pub opens: Vec<String>,
+    /// Every string that escapes the character after it inside the span.
+    pub escapes: Vec<String>,
+    /// Every string that closes it. An empty list runs to the end of the line.
+    pub closes: Vec<String>,
+}
+
 /// A language defined by data.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Udl {
@@ -122,8 +144,8 @@ pub struct Udl {
     pub line_comments: Vec<String>,
     /// Up to two open/close pairs that comment out a span.
     pub block_comments: Vec<(String, String)>,
-    /// Up to eight open/close pairs that mark a string-like span.
-    pub delimiters: Vec<(String, String)>,
+    /// Up to eight pairs that mark a string-like span.
+    pub delimiters: Vec<Delimiter>,
     /// The characters drawn as punctuation.
     pub operators: Vec<char>,
     /// The eight keyword groups.
@@ -238,18 +260,24 @@ impl Udl {
         }
     }
 
-    /// Reads the `Delimiters` slots.
+    /// Reads the `Delimiters` list.
     ///
-    /// Twelve pairs of slots, of which Notepad++'s dialog offers eight. Reading
-    /// all twelve costs nothing and means a file written by a build that offers
-    /// more still loads.
+    /// Eight pairs of three slots: opening marker, escape marker, closing
+    /// marker, so `00" 01\ 02"` is the first pair. A slot may hold more than one
+    /// marker, and a marker may be written as a `(( ... ))` group whose words
+    /// are alternatives, in which the word `EOL` stands for the three line
+    /// endings.
     fn read_delimiters(&mut self, body: &str) {
         let slots = slot_list(body);
-        for pair in 0..12 {
-            let open = slot_text(&slots, pair * 2);
-            if !open.is_empty() {
-                self.delimiters
-                    .push((open, slot_text(&slots, pair * 2 + 1)));
+        for pair in 0..8 {
+            let delimiter = Delimiter {
+                pair,
+                opens: slot_entries(&slots, pair * 3),
+                escapes: slot_entries(&slots, pair * 3 + 1),
+                closes: slot_entries(&slots, pair * 3 + 2),
+            };
+            if !delimiter.opens.is_empty() {
+                self.delimiters.push(delimiter);
             }
         }
     }
@@ -280,25 +308,92 @@ fn slot_text(slots: &[(usize, String)], index: usize) -> String {
         .unwrap_or_default()
 }
 
-/// The `NNtext` entries in a keyword list.
+/// Every marker written in one numbered slot, with the groups expanded.
+///
+/// A group is `((word word ...))`, and its words are alternatives rather than
+/// one marker with spaces in it: the delimiters list cannot otherwise hold a
+/// marker spelled with a space, and the line endings need it -- `EOL` in a group
+/// is not two characters but the three ways a line can end.
+fn slot_entries(slots: &[(usize, String)], index: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    for (at, text) in slots {
+        if *at != index {
+            continue;
+        }
+        let group = text
+            .strip_prefix("((")
+            .and_then(|rest| rest.strip_suffix("))"));
+        let Some(group) = group else {
+            if !text.is_empty() {
+                out.push(text.clone());
+            }
+            continue;
+        };
+        for word in group.split(' ').filter(|word| !word.is_empty()) {
+            if word == "EOL" {
+                for ending in ["\r\n", "\n", "\r"] {
+                    out.push(ending.to_string());
+                }
+            } else {
+                out.push(word.to_string());
+            }
+        }
+    }
+    out
+}
+
+/// The `NNtext` entries in a keyword list, each with its slot number.
 ///
 /// The two-digit prefix is the slot number. A token shorter than that, or one
 /// whose prefix is not a number, is skipped rather than guessed at: a
 /// mis-numbered slot would put a comment marker in the wrong place, which is
 /// worse than dropping it.
+///
+/// A token can hold spaces when it is a `(( ... ))` group, so the list is split
+/// by hand rather than on whitespace.
 fn slot_list(body: &str) -> Vec<(usize, String)> {
+    let bytes = body.as_bytes();
     let mut out = Vec::new();
-    for token in body.split_whitespace() {
-        if token.len() < 2 || !token.is_char_boundary(2) {
-            continue;
+    let mut at = 0;
+    while at < bytes.len() {
+        while bytes.get(at).is_some_and(|&byte| byte.is_ascii_whitespace()) {
+            at += 1;
         }
-        let (head, tail) = token.split_at(2);
-        let Ok(index) = head.parse::<usize>() else {
-            continue;
-        };
-        out.push((index, tail.to_string()));
+        let start = at;
+        let mut depth = 0usize;
+        while let Some(&byte) = bytes.get(at) {
+            if depth == 0 && byte.is_ascii_whitespace() {
+                break;
+            }
+            let pair = (bytes.get(at), bytes.get(at + 1));
+            if pair == (Some(&b'('), Some(&b'(')) {
+                depth += 1;
+                at += 2;
+                continue;
+            }
+            if depth > 0 && pair == (Some(&b')'), Some(&b')')) {
+                depth -= 1;
+                at += 2;
+                continue;
+            }
+            at += 1;
+        }
+        let token = body.get(start..at).unwrap_or_default();
+        if let Some((index, text)) = numbered(token) {
+            out.push((index, text));
+        }
     }
     out
+}
+
+/// The slot number and the text of one `NNtext` token.
+fn numbered(token: &str) -> Option<(usize, String)> {
+    if token.len() < 2 || !token.is_char_boundary(2) {
+        return None;
+    }
+    let (head, tail) = token.split_at(2);
+    let index = head.parse::<usize>().ok()?;
+    Some((index, tail.to_string()))
 }
 
 /// The keyword group a `KeywordsN` list names, zero-based.
@@ -340,14 +435,44 @@ fn style_slot(name: &str) -> Option<usize> {
 
 /// One construct a language can open: a block comment or a delimiter pair.
 ///
-/// Held as characters rather than as a string because the lexer compares it
-/// against a character slice at every position of every line, and converting on
-/// each comparison would allocate once per character.
+/// Every side is a list, because a slot of a user-defined language may hold more
+/// than one marker and a delimiter pair carries an escape marker besides its
+/// opening and closing ones. Held as characters rather than as strings because
+/// the lexer compares it against a character slice at every position of every
+/// line, and converting on each comparison would allocate once per character.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Construct {
-    pub open: Vec<char>,
-    pub close: Vec<char>,
+    pub opens: Vec<Vec<char>>,
+    pub escapes: Vec<Vec<char>>,
+    pub closes: Vec<Vec<char>>,
     pub style: Style,
+}
+
+impl Construct {
+    /// Whether a line ending closes this construct.
+    ///
+    /// The Markdown language writes `((EOL `))` as a close, which is a marker
+    /// made of nothing but line endings: a span that meets one ends there rather
+    /// than carrying the colour onto the next line.
+    fn closes_at_line_end(&self) -> bool {
+        self.closes
+            .iter()
+            .any(|close| !close.is_empty() && close.iter().all(|ch| *ch == '\n' || *ch == '\r'))
+    }
+}
+
+/// The markers of one slot as character slices, the empty ones dropped.
+fn marker_chars(markers: &[String]) -> Vec<Vec<char>> {
+    markers
+        .iter()
+        .map(|marker| marker.chars().collect::<Vec<char>>())
+        .filter(|marker| !marker.is_empty())
+        .collect()
+}
+
+/// The length of the longest opening marker of `construct`.
+fn longest_open(construct: &Construct) -> usize {
+    construct.opens.iter().map(Vec::len).max().unwrap_or(0)
 }
 
 /// A lexer driven by a [`Udl`].
@@ -375,20 +500,22 @@ impl UdlLexer {
         let mut constructs = Vec::new();
         for (open, close) in &udl.block_comments {
             constructs.push(Construct {
-                open: open.chars().collect(),
-                close: close.chars().collect(),
+                opens: marker_chars(std::slice::from_ref(open)),
+                escapes: Vec::new(),
+                closes: marker_chars(std::slice::from_ref(close)),
                 style: style::COMMENT,
             });
         }
-        for (index, (open, close)) in udl.delimiters.iter().enumerate() {
+        for delimiter in &udl.delimiters {
             constructs.push(Construct {
-                open: open.chars().collect(),
-                close: close.chars().collect(),
-                style: style::UDL_DELIMITER1 + index.min(7) as Style,
+                opens: marker_chars(&delimiter.opens),
+                escapes: marker_chars(&delimiter.escapes),
+                closes: marker_chars(&delimiter.closes),
+                style: style::UDL_DELIMITER1 + delimiter.pair.min(7) as Style,
             });
         }
         let mut order: Vec<usize> = (0..constructs.len()).collect();
-        order.sort_by_key(|&index| std::cmp::Reverse(constructs[index].open.len()));
+        order.sort_by_key(|&index| std::cmp::Reverse(longest_open(&constructs[index])));
 
         let mut keywords = HashMap::new();
         for (group, words) in udl.keywords.iter().enumerate() {
@@ -423,9 +550,10 @@ impl UdlLexer {
     /// The construct opening at `at`, with the length of its opening marker.
     fn construct_at(&self, chars: &[char], at: usize) -> Option<(usize, usize)> {
         for &index in &self.order {
-            let open = &self.constructs[index].open;
-            if !open.is_empty() && chars[at..].starts_with(open) {
-                return Some((index, open.len()));
+            for open in &self.constructs[index].opens {
+                if chars[at..].starts_with(open) {
+                    return Some((index, open.len()));
+                }
             }
         }
         None
@@ -458,8 +586,7 @@ impl Lexer for UdlLexer {
         if let LexState::Udl(number) = state {
             if let Some(construct) = self.constructs.get(number as usize) {
                 let style = construct.style;
-                let close = construct.close.clone();
-                match find_close(&chars, 0, &close) {
+                match find_close(&chars, 0, &construct.closes, &construct.escapes) {
                     Some(end) => {
                         styles[..end].fill(style);
                         i = end;
@@ -474,22 +601,30 @@ impl Lexer for UdlLexer {
 
         while i < chars.len() {
             if let Some((index, open_len)) = self.construct_at(&chars, i) {
-                let style = self.constructs[index].style;
-                let close = self.constructs[index].close.clone();
+                let construct = &self.constructs[index];
+                let style = construct.style;
                 // A construct with no close marker runs to the end of the line,
                 // which is what Notepad++ means by an empty close.
-                if close.is_empty() {
+                if construct.closes.is_empty() {
                     styles[i..].fill(style);
                     return (styles, LexState::Normal);
                 }
-                match find_close(&chars, i + open_len, &close) {
+                match find_close(&chars, i + open_len, &construct.closes, &construct.escapes)
+                {
                     Some(end) => {
                         styles[i..end].fill(style);
                         i = end;
                     }
                     None => {
                         styles[i..].fill(style);
-                        return (styles, LexState::Udl(index as u8));
+                        // A close list that holds a line ending ends the span
+                        // here: the span cannot run past the line it is on.
+                        let next = if construct.closes_at_line_end() {
+                            LexState::Normal
+                        } else {
+                            LexState::Udl(index as u8)
+                        };
+                        return (styles, next);
                     }
                 }
                 continue;
@@ -534,23 +669,38 @@ impl Lexer for UdlLexer {
     }
 }
 
-/// The index just past `close`, searching from `from`.
+/// The index just past the close marker at or after `from`.
 ///
-/// A backslash escapes the character after it, so a delimiter can contain its
-/// own close marker. An empty `close` never matches: the caller treats that as
-/// "to the end of the line" rather than as a zero-length match, which would
-/// loop forever.
-fn find_close(chars: &[char], from: usize, close: &[char]) -> Option<usize> {
-    if close.is_empty() {
+/// An escape marker wins over a close marker at the same position and skips the
+/// character it escapes, so a delimiter can hold its own close: `"a\"b"` is one
+/// span. Only the markers the pair declares escape anything -- a language that
+/// names no escape marker has no escaping at all, which is why `\` inside a pair
+/// that does not list it is an ordinary character.
+///
+/// No close marker never matches: the caller reads an empty list as "to the end
+/// of the line" rather than as a zero-length match, which would loop forever.
+fn find_close(
+    chars: &[char],
+    from: usize,
+    closes: &[Vec<char>],
+    escapes: &[Vec<char>],
+) -> Option<usize> {
+    if closes.is_empty() {
         return None;
     }
     let mut j = from;
     while j < chars.len() {
-        if chars[j] == '\\' {
-            j += 2;
+        if let Some(escape) = escapes
+            .iter()
+            .find(|mark| !mark.is_empty() && chars[j..].starts_with(mark))
+        {
+            j += escape.len() + 1;
             continue;
         }
-        if chars[j..].starts_with(close) {
+        if let Some(close) = closes
+            .iter()
+            .find(|mark| !mark.is_empty() && chars[j..].starts_with(mark))
+        {
             return Some(j + close.len());
         }
         j += 1;
@@ -742,8 +892,19 @@ impl UdlSet {
             ));
 
             let mut delimiters = String::new();
-            for (index, (open, close)) in udl.delimiters.iter().take(12).enumerate() {
-                delimiters.push_str(&format!("{:02}{open} {:02}{close} ", index * 2, index * 2 + 1));
+            for delimiter in udl.delimiters.iter().take(8) {
+                let slots = [
+                    delimiter.opens.as_slice(),
+                    delimiter.escapes.as_slice(),
+                    delimiter.closes.as_slice(),
+                ];
+                for (slot, markers) in slots.iter().enumerate() {
+                    let text = slot_markers(markers);
+                    if !text.is_empty() {
+                        let number = delimiter.pair * 3 + slot;
+                        delimiters.push_str(&format!("{number:02}{text} "));
+                    }
+                }
             }
             out.push_str(&format!(
                 "            <Keywords name=\"Delimiters\">{}</Keywords>\n",
@@ -783,6 +944,37 @@ impl UdlSet {
     }
 }
 
+/// The text of one slot, the inverse of [`slot_entries`].
+///
+/// The three line endings are written back as the one word `EOL`, and a slot
+/// holding more than one marker as a `(( ... ))` group: a space outside a group
+/// would split the marker in two when the file is read again.
+fn slot_markers(markers: &[String]) -> String {
+    let endings = ["\r\n", "\n", "\r"];
+    let mut words: Vec<String> = Vec::new();
+    let mut index = 0;
+    while index < markers.len() {
+        let three = markers.get(index..index + 3);
+        let is_ending = three.is_some_and(|three| {
+            three
+                .iter()
+                .zip(endings)
+                .all(|(marker, ending)| marker.as_str() == ending)
+        });
+        if is_ending {
+            words.push("EOL".to_string());
+            index += 3;
+            continue;
+        }
+        words.push(markers[index].clone());
+        index += 1;
+    }
+    if words.len() == 1 {
+        return words.remove(0);
+    }
+    format!("(({}))", words.join(" "))
+}
+
 /// The `WordsStyle` name for a slot, the inverse of [`style_slot`].
 fn slot_name(slot: usize) -> String {
     match slot {
@@ -816,7 +1008,7 @@ mod tests {
         <KeywordLists>
             <Keywords name="Comments">00# 01 02/* 03*/ 04 05</Keywords>
             <Keywords name="Operators1">- + = &gt; &lt; [ ]</Keywords>
-            <Keywords name="Delimiters">00&quot; 01&quot; 02' 03' 04 05 06 07</Keywords>
+            <Keywords name="Delimiters">00&quot; 01\ 02&quot; 03' 04\ 05'</Keywords>
             <Keywords name="Keywords1">ERROR WARN</Keywords>
             <Keywords name="Keywords2">started stopped</Keywords>
         </KeywordLists>
@@ -938,11 +1130,17 @@ mod tests {
     #[test]
     fn the_delimiter_slots_pair_up() {
         let udl = sample();
+        let pair = |pair: usize, open: &str, escape: &str, close: &str| Delimiter {
+            pair,
+            opens: vec![open.to_string()],
+            escapes: vec![escape.to_string()],
+            closes: vec![close.to_string()],
+        };
         assert_eq!(
             udl.delimiters,
             vec![
-                ("\"".to_string(), "\"".to_string()),
-                ("'".to_string(), "'".to_string()),
+                pair(0, "\"", "\\", "\""),
+                pair(1, "'", "\\", "'"),
             ]
         );
     }
@@ -1073,7 +1271,7 @@ mod tests {
     #[test]
     fn a_longer_opening_marker_wins() {
         let text = r#"<UserLang name="X" ext="x"><KeywordLists>
-            <Keywords name="Delimiters">00""" 01""" 02" 03"</Keywords>
+            <Keywords name="Delimiters">00""" 02""" 03" 05"</Keywords>
         </KeywordLists></UserLang>"#;
         let udl = Udl::parse(text).remove(0);
         let styles = lex(&udl, r#"a """b""" c"#);
@@ -1086,7 +1284,7 @@ mod tests {
     #[test]
     fn a_delimiter_with_no_close_runs_to_the_end_of_the_line() {
         let text = r#"<UserLang name="X" ext="x"><KeywordLists>
-            <Keywords name="Delimiters">00; 01</Keywords>
+            <Keywords name="Delimiters">00;</Keywords>
         </KeywordLists></UserLang>"#;
         let udl = Udl::parse(text).remove(0);
         let mut lexer = udl.lexer();
@@ -1101,6 +1299,98 @@ mod tests {
         let styles = lex(&udl, r#""a\"b" c"#);
         assert_eq!(styles[5], style::UDL_DELIMITER1);
         assert_eq!(styles[7], style::DEFAULT);
+    }
+
+    /// The delimiters list of the Markdown language Notepad++ ships, verbatim.
+    const MARKDOWN: &str = r#"<UserLang name="Markdown" ext="md"><KeywordLists>
+            <Keywords name="Delimiters">00![ 00[ 01\ 02] 02] 03``` 03` 03~~~ 04\ 05``` 05((EOL `)) 05~~~ 06*** 07\ 08((EOL ***)) 09** 10\ 11((EOL **)) 12* 13\ 14((EOL *)) 15** 16\ 17((EOL **)) 18* 19\ 20((EOL *)) 21 22 23</Keywords>
+        </KeywordLists></UserLang>"#;
+
+    #[test]
+    fn a_slot_holds_more_than_one_marker() {
+        let udl = Udl::parse(MARKDOWN).remove(0);
+        // Seven pairs are defined and the empty eighth is left out.
+        let pairs: Vec<usize> = udl.delimiters.iter().map(|pair| pair.pair).collect();
+        assert_eq!(pairs, vec![0, 1, 2, 3, 4, 5, 6]);
+        // Two openings, one escape and two closings, in the order written.
+        assert_eq!(udl.delimiters[0].opens, vec!["![".to_string(), "[".to_string()]);
+        assert_eq!(udl.delimiters[0].escapes, vec!["\\".to_string()]);
+        assert_eq!(udl.delimiters[0].closes, vec!["]".to_string(), "]".to_string()]);
+        assert_eq!(
+            udl.delimiters[1].opens,
+            vec!["```".to_string(), "`".to_string(), "~~~".to_string()]
+        );
+        // `((EOL `))` is a group: the three line endings and a backtick.
+        assert_eq!(
+            udl.delimiters[1].closes,
+            vec![
+                "```".to_string(),
+                "\r\n".to_string(),
+                "\n".to_string(),
+                "\r".to_string(),
+                "`".to_string(),
+                "~~~".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_pair_is_coloured_by_its_own_slot() {
+        let udl = Udl::parse(MARKDOWN).remove(0);
+        // `*a*` is the fifth pair, so it is drawn in the fifth style.
+        let styles = lex(&udl, "x *a* y");
+        assert_eq!(styles[2], style::UDL_DELIMITER5);
+        assert_eq!(styles[4], style::UDL_DELIMITER5);
+        assert_eq!(styles[5], style::DEFAULT);
+        // `**a**` is the fourth, which wins over the fifth at the same place.
+        let styles = lex(&udl, "x **a** y");
+        assert_eq!(styles[2], style::UDL_DELIMITER4);
+        assert_eq!(styles[6], style::UDL_DELIMITER4);
+    }
+
+    #[test]
+    fn a_close_that_holds_a_line_ending_ends_the_span_there() {
+        let udl = Udl::parse(MARKDOWN).remove(0);
+        let mut lexer = udl.lexer();
+        // Emphasis that is never closed stops at the end of the line: the
+        // pair's close list holds the line endings, so the next line starts
+        // outside the span rather than coloured to its end.
+        let (styles, state) = lexer.lex_line("a *b", LexState::Normal);
+        assert_eq!(state, LexState::Normal);
+        assert!(styles[2..].iter().all(|&s| s == style::UDL_DELIMITER5));
+        let (styles, state) = lexer.lex_line("c d", state);
+        assert_eq!(state, LexState::Normal);
+        assert!(styles.iter().all(|&s| s == style::DEFAULT));
+    }
+
+    #[test]
+    fn an_escape_marker_escapes_only_inside_its_own_pair() {
+        let udl = Udl::parse(MARKDOWN).remove(0);
+        // `\*` does not close the emphasis, because the pair lists `\`.
+        let styles = lex(&udl, r"*a\*b*");
+        assert!(styles.iter().all(|&s| s == style::UDL_DELIMITER5));
+        // A pair whose escape slot is empty has no escaping at all, so the
+        // backslash there is an ordinary character and the quote after it
+        // closes the span.
+        let plain = Udl::parse(
+            r#"<UserLang name="X" ext="x"><KeywordLists>
+                <Keywords name="Delimiters">00" 02"</Keywords>
+            </KeywordLists></UserLang>"#,
+        )
+        .remove(0);
+        let styles = lex(&plain, r#""a\"b"#);
+        assert_eq!(styles[3], style::UDL_DELIMITER1);
+        assert_eq!(styles[4], style::DEFAULT);
+    }
+
+    #[test]
+    fn a_group_round_trips_through_the_written_file() {
+        let set = UdlSet::parse(MARKDOWN);
+        let text = set.render();
+        assert!(text.contains("05((``` EOL ` ~~~))"), "{text}");
+        assert!(text.contains("08((EOL ***))"), "{text}");
+        assert!(text.contains("00((![ [)) 01\\ 02((] ]))"), "{text}");
+        assert_eq!(UdlSet::parse(&text), set);
     }
 
     #[test]

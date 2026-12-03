@@ -2699,6 +2699,20 @@ are read, and the two lists are merged because this lexer paints every operator
 as the same punctuation style. A written-back language declares `Operators1`,
 the name its own `udlVersion="2.1"` implies.
 
+A delimiter pair is three slots, not two: opening marker, escape marker and
+closing marker. A slot may hold more than one of each -- the first pair of the
+Markdown language Notepad++ ships is `00![ 00[ 01\ 02] 02]`, two openers, a
+backslash and two closers -- and a marker may be written as a `(( ))` group
+whose words are alternatives, in which the word `EOL` stands for the three ways
+a line can end. The Markdown language closes its backtick pair that way, so the
+span ends at the end of the line as well as at a closing backtick, which is what
+keeps a stray backtick or `*` from colouring the rest of the document. Both are
+read: a span closes at any of its close markers, and its escape marker skips the
+character it escapes, so `\*` inside emphasis stays inside it. A pair that lists
+no escape marker has none, and its backslash is an ordinary character. The
+colour is the pair's own slot, so a language that defines only its third pair is
+drawn in the third delimiter colour rather than the first.
+
 The one judgement call is contrast. A language file is written against *some*
 theme, usually Notepad++'s light default, and applying its colours unchanged on a
 dark theme produces text that cannot be read. The palette therefore enforces a
