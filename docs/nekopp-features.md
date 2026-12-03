@@ -577,18 +577,18 @@ became furniture. `Distraction Free Mode` takes the bar with the strip and the
 status row, and a screen too short for the strip drops the strip and keeps the
 bar.
 
-**`+` and `×` at the right end.** Two square buttons close the bar's row,
+**`+` `▼` `×` at the right end.** Three square buttons close the bar's row,
 laid out from the right edge inwards so that the thirteen titles keep the left
-side whose width the language decides. They run two commands the menus already
-carry: `+` is `File > New`, `×` is `File > Close`, so the tab under the
-pointer goes and unsaved work is asked about as it is asked anywhere else. A
-click on either puts any open dropdown away first, because it is a decision
-about the document and not about the menu. Hovering one lights it; `Menu Bar
-Buttons` in Preferences takes both away and gives their width back to the
-titles, and the terminal draws that row to refuse it -- its bar has no end to
-put a square on. Notepad++'s third button, the `▼` list of open documents, is
-not here: the strip under the bar already names every document, and a list
-beside thirteen menus would be a second way to do the same thing.
+side whose width the language decides. Each runs a command the menus already
+carry: `+` is `File > New`, `▼` is `Window > Document List` -- the chooser of
+open documents, opened at the caret rather than hung under the button, because
+one list with one behaviour is worth more than a second list in a second place
+-- and `×` is `File > Close`, so the tab under the pointer goes and unsaved
+work is asked about as it is asked anywhere else. A click on any of them puts
+an open dropdown away first, because it is a decision about the document and
+not about the menu. Hovering one lights it; `Menu Bar Buttons` in Preferences
+takes all three away and gives their width back to the titles, and the terminal
+draws that row to refuse it -- its bar has no end to put a square on.
 
 **The furniture.** The tab strip with its pin mark and its colours, the split
 view both ways round and turned a quarter, the menu bar and its thirteen

@@ -176,11 +176,16 @@ const SUBMENU_ARROW: &str = "\u{25b8}";
 /// The buttons at the right end of the bar, left to right, with what they run.
 ///
 /// Notepad++'s three: `+` for a new file, `▼` for the list of open files and
-/// `×` for closing the active tab. The middle one is not here yet -- a list of
-/// open documents is a panel this bar does not draw -- so the two that are run
-/// a command the menu already has, which is why they need no state of their
-/// own.
-const MENU_BUTTONS: &[(&str, Action)] = &[("+", Action::New), ("\u{00d7}", Action::CloseTab)];
+/// `×` for closing the active tab. Each runs a command the menus already have,
+/// which is why they need no state of their own: `▼` opens the same chooser the
+/// `Window` menu's `Document List` row does, at the caret rather than under the
+/// bar -- one list, one way in, and the button is a second door to it rather
+/// than a second list.
+const MENU_BUTTONS: &[(&str, Action)] = &[
+    ("+", Action::New),
+    ("\u{25bc}", Action::DocumentList),
+    ("\u{00d7}", Action::CloseTab),
+];
 
 
 
@@ -1408,7 +1413,7 @@ mod tests {
     }
 
     #[test]
-    fn the_two_buttons_sit_at_the_right_end_and_run_their_commands() {
+    fn the_three_buttons_sit_at_the_right_end_and_run_their_commands() {
         let mut bar = bar();
         bar.prepare(&mut FontSystem::new());
         let line = 20.0;
@@ -1417,17 +1422,24 @@ mod tests {
         // A square each, against the right edge, the close button outermost:
         // the bar's left side belongs to the menus, whose width changes with the
         // language.
-        assert_eq!(bar.button_left(1, line, width) + height, width);
-        assert_eq!(bar.button_left(0, line, width) + height, bar.button_left(1, line, width));
-        // The middle of each square is a click on it, and what comes back is the
-        // command the menu already runs.
-        let (new_at, close_at) = (
-            bar.button_left(0, line, width) + height / 2.0,
-            bar.button_left(1, line, width) + height / 2.0,
+        let last = MENU_BUTTONS.len() - 1;
+        assert_eq!(bar.button_left(last, line, width) + height, width);
+        assert_eq!(
+            bar.button_left(last - 1, line, width) + height,
+            bar.button_left(last, line, width)
         );
+        // The middle of each square is a click on it, and what comes back is the
+        // command the menu already runs. `+ ▼ ×`, left to right, as the manual
+        // draws them.
+        let middle = |index: usize| bar.button_left(index, line, width) + height / 2.0;
+        let (new_at, list_at, close_at) = (middle(0), middle(1), middle(2));
         assert_eq!(
             bar.click(new_at, height / 2.0, line, width),
             Some(Action::New)
+        );
+        assert_eq!(
+            bar.click(list_at, height / 2.0, line, width),
+            Some(Action::DocumentList)
         );
         assert_eq!(
             bar.click(close_at, height / 2.0, line, width),
@@ -1449,10 +1461,10 @@ mod tests {
         let mut bar = bar();
         bar.prepare(&mut FontSystem::new());
         let (line, width) = (20.0, 800.0);
-        let middle = bar.button_left(1, line, width) + bar.height(line) / 2.0;
+        let middle = bar.button_left(2, line, width) + bar.height(line) / 2.0;
         // Hovering one highlights it rather than switching menus.
         assert!(bar.hover_at(middle, bar.height(line) / 2.0, line, width));
-        assert_eq!(bar.hover_button, Some(1));
+        assert_eq!(bar.hover_button, Some(2));
         bar.set_buttons(false);
         assert!(!bar.buttons_shown());
         assert_eq!(bar.hover_button, None);
