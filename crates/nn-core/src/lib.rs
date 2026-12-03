@@ -33,6 +33,7 @@ pub mod hash;
 pub mod highlighter;
 pub mod lang;
 pub mod lexer;
+pub mod modeline;
 pub mod numbering;
 pub mod opening;
 pub mod pairs;

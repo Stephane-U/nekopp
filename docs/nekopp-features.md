@@ -1684,6 +1684,18 @@ rather than guessing at a set it cannot write. `ISO-8859-15`, `iso_8859_15`,
 `latin9` and `cp1252` are all read, because a document writes whichever spelling
 its editor wrote.
 
+A comment can say the same thing, which is where an editor with no declaration
+to write puts it. Three spellings are read: a vim modeline (`fenc=` or
+`fileencoding=` after `vim:`, `vim<` or `ex:`, in the first or the last five
+lines, as vim itself reads them), an Emacs `-*- ... -*-` block on the first
+line, and Python's PEP 263 comment on either of the first two. Only a modeline
+is honoured at the foot of the file: a `coding:` comment in the middle of a
+source file is a comment about coding. `fileformat=dos` and the rest of a
+modeline are deliberately left alone, because a comment should not be able to
+rewrite a file's line endings on the next save. The reading is bounded at both
+ends -- four kilobytes at the top and four at the bottom -- so a
+hundred-megabyte log is not read whole to look for a comment it does not have.
+
 - ANSI
 - UTF-8
 - UTF-8-BOM

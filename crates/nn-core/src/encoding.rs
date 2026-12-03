@@ -164,8 +164,24 @@ fn has_windows1252_byte(bytes: &[u8]) -> bool {
         // document spends more than that before it says what it is.
         let head = bytes.get(..bytes.len().min(1024))?;
         let text = String::from_utf8_lossy(head).to_ascii_lowercase();
-        let name = xml_declaration_encoding(&text).or_else(|| meta_charset(&text))?;
-        encoding_by_name(&name)
+        if let Some(name) = xml_declaration_encoding(&text).or_else(|| meta_charset(&text)) {
+            if let Some(encoding) = encoding_by_name(&name) {
+                return Some(encoding);
+            }
+        }
+        // Then the comment at one end of the file, which is where an editor
+        // that has no declaration to write puts the same statement.
+        crate::modeline::encoding(bytes)
+    }
+
+    /// The encoding a document's own name for it selects.
+    ///
+    /// The one table both the declarations inside a file and the modelines in a
+    /// comment are read through, so `utterly latin1` and `&#233;`'s document
+    /// cannot disagree about what `latin1` means. Case, spaces and the dashes a
+    /// writer happens to use are not part of the name.
+    pub fn by_name(name: &str) -> Option<Encoding> {
+        encoding_by_name(name)
     }
 
     /// Decodes `bytes` into text, borrowing them when they need no change.
@@ -456,6 +472,36 @@ mod tests {
         let declared = b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\x92";
         assert_eq!(
             Encoding::detect(declared),
+            Encoding::CodePage(CodePage::Iso8859_1)
+        );
+    }
+
+    #[test]
+    fn a_modeline_is_a_declaration_like_the_ones_in_the_file() {
+        // Latin-1 that is not valid UTF-8, with the encoding written where vim
+        // would read it: the file opens as the set it names rather than as the
+        // fallback, and the accented letter survives.
+        let mut bytes = b"# vim: set fileencoding=latin1 :\n".to_vec();
+        bytes.extend_from_slice("caf\u{e9}\n".as_bytes());
+        let decoded = Encoding::detect(&bytes).decode(&bytes);
+        assert!(decoded.contains("caf\u{e9}"), "{decoded}");
+        // The same for a Python declaration, which is the first two lines.
+        let mut bytes = b"#!/usr/bin/env python\n# coding: cp1252\n".to_vec();
+        bytes.push(0x92);
+        assert_eq!(
+            Encoding::detect(&bytes),
+            Encoding::CodePage(CodePage::Windows1252)
+        );
+        // And the rule that was already there holds for a modeline too: bytes
+        // that are valid UTF-8 are UTF-8, whatever a comment claims.
+        let text = "# -*- coding: latin-1 -*-\n\u{e9}\n";
+        assert_eq!(Encoding::detect(text.as_bytes()), Encoding::Utf8);
+        // A modeline naming a set this build has no table for is no answer, so
+        // the bytes decide -- and here they say Latin-1, the fallback.
+        let mut unknown = b"# vim: fenc=klingon\n".to_vec();
+        unknown.push(0xE9);
+        assert_eq!(
+            Encoding::detect(&unknown),
             Encoding::CodePage(CodePage::Iso8859_1)
         );
     }
