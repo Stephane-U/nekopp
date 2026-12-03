@@ -60,6 +60,42 @@ impl Highlighter {
         }
     }
 
+    /// Lexes `count` lines from `from`, and stops there whether or not the rest
+    /// still agrees with what it carried.
+    ///
+    /// [`Highlighter::highlight_from`] stops at the first line whose state comes
+    /// out unchanged, which is what makes an edit cheap and is also why a fresh
+    /// document would stop after one line: every line of a document nobody has
+    /// coloured starts in the same state the walk is about to give it. A page
+    /// being shown for the first time is not a convergence question, it is a
+    /// range -- this one -- so it costs the page and nothing else.
+    ///
+    /// The state the walk ends in is recorded on the line after the range, so a
+    /// pass that continues from there starts where this one left off. A range
+    /// reached by scrolling into the middle of a block comment starts from the
+    /// normal state, because nothing has read the lines above it, and shows the
+    /// comment as code until the reader scrolls back up through it.
+    pub fn highlight_lines(&mut self, doc: &mut Document, from: usize, count: usize) {
+        let total = doc.len_lines();
+        if total == 0 || count == 0 {
+            return;
+        }
+        let mut line = from.min(total - 1);
+        let end = line.saturating_add(count).min(total);
+        let mut state = LexState::from_u8(doc.lex_state(line));
+        while line < end {
+            doc.set_lex_state(line, state.to_u8());
+            let text = doc.line(line);
+            let (styles, next) = self.lexer.lex_line(&text, state);
+            doc.set_line_styles(line, &styles);
+            state = next;
+            line += 1;
+        }
+        if line < total {
+            doc.set_lex_state(line, state.to_u8());
+        }
+    }
+
     /// Re-lexes from `from` down, stopping as soon as the state converges.
     ///
     /// `from` is clamped to the document, so callers can pass a caret line
@@ -125,6 +161,29 @@ mod tests {
         assert_eq!(d.lex_state(1), LexState::BlockComment.to_u8());
         assert_eq!(d.lex_state(2), LexState::BlockComment.to_u8());
         assert_eq!(d.lex_state(3), LexState::Normal.to_u8());
+    }
+
+    #[test]
+    fn a_page_is_lexed_without_walking_the_file() {
+        let mut text = String::new();
+        for line in 0..10_000 {
+            text.push_str(&format!("let v{line} = {line};\n"));
+        }
+        let mut d = doc(&text);
+        let mut h = highlighter();
+        // Two lines out of ten thousand, and the walk stops there: `highlight_from`
+        // would have stopped after one, because every line of a document nobody
+        // has coloured already carries the state it is about to be given.
+        h.highlight_lines(&mut d, 100, 2);
+        assert_eq!(styles_of(&d, 100)[0], style::KEYWORD);
+        assert_eq!(styles_of(&d, 101)[0], style::KEYWORD);
+        // The lines outside the range were not touched, and the line after it
+        // carries the state the walk ended in.
+        assert_eq!(styles_of(&d, 102)[0], 0);
+        assert_eq!(d.lex_state(102), LexState::Normal.to_u8());
+        // A range that runs off the end stops at the end.
+        h.highlight_lines(&mut d, 9_999, 500);
+        assert_eq!(styles_of(&d, 9_999)[0], style::KEYWORD);
     }
 
     #[test]

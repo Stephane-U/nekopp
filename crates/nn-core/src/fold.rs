@@ -52,6 +52,35 @@ impl BraceFolder {
         self.run(doc, start, true);
     }
 
+    /// Rewrites the fold levels of `count` lines from `start`, and stops there.
+    ///
+    /// The counterpart of `Highlighter::highlight_lines`: the page that is on
+    /// screen is folded when it is shown, and the lines below it are folded when
+    /// they are reached. A fresh document looks converged to [`apply_from`] --
+    /// every level and depth is the base one -- so the converge trick cannot be
+    /// what fills the page in.
+    pub fn apply_lines(&self, doc: &mut Document, start: usize, count: usize) {
+        let lines = doc.len_lines();
+        if lines == 0 || count == 0 {
+            return;
+        }
+        let mut line = start.min(lines - 1);
+        let end = line.saturating_add(count).min(lines);
+        let mut depth = doc.fold_depth(line);
+        while line < end {
+            let (level, end_depth) = self.scan_line(doc, line, depth);
+            doc.set_fold_level(line, level);
+            doc.set_fold_depth(line, depth);
+            depth = end_depth;
+            line += 1;
+        }
+        // The depth this walk ended at belongs to the line after the range, so
+        // the page that follows starts where this one stopped.
+        if line < lines {
+            doc.set_fold_depth(line, depth);
+        }
+    }
+
     /// The shared walk. `converge` is off for a full pass, because a fresh
     /// document already looks converged: every level is the base level and every
     /// depth is zero.
@@ -264,6 +293,21 @@ mod tests {
         BraceFolder.apply(&mut reference);
         assert_eq!(doc.fold_levels(), reference.fold_levels());
         assert_ne!(doc.fold_levels(), full.as_slice());
+    }
+
+    #[test]
+    fn a_page_of_folds_is_written_without_walking_the_file() {
+        // A block whose header is on the page and whose body is not.
+        let mut doc = Document::from_text("zero\nopen {\nbody\nbody\nclose\n}\nafter\n");
+        let mut hl = Highlighter::new(Box::new(CLikeLexer));
+        hl.highlight_lines(&mut doc, 1, 2);
+        BraceFolder.apply_lines(&mut doc, 1, 2);
+        // The page's header is a header, and the body it opened is one level in
+        // even though neither line was scanned.
+        assert!(doc.is_foldable(1), "the page's block was not folded");
+        assert!(doc.fold_depth(3) > doc.fold_depth(0), "the depth was not carried"); 
+        // A line past the page was not written at all.
+        assert_eq!(doc.fold_level(5), FOLD_LEVEL_BASE);
     }
 
     #[test]

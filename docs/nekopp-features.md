@@ -2491,6 +2491,14 @@ soon as the lexer's state at the end of a line matches the state stored for it;
 everything below is still correct. A large file therefore costs a handful of
 lines per keystroke rather than a full re-scan.
 
+Opening is a page at a time rather than a file at a time. A tab colours the
+lines it is about to show, plus a margin below them, and a scroll writes the
+page it reaches: the whole-document pass that a document under the large-file
+threshold used to pay for on open is 900 ms on a 20 MB file and 3.5 s on a 75 MB
+one, and a screenful of it is 2 ms. Folding follows the same rule, and the
+commands that genuinely ask about the whole file -- Fold All, a language change,
+a reload -- still do the whole pass.
+
 ### The languages
 
 Every built-in language, as the Language menu groups them. Three are outside the

@@ -194,11 +194,23 @@ fn slowload(path: Option<&Path>) {
             let folder = Instant::now();
             nn_core::fold::BraceFolder.apply(&mut doc);
             println!(
-                "coloured in {:.1} ms, folded in {:.1} ms (large: {}) -- the swap's cost \
-                 on the drawing thread",
+                "coloured in {:.1} ms, folded in {:.1} ms (large: {}) -- what a tab used \
+                 to do on the drawing thread",
                 colour.as_secs_f64() * 1000.0,
                 folder.elapsed().as_secs_f64() * 1000.0,
                 doc.is_large()
+            );
+            // What a tab does now: the page it opens on, and nothing else. The
+            // read is outside the clock, because it is the half that moved to a
+            // thread.
+            let mut page_doc = Document::from_file(path).expect("read for the page");
+            let mut highlighter = Highlighter::new(Box::new(CLikeLexer));
+            let page = Instant::now();
+            highlighter.highlight_lines(&mut page_doc, 0, 300);
+            nn_core::fold::BraceFolder.apply_lines(&mut page_doc, 0, 300);
+            println!(
+                "one page of it in {:.1} ms -- what a tab does now",
+                page.elapsed().as_secs_f64() * 1000.0
             );
         }
         Some(Err(error)) => eprintln!("bench: cannot read {}: {error}", path.display()),

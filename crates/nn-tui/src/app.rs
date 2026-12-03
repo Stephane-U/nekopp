@@ -85,6 +85,13 @@ use crate::workspace::Workspace;
 /// How long the loop waits for a key before drawing again, at rest.
 pub const TICK_MS: i32 = 200;
 
+/// Lines a tab colours when it is built, before any frame has asked for one.
+///
+/// Deeper than the tallest terminal anybody reads on, and cheap enough that a
+/// document of any size pays for it once: 300 lines is well under a millisecond,
+/// where the whole of a 19.6 MB file was 906 ms of a still frame.
+const FIRST_PAGE_LINES: usize = 300;
+
 /// The furniture around the text, worked out once per frame.
 ///
 /// The text area itself is a [`Viewport`], of which a split window has two. What
@@ -268,6 +275,14 @@ pub struct Tab {
     /// describe the top of the screen on its own, and the caret can sit deeper
     /// in such a line than the window is tall.
     scroll_seg: usize,
+    /// The lines whose styles and fold levels are written: `from..to`.
+    ///
+    /// A file is no longer coloured whole when its tab is built -- that pass is
+    /// what a 19.6 MB document froze for, 906 ms of a still frame -- so the
+    /// shell keeps the range it has written and fills in the pages the reader
+    /// reaches. An empty range is a document with nothing written yet.
+    styled_from: usize,
+    styled_to: usize,
     /// The first line the last frame did not have room for.
     ///
     /// The next frame uses it to decide how far to follow a caret that has left
@@ -344,22 +359,16 @@ pub struct Tab {
 impl Tab {
     /// A tab on `doc`, highlighted unless the file is too large to be worth it.
     fn new(doc: Document, langs: &UdlSet) -> Self {
-        let mut editor = Editor::new(doc);
+        let editor = Editor::new(doc);
         let language = Language::for_document(langs, &editor.doc);
-        let mut highlighter = Highlighter::new(language.lexer(langs));
-        // A large file opens unhighlighted for the same reason it does in the
-        // windowed editor: the pass is O(file) and the pause is not worth it.
-        if !editor.doc.is_large() {
-            highlighter.highlight_all(&mut editor.doc);
-            // Folding reads the styles the highlighter just wrote, so it runs
-            // second -- the window's order, and its reason.
-            BraceFolder.apply(&mut editor.doc);
-        }
+        let highlighter = Highlighter::new(language.lexer(langs));
         let mirror_rev = editor.doc.revision();
-        Tab {
+        let mut tab = Tab {
             editor,
             highlighter,
             language,
+            styled_from: 0,
+            styled_to: 0,
             scroll_line: 0,
             scroll_col: 0,
             scroll_seg: 0,
@@ -373,7 +382,48 @@ impl Tab {
             mirror_rev,
             desired_row: None,
             stamp: nn_shared::mru::stamp(),
+        };
+        // The page, not the file. A frame colours the lines it is about to show,
+        // which is the same work for a screenful of a 19.6 MB document as for a
+        // screenful of a small one, and none of it for the other 200,000 lines
+        // nobody is looking at.
+        tab.style_lines(0, FIRST_PAGE_LINES);
+        tab
+    }
+
+    /// Colours and folds `from..to`, and remembers that it did.
+    ///
+    /// The two passes a tab used to run over the whole file, bounded by the page
+    /// that asked for them. Folding reads the styles the highlighter writes, so it
+    /// runs second -- the window's order, and its reason.
+    fn style_lines(&mut self, from: usize, to: usize) {
+        let lines = self.editor.doc.len_lines();
+        let to = to.min(lines);
+        if from >= to {
+            return;
         }
+        self.highlighter
+            .highlight_lines(&mut self.editor.doc, from, to - from);
+        BraceFolder.apply_lines(&mut self.editor.doc, from, to - from);
+        self.styled_from = from;
+        self.styled_to = to;
+    }
+
+    /// Colours and folds the whole document, for a command that asks about all of
+    /// it.
+    ///
+    /// A document over the large-file threshold keeps the old rule and is left
+    /// alone, because a Fold All there is a second of waiting for levels nobody
+    /// can see. Anything smaller gets the pass: folding the half that had been
+    /// visited would be a command that quietly did half of what it says.
+    fn style_all(&mut self) {
+        if self.editor.doc.is_large() {
+            return;
+        }
+        self.highlighter.highlight_all(&mut self.editor.doc);
+        BraceFolder.apply(&mut self.editor.doc);
+        self.styled_from = 0;
+        self.styled_to = self.editor.doc.len_lines();
     }
 
     /// Highlights this document with `language`, unless it is already that one.
@@ -387,9 +437,14 @@ impl Tab {
         }
         self.language = language;
         self.highlighter = Highlighter::new(language.lexer(langs));
-        if !self.editor.doc.is_large() {
-            self.highlighter.highlight_all(&mut self.editor.doc);
-            BraceFolder.apply(&mut self.editor.doc);
+        // Every line's state is written by a new lexer, so the range the old one
+        // filled is worth nothing: a large document keeps the page it had, and
+        // anything else is coloured whole, which is what a language change has
+        // always meant.
+        if self.editor.doc.is_large() {
+            self.style_lines(self.styled_from, self.styled_to);
+        } else {
+            self.style_all();
         }
     }
 
@@ -404,8 +459,7 @@ impl Tab {
         if self.editor.doc.is_large() {
             return;
         }
-        self.highlighter.highlight_all(&mut self.editor.doc);
-        BraceFolder.apply(&mut self.editor.doc);
+        self.style_all();
     }
 }
 
@@ -4820,8 +4874,51 @@ impl App {
     fn fold_with(&mut self, change: impl FnOnce(&mut Document)) {
         let line = self.editor().caret_line();
         let tab = &mut self.tabs[self.active];
+        // A folding command is a question about the whole file, so the file is
+        // coloured and its levels written before it is asked: they are written a
+        // page at a time as the reader scrolls, and a Fold All over half a file
+        // would fold the half that had been visited.
+        tab.style_all();
         change(&mut tab.editor.doc);
         tab.editor.doc.reveal_line(line);
+    }
+
+    /// Colours the lines a pane is about to show, and a margin below them.
+    ///
+    /// Pages rather than files, because that is the difference between a still
+    /// frame and a frame: the whole document cost 906 ms on 19.6 MB and 3.6 s on
+    /// 75 MB, and no reader has ever looked at more than a screenful of it at a
+    /// time. The margin is what makes a scroll of one line cost one line rather
+    /// than a page.
+    fn style_page(&mut self, top: usize, rows: usize, behind: bool) {
+        const MARGIN: usize = 40;
+        if rows == 0 {
+            return;
+        }
+        let end = top.saturating_add(rows).saturating_add(MARGIN);
+        let tab = if behind {
+            match self.other.as_mut() {
+                Some(pane) => pane.tab_mut(),
+                None => return,
+            }
+        } else {
+            &mut self.tabs[self.active]
+        };
+        let (styled_from, styled_to) = (tab.styled_from, tab.styled_to);
+        let inside = top >= styled_from && top <= styled_to;
+        if inside && end <= styled_to {
+            return;
+        }
+        // A page that moved down one line is written from the end of what is
+        // there, not from its own top: otherwise every line of a scroll would
+        // re-lex the screenful under it.
+        let from = if inside { styled_to } else { top };
+        tab.style_lines(from, end);
+        if inside && styled_from < top {
+            // The range grew downwards rather than moving, so what was written
+            // above it is still written.
+            tab.styled_from = styled_from;
+        }
     }
 
     /// Shows the About box.
@@ -5546,6 +5643,17 @@ impl App {
         view.scroll_seg = self.tab().scroll_seg;
         self.view_cols = view.cols;
         self.view_rows = text_rows;
+        // The page that is about to be read is the page that gets coloured: a
+        // file is no longer coloured whole when its tab is built, and a scroll
+        // into lines nobody has written is what writes them. The split's own
+        // pane is asked too, because it can be scrolled somewhere else.
+        self.style_page(view.scroll_line, text_rows, false);
+        if let Some(rect) = behind {
+            if let Some(other) = self.other.as_ref() {
+                let behind_view = Viewport::of(other.tab(), rect);
+                self.style_page(behind_view.scroll_line, behind_view.rows(), true);
+            }
+        }
         // The pane behind first: a box opens over the text, and what is drawn
         // last is what it may cover. Its own scroll is what it was left at --
         // only the pane in front follows the caret, because only it has one.
@@ -10553,6 +10661,25 @@ mod tests {
         assert_eq!(app.tab().editor.selection_start(), 201);
         app.handle(Key::Down);
         assert_eq!(app.tab().editor.selection_start(), 409);
+    }
+
+    #[test]
+    fn a_document_is_coloured_a_page_at_a_time() {
+        use nn_core::lexer::style::KEYWORD;
+        let mut text = String::new();
+        for line in 0..5_000 {
+            text.push_str(&format!("fn f{line}() {{}}\n"));
+        }
+        let mut app = app(&text);
+        // The page the tab was built with is coloured; the far end of the file
+        // is not, and that is the whole point: colouring it was 906 ms of a
+        // still frame on a document this size.
+        assert_eq!(app.tab().editor.doc.line_styles(0)[0], KEYWORD);
+        assert_eq!(app.tab().editor.doc.line_styles(4_000)[0], 0);
+        // A frame that shows those lines is what colours them.
+        app.tab_mut().editor.goto_position(4_000, 0);
+        let _ = drawn(&mut app, 80, 24);
+        assert_eq!(app.tab().editor.doc.line_styles(4_000)[0], KEYWORD);
     }
 
     #[test]
