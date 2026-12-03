@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Znaky slov:"/>
                 <Item id="Large File Restriction" name="Omezení velkých souborů"/>
                 <Item id="Large File Size" name="Velikost velkého souboru"/>
+                <Item id="Caret Width" name="Šířka kurzoru"/>
+                <Item id="Blink Rate" name="Rychlost blikání"/>
+                <Item id="Frame Width" name="Šířka rámečku"/>
+                <Item id="Steady" name="Stálý"/>
+                <Item id="Block" name="Blok"/>
+                <Item id="Block After" name="Blok za"/>
+                <Item id="the terminal's cursor" name="kurzor terminálu"/>
+                <Item id="no frame in a terminal" name="v terminálu žádný rámeček"/>
             </Main>
         </Menu>
     </Native-Langue>

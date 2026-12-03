@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Caractere de cuvânt:"/>
                 <Item id="Large File Restriction" name="Restricție fișiere mari"/>
                 <Item id="Large File Size" name="Dimensiune fișier mare"/>
+                <Item id="Caret Width" name="Lățimea cursorului"/>
+                <Item id="Blink Rate" name="Viteza clipirii"/>
+                <Item id="Frame Width" name="Lățimea ramei"/>
+                <Item id="Steady" name="Constant"/>
+                <Item id="Block" name="Bloc"/>
+                <Item id="Block After" name="Bloc după"/>
+                <Item id="the terminal's cursor" name="cursorul terminalului"/>
+                <Item id="no frame in a terminal" name="fără ramă în terminal"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Χαρακτήρες λέξης:"/>
                 <Item id="Large File Restriction" name="Περιορισμός μεγάλων αρχείων"/>
                 <Item id="Large File Size" name="Μέγεθος μεγάλου αρχείου"/>
+                <Item id="Caret Width" name="Πλάτος κέρσορα"/>
+                <Item id="Blink Rate" name="Ρυθμός αναβοσβησίματος"/>
+                <Item id="Frame Width" name="Πλάτος πλαισίου"/>
+                <Item id="Steady" name="Σταθερό"/>
+                <Item id="Block" name="Μπλοκ"/>
+                <Item id="Block After" name="Μπλοκ μετά"/>
+                <Item id="the terminal's cursor" name="ο κέρσορας του τερματικού"/>
+                <Item id="no frame in a terminal" name="χωρίς πλαίσιο στο τερματικό"/>
             </Main>
         </Menu>
     </Native-Langue>

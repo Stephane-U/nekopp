@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Znaki słowa:"/>
                 <Item id="Large File Restriction" name="Ograniczenie dużych plików"/>
                 <Item id="Large File Size" name="Rozmiar dużego pliku"/>
+                <Item id="Caret Width" name="Szerokość kursora"/>
+                <Item id="Blink Rate" name="Częstotliwość migania"/>
+                <Item id="Frame Width" name="Szerokość ramki"/>
+                <Item id="Steady" name="Stały"/>
+                <Item id="Block" name="Blok"/>
+                <Item id="Block After" name="Blok za"/>
+                <Item id="the terminal's cursor" name="kursor terminala"/>
+                <Item id="no frame in a terminal" name="brak ramki w terminalu"/>
             </Main>
         </Menu>
     </Native-Langue>

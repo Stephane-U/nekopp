@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Sözcük karakterleri:"/>
                 <Item id="Large File Restriction" name="Büyük dosya kısıtlaması"/>
                 <Item id="Large File Size" name="Büyük dosya boyutu"/>
+                <Item id="Caret Width" name="İmleç genişliği"/>
+                <Item id="Blink Rate" name="Yanıp sönme hızı"/>
+                <Item id="Frame Width" name="Çerçeve genişliği"/>
+                <Item id="Steady" name="Sabit"/>
+                <Item id="Block" name="Blok"/>
+                <Item id="Block After" name="Sonra blok"/>
+                <Item id="the terminal's cursor" name="terminalin imleci"/>
+                <Item id="no frame in a terminal" name="terminalde çerçeve yok"/>
             </Main>
         </Menu>
     </Native-Langue>

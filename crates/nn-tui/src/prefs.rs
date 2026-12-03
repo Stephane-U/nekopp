@@ -54,6 +54,12 @@ fn unhonoured(row: Row) -> Option<&'static str> {
     match row {
         Row::FontSize => Some("the terminal's font"),
         Row::UiScale => Some("follows the display"),
+        // The caret here is the terminal's own cursor: its shape, its width and
+        // whether it blinks are the cursor of the terminal emulator, which this
+        // program cannot reach. The current line is drawn as a band, with no
+        // frame to make thicker.
+        Row::CaretStyle | Row::CaretBlink => Some("the terminal's cursor"),
+        Row::FrameWidth => Some("no frame in a terminal"),
         _ => None,
     }
 }

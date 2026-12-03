@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Символы слова:"/>
                 <Item id="Large File Restriction" name="Ограничение больших файлов"/>
                 <Item id="Large File Size" name="Размер большого файла"/>
+                <Item id="Caret Width" name="Ширина курсора"/>
+                <Item id="Blink Rate" name="Частота мигания"/>
+                <Item id="Frame Width" name="Ширина рамки"/>
+                <Item id="Steady" name="Постоянный"/>
+                <Item id="Block" name="Блок"/>
+                <Item id="Block After" name="Блок после"/>
+                <Item id="the terminal's cursor" name="курсор терминала"/>
+                <Item id="no frame in a terminal" name="без рамки в терминале"/>
             </Main>
         </Menu>
     </Native-Langue>

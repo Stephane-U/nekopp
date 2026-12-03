@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Ordtecken:"/>
                 <Item id="Large File Restriction" name="Begränsning för stora filer"/>
                 <Item id="Large File Size" name="Stor filstorlek"/>
+                <Item id="Caret Width" name="Markörbredd"/>
+                <Item id="Blink Rate" name="Blinkhastighet"/>
+                <Item id="Frame Width" name="Rambredde"/>
+                <Item id="Steady" name="Stadig"/>
+                <Item id="Block" name="Block"/>
+                <Item id="Block After" name="Block efter"/>
+                <Item id="the terminal's cursor" name="terminalens markör"/>
+                <Item id="no frame in a terminal" name="ingen ram i en terminal"/>
             </Main>
         </Menu>
     </Native-Langue>

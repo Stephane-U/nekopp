@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Woordtekens:"/>
                 <Item id="Large File Restriction" name="Beperking grote bestanden"/>
                 <Item id="Large File Size" name="Grootte groot bestand"/>
+                <Item id="Caret Width" name="Cursorbreedte"/>
+                <Item id="Blink Rate" name="Knippersnelheid"/>
+                <Item id="Frame Width" name="Kaderbreedte"/>
+                <Item id="Steady" name="Constant"/>
+                <Item id="Block" name="Blok"/>
+                <Item id="Block After" name="Blok erna"/>
+                <Item id="the terminal's cursor" name="de cursor van de terminal"/>
+                <Item id="no frame in a terminal" name="geen kader in een terminal"/>
             </Main>
         </Menu>
     </Native-Langue>

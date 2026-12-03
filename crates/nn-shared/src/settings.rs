@@ -403,6 +403,117 @@ impl CurrentLine {
     }
 }
 
+/// The blink period the preferences row starts on, in milliseconds.
+///
+/// Scintilla's default, and the period Windows itself blinks at: half of it
+/// with the caret drawn, half without.
+pub const DEFAULT_BLINK_MS: u32 = 500;
+
+/// The fastest and slowest the blink row goes.
+///
+/// Zero is the steady caret, which the manual's slider cannot say but a reader
+/// who dislikes a blinking caret needs. Two seconds for the other end: past it
+/// the caret is off so long that the window looks unfocused.
+pub const MIN_BLINK_MS: u32 = 0;
+pub const MAX_BLINK_MS: u32 = 2000;
+
+/// How much one press of the blink row moves, in milliseconds.
+///
+/// A hundred, and the default is a multiple of it, so no press ever lands
+/// between the steady caret and the fastest one that is still a blink: fifty
+/// milliseconds a phase would be a caret that flickers rather than blinks, and
+/// forty frames a second spent on the thing.
+pub const BLINK_STEP_MS: u32 = 100;
+
+/// The thinnest and thickest the current-line frame goes, in pixels.
+///
+/// The manual's Width slider without its zero: a frame of no thickness is the
+/// indicator turned off, which is the row above's `None`.
+pub const MIN_FRAME_WIDTH: u16 = 1;
+pub const MAX_FRAME_WIDTH: u16 = 5;
+
+/// How the caret is drawn, as the manual's pulldown lists it.
+///
+/// The first three are bars of one, two and three pixels; `None` is the
+/// pulldown's zero, a caret the reader cannot see; the last two fill a
+/// character cell, the one before the caret and the one after it. Two pixels is
+/// the default because that is what this build drew before the row existed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CaretStyle {
+    /// A bar one pixel wide.
+    Bar1,
+    /// A bar two pixels wide: what this build always drew.
+    #[default]
+    Bar2,
+    /// A bar three pixels wide.
+    Bar3,
+    /// Nothing at all.
+    None,
+    /// A filled cell over the character before the caret.
+    Block,
+    /// A filled cell over the character after the caret.
+    BlockAfter,
+}
+
+impl CaretStyle {
+    /// Every value, in the order the manual's pulldown lists them.
+    pub const ALL: [CaretStyle; 6] = [
+        CaretStyle::Bar1,
+        CaretStyle::Bar2,
+        CaretStyle::Bar3,
+        CaretStyle::None,
+        CaretStyle::Block,
+        CaretStyle::BlockAfter,
+    ];
+
+    /// The word the settings file holds.
+    pub fn key(self) -> &'static str {
+        match self {
+            CaretStyle::Bar1 => "bar1",
+            CaretStyle::Bar2 => "bar2",
+            CaretStyle::Bar3 => "bar3",
+            CaretStyle::None => "none",
+            CaretStyle::Block => "block",
+            CaretStyle::BlockAfter => "block-after",
+        }
+    }
+
+    /// Reads a keyword back, or `None` when it is not one of ours.
+    pub fn from_key(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|style| style.key() == text)
+    }
+
+    /// The label the preferences dialog shows.
+    pub fn label(self) -> &'static str {
+        match self {
+            CaretStyle::Bar1 => "1 px",
+            CaretStyle::Bar2 => "2 px",
+            CaretStyle::Bar3 => "3 px",
+            CaretStyle::None => "None",
+            CaretStyle::Block => "Block",
+            CaretStyle::BlockAfter => "Block After",
+        }
+    }
+
+    /// Whether the caret fills a character cell instead of drawing a bar.
+    pub fn is_block(self) -> bool {
+        matches!(self, CaretStyle::Block | CaretStyle::BlockAfter)
+    }
+
+    /// How wide the bar is in pixels, or `None` for the shapes that are not a
+    /// bar: a block is as wide as the character under it, which only a view
+    /// that has measured the font can say, and `None` draws nothing.
+    pub fn bar_width(self) -> Option<f32> {
+        match self {
+            CaretStyle::Bar1 => Some(1.0),
+            CaretStyle::Bar2 => Some(2.0),
+            CaretStyle::Bar3 => Some(3.0),
+            _ => None,
+        }
+    }
+
+}
+
 /// Which open documents are watched for a change on disk.
 ///
 /// A poll, not a watch: one `stat` per document per second costs microseconds
@@ -514,6 +625,21 @@ pub struct Settings {
     /// existed. `None` is the row's own name for "no indicator", and a reader who
     /// wants it is looking at a split view where two bands are one too many.
     pub current_line: CurrentLine,
+    /// How the caret itself is drawn: a bar of one to three pixels, a filled
+    /// character cell, or nothing.
+    ///
+    /// Two pixels by default, which is what this build drew before the row
+    /// existed; the manual's own default is the one-pixel bar, and a reader who
+    /// wants that has the row.
+    pub caret: CaretStyle,
+    /// The blink period in milliseconds, or zero for a caret that never blinks.
+    ///
+    /// Read through [`Settings::caret_blink`], which is the half of it the
+    /// window draws with.
+    pub caret_blink_ms: u32,
+    /// The thickness of the current-line frame in pixels, when the row above
+    /// says the line is marked with a frame.
+    pub frame_width: u16,
     /// Which open documents are checked for a change on disk.
     ///
     /// Every open document by default, which is what this build did before the
@@ -833,6 +959,23 @@ impl Settings {
         }
     }
 
+    /// How long the caret is drawn before it is hidden again, or `None` for a
+    /// caret that never blinks.
+    ///
+    /// Half the period, because a period is one turn over of the whole: the
+    /// manual's slider says how fast the caret goes, and the two halves are the
+    /// drawn one and the missing one. `Settings` rather than `CaretStyle`
+    /// because the answer is the pair -- a hidden caret has nothing to blink,
+    /// and a period of zero is the steady caret the slider cannot say.
+    pub fn caret_blink(&self) -> Option<std::time::Duration> {
+        if self.caret == CaretStyle::None || self.caret_blink_ms == 0 {
+            return None;
+        }
+        Some(std::time::Duration::from_millis(
+            u64::from(self.caret_blink_ms / 2),
+        ))
+    }
+
     /// The characters a word may be made of, as the Delimiter page holds them.
     ///
     /// Built rather than stored: the list is two tables and this is a file
@@ -902,6 +1045,9 @@ impl Default for Settings {
             indent_overrides: Vec::new(),
             wrap: false,
             current_line: CurrentLine::Highlight,
+            caret: CaretStyle::Bar2,
+            caret_blink_ms: DEFAULT_BLINK_MS,
+            frame_width: MIN_FRAME_WIDTH,
             file_status: FileStatus::All,
             update_silently: true,
             search_hidden: false,
@@ -1059,6 +1205,21 @@ impl Settings {
                 "wrap" => settings.wrap = value == "on",
                 "current_line" => {
                     settings.current_line = CurrentLine::from_key(value).unwrap_or_default()
+                }
+                "caret" => {
+                    settings.caret = CaretStyle::from_key(value).unwrap_or_default()
+                }
+                "caret_blink" => {
+                    if let Ok(period) = value.parse::<u32>() {
+                        settings.caret_blink_ms =
+                            period.clamp(MIN_BLINK_MS, MAX_BLINK_MS);
+                    }
+                }
+                "frame_width" => {
+                    if let Ok(width) = value.parse::<u16>() {
+                        settings.frame_width =
+                            width.clamp(MIN_FRAME_WIDTH, MAX_FRAME_WIDTH);
+                    }
                 }
                 "file_status" => {
                     settings.file_status = FileStatus::from_key(value).unwrap_or_default()
@@ -1265,6 +1426,9 @@ impl Settings {
         }
         out.push_str(&format!("wrap {}\n", on_off(self.wrap)));
         out.push_str(&format!("current_line {}\n", self.current_line.key()));
+        out.push_str(&format!("caret {}\n", self.caret.key()));
+        out.push_str(&format!("caret_blink {}\n", self.caret_blink_ms));
+        out.push_str(&format!("frame_width {}\n", self.frame_width));
         out.push_str(&format!("file_status {}\n", self.file_status.key()));
         out.push_str(&format!(
             "update_silently {}\n",
@@ -1540,6 +1704,9 @@ mod tests {
             tab_width: 8,
             wrap: true,
             current_line: CurrentLine::Frame,
+            caret: CaretStyle::BlockAfter,
+            caret_blink_ms: 800,
+            frame_width: 3,
             file_status: FileStatus::Current,
             update_silently: false,
             search_hidden: true,
@@ -1592,6 +1759,56 @@ mod tests {
         // says nothing this build knows must not leave the caret's line unmarked.
         let odd = Settings::parse("current_line sideways\n");
         assert_eq!(odd.current_line, CurrentLine::Highlight);
+    }
+
+    #[test]
+    fn the_caret_settings_read_and_write_what_the_manual_lists() {
+        let mut settings = Settings::default();
+        // The shapes the manual's pulldown holds, in its order, and every one of
+        // them survives the file.
+        assert_eq!(settings.caret, CaretStyle::Bar2);
+        for style in CaretStyle::ALL {
+            settings.caret = style;
+            let text = settings.render();
+            assert!(
+                text.contains(&format!("\ncaret {}\n", style.key())),
+                "{text}"
+            );
+            assert_eq!(Settings::parse(&text).caret, style);
+        }
+        // The period, the thickness, and what the file says about a number it
+        // cannot read: the default.
+        settings.caret_blink_ms = 900;
+        settings.frame_width = 4;
+        let text = settings.render();
+        assert!(text.contains("\ncaret_blink 900\n"), "{text}");
+        assert!(text.contains("\nframe_width 4\n"), "{text}");
+        assert_eq!(Settings::parse(&text).caret_blink_ms, 900);
+        assert_eq!(Settings::parse(&text).frame_width, 4);
+        assert_eq!(Settings::parse("caret_blink x\n").caret_blink_ms, DEFAULT_BLINK_MS);
+        assert_eq!(Settings::parse("frame_width x\n").frame_width, MIN_FRAME_WIDTH);
+        // A word this build does not know is the caret it drew before the row
+        // existed, and a period past the slider's end is the end.
+        assert_eq!(Settings::parse("caret sideways\n").caret, CaretStyle::Bar2);
+        assert_eq!(Settings::parse("caret_blink 99999\n").caret_blink_ms, MAX_BLINK_MS);
+    }
+
+    #[test]
+    fn a_hidden_caret_and_a_steady_one_do_not_blink() {
+        let mut settings = Settings::default();
+        // The default is half a second a phase, which is Scintilla's period and
+        // the one Windows blinks at.
+        assert_eq!(
+            settings.caret_blink(),
+            Some(std::time::Duration::from_millis(250))
+        );
+        // Zero is the steady caret the manual's slider cannot say.
+        settings.caret_blink_ms = 0;
+        assert_eq!(settings.caret_blink(), None);
+        // A caret nobody can see has nothing to blink, whatever the period says.
+        settings.caret_blink_ms = 500;
+        settings.caret = CaretStyle::None;
+        assert_eq!(settings.caret_blink(), None);
     }
 
     #[test]

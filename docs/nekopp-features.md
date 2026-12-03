@@ -3067,6 +3067,9 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Language Tab Width | Same as default, or a width for the document's language | Same as default |
 | Language Indent Using | Same as default, Space characters or Tab character, for the document's language | Same as default |
 | Current Line Indicator | Highlight Background, Frame or None: how the line the caret is on is marked | Highlight Background |
+| Frame Width | Pixels of the current line's frame, 1 to 5 | 1 |
+| Caret Width | 1, 2 or 3 pixels, None, Block or Block After: the caret's shape | 2 px |
+| Blink Rate | The caret's blink period, 0 to 2000 milliseconds, or `Steady` at zero | 500 ms |
 | Word Wrap | On or off | Off |
 | File Status Check | Disable, This document, All documents | All documents |
 | Update Silently | On or off: whether a change on disk is adopted without asking | On |
@@ -3190,11 +3193,25 @@ answer for a split view where two bands are one too many. A wrapped line is
 several rows of one line, so the frame goes round the whole of them -- its two
 horizontal edges sit on the line's first and last row, and a rule between two
 segments would say the line stops there. The manual's Width slider, which sets
-the frame's thickness, is one pixel here and follows the display scale. The
-terminal has no pixel between two rows to draw a rectangle in, so it draws
+the frame's thickness, is the Frame Width row: one to five pixels, and it
+follows the display scale. The terminal has no pixel between two rows to draw a
+rectangle in, so it draws
 `Frame` as the lit line number in the margin and keeps the band for `Highlight
 Background`; `None` takes even the number away, and the caret block is left
 saying where the caret is.
+
+The Caret Width and Blink Rate rows are the manual's Caret Settings. The
+pulldown's six answers are all there: a bar of one, two or three pixels, `None`
+for a caret the reader cannot see, `Block` for a filled cell over the character
+before the caret and `Block After` for the one after it. Two pixels is the
+default, which is what this build drew before the row existed. The blink is the
+window's clock rather than the terminal's: half the period drawn, half missing,
+and `Steady` holds the caret still. A keystroke, a click or a return to the
+window shows the caret again, so a character typed while it was hidden is still
+seen, and a window without focus does not blink at all -- there is nobody
+looking. A terminal cannot be told any of it: the cursor there belongs to the
+terminal emulator, so both rows name that as their reason rather than pretending
+to obey.
 
 The two large-file rows are the manual's Performance page, which Notepad++ added
 in v8.4.7 after quietly turning highlighting off above 200 MB for years. This

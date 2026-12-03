@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="単語文字："/>
                 <Item id="Large File Restriction" name="大きなファイルの制限"/>
                 <Item id="Large File Size" name="大きなファイルのサイズ"/>
+                <Item id="Caret Width" name="カーソル幅"/>
+                <Item id="Blink Rate" name="点滅速度"/>
+                <Item id="Frame Width" name="枠の幅"/>
+                <Item id="Steady" name="常時表示"/>
+                <Item id="Block" name="ブロック"/>
+                <Item id="Block After" name="ブロック（後方）"/>
+                <Item id="the terminal's cursor" name="ターミナルのカーソル"/>
+                <Item id="no frame in a terminal" name="ターミナルでは枠なし"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Sanamerkit:"/>
                 <Item id="Large File Restriction" name="Suurten tiedostojen rajoitus"/>
                 <Item id="Large File Size" name="Suuren tiedoston koko"/>
+                <Item id="Caret Width" name="Kohdistimen leveys"/>
+                <Item id="Blink Rate" name="Vilkuntanopeus"/>
+                <Item id="Frame Width" name="Kehyksen leveys"/>
+                <Item id="Steady" name="Tasainen"/>
+                <Item id="Block" name="Lohko"/>
+                <Item id="Block After" name="Lohko jälkeen"/>
+                <Item id="the terminal's cursor" name="päätteen kohdistin"/>
+                <Item id="no frame in a terminal" name="ei kehystä päätteessä"/>
             </Main>
         </Menu>
     </Native-Langue>

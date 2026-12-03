@@ -812,6 +812,12 @@ struct State {
     /// frame on screen until an unrelated event arrives -- which on an idle
     /// window is never. A deadline is the middle: one frame, shortly after.
     repaint_at: Option<std::time::Instant>,
+    /// When the caret last turned over, and whether it is drawn now.
+    ///
+    /// The window's clock rather than the view's: every frame asks, and the two
+    /// things that reset it are a keystroke and the deadline below.
+    blink_at: std::time::Instant,
+    caret_on: bool,
     /// How many of those frames in a row have gone by without one reaching the
     /// screen, so a window that stays hidden stops asking.
     repaint_tries: u8,
@@ -1006,6 +1012,9 @@ impl State {
         view.set_tab_width(settings.tab_width);
         view.set_wrap(settings.wrap);
         view.set_current_line(settings.current_line);
+        view.set_frame_width(f32::from(settings.frame_width));
+        view.set_caret(settings.caret);
+        view.set_scale(scale);
         view.minimap_mut().set_enabled(settings.minimap);
     }
 
@@ -2023,6 +2032,8 @@ impl State {
             dragging: false,
             minimap_drag: false,
             repaint_at: None,
+            blink_at: std::time::Instant::now(),
+            caret_on: true,
             repaint_tries: 0,
             focus_at: None,
             full_screen: false,
@@ -2740,12 +2751,72 @@ impl State {
         // A frame owed to the window is the fourth, and the one that matters
         // after an `Alt+Tab`: asleep, the loop would never come back to it.
         let repaint = self.repaint_at.map(|at| at.saturating_duration_since(now));
+        // The caret's half period is the sixth: a blink that the loop slept
+        // through is a caret that stands still, which is the whole thing the
+        // setting is for.
+        let blink = self.blink_in(now);
         // The idle timeout is the fifth: a screensaver that the loop sleeps
         // through is a screensaver that never starts.
         nn_app::soonest(
             nn_app::soonest(disk, nn_app::soonest(load, self.autosave_in())),
-            nn_app::soonest(repaint, nn_app::soonest(tip, self.screensaver_in(now))),
+            nn_app::soonest(
+                repaint,
+                nn_app::soonest(tip, nn_app::soonest(blink, self.screensaver_in(now))),
+            ),
         )
+    }
+
+    /// How long until the caret has to turn over, or `None` when it does not.
+    ///
+    /// Anchored on `blink_at`, so the answer stays a half period behind the last
+    /// flip rather than restarting on every frame that asked.
+    fn blink_in(&self, now: std::time::Instant) -> Option<std::time::Duration> {
+        let half = self.blink_half()?;
+        Some(half.saturating_sub(now.saturating_duration_since(self.blink_at)))
+    }
+
+    /// The half period of the caret's blink, or `None` when it does not blink.
+    ///
+    /// `None` for three cases at once: a caret the reader hid, a period of zero
+    /// -- the steady caret -- and a window without focus, where a blink would
+    /// spend frames on a caret nobody is looking at.
+    fn blink_half(&self) -> Option<std::time::Duration> {
+        if !self.window.has_focus() {
+            return None;
+        }
+        self.settings.caret_blink()
+    }
+
+    /// Turns the caret over when its half period is up.
+    ///
+    /// Called from the frame rather than from a timer: the frame is where the
+    /// caret is drawn, so the phase and the drawing cannot drift, and a window
+    /// asked to draw twice within one phase does not blink twice.
+    fn age_caret(&mut self) {
+        if let Some(half) = self.blink_half() {
+            let now = std::time::Instant::now();
+            if now.saturating_duration_since(self.blink_at) >= half {
+                self.caret_on = !self.caret_on;
+                // Anchored on the frame that turned it over rather than on the
+                // deadline that was due: a window that slept through three
+                // periods owes one flip, not three.
+                self.blink_at = now;
+            }
+        }
+        self.view.set_caret_shown(self.caret_on);
+        if let Some(other) = &mut self.other {
+            other.view.set_caret_shown(self.caret_on);
+        }
+    }
+
+    /// Shows the caret and restarts its phase.
+    ///
+    /// Every keystroke and every click does this: a caret caught in its hidden
+    /// half while a character was typed would look like the character went
+    /// nowhere.
+    fn wake_caret(&mut self) {
+        self.caret_on = true;
+        self.blink_at = std::time::Instant::now();
     }
 
     /// Asks for a frame `after` from now, replacing any earlier promise.
@@ -4536,6 +4607,10 @@ impl State {
         self.mru.touch(self.tabs[self.active].stamp);
         self.sync_clones();
         self.sync_scroll();
+        // The caret's phase is aged here, before any pane is prepared: this is
+        // the frame it is drawn in, and a caret flipped after the quads were
+        // built would be a phase behind for the rest of the session.
+        self.age_caret();
         let frame = match self.gpu.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f) => f,
             wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
@@ -11902,6 +11977,10 @@ impl ApplicationHandler<UserEvent> for App {
                 // report says nothing about the keyboard, and a window that is
                 // uncovered while someone is typing must not lose a keystroke.
                 state.focus_at = Some(std::time::Instant::now());
+                // The blink starts again from a drawn caret: a window that
+                // comes back to the front with its caret in the hidden half
+                // looks like a window with no caret at all.
+                state.wake_caret();
                 state.window.request_redraw();
             }
             WindowEvent::Occluded(false) => {
@@ -11914,6 +11993,9 @@ impl ApplicationHandler<UserEvent> for App {
                 if event.state == ElementState::Pressed {
                     state.playground.activity(std::time::Instant::now());
                     state.hide_tooltip();
+                    // A keystroke shows the caret, whatever half of its blink
+                    // the clock was in.
+                    state.wake_caret();
                     state.handle_key(&event);
                 }
             }
@@ -11924,6 +12006,8 @@ impl ApplicationHandler<UserEvent> for App {
             } => {
                 if pressed == ElementState::Pressed {
                     state.hide_tooltip();
+                    // A click moves the caret, so it shows it too.
+                    state.wake_caret();
                 }
                 if state.playground.is_active() {
                     // Nothing in the room is clickable: a press is a sign of

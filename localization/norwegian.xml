@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Ordtegn:"/>
                 <Item id="Large File Restriction" name="Begrensning for store filer"/>
                 <Item id="Large File Size" name="Stor fil-størrelse"/>
+                <Item id="Caret Width" name="Markørbredde"/>
+                <Item id="Blink Rate" name="Blinkehastighet"/>
+                <Item id="Frame Width" name="Rammebredde"/>
+                <Item id="Steady" name="Fast"/>
+                <Item id="Block" name="Blokk"/>
+                <Item id="Block After" name="Blokk etter"/>
+                <Item id="the terminal's cursor" name="terminalens markør"/>
+                <Item id="no frame in a terminal" name="ingen ramme i en terminal"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 51;
+pub const ROWS: usize = 54;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +49,13 @@ pub enum Row {
     /// Whether the caret's line is marked with a band, a rectangle, or not at
     /// all.
     CurrentLine,
+    /// The caret's own shape: a bar of one, two or three pixels, a filled cell,
+    /// or nothing.
+    CaretStyle,
+    /// How fast the caret blinks, or that it does not blink at all.
+    CaretBlink,
+    /// How thick the current-line frame is, in pixels.
+    FrameWidth,
     Wrap,
     /// Which open documents are checked for a change on disk.
     FileStatus,
@@ -132,6 +139,9 @@ impl Row {
         Row::LanguageTabWidth,
         Row::LanguageIndentUsing,
         Row::CurrentLine,
+        Row::CaretStyle,
+        Row::CaretBlink,
+        Row::FrameWidth,
         Row::Wrap,
         Row::FileStatus,
         Row::UpdateSilently,
@@ -196,6 +206,12 @@ impl Row {
             // page calls the control Current Line Indicator and offers None,
             // Highlight Background and Frame.
             Row::CurrentLine => "Current Line Indicator",
+            // The manual's Caret Settings: one pulldown that picks the shape and
+            // the width together, one slider for the blink, and the Width slider
+            // above it for the frame.
+            Row::CaretStyle => "Caret Width",
+            Row::CaretBlink => "Blink Rate",
+            Row::FrameWidth => "Frame Width",
             Row::Wrap => "Word Wrap",
             // The manual's name for the pair, kept short enough for the dialog:
             // the label says what is checked, and the values say how much.
@@ -387,6 +403,18 @@ pub fn value_of_for(
             }
         }
         Row::CurrentLine => tr(settings.current_line.label()).to_string(),
+        Row::CaretStyle => tr(settings.caret.label()).to_string(),
+        // Nought is not a period of no milliseconds, it is the caret held still:
+        // the row says which of the two it is rather than showing a number the
+        // reader has to know how to read.
+        Row::CaretBlink => {
+            if settings.caret_blink_ms == 0 {
+                tr("Steady").to_string()
+            } else {
+                format!("{} ms", settings.caret_blink_ms)
+            }
+        }
+        Row::FrameWidth => format!("{} px", settings.frame_width),
         Row::Wrap => on_off(settings.wrap),
         Row::FileStatus => tr(settings.file_status.label()).to_string(),
         Row::UpdateSilently => on_off(settings.update_silently),
@@ -597,6 +625,26 @@ pub fn adjust_for(
                 .unwrap_or(0) as i32;
             let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
             settings.current_line = all[next];
+        }
+        Row::CaretStyle => {
+            let all = crate::settings::CaretStyle::ALL;
+            let at = all
+                .iter()
+                .position(|style| *style == settings.caret)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+            settings.caret = all[next];
+        }
+        // A hundred milliseconds a press, which is what makes the slider go
+        // from a steady caret to the slowest blink and back in two presses.
+        Row::CaretBlink => {
+            let period = settings.caret_blink_ms as i32 + delta * BLINK_STEP_MS as i32;
+            settings.caret_blink_ms =
+                period.clamp(MIN_BLINK_MS as i32, MAX_BLINK_MS as i32) as u32;
+        }
+        Row::FrameWidth => {
+            let width = settings.frame_width as i32 + delta;
+            settings.frame_width = width.clamp(MIN_FRAME_WIDTH as i32, MAX_FRAME_WIDTH as i32) as u16;
         }
         Row::Wrap => settings.wrap = !settings.wrap,
         // Three values, and none of them is an off position of the others, so
@@ -879,10 +927,11 @@ pub fn choose(settings: &mut Settings, row: Row, index: usize) -> bool {
 use nn_core::codepage::CodePage;
 use nn_core::{Document, Encoding, EolMode};
 
-use crate::settings::{FileDialog, Settings, UiScale, MAX_AUTOSAVE, MAX_FONT_SIZE,
-    MAX_LARGE_MB, MAX_PLAYGROUND_MINUTES, MAX_SEARCH_DEPTH, MAX_TAB_LABEL, MAX_TAB_WIDTH,
-    MIN_AUTOSAVE, MIN_FONT_SIZE, MIN_LARGE_MB, MIN_PLAYGROUND_MINUTES, MIN_SEARCH_DEPTH,
-    MIN_TAB_WIDTH};
+use crate::settings::{FileDialog, Settings, UiScale, BLINK_STEP_MS, MAX_AUTOSAVE,
+    MAX_BLINK_MS, MAX_FONT_SIZE, MAX_FRAME_WIDTH, MAX_LARGE_MB, MAX_PLAYGROUND_MINUTES,
+    MAX_SEARCH_DEPTH, MAX_TAB_LABEL, MAX_TAB_WIDTH, MIN_AUTOSAVE, MIN_BLINK_MS,
+    MIN_FONT_SIZE, MIN_FRAME_WIDTH, MIN_LARGE_MB, MIN_PLAYGROUND_MINUTES,
+    MIN_SEARCH_DEPTH, MIN_TAB_WIDTH};
 
 #[cfg(test)]
 mod tests {
@@ -917,6 +966,60 @@ mod tests {
         assert!(adjust(&mut settings, Row::CurrentLine, 1, &[]));
         assert_eq!(settings.current_line, crate::settings::CurrentLine::Frame);
         assert!(!adjust(&mut settings, Row::CurrentLine, 1, &[]));
+    }
+
+    #[test]
+    fn the_caret_rows_step_through_what_the_manual_offers() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // The shape row is a choice, not a switch: `None` on a switch would read
+        // as the off state of a feature that is really one of six answers.
+        assert!(!Row::CaretStyle.is_switch());
+        assert_eq!(
+            value_of(&settings, Row::CaretStyle, &languages, &identity),
+            "2 px"
+        );
+        assert!(adjust(&mut settings, Row::CaretStyle, -1, &[]));
+        assert_eq!(settings.caret, crate::settings::CaretStyle::Bar1);
+        assert!(!adjust(&mut settings, Row::CaretStyle, -1, &[]));
+        for _ in 0..5 {
+            assert!(adjust(&mut settings, Row::CaretStyle, 1, &[]));
+        }
+        assert_eq!(settings.caret, crate::settings::CaretStyle::BlockAfter);
+        assert_eq!(
+            value_of(&settings, Row::CaretStyle, &languages, &identity),
+            "Block After"
+        );
+        assert!(!adjust(&mut settings, Row::CaretStyle, 1, &[]));
+
+        // The blink row says `Steady` at zero and a number everywhere else, and
+        // it walks in the step the constant names.
+        assert_eq!(
+            value_of(&settings, Row::CaretBlink, &languages, &identity),
+            "500 ms"
+        );
+        assert!(adjust(&mut settings, Row::CaretBlink, -1, &[]));
+        assert_eq!(settings.caret_blink_ms, 500 - BLINK_STEP_MS);
+        while settings.caret_blink_ms > 0 {
+            assert!(adjust(&mut settings, Row::CaretBlink, -1, &[]));
+        }
+        assert_eq!(
+            value_of(&settings, Row::CaretBlink, &languages, &identity),
+            "Steady"
+        );
+        assert!(!adjust(&mut settings, Row::CaretBlink, -1, &[]));
+        settings.caret_blink_ms = MAX_BLINK_MS;
+        assert!(!adjust(&mut settings, Row::CaretBlink, 1, &[]));
+
+        // The frame's thickness, clamped at both ends.
+        assert_eq!(
+            value_of(&settings, Row::FrameWidth, &languages, &identity),
+            "1 px"
+        );
+        assert!(!Row::FrameWidth.is_switch());
+        assert!(!adjust(&mut settings, Row::FrameWidth, -1, &[]));
+        settings.frame_width = MAX_FRAME_WIDTH;
+        assert!(!adjust(&mut settings, Row::FrameWidth, 1, &[]));
     }
 
     #[test]

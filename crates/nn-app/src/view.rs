@@ -39,7 +39,7 @@ use std::ops::Range;
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
 use nn_core::{Document, Editor, Style};
-use nn_shared::settings::CurrentLine;
+use nn_shared::settings::{CaretStyle, CurrentLine};
 
 use crate::text::shaping_for;
 
@@ -369,6 +369,24 @@ pub struct EditorView {
     show_wrap_symbol: bool,
     /// How the line under the caret is marked.
     current_line: CurrentLine,
+    /// How thick that frame is, in pixels.
+    frame_width: f32,
+    /// The caret's shape.
+    caret: CaretStyle,
+    /// The display's scale, which the two widths below follow.
+    ///
+    /// A one-pixel bar on a 4K screen is a bar nobody finds: the settings hold
+    /// the widths a scale of one would use, and the view multiplies them here.
+    /// Never below one -- the widths are already the thinnest a caret can be
+    /// drawn.
+    scale: f32,
+    /// Whether the caret is in the drawn half of its blink.
+    ///
+    /// The window owns the clock and flips this; the view only asks. A view
+    /// that kept the clock itself would have to be told about every keystroke,
+    /// and the caret standing still between two of them is exactly the case
+    /// where the phase must not drift.
+    caret_shown: bool,
 }
 
 impl EditorView {
@@ -425,6 +443,10 @@ impl EditorView {
             show_control_chars: false,
             show_wrap_symbol: false,
             current_line: CurrentLine::Highlight,
+            frame_width: 1.0,
+            scale: 1.0,
+            caret: CaretStyle::Bar2,
+            caret_shown: true,
         }
     }
 
@@ -712,6 +734,26 @@ impl EditorView {
         self.current_line = line;
     }
 
+    /// Sets the thickness of the current-line frame, in pixels at scale one.
+    pub fn set_frame_width(&mut self, width: f32) {
+        self.frame_width = width.max(1.0);
+    }
+
+    /// Sets the display's scale, which the frame and the caret's bars follow.
+    pub fn set_scale(&mut self, scale: f32) {
+        self.scale = scale.max(1.0);
+    }
+
+    /// Picks how the caret itself is drawn.
+    pub fn set_caret(&mut self, caret: CaretStyle) {
+        self.caret = caret;
+    }
+
+    /// Says whether the caret is in the drawn half of its blink.
+    pub fn set_caret_shown(&mut self, shown: bool) {
+        self.caret_shown = shown;
+    }
+
     /// Swaps the palette.
     ///
     /// Every cached shape carries its colours baked in, so the cache is dropped
@@ -943,9 +985,10 @@ impl EditorView {
             .collect();
         let marked = self.theme.current_line.to_linear();
         let (left, right) = (self.text_left(), self.text_right());
-        // One pixel: the manual's Width slider sets a frame's thickness, and its
-        // smallest answer is the one a HiDPI display scales up for itself.
-        let thin = 1.0;
+        // The manual's Width slider under the Current Line Indicator: one pixel
+        // by default, which is also the answer a HiDPI display scales up for
+        // itself.
+        let thin = self.frame_width * self.scale;
         match self.current_line {
             CurrentLine::None => {}
             CurrentLine::Highlight => {
@@ -985,27 +1028,41 @@ impl EditorView {
         self.push_marks(editor, quads);
 
         // One caret per selection, so a column block shows a caret on every line
-        // it covers.
+        // it covers. The shape and the blink are the reader's: a bar of one to
+        // three pixels, a filled cell, or nothing at all, and a caret that is
+        // drawn in the half of its period the window says.
         let caret_color = self.theme.caret.to_linear();
-        for sel in editor.selections.iter() {
-            let line = editor.doc.char_to_line(sel.caret);
-            let column = sel.caret - editor.doc.line_to_char(line);
-            let Some(first) = editor.doc.row_of_line(line) else {
-                continue;
-            };
-            let row = first + column.checked_div(wrap).unwrap_or(0);
-            if !visible.contains(&row) {
-                continue;
+        let caret = if self.caret_shown { self.caret } else { CaretStyle::None };
+        if caret != CaretStyle::None {
+            for sel in editor.selections.iter() {
+                let line = editor.doc.char_to_line(sel.caret);
+                let column = sel.caret - editor.doc.line_to_char(line);
+                let Some(first) = editor.doc.row_of_line(line) else {
+                    continue;
+                };
+                let row = first + column.checked_div(wrap).unwrap_or(0);
+                if !visible.contains(&row) {
+                    continue;
+                }
+                let top = self.y(editor.viewport.line_y(row));
+                let height = self.line_height();
+                let col = if wrap == 0 { column } else { column % wrap };
+                let x = self.text_left() + col as f32 * self.char_width
+                    - editor.viewport.scroll_x;
+                let (left, width) = match caret.bar_width() {
+                    Some(width) => (x, width * self.scale),
+                    // A block is one cell of the font, which is the width the
+                    // whole view measures with. Over the character before the
+                    // caret, except at the start of a line, where there is no
+                    // character to its left and the cell in front is the one
+                    // being typed over.
+                    None if caret == CaretStyle::Block && column > 0 => {
+                        (x - self.char_width, self.char_width)
+                    }
+                    None => (x, self.char_width),
+                };
+                quads.push(left, top, width, height, caret_color);
             }
-            let col = if wrap == 0 { column } else { column % wrap };
-            let x = self.text_left() + col as f32 * self.char_width - editor.viewport.scroll_x;
-            quads.push(
-                x,
-                self.y(editor.viewport.line_y(row)),
-                2.0,
-                self.line_height(),
-                caret_color,
-            );
         }
 
         // The cache is keyed by document line, so it is trimmed to the span the

@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="Caractères de mot :"/>
                 <Item id="Large File Restriction" name="Restriction des gros fichiers"/>
                 <Item id="Large File Size" name="Taille des gros fichiers"/>
+                <Item id="Caret Width" name="Largeur du curseur"/>
+                <Item id="Blink Rate" name="Fréquence de clignotement"/>
+                <Item id="Frame Width" name="Largeur du cadre"/>
+                <Item id="Steady" name="Fixe"/>
+                <Item id="Block" name="Bloc"/>
+                <Item id="Block After" name="Bloc après"/>
+                <Item id="the terminal's cursor" name="le curseur du terminal"/>
+                <Item id="no frame in a terminal" name="pas de cadre dans un terminal"/>
             </Main>
         </Menu>
     </Native-Langue>

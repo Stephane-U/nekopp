@@ -568,6 +568,14 @@
                 <Item id="Word characters:" name="תווי מילה:"/>
                 <Item id="Large File Restriction" name="הגבלת קבצים גדולים"/>
                 <Item id="Large File Size" name="גודל קובץ גדול"/>
+                <Item id="Caret Width" name="רוחב הסמן"/>
+                <Item id="Blink Rate" name="קצב הבהוב"/>
+                <Item id="Frame Width" name="רוחב המסגרת"/>
+                <Item id="Steady" name="קבוע"/>
+                <Item id="Block" name="בלוק"/>
+                <Item id="Block After" name="בלוק אחרי"/>
+                <Item id="the terminal's cursor" name="הסמן של המסוף"/>
+                <Item id="no frame in a terminal" name="אין מסגרת במסוף"/>
             </Main>
         </Menu>
     </Native-Langue>

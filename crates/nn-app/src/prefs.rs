@@ -1578,6 +1578,34 @@ mod tests {
         assert!(prefs.open_picker());
     }
 
+    /// How many entries the list below has.
+    ///
+    /// Long enough to hang past the bottom of the dialog whatever the dialog's
+    /// height is: the bundled lists are one row shorter than the dialog, and a
+    /// test that leaned on their length would break every time a row was added.
+    const LONG_LIST: usize = 80;
+
+    /// Opens `row`'s panel on a list of [`LONG_LIST`] entries.
+    ///
+    /// The geometry below the row is what is being tested, not the entries, so
+    /// the list is made rather than taken from a theme: no bundled list is
+    /// longer than the dialog.
+    fn long_list(prefs: &mut Preferences, row: Row, count: usize) {
+        prefs.set_selected(Row::ALL.iter().position(|r| *r == row).expect("the row"));
+        prefs.picker = Some(Picker {
+            row,
+            entries: (0..count)
+                .map(|index| Entry::Choice {
+                    label: format!("entry {index}"),
+                    index,
+                })
+                .collect(),
+            selected: 0,
+            first: 0,
+            opened_with: 0,
+        });
+    }
+
     /// The labels an open list shows, with a rule as an empty string.
     fn labels(prefs: &Preferences) -> Vec<String> {
         prefs
@@ -2128,9 +2156,12 @@ mod tests {
         open_row(&mut prefs, Row::Theme);
         prefs.prepare(&mut FontSystem::new());
         assert!(prefs.body_shaped.ends_with(&prefs.hint()));
-        // Give the window room for the whole list and the panel reaches the
-        // hint, which is blanked rather than drawn through the panel.
-        prefs.set_viewport(1000.0, 1200.0);
+        // Give the window room for the whole list and a list long enough to
+        // hang past the bottom of the dialog covers the keys, which are blanked
+        // rather than drawn through the panel. The window is the dialog's own
+        // height plus its margin, so a dialog that grows a row still fits.
+        prefs.set_viewport(1000.0, prefs.height() + 40.0);
+        long_list(&mut prefs, Row::Theme, LONG_LIST);
         prefs.prepare(&mut FontSystem::new());
         assert!(!prefs.body_shaped.contains("Esc close"));
         assert!(prefs
@@ -2141,9 +2172,9 @@ mod tests {
     #[test]
     fn a_list_over_the_hint_carries_the_keys_on_its_own_line() {
         let mut prefs = dialog();
-        prefs.set_viewport(1000.0, 1200.0);
+        prefs.set_viewport(1000.0, prefs.height() + 40.0);
         prefs.open(&Settings::default());
-        open_row(&mut prefs, Row::Theme);
+        long_list(&mut prefs, Row::Theme, LONG_LIST);
         prefs.prepare(&mut FontSystem::new());
         let panel = prefs.picker_layout().expect("a panel");
         assert!(panel.footer);

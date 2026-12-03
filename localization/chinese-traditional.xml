@@ -565,6 +565,14 @@
                 <Item id="Word characters:" name="單詞字元："/>
                 <Item id="Large File Restriction" name="大檔案限制"/>
                 <Item id="Large File Size" name="大檔案大小"/>
+                <Item id="Caret Width" name="游標寬度"/>
+                <Item id="Blink Rate" name="閃爍頻率"/>
+                <Item id="Frame Width" name="邊框寬度"/>
+                <Item id="Steady" name="常亮"/>
+                <Item id="Block" name="方塊"/>
+                <Item id="Block After" name="方塊（後置）"/>
+                <Item id="the terminal's cursor" name="終端的游標"/>
+                <Item id="no frame in a terminal" name="終端中無邊框"/>
             </Main>
         </Menu>
     </Native-Langue>
