@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Otomatik çift ekleme:"/>
                 <Item id="Large File Restriction" name="Büyük dosya kısıtlaması"/>
                 <Item id="Large File Size" name="Büyük dosya boyutu"/>
+                <Item id="Allow Auto-completion" name="Otomatik tamamlamaya izin ver"/>
+                <Item id="Allow Smart Highlighting" name="Akıllı vurgulamaya izin ver"/>
+                <Item id="Allow Brace Match" name="Ayraç eşleşmesine izin ver"/>
                 <Item id="Caret Width" name="İmleç genişliği"/>
                 <Item id="Blink Rate" name="Yanıp sönme hızı"/>
                 <Item id="Frame Width" name="Çerçeve genişliği"/>

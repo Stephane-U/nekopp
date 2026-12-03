@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Inserare automată a perechilor:"/>
                 <Item id="Large File Restriction" name="Restricție fișiere mari"/>
                 <Item id="Large File Size" name="Dimensiune fișier mare"/>
+                <Item id="Allow Auto-completion" name="Permite completarea automată"/>
+                <Item id="Allow Smart Highlighting" name="Permite evidențierea inteligentă"/>
+                <Item id="Allow Brace Match" name="Permite potrivirea acoladelor"/>
                 <Item id="Caret Width" name="Lățimea cursorului"/>
                 <Item id="Blink Rate" name="Viteza clipirii"/>
                 <Item id="Frame Width" name="Lățimea ramei"/>

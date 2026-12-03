@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Automatické vkládání párů:"/>
                 <Item id="Large File Restriction" name="Omezení velkých souborů"/>
                 <Item id="Large File Size" name="Velikost velkého souboru"/>
+                <Item id="Allow Auto-completion" name="Povolit automatické doplňování"/>
+                <Item id="Allow Smart Highlighting" name="Povolit inteligentní zvýrazňování"/>
+                <Item id="Allow Brace Match" name="Povolit párování závorek"/>
                 <Item id="Caret Width" name="Šířka kurzoru"/>
                 <Item id="Blink Rate" name="Rychlost blikání"/>
                 <Item id="Frame Width" name="Šířka rámečku"/>

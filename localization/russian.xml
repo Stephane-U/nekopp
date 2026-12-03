@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Автовставка пар:"/>
                 <Item id="Large File Restriction" name="Ограничение больших файлов"/>
                 <Item id="Large File Size" name="Размер большого файла"/>
+                <Item id="Allow Auto-completion" name="Разрешить автодополнение"/>
+                <Item id="Allow Smart Highlighting" name="Разрешить умную подсветку"/>
+                <Item id="Allow Brace Match" name="Разрешить сопоставление скобок"/>
                 <Item id="Caret Width" name="Ширина курсора"/>
                 <Item id="Blink Rate" name="Частота мигания"/>
                 <Item id="Frame Width" name="Ширина рамки"/>

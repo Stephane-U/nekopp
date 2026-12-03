@@ -63,6 +63,7 @@ use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
 use nn_shared::marks::{self, Lines};
 use nn_shared::results::{files_noun, hits_noun};
 use nn_shared::saveas::with_extension;
+use nn_shared::settings::LargeFeature;
 use winit::platform::startup_notify::{EventLoopExtStartupNotify, WindowAttributesExtStartupNotify};
 use winit::platform::x11::WindowAttributesExtX11;
 use winit::{
@@ -4910,6 +4911,14 @@ impl State {
     /// this is cheap enough to run on every keystroke rather than only when the
     /// character under the caret is a bracket.
     fn refresh_brace(&mut self) {
+        // A document over the ceiling keeps the box's answer: the scan runs from
+        // the caret to its partner and a partner twenty thousand lines away is a
+        // pass nobody asked this frame for.
+        let large = self.tab().editor.is_large();
+        if large && !self.settings.allows_in_large(LargeFeature::Brace) {
+            self.view.set_brace(None);
+            return;
+        }
         let brace = self.tab().editor.matching_brace();
         self.view.set_brace(brace);
     }
@@ -4923,6 +4932,16 @@ impl State {
     /// left here is the cache: the scan is one pass over the document, so a
     /// caret move inside the same word must not pay for it.
     fn refresh_smart(&mut self) {
+        // Before the key is built, not after: `smart::key` reads the caret's word,
+        // and the pass this box is about is the `occurrences` scan below.
+        let large = self.tab().editor.is_large();
+        if large && !self.settings.allows_in_large(LargeFeature::Smart) {
+            if self.smart_key != (self.active, nn_shared::smart::Key::default()) {
+                self.smart_key = (self.active, nn_shared::smart::Key::default());
+                self.view.set_smart(Vec::new());
+            }
+            return;
+        }
         let key = nn_shared::smart::key(&self.settings, self.find_rules(), &self.tab().editor);
         if (self.active, key.clone()) == self.smart_key {
             return;
@@ -4966,8 +4985,12 @@ impl State {
     /// every edit.
     fn open_completion_in(&mut self, mode: CompletionMode) {
         // Every mode but path completion copies the document, which a large file
-        // cannot afford per keystroke.
-        if mode != CompletionMode::Path && self.tab().editor.is_large() {
+        // cannot afford per keystroke -- unless the Performance page's box says
+        // it is worth the pause.
+        if mode != CompletionMode::Path
+            && self.tab().editor.is_large()
+            && !self.settings.allows_in_large(LargeFeature::Complete)
+        {
             self.status
                 .set_message(Some("Completion is off for large files".into()));
             return;

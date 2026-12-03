@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="かっこを自動挿入："/>
                 <Item id="Large File Restriction" name="大きなファイルの制限"/>
                 <Item id="Large File Size" name="大きなファイルのサイズ"/>
+                <Item id="Allow Auto-completion" name="自動補完を許可"/>
+                <Item id="Allow Smart Highlighting" name="スマートハイライトを許可"/>
+                <Item id="Allow Brace Match" name="括弧の対応を許可"/>
                 <Item id="Caret Width" name="カーソル幅"/>
                 <Item id="Blink Rate" name="点滅速度"/>
                 <Item id="Frame Width" name="枠の幅"/>

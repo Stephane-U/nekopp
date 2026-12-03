@@ -53,7 +53,7 @@ use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::{files_noun, hits_noun};
 use nn_shared::saveas::with_extension;
 use nn_shared::session::{Session, SessionTab};
-use nn_shared::settings::{CurrentLine, FileStatus, Settings};
+use nn_shared::settings::{CurrentLine, FileStatus, LargeFeature, Settings};
 use nn_shared::tabcolour::TabColour;
 use unicode_width::UnicodeWidthChar;
 
@@ -5897,7 +5897,12 @@ impl App {
     fn open_completion(&mut self, mode: CompletionMode) {
         // Every mode but path completion copies the document, which a large file
         // cannot afford per keystroke; a directory listing is not the document.
-        if mode != CompletionMode::Path && self.editor().is_large() {
+        // The Performance page can say otherwise, and then the file pays for the
+        // completion because the reader asked it to.
+        if mode != CompletionMode::Path
+            && self.editor().is_large()
+            && !self.settings.allows_in_large(LargeFeature::Complete)
+        {
             self.complete.close();
             self.say("Completion is off for large files", true);
             return;
@@ -15591,6 +15596,44 @@ mod tests {
         app.settings.smart_highlight = false;
         let tones = painted(&mut app, "total", 20, 8);
         assert_eq!(&tones[1..5], [Tone::Text; 4], "switched off");
+    }
+
+    #[test]
+    fn the_performance_page_decides_what_a_large_file_still_does() {
+        // A ceiling of zero rather than a megabyte of text: the same answer,
+        // paid for in a line. The band behind the caret's line would replace the
+        // ink these cells are read for, so it is out of the way.
+        let mut app = app("alpha alpha\n");
+        app.settings.current_line = CurrentLine::None;
+        app.tab_mut().editor.set_large_limit(0);
+        assert!(app.tab().editor.is_large(), "not over the ceiling");
+        app.tab_mut().editor.set_caret(1);
+        assert_eq!(app.tab().editor.caret(), 1, "the caret did not move");
+        // Smart highlighting is a box like the other two, and it starts cleared:
+        // the pass it would cost is one scan of the whole document per frame.
+        // The cell the caret stands on keeps its own ink either way, so the
+        // three after it are what the tint would have changed.
+        let tones = painted(&mut app, "alpha", 20, 8);
+        assert_eq!(&tones[2..5], [Tone::Text; 3], "the tint ran anyway");
+        // Completion is the box that starts cleared, and the file says why.
+        app.run(Action::CompleteWord);
+        assert!(!app.complete.is_open(), "the list opened");
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("off for large files"), "{said}");
+        // The box ticked, the same file completes: the pause is what the reader
+        // asked for.
+        app.settings.large_allow_complete = true;
+        app.run(Action::CompleteWord);
+        assert!(app.complete.is_open(), "the list stayed shut");
+        app.complete.close();
+        // Ticked, the tint comes back with no keystroke, because the frame asks
+        // the rows every time it is drawn rather than only when an edit lands.
+        app.settings.large_allow_smart = true;
+        let tones = painted(&mut app, "alpha", 20, 8);
+        assert_eq!(&tones[2..5], [Tone::LitText; 3], "the box ticked");
+        app.settings.large_allow_smart = false;
+        let tones = painted(&mut app, "alpha", 20, 8);
+        assert_eq!(&tones[2..5], [Tone::Text; 3], "the box cleared");
     }
 
     #[test]

@@ -124,25 +124,35 @@ pub fn key(settings: &Settings, find: (bool, bool), editor: &Editor) -> Key {
         .highlight_word()
         .map(|range| editor.doc.slice(range))
         .unwrap_or_default();
+    // A document over the ceiling asks the Performance page first, and the
+    // answer is folded into `rules` for the reason the switch is: it is part of
+    // what the ranges depend on, so a reader who ticks the box sees the tint on
+    // the next frame instead of on their next keystroke.
+    let rules = if editor.is_large() && !settings.large_allow_smart {
+        None
+    } else {
+        lit_rules(settings, find)
+    };
     Key {
         revision: editor.doc.revision(),
         word,
-        rules: lit_rules(settings, find),
+        rules,
         words: editor.words().clone(),
     }
 }
 
 /// Every occurrence `key` names, as character ranges, in document order.
 ///
-/// Empty when the switch is off, when the word is shorter than [`MIN_WORD`], and
-/// in a document too large to scan -- every occurrence means one pass over the
-/// whole text, and on a large file that is the one thing that would make typing
-/// stutter.
+/// Empty when the switch is off -- which includes a document over the ceiling
+/// whose `Allow Smart Highlighting` box is clear, since [`key`] reads that box --
+/// and empty when the word is shorter than [`MIN_WORD`]. Every occurrence means
+/// one pass over the whole text, and on a large file that is the one thing that
+/// would make typing stutter, which is why the box is off by default.
 pub fn occurrences(editor: &Editor, key: &Key) -> Vec<Range<usize>> {
     let Some((match_case, whole_word)) = key.rules else {
         return Vec::new();
     };
-    if editor.is_large() || key.word.chars().count() < MIN_WORD {
+    if key.word.chars().count() < MIN_WORD {
         return Vec::new();
     }
     editor.find_all_matching(&key.word, match_case, whole_word, LIMIT)
@@ -217,6 +227,21 @@ mod tests {
         doc.set_caret(doc.doc.byte_to_char(at));
         let strict = key(&settings, (true, true), &doc);
         assert_eq!(occurrences(&doc, &strict).len(), 1);
+    }
+
+    #[test]
+    fn a_large_file_lights_nothing_until_the_performance_box_is_ticked() {
+        let mut settings = Settings::default();
+        let mut doc = editor("foo bar foo\n");
+        // A ceiling of zero rather than sixteen megabytes: the same answer, and
+        // the test stays a line long.
+        doc.set_large_limit(0);
+        assert!(doc.is_large());
+        // The key carries the answer, so a front-end's cache cannot outlive the
+        // box -- the same reason the on/off switch is folded into `rules`.
+        assert!(lit(&settings, &mut doc, "foo").is_empty(), "the ceiling was ignored");
+        settings.large_allow_smart = true;
+        assert_eq!(lit(&settings, &mut doc, "foo"), vec!["foo", "foo"]);
     }
 
     #[test]

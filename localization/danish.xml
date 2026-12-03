@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Autoindsæt par:"/>
                 <Item id="Large File Restriction" name="Begrænsning for store filer"/>
                 <Item id="Large File Size" name="Stor fil-størrelse"/>
+                <Item id="Allow Auto-completion" name="Tillad autofuldførelse"/>
+                <Item id="Allow Smart Highlighting" name="Tillad intelligent fremhævning"/>
+                <Item id="Allow Brace Match" name="Tillad parentesmatch"/>
                 <Item id="Caret Width" name="Markørbredde"/>
                 <Item id="Blink Rate" name="Blinkhastighed"/>
                 <Item id="Frame Width" name="Rammebredde"/>

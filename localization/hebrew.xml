@@ -585,6 +585,9 @@
                 <Item id="Auto-insert pairs:" name="הוספה אוטומטית של זוגות:"/>
                 <Item id="Large File Restriction" name="הגבלת קבצים גדולים"/>
                 <Item id="Large File Size" name="גודל קובץ גדול"/>
+                <Item id="Allow Auto-completion" name="אפשר השלמה אוטומטית"/>
+                <Item id="Allow Smart Highlighting" name="אפשר הדגשה חכמה"/>
+                <Item id="Allow Brace Match" name="אפשר התאמת סוגריים"/>
                 <Item id="Caret Width" name="רוחב הסמן"/>
                 <Item id="Blink Rate" name="קצב הבהוב"/>
                 <Item id="Frame Width" name="רוחב המסגרת"/>

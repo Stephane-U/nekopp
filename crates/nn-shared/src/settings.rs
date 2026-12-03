@@ -695,6 +695,26 @@ pub struct Settings {
     /// editor is used on, and a reader who has the memory to spend can say so
     /// here. Read through [`Settings::large_file_limit`].
     pub large_mb: u32,
+    /// Whether a document over the ceiling still completes words.
+    ///
+    /// The manual's `Allow Auto-completion`, and off by default because that is
+    /// what this build did before the box existed: completing a word walks the
+    /// document for candidates, which is the pass the ceiling is there to avoid.
+    pub large_allow_complete: bool,
+    /// Whether a document over the ceiling still lights the word under the
+    /// caret.
+    ///
+    /// The manual's `Allow Smart Highlighting`, and off by default for the same
+    /// reason as the box above: lighting every occurrence of a word is one pass
+    /// over the document per frame, and that is the cost the ceiling exists to
+    /// avoid. It is also the one of the three a reader with memory to spare is
+    /// most likely to want back.
+    pub large_allow_smart: bool,
+    /// Whether a document over the ceiling still pairs the brace at the caret.
+    ///
+    /// On by default, and the manual's `Allow Brace Match`. The scan runs from
+    /// the caret to its partner, so it is short unless the partner is far away.
+    pub large_allow_brace: bool,
     /// Whether typing `>` in an HTML or an XML document writes the closing tag.
     ///
     /// On, which is the manual's default for the two markup languages and the
@@ -986,6 +1006,23 @@ pub struct Settings {
     pub rest_port: u16,
 }
 
+/// A feature the Performance page has a box for, in a document over the
+/// ceiling.
+///
+/// The manual's `Allow ...` rows are about the same decision -- what a large
+/// file is still worth doing by default -- so they are one question here with
+/// three answers, and [`Settings::allows_in_large`] is the one place the three
+/// flags are read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LargeFeature {
+    /// Completing the word being typed.
+    Complete,
+    /// Lighting every occurrence of the word under the caret.
+    Smart,
+    /// Pointing at the brace that matches the one at the caret.
+    Brace,
+}
+
 impl Settings {
     /// The ceiling, in characters, above which a document is in large-file mode.
     ///
@@ -998,6 +1035,19 @@ impl Settings {
             self.large_mb as usize * 1024 * 1024
         } else {
             usize::MAX
+        }
+    }
+
+    /// Whether `feature` may run in a document over the ceiling.
+    ///
+    /// One question with three answers rather than three flags each front-end
+    /// combines for itself: the two shells ask this and nothing else, so a box
+    /// ticked in the dialog means the same thing in both.
+    pub fn allows_in_large(&self, feature: LargeFeature) -> bool {
+        match feature {
+            LargeFeature::Complete => self.large_allow_complete,
+            LargeFeature::Smart => self.large_allow_smart,
+            LargeFeature::Brace => self.large_allow_brace,
         }
     }
 
@@ -1121,6 +1171,9 @@ impl Default for Settings {
             search_depth: 24,
             large_file: true,
             large_mb: 16,
+            large_allow_complete: false,
+            large_allow_smart: false,
+            large_allow_brace: true,
             auto_close_tags: true,
             scroll_after_reload: false,
             minimap: true,
@@ -1301,6 +1354,11 @@ impl Settings {
                 "search_hidden" => settings.search_hidden = value == "on",
                 "auto_close_tags" => settings.auto_close_tags = value == "on",
                 "large_file" => settings.large_file = value == "on",
+                "large_allow_complete" => {
+                    settings.large_allow_complete = value == "on";
+                }
+                "large_allow_smart" => settings.large_allow_smart = value == "on",
+                "large_allow_brace" => settings.large_allow_brace = value == "on",
                 "large_mb" => {
                     if let Ok(megabytes) = value.parse::<u32>() {
                         settings.large_mb = megabytes.clamp(MIN_LARGE_MB, MAX_LARGE_MB);
@@ -1517,6 +1575,18 @@ impl Settings {
         out.push_str(&format!("search_depth {}\n", self.search_depth));
         out.push_str(&format!("large_file {}\n", on_off(self.large_file)));
         out.push_str(&format!("large_mb {}\n", self.large_mb));
+        out.push_str(&format!(
+            "large_allow_complete {}\n",
+            on_off(self.large_allow_complete)
+        ));
+        out.push_str(&format!(
+            "large_allow_smart {}\n",
+            on_off(self.large_allow_smart)
+        ));
+        out.push_str(&format!(
+            "large_allow_brace {}\n",
+            on_off(self.large_allow_brace)
+        ));
         out.push_str(&format!(
             "auto_close_tags {}\n",
             on_off(self.auto_close_tags)
@@ -2125,6 +2195,33 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(broken.auto_pairs(), AutoPairs::default());
+    }
+
+    #[test]
+    fn the_three_allow_rows_are_one_question_and_survive_the_file() {
+        let defaults = Settings::default();
+        // What this build did before the boxes existed: completion refused in a
+        // large file, the other two still running.
+        assert!(!defaults.allows_in_large(LargeFeature::Complete));
+        assert!(!defaults.allows_in_large(LargeFeature::Smart));
+        assert!(defaults.allows_in_large(LargeFeature::Brace));
+        let text = defaults.render();
+        assert!(text.contains("large_allow_complete off"), "{text}");
+        assert!(text.contains("large_allow_smart off"), "{text}");
+        assert!(text.contains("large_allow_brace on"), "{text}");
+        assert_eq!(Settings::parse(&text), defaults);
+        let read = Settings::parse(concat!(
+            "large_allow_complete on\n",
+            "large_allow_smart off\n",
+            "large_allow_brace off\n",
+        ));
+        assert!(read.allows_in_large(LargeFeature::Complete));
+        assert!(!read.allows_in_large(LargeFeature::Smart));
+        assert!(!read.allows_in_large(LargeFeature::Brace));
+        assert!(!read.allows_in_large(LargeFeature::Brace));
+        // A value that is not `on` is off, as every switch in this file reads.
+        let odd = Settings::parse("large_allow_smart maybe\n");
+        assert!(!odd.allows_in_large(LargeFeature::Smart));
     }
 
     #[test]

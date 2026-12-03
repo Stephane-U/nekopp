@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 60;
+pub const ROWS: usize = 63;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,6 +130,12 @@ pub enum Row {
     LargeFile,
     /// The size above which that happens, in megabytes.
     LargeFileSize,
+    /// Whether such a document still completes the word being typed.
+    AllowComplete,
+    /// Whether it still lights every occurrence of the word under the caret.
+    AllowSmart,
+    /// Whether it still pairs the brace at the caret.
+    AllowBrace,
     /// What a new document is written with, and in.
     NewEol,
     NewEncoding,
@@ -196,6 +202,9 @@ impl Row {
         Row::RecentSubmenu,
         Row::LargeFile,
         Row::LargeFileSize,
+        Row::AllowComplete,
+        Row::AllowSmart,
+        Row::AllowBrace,
         Row::NewEol,
         Row::NewEncoding,
         Row::NewLanguage,
@@ -308,6 +317,9 @@ impl Row {
             // no headings.
             Row::LargeFile => "Large File Restriction",
             Row::LargeFileSize => "Large File Size",
+            Row::AllowComplete => "Allow Auto-completion",
+            Row::AllowSmart => "Allow Smart Highlighting",
+            Row::AllowBrace => "Allow Brace Match",
             // Prefixed rather than given a page of their own: this dialog is one
             // list, and three rows that belong together say so in their labels
             // instead of in a heading the list does not have.
@@ -353,6 +365,9 @@ impl Row {
                 | Row::AppendExtension
                 | Row::RecentSubmenu
                 | Row::LargeFile
+                | Row::AllowComplete
+                | Row::AllowSmart
+                | Row::AllowBrace
                 | Row::ScrollBeyond
                 | Row::EdgeBackground
         )
@@ -567,6 +582,9 @@ pub fn value_of_for(
         Row::RecentSubmenu => on_off(settings.recent_submenu),
         Row::LargeFile => on_off(settings.large_file),
         Row::LargeFileSize => format!("{} MB", settings.large_mb),
+        Row::AllowComplete => on_off(settings.large_allow_complete),
+        Row::AllowSmart => on_off(settings.large_allow_smart),
+        Row::AllowBrace => on_off(settings.large_allow_brace),
         Row::NewEol => tr(settings.new_eol.label()).to_string(),
         Row::NewEncoding => settings.new_encoding.name().to_string(),
         Row::NewLanguage => match settings.new_language.as_deref() {
@@ -842,6 +860,14 @@ pub fn adjust_for(
             settings.large_mb =
                 size.clamp(MIN_LARGE_MB as i32, MAX_LARGE_MB as i32) as u32;
         }
+        // The manual's three `Allow ...` boxes under the size: what a document
+        // over the ceiling is still worth doing. Switches, so `delta` is not
+        // read -- every press flips, as on every other switch.
+        Row::AllowComplete => {
+            settings.large_allow_complete = !settings.large_allow_complete
+        }
+        Row::AllowSmart => settings.large_allow_smart = !settings.large_allow_smart,
+        Row::AllowBrace => settings.large_allow_brace = !settings.large_allow_brace,
         Row::Language => {
             // Clamped, not wrapped: a language list is short and a wrap
             // from the last entry back to English reads as a mistake.
@@ -1401,6 +1427,50 @@ mod tests {
         // The direction is ignored, which is what a switch row is.
         assert!(adjust(&mut settings, Row::ScrollAfterReload, -1, &languages));
         assert!(!settings.scroll_after_reload);
+    }
+
+    #[test]
+    fn the_three_allow_rows_follow_the_size_and_are_switches() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // The manual's order under the size it is about: the three boxes come
+        // after the ceiling they qualify.
+        let at = Row::ALL
+            .iter()
+            .position(|row| *row == Row::LargeFileSize)
+            .expect("the size row");
+        assert_eq!(Row::ALL[at + 1], Row::AllowComplete);
+        assert_eq!(Row::ALL[at + 2], Row::AllowSmart);
+        assert_eq!(Row::ALL[at + 3], Row::AllowBrace);
+        // Three switches, and each one flips whichever way it is stepped, which
+        // is what a box is.
+        for row in [Row::AllowComplete, Row::AllowSmart, Row::AllowBrace] {
+            assert!(row.is_switch(), "{row:?}");
+            assert!(!row.is_action(), "{row:?}");
+        }
+        assert_eq!(Row::AllowComplete.label(), "Allow Auto-completion");
+        assert_eq!(Row::AllowSmart.label(), "Allow Smart Highlighting");
+        assert_eq!(Row::AllowBrace.label(), "Allow Brace Match");
+        // The file's own defaults, said on the rows: completion was refused in a
+        // large file before the box existed and the other two ran.
+        assert_eq!(
+            value_of(&settings, Row::AllowComplete, &languages, &identity),
+            "Off"
+        );
+        assert_eq!(
+            value_of(&settings, Row::AllowSmart, &languages, &identity),
+            "Off"
+        );
+        assert!(adjust(&mut settings, Row::AllowComplete, 1, &languages));
+        assert!(settings.large_allow_complete);
+        assert!(adjust(&mut settings, Row::AllowSmart, 0, &languages));
+        assert!(settings.large_allow_smart);
+        assert!(adjust(&mut settings, Row::AllowBrace, -1, &languages));
+        assert!(!settings.large_allow_brace);
+        assert_eq!(
+            value_of(&settings, Row::AllowComplete, &languages, &identity),
+            "On"
+        );
     }
 
     #[test]

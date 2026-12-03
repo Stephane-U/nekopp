@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Automatyczne wstawianie par:"/>
                 <Item id="Large File Restriction" name="Ograniczenie dużych plików"/>
                 <Item id="Large File Size" name="Rozmiar dużego pliku"/>
+                <Item id="Allow Auto-completion" name="Zezwalaj na autouzupełnianie"/>
+                <Item id="Allow Smart Highlighting" name="Zezwalaj na inteligentne podświetlanie"/>
+                <Item id="Allow Brace Match" name="Zezwalaj na dopasowanie nawiasów"/>
                 <Item id="Caret Width" name="Szerokość kursora"/>
                 <Item id="Blink Rate" name="Częstotliwość migania"/>
                 <Item id="Frame Width" name="Szerokość ramki"/>

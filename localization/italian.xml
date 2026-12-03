@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Inserimento automatico coppie:"/>
                 <Item id="Large File Restriction" name="Restrizione file di grandi dimensioni"/>
                 <Item id="Large File Size" name="Dimensione file grande"/>
+                <Item id="Allow Auto-completion" name="Consenti completamento automatico"/>
+                <Item id="Allow Smart Highlighting" name="Consenti evidenziazione intelligente"/>
+                <Item id="Allow Brace Match" name="Consenti corrispondenza parentesi"/>
                 <Item id="Caret Width" name="Larghezza cursore"/>
                 <Item id="Blink Rate" name="Frequenza lampeggio"/>
                 <Item id="Frame Width" name="Larghezza cornice"/>

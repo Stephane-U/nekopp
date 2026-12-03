@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Paren automatisch invoegen:"/>
                 <Item id="Large File Restriction" name="Beperking grote bestanden"/>
                 <Item id="Large File Size" name="Grootte groot bestand"/>
+                <Item id="Allow Auto-completion" name="Automatisch aanvullen toestaan"/>
+                <Item id="Allow Smart Highlighting" name="Slimme markering toestaan"/>
+                <Item id="Allow Brace Match" name="Haakjes koppelen toestaan"/>
                 <Item id="Caret Width" name="Cursorbreedte"/>
                 <Item id="Blink Rate" name="Knippersnelheid"/>
                 <Item id="Frame Width" name="Kaderbreedte"/>

@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Автовставлення пар:"/>
                 <Item id="Large File Restriction" name="Обмеження великих файлів"/>
                 <Item id="Large File Size" name="Розмір великого файлу"/>
+                <Item id="Allow Auto-completion" name="Дозволити автодоповнення"/>
+                <Item id="Allow Smart Highlighting" name="Дозволити розумне підсвічування"/>
+                <Item id="Allow Brace Match" name="Дозволити зіставлення дужок"/>
                 <Item id="Caret Width" name="Ширина курсора"/>
                 <Item id="Blink Rate" name="Частота блимання"/>
                 <Item id="Frame Width" name="Ширина рамки"/>

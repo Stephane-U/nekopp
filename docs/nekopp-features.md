@@ -3262,6 +3262,9 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Recent Files in Submenu | On or off: whether the list stands in a `Recent Files` submenu of the File menu | Off |
 | Large File Restriction | On or off: whether a document past the size below stops being highlighted and folded | On |
 | Large File Size | The size that triggers it, in megabytes, 1 to 4096 | 16 MB |
+| Allow Auto-completion | On or off: whether a document past that size still completes words | Off |
+| Allow Smart Highlighting | On or off: whether it still lights every occurrence of the word under the caret | Off |
+| Allow Brace Match | On or off: whether it still points at the brace that matches the caret's | On |
 | Tab Bar | Single Row, Multi-line or Vertical | Single Row |
 | Tab Double Click Closes | On or off; the window only, as the terminal has no mouse | Off |
 | Tab Exit On Last | On or off: closing the last document closes the editor | Off |
@@ -3406,11 +3409,21 @@ megabytes, one to four thousand and ninety-six -- a ceiling nobody can reach is
 the switch turned off with extra steps. The default stays sixteen rather than the
 manual's two hundred, because sixteen million characters is where highlighting
 already costs several seconds on the machines this editor runs on. The page's
-other four rows, which say what *stays* available in a large file -- completion,
-Smart Highlighting, brace match, clickable links -- are not here: those four are
-off for a large file in this build and are not choices yet. Turning the
-restriction off is one number rather than a second flag, so a front-end asks
-`Settings::large_file_limit` once and hands the answer to the editor.
+other rows say what *stays* available in a large file, and three of them are
+here as choices: `Allow Auto-completion`, `Allow Smart Highlighting` and
+`Allow Brace Match`. The first two start cleared, which is what this build did
+before the boxes existed -- one pass over the document for a completion and one
+per frame for the occurrences tint are exactly the passes the ceiling is there
+to avoid -- and brace match starts ticked, because a scan from the caret to
+its partner is short. The fourth, `Allow URL Clickable Link`, has nothing to
+gate: no part of this editor turns text that looks like an address into a link,
+in either front-end. All four answers are one question with three names,
+`Settings::allows_in_large`, so a box ticked in the dialog means the same thing
+in both shells; the smart box is read where the highlight's key is built, so
+ticking it takes effect on the next frame rather than on the next keystroke.
+Turning the restriction off is one number rather than a second flag, so a
+front-end asks `Settings::large_file_limit` once and hands the answer to the
+editor.
 `Document::is_large` is gone with it: the ceiling belongs to the editor, which is
 where the preference arrives, and every call site that used to ask a document
 asks the editor that holds it.

@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Insertion automatique des paires :"/>
                 <Item id="Large File Restriction" name="Restriction des gros fichiers"/>
                 <Item id="Large File Size" name="Taille des gros fichiers"/>
+                <Item id="Allow Auto-completion" name="Autoriser l'auto-complétion"/>
+                <Item id="Allow Smart Highlighting" name="Autoriser le surlignage intelligent"/>
+                <Item id="Allow Brace Match" name="Autoriser la correspondance des accolades"/>
                 <Item id="Caret Width" name="Largeur du curseur"/>
                 <Item id="Blink Rate" name="Fréquence de clignotement"/>
                 <Item id="Frame Width" name="Largeur du cadre"/>

@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="自动插入成对符号："/>
                 <Item id="Large File Restriction" name="大文件限制"/>
                 <Item id="Large File Size" name="大文件大小"/>
+                <Item id="Allow Auto-completion" name="允许自动完成"/>
+                <Item id="Allow Smart Highlighting" name="允许智能高亮"/>
+                <Item id="Allow Brace Match" name="允许括号匹配"/>
                 <Item id="Caret Width" name="光标宽度"/>
                 <Item id="Blink Rate" name="闪烁频率"/>
                 <Item id="Frame Width" name="边框宽度"/>

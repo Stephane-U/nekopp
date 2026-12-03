@@ -582,6 +582,9 @@
                 <Item id="Auto-insert pairs:" name="Infoga par automatiskt:"/>
                 <Item id="Large File Restriction" name="Begränsning för stora filer"/>
                 <Item id="Large File Size" name="Stor filstorlek"/>
+                <Item id="Allow Auto-completion" name="Tillåt autokomplettering"/>
+                <Item id="Allow Smart Highlighting" name="Tillåt smart markering"/>
+                <Item id="Allow Brace Match" name="Tillåt klammernmatchning"/>
                 <Item id="Caret Width" name="Markörbredd"/>
                 <Item id="Blink Rate" name="Blinkhastighet"/>
                 <Item id="Frame Width" name="Rambredde"/>
