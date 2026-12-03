@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Indicatorul liniei curente"/>
                 <Item id="Highlight Background" name="Evidențiază fundalul"/>
                 <Item id="Frame" name="Chenar"/>
+                <Item id="Word Characters" name="Caractere de cuvânt"/>
+                <Item id="Word characters:" name="Caractere de cuvânt:"/>
             </Main>
         </Menu>
     </Native-Langue>

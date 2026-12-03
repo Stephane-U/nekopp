@@ -65,6 +65,12 @@ pub struct Completion {
     /// Which completion is being served, which is what decides whether a
     /// character narrows the list or ends it.
     mode: CompletionMode,
+    /// Which characters the reader calls part of a word.
+    ///
+    /// The same list the editor holds, because a character that narrows the
+    /// list has to be one the prefix can carry: with `-` added, typing it must
+    /// refilter rather than close the box.
+    words: nn_core::WordChars,
 }
 
 impl Completion {
@@ -73,6 +79,7 @@ impl Completion {
         Completion {
             list: Candidates::new(),
             mode: CompletionMode::Word,
+            words: nn_core::WordChars::default(),
         }
     }
 
@@ -103,6 +110,11 @@ impl Completion {
         self.list.len()
     }
 
+    /// Swaps in the reader's word-character list, on a settings change.
+    pub fn set_words(&mut self, words: nn_core::WordChars) {
+        self.words = words;
+    }
+
     /// Shows `items` for `mode`. Nothing found is a closed list rather than an
     /// empty box, which is the window's rule.
     pub fn show(&mut self, mode: CompletionMode, items: Vec<Item>) {
@@ -131,7 +143,7 @@ impl Completion {
                 self.close();
                 Step::Closed
             }
-            Key::Char(ch) if self.mode.refilters_on(ch) => Step::Typed(ch),
+            Key::Char(ch) if self.mode.refilters_on(ch, &self.words) => Step::Typed(ch),
             // Every other key ends the list and belongs to the editor: an arrow
             // that moved the caret with a box still hanging under it would be
             // pointing at the wrong word.

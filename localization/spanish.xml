@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Indicador de línea actual"/>
                 <Item id="Highlight Background" name="Resaltar el fondo"/>
                 <Item id="Frame" name="Marco"/>
+                <Item id="Word Characters" name="Caracteres de palabra"/>
+                <Item id="Word characters:" name="Caracteres de palabra:"/>
             </Main>
         </Menu>
     </Native-Langue>

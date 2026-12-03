@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Індикатор поточного рядка"/>
                 <Item id="Highlight Background" name="Підсвітити тло"/>
                 <Item id="Frame" name="Рамка"/>
+                <Item id="Word Characters" name="Символи слова"/>
+                <Item id="Word characters:" name="Символи слова:"/>
             </Main>
         </Menu>
     </Native-Langue>

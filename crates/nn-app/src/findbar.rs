@@ -531,6 +531,13 @@ pub struct FindBar {
     incremental: bool,
     /// How to match.
     pub options: SearchOptions,
+    /// Which characters a whole-word match may not be touching.
+    ///
+    /// Held rather than passed to [`FindBar::refresh_within`], because the bar
+    /// compiles its pattern when it is typed and the list is a preference that
+    /// changes when the dialog is closed -- and both front-ends ask the same
+    /// question of it.
+    words: nn_core::WordChars,
     /// Every match in the document, in order.
     pub matches: Vec<Range<usize>>,
     /// Index into `matches` of the match the caret is on.
@@ -626,6 +633,7 @@ impl FindBar {
             history_pick: None,
             incremental: false,
             options: SearchOptions::default(),
+            words: nn_core::WordChars::default(),
             matches: Vec::new(),
             current: None,
             error: None,
@@ -936,7 +944,9 @@ impl FindBar {
         }
         if self.stale {
             self.stale = false;
-            match Search::new(self.query.text(), self.options) {
+            match Search::new(self.query.text(), self.options)
+                .map(|search| search.words(self.words.clone()))
+            {
                 Ok(search) => {
                     self.error = None;
                     self.compiled = Some(search);
@@ -1071,6 +1081,18 @@ impl FindBar {
     /// Whether the search is drawn as a floating window.
     pub fn floating(&self) -> bool {
         self.floating
+    }
+
+    /// Which characters this search counts as part of a word.
+    ///
+    /// Setting it drops the compiled pattern, because a whole-word match that
+    /// was counted with the old list would keep counting with it until the next
+    /// keystroke.
+    pub fn set_words(&mut self, words: nn_core::WordChars) {
+        if self.words != words {
+            self.words = words;
+            self.stale = true;
+        }
     }
 
     /// Draws the search as a floating window, or as the bar.

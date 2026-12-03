@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Indicatore della riga corrente"/>
                 <Item id="Highlight Background" name="Evidenzia lo sfondo"/>
                 <Item id="Frame" name="Cornice"/>
+                <Item id="Word Characters" name="Caratteri di parola"/>
+                <Item id="Word characters:" name="Caratteri di parola:"/>
             </Main>
         </Menu>
     </Native-Langue>

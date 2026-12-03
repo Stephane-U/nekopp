@@ -23,6 +23,7 @@ use std::ops::Range;
 
 use crate::datetime::now_secs;
 use crate::document::Document;
+use crate::word::WordChars;
 use crate::numbering::Numbering;
 use crate::selection::{map_position, Selection, Selections};
 use crate::undo::{Edit, Step, UndoStack};
@@ -102,19 +103,14 @@ fn closer_for(open: char) -> Option<char> {
     }
 }
 
-/// Whether `c` counts as part of a word for word-wise movement.
-fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '_'
-}
-
 /// The kind of character a double click treats as one unit.
 ///
 /// Three classes rather than two: a word, a run of whitespace, and a run of
 /// punctuation. Scintilla ranks characters the same way, which is why a double
 /// click on the `.` of `foo.bar` takes the dot and a double click on the space
 /// in `a = b` takes the space and not `= b`.
-fn unit_class(c: char) -> u8 {
-    if is_word_char(c) {
+fn unit_class(c: char, words: &WordChars) -> u8 {
+    if words.is_word(c) {
         0
     } else if c.is_whitespace() {
         1
@@ -124,25 +120,25 @@ fn unit_class(c: char) -> u8 {
 }
 
 /// The start of the word before `caret`.
-fn word_left(doc: &Document, caret: usize) -> usize {
+fn word_left(doc: &Document, caret: usize, words: &WordChars) -> usize {
     let mut pos = caret;
-    while pos > 0 && !is_word_char(doc.char_at(pos - 1).unwrap_or(' ')) {
+    while pos > 0 && !words.is_word(doc.char_at(pos - 1).unwrap_or(' ')) {
         pos -= 1;
     }
-    while pos > 0 && is_word_char(doc.char_at(pos - 1).unwrap_or(' ')) {
+    while pos > 0 && words.is_word(doc.char_at(pos - 1).unwrap_or(' ')) {
         pos -= 1;
     }
     pos
 }
 
 /// The end of the word after `caret`.
-fn word_right(doc: &Document, caret: usize) -> usize {
+fn word_right(doc: &Document, caret: usize, words: &WordChars) -> usize {
     let len = doc.len_chars();
     let mut pos = caret;
-    while pos < len && is_word_char(doc.char_at(pos).unwrap_or(' ')) {
+    while pos < len && words.is_word(doc.char_at(pos).unwrap_or(' ')) {
         pos += 1;
     }
-    while pos < len && !is_word_char(doc.char_at(pos).unwrap_or(' ')) {
+    while pos < len && !words.is_word(doc.char_at(pos).unwrap_or(' ')) {
         pos += 1;
     }
     pos
@@ -179,6 +175,7 @@ fn vertical_target(
 /// would not allow that.
 fn target_of(
     doc: &Document,
+    words: &WordChars,
     desired: &mut Option<usize>,
     page: isize,
     motion: Motion,
@@ -191,8 +188,8 @@ fn target_of(
         Motion::LineDown => vertical_target(doc, desired, caret, 1),
         Motion::PageUp => vertical_target(doc, desired, caret, -page),
         Motion::PageDown => vertical_target(doc, desired, caret, page),
-        Motion::WordLeft => word_left(doc, caret),
-        Motion::WordRight => word_right(doc, caret),
+        Motion::WordLeft => word_left(doc, caret, words),
+        Motion::WordRight => word_right(doc, caret, words),
         Motion::LineStart => doc.line_to_char(doc.char_to_line(caret)),
         Motion::LineEnd => doc.line_range(doc.char_to_line(caret)).end,
         Motion::DocStart => 0,
@@ -283,6 +280,12 @@ pub struct Editor {
     pub doc: Document,
     /// How this editor indents what the user types.
     indent: Indent,
+    /// Which characters this editor counts as part of a word.
+    ///
+    /// Per editor rather than global, because it is a preference the front-end
+    /// hands in: a split view's two editors are handed the same list, and a
+    /// test builds an editor with the list it wants to ask about.
+    words: WordChars,
     /// The carets.
     pub selections: Selections,
     /// The scroll window.
@@ -308,6 +311,7 @@ impl Editor {
         Self {
             doc,
             indent: Indent::default(),
+            words: WordChars::default(),
             selections: Selections::single(0),
             viewport: Viewport::default(),
             overwrite: false,
@@ -325,6 +329,21 @@ impl Editor {
     /// Swaps in what the preferences say, on a settings change.
     pub fn set_indentation(&mut self, indent: Indent) {
         self.indent = indent;
+    }
+
+    /// Which characters this editor counts as part of a word.
+    pub fn words(&self) -> &WordChars {
+        &self.words
+    }
+
+    /// Swaps in the word-character list, on a settings change.
+    ///
+    /// The list is what a double click takes, where a `Ctrl` arrow stops, which
+    /// occurrences Smart Highlighting lights up, and what `$(CURRENT_WORD)`
+    /// reads as -- so it is one value here rather than four functions each
+    /// taking it as an argument.
+    pub fn set_words(&mut self, words: WordChars) {
+        self.words = words;
     }
 
     // ---- caret ----------------------------------------------------------
@@ -672,7 +691,7 @@ impl Editor {
                 }
             }
             let mut desired = None;
-            let target = target_of(&self.doc, &mut desired, page, motion, sel.caret);
+            let target = target_of(&self.doc, &self.words, &mut desired, page, motion, sel.caret);
             let mut next = sel;
             if extend {
                 next.extend_to(target);
@@ -690,7 +709,7 @@ impl Editor {
     /// Where `motion` takes the caret from `caret`.
     fn compute_target(&mut self, motion: Motion, caret: usize) -> usize {
         let page = self.viewport.full_line_count() as isize;
-        target_of(&self.doc, &mut self.desired_col, page, motion, caret)
+        target_of(&self.doc, &self.words, &mut self.desired_col, page, motion, caret)
     }
 
     // ---- editing --------------------------------------------------------
@@ -1046,11 +1065,11 @@ impl Editor {
         let len = self.doc.len_chars();
         let caret = self.caret();
         let mut start = caret;
-        while start > 0 && is_word_char(self.doc.char_at(start - 1).unwrap_or(' ')) {
+        while start > 0 && self.words.is_word(self.doc.char_at(start - 1).unwrap_or(' ')) {
             start -= 1;
         }
         let mut end = caret;
-        while end < len && is_word_char(self.doc.char_at(end).unwrap_or(' ')) {
+        while end < len && self.words.is_word(self.doc.char_at(end).unwrap_or(' ')) {
             end += 1;
         }
         (end > start).then_some(start..end)
@@ -1115,9 +1134,9 @@ impl Editor {
                 || text[..start]
                     .chars()
                     .next_back()
-                    .is_none_or(|c| !is_word_char(c));
+                    .is_none_or(|c| !self.words.is_word(c));
             let after_ok = !whole_word
-                || text[end..].chars().next().is_none_or(|c| !is_word_char(c));
+                || text[end..].chars().next().is_none_or(|c| !self.words.is_word(c));
             if before_ok && after_ok {
                 out.push(self.doc.byte_to_char(start)..self.doc.byte_to_char(end));
                 if out.len() >= limit {
@@ -1277,11 +1296,14 @@ impl Editor {
         if next == Some(close) {
             return Typed::Skip;
         }
-        if next.is_some_and(is_word_char) {
+        if next.is_some_and(|c| self.words.is_word(c)) {
             return Typed::Plain;
         }
         let quote = c == close;
-        if quote && (prev.is_some_and(is_word_char) || next.is_some_and(is_word_char)) {
+        if quote
+            && (prev.is_some_and(|c| self.words.is_word(c))
+                || next.is_some_and(|c| self.words.is_word(c)))
+        {
             return Typed::Plain;
         }
         Typed::Pair(close)
@@ -1532,9 +1554,9 @@ impl Editor {
             return None;
         }
         let seed = pos.clamp(bounds.start, bounds.end - 1);
-        let class = unit_class(self.doc.char_at(seed)?);
+        let class = unit_class(self.doc.char_at(seed)?, &self.words);
         let same = |doc: &Document, i: usize| {
-            doc.char_at(i).is_some_and(|c| unit_class(c) == class)
+            doc.char_at(i).is_some_and(|c| unit_class(c, &self.words) == class)
         };
         let mut start = seed;
         while start > bounds.start && same(&self.doc, start - 1) {
@@ -3464,6 +3486,32 @@ mod tests {
         let mut ed = editor("foo.bar");
         ed.select_word_at(3);
         assert_eq!(ed.selected_text(), ".");
+    }
+
+    #[test]
+    fn the_word_character_list_moves_every_word_boundary() {
+        // A dot in the Delimiter page's field is a dot in every one of the four
+        // places a word is asked about, which is why they all read one list.
+        let mut ed = editor("foo.bar baz.foo");
+        ed.set_words(WordChars::new("."));
+        // A double click inside `foo.bar` takes the whole of it rather than the
+        // dot alone.
+        ed.select_word_at(5);
+        assert_eq!(ed.selected_text(), "foo.bar");
+        // The word under the caret is then the same whole thing, which is what
+        // Smart Highlighting lights up and what `$(CURRENT_WORD)` reads as.
+        ed.set_caret(5);
+        assert_eq!(ed.highlight_word(), Some(0..7));
+        // And a whole-word search for `bar` finds nothing, because `bar` is now
+        // the tail of `foo.bar` rather than a word of its own.
+        assert!(ed.find_all_matching("bar", true, true, 10).is_empty());
+        assert!(ed.find_all_matching("foo.bar", true, true, 10).len() == 1);
+        // Without the dot the three answers are the ones this build had before
+        // the list existed.
+        ed.set_words(WordChars::default());
+        ed.set_caret(5);
+        assert_eq!(ed.highlight_word(), Some(4..7));
+        assert_eq!(ed.find_all_matching("bar", true, true, 10).len(), 1);
     }
 
     #[test]

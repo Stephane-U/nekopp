@@ -28,6 +28,7 @@ use std::collections::HashSet;
 use std::ops::Range;
 
 use crate::symbols::{self, Kind};
+use crate::word::WordChars;
 
 /// The shortest word worth offering. Two-letter words are noise.
 pub const MIN_LEN: usize = 3;
@@ -133,14 +134,21 @@ pub fn matching<'a>(prefix: &str, words: &'a [String], limit: usize) -> Vec<&'a 
 ///
 /// Completion replaces this range, so it has to be the run of word characters
 /// that ends exactly at the caret — not the word the caret is merely inside.
-pub fn prefix_range(text: &str, caret: usize) -> Option<std::ops::Range<usize>> {
+/// Which characters those are is `words`, the same list a double click takes:
+/// a reader who has made `-` part of a word half types `snake-c` and expects the
+/// whole of it replaced.
+pub fn prefix_range(
+    text: &str,
+    caret: usize,
+    words: &WordChars,
+) -> Option<std::ops::Range<usize>> {
     let caret = caret.min(text.len());
     if !text.is_char_boundary(caret) {
         return None;
     }
     let mut start = caret;
     for (i, c) in text[..caret].char_indices().rev() {
-        if c.is_alphanumeric() || c == '_' {
+        if words.is_word(c) {
             start = i;
         } else {
             break;
@@ -459,25 +467,25 @@ mod tests {
     #[test]
     fn the_prefix_range_is_the_word_ending_at_the_caret() {
         let text = "let document = 1";
-        assert_eq!(prefix_range(text, 12), Some(4..12));
+        assert_eq!(prefix_range(text, 12, &WordChars::default()), Some(4..12));
     }
 
     #[test]
     fn the_prefix_range_is_none_after_a_separator() {
         let text = "let document = ";
-        assert_eq!(prefix_range(text, 15), None);
+        assert_eq!(prefix_range(text, 15, &WordChars::default()), None);
     }
 
     #[test]
     fn the_prefix_range_stops_at_a_non_word_character() {
         let text = "foo.bar";
-        assert_eq!(prefix_range(text, 7), Some(4..7));
+        assert_eq!(prefix_range(text, 7, &WordChars::default()), Some(4..7));
     }
 
     #[test]
     fn the_prefix_range_handles_multibyte_text() {
         let text = "héllo";
-        assert_eq!(prefix_range(text, text.len()), Some(0..text.len()));
+        assert_eq!(prefix_range(text, text.len(), &WordChars::default()), Some(0..text.len()));
     }
 
     #[test]

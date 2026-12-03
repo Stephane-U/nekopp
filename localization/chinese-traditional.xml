@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="目前列指示"/>
                 <Item id="Highlight Background" name="醒目提示背景"/>
                 <Item id="Frame" name="外框"/>
+                <Item id="Word Characters" name="單詞字元"/>
+                <Item id="Word characters:" name="單詞字元："/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -83,6 +83,8 @@ pub enum PromptKind {
     ImportPlugin,
     /// Where backups go instead of beside the file.
     BackupDirectory,
+    /// The characters added to the default word-character list.
+    WordCharacters,
 }
 
 impl PromptKind {
@@ -90,7 +92,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 26] = [
+    pub const ALL: [PromptKind; 27] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -117,6 +119,7 @@ impl PromptKind {
         PromptKind::ImportTheme,
         PromptKind::ImportPlugin,
         PromptKind::BackupDirectory,
+        PromptKind::WordCharacters,
     ];
 
     /// The label shown before the field.
@@ -150,6 +153,9 @@ impl PromptKind {
             // The preferences row's own name, lowercased like the rest of these
             // labels: the field is a path, and the row is what explains it.
             PromptKind::BackupDirectory => "Backup directory:",
+            // The row's own name, lowercased and with a colon like the rest:
+            // the field takes the characters themselves, not a path.
+            PromptKind::WordCharacters => "Word characters:",
         }
     }
 }

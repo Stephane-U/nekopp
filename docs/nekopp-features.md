@@ -3089,6 +3089,7 @@ one the shortcut editor uses, and it is what makes Escape mean "forget it".
 | Playground After | Minutes of no input before the page opens by itself, up to 60; zero shows "Never" | Never |
 | Backup on Save | None, Simple, Verbose | None |
 | Custom Backup Directory | A path, absolute or starting with `~`, or `Off` | Off |
+| Word Characters | Characters added to the default word list, or `Default` | Default |
 | Autosave | Seconds between snapshots; zero is off | 7 |
 | Remember Inaccessible Files | On or off: whether a session entry whose file is gone comes back as an empty read-only tab | Off |
 | File Dialog | System dialog (XDG portal) or built-in browser | System dialog |
@@ -3182,15 +3183,32 @@ The Current Line Indicator row is the manual's Editing 1 control of that name.
 `Highlight Background` paints the theme's current-line colour behind the line,
 which is what the window has always done and what the terminal now draws too;
 `Frame` draws a one-pixel rectangle round the line in the same colour instead,
-so the text keeps the page's own background; `None` marks nothing, which is the answer for a split
-view where two bands are one too many. A wrapped line is several rows of one
-line, so the frame goes round the whole of them -- its two horizontal edges sit
-on the line's first and last row, and a rule between two segments would say the
-line stops there. The manual's Width slider, which sets the frame's thickness,
-is one pixel here and follows the display scale. The terminal has no pixel
-between two rows to draw a rectangle in, so it draws `Frame` as the lit line
-number in the margin and keeps the band for `Highlight Background`; `None` takes
-even the number away, and the caret block is left saying where the caret is.
+so the text keeps the page's own background; `None` marks nothing, which is the
+answer for a split view where two bands are one too many. A wrapped line is
+several rows of one line, so the frame goes round the whole of them -- its two
+horizontal edges sit on the line's first and last row, and a rule between two
+segments would say the line stops there. The manual's Width slider, which sets
+the frame's thickness, is one pixel here and follows the display scale. The
+terminal has no pixel between two rows to draw a rectangle in, so it draws
+`Frame` as the lit line number in the margin and keeps the band for `Highlight
+Background`; `None` takes even the number away, and the caret block is left
+saying where the caret is.
+
+The Word Characters row is the manual's Delimiter page, and the second row here
+that opens a field rather than stepping a value. Notepad++ puts two boxes on
+that page -- use the default word character list as it is, or add your
+characters to it -- and they are one choice, so this dialog has one row: empty
+is the default, and what is typed is added. The default list is the one every
+part of this editor had been spelling for itself: anything Unicode calls
+alphanumeric, plus the underscore. What the addition changes is everything the
+manual says it changes and no more -- what a double click takes, where a whole
+word ends for a whole-word search, which occurrences Smart Highlighting lights
+up, and where word completion starts -- because all four now ask one shared
+list, `nn_core::WordChars`, instead of each keeping a copy of the rule. A space
+is refused rather than quietly dropped: a run of spaces is already a unit a
+double click takes whole, and the manual warns about the same field for the same
+reason. `$(CURRENT_WORD)` reads the list too, since it asks the document for the
+word under the caret.
 
 The four Smart rows are the manual's Highlighting page. Notepad++ shows the two
 matching rules twice, once under `Style All Occurrences of Token` and once under

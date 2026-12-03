@@ -134,6 +134,13 @@ pub struct Find {
     bookmark_lines: bool,
     /// Whether the previous search's marks go before this one's.
     purge_marks: bool,
+    /// Which characters a whole-word match may not be touching, as the
+    /// preferences hold them.
+    ///
+    /// Held rather than passed in, because the count and the replacement are
+    /// both recomputed from it on every keystroke and the list changes only when
+    /// the dialog is closed.
+    words: nn_core::WordChars,
     /// Set by a fresh count, cleared by the first step that marks.
     ///
     /// Purging happens once per search, not once per match: a purge on every
@@ -173,6 +180,16 @@ pub struct Find {
 
 impl Find {
     /// A closed bar with no pattern.
+    /// Which characters this search counts as part of a word.
+    ///
+    /// The next count uses it: `refresh` compiles the pattern again whenever the
+    /// document or the switches moved, and the front-end calls this when the
+    /// preferences are applied, so the new list is in force from the next
+    /// keystroke.
+    pub fn set_words(&mut self, words: nn_core::WordChars) {
+        self.words = words;
+    }
+
     pub fn new() -> Self {
         Find {
             open: false,
@@ -189,6 +206,7 @@ impl Find {
             within: None,
             bookmark_lines: false,
             purge_marks: false,
+            words: nn_core::WordChars::default(),
             fresh: false,
             notice: None,
             focus: Focus::Query,
@@ -512,7 +530,9 @@ impl Find {
         if self.query.is_empty() {
             return None;
         }
-        Search::new(&self.query, self.options()).ok()
+        Search::new(&self.query, self.options())
+            .map(|search| search.words(self.words.clone()))
+            .ok()
     }
 
     /// The options the marks on the row stand for.
@@ -605,7 +625,9 @@ impl Find {
         // the reading the row is showing. One matcher for the count and the
         // replacement both, so what is written can never be expanded against a
         // pattern that matched something else.
-        match Search::new(&self.query, self.options()) {
+        match Search::new(&self.query, self.options())
+            .map(|search| search.words(self.words.clone()))
+        {
             Ok(search) => {
                 self.hits = search.find_all(&editor.doc);
                 // A new count is a new search, which is what the purge chip is

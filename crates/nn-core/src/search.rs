@@ -28,6 +28,7 @@ use std::ops::Range;
 
 use crate::document::Document;
 use crate::editor::Editor;
+use crate::word::WordChars;
 
 /// How many matches a step looks at before giving up.
 ///
@@ -139,6 +140,13 @@ impl std::error::Error for SearchError {}
 pub struct Search {
     matcher: Matcher,
     whole_word: bool,
+    /// Which characters a whole-word match may not be touching.
+    ///
+    /// Carried with the matcher rather than passed to each call, because the
+    /// three ways a pattern can be read and the two switches over them are one
+    /// compile: a `Search` that matched a different word boundary than the one
+    /// it was built with would be a second, silent search.
+    words: WordChars,
 }
 
 enum Matcher {
@@ -187,7 +195,19 @@ impl Search {
         Ok(Self {
             matcher,
             whole_word: options.whole_word,
+            words: WordChars::default(),
         })
+    }
+
+    /// The same pattern, with the reader's word-character list.
+    ///
+    /// Only the whole-word switch reads it. Chained rather than made a fourth
+    /// field of [`SearchOptions`] because that struct is `Copy` and this list is
+    /// not, and because the options are what the row says while this is what the
+    /// document says.
+    pub fn words(mut self, words: WordChars) -> Self {
+        self.words = words;
+        self
     }
 
     /// True if the pattern can never match.
@@ -219,7 +239,9 @@ impl Search {
         }
         self.byte_matches(text)
             .into_iter()
-            .filter(|&(start, end)| !self.whole_word || is_whole_word(text, start, end))
+            .filter(|&(start, end)| {
+                !self.whole_word || is_whole_word(text, start, end, &self.words)
+            })
             .map(|(start, end)| start..end)
             .collect()
     }
@@ -441,14 +463,10 @@ fn literal_matches(haystack: &str, needle: &str, case_sensitive: bool) -> Vec<(u
 }
 
 /// True if the match at `start..end` is not part of a longer word.
-fn is_whole_word(text: &str, start: usize, end: usize) -> bool {
+fn is_whole_word(text: &str, start: usize, end: usize, words: &WordChars) -> bool {
     let before = text[..start].chars().next_back();
     let after = text[end..].chars().next();
-    !before.is_some_and(is_word_char) && !after.is_some_and(is_word_char)
-}
-
-fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '_'
+    !before.is_some_and(|c| words.is_word(c)) && !after.is_some_and(|c| words.is_word(c))
 }
 
 /// Translates byte offsets to character offsets in one forward pass.

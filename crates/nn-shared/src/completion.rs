@@ -32,6 +32,7 @@ use std::path::Path;
 use nn_core::paths::{complete_path, resolve_dir, split_fragment};
 use nn_core::{
     collect_words, collect_words_many, matching_words, path_prefix, prefix_range, scan_functions,
+    WordChars,
 };
 
 /// The most rows the list shows at once.
@@ -70,10 +71,10 @@ impl CompletionMode {
     /// dots and dashes that are not word characters. The other three only
     /// refilter on word characters: typing `(` after a half-typed word means you
     /// are done with the word, not that the word grew.
-    pub fn refilters_on(self, c: char) -> bool {
+    pub fn refilters_on(self, c: char, words: &WordChars) -> bool {
         match self {
             CompletionMode::Path => !c.is_whitespace(),
-            _ => c.is_alphanumeric() || c == '_',
+            _ => words.is_word(c),
         }
     }
 }
@@ -239,8 +240,13 @@ impl Candidates {
 /// Empty when the caret is not at the end of a word: completion replaces the run
 /// of word characters that ends *at* the caret, so a caret in the middle of one
 /// has nothing to complete.
-pub fn word_items(text: &str, caret: usize, limit: usize) -> Vec<Item> {
-    let Some(range) = prefix_range(text, caret) else {
+pub fn word_items(
+    text: &str,
+    caret: usize,
+    words: &WordChars,
+    limit: usize,
+) -> Vec<Item> {
+    let Some(range) = prefix_range(text, caret, words) else {
         return Vec::new();
     };
     let prefix = &text[range];
@@ -257,8 +263,14 @@ pub fn word_items(text: &str, caret: usize, limit: usize) -> Vec<Item> {
 /// `text` is the document being typed in, which is where the prefix comes from;
 /// `pool` is the words of every open document, gathered by the front-end because
 /// it is the one that knows which documents exist.
-pub fn pooled_items(text: &str, caret: usize, pool: &[&str], limit: usize) -> Vec<Item> {
-    let Some(range) = prefix_range(text, caret) else {
+pub fn pooled_items(
+    text: &str,
+    caret: usize,
+    words: &WordChars,
+    pool: &[&str],
+    limit: usize,
+) -> Vec<Item> {
+    let Some(range) = prefix_range(text, caret, words) else {
         return Vec::new();
     };
     let prefix = &text[range];
@@ -271,8 +283,13 @@ pub fn pooled_items(text: &str, caret: usize, pool: &[&str], limit: usize) -> Ve
 ///
 /// A function whose name is exactly what is typed is not offered: the reader has
 /// finished that name, and `save(save(...))` is not what a completion is for.
-pub fn function_items(text: &str, caret: usize, limit: usize) -> Vec<Item> {
-    let Some(range) = prefix_range(text, caret) else {
+pub fn function_items(
+    text: &str,
+    caret: usize,
+    words: &WordChars,
+    limit: usize,
+) -> Vec<Item> {
+    let Some(range) = prefix_range(text, caret, words) else {
         return Vec::new();
     };
     let prefix = text[range].to_lowercase();
@@ -434,16 +451,16 @@ mod tests {
             CompletionMode::Document,
             CompletionMode::Function,
         ] {
-            assert!(mode.refilters_on('a'));
-            assert!(mode.refilters_on('_'));
-            assert!(mode.refilters_on('7'));
-            assert!(!mode.refilters_on('('));
-            assert!(!mode.refilters_on(' '));
+            assert!(mode.refilters_on('a', &WordChars::default()));
+            assert!(mode.refilters_on('_', &WordChars::default()));
+            assert!(mode.refilters_on('7', &WordChars::default()));
+            assert!(!mode.refilters_on('(', &WordChars::default()));
+            assert!(!mode.refilters_on(' ', &WordChars::default()));
         }
         // Path completion refilters on the punctuation a filename can hold.
-        assert!(CompletionMode::Path.refilters_on('.'));
-        assert!(CompletionMode::Path.refilters_on('-'));
-        assert!(!CompletionMode::Path.refilters_on(' '));
+        assert!(CompletionMode::Path.refilters_on('.', &WordChars::default()));
+        assert!(CompletionMode::Path.refilters_on('-', &WordChars::default()));
+        assert!(!CompletionMode::Path.refilters_on(' ', &WordChars::default()));
     }
 
     #[test]
@@ -451,7 +468,7 @@ mod tests {
         let text = "document the documenter, Document and doc\n";
         // The caret is just after `doc`.
         let caret = text.find("doc\n").expect("the word") + 3;
-        let items = word_items(text, caret, 200);
+        let items = word_items(text, caret, &WordChars::default(), 200);
         let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
         // Case-exact matches first, then the case-insensitive ones, and the word
         // being typed is never offered as its own completion.
@@ -463,20 +480,20 @@ mod tests {
         let text = "document\n";
         // A caret inside a word extends the part before it, which is what the
         // reader sees in front of them.
-        let items = word_items(text, 3, 200);
+        let items = word_items(text, 3, &WordChars::default(), 200);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].label, "document");
         // After the newline there is no word to extend, and a field of spaces is
         // not a prefix either.
-        assert!(word_items(text, text.len(), 200).is_empty());
-        assert!(word_items("a \nb\n", 3, 200).is_empty());
+        assert!(word_items(text, text.len(), &WordChars::default(), 200).is_empty());
+        assert!(word_items("a \nb\n", 3, &WordChars::default(), 200).is_empty());
     }
 
     #[test]
     fn document_completion_pools_the_words_of_every_document() {
         let active = "sav\n";
         let pool = ["save\n", "saved = 1\n"];
-        let items = pooled_items(active, 3, &pool, 200);
+        let items = pooled_items(active, 3, &WordChars::default(), &pool, 200);
         let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
         assert_eq!(labels, vec!["save", "saved"]);
     }
@@ -490,7 +507,7 @@ mod tests {
             "save\n",
         );
         let caret = text.len() - 1;
-        let items = function_items(text, caret, 200);
+        let items = function_items(text, caret, &WordChars::default(), 200);
         let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
         // `save` is what is typed, so it is not offered; `saved` is.
         assert_eq!(labels, vec!["saved(path: &Path)"]);
@@ -574,7 +591,7 @@ mod tests {
     #[test]
     fn a_list_of_candidates_is_capped_by_the_caller() {
         let text: String = (0..50).map(|n| format!("word{n:02} ")).collect();
-        let items = word_items(&format!("{text}word"), text.len() + 4, 3);
+        let items = word_items(&format!("{text}word"), text.len() + 4, &WordChars::default(), 3);
         assert_eq!(items.len(), 3);
     }
 }

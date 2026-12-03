@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Ένδειξη τρέχουσας γραμμής"/>
                 <Item id="Highlight Background" name="Επισήμανση φόντου"/>
                 <Item id="Frame" name="Πλαίσιο"/>
+                <Item id="Word Characters" name="Χαρακτήρες λέξης"/>
+                <Item id="Word characters:" name="Χαρακτήρες λέξης:"/>
             </Main>
         </Menu>
     </Native-Langue>

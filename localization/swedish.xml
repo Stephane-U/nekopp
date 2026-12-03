@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Indikator för aktuell rad"/>
                 <Item id="Highlight Background" name="Markera bakgrund"/>
                 <Item id="Frame" name="Ram"/>
+                <Item id="Word Characters" name="Ordtecken"/>
+                <Item id="Word characters:" name="Ordtecken:"/>
             </Main>
         </Menu>
     </Native-Langue>

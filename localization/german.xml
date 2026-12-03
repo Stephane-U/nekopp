@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Anzeige der aktuellen Zeile"/>
                 <Item id="Highlight Background" name="Hintergrund hervorheben"/>
                 <Item id="Frame" name="Rahmen"/>
+                <Item id="Word Characters" name="Wortzeichen"/>
+                <Item id="Word characters:" name="Wortzeichen:"/>
             </Main>
         </Menu>
     </Native-Langue>

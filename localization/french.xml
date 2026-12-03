@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Indicateur de ligne courante"/>
                 <Item id="Highlight Background" name="Surligner l'arrière-plan"/>
                 <Item id="Frame" name="Cadre"/>
+                <Item id="Word Characters" name="Caractères de mot"/>
+                <Item id="Word characters:" name="Caractères de mot :"/>
             </Main>
         </Menu>
     </Native-Langue>

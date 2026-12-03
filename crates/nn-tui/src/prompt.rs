@@ -83,6 +83,8 @@ pub enum Kind {
     Command,
     /// Where backups go instead of beside the file.
     BackupDirectory,
+    /// The characters added to the default word-character list.
+    WordCharacters,
 }
 
 impl Kind {
@@ -131,6 +133,9 @@ impl Kind {
             // The preferences row's own name, lowercased like the rest of these
             // labels: the field is a path, and the row is what explains it.
             Kind::BackupDirectory => "Backup directory:",
+            // The row's own name, lowercased and with a colon like the rest:
+            // the field takes characters, not a path.
+            Kind::WordCharacters => "Word characters:",
         }
     }
 }

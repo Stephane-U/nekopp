@@ -52,6 +52,7 @@ pub mod udl;
 pub mod undo;
 pub mod viewport;
 pub mod wasm;
+pub mod word;
 pub mod workspace;
 pub mod xml;
 
@@ -97,5 +98,6 @@ pub use symbols::{scan as scan_symbols, Kind as SymbolKind, Symbol};
 pub use udl::{Construct, Rgb8, Udl, UdlLexer, UdlSet};
 pub use undo::{Edit, Step as UndoStep, UndoStack};
 pub use viewport::Viewport;
+pub use word::WordChars;
 pub use wasm::{Host, Instance, Module, Plugin, Value};
 pub use workspace::{Entry, Tree, MAX_DEPTH, MAX_ENTRIES};

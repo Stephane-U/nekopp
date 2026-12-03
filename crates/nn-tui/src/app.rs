@@ -1572,13 +1572,15 @@ impl App {
         self.run(action);
     }
 
-    /// Puts the indentation preferences into the editor in front.
+    /// Puts the preferences the editor itself reads into the editor in front.
     ///
     /// Called from the key handler rather than from `apply_settings` alone: the
     /// dialog writes the settings and then calls it, but a tab opened afterwards
     /// is a new editor with the defaults, and one line here is a great deal
-    /// simpler than remembering every place a tab is built.
-    fn sync_indent(&mut self) {
+    /// simpler than remembering every place a tab is built. Two settings so far
+    /// -- how it indents, and what it calls a word, which the completion list
+    /// reads as well.
+    fn sync_editor(&mut self) {
         // The two values a language can override are asked for by name; the two
         // that are about the keystroke come straight from the settings.
         let name = self.tab().language.name(&self.langs);
@@ -1589,7 +1591,11 @@ impl App {
             backspace_unindents: self.settings.backspace_unindents,
             auto: self.settings.auto_indent,
         };
-        self.editor().set_indentation(indent);
+        let words = self.settings.words();
+        let editor = self.editor();
+        editor.set_indentation(indent);
+        editor.set_words(words.clone());
+        self.complete.set_words(words);
     }
 
     /// Puts the settings that change how the program looks into force.
@@ -1611,6 +1617,9 @@ impl App {
             self.settings.find_mode,
             self.settings.find_wrap,
         );
+        // And what the whole-word chip means by a word, which the Delimiter page
+        // decides: the window hands the same list to its own bar.
+        self.find.set_words(self.settings.words());
         self.apply_language();
         self.keymap = self.settings.keymap.clone();
         self.bind_focus_other();
@@ -2503,6 +2512,11 @@ impl App {
                         self.prompt
                             .open_with(PromptKind::BackupDirectory, &start);
                     }
+                    nn_shared::prefs::Row::WordChars => {
+                        let start = self.settings.word_chars.clone();
+                        self.prompt
+                            .open_with(PromptKind::WordCharacters, &start);
+                    }
                     _ => {}
                 }
             }
@@ -2527,7 +2541,7 @@ impl App {
         // when its tab opened: one struct copy per keystroke is nothing beside
         // the edit it enables, and a tab opened before a change would otherwise
         // keep typing the old way until it was reopened.
-        self.sync_indent();
+        self.sync_editor();
         if self.styles.is_open() {
             if self.styles.handle(key, &mut self.settings, &self.theme) {
                 self.apply_theme();
@@ -3467,6 +3481,27 @@ impl App {
         }
     }
 
+    /// Stores what the Word Characters row was answered with.
+    fn set_word_chars(&mut self, typed: &str) {
+        match nn_shared::prefs::set_word_chars(&mut self.settings, typed) {
+            Ok(true) => {
+                self.settings.save();
+                let text = if self.settings.word_chars.is_empty() {
+                    "word characters: the default list".to_string()
+                } else {
+                    format!("word characters: {}", self.settings.word_chars)
+                };
+                self.say(&text, false);
+                // Both halves: the editor in front reads the list directly, and
+                // the find bar is handed it by `apply_settings`.
+                self.apply_settings();
+                self.sync_editor();
+            }
+            Ok(false) => {}
+            Err(reason) => self.say(reason, true),
+        }
+    }
+
     /// Runs the command a prompt was asking for.
     ///
     /// The prompt is a field and nothing else: what a path means, what a line
@@ -3520,6 +3555,7 @@ impl App {
             // business, not the prompt's.
             PromptKind::Command => self.start_run(&text),
             PromptKind::BackupDirectory => self.set_backup_directory(&text),
+            PromptKind::WordCharacters => self.set_word_chars(&text),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
@@ -4357,7 +4393,8 @@ impl App {
         let search = FindInFiles::new(&pattern, &directory)
             .with_filters(&query.filters.join(";"))
             .with_hidden(self.settings.search_hidden)
-            .with_depth(usize::from(self.settings.search_depth));
+            .with_depth(usize::from(self.settings.search_depth))
+            .with_words(self.settings.words());
         match search.run() {
             Ok(hits) => {
                 let message = format!(
@@ -4455,7 +4492,8 @@ impl App {
         let search = FindInFiles::new(&query.pattern, &query.directory)
             .with_filters(&query.filters.join(";"))
             .with_hidden(self.settings.search_hidden)
-            .with_depth(usize::from(self.settings.search_depth));
+            .with_depth(usize::from(self.settings.search_depth))
+            .with_words(self.settings.words());
         let counted = match search.count_all() {
             Ok(counted) => counted,
             Err(error) => {
@@ -4725,6 +4763,7 @@ impl App {
     /// macros have to mean the same things in two front-ends, and `program`
     /// rather than `directory` decides the editor's own path for both.
     fn run_context(&mut self) -> nn_core::run::RunContext {
+        let words = self.settings.words();
         let editor = self.editor();
         let caret = editor.caret();
         let line = editor.doc.char_to_line(caret);
@@ -4734,7 +4773,7 @@ impl App {
             path: editor.doc.path().map(Path::to_path_buf),
             line: line + 1,
             column: column + 1,
-            word: editor.doc.word_at(caret).unwrap_or_default(),
+            word: editor.doc.word_at(caret, &words).unwrap_or_default(),
             line_text: editor.doc.line(line),
             selection: editor.selected_text(),
             directory: program
@@ -5451,8 +5490,9 @@ impl App {
             let editor = &self.tabs[self.active].editor;
             (editor.doc.text(), editor.caret())
         };
+        let words = self.settings.words();
         let items = match mode {
-            CompletionMode::Word => word_items(&text, caret, MAX_CANDIDATES),
+            CompletionMode::Word => word_items(&text, caret, &words, MAX_CANDIDATES),
             CompletionMode::Document => {
                 // Every open document, large ones skipped and the pool capped:
                 // document completion is a convenience, and copying a hundred
@@ -5472,9 +5512,9 @@ impl App {
                     }
                 }
                 let pool: Vec<&str> = texts.iter().map(String::as_str).collect();
-                pooled_items(&text, caret, &pool, MAX_CANDIDATES)
+                pooled_items(&text, caret, &words, &pool, MAX_CANDIDATES)
             }
-            CompletionMode::Function => function_items(&text, caret, MAX_CANDIDATES),
+            CompletionMode::Function => function_items(&text, caret, &words, MAX_CANDIDATES),
             CompletionMode::Path => {
                 let base = self
                     .tab()
@@ -5512,7 +5552,7 @@ impl App {
         // the path rule; the three word modes extend the word before the caret.
         let range = match self.complete.mode() {
             CompletionMode::Path => path_prefix(&text, caret),
-            _ => prefix_range(&text, caret),
+            _ => prefix_range(&text, caret, &self.settings.words()),
         };
         let Some(range) = range else {
             self.complete.close();
@@ -9825,7 +9865,7 @@ mod tests {
         // four: this is the row the override is for.
         assert_eq!(app.tab().language.name(&app.langs), "Rust");
         app.settings_mut().tab_width = 4;
-        app.sync_indent();
+        app.sync_editor();
         app.handle(Key::Tab);
         assert_eq!(app.tab().editor.doc.text(), "    fn main() {}\n");
 
@@ -9839,7 +9879,7 @@ mod tests {
                 indent_using: Some(nn_shared::settings::IndentUsing::Tab),
             },
         );
-        app.sync_indent();
+        app.sync_editor();
         app.editor().set_caret(0);
         app.handle(Key::Tab);
         assert_eq!(app.tab().editor.doc.text(), "\t    fn main() {}\n");
@@ -9849,7 +9889,7 @@ mod tests {
         std::fs::write(&plain, "all:\n").expect("write");
         assert!(app.show_file(&plain));
         app.editor().set_caret(0);
-        app.sync_indent();
+        app.sync_editor();
         app.handle(Key::Tab);
         assert_eq!(app.tab().editor.doc.text(), "    all:\n");
         let _ = std::fs::remove_file(&path);

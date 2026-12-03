@@ -2772,12 +2772,13 @@ impl State {
         }
     }
 
-    /// Puts the indentation preferences into the editor in front.
+    /// Puts the preferences the editor itself reads into the editor in front.
     ///
     /// Called on every key rather than only when the dialog closes: a tab opened
     /// after a change is a new editor with the defaults, and one assignment here
-    /// is cheaper than remembering every place an editor is built.
-    fn sync_indent(&mut self) {
+    /// is cheaper than remembering every place an editor is built. Two settings
+    /// so far -- how it indents, and what it calls a word.
+    fn sync_editor(&mut self) {
         // The two values a language can override are asked for by name; the two
         // that are about the keystroke come straight from the settings.
         let name = {
@@ -2802,7 +2803,10 @@ impl State {
             backspace_unindents: self.settings.backspace_unindents,
             auto: self.settings.auto_indent,
         };
-        self.tab_mut().editor.set_indentation(indent);
+        let words = self.settings.words();
+        let editor = &mut self.tab_mut().editor;
+        editor.set_indentation(indent);
+        editor.set_words(words);
     }
 
     /// Whether the focus came back a moment ago, close enough that a key
@@ -3540,6 +3544,26 @@ impl State {
     fn set_backup_directory(&mut self, typed: &str) {
         let mut settings = self.prefs.settings().clone();
         match nn_shared::prefs::set_backup_dir(&mut settings, typed) {
+            Ok(true) => {
+                self.prefs.set_settings(settings);
+                self.apply_settings();
+            }
+            Ok(false) => {}
+            Err(reason) => {
+                self.status.set_message(Some(reason.to_string()));
+                self.window.request_redraw();
+            }
+        }
+    }
+
+    /// Stores what the Word Characters row was answered with.
+    ///
+    /// A refusal is a sentence in the status bar rather than a silently cleaned
+    /// field: the manual warns about spaces here, and a reader who typed one
+    /// should be told which character was the problem.
+    fn set_word_chars(&mut self, typed: &str) {
+        let mut settings = self.prefs.settings().clone();
+        match nn_shared::prefs::set_word_chars(&mut settings, typed) {
             Ok(true) => {
                 self.prefs.set_settings(settings);
                 self.apply_settings();
@@ -4789,14 +4813,15 @@ impl State {
     fn fill_completion(&mut self, mode: CompletionMode) -> bool {
         let text = self.tab().editor.doc.text();
         let caret = self.tab().editor.caret();
+        let words = self.settings.words();
         let items = match mode {
-            CompletionMode::Word => word_items(&text, caret, MAX_CANDIDATES),
+            CompletionMode::Word => word_items(&text, caret, &words, MAX_CANDIDATES),
             CompletionMode::Document => {
                 let pool = self.completion_pool();
                 let refs: Vec<&str> = pool.iter().map(String::as_str).collect();
-                pooled_items(&text, caret, &refs, MAX_CANDIDATES)
+                pooled_items(&text, caret, &words, &refs, MAX_CANDIDATES)
             }
-            CompletionMode::Function => function_items(&text, caret, MAX_CANDIDATES),
+            CompletionMode::Function => function_items(&text, caret, &words, MAX_CANDIDATES),
             CompletionMode::Path => {
                 let base = self
                     .tab()
@@ -4865,7 +4890,7 @@ impl State {
         let caret = self.tab().editor.caret();
         let range = match self.completion_mode {
             CompletionMode::Path => path_prefix(&text, caret),
-            _ => prefix_range(&text, caret),
+            _ => prefix_range(&text, caret, &self.settings.words()),
         };
         let Some(range) = range else {
             self.complete.close();
@@ -5010,6 +5035,7 @@ impl State {
         self.shortcuts.set_metrics(metrics);
         self.browser.set_metrics(metrics);
         self.find.set_metrics(metrics);
+        self.find.set_words(self.settings.words());
         self.find_dialog.set_metrics(metrics);
         self.tab_bar.set_metrics(metrics);
         if let Some(other) = &mut self.other {
@@ -5136,6 +5162,10 @@ impl State {
             nn_shared::prefs::Row::BackupDirectory => {
                 let start = self.prefs.settings().backup_dir.clone();
                 self.prompt.open(PromptKind::BackupDirectory, &start);
+            }
+            nn_shared::prefs::Row::WordChars => {
+                let start = self.prefs.settings().word_chars.clone();
+                self.prompt.open(PromptKind::WordCharacters, &start);
             }
             _ => {}
         }
@@ -5897,7 +5927,7 @@ impl State {
         // The editor types with the preferences as they stand, not as they were
         // when its tab opened: one struct copy per keystroke is nothing beside
         // the edit it enables, and this is the one place every key goes through.
-        self.sync_indent();
+        self.sync_editor();
         // The playground takes the keyboard before anything else. It is a whole
         // window rather than a layer over one, so a keystroke aimed at the room
         // must not reach the document behind it -- and Escape, which is the only
@@ -6217,7 +6247,7 @@ impl State {
                 });
             }
         }
-        if was_completing && self.completion_mode.refilters_on(c) {
+        if was_completing && self.completion_mode.refilters_on(c, &self.settings.words()) {
             self.refilter_completion();
         }
         // Typing the opening parenthesis of a call is the moment the signature
@@ -6277,7 +6307,7 @@ impl State {
                     .text
                     .as_deref()
                     .and_then(|t| t.chars().next())
-                    .is_some_and(|c| self.completion_mode.refilters_on(c));
+                    .is_some_and(|c| self.completion_mode.refilters_on(c, &self.settings.words()));
                 if word_char {
                     // Leave the popup open: `type_text` sees it was open, inserts
                     // the character, and refilters against the longer prefix.
@@ -8892,7 +8922,8 @@ impl State {
         let search = FindInFiles::new(&pattern, &directory)
             .with_filters(&query.filters.join(";"))
             .with_hidden(self.settings.search_hidden)
-            .with_depth(usize::from(self.settings.search_depth));
+            .with_depth(usize::from(self.settings.search_depth))
+            .with_words(self.settings.words());
         match search.run() {
             Ok(hits) => {
                 println!(
@@ -9059,7 +9090,8 @@ impl State {
         let search = FindInFiles::new(&query.pattern, &query.directory)
             .with_filters(&query.filters.join(";"))
             .with_hidden(self.settings.search_hidden)
-            .with_depth(usize::from(self.settings.search_depth));
+            .with_depth(usize::from(self.settings.search_depth))
+            .with_words(self.settings.words());
         let counted = match search.count_all() {
             Ok(counted) => counted,
             Err(err) => {
@@ -9159,7 +9191,8 @@ impl State {
         }
         let search = FindInFiles::new(pattern, &roots[0])
             .with_hidden(self.settings.search_hidden)
-            .with_depth(usize::from(self.settings.search_depth));
+            .with_depth(usize::from(self.settings.search_depth))
+            .with_words(self.settings.words());
         match search.run_roots(&roots) {
             Ok(hits) => {
                 println!(
@@ -9860,6 +9893,11 @@ impl State {
             self.set_backup_directory(&typed);
             return;
         }
+        if kind == PromptKind::WordCharacters {
+            // Empty is an answer too: it puts the default list back.
+            self.set_word_chars(&typed);
+            return;
+        }
         if kind == PromptKind::ValidateShortcuts {
             if !typed.is_empty() {
                 self.validate_shortcuts(Path::new(&typed));
@@ -9896,6 +9934,7 @@ impl State {
             | PromptKind::MacroRepeat
             | PromptKind::FindChar
             | PromptKind::BackupDirectory
+            | PromptKind::WordCharacters
             | PromptKind::Run => {}
         }
         self.window.request_redraw();
@@ -9955,7 +9994,7 @@ impl State {
         let caret = editor.caret();
         let line = doc.char_to_line(caret);
         let column = caret - doc.line_to_char(line);
-        let word = doc.word_at(caret).unwrap_or_default();
+        let word = doc.word_at(caret, &self.settings.words()).unwrap_or_default();
         let line_text = doc.line(line);
         let selection = editor.selected_text();
         let program = std::env::current_exe().unwrap_or_default();

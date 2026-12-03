@@ -33,6 +33,7 @@ use std::path::{Path, PathBuf};
 use crate::encoding::Encoding;
 use crate::eol::EolMode;
 use crate::search::{Search, SearchError, SearchOptions};
+use crate::word::WordChars;
 
 /// One matching line.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -71,6 +72,12 @@ pub struct FindInFiles {
     pub max_file_bytes: u64,
     /// How deep to recurse.
     pub max_depth: usize,
+    /// Which characters a whole-word match may not be touching.
+    ///
+    /// A field rather than an argument of the three commands, because they all
+    /// compile the same pattern and a tree search whose word boundary disagreed
+    /// with the bar's would be two answers to one question.
+    pub words: WordChars,
     /// Whether the walk descends into folders whose name starts with a dot.
     ///
     /// Off, and it is the default a reader expects: a source tree's `.git`,
@@ -99,12 +106,19 @@ impl FindInFiles {
             pattern: pattern.into(),
             directory: directory.into(),
             options: SearchOptions::default(),
+            words: WordChars::default(),
             filters: Vec::new(),
             max_hits: 2_000,
             max_file_bytes: 8 * 1024 * 1024,
             max_depth: 24,
             hidden: false,
         }
+    }
+
+    /// Sets which characters a whole-word match may not be touching.
+    pub fn with_words(mut self, words: WordChars) -> Self {
+        self.words = words;
+        self
     }
 
     /// Sets the `*.rs;*.toml` filter list.
@@ -155,7 +169,7 @@ impl FindInFiles {
     /// searched directly, which is what makes a project that lists a single
     /// file behave the way it looks.
     pub fn run_roots(&self, roots: &[PathBuf]) -> Result<Vec<Hit>, SearchError> {
-        let search = Search::new(&self.pattern, self.options)?;
+        let search = Search::new(&self.pattern, self.options)?.words(self.words.clone());
         let mut hits = Vec::new();
         if search.is_empty() {
             return Ok(hits);
@@ -218,7 +232,7 @@ impl FindInFiles {
     /// that stops at the first refusal leaves the caller with no idea how much of
     /// it happened.
     pub fn replace_all(&self, replacement: &str) -> Result<Replaced, SearchError> {
-        let search = Search::new(&self.pattern, self.options)?;
+        let search = Search::new(&self.pattern, self.options)?.words(self.words.clone());
         let mut report = Replaced::default();
         if search.is_empty() {
             return Ok(report);
@@ -250,7 +264,7 @@ impl FindInFiles {
     /// touches a file: a replace in files is the one command here that a wrong
     /// keystroke cannot undo from inside the editor.
     pub fn count_all(&self) -> Result<Replaced, SearchError> {
-        let search = Search::new(&self.pattern, self.options)?;
+        let search = Search::new(&self.pattern, self.options)?.words(self.words.clone());
         let mut report = Replaced::default();
         if search.is_empty() {
             return Ok(report);

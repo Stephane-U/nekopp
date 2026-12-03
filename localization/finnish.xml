@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Nykyisen rivin osoitin"/>
                 <Item id="Highlight Background" name="Korosta tausta"/>
                 <Item id="Frame" name="Kehys"/>
+                <Item id="Word Characters" name="Sanamerkit"/>
+                <Item id="Word characters:" name="Sanamerkit:"/>
             </Main>
         </Menu>
     </Native-Langue>

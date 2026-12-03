@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Indikator for aktuel linje"/>
                 <Item id="Highlight Background" name="Fremhæv baggrund"/>
                 <Item id="Frame" name="Ramme"/>
+                <Item id="Word Characters" name="Ordtegn"/>
+                <Item id="Word characters:" name="Ordtegn:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -564,6 +564,8 @@
                 <Item id="Current Line Indicator" name="מחוון השורה הנוכחית"/>
                 <Item id="Highlight Background" name="הדגשת הרקע"/>
                 <Item id="Frame" name="מסגרת"/>
+                <Item id="Word Characters" name="תווי מילה"/>
+                <Item id="Word characters:" name="תווי מילה:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -39,7 +39,7 @@ use nn_core::backup::BackupMode;
 use nn_core::paths;
 use nn_core::recorder::SavedMacros;
 use nn_core::run::RunList;
-use nn_core::{Encoding, EolMode};
+use nn_core::{Encoding, EolMode, WordChars};
 use nn_core::search::SearchMode;
 
 use crate::color::Rgb;
@@ -666,6 +666,15 @@ pub struct Settings {
     pub backup_dir: String,
     /// How many verbose backups to keep per file before the oldest is deleted.
     pub backup_keep: usize,
+    /// Characters the reader added to the default word-character list.
+    ///
+    /// Empty is Notepad++'s `Use default Word character list as it is`: an
+    /// alphanumeric character or an underscore, and nothing else. A character
+    /// here joins them, which changes what a double click takes, where a `Ctrl`
+    /// arrow stops, which occurrences Smart Highlighting lights up, what a
+    /// whole-word search calls a word, and where completion starts. Read through
+    /// [`Settings::words`], never directly, so the one rule stays in one place.
+    pub word_chars: String,
     /// The paper the print preview starts on, as a `Paper` key.
     pub print_paper: String,
     /// The margin preset the print setup uses: `narrow`, `normal` or `wide`.
@@ -781,6 +790,16 @@ pub struct Settings {
 }
 
 impl Settings {
+    /// The characters a word may be made of, as the Delimiter page holds them.
+    ///
+    /// Built rather than stored: the list is two tables and this is a file
+    /// line, so the file keeps what the reader typed and this answers the
+    /// question the four callers ask. Cheap enough to build per settings change
+    /// and not per character.
+    pub fn words(&self) -> WordChars {
+        WordChars::new(&self.word_chars)
+    }
+
     /// The indentation `language` asks for, and the default when it asks for
     /// nothing.
     ///
@@ -877,6 +896,7 @@ impl Default for Settings {
             backup_mode: BackupMode::None,
             backup_dir: String::new(),
             backup_keep: 10,
+            word_chars: String::new(),
             autosave_seconds: 7,
             remember_inaccessible: false,
             datetime_format: "%Y-%m-%d %H:%M:%S".to_string(),
@@ -1060,6 +1080,7 @@ impl Settings {
                     settings.backup_mode = BackupMode::from_key(value).unwrap_or(BackupMode::None);
                 }
                 "backup_dir" => settings.backup_dir = value.to_string(),
+                "word_chars" => settings.word_chars = value.to_string(),
                 "backup_keep" => {
                     if let Ok(keep) = value.parse::<usize>() {
                         settings.backup_keep = keep.clamp(MIN_BACKUP_KEEP, MAX_BACKUP_KEEP);
@@ -1271,6 +1292,9 @@ impl Settings {
             out.push_str(&format!("backup_dir {}\n", self.backup_dir));
         }
         out.push_str(&format!("backup_keep {}\n", self.backup_keep));
+        if !self.word_chars.is_empty() {
+            out.push_str(&format!("word_chars {}\n", self.word_chars));
+        }
         out.push_str(&format!("autosave {}\n", self.autosave_seconds));
         out.push_str(&format!(
             "remember_inaccessible {}\n",
@@ -1488,6 +1512,7 @@ mod tests {
             backup_mode: BackupMode::Verbose,
             backup_dir: "/home/me/bk".to_string(),
             backup_keep: 4,
+            word_chars: ".-".to_string(),
             autosave_seconds: 30,
             remember_inaccessible: true,
             tab_layout: TabLayout::MultiLine,
@@ -1649,6 +1674,28 @@ mod tests {
         // the expansion is the resolver's business.
         let tilde = Settings::parse("backup_dir ~/bk\n");
         assert_eq!(tilde.backup_dir, "~/bk");
+    }
+
+    #[test]
+    fn word_characters_are_written_only_when_some_are_added() {
+        // Empty is the manual's `Use default Word character list as it is`, and
+        // a line saying so would be a line every settings file carried for
+        // nothing.
+        let settings = Settings::default();
+        assert!(settings.word_chars.is_empty());
+        assert!(!settings.render().contains("word_chars"), "{}", settings.render());
+        assert!(settings.words().is_word('a'));
+        assert!(!settings.words().is_word('.'));
+        let added = Settings {
+            word_chars: ".-".to_string(),
+            ..Settings::default()
+        };
+        assert!(added.render().contains("\nword_chars .-\n"));
+        assert_eq!(Settings::parse(&added.render()), added);
+        // And what the four callers ask of it.
+        assert!(added.words().is_word('.'));
+        assert!(added.words().is_word('-'));
+        assert!(added.words().is_word('a'), "the default list is still there");
     }
 
     #[test]

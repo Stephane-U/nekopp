@@ -15,7 +15,7 @@
 
 //! The rows of the preferences dialog.
 //!
-//! The dialog is the same dialog in both front-ends: the same forty-eight
+//! The dialog is the same dialog in both front-ends: the same forty-nine
 //! settings in the same order, because a user who has learned where Tab Width
 //! sits should find it there whichever one they opened. So the order, the
 //! labels and -- the part that matters more -- which rows are switches, which
@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 48;
+pub const ROWS: usize = 49;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,6 +92,8 @@ pub enum Row {
     Backup,
     /// Where the backups go, when they do not go beside the file.
     BackupDirectory,
+    /// The characters added to the default word-character list.
+    WordChars,
     Autosave,
     /// Whether a session entry whose file is not there comes back as a
     /// placeholder.
@@ -152,6 +154,7 @@ impl Row {
         Row::PlaygroundAfter,
         Row::Backup,
         Row::BackupDirectory,
+        Row::WordChars,
         Row::Autosave,
         Row::RememberInaccessible,
         Row::FileDialog,
@@ -227,6 +230,10 @@ impl Row {
             // The manual's name for the field under the mode, kept short enough
             // for the dialog.
             Row::BackupDirectory => "Custom Backup Directory",
+            // The manual's Delimiter page calls the field Word character list
+            // and its two boxes one choice: the default list as it is, or this
+            // one. The row is the field, and empty is the default.
+            Row::WordChars => "Word Characters",
             Row::Autosave => "Autosave",
             Row::RememberInaccessible => "Remember Inaccessible Files",
             Row::FileDialog => "File Dialog",
@@ -290,7 +297,7 @@ impl Row {
     /// An action row has nothing to step through, so Left and Right do nothing
     /// on it and Enter is the only way in.
     pub fn is_action(self) -> bool {
-        matches!(self, Row::Shortcuts | Row::BackupDirectory)
+        matches!(self, Row::Shortcuts | Row::BackupDirectory | Row::WordChars)
     }
 
     /// Whether the row opens a list, rather than stepping through its values.
@@ -409,6 +416,13 @@ pub fn value_of_for(
                 tr("Off")
             } else {
                 settings.backup_dir.clone()
+            }
+        }
+        Row::WordChars => {
+            if settings.word_chars.is_empty() {
+                tr("Default")
+            } else {
+                settings.word_chars.clone()
             }
         }
         Row::Autosave => {
@@ -624,6 +638,8 @@ pub fn adjust_for(
         }
         // A path, not a value to step: the row opens a field instead.
         Row::BackupDirectory => {}
+        // A list of characters, for the same reason.
+        Row::WordChars => {}
         // Three values rather than two, so it steps rather than toggles.
         Row::Backup => {
             settings.backup_mode = if delta >= 0 {
@@ -701,6 +717,28 @@ pub fn set_backup_dir(settings: &mut Settings, typed: &str) -> Result<bool, &'st
     let before = settings.backup_dir.clone();
     settings.backup_dir = text.to_string();
     Ok(settings.backup_dir != before)
+}
+
+/// The sentence said when a space is typed into the Word Characters row.
+///
+/// The manual's own warning, said as one line rather than as a paragraph: a
+/// space is already a unit a double click takes whole, and a word character that
+/// a whole-word search could not step over would make `foo bar` one word.
+pub const NO_SPACE: &str = "a space cannot be a word character";
+
+/// Stores what was typed into the Word Characters row.
+///
+/// Kept as typed, with the spaces refused rather than dropped silently: a reader
+/// who typed `, -` meant something by it, and a field that quietly wrote `, -` as
+/// `,-` would be a field they had to check. Everything else is the list it looks
+/// like -- `word_chars` is the whole addition, not an append.
+pub fn set_word_chars(settings: &mut Settings, typed: &str) -> Result<bool, &'static str> {
+    if typed.chars().any(char::is_whitespace) {
+        return Err(NO_SPACE);
+    }
+    let before = settings.word_chars.clone();
+    settings.word_chars = typed.to_string();
+    Ok(settings.word_chars != before)
 }
 
 // ---- the three new-document lists -----------------------------------------
@@ -1109,6 +1147,42 @@ mod tests {
         // The direction is ignored, which is what a switch row is.
         assert!(adjust(&mut settings, Row::ScrollAfterReload, -1, &languages));
         assert!(!settings.scroll_after_reload);
+    }
+
+    #[test]
+    fn the_word_characters_row_holds_the_addition_or_says_default() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // A field, like the backup directory: it opens a prompt rather than
+        // stepping through values.
+        assert!(Row::WordChars.is_action());
+        assert!(!Row::WordChars.is_switch());
+        assert!(!Row::WordChars.opens_picker());
+        assert_eq!(value_of(&settings, Row::WordChars, &languages, &identity), "Default");
+        // It stands among the rows the manual's Delimiter page is about, after
+        // the backup ones and before the autosave, which is where the dialog's
+        // one list puts a field that is not a path.
+        let at = Row::ALL
+            .iter()
+            .position(|row| *row == Row::BackupDirectory)
+            .expect("the backup directory row");
+        assert_eq!(Row::ALL[at + 1], Row::WordChars);
+        // Characters are stored as typed, and the row then reads them.
+        assert_eq!(set_word_chars(&mut settings, ".-"), Ok(true));
+        assert_eq!(settings.word_chars, ".-");
+        assert_eq!(value_of(&settings, Row::WordChars, &languages, &identity), ".-");
+        // Which is what the four callers see through the settings.
+        assert!(settings.words().is_word('.'));
+        // The same answer twice is not a change, and an empty one puts the
+        // default list back.
+        assert_eq!(set_word_chars(&mut settings, ".-"), Ok(false));
+        assert_eq!(set_word_chars(&mut settings, ""), Ok(true));
+        assert!(!settings.words().is_word('.'));
+        // A space is refused rather than quietly dropped: the manual warns about
+        // it, and a field that wrote something other than what was typed is a
+        // field the reader has to check.
+        assert_eq!(set_word_chars(&mut settings, ", -"), Err(NO_SPACE));
+        assert_eq!(settings.word_chars, "");
     }
 
     #[test]

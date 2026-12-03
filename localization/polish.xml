@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Wskaźnik bieżącego wiersza"/>
                 <Item id="Highlight Background" name="Podświetl tło"/>
                 <Item id="Frame" name="Ramka"/>
+                <Item id="Word Characters" name="Znaki słowa"/>
+                <Item id="Word characters:" name="Znaki słowa:"/>
             </Main>
         </Menu>
     </Native-Langue>

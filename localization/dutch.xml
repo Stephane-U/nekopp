@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Indicator van de huidige regel"/>
                 <Item id="Highlight Background" name="Achtergrond markeren"/>
                 <Item id="Frame" name="Kader"/>
+                <Item id="Word Characters" name="Woordtekens"/>
+                <Item id="Word characters:" name="Woordtekens:"/>
             </Main>
         </Menu>
     </Native-Langue>

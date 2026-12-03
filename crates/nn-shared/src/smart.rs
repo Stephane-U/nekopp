@@ -42,6 +42,7 @@
 use std::ops::Range;
 
 use nn_core::editor::Editor;
+use nn_core::WordChars;
 
 use crate::settings::Settings;
 
@@ -93,6 +94,12 @@ pub struct Key {
     pub word: String,
     /// The two matching rules, or `None` when there is nothing to light up.
     pub rules: Option<(bool, bool)>,
+    /// The word-character list the occurrences were counted with.
+    ///
+    /// Part of the key because the whole-word rule reads it: a reader who adds
+    /// `.` in Preferences has changed which occurrences count, without touching
+    /// the document or the switches.
+    pub words: WordChars,
 }
 
 impl Default for Key {
@@ -103,6 +110,7 @@ impl Default for Key {
             revision: u64::MAX,
             word: String::new(),
             rules: None,
+            words: WordChars::default(),
         }
     }
 }
@@ -120,6 +128,7 @@ pub fn key(settings: &Settings, find: (bool, bool), editor: &Editor) -> Key {
         revision: editor.doc.revision(),
         word,
         rules: lit_rules(settings, find),
+        words: editor.words().clone(),
     }
 }
 
@@ -235,6 +244,28 @@ mod tests {
         let key = key(&settings, (false, false), &doc);
         assert_eq!(key.word, "total");
         assert_eq!(occurrences(&doc, &key).len(), 2, "`total` twice, not `count`");
+    }
+
+    #[test]
+    fn the_word_character_list_is_part_of_the_key() {
+        // A list that changes which occurrences count has to change the key, or
+        // a front-end keeps the ranges it cached under the old list.
+        let settings = Settings::default();
+        let mut doc = editor("foo.bar bar");
+        let at = doc.doc.text().find("bar").expect("the word");
+        doc.set_caret(doc.doc.byte_to_char(at));
+        let before = key(&settings, (false, false), &doc);
+        // With the default list the caret stands on `bar`, twice, once inside
+        // `foo.bar` and once on its own.
+        assert_eq!(before.word, "bar");
+        assert_eq!(occurrences(&doc, &before).len(), 2);
+        doc.set_words(nn_core::WordChars::new("."));
+        let after = key(&settings, (false, false), &doc);
+        assert_ne!(before, after);
+        // With the dot added the caret stands on `foo.bar` instead, which is one
+        // occurrence, and the `bar` on its own is a different word.
+        assert_eq!(after.word, "foo.bar");
+        assert_eq!(occurrences(&doc, &after).len(), 1);
     }
 
     #[test]

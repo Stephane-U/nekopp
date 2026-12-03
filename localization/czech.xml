@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Indikátor aktuálního řádku"/>
                 <Item id="Highlight Background" name="Zvýraznit pozadí"/>
                 <Item id="Frame" name="Rámeček"/>
+                <Item id="Word Characters" name="Znaky slov"/>
+                <Item id="Word characters:" name="Znaky slov:"/>
             </Main>
         </Menu>
     </Native-Langue>

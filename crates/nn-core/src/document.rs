@@ -32,6 +32,7 @@ use ropey::{Rope, RopeBuilder};
 
 use crate::encoding::Encoding;
 use crate::eol::EolMode;
+use crate::word::WordChars;
 
 /// Lexer style index for a character. `0` is "no styling applied yet".
 pub type Style = u8;
@@ -463,11 +464,12 @@ impl Document {
     /// every Run and a 100 MB file should not be copied to answer a question
     /// about four characters.
     ///
-    /// A word is what the completion index calls a word: alphanumeric or an
-    /// underscore. Punctuation is not part of it, so `foo.bar` with the caret on
-    /// `bar` gives `bar`.
-    pub fn word_at(&self, char_idx: usize) -> Option<String> {
-        let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    /// A word is what `words` says it is -- alphanumerics and the underscore
+    /// unless the reader added characters in Preferences -- which is the same
+    /// list a double click and a whole-word search read. Punctuation is not part
+    /// of it by default, so `foo.bar` with the caret on `bar` gives `bar`.
+    pub fn word_at(&self, char_idx: usize, words: &WordChars) -> Option<String> {
+        let is_word = |c: char| words.is_word(c);
         if !self.char_at(char_idx).is_some_and(is_word) {
             return None;
         }
@@ -1705,41 +1707,41 @@ mod tests {
     fn word_at_finds_the_whole_word() {
         let doc = Document::from_text("let value = compute(1);");
         // Caret inside `value`.
-        assert_eq!(doc.word_at(6).as_deref(), Some("value"));
+        assert_eq!(doc.word_at(6, &WordChars::default()).as_deref(), Some("value"));
         // Caret on the first and last character of the word.
-        assert_eq!(doc.word_at(4).as_deref(), Some("value"));
-        assert_eq!(doc.word_at(8).as_deref(), Some("value"));
+        assert_eq!(doc.word_at(4, &WordChars::default()).as_deref(), Some("value"));
+        assert_eq!(doc.word_at(8, &WordChars::default()).as_deref(), Some("value"));
     }
 
     #[test]
     fn word_at_stops_at_punctuation() {
         let doc = Document::from_text("foo.bar");
-        assert_eq!(doc.word_at(5).as_deref(), Some("bar"));
-        assert_eq!(doc.word_at(0).as_deref(), Some("foo"));
+        assert_eq!(doc.word_at(5, &WordChars::default()).as_deref(), Some("bar"));
+        assert_eq!(doc.word_at(0, &WordChars::default()).as_deref(), Some("foo"));
     }
 
     #[test]
     fn word_at_on_punctuation_is_none() {
         let doc = Document::from_text("foo.bar");
-        assert_eq!(doc.word_at(3), None);
+        assert_eq!(doc.word_at(3, &WordChars::default()), None);
     }
 
     #[test]
     fn word_at_past_the_end_is_none() {
         let doc = Document::from_text("abc");
-        assert_eq!(doc.word_at(99), None);
+        assert_eq!(doc.word_at(99, &WordChars::default()), None);
     }
 
     #[test]
     fn word_at_keeps_underscores_and_digits() {
         let doc = Document::from_text("let _x1 = 2;");
-        assert_eq!(doc.word_at(5).as_deref(), Some("_x1"));
+        assert_eq!(doc.word_at(5, &WordChars::default()).as_deref(), Some("_x1"));
     }
 
     #[test]
     fn word_at_handles_non_ascii() {
         let doc = Document::from_text("let caf\u{e9} = 1;");
-        assert_eq!(doc.word_at(5).as_deref(), Some("caf\u{e9}"));
+        assert_eq!(doc.word_at(5, &WordChars::default()).as_deref(), Some("caf\u{e9}"));
     }
 
     #[test]

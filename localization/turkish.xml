@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="Geçerli satır göstergesi"/>
                 <Item id="Highlight Background" name="Arka planı vurgula"/>
                 <Item id="Frame" name="Çerçeve"/>
+                <Item id="Word Characters" name="Sözcük karakterleri"/>
+                <Item id="Word characters:" name="Sözcük karakterleri:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -561,6 +561,8 @@
                 <Item id="Current Line Indicator" name="現在行の表示"/>
                 <Item id="Highlight Background" name="背景を強調"/>
                 <Item id="Frame" name="枠"/>
+                <Item id="Word Characters" name="単語文字"/>
+                <Item id="Word characters:" name="単語文字："/>
             </Main>
         </Menu>
     </Native-Langue>
