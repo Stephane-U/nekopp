@@ -1237,6 +1237,28 @@ mod tests {
     }
 
     #[test]
+    fn a_highlighted_word_fills_the_field_and_a_bare_caret_leaves_it_alone() {
+        let mut editor = editor("alpha beta\n");
+        let mut bar = Find::new();
+        bar.open(&editor);
+        type_in(&mut bar, &mut editor, "remembered");
+        bar.close();
+        // The caret inside a word and nothing selected: the field keeps the
+        // pattern it had. Filling it with the word under the caret is what
+        // Notepad++ does not do, and doing it would throw away a pattern the
+        // reader had typed and meant to use again.
+        editor.select_range(6..6);
+        bar.open(&editor);
+        assert_eq!(bar.pattern(), "remembered");
+        // A word the reader has highlighted is the word they meant, and there
+        // the field is filled: one Ctrl+F instead of a retyped word.
+        bar.close();
+        editor.select_range(6..10);
+        bar.open(&editor);
+        assert_eq!(bar.pattern(), "beta");
+    }
+
+    #[test]
     fn the_entry_the_field_is_showing_can_be_deleted() {
         let mut editor = editor("one\n");
         let mut bar = Find::new();
