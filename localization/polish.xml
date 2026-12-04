@@ -313,6 +313,11 @@
                 <Item id="Path Z to A" name="Ścieżka od Z do A"/>
                 <Item id="Post-It" name="Karteczka"/>
                 <Item id="Previous Search Result" name="Poprzedni wynik wyszukiwania"/>
+                <Item id="Copy Result Row" name="Kopiuj wiersz wyniku"/>
+                <Item id="Copy All Results" name="Kopiuj wszystkie wyniki"/>
+                <Item id="Find in These Results" name="Szukaj w tych wynikach"/>
+                <Item id="Replace in This Result" name="Zamień w tym wyniku"/>
+                <Item id="Find in these results:" name="Szukaj w tych wynikach:"/>
                 <Item id="Project Panel 1" name="Panel projektu 1"/>
                 <Item id="Project Panel 2" name="Panel projektu 2"/>
                 <Item id="Project Panel 3" name="Panel projektu 3"/>

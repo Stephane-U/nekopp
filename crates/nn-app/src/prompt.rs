@@ -67,6 +67,8 @@ pub enum PromptKind {
     OpenFolderAsWorkspace,
     /// A `strftime` pattern for "Date Time (customized)".
     DateTimeFormat,
+    /// The pattern a results list is narrowed to.
+    FindInResults,
     /// The URL template a "Search on Internet" uses.
     SearchEngine,
     /// A file to hash.
@@ -110,7 +112,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 36] = [
+    pub const ALL: [PromptKind; 37] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -129,6 +131,7 @@ impl PromptKind {
         PromptKind::SaveSession,
         PromptKind::OpenFolderAsWorkspace,
         PromptKind::DateTimeFormat,
+    PromptKind::FindInResults,
         PromptKind::SearchEngine,
         PromptKind::HashFile,
         PromptKind::ValidateShortcuts,
@@ -170,6 +173,7 @@ impl PromptKind {
             PromptKind::SaveSession => "Save session as:",
             PromptKind::OpenFolderAsWorkspace => "Folder:",
             PromptKind::DateTimeFormat => "Date time format:",
+            PromptKind::FindInResults => "Find in these results:",
             PromptKind::SearchEngine => "Search URL:",
             PromptKind::HashFile => "Hash file:",
             PromptKind::ValidateShortcuts => "shortcuts.xml:",

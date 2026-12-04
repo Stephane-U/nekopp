@@ -313,6 +313,11 @@
                 <Item id="Path Z to A" name="경로 Z→A"/>
                 <Item id="Post-It" name="포스트잇"/>
                 <Item id="Previous Search Result" name="이전 검색 결과"/>
+                <Item id="Copy Result Row" name="결과 행 복사"/>
+                <Item id="Copy All Results" name="모든 결과 복사"/>
+                <Item id="Find in These Results" name="이 결과에서 찾기"/>
+                <Item id="Replace in This Result" name="이 결과에서 바꾸기"/>
+                <Item id="Find in these results:" name="이 결과에서 찾기:"/>
                 <Item id="Project Panel 1" name="프로젝트 패널 1"/>
                 <Item id="Project Panel 2" name="프로젝트 패널 2"/>
                 <Item id="Project Panel 3" name="프로젝트 패널 3"/>

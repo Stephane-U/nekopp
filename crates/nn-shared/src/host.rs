@@ -206,6 +206,18 @@ pub trait Host {
     /// The same, the other way.
     fn previous_result(&mut self);
 
+    /// Copies the row of that list the reader is standing on.
+    fn copy_result(&mut self);
+
+    /// Copies the whole list, grouped by file.
+    fn copy_all_results(&mut self);
+
+    /// Asks for a pattern and narrows the list to the rows that also match it.
+    fn find_in_results(&mut self);
+
+    /// Opens the row's document with its match selected, ready to be replaced.
+    fn replace_result(&mut self);
+
     /// Shows, or puts away, the list of the functions in the document in front.
     fn toggle_function_list(&mut self);
 
@@ -990,6 +1002,10 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::SearchResultsWindow => host.show_search_results(),
         Action::NextSearchResult => host.next_result(),
         Action::PrevSearchResult => host.previous_result(),
+        Action::CopyResult => host.copy_result(),
+        Action::CopyAllResults => host.copy_all_results(),
+        Action::FindInResults => host.find_in_results(),
+        Action::ReplaceResult => host.replace_result(),
         Action::ToggleFunctionList => host.toggle_function_list(),
         Action::FolderAsWorkspace => host.toggle_folder_workspace(),
         Action::OpenFolderAsWorkspace => host.open_folder_as_workspace(),
@@ -1391,6 +1407,18 @@ mod tests {
         }
         fn previous_result(&mut self) {
             self.note("previous result");
+        }
+        fn copy_result(&mut self) {
+            self.note("copy result");
+        }
+        fn copy_all_results(&mut self) {
+            self.note("copy all results");
+        }
+        fn find_in_results(&mut self) {
+            self.note("find in results");
+        }
+        fn replace_result(&mut self) {
+            self.note("replace result");
         }
         fn toggle_function_list(&mut self) {
             self.note("function list");

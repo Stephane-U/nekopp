@@ -313,6 +313,11 @@
                 <Item id="Path Z to A" name="Pad Z tot A"/>
                 <Item id="Post-It" name="Plaknotitie"/>
                 <Item id="Previous Search Result" name="Vorig zoekresultaat"/>
+                <Item id="Copy Result Row" name="Resultaatrij kopiëren"/>
+                <Item id="Copy All Results" name="Alle resultaten kopiëren"/>
+                <Item id="Find in These Results" name="Zoeken in deze resultaten"/>
+                <Item id="Replace in This Result" name="Vervangen in dit resultaat"/>
+                <Item id="Find in these results:" name="Zoeken in deze resultaten:"/>
                 <Item id="Project Panel 1" name="Projectpaneel 1"/>
                 <Item id="Project Panel 2" name="Projectpaneel 2"/>
                 <Item id="Project Panel 3" name="Projectpaneel 3"/>

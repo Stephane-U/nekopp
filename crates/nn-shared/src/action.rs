@@ -630,6 +630,15 @@ pub enum Action {
     /// Step through the hits in the results panel.
     NextSearchResult,
     PrevSearchResult,
+    /// Copy the result row the panel or the list is standing on.
+    CopyResult,
+    /// Copy every row of the results list, grouped by file.
+    CopyAllResults,
+    /// Narrow the results list to the rows that also match a pattern.
+    FindInResults,
+    /// Open the result row's document with its match selected, and the
+    /// replacement field in hand.
+    ReplaceResult,
     /// Select everything between the brace next to the caret and its partner.
     SelectBetweenBraces,
     /// Open the Mark dialog.
@@ -1010,6 +1019,10 @@ impl Action {
             Action::VolatileFindNext => "volatile_find_next",
             Action::VolatileFindPrev => "volatile_find_prev",
             Action::SearchResultsWindow => "search_results_window",
+            Action::CopyResult => "copy_result",
+            Action::CopyAllResults => "copy_all_results",
+            Action::FindInResults => "find_in_results",
+            Action::ReplaceResult => "replace_result",
             Action::NextSearchResult => "next_search_result",
             Action::PrevSearchResult => "prev_search_result",
             Action::SelectBetweenBraces => "select_between_braces",
@@ -1403,6 +1416,10 @@ impl Action {
             "volatile_find_next" => Action::VolatileFindNext,
             "volatile_find_prev" => Action::VolatileFindPrev,
             "search_results_window" => Action::SearchResultsWindow,
+            "copy_result" => Action::CopyResult,
+            "copy_all_results" => Action::CopyAllResults,
+            "find_in_results" => Action::FindInResults,
+            "replace_result" => Action::ReplaceResult,
             "next_search_result" => Action::NextSearchResult,
             "prev_search_result" => Action::PrevSearchResult,
             "select_between_braces" => Action::SelectBetweenBraces,

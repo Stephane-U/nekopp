@@ -8682,8 +8682,18 @@ impl State {
         if self.results.is_open() {
             let top = self.results_top();
             if (y as f32) >= top {
-                if let Some(index) = self.results.hit_at(y as f32, top, line_height) {
-                    self.open_hit(index);
+                // The rows are a tree: a file's own row is the fold, a line
+                // under it is the open, which is what a click on this panel has
+                // always meant.
+                if let Some(index) = self.results.node_at(y as f32, top, line_height) {
+                    self.results.set_current(index);
+                    match self.results.node(index).cloned() {
+                        Some(nn_shared::results::Node::File { path, .. }) => {
+                            self.results.toggle_fold(&path);
+                        }
+                        Some(nn_shared::results::Node::Hit { hit }) => self.open_hit(hit),
+                        None => {}
+                    }
                 }
                 self.dragging = false;
                 return;
@@ -8798,6 +8808,34 @@ impl State {
             Some(layout) => context::apply_layout(entries, layout),
             None => entries,
         }
+    }
+
+    /// The commands offered by a right-click on the results panel.
+    ///
+    /// The four rows Notepad++'s Find result window has, in its order: copy the
+    /// row, copy the list, narrow the list, and put the match on that row in
+    /// hand for a replacement. A row that cannot act -- a file's own row has no
+    /// match to replace -- is offered greyed rather than missing, because a menu
+    /// whose rows move under the pointer is worse than one row that does not
+    /// light.
+    fn results_menu_entries(&self) -> Vec<Entry> {
+        let on_a_line = matches!(
+            self.results
+                .current()
+                .and_then(|index| self.results.node(index)),
+            Some(nn_shared::results::Node::Hit { .. })
+        );
+        let any = !self.results.hits().is_empty();
+        vec![
+            Entry::labelled("Copy".to_string(), Action::CopyResult, on_a_line),
+            Entry::labelled("Copy All".to_string(), Action::CopyAllResults, any),
+            Entry::labelled("Find in These Results".to_string(), Action::FindInResults, any),
+            Entry::labelled(
+                "Replace in This Result".to_string(),
+                Action::ReplaceResult,
+                on_a_line,
+            ),
+        ]
     }
 
     /// The commands offered by a right-click on a tab.
@@ -8941,6 +8979,17 @@ impl State {
             return;
         }
         if self.results.is_open() && (y as f32) >= self.results_top() {
+            // Notepad++'s Find result window offers four rows on a right click,
+            // and this is that menu: the row under the pointer is named first so
+            // the rows act on the one the menu was opened over.
+            let top = self.results_top();
+            let line_height = self.view.line_height();
+            if let Some(index) = self.results.node_at(y as f32, top, line_height) {
+                self.results.set_current(index);
+            }
+            let entries = self.results_menu_entries();
+            self.context.show(x as f32, y as f32, entries);
+            self.window.request_redraw();
             return;
         }
         if self.functions.is_open() && x >= self.functions_left() as f64 {
@@ -10952,6 +11001,93 @@ impl State {
         self.window.request_redraw();
     }
 
+    /// Copies the result row the panel's last click stood on.
+    fn copy_result(&mut self) {
+        match self.results.copy_row() {
+            Some(text) => {
+                self.copy_to_clipboard(text);
+                self.status.set_message(Some("result row copied".into()));
+            }
+            None => self
+                .status
+                .set_message(Some("click a matched line in the results first".into())),
+        }
+        self.window.request_redraw();
+    }
+
+    /// Copies every row of the results panel, grouped by file.
+    fn copy_all_results(&mut self) {
+        let text = self.results.copy_all();
+        if text.is_empty() {
+            self.status
+                .set_message(Some("no search results yet".into()));
+        } else {
+            let count = self.results.hits().len();
+            self.copy_to_clipboard(text);
+            self.status
+                .set_message(Some(format!("{count} results copied")));
+        }
+        self.window.request_redraw();
+    }
+
+    /// Asks for a pattern and keeps only the rows whose line matches it too.
+    fn find_in_results(&mut self) {
+        if self.results.hits().is_empty() {
+            self.status
+                .set_message(Some("no search results yet".into()));
+            self.window.request_redraw();
+            return;
+        }
+        let start = self.find.query.text().to_string();
+        self.prompt.open(PromptKind::FindInResults, &start);
+        self.window.request_redraw();
+    }
+
+    /// Puts the caret on the row's match, with the replace bar in reach.
+    ///
+    /// The row is a pointer to a line and a column, and
+    /// `nn_shared::results::target` is what turns that back into the match it
+    /// came from: replacing the first match of the line would be replacing the
+    /// wrong one as soon as a line holds two.
+    fn replace_result(&mut self) {
+        let Some(index) = self.results.current() else {
+            self.status
+                .set_message(Some("click a matched line in the results first".into()));
+            self.window.request_redraw();
+            return;
+        };
+        let Some(nn_shared::results::Node::Hit { hit }) = self.results.node(index).cloned() else {
+            self.status
+                .set_message(Some("click a matched line in the results first".into()));
+            self.window.request_redraw();
+            return;
+        };
+        self.open_hit(hit);
+        let Some(row) = self.results.hits().get(hit).cloned() else {
+            return;
+        };
+        // The range is worked out in a block of its own, because both the bar's
+        // matcher and the document are borrowed to ask the question and the
+        // answer is what the selection needs.
+        let target = match self.find.search() {
+            Some(search) => nn_shared::results::target(&self.tab().editor.doc, &row, search),
+            None => None,
+        };
+        match target {
+            Some(range) => {
+                self.tab_mut().editor.select_range(range);
+                self.tab_mut().editor.ensure_caret_visible();
+                self.find.open_replace();
+                self.status
+                    .set_message(Some("replace: the match is selected".into()));
+            }
+            None => self.status.set_message(Some(
+                "the pattern does not match there any more".into(),
+            )),
+        }
+        self.window.request_redraw();
+    }
+
     /// Opens the file a result points at and puts the caret on the line.
     fn open_hit(&mut self, index: usize) {
         let Some(hit) = self.results.hits().get(index).cloned() else {
@@ -11991,6 +12127,29 @@ impl State {
         }
         // The two text prompts answer with a pattern rather than a path, so they
         // are handled before the path is built.
+        if kind == PromptKind::FindInResults {
+            // The list is narrowed to the rows whose line matches this pattern
+            // too. An empty answer leaves it alone: a filter nobody typed is not
+            // a filter.
+            let typed = typed.trim();
+            if typed.is_empty() {
+                return;
+            }
+            let Some(search) = self.find.matcher_for(typed) else {
+                self.status
+                    .set_message(Some(format!("{typed:?} is not a pattern")));
+                self.window.request_redraw();
+                return;
+            };
+            let left = self.results.narrow(&search);
+            self.status.set_message(Some(if left == 0 {
+                "no result matches that too".to_string()
+            } else {
+                nn_shared::results::left_noun(left)
+            }));
+            self.window.request_redraw();
+            return;
+        }
         if kind == PromptKind::DateTimeFormat {
             // The row edits the pattern; the menu command inserts it. Answering
             // this prompt used to insert as well, which was the only way to set
@@ -12114,6 +12273,7 @@ impl State {
             | PromptKind::ColumnText
             | PromptKind::NumberSpec
             | PromptKind::DateTimeFormat
+            | PromptKind::FindInResults
             | PromptKind::SearchEngine
             | PromptKind::HashFile
             | PromptKind::ValidateShortcuts
@@ -13279,6 +13439,22 @@ impl nn_shared::host::Host for State {
         self.step_result(false);
     }
 
+    fn copy_result(&mut self) {
+        State::copy_result(self);
+    }
+
+    fn copy_all_results(&mut self) {
+        State::copy_all_results(self);
+    }
+
+    fn find_in_results(&mut self) {
+        State::find_in_results(self);
+    }
+
+    fn replace_result(&mut self) {
+        State::replace_result(self);
+    }
+
     fn toggle_function_list(&mut self) {
         State::toggle_function_list(self);
     }
@@ -13827,6 +14003,10 @@ impl nn_shared::host::Host for State {
             }
             Action::FindAll => self.find_all_in_document(),
             Action::FindAllOpened => self.find_all_in_opened_documents(),
+            Action::CopyResult => self.copy_result(),
+            Action::CopyAllResults => self.copy_all_results(),
+            Action::FindInResults => self.find_in_results(),
+            Action::ReplaceResult => self.replace_result(),
             Action::SelectAndFindNext => self.select_and_find(true),
             Action::SelectAndFindPrev => self.select_and_find(false),
             Action::VolatileFindNext => self.volatile_find(true),

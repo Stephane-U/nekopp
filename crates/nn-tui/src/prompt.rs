@@ -87,6 +87,8 @@ pub enum Kind {
     Rename,
     /// The pattern the date and time are written with.
     DateTimeFormat,
+    /// The pattern a results list is narrowed to.
+    FindInResults,
     /// The URL a Search on Internet asks, with the query where `%s` goes.
     SearchEngine,
     /// The code point to find, in decimal or in `0x` hex.
@@ -168,6 +170,9 @@ impl Kind {
             Kind::SplitLines => "Split on:",
             Kind::Rename => "Rename to:",
             Kind::DateTimeFormat => "Date time format:",
+            // The row's own name, a question mark on its end: it asks for a
+            // pattern the same way the find bar's field does.
+            Kind::FindInResults => "Find in these results:",
             Kind::SearchEngine => "Search URL:",
             Kind::FindChar => "Character code:",
             // The preferences row's own name, lowercased like the rest of these

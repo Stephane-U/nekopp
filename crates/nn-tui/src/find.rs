@@ -973,6 +973,29 @@ impl Find {
         (self.options(), self.wrap)
     }
 
+    /// The matcher the bar would run with, for a command that reads the bar
+    /// rather than the document: the results list's own four rows, which have to
+    /// turn a row back into the match it came from.
+    pub fn matcher(&self) -> Option<Search> {
+        self.search()
+    }
+
+    /// A matcher for a pattern typed somewhere else, with this bar's options.
+    ///
+    /// "Find in these results" asks for a pattern of its own, and it is read
+    /// with the same options as the search that filled the list: a reader who
+    /// ticked Match case once did not mean it for one search only.
+    pub fn matcher_for(&self, pattern: &str) -> Option<Search> {
+        Search::new(pattern, self.options())
+            .map(|search| search.words(self.words.clone()))
+            .ok()
+    }
+
+    /// The text in the query field, which is the pattern those rows used.
+    pub fn query(&self) -> &str {
+        &self.query
+    }
+
     /// Every match in `doc`, as results-list rows named after tab `tab`.
     ///
     /// Searched again from the document rather than read off the bar's own
