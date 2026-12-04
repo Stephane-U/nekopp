@@ -18,6 +18,11 @@ unicode-linebreak = "0.1"
 # so they come from the crate the Encoding Standard is implemented in: pure
 # Rust, no build script, and a malformed sequence is reported rather than
 # guessed at.
+#
+# The release this was written against asks for rustc 1.88, which is why the
+# workspace's own `rust-version` is 1.88: with a lower promise the resolver
+# quietly picks an older release whose tables are not the ones these tests were
+# written against.
 encoding_rs = "0.8"
 
 [features]

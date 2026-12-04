@@ -71,7 +71,7 @@ a dash leaves behind it. Synthwave '84. `Esc` goes back to the document.
 
 ## Building
 
-Rust 1.85 or newer, and on Debian or Ubuntu:
+Rust 1.88 or newer, and on Debian or Ubuntu:
 
 ```sh
 sudo apt install build-essential pkg-config libxkbcommon-dev libwayland-dev \
