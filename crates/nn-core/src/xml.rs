@@ -114,6 +114,105 @@ pub fn elements<'a>(text: &'a str, name: &str) -> Vec<Element<'a>> {
     out
 }
 
+/// Every `<name ...>` element that is a *direct* child of `text`, in file order.
+///
+/// Unlike [`elements`], which finds a name at any depth, this steps over a whole
+/// element of another name -- from its open tag to its close tag -- so an
+/// element nested two levels down is not handed back as a child of the text that
+/// holds both. The function-list definitions are why: a `<function>` is a child
+/// of `<parser>` and also a child of `<classRange>`, which is itself a child of
+/// the same `<parser>`, and the two mean different things.
+///
+/// `text` is the parent's body, so the walk starts at depth zero. Whitespace and
+/// comments between children are skipped, and a tag that closes itself is a
+/// child with an empty body.
+pub fn children<'a>(text: &'a str, name: &str) -> Vec<Element<'a>> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find('<') {
+        rest = &rest[start + 1..];
+        // The same three skips [`elements`] makes, and for the same reasons: a
+        // definition can be commented out, and a declaration is not a tag.
+        if rest.starts_with("!--") {
+            match rest.find("-->") {
+                Some(end) => rest = &rest[end + 3..],
+                None => break,
+            }
+            continue;
+        }
+        if rest.starts_with('!') || rest.starts_with('?') || rest.starts_with('/') {
+            match rest.find('>') {
+                Some(end) => rest = &rest[end + 1..],
+                None => break,
+            }
+            continue;
+        }
+        let Some(end) = tag_end(rest) else {
+            break;
+        };
+        let tag = &rest[..end];
+        let after = &rest[end + 1..];
+        let tag_name = tag
+            .split(|c: char| c.is_whitespace() || c == '/')
+            .next()
+            .unwrap_or("");
+        if tag.ends_with('/') {
+            rest = after;
+            if tag_name == name {
+                out.push(Element {
+                    name: tag_name,
+                    attrs: attributes(tag),
+                    body: "",
+                });
+            }
+            continue;
+        }
+        // A whole element, stepped over: its own children are not looked at, and
+        // the walk resumes after its close tag rather than inside it.
+        let Some(at) = close_of(after, tag_name) else {
+            break;
+        };
+        let body = &after[..at];
+        let tail = &after[at..];
+        rest = match tail.find('>') {
+            Some(gt) => &tail[gt + 1..],
+            None => "",
+        };
+        if tag_name == name {
+            out.push(Element {
+                name: tag_name,
+                attrs: attributes(tag),
+                body,
+            });
+        }
+    }
+    out
+}
+
+/// The index of the `</name>` in `text` that closes an element of that name.
+///
+/// The name has to end where the close tag says it does. `</functionName>` is
+/// the end of a `functionName`, not of the `function` it is spelled with, and
+/// the function-list definitions are exactly where that distinction lives: a
+/// `<function>` holds a `<functionName>`. A plain `find("</function")` would cut
+/// the function's body off at its own child's close tag and swallow the rest.
+fn close_of(text: &str, name: &str) -> Option<usize> {
+    let needle = format!("</{name}");
+    let mut from = 0;
+    while let Some(at) = text[from..].find(&needle) {
+        let at = from + at;
+        let ends = text[at + needle.len()..]
+            .chars()
+            .next()
+            .is_none_or(|c| c == '>' || c.is_whitespace());
+        if ends {
+            return Some(at);
+        }
+        from = at + needle.len();
+    }
+    None
+}
+
 /// The value of `name`, if the element carries it.
 pub fn attribute<'a>(element: &Element<'a>, name: &str) -> Option<&'a str> {
     element
@@ -348,5 +447,73 @@ mod tests {
     fn text_without_an_ampersand_is_returned_unchanged() {
         assert_eq!(unescape("plain"), "plain");
         assert_eq!(unescape(""), "");
+    }
+
+    /// The shape a function-list definition uses: a `function` is both a child of
+    /// the parser and a child of its `classRange`.
+    const NESTED: &str = r#"<parser id="cpp">
+        <classRange mainExpr="class">
+            <className><nameExpr expr="\w+" /></className>
+            <function mainExpr="void">
+                <functionName><functionNameExpr expr="\w+" /></functionName>
+            </function>
+        </classRange>
+        <function mainExpr="int">
+            <functionName><nameExpr expr="\w+" /></functionName>
+        </function>
+    </parser>"#;
+
+    #[test]
+    fn children_stops_at_the_first_level() {
+        let parser = &children(NESTED, "parser")[0];
+        let found = children(parser.body, "function");
+        // The class's function is inside the classRange, so it is not one of the
+        // parser's own children: only the `int` one is.
+        assert_eq!(found.len(), 1);
+        assert_eq!(attribute(&found[0], "mainExpr"), Some("int"));
+        // The same body read the other way round: both, in file order.
+        let all = elements(parser.body, "function");
+        assert_eq!(all.len(), 2);
+        assert_eq!(attribute(&all[0], "mainExpr"), Some("void"));
+    }
+
+    #[test]
+    fn children_reads_a_class_range_and_its_own_children() {
+        let parser = &children(NESTED, "parser")[0];
+        let ranges = children(parser.body, "classRange");
+        assert_eq!(ranges.len(), 1);
+        let functions = children(ranges[0].body, "function");
+        assert_eq!(functions.len(), 1);
+        // `functionName` is a child of the function, and `nameExpr` a child of
+        // that: two levels of stepping over.
+        let name = children(functions[0].body, "functionName");
+        assert_eq!(name.len(), 1);
+        assert!(children(functions[0].body, "nameExpr").is_empty());
+        let exprs = children(name[0].body, "functionNameExpr");
+        assert_eq!(attribute(&exprs[0], "expr"), Some(r"\w+"));
+    }
+
+    #[test]
+    fn children_skips_comments_and_declarations() {
+        let text = r#"<?xml version="1.0" ?><!-- <association id="old.xml" /> -->
+            <association id="new.xml" />"#;
+        let found = children(text, "association");
+        assert_eq!(found.len(), 1);
+        assert_eq!(attribute(&found[0], "id"), Some("new.xml"));
+    }
+
+    #[test]
+    fn children_handles_self_closing_tags_and_empty_text() {
+        let found = children(r#"<X a="1" /><Y /><X a="2" />"#, "X");
+        assert_eq!(found.len(), 2);
+        assert_eq!(attribute(&found[1], "a"), Some("2"));
+        assert!(children("", "X").is_empty());
+        assert!(children("<X a=\"1\"", "X").is_empty());
+    }
+
+    #[test]
+    fn a_child_with_no_close_tag_ends_the_walk() {
+        let found = children(r#"<X a="1"><classRange mainExpr="x">"#, "X");
+        assert!(found.is_empty());
     }
 }

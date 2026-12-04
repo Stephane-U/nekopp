@@ -29,6 +29,7 @@ pub mod editor;
 pub mod encoding;
 pub mod eol;
 pub mod findinfiles;
+pub mod functionlist;
 pub mod tags;
 pub mod codepage;
 pub mod fold;
@@ -83,6 +84,10 @@ pub use encoding::Encoding;
 pub use embedded::{Embedding, Region, Shape as RegionShape};
 pub use eol::EolMode;
 pub use findinfiles::{parse_query, split_query, split_replacement, FindInFiles, Hit, Query, Replaced};
+// Only the folder is named at the root: `Parser` is a word this crate should
+// not spend on one module's type, so a definition, a parser and an association
+// are reached through `functionlist::` by the caller that needs their fields.
+pub use functionlist::FunctionLists;
 pub use tags::closing_tag;
 pub use highlighter::Highlighter;
 pub use lang::{

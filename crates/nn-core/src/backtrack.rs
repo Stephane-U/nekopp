@@ -35,12 +35,23 @@
 //! What a pattern may say here: literals; `.`; character classes with ranges,
 //! `\d`, `\w`, `\s` and `\p{...}`; the anchors `^`, `$`, `\A`, `\z`, `\Z`,
 //! `\b` and `\B`; groups that capture, `(?:...)`, `(?P<name>...)`, `(?<name>...)`,
-//! `(?>...)`, the four assertions, and the flag groups `(?i)`, `(?m)`, `(?s)`
-//! with `-` to turn one off, either bare or followed by `:`; alternation; the
-//! repeats `*`, `+`, `?` and `{n}`, `{n,}`, `{n,m}` in greedy, lazy (`*?`) and
-//! possessive (`*+`) form; and the back references `\1`..`\9`. Anything else is
-//! refused with a sentence naming it, because a pattern that silently matched
-//! something else is worse than a pattern that says what it cannot do.
+//! `(?>...)`, the four assertions, and the flag groups `(?i)`, `(?m)`, `(?s)`,
+//! `(?x)` with `-` to turn one off, either bare or followed by `:`; alternation;
+//! the repeats `*`, `+`, `?` and `{n}`, `{n,}`, `{n,m}` in greedy, lazy (`*?`)
+//! and possessive (`*+`) form; the back references `\1`..`\9`; and `\K`.
+//! Anything else is refused with a sentence naming it, because a pattern that
+//! silently matched something else is worse than a pattern that says what it
+//! cannot do.
+//!
+//! **The two the crate does not read.** `\K` moves where the match starts, which
+//! a replacement needs to leave a prefix alone, and `(?x)` takes the whitespace
+//! and `#` comments out of a pattern so that a long one can be laid out over
+//! lines. Notepad++'s function-list definitions use both -- `cpp.xml` writes
+//! `(?x)` in front of a `mainExpr` that spans four lines and `\K` in front of a
+//! class name -- so [`crate::functionlist`] hands those expressions here. A
+//! search pattern reaches this engine only through [`needs_backtracking`], which
+//! does not look for either, so the find bar's reading of a pattern is
+//! unchanged.
 //!
 //! The reading of a few characters is this engine's own rather than Unicode's:
 //! `\d` is [`char::is_numeric`], `\p{Nd}` the same, `\w` is letters, digits and
@@ -313,6 +324,13 @@ enum Ast {
     Backref { group: usize, fold: bool },
     Look { ahead: bool, positive: bool, node: Box<Ast> },
     Atomic(Box<Ast>),
+    /// `\K`: the match starts where this was reached, not where it began.
+    ///
+    /// The function-list definitions use it to trim the text in front of a name
+    /// (`((class|struct)\s+\K\w+)`), which is what the manual recommends in
+    /// place of a look-behind, and the manual's own search chapter documents it
+    /// for a replacement that leaves the prefix alone.
+    ResetStart,
 }
 
 /// One item of a character set while it is being read.
@@ -329,6 +347,13 @@ struct Inline {
     fold: bool,
     dot_newline: bool,
     line: bool,
+    /// `(?x)`: whitespace and `#` comments are not part of the pattern.
+    ///
+    /// The switch exists here because the function-list definitions use it --
+    /// `cpp.xml` writes `(?x)` in front of a multi-line `mainExpr` -- and a
+    /// pattern carrying both that and a `\K` has nowhere else to go. A search
+    /// pattern keeps the `regex` crate's reading of the same flag.
+    spaced: bool,
 }
 
 /// The reader: pattern text to [`Ast`], one group at a time.
@@ -351,6 +376,7 @@ impl Reader {
                 fold: flags.case_insensitive,
                 dot_newline: flags.dot_matches_newline,
                 line: flags.multi_line,
+                spaced: false,
             },
         }
     }
@@ -400,7 +426,9 @@ impl Reader {
 
     fn concat(&mut self) -> Result<Ast, String> {
         let mut items = Vec::new();
-        while let Some(c) = self.peek() {
+        loop {
+            self.skip_ignorable();
+            let Some(c) = self.peek() else { break };
             if c == '|' || c == ')' {
                 break;
             }
@@ -416,6 +444,9 @@ impl Reader {
     /// One atom, and the repeat that may follow it.
     fn repeated(&mut self) -> Result<Ast, String> {
         let atom = self.atom()?;
+        // A space between an atom and its repeat means nothing under `(?x)`, so
+        // `a *` is `a*` rather than a `*` that repeats the space.
+        self.skip_ignorable();
         let Some((min, max)) = self.count()? else {
             return Ok(atom);
         };
@@ -590,7 +621,7 @@ impl Reader {
             }
             // A flag group changes what follows it, so it hands back without
             // restoring the flags the way the groups above do.
-            'i' | 'm' | 's' | '-' => return self.flags_group(marker),
+            'i' | 'm' | 's' | 'x' | '-' => return self.flags_group(marker),
             other => {
                 let what = format!("`(?{other}` is not a group this engine reads");
                 return Err(self.complain(&what));
@@ -642,6 +673,33 @@ impl Reader {
         self.body(index)
     }
 
+    /// Whitespace and `#` comments, which `(?x)` keeps out of the pattern.
+    ///
+    /// Only where the switch is in force, and only outside a character set: a
+    /// space inside `[...]` is still the space, and a `#` there is still the
+    /// character. Nothing here reads a `{n,m}` either, so a count keeps its
+    /// digits.
+    fn skip_ignorable(&mut self) {
+        if !self.flags.spaced {
+            return;
+        }
+        loop {
+            match self.peek() {
+                Some(c) if c.is_whitespace() => {
+                    self.bump();
+                }
+                Some('#') => {
+                    while let Some(c) = self.bump() {
+                        if c == '\n' {
+                            break;
+                        }
+                    }
+                }
+                _ => break,
+            }
+        }
+    }
+
     fn close(&mut self) -> Result<(), String> {
         if self.peek() != Some(')') {
             return Err(self.complain("a group opened here is never closed"));
@@ -660,6 +718,7 @@ impl Reader {
                 Some('i') => self.flags.fold = on,
                 Some('m') => self.flags.line = on,
                 Some('s') => self.flags.dot_newline = on,
+                Some('x') => self.flags.spaced = on,
                 Some('-') => on = false,
                 // A bare flag group changes the rest of the group it is written
                 // in, and the reader of that group restores what it saved.
@@ -697,6 +756,7 @@ impl Reader {
             'b' => Ast::Boundary { negated: false },
             'B' => Ast::Boundary { negated: true },
             'A' => Ast::TextStart,
+            'K' => Ast::ResetStart,
             'z' => Ast::TextEnd {
                 final_newline: false,
             },
@@ -992,6 +1052,12 @@ impl Writer {
                 self.emit(Inst::Return);
                 let next = self.insts.len();
                 self.insts[at] = Inst::Commit { sub, next };
+            }
+            // Group 0's start is what `\K` moves, and a save on that slot is all
+            // it takes: the trail puts the earlier position back when the
+            // attempt backs out of this branch.
+            Ast::ResetStart => {
+                self.emit(Inst::Save(0));
             }
         }
         self.limit()?;
@@ -1381,7 +1447,8 @@ fn backref_end(text: &str, pos: usize, start: usize, end: usize, fold: bool) -> 
 
 impl Pattern {
     /// Compiles `pattern`, which must be non-empty and use [`needs_backtracking`]'s
-    /// syntax to be worth reading here.
+    /// syntax to be worth reading here -- or `\K` or `(?x)`, which only the
+    /// function-list reader asks for.
     pub fn new(pattern: &str, flags: Flags) -> Result<Pattern, String> {
         let mut reader = Reader::new(pattern, flags);
         let ast = reader.read()?;
@@ -1877,5 +1944,61 @@ mod tests {
         assert_eq!(hits(r"(?<!é)x", "éx ex"), vec!["x"]);
         // An offset inside a character is not a place a match can start.
         assert!(pattern("x").match_at("é", 1).is_none());
+    }
+
+    #[test]
+    fn a_gain_resets_where_the_match_starts() {
+        // The manual's own use for it: trim the words in front of a name and
+        // keep the name. `class Widget` is matched whole, and reported from the
+        // space before the name.
+        assert_eq!(hits(r"class \K\w+", "class Widget"), vec!["Widget"]);
+        // Everything before `\K` still has to match: resetting the start does
+        // not unread it.
+        assert!(hits(r"struct \K\w+", "class Widget").is_empty());
+        // The groups in front of it keep what they captured.
+        let found = pattern(r"(class) \K(\w+)")
+            .match_at("class Widget", 0)
+            .expect("a match");
+        assert_eq!(found.groups[0], Some(6..12));
+        assert_eq!(found.groups[1], Some(0..5));
+        assert_eq!(found.groups[2], Some(6..12));
+        // Two of them: the match starts at the last one reached.
+        assert_eq!(hits(r"a\Kb\Kc", "abc"), vec!["c"]);
+        // Backing out of a branch puts the earlier start back, which is what
+        // the trail is for: the first branch resets and then fails, so the
+        // second one is reported from where the match really began.
+        assert_eq!(hits(r"(?:a\KbX|ab)", "ab"), vec!["ab"]);
+        // A `\K` outside the search's idea of `needs_backtracking`, still read
+        // here: that is the function list's way in.
+        assert!(!needs_backtracking(r"a\Kb"));
+        assert_eq!(hits(r"a\Kb", "ab"), vec!["b"]);
+    }
+
+    #[test]
+    fn the_spacing_flag_takes_the_whitespace_out_of_a_pattern() {
+        // A definition laid out over several lines reads as the one line it
+        // means, which is what `cpp.xml`'s `mainExpr` relies on.
+        let spread = r"(?x)
+            (a)   # the first
+            b     # then
+        ";
+        assert_eq!(hits(spread, "ab"), vec!["ab"]);
+        // A space before a repeat is not a space to repeat.
+        assert_eq!(hits(r"(?x)a +", "  aaa"), vec!["aaa"]);
+        assert_eq!(hits(r"(?x)a {2}", "aaa"), vec!["aa"]);
+        // ... and one in front of an atom is not a space to match: the switch
+        // takes the whitespace out of the *pattern*, not out of the text.
+        assert_eq!(hits(r"(?x)  a  b", "ab"), vec!["ab"]);
+        assert!(hits(r"(?x)a b", "a b").is_empty());
+        // A class keeps its spaces and its `#`, which the switch is not about.
+        assert_eq!(hits(r"(?x)[ #]", "a # b"), vec![" ", "#", " "]);
+        // The switch is scoped to its group, and `-x` turns it back off.
+        let scoped = pattern(r"(?x:a b)c d");
+        assert_eq!(scoped.find_all("abc d").len(), 1);
+        assert_eq!(hits(r"(?x)a(?-x: )b", "a b"), vec!["a b"]);
+        // An escaped space is the space, switch or no switch.
+        assert_eq!(hits(r"(?x)a\ b", "a b"), vec!["a b"]);
+        // A `#` with no newline after it runs to the end of the pattern.
+        assert_eq!(hits(r"(?x)a # trailing", "a"), vec!["a"]);
     }
 }
