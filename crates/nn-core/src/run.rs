@@ -238,11 +238,17 @@ impl RunList {
         self.commands.push(command);
     }
 
-    /// Removes the command at `index`.
-    pub fn remove(&mut self, index: usize) {
-        if index < self.commands.len() {
-            self.commands.remove(index);
+    /// Removes the command at `index`, and says whether one went.
+    ///
+    /// The rows after it move down, which is what the menu shows: deleting the
+    /// second of three leaves the third as the second, not a hole where a row
+    /// used to be.
+    pub fn remove(&mut self, index: usize) -> bool {
+        if index >= self.commands.len() {
+            return false;
         }
+        self.commands.remove(index);
+        true
     }
 
     /// The command at `index`.
@@ -613,19 +619,28 @@ mod tests {
     }
 
     #[test]
-    fn removing_takes_the_right_one() {
+    fn removing_takes_the_right_one_and_says_so() {
         let mut list = RunList::default();
         list.add(RunCommand::new("one"));
         list.add(RunCommand::new("two"));
-        list.remove(0);
-        assert_eq!(list.commands()[0].command, "two");
+        list.add(RunCommand::new("three"));
+        assert!(list.remove(1));
+        assert_eq!(
+            list.commands()
+                .iter()
+                .map(|command| command.command.as_str())
+                .collect::<Vec<&str>>(),
+            ["one", "three"],
+            "the third is the second now"
+        );
+        assert_eq!(list.len(), 2);
     }
 
     #[test]
-    fn removing_past_the_end_does_nothing() {
+    fn removing_past_the_end_does_nothing_and_says_no() {
         let mut list = RunList::default();
         list.add(RunCommand::new("one"));
-        list.remove(9);
+        assert!(!list.remove(9));
         assert_eq!(list.commands().len(), 1);
     }
 

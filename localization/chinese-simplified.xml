@@ -613,6 +613,8 @@
                 <Item id="Export language to:" name="语言导出至:"/>
                 <Item id="Delete Macro..." name="删除宏..."/>
                 <Item id="Delete macro number:" name="删除宏编号:"/>
+                <Item id="Delete Run Command..." name="删除运行命令..."/>
+                <Item id="Delete run command number:" name="删除运行命令编号:"/>
             </Main>
         </Menu>
     </Native-Langue>

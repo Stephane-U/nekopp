@@ -10830,6 +10830,10 @@ impl State {
             self.delete_macro(&typed);
             return;
         }
+        if kind == PromptKind::DeleteRunCommand {
+            self.delete_run_command(&typed);
+            return;
+        }
         if kind == PromptKind::ValidateShortcuts {
             if !typed.is_empty() {
                 self.validate_shortcuts(Path::new(&typed));
@@ -10868,6 +10872,7 @@ impl State {
             | PromptKind::MacroChoice
             | PromptKind::MacroRepeat
             | PromptKind::MacroDelete
+            | PromptKind::DeleteRunCommand
             | PromptKind::FindChar
             | PromptKind::BackupDirectory
             | PromptKind::WordCharacters
@@ -10980,6 +10985,45 @@ impl State {
             return;
         }
         self.prompt.open(PromptKind::MacroDelete, "");
+        self.window.request_redraw();
+    }
+
+    /// Asks which saved run command to delete, or says there is none.
+    fn ask_run_delete(&mut self) {
+        if self.settings.runs.is_empty() {
+            self.status.set_message(Some(
+                "There is no saved command to delete".to_string(),
+            ));
+            self.window.request_redraw();
+            return;
+        }
+        self.prompt.open(PromptKind::DeleteRunCommand, "");
+        self.window.request_redraw();
+    }
+
+    /// Deletes the saved command `typed` names, counted from one.
+    fn delete_run_command(&mut self, typed: &str) {
+        let Some(number) = typed.trim().parse::<usize>().ok().filter(|n| *n > 0) else {
+            self.status
+                .set_message(Some("Type the number of a command".to_string()));
+            self.window.request_redraw();
+            return;
+        };
+        let mut settings = self.settings.clone();
+        if !settings.runs.remove(number - 1) {
+            let said = format!("There is no command {number}");
+            self.status.set_message(Some(said));
+            self.window.request_redraw();
+            return;
+        }
+        // A chord names its row by number, so it goes with the row and the ones
+        // above move down, as they do for a macro.
+        settings.keymap.remove_saved_run(number - 1);
+        self.prefs.set_settings(settings);
+        self.apply_settings();
+        self.sync_runs();
+        let said = format!("Command {number} deleted");
+        self.status.set_message(Some(said));
         self.window.request_redraw();
     }
 
@@ -12450,6 +12494,7 @@ impl nn_shared::host::Host for State {
             }
             Action::SaveMacro => self.save_macro(),
             Action::DeleteMacro => self.ask_macro_delete(),
+            Action::DeleteRunCommand => self.ask_run_delete(),
             Action::PlaySavedMacro(index) => self.play_saved_macro(index),
             Action::FocusTab(index) => self.focus_tab(index),
             Action::CommandLineArgs => self.command_line_args(),

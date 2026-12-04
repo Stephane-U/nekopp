@@ -2005,6 +2005,13 @@ file.
 Commands can be saved, and a saved command appears as its own row in this menu,
 labelled with the command itself: a name would be a second thing to invent.
 
+"Delete Run Command..." asks for the number of one of them and removes it, in
+both front-ends. Deleting a command is not editing a document, so it does not
+ask twice: the prompt names the number, and the bar says which command went. The
+chords on the commands above it move down with them, exactly as they do for
+macros, because a chord that suddenly ran a different command would be worse
+than one that stopped working.
+
 Both front-ends run the same command line through the same expansion, and both
 now collect what it prints: the command runs on a thread of its own, and its
 output opens in a read-only tab with the exit status in the status bar. Until
@@ -2032,6 +2039,7 @@ about it. The document is still saved first when the row asks to be, so a
 build does not know, which is what makes an import trustworthy.
 
 - Run... (`F5`)
+- Delete Run Command... (shown once something is saved)
 - The saved commands, one row each (shown once something is saved)
 - Validate shortcuts.xml
 

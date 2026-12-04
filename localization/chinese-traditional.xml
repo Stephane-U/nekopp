@@ -613,6 +613,8 @@
                 <Item id="Export language to:" name="語言匯出至:"/>
                 <Item id="Delete Macro..." name="刪除巨集..."/>
                 <Item id="Delete macro number:" name="刪除巨集編號:"/>
+                <Item id="Delete Run Command..." name="刪除執行命令..."/>
+                <Item id="Delete run command number:" name="刪除執行命令編號:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -634,6 +634,8 @@ pub enum Action {
     RunMacroMultiple,
     /// Ask which saved macro to delete, and delete it.
     DeleteMacro,
+    /// Ask which saved run command to delete, and delete it.
+    DeleteRunCommand,
     /// Show the list of open documents.
     WindowsList,
     /// Bring a tab to the front by index.
@@ -999,6 +1001,7 @@ impl Action {
             Action::PlaySavedMacro(_) => "play_saved_macro",
             Action::RunMacroMultiple => "run_macro_multiple",
             Action::DeleteMacro => "delete_macro",
+            Action::DeleteRunCommand => "delete_run_command",
             Action::WindowsList => "windows_list",
             Action::FocusTab(_) => "focus_tab",
             Action::RecentWindow => "recent_window",

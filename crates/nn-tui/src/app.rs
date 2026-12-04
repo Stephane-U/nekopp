@@ -3975,6 +3975,7 @@ impl App {
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
             PromptKind::MacroDelete => self.delete_macro(text.trim()),
+            PromptKind::DeleteRunCommand => self.delete_run_command(text.trim()),
             PromptKind::ImportPlugin => self.import_plugin(text.trim()),
             PromptKind::ImportLanguage => self.import_language(text.trim()),
             PromptKind::ExportLanguage => self.export_language(text.trim()),
@@ -5511,6 +5512,35 @@ impl App {
             return;
         }
         self.prompt.open(PromptKind::MacroDelete);
+    }
+
+    /// Asks which saved run command to delete, or says there is none.
+    fn ask_run_delete(&mut self) {
+        if self.settings.runs.is_empty() {
+            self.say("There is no saved command to delete", true);
+            return;
+        }
+        self.prompt.open(PromptKind::DeleteRunCommand);
+    }
+
+    /// Deletes the saved command `typed` names, counted from one.
+    fn delete_run_command(&mut self, typed: &str) {
+        let Some(number) = typed.parse::<usize>().ok().filter(|n| *n > 0) else {
+            self.say("Type the number of a command", true);
+            return;
+        };
+        if !self.settings.runs.remove(number - 1) {
+            let said = format!("There is no command {number}");
+            self.say(&said, true);
+            return;
+        }
+        // A chord names its row by number, so it goes with the row and the ones
+        // above move down, as they do for a macro.
+        self.settings.keymap.remove_saved_run(number - 1);
+        self.settings.save();
+        self.rebuild_menus();
+        let said = format!("Command {number} deleted");
+        self.say(&said, false);
     }
 
     /// Deletes the macro `typed` names, counted from one as the menu counts.
@@ -9172,6 +9202,7 @@ impl nn_shared::host::Host for App {
             Action::RefreshFolder => self.refresh_workspace(),
             Action::SaveMacro => self.save_macro(),
             Action::DeleteMacro => self.ask_macro_delete(),
+            Action::DeleteRunCommand => self.ask_run_delete(),
             Action::PlaySavedMacro(index) => self.play_saved_macro(index),
             // Everything else here is a command this shell has not got. A terminal
             // opens no dialog and arranges no toolbar, and a key that does nothing
@@ -12981,6 +13012,52 @@ mod tests {
         assert_eq!(app.message(), Some("Macro 1 deleted"));
         app.run(Action::DeleteMacro);
         assert_eq!(app.message(), Some("There is no saved macro to delete"));
+    }
+
+    #[test]
+    fn a_saved_run_command_can_be_deleted_and_its_chord_goes_with_it() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        own_config("run-delete");
+        let mut app = app("\n");
+        for command in ["printf one", "printf two"] {
+            app.settings.runs.add(nn_core::run::RunCommand::new(command));
+        }
+        let chord = nn_shared::keymap::Chord::parse("Ctrl+Alt+7").unwrap();
+        app.settings.keymap.set(Action::RunSaved(1), chord);
+        app.run(Action::DeleteRunCommand);
+        let rows = drawn(&mut app, 80, 6).join("\n");
+        assert!(rows.contains("Delete run command number:"), "{rows}");
+        type_in(&mut app, "1");
+        app.handle(Key::Enter);
+        assert_eq!(app.message(), Some("Command 1 deleted"));
+        // `printf one` went, `printf two` is the first row now, and its chord is
+        // still its own: the number it was bound to moved with the row.
+        assert_eq!(app.settings.runs.len(), 1);
+        assert_eq!(
+            app.settings.runs.commands()[0].command.as_str(),
+            "printf two"
+        );
+        assert_eq!(
+            app.settings.keymap.lookup(&chord),
+            Some(Action::RunSaved(0))
+        );
+        // A word where the number goes, and a number past the end, are said.
+        app.run(Action::DeleteRunCommand);
+        type_in(&mut app, "first");
+        app.handle(Key::Enter);
+        assert_eq!(app.message(), Some("Type the number of a command"));
+        app.run(Action::DeleteRunCommand);
+        type_in(&mut app, "4");
+        app.handle(Key::Enter);
+        assert_eq!(app.message(), Some("There is no command 4"));
+        app.run(Action::DeleteRunCommand);
+        type_in(&mut app, "1");
+        app.handle(Key::Enter);
+        assert_eq!(app.message(), Some("Command 1 deleted"));
+        app.run(Action::DeleteRunCommand);
+        assert_eq!(app.message(), Some("There is no saved command to delete"));
     }
 
     #[test]

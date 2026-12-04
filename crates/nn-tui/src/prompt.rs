@@ -53,6 +53,8 @@ pub enum Kind {
     MacroRepeat,
     /// Which saved macro to delete, counted the way the menu counts them.
     MacroDelete,
+    /// Which saved run command to delete.
+    DeleteRunCommand,
     /// The text to write at the caret's column on every selected line.
     ColumnText,
     /// How to number a column: first, step, dec/hex/oct/bin, digits.
@@ -125,6 +127,8 @@ impl Kind {
             // The Macro menu's own numbering, said out loud, as the window says
             // it: the rows read `Macro 1`, `Macro 2`.
             Kind::MacroDelete => "Delete macro number:",
+            // The window's label for the same question.
+            Kind::DeleteRunCommand => "Delete run command number:",
             // The window's label for the same question, and the manual's word
             // for the menu row it comes from.
             Kind::Command => "Run:",

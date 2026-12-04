@@ -613,6 +613,8 @@
                 <Item id="Export language to:" name="Dili şuraya dışa aktar:"/>
                 <Item id="Delete Macro..." name="Makroyu sil..."/>
                 <Item id="Delete macro number:" name="Silinecek makro numarası:"/>
+                <Item id="Delete Run Command..." name="Komutu sil..."/>
+                <Item id="Delete run command number:" name="Silinecek komut numarası:"/>
             </Main>
         </Menu>
     </Native-Langue>

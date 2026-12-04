@@ -613,6 +613,8 @@
                 <Item id="Export language to:" name="言語のエクスポート先:"/>
                 <Item id="Delete Macro..." name="マクロの削除..."/>
                 <Item id="Delete macro number:" name="削除するマクロ番号:"/>
+                <Item id="Delete Run Command..." name="コマンドの削除..."/>
+                <Item id="Delete run command number:" name="削除するコマンド番号:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -613,6 +613,8 @@
                 <Item id="Export language to:" name="Εξαγωγή γλώσσας σε:"/>
                 <Item id="Delete Macro..." name="Διαγραφή μακροεντολής..."/>
                 <Item id="Delete macro number:" name="Διαγραφή μακροεντολής αριθμός:"/>
+                <Item id="Delete Run Command..." name="Διαγραφή εντολής..."/>
+                <Item id="Delete run command number:" name="Διαγραφή εντολής αριθμός:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -616,6 +616,8 @@
                 <Item id="Export language to:" name="ייצוא שפה אל:"/>
                 <Item id="Delete Macro..." name="מחיקת מאקרו..."/>
                 <Item id="Delete macro number:" name="מספר מאקרו למחיקה:"/>
+                <Item id="Delete Run Command..." name="מחיקת פקודה..."/>
+                <Item id="Delete run command number:" name="מספר פקודה למחיקה:"/>
             </Main>
         </Menu>
     </Native-Langue>

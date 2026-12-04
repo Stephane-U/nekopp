@@ -919,7 +919,13 @@ pub fn help_items() -> Vec<Item> {
 /// A saved command is labelled with the command itself, truncated. A name would
 /// be a second thing to invent, and the command is what the user recognises.
 pub fn run_items(saved: &[String]) -> Vec<Item> {
-    let mut items = vec![Item::new("Run...", Action::Run)];
+    let mut items = vec![
+        Item::new("Run...", Action::Run),
+        // Beside the row that adds one, because it removes one: Notepad++'s
+        // "Modify Shortcut / Delete Command" is the same pairing, and the
+        // shortcut half is the Shortcut Mapper's saved rows.
+        Item::new("Delete Run Command...", Action::DeleteRunCommand),
+    ];
     if !saved.is_empty() {
         items.push(Item::separator());
         for (index, label) in saved.iter().enumerate() {

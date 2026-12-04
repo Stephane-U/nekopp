@@ -1113,6 +1113,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::DefineLanguage
             | Action::Delete
             | Action::DeleteMacro
+            | Action::DeleteRunCommand
             | Action::DistractionFree
             | Action::DocumentMap
             | Action::DocumentPeeker

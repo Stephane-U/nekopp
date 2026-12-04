@@ -79,6 +79,8 @@ pub enum PromptKind {
     MacroRepeat,
     /// Which saved macro to delete, counted the way the menu counts them.
     MacroDelete,
+    /// Which saved run command to delete.
+    DeleteRunCommand,
     /// A code point to find.
     FindChar,
     /// A `stylers.xml` to take the colours from.
@@ -108,7 +110,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 35] = [
+    pub const ALL: [PromptKind; 36] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -133,6 +135,7 @@ impl PromptKind {
         PromptKind::MacroChoice,
         PromptKind::MacroRepeat,
         PromptKind::MacroDelete,
+        PromptKind::DeleteRunCommand,
         PromptKind::FindChar,
         PromptKind::ImportTheme,
         PromptKind::ImportPlugin,
@@ -180,6 +183,9 @@ impl PromptKind {
             // The Macro menu's own numbering, said out loud: the rows read
             // `Macro 1`, `Macro 2`, so the answer is one of those numbers.
             PromptKind::MacroDelete => "Delete macro number:",
+            // The Run menu's saved rows are labelled with the command itself, so
+            // the question is which of them rather than which name.
+            PromptKind::DeleteRunCommand => "Delete run command number:",
             PromptKind::FindChar => "Character code:",
             PromptKind::ImportTheme => "Import theme from:",
             PromptKind::ImportPlugin => "Import plugin from:",
