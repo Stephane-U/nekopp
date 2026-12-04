@@ -122,6 +122,14 @@ struct CachedLine {
     /// The column an unwrapped line's window starts at. Zero for a wrapped
     /// segment, which is already as short as the pane.
     window: usize,
+    /// The document characters this picture is of.
+    ///
+    /// Kept as well as the text because a reflow moves a segment's span without
+    /// touching the document: narrowing a pane rescales the rows of a wrapped
+    /// line, and the revision -- which only a text change moves -- cannot say
+    /// so. Comparing the span is what keeps the first frame after a resize from
+    /// drawing the pane it used to be.
+    span: (usize, usize),
 }
 
 impl CachedLine {
@@ -278,19 +286,6 @@ fn spans<'a>(
     out
 }
 
-/// The character range of one wrapped segment of `line`.
-///
-/// With wrapping off there is a single segment covering the whole line.
-fn segment_bounds(doc: &Document, line: usize, segment: u16, wrap: usize) -> (usize, usize) {
-    let range = doc.line_range(line);
-    if wrap == 0 {
-        return (range.start, range.end);
-    }
-    let start = (range.start + segment as usize * wrap).min(range.end);
-    let end = (start + wrap).min(range.end);
-    (start, end)
-}
-
 /// Extra columns shaped beyond the ones that fit, so a scroll of a few columns
 /// does not reshape the line.
 const WINDOW_MARGIN: usize = 64;
@@ -381,36 +376,35 @@ impl LineCache {
     /// frame, in which case a cached line is by definition still correct and the
     /// comparison — and its allocations — can be skipped entirely.
     ///
-    /// `window` is where the shaped span starts for an unwrapped line, and how
-    /// many columns it covers; a wrapped segment ignores it.
+    /// `span` is the character range this row draws, and `front` the column of
+    /// the line it starts at. A wrapped segment's span comes from the document's
+    /// row table and starts at its segment's first character, so `front` is 0;
+    /// an unwrapped line is shaped a window at a time, so `front` is where the
+    /// window starts. Neither is a column times the wrap width: a wrapped row
+    /// ends where the line-breaking algorithm allowed it to.
     #[allow(clippy::too_many_arguments)]
     fn ensure(
         &mut self,
         doc: &Document,
         line: usize,
         segment: u16,
-        wrap: usize,
-        window: (usize, usize),
+        span: (usize, usize),
+        front: usize,
         font_system: &mut FontSystem,
         palette: &Palette,
         revalidate: bool,
     ) {
-        let range = doc.line_range(line);
-        let (start, end) = if wrap == 0 {
-            window_bounds(doc, range.clone(), window)
-        } else {
-            segment_bounds(doc, line, segment, wrap)
-        };
-        // The column the shaped text starts at, which is where it is drawn.
-        // Zero for a line that had to be shaped from its start, and for a
-        // wrapped segment, which always is.
-        let front = if wrap == 0 { start - range.start } else { 0 };
+        let (start, end) = span;
         let styles = &doc.styles()[start..end];
 
         if let Some(cached) = self.lines.get(&(line, segment)) {
-            // A cached window has to be the window being drawn, or the picture
-            // would be of another part of the line.
+            // A cached window and a cached span both have to be the ones being
+            // drawn, or the picture would be of another part of the line. The
+            // span covers the case a reflow makes and a text edit does not: a
+            // narrower pane breaks a wrapped row somewhere else while the
+            // document's revision stands still.
             if cached.window == front
+                && cached.span == span
                 && (!revalidate
                     || (doc.slice(start..end) == cached.text && runs_match(styles, &cached.runs)))
             {
@@ -442,6 +436,7 @@ impl LineCache {
                 text,
                 runs,
                 window: front,
+                span,
             },
         );
     }
@@ -477,6 +472,42 @@ impl Composition {
             .next()
             .map_or(0.0, |run| run.line_w)
     }
+}
+
+/// One row of the frame: where it is drawn, what it draws, and how much.
+///
+/// `start` and `end` are character offsets into the document rather than a
+/// column multiplied by the wrap width. The document breaks a wrapped row at a
+/// UAX #14 opportunity, so the only thing that knows where a segment begins is
+/// the row table the document built; reading it once here is what keeps the
+/// drawer, the caret and the pointer on the same slice of the line. A row that
+/// ends after `alpha` because `beta` would not fit ends a word short of the
+/// pane's width, and that column is not one a division would name.
+#[derive(Clone, Copy, Debug)]
+struct VisibleRow {
+    /// The row's index among the document's visible rows.
+    row: usize,
+    /// The document line this row draws.
+    line: usize,
+    /// Which wrapped segment of the line it is.
+    segment: u16,
+    /// The first character of the segment.
+    start: usize,
+    /// One past its last character.
+    end: usize,
+}
+
+/// The document range one wrapped segment of `line` covers.
+///
+/// `Document::segment_range` answers in offsets within the line, which is how
+/// the row table stores them, while every range this view hands to `doc.slice`
+/// counts from the document's first character. Adding the line's start here,
+/// once, is what keeps the two from being the same number only on line one --
+/// the mistake drew an empty `x` buffer for every row after the first.
+fn segment_span(doc: &mut Document, line: usize, segment: u16) -> (usize, usize) {
+    let base = doc.line_to_char(line);
+    let span = doc.segment_range(line, segment);
+    (base + span.start, base + span.end)
 }
 
 /// Everything needed to draw the editor.
@@ -522,11 +553,13 @@ pub struct EditorView {
     brace: Option<(usize, usize)>,
     /// Every occurrence of the word under the caret.
     smart: Vec<Range<usize>>,
-    /// `(row, document line, wrapped segment)` for every row in the visible
-    /// window, filled by `prepare`. Folding and wrapping both make rows and lines
-    /// diverge, so the three are carried together rather than recomputed per draw
-    /// call.
-    rows: Vec<(usize, usize, u16)>,
+    /// The rows of the visible window, filled by `prepare`.
+    ///
+    /// Folding and wrapping both make rows and lines diverge, so the row, the
+    /// line and the segment are carried together rather than recomputed per draw
+    /// call -- and so is the segment's character range, which only the
+    /// document's row table can say.
+    rows: Vec<VisibleRow>,
     /// Whether a document that has never chosen wraps.
     ///
     /// The preference, not the state: each document keeps its own answer, so
@@ -894,12 +927,16 @@ impl EditorView {
     pub fn caret_point(&self, editor: &mut Editor) -> (f32, f32) {
         let line = editor.caret_line();
         let column = editor.caret_column();
-        let wrap = editor.doc.wrap_cols();
         let Some(first) = editor.doc.row_of_line(line) else {
             return (self.text_left(), self.top());
         };
-        let segment = if wrap == 0 { 0 } else { (column / wrap) as u16 };
-        let within = if wrap == 0 { column } else { column % wrap };
+        // Which row the caret is on, and how far into it, read from the
+        // document's row table rather than divided by the wrap width: a wrapped
+        // row ends where the line-breaking algorithm allowed it to, so the
+        // caret's own segment has to come from the same table the drawer walks.
+        let segment = editor.doc.segment_at(line, column);
+        let seg_start = editor.doc.segment_range(line, segment).start;
+        let within = column.saturating_sub(seg_start);
         let row = first + segment as usize;
         let y = self.y(editor.viewport.line_y(row));
         if let Some(x) = self.glyph_x(editor, line, segment, row, within) {
@@ -967,7 +1004,8 @@ impl EditorView {
         let row = editor.viewport.y_to_line(y - self.top(), total);
         let line = editor.doc.line_of_row(row);
         let segment = editor.doc.segment_of_row(row);
-        if let Some(column) = self.column_at(editor, line, segment, row, x) {
+        let seg_start = editor.doc.segment_range(line, segment).start;
+        if let Some(column) = self.column_at(editor, line, segment, seg_start, row, x) {
             return editor.doc.line_to_char(line) + column;
         }
         let (text_x, text_y) = self.text_point(x, y);
@@ -980,17 +1018,20 @@ impl EditorView {
         editor: &Editor,
         line: usize,
         segment: u16,
+        seg_start: usize,
         row: usize,
         x: f32,
     ) -> Option<usize> {
         let cached = self.cache.get(line, segment)?;
         let (left, _) = self.row_origin(editor, line, segment, row)?;
         let offset = cached.offset_at(x - left)?;
-        let wrap = editor.doc.wrap_cols();
-        let base = if wrap == 0 {
+        // An unwrapped row is a window of the line, so its first glyph belongs
+        // that far in; a wrapped one starts at its segment's first character,
+        // which the document's row table named.
+        let base = if editor.doc.wrap_cols() == 0 {
             cached.window
         } else {
-            segment as usize * wrap
+            seg_start
         };
         Some((base + offset).min(editor.doc.line_len(line)))
     }
@@ -999,36 +1040,37 @@ impl EditorView {
     ///
     /// Read from the shaped row where it has one, so a selection or a match is
     /// painted over the glyphs it actually covers instead of over the cells a
-    /// column count would have put them on. A range that runs across the
-    /// reordering is painted as one band from the first boundary to the last,
-    /// which is the same band the previous arithmetic drew and is an answer
-    /// rather than several: a mixed line would need one quad per visual run,
-    /// which is a change to what is drawn rather than to where.
+    /// column count would have put them on. The offset counts from the segment's
+    /// first character, which `row` carries from the document's row table -- a
+    /// wrapped row may end at a space short of the pane's width, and a range
+    /// between two such rows would otherwise be painted over the wrong glyphs.
+    /// A range that runs across the reordering is painted as one band from the
+    /// first boundary to the last, which is the same band the previous
+    /// arithmetic drew and is an answer rather than several: a mixed line would
+    /// need one quad per visual run, which is a change to what is drawn rather
+    /// than to where.
     fn row_span(
         &self,
         editor: &Editor,
-        line: usize,
-        segment: u16,
-        row: usize,
+        row: &VisibleRow,
         start: usize,
         end: usize,
     ) -> (f32, f32) {
-        let seg_start = segment_bounds(&editor.doc, line, segment, editor.doc.wrap_cols()).0;
         if let (Some(cached), Some((left, _))) = (
-            self.cache.get(line, segment),
-            self.row_origin(editor, line, segment, row),
+            self.cache.get(row.line, row.segment),
+            self.row_origin(editor, row.line, row.segment, row.row),
         ) {
-            let from = (start.saturating_sub(seg_start)).saturating_sub(cached.window);
-            let to = (end.saturating_sub(seg_start)).saturating_sub(cached.window);
+            let from = (start.saturating_sub(row.start)).saturating_sub(cached.window);
+            let to = (end.saturating_sub(row.start)).saturating_sub(cached.window);
             if let (Some(a), Some(b)) = (cached.boundary(from), cached.boundary(to)) {
                 let (a, b) = (left + a, left + b);
                 return (a.min(b), a.max(b));
             }
         }
         let vp = &editor.viewport;
-        let x0 = self.text_left() + (start.saturating_sub(seg_start)) as f32 * self.char_width
+        let x0 = self.text_left() + (start.saturating_sub(row.start)) as f32 * self.char_width
             - vp.scroll_x;
-        let x1 = self.text_left() + (end.saturating_sub(seg_start)) as f32 * self.char_width
+        let x1 = self.text_left() + (end.saturating_sub(row.start)) as f32 * self.char_width
             - vp.scroll_x;
         let (x0, x1) = (self.mirror_x(x0), self.mirror_x(x1));
         (x0.min(x1), x0.max(x1))
@@ -1443,7 +1485,18 @@ impl EditorView {
         for row in visible.clone() {
             let line = editor.doc.line_of_row(row);
             let segment = editor.doc.segment_of_row(row);
-            self.rows.push((row, line, segment));
+            // The row map read forwards: the very offsets the document broke
+            // the line at, not a column count. A wrapped row can end at a space
+            // before the pane's width, and the drawer, the caret and the pointer
+            // all have to cut the line in the same place.
+            let (start, end) = segment_span(&mut editor.doc, line, segment);
+            self.rows.push(VisibleRow {
+                row,
+                line,
+                segment,
+                start,
+                end,
+            });
         }
 
         let caret_line = editor.caret_line();
@@ -1499,8 +1552,8 @@ impl EditorView {
         let current: Vec<usize> = self
             .rows
             .iter()
-            .filter(|(_, line, _)| *line == caret_line)
-            .map(|(row, _, _)| *row)
+            .filter(|row| row.line == caret_line)
+            .map(|row| row.row)
             .collect();
         let marked = self.theme.current_line.to_linear();
         let (left, right) = (self.text_left(), self.text_right());
@@ -1581,8 +1634,9 @@ impl EditorView {
                 let Some(first) = editor.doc.row_of_line(line) else {
                     continue;
                 };
-                let segment = if wrap == 0 { 0 } else { (column / wrap) as u16 };
-                let within = if wrap == 0 { column } else { column % wrap };
+                let segment = editor.doc.segment_at(line, column);
+                let seg_start = editor.doc.segment_range(line, segment).start;
+                let within = column.saturating_sub(seg_start);
                 let row = first + segment as usize;
                 if !visible.contains(&row) {
                     continue;
@@ -1620,8 +1674,8 @@ impl EditorView {
 
         // The cache is keyed by document line, so it is trimmed to the span the
         // visible rows cover rather than to the row range itself.
-        let lo = self.rows.first().map_or(0, |r| r.1).saturating_sub(8);
-        let hi = self.rows.last().map_or(0, |r| r.1) + 8;
+        let lo = self.rows.first().map_or(0, |r| r.line).saturating_sub(8);
+        let hi = self.rows.last().map_or(0, |r| r.line) + 8;
         self.cache.retain(lo..hi);
         // Both halves matter: the id changes when the tab does, the revision
         // when the text does. Keying on the revision alone showed the previous
@@ -1640,13 +1694,24 @@ impl EditorView {
             self.text_right() - self.text_left(),
         );
         for i in 0..self.rows.len() {
-            let (_, line, segment) = self.rows[i];
+            let row = self.rows[i];
+            // A wrapped row is shaped from the segment the document named, and
+            // its span starts there, so it is drawn from the pane's left edge.
+            // An unwrapped row is a window of the line -- a screenful wide --
+            // and is drawn that many columns in.
+            let (span, front) = if wrap == 0 {
+                let range = editor.doc.line_range(row.line);
+                let (start, end) = window_bounds(&editor.doc, range.clone(), window);
+                ((start, end), start - range.start)
+            } else {
+                ((row.start, row.end), 0)
+            };
             self.cache.ensure(
                 &editor.doc,
-                line,
-                segment,
-                wrap,
-                window,
+                row.line,
+                row.segment,
+                span,
+                front,
                 font_system,
                 &self.palette,
                 revalidate,
@@ -1654,9 +1719,9 @@ impl EditorView {
         }
 
         for i in 0..self.rows.len() {
-            let (_, line, segment) = self.rows[i];
-            if segment == 0 {
-                self.ensure_number(line as u32 + 1, font_system);
+            let row = self.rows[i];
+            if row.segment == 0 {
+                self.ensure_number(row.line as u32 + 1, font_system);
             }
         }
         self.retain_numbers();
@@ -1717,11 +1782,11 @@ impl EditorView {
         let size = 6.0;
         let cx = self.bookmark_left() + self.bookmark_width * 0.5;
 
-        for &(row, line, segment) in &self.rows {
-            if segment != 0 || !doc.is_bookmarked(line) {
+        for row in &self.rows {
+            if row.segment != 0 || !doc.is_bookmarked(row.line) {
                 continue;
             }
-            let y = self.y(vp.line_y(row)) + (self.line_height() - size) * 0.5;
+            let y = self.y(vp.line_y(row.row)) + (self.line_height() - size) * 0.5;
             quads.push(cx - size * 0.5, y, size, size, color);
         }
     }
@@ -1755,15 +1820,15 @@ impl EditorView {
         // as far as the window that was shaped for it. Nothing is missed: the
         // columns past the window are off screen.
         let window = line_window(vp.scroll_x, cw, self.text_right() - self.text_left());
-        for &(row, line, segment) in &self.rows {
-            let (start, end) = segment_bounds(doc, line, segment, wrap);
+        for row in &self.rows {
+            let (start, end) = (row.start, row.end);
             let (first, last) = if wrap == 0 {
                 window_bounds(doc, start..end, window)
             } else {
                 (start, end)
             };
             let clipped = last < end;
-            let y = self.y(vp.line_y(row));
+            let y = self.y(vp.line_y(row.row));
             let left = self.text_left() - vp.scroll_x;
             let mut col = first - start;
             let mut indent = 0usize;
@@ -1833,24 +1898,24 @@ impl EditorView {
                     at += tab;
                 }
             }
-            // Only the last segment of a wrapped line carries the line's end.
-            let segments = if wrap == 0 {
-                1
-            } else {
-                doc.line_len(line).div_ceil(wrap).max(1) as u16
-            };
+            // Only the last segment of a wrapped line carries the line's end,
+            // and "last" is where the document's row map ends the line rather
+            // than where a column count would stop.
+            let last_segment = end == doc.line_range(row.line).end;
             // A wrapped line's break gets a chevron in the right margin, which is
             // where Notepad++ puts it: the point is to tell a soft break from a
-            // hard one without reading the gutter.
-            if self.show_wrap_symbol && wrap != 0 && segment + 1 < segments {
-                let x = left + wrap as f32 * cw - 6.0;
+            // hard one without reading the gutter. It sits after the last
+            // character the row holds, which a break opportunity may have put
+            // short of the pane's width.
+            if self.show_wrap_symbol && wrap != 0 && !last_segment {
+                let x = left + (end - start) as f32 * cw - 6.0;
                 self.push(quads, x, y + mid - 1.0, 4.0, 2.0, mark);
                 self.push(quads, x + 2.0, y + mid - 3.0, 2.0, 2.0, mark);
                 self.push(quads, x + 2.0, y + mid + 1.0, 2.0, 2.0, mark);
             }
             // The end-of-line mark sits one column past the last character, so it
             // only exists while the walk reached the line's end.
-            if self.show_eol && segment + 1 == segments && !clipped {
+            if self.show_eol && last_segment && !clipped {
                 self.push(
                     quads,
                     left + col as f32 * cw + 2.0,
@@ -1887,11 +1952,11 @@ impl EditorView {
         let stroke = 1.0;
         let cx = self.fold_left() + self.fold_width * 0.5;
 
-        for &(row, line, segment) in &self.rows {
-            if segment != 0 || !doc.is_foldable(line) {
+        for row in &self.rows {
+            if row.segment != 0 || !doc.is_foldable(row.line) {
                 continue;
             }
-            let y = self.y(vp.line_y(row)) + (self.line_height() - size) * 0.5;
+            let y = self.y(vp.line_y(row.row)) + (self.line_height() - size) * 0.5;
             let left = cx - size * 0.5;
             let right = cx + size * 0.5 - stroke;
             let bottom = y + size - stroke;
@@ -1900,7 +1965,7 @@ impl EditorView {
             quads.push(left, y, stroke, size, color);
             quads.push(right, y, stroke, size, color);
             quads.push(cx - size * 0.25, y + size * 0.5 - stroke * 0.5, size * 0.5, stroke, color);
-            if doc.is_folded(line) {
+            if doc.is_folded(row.line) {
                 quads.push(cx - stroke * 0.5, y + size * 0.25, stroke, size * 0.5, color);
             }
         }
@@ -1914,21 +1979,19 @@ impl EditorView {
         let Some((open, close)) = self.brace else {
             return;
         };
-        let doc = &editor.doc;
         let vp = &editor.viewport;
         let color = self.theme.match_current.to_linear();
-        let wrap = doc.wrap_cols();
-        for &(row, line, segment) in &self.rows {
-            let (seg_start, seg_end) = segment_bounds(doc, line, segment, wrap);
+        for row in &self.rows {
             for pos in [open, close] {
-                if pos < seg_start || pos >= seg_end {
+                if pos < row.start || pos >= row.end {
                     continue;
                 }
-                let x = self.text_left() + (pos - seg_start) as f32 * self.char_width - vp.scroll_x;
+                let x = self.text_left() + (pos - row.start) as f32 * self.char_width
+                    - vp.scroll_x;
                 self.push(
                     quads,
                     x,
-                    self.y(vp.line_y(row)),
+                    self.y(vp.line_y(row.row)),
                     self.char_width,
                     self.line_height(),
                     color,
@@ -1947,23 +2010,20 @@ impl EditorView {
         if self.smart.is_empty() {
             return;
         }
-        let doc = &editor.doc;
         let vp = &editor.viewport;
         let color = self.theme.smart_highlight.to_linear();
-        let wrap = doc.wrap_cols();
-        for &(row, line, segment) in &self.rows {
-            let (seg_start, seg_end) = segment_bounds(doc, line, segment, wrap);
+        for row in &self.rows {
             for m in &self.smart {
-                let start = m.start.max(seg_start);
-                let end = m.end.min(seg_end);
+                let start = m.start.max(row.start);
+                let end = m.end.min(row.end);
                 if start >= end {
                     continue;
                 }
-                let (x0, x1) = self.row_span(editor, line, segment, row, start, end);
+                let (x0, x1) = self.row_span(editor, row, start, end);
                 let x1 = x1.min(self.text_right());
                 quads.push(
                     x0,
-                    self.y(vp.line_y(row)),
+                    self.y(vp.line_y(row.row)),
                     x1 - x0,
                     self.line_height(),
                     color,
@@ -1978,28 +2038,25 @@ impl EditorView {
     /// a mark is a note the user made, a match is the answer to a question they
     /// just asked, and the answer should win.
     fn push_style_marks(&self, editor: &Editor, quads: &mut QuadRenderer) {
-        let doc = &editor.doc;
         let vp = &editor.viewport;
-        let wrap = doc.wrap_cols();
         for (style, color) in self.theme.mark_styles.iter().enumerate() {
             let marks = editor.marks(style);
             if marks.is_empty() {
                 continue;
             }
             let color = color.to_linear();
-            for &(row, line, segment) in &self.rows {
-                let (seg_start, seg_end) = segment_bounds(doc, line, segment, wrap);
+            for row in &self.rows {
                 for mark in marks {
-                    let start = mark.start.max(seg_start);
-                    let end = mark.end.min(seg_end);
+                    let start = mark.start.max(row.start);
+                    let end = mark.end.min(row.end);
                     if start >= end {
                         continue;
                     }
-                    let (x0, x1) = self.row_span(editor, line, segment, row, start, end);
+                    let (x0, x1) = self.row_span(editor, row, start, end);
                     let x1 = x1.min(self.text_right());
                     quads.push(
                         x0,
-                        self.y(vp.line_y(row)),
+                        self.y(vp.line_y(row.row)),
                         x1 - x0,
                         self.line_height(),
                         color,
@@ -2013,21 +2070,18 @@ impl EditorView {
         if self.matches.is_empty() {
             return;
         }
-        let doc = &editor.doc;
         let vp = &editor.viewport;
         let all = self.theme.match_highlight.to_linear();
         let current = self.theme.match_current.to_linear();
 
-        let wrap = doc.wrap_cols();
-        for &(row, line, segment) in &self.rows {
-            let (seg_start, seg_end) = segment_bounds(doc, line, segment, wrap);
+        for row in &self.rows {
             for m in &self.matches {
-                let start = m.start.max(seg_start);
-                let end = m.end.min(seg_end);
+                let start = m.start.max(row.start);
+                let end = m.end.min(row.end);
                 if start >= end {
                     continue;
                 }
-                let (x0, x1) = self.row_span(editor, line, segment, row, start, end);
+                let (x0, x1) = self.row_span(editor, row, start, end);
                 let x1 = x1.min(self.text_right());
                 let color = if self.current_match.as_ref() == Some(m) {
                     current
@@ -2036,7 +2090,7 @@ impl EditorView {
                 };
                 quads.push(
                     x0,
-                    self.y(vp.line_y(row)),
+                    self.y(vp.line_y(row.row)),
                     x1 - x0,
                     self.line_height(),
                     color,
@@ -2051,30 +2105,28 @@ impl EditorView {
         let vp = &editor.viewport;
         let color = self.theme.selection.to_linear();
 
-        let wrap = doc.wrap_cols();
         for sel in editor.selections.iter() {
             if sel.is_empty() {
                 continue;
             }
-            for &(row, line, segment) in &self.rows {
-                let line_range = doc.line_range(line);
-                let (seg_start, seg_end) = segment_bounds(doc, line, segment, wrap);
-                let start = sel.start().max(seg_start);
-                let end = sel.end().min(seg_end);
+            for row in &self.rows {
+                let line_range = doc.line_range(row.line);
+                let start = sel.start().max(row.start);
+                let end = sel.end().min(row.end);
                 // A selection that runs past the end of the line covers its
                 // terminator, which is drawn as a band to the right edge. Only
                 // the last segment of the line can reach the terminator.
-                let covers_break = sel.end() > line_range.end && seg_end == line_range.end;
+                let covers_break = sel.end() > line_range.end && row.end == line_range.end;
 
                 if start > end || (start == end && !covers_break) {
                     continue;
                 }
 
-                let (x0, x1) = self.row_span(editor, line, segment, row, start, end);
+                let (x0, x1) = self.row_span(editor, row, start, end);
                 let x1 = if covers_break { self.text_right() } else { x1 };
                 quads.push(
                     x0,
-                    self.y(vp.line_y(row)),
+                    self.y(vp.line_y(row.row)),
                     x1 - x0,
                     self.line_height(),
                     color,
@@ -2103,8 +2155,8 @@ impl EditorView {
 
     /// Drops cached numbers that are no longer on screen.
     fn retain_numbers(&mut self) {
-        let lo = self.rows.first().map_or(0, |r| r.1) as u32 + 1;
-        let hi = self.rows.last().map_or(0, |r| r.1) as u32 + 1;
+        let lo = self.rows.first().map_or(0, |r| r.line) as u32 + 1;
+        let hi = self.rows.last().map_or(0, |r| r.line) as u32 + 1;
         self.numbers.retain(|n, _| *n >= lo && *n <= hi);
     }
 
@@ -2131,11 +2183,11 @@ impl EditorView {
             bottom: (self.top() + self.text_height()) as i32,
         };
 
-        for &(row, line, segment) in &self.rows {
-            if segment != 0 {
+        for row in &self.rows {
+            if row.segment != 0 {
                 continue;
             }
-            let n = line as u32 + 1;
+            let n = row.line as u32 + 1;
             if let Some(buffer) = self.numbers.get(&n) {
                 let digits = n.to_string().len() as f32;
                 areas.push(TextArea {
@@ -2143,10 +2195,10 @@ impl EditorView {
                     left: self.origin_x + self.gutter_width
                         - self.padding
                         - digits * self.char_width,
-                    top: self.y(vp.line_y(row)),
+                    top: self.y(vp.line_y(row.row)),
                     scale: 1.0,
                     bounds: gutter_bounds,
-                    default_color: if line == caret_line {
+                    default_color: if row.line == caret_line {
                         self.theme.gutter_active.to_cosmic()
                     } else {
                         self.theme.gutter_foreground.to_cosmic()
@@ -2156,8 +2208,8 @@ impl EditorView {
             }
         }
 
-        for &(row, line, segment) in &self.rows {
-            let Some(cached) = self.cache.get(line, segment) else {
+        for row in &self.rows {
+            let Some(cached) = self.cache.get(row.line, row.segment) else {
                 continue;
             };
             // An unwrapped line is shaped from the column its window starts at,
@@ -2167,13 +2219,13 @@ impl EditorView {
             // edge. The width reflected with it is the shaped one rather than a
             // column count, because a wide glyph is two columns and the
             // reflection has to follow the pixels the reader can see.
-            let Some((left, _)) = self.row_origin(editor, line, segment, row) else {
+            let Some((left, _)) = self.row_origin(editor, row.line, row.segment, row.row) else {
                 continue;
             };
             areas.push(TextArea {
                 buffer: &cached.buffer,
                 left,
-                top: self.y(vp.line_y(row)),
+                top: self.y(vp.line_y(row.row)),
                 scale: 1.0,
                 bounds: text_bounds,
                 default_color: self.theme.foreground.to_cosmic(),
@@ -2504,7 +2556,7 @@ mod tests {
         let mut cache = LineCache::new(Metrics::new(15.0, 20.0), Family::Monospace, 4);
         let doc = Document::from_text(&format!("{}\n", "x".repeat(30_000)));
 
-        cache.ensure(&doc, 0, 0, 0, (640, 164), &mut font_system, &palette, false);
+        cache.ensure(&doc, 0, 0, (640, 804), 640, &mut font_system, &palette, false);
 
         let cached = cache.get(0, 0).expect("the line was not shaped");
         assert_eq!(cached.window, 640);
@@ -2518,20 +2570,31 @@ mod tests {
     }
 
     /// Shapes one wrapped segment of the first line, the way a frame would.
+    fn shape_segment(view: &mut EditorView, editor: &mut Editor, segment: u16) {
+        shape_segment_on(view, editor, 0, segment);
+    }
+
+    /// Shapes one wrapped segment of `line`, the way a frame would.
     ///
-    /// A wrapped line is shaped a segment at a time, from its own first
+    /// A wrapped line is shaped a segment at a time, from its segment's first
     /// character rather than from the line's, which is the difference the
     /// mapping has to survive: the caret counts its offset from the segment and
     /// the shaped glyphs count from their own first byte.
-    fn shape_segment(view: &mut EditorView, editor: &mut Editor, segment: u16) {
+    fn shape_segment_on(view: &mut EditorView, editor: &mut Editor, line: usize, segment: u16) {
         let mut font_system = crate::fonts::font_system();
-        let wrap = editor.doc.wrap_cols();
+        let (span, front) = if editor.doc.wrap_cols() == 0 {
+            let range = editor.doc.line_range(line);
+            let (start, end) = window_bounds(&editor.doc, range.clone(), (0, 200));
+            ((start, end), start - range.start)
+        } else {
+            (segment_span(&mut editor.doc, line, segment), 0)
+        };
         view.cache.ensure(
             &editor.doc,
-            0,
+            line,
             segment,
-            wrap,
-            (0, 200),
+            span,
+            front,
             &mut font_system,
             &view.palette,
             true,
@@ -2599,11 +2662,10 @@ mod tests {
     /// character, drawn on the next row, and that row asserts it in its turn. So
     /// only the last segment walks its end, which is the end of the line.
     fn round_trip_segment(view: &mut EditorView, editor: &mut Editor, segment: u16) {
-        let wrap = editor.doc.wrap_cols();
-        let segments = editor.doc.line_len(0).div_ceil(wrap.max(1));
-        let base = editor.doc.line_to_char(0) + segment as usize * wrap;
+        let segments = editor.doc.segments_of_line(0);
+        let base = segment_span(&mut editor.doc, 0, segment).0;
         let end = shaped_segment(view, segment);
-        let offsets = 0..if segment as usize + 1 == segments {
+        let offsets = 0..if segment + 1 == segments {
             end + 1
         } else {
             end
@@ -2738,7 +2800,7 @@ mod tests {
         assert!(wrap > 0, "the document has no wrap width");
         view.set_direction(TextDirection::Rtl);
 
-        let segments = editor.doc.line_len(0).div_ceil(wrap);
+        let segments = editor.doc.segments_of_line(0);
         assert!(segments > 1, "the sample fits one row of {wrap} columns");
         for segment in 0..segments as u16 {
             shape_segment(&mut view, &mut editor, segment);
@@ -2751,7 +2813,8 @@ mod tests {
         let line_start = editor.doc.line_to_char(0);
         editor.set_caret(line_start);
         let (first, top) = view.caret_point(&mut editor);
-        editor.set_caret(line_start + wrap);
+        let second_start = editor.doc.segment_range(0, 1).start;
+        editor.set_caret(line_start + second_start);
         let (second, next) = view.caret_point(&mut editor);
         for x in [first, second] {
             assert!(
@@ -2764,6 +2827,67 @@ mod tests {
             (next - top - view.line_height()).abs() < 0.5,
             "the second row is not one line down: {next} against {top}"
         );
+    }
+
+    #[test]
+    fn a_wrapped_row_is_cut_where_the_document_broke_it() {
+        // Prose is where the row map and the drawer used to disagree: the
+        // document breaks a row at a space, while the view divided the line
+        // every `wrap` characters. The first character of the second row then
+        // belonged to the shaped row above it, so the caret was drawn over the
+        // word the break had kept whole and a click there landed in another
+        // word. The row's range is read from the document's row table now, and
+        // this is the property that says so, on two lines rather than the first
+        // one -- `segment_range` answers in offsets within the line, so reading
+        // it without the line's start is right only on line one.
+        let sentence =
+            "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron\n";
+        let mut editor = Editor::new(Document::from_text(&format!("{sentence}{sentence}")));
+        let mut view = view(&mut editor, 200.0, 420.0);
+        view.set_wrap_default(true);
+        assert!(view.sync_wrap(&mut editor), "the lines did not wrap");
+        let wrap = editor.doc.wrap_cols();
+        for line in 0..2 {
+            let segments = editor.doc.segments_of_line(line);
+            assert!(segments > 2, "line {line} fits one row of {wrap} columns");
+            let line_start = editor.doc.line_to_char(line);
+            let first_row = editor.doc.row_of_line(line).expect("line {line} is hidden");
+            for segment in 0..segments {
+                let span = segment_span(&mut editor.doc, line, segment);
+                assert_eq!(
+                    span.0,
+                    line_start + editor.doc.segment_range(line, segment).start,
+                    "line {line} segment {segment} lost its line"
+                );
+                shape_segment_on(&mut view, &mut editor, line, segment);
+                let shaped = view
+                    .cache
+                    .get(line, segment)
+                    .expect("the row was not shaped")
+                    .text
+                    .clone();
+                assert_eq!(
+                    shaped,
+                    editor.doc.slice(span.0..span.1),
+                    "line {line} segment {segment} was shaped from the wrong characters"
+                );
+                editor.set_caret(span.0);
+                let (x, y) = view.caret_point(&mut editor);
+                assert_eq!(
+                    y,
+                    view.top() + (first_row + segment as usize) as f32 * view.line_height(),
+                    "line {line} segment {segment} was drawn on another row"
+                );
+                assert_eq!(
+                    view.char_at(x, y, &mut editor),
+                    span.0,
+                    "a click at the start of line {line} segment {segment} landed elsewhere"
+                );
+            }
+            // The line ends where its last row ends, not a column count past it.
+            let last = segment_span(&mut editor.doc, line, segments - 1);
+            assert_eq!(last.1, editor.doc.line_range(line).end);
+        }
     }
 
     #[test]
@@ -2841,3 +2965,4 @@ mod tests {
         assert!((right - 100.0).abs() < 0.5, "a mirrored overlay did not end at the caret");
     }
 }
+
