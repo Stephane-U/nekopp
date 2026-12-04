@@ -361,17 +361,25 @@ mod tests {
                 },
             );
         }
+        // One word was typed a million times and has not been seen since the
+        // first save. It goes anyway: the rule is the least recently seen, not
+        // the least used, because a word nobody has typed in years is not a
+        // word the next keystroke is about to want.
+        vocabulary.entries.get_mut("word1").expect("held").count = 1_000_000;
         vocabulary.evict();
         assert_eq!(vocabulary.len(), MAX_ENTRIES);
         // The three oldest went, and the newest stayed.
-        assert!(vocabulary.entries.get("word0").is_none());
-        assert!(vocabulary.entries.get("word2").is_none());
-        assert!(vocabulary.entries.get("word3").is_some());
+        assert!(!vocabulary.entries.contains_key("word0"));
+        assert!(
+            !vocabulary.entries.contains_key("word1"),
+            "the million-count word was kept for its count"
+        );
+        assert!(!vocabulary.entries.contains_key("word2"));
+        assert!(vocabulary.entries.contains_key("word3"));
         assert!(
             vocabulary
                 .entries
-                .get(&format!("word{}", MAX_ENTRIES + 2))
-                .is_some()
+                .contains_key(&format!("word{}", MAX_ENTRIES + 2))
         );
     }
 

@@ -82,14 +82,12 @@ pub fn why(action: Action) -> Option<&'static str> {
         // A page is a rectangle of paper with margins, and a terminal has a
         // screen of cells with none.
         Action::Print | Action::PrintNow => Some("printing is the window's"),
-        // A terminal's clipboard is a string: OSC 52 carries characters, so
-        // the rows that ask for the file's own bytes have nothing to carry
-        // them with. The one that asks for a second flavour of markup is the
-        // same fact from the other side.
-        Action::CopyBinary | Action::CutBinary | Action::PasteBinary => {
-            Some("a terminal's clipboard carries text, not bytes")
-        }
-        Action::PasteHtml => Some("a terminal's clipboard carries text, not markup"),
+        // The clipboard is write-only here: `OSC 52` carries text out and a
+        // terminal does not answer a question about what it holds, so the two
+        // paste rows have nothing to read. The copy rows are not here: the
+        // escape is base64 over bytes, so a binary copy works in a terminal.
+        Action::PasteBinary => Some("a terminal writes its clipboard and cannot read it"),
+        Action::PasteHtml => Some("a terminal's clipboard is written and never read"),
         // A cell grid has one direction. Where a right-to-left run starts is
         // the shaping of the terminal's own font, not a decision this program
         // can make for it.
@@ -131,10 +129,8 @@ mod tests {
             (Action::CopyStyled(None), "one tone"),
             (Action::Print, "printing"),
             (Action::PrintNow, "printing"),
-            (Action::CopyBinary, "not bytes"),
-            (Action::CutBinary, "not bytes"),
-            (Action::PasteBinary, "not bytes"),
-            (Action::PasteHtml, "not markup"),
+            (Action::PasteBinary, "cannot read"),
+            (Action::PasteHtml, "never read"),
             (Action::TextDirectionRtl, "one direction"),
             (Action::TextDirectionLtr, "one direction"),
         ];

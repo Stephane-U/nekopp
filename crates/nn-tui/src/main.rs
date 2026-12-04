@@ -69,6 +69,15 @@ use term::Terminal;
 /// and no line ending.
 static SAVED: Mutex<Option<libc::termios>> = Mutex::new(None);
 
+/// Held by the tests that let the app write a settings file, or that point
+/// `XDG_CONFIG_HOME` at a folder of their own.
+///
+/// Both are process-wide, so two tests that did either at the same moment would
+/// truncate each other's file: the failure lands in whichever test asserts on
+/// what it just wrote, not in the test that caused it.
+#[cfg(test)]
+pub(crate) static SETTINGS_LOCK: Mutex<()> = Mutex::new(());
+
 /// How long the loop waits for the rest of an escape sequence that a read split
 /// in two.
 ///
@@ -199,6 +208,12 @@ fn run(args: &nn_shared::cli::Args) -> std::io::Result<()> {
         // inside one.
         if let Some(text) = app.take_clipboard() {
             terminal.set_clipboard(&text)?;
+        }
+        // A binary copy is the other payload, written after the text one: both
+        // in one batch of keys means the reader pressed the second row last,
+        // and the clipboard holds what was pressed last.
+        if let Some(bytes) = app.take_clipboard_bytes() {
+            terminal.set_clipboard_bytes(&bytes)?;
         }
         if app.take_quit() {
             break;

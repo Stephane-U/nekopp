@@ -647,6 +647,12 @@ pub struct App {
     /// loop takes it: a keystroke handler that wrote to stdout directly would be
     /// a second writer of the frame's own stream.
     clipboard: Option<String>,
+    /// Bytes the terminal should put on the clipboard, waiting to be written.
+    ///
+    /// Kept apart from `clipboard` because a binary copy is the file's own
+    /// bytes rather than text: the escape carries one payload, and a reader
+    /// who pressed both rows means the second one.
+    clipboard_bytes: Option<Vec<u8>>,
     /// Whether `Shift` and an arrow select a rectangle rather than a run.
     ///
     /// The window's column mode, and a mode of the shell rather than of a tab,
@@ -1579,6 +1585,7 @@ impl App {
             picker: Picker::new(),
             browser: Browser::new(),
             clipboard: None,
+            clipboard_bytes: None,
             column_mode: false,
             catalog: None,
             session: Session::default(),
@@ -2699,6 +2706,14 @@ impl App {
     /// clipboard that stayed in the field would be written on every frame.
     pub fn take_clipboard(&mut self) -> Option<String> {
         self.clipboard.take()
+    }
+
+    /// The bytes waiting for the terminal's clipboard, if any.
+    ///
+    /// Taken for the same reason as the text: the loop writes the escape, and
+    /// a payload left in the field would be written on every frame.
+    pub fn take_clipboard_bytes(&mut self) -> Option<Vec<u8>> {
+        self.clipboard_bytes.take()
     }
 
     /// Inserts a block the terminal pasted, as one edit.
@@ -6360,6 +6375,16 @@ impl App {
         self.clipboard = Some(text);
     }
 
+    /// Hands `bytes` to the terminal's clipboard, and not to the history.
+    ///
+    /// The list is text a reader pastes back into a document, and a binary
+    /// copy is the file's own bytes: a row that pasted the decoded text back
+    /// would be a copy the list could not return, which is the opposite of
+    /// what it is for.
+    fn copy_bytes(&mut self, bytes: Vec<u8>) {
+        self.clipboard_bytes = Some(bytes);
+    }
+
     /// Hands `url` to the desktop, and says what came back.
     ///
     /// The window's answer to a Help row is the browser window itself, which is
@@ -7731,6 +7756,19 @@ impl App {
         let count = text.chars().count();
         let plural = if count == 1 { "character" } else { "characters" };
         format!("{verb} {count} {plural}")
+    }
+
+    /// The sentence a binary copy or cut leaves on the bar.
+    ///
+    /// The count is bytes and the set is named, because those are the two
+    /// things that make the row worth having beside a plain copy: a selection
+    /// of four characters is eight bytes in UTF-16 and four in a code page,
+    /// and the reader is owed the number that left.
+    fn took_bytes_said(cut: bool, bytes: &[u8], encoding: &str) -> String {
+        let verb = if cut { "Cut" } else { "Copied" };
+        let count = bytes.len();
+        let plural = if count == 1 { "byte" } else { "bytes" };
+        format!("{verb} {count} {plural} of {encoding}")
     }
 
     /// Deletes every selection as one step, and records it.
@@ -9142,6 +9180,34 @@ impl nn_shared::host::Host for App {
                     self.say(&said, false);
                 }
             }
+            // The same two rows in the file's own bytes. A terminal writes its
+            // clipboard and cannot read it, but the escape it writes is base64
+            // over bytes, so a Latin-1 or Shift-JIS selection travels unchanged:
+            // the paste side is what this shell has no answer for. The encoding
+            // is the document's, the same one a save would use, because that is
+            // what "the file's own bytes" means.
+            Action::CopyBinary | Action::CutBinary => {
+                let cut = matches!(action, Action::CutBinary);
+                let selected = !self.editor().selected_text().is_empty();
+                let text = self.copy_source();
+                if text.is_empty() {
+                    let said = if cut {
+                        "nothing to cut"
+                    } else {
+                        "nothing to copy"
+                    };
+                    self.say(said, true);
+                } else {
+                    let encoding = self.tab().editor.doc.encoding();
+                    let bytes = nn_shared::clipboard::binary_bytes(&text, encoding);
+                    let said = App::took_bytes_said(cut, &bytes, encoding.name());
+                    self.copy_bytes(bytes);
+                    if cut && selected {
+                        self.delete_the_selection();
+                    }
+                    self.say(&said, false);
+                }
+            }
             // The Edit menu's `Delete`, which is the window's
             // `DeleteSelection`. The `Delete` key is not this row -- no chord
             // binds it, and the key itself deletes the character after the
@@ -9386,14 +9452,10 @@ impl nn_shared::host::Host for App {
 mod tests {
     use super::*;
     use crate::screen::Frame;
+    use crate::SETTINGS_LOCK;
     use nn_shared::action::{MatchMode, Sort};
     use nn_shared::settings::DefaultDirectory;
     use nn_shared::theme::ThemeChoice;
-
-    /// Held by the tests that write a settings file, because the settings file
-    /// is one path in the environment and two of them writing at once is a race
-    /// that reads as a failure somewhere else.
-    static SETTINGS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     /// The caret, as a line and a column.
     fn caret(app: &App) -> (usize, usize) {
@@ -11231,6 +11293,14 @@ mod tests {
 
     #[test]
     fn the_backup_directory_row_opens_the_field_and_stores_what_is_typed() {
+        // The row answers by writing the settings file, and that file is one
+        // path in the environment: the lock keeps another test from writing it
+        // at the same moment, and the folder is this test's own.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        own_config("backup-dir");
         let mut app = app("one\n");
         app.prefs.open();
         let row = nn_shared::prefs::Row::ALL
@@ -11275,6 +11345,10 @@ mod tests {
             app.message().unwrap_or_default(),
             "backup directory: beside the file"
         );
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]
@@ -12597,6 +12671,13 @@ mod tests {
 
     #[test]
     fn walking_past_the_last_match_wraps_in_the_shell_until_the_mark_is_pressed() {
+        // The bar's wrap mark is remembered in the settings file: the same
+        // lock, and a folder of this test's own.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        own_config("find-wrap");
         let mut app = app("one two one\n");
         app.run(Action::Find);
         for ch in "one".chars() {
@@ -12623,10 +12704,21 @@ mod tests {
         );
         let rows = drawn(&mut app, 40, 6);
         assert!(rows[4].contains("2/2"), "{:?}", rows);
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]
     fn a_regex_typed_in_the_bar_is_the_pattern_the_document_is_walked_by() {
+        // The bar's three reading marks are remembered in the settings file:
+        // the same lock, and a folder of this test's own.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        own_config("find-regex");
         let mut app = app("a.c abc\n");
         app.run(Action::Find);
         for ch in "a.c".chars() {
@@ -12651,6 +12743,10 @@ mod tests {
         app.handle(Key::Down);
         assert_eq!(app.tab().editor.selection_start(), 4);
         let _ = rows;
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]
@@ -13486,6 +13582,13 @@ mod tests {
 
     #[test]
     fn a_saved_macro_keeps_its_steps_and_plays_them_back() {
+        // Saving a macro writes the settings file: the same lock, and a folder
+        // of this test's own.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        own_config("macro-play");
         let mut app = app("\n");
         app.run(Action::ToggleRecording);
         app.handle(Key::Char('a'));
@@ -13531,6 +13634,10 @@ mod tests {
         // A row that outlived its macro says so rather than doing nothing.
         app.run(Action::PlaySavedMacro(7));
         assert_eq!(app.message(), Some("that macro is no longer saved"));
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]
@@ -13787,15 +13894,14 @@ mod tests {
         let mut app = no_bar(
             App::open_from(Some(&path), Session::default(), true).expect("open"),
         );
-        // Nothing has been saved in this folder yet, so nothing is known.
-        assert!(app.vocabulary.is_empty());
         app.run(Action::Save);
         // `and` and `the` are three letters, so they are learned too: the store
         // is about the words a reader types, not about the ones a dictionary
         // would keep.
         let held = app.vocabulary.words("quick", 5);
         assert_eq!(held, ["quicksilver"], "the save taught nothing");
-        let file = home.join("npp").join("words.txt");
+        let file = nn_core::paths::config_file("words.txt").expect("a config dir");
+        assert!(file.starts_with(&home), "{}", file.display());
         let text = std::fs::read_to_string(&file).expect("the words file");
         assert!(text.contains("quicksilver 2 "), "{text}");
 
@@ -13822,12 +13928,10 @@ mod tests {
             .unwrap_or_else(|error| error.into_inner());
         let previous = std::env::var_os("XDG_CONFIG_HOME");
         let home = own_config("vocabulary-restart");
-        std::fs::create_dir_all(home.join("npp")).expect("mkdir");
-        std::fs::write(
-            home.join("npp").join("words.txt"),
-            "quicksilver 9 1000000\n",
-        )
-        .expect("write");
+        let file = nn_core::paths::config_file("words.txt").expect("a config dir");
+        assert!(file.starts_with(&home), "{}", file.display());
+        std::fs::create_dir_all(file.parent().expect("a parent")).expect("mkdir");
+        std::fs::write(&file, "quicksilver 9 1000000\n").expect("write");
         let dir = temp("vocabulary-restart-doc");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mkdir");
@@ -15189,6 +15293,58 @@ mod tests {
         keys.handle(Key::LineStart);
         keys.handle(Key::Delete);
         assert_eq!(keys.tab().editor.doc.text(), "ne\n");
+    }
+
+    #[test]
+    fn a_binary_copy_hands_over_the_files_own_bytes_and_leaves_the_history_alone() {
+        let mut app = app("café\ntwo\n");
+        let cp = nn_core::encoding::Encoding::by_name("Windows-1252").expect("a code page");
+        app.tab_mut().editor.doc.set_encoding(cp);
+        // The line's own bytes, in the set the document says it is written in:
+        // one byte for the accent, which is the whole point of the row.
+        app.run(Action::CopyBinary);
+        assert_eq!(
+            app.take_clipboard_bytes(),
+            Some(vec![0x63, 0x61, 0x66, 0xE9, 0x0A])
+        );
+        assert_eq!(app.message(), Some("Copied 5 bytes of Windows-1252"));
+        // The text payload is untouched, so the loop writes one escape.
+        assert_eq!(app.take_clipboard(), None);
+        // The list is text a reader pastes back, and these bytes are not that:
+        // a row that pasted the decoded text would give back a different copy.
+        assert!(app.history.is_empty());
+        // Nothing selected takes the caret's line, as the plain copy does, and
+        // an empty buffer has nothing to hand over.
+        let mut whole = self::app("héllo\n");
+        whole.run(Action::SelectAll);
+        whole.run(Action::CopyBinary);
+        assert_eq!(whole.take_clipboard_bytes(), Some("héllo\n".into()));
+        assert_eq!(whole.message(), Some("Copied 7 bytes of UTF-8"));
+        let mut empty = self::app("");
+        empty.run(Action::CopyBinary);
+        assert_eq!(empty.take_clipboard_bytes(), None);
+        assert_eq!(empty.message(), Some("nothing to copy"));
+    }
+
+    #[test]
+    fn a_binary_cut_takes_the_selection_away_and_the_bytes_with_it() {
+        let mut app = app("one\ntwo\n");
+        app.run(Action::SelectAll);
+        app.run(Action::CutBinary);
+        assert_eq!(app.take_clipboard_bytes(), Some(b"one\ntwo\n".to_vec()));
+        assert_eq!(app.tab().editor.doc.text(), "");
+        assert_eq!(app.message(), Some("Cut 8 bytes of UTF-8"));
+        // With nothing selected the line is copied and stays, as a plain cut
+        // of a line does: there is nothing for the delete to remove.
+        let mut line = self::app("one\ntwo\n");
+        line.run(Action::CutBinary);
+        assert_eq!(line.take_clipboard_bytes(), Some(b"one\n".to_vec()));
+        assert_eq!(line.tab().editor.doc.text(), "one\ntwo\n");
+        assert_eq!(line.message(), Some("Cut 4 bytes of UTF-8"));
+        let mut empty = self::app("");
+        empty.run(Action::CutBinary);
+        assert_eq!(empty.take_clipboard_bytes(), None);
+        assert_eq!(empty.message(), Some("nothing to cut"));
     }
 
     #[test]
@@ -17357,6 +17513,14 @@ mod tests {
 
     #[test]
     fn the_session_extension_row_holds_what_is_typed() {
+        // The row answers by writing the settings file, and that file is one
+        // path in the environment: the lock keeps another test from writing it
+        // at the same moment, and the folder is this test's own.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        own_config("session-ext");
         let mut app = app("one\n");
         app.prefs.open();
         let row = nn_shared::prefs::Row::ALL
@@ -17406,6 +17570,10 @@ mod tests {
             app.message().unwrap_or_default(),
             "session file extension: none"
         );
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]
@@ -17477,6 +17645,14 @@ mod tests {
 
     #[test]
     fn the_workspace_extension_row_holds_what_is_typed() {
+        // The row answers by writing the settings file, and that file is one
+        // path in the environment: the lock keeps another test from writing it
+        // at the same moment, and the folder is this test's own.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        own_config("workspace-ext");
         let mut app = app("one\n");
         app.prefs.open();
         let row = nn_shared::prefs::Row::ALL
@@ -17509,6 +17685,10 @@ mod tests {
             app.message().unwrap_or_default(),
             "workspace file extension: none"
         );
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]

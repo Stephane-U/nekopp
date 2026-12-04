@@ -27,6 +27,8 @@
 //! line should not fill the list with it -- and the list keeps [`ENTRIES`] of
 //! them, newest first.
 
+use nn_core::encoding::Encoding;
+
 /// How many entries the history keeps.
 pub const ENTRIES: usize = 10;
 
@@ -98,6 +100,37 @@ pub fn label(text: &str) -> String {
     }
 }
 
+/// The bytes a binary copy puts on the clipboard: the taken text under the
+/// document's own encoding.
+///
+/// A selection is not a file, so the byte-order mark stays out: it is the
+/// file's mark, it is not in the document's text, and a paste with the same
+/// set reads one when the document it lands in has it. Everything the set can
+/// spell goes over unchanged, which is the point -- a table taken out of a
+/// Shift-JIS page comes back as the bytes that page had, not as UTF-8 it was
+/// converted into on the way.
+///
+/// One loss is real and happens before this function: `Encoding::decode` turns
+/// a high byte its page leaves undefined into `U+FFFD`, because the document
+/// has already shown it as one, so the byte comes back as `?`. What the
+/// document holds is what a copy can carry.
+pub fn binary_bytes(text: &str, encoding: Encoding) -> Vec<u8> {
+    let encoded = encoding.encode(text);
+    let bom = encoding.bom();
+    encoded.strip_prefix(bom).unwrap_or(&encoded).to_vec()
+}
+
+/// The text a binary paste makes of `bytes`, read through the same encoding.
+///
+/// The other half of [`binary_bytes`], and the reason the rule has one home:
+/// the window decodes what the terminal wrote, and a shell that guessed at the
+/// set would insert the mojibake binary copy exists to avoid. A byte the set
+/// leaves undefined still arrives as the replacement character, exactly as it
+/// would have from a file.
+pub fn binary_text(bytes: &[u8], encoding: Encoding) -> String {
+    encoding.decode(bytes).into_owned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,5 +180,50 @@ mod tests {
         // dropped, and nothing was.
         let exact = "y".repeat(LABEL_WIDTH);
         assert_eq!(label(&exact), exact);
+    }
+
+    #[test]
+    fn a_binary_copy_is_the_taken_text_in_the_documents_own_bytes() {
+        let cp = Encoding::by_name("Windows-1252").expect("a code page");
+        // The accent is the one byte the page has for it, not the two UTF-8
+        // would have spent and not a replacement.
+        assert_eq!(binary_bytes("café", cp), [0x63, 0x61, 0x66, 0xE9]);
+        // A mark belongs to the file, not to a selection out of it.
+        assert_eq!(Encoding::Utf8Bom.bom(), [0xEF, 0xBB, 0xBF]);
+        assert_eq!(binary_bytes("héllo", Encoding::Utf8Bom), "héllo".as_bytes());
+        // And text the page cannot spell arrives as the question mark the
+        // encoder has always used for it rather than as a silent nothing.
+        assert_eq!(binary_bytes("你好", cp), b"??");
+    }
+
+    #[test]
+    fn a_binary_copy_pastes_back_as_the_text_it_was_taken_from() {
+        let cp = Encoding::by_name("Windows-1252").expect("a code page");
+        let cases = [
+            (cp, "Grüße, Straße"),
+            (Encoding::Utf8, "héllo wörld"),
+            (Encoding::Utf16Le, "你好"),
+            (Encoding::Utf16Be, "こんにちは"),
+        ];
+        for (encoding, text) in cases {
+            let bytes = binary_bytes(text, encoding);
+            assert_eq!(
+                binary_text(&bytes, encoding),
+                text,
+                "{} lost the round trip",
+                encoding.name()
+            );
+        }
+    }
+
+    #[test]
+    fn a_byte_the_page_leaves_undefined_is_already_lost_before_the_copy() {
+        let cp = Encoding::by_name("Windows-1252").expect("a code page");
+        // 0x81 is one of the five bytes this page leaves out. The document
+        // holds the replacement character for it, so no copy of the text can
+        // bring the byte back -- what the document holds is what a copy has.
+        let held = binary_text(&[0x81], cp);
+        assert_eq!(held, "\u{FFFD}");
+        assert_eq!(binary_bytes(&held, cp), b"?");
     }
 }

@@ -700,7 +700,11 @@ terminal cannot send.
 something there write `OSC 52`, which the terminal either honours or ignores:
 `Copy Path` in the strip's menu, the four rows that hand over a file's name or
 path -- the current file, or every open file one per line -- and `Cut`, `Copy`
-and the Edit menu's `Delete` over the text. The four are composed in
+and the Edit menu's `Delete` over the text. `Copy Binary Content` and `Cut Binary
+Content` are the two rows this escape suits better than a window's clipboard: its
+payload is base64 over bytes, so a selection out of a Latin-1 or Shift-JIS
+document goes over as the bytes the file holds rather than as the UTF-8 they were
+read into, and the sentence on the bar counts them and names the set. The four are composed in
 `nn_shared::paths`, so the bytes on the clipboard are the bytes the window would
 have put there, and a buffer with no file is skipped rather than named after its
 tab. A copy takes the selection, or the caret's line when nothing is
@@ -711,8 +715,10 @@ arrives between two markers and is inserted as text -- one undo step, and a
 pasted newline stays a newline instead of becoming an auto-indented one.
 Reading the clipboard back would need the terminal to answer a question about
 its contents, which a terminal does not, so `Ctrl+V` says where the paste key
-is instead. Text is still selected and copied by the terminal above the editor,
-which is what a reader of a terminal expects.
+is instead, and `Paste Binary Content` and `Paste HTML Content` say it for the
+same reason: the escape writes and never reads. Text is still selected and
+copied by the terminal above the editor, which is what a reader of a terminal
+expects.
 
 **The clipboard history** is the last ten things this program copied, newest
 first, with a copy identical to the newest not recorded twice: pressing copy on
@@ -5076,6 +5082,7 @@ first.
 | Scintilla's C plugin ABI | Plugins are WebAssembly. The reason is in "Plugins": a DLL has the run of the address space, and a bad one takes the editor down with it. |
 | Session *sets* with named workspaces | One session file plus "Save Session..." covers the same ground without a second list to maintain. |
 | A conditional replacement, `(?1yes:no)` | Every group and escape the Find dialog offers is read: `$1..$9`, `\1..\9`, `${name}`, `\n \t \r \\`, `\U \L \E \u \l`. The conditional is the one that is missing, because it needs a syntax for asking a question about a group and then two answers to it. |
+| Paste RTF Content | Rich text would need a reader for `text/rtf` and a raw MIME target that the clipboard library has no call for, and nothing on Linux sends the format. A table copied out of a word processor arrives as its words, which is what the plain-text paste gives anyway. |
 
 Everything else in Notepad++'s menu tree that this document lists is
 implemented. If a row is in the menu and this document describes it, it does

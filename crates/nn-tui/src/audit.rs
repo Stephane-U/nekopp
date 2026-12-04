@@ -420,6 +420,18 @@ fn every_command_a_terminal_cannot_reach_by_chord_says_how_to_run_it() {
 
 #[test]
 fn every_command_a_terminal_can_reach_by_chord_answers_it() {
+    // Every command a chord can reach is pressed here, and some of them write
+    // the settings file: the lock is what keeps another test's file from being
+    // truncated under it, and the folder is this test's own so the one on the
+    // machine is never touched.
+    let _guard = crate::SETTINGS_LOCK
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let previous = std::env::var_os("XDG_CONFIG_HOME");
+    let home = std::env::temp_dir().join(format!("npp-tui-audit-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
+    std::fs::create_dir_all(&home).expect("a folder");
+    std::env::set_var("XDG_CONFIG_HOME", &home);
     let outside = OUTSIDE;
     let mut unanswered = Vec::new();
     for (chord, action) in keymap().bindings() {
@@ -446,6 +458,11 @@ fn every_command_a_terminal_can_reach_by_chord_answers_it() {
         "the chords whose command is still to come have changed: one added here is \
          a key that says `not yet`, and one taken away needs this list shortened"
     );
+    let _ = std::fs::remove_dir_all(&home);
+    match previous {
+        Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+        None => std::env::remove_var("XDG_CONFIG_HOME"),
+    }
 }
 
 /// Every command the menu tree offers, at any depth.
