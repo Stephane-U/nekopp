@@ -64,6 +64,76 @@ pub fn save(dir: &Path, set: &UdlSet) {
     nn_core::paths::write(&dir.join(FILE), &set.render());
 }
 
+/// Writes every language in `path` into the folder, one document each.
+///
+/// This is the other half of the folder: a file somebody sent over -- one
+/// language in it, or twenty -- lands where the next launch reads it, and the
+/// set it returns is what the caller merges into the one it holds rather than a
+/// second read of the folder it has just written.
+///
+/// The document is named after its language, which is the name Notepad++ gives
+/// it. Two languages of the same name in one file therefore share a document,
+/// the later one winning: it is `UdlSet::add`'s rule, and writing two files with
+/// one name is not possible anyway.
+pub fn import_one(dir: &Path, path: &Path) -> Result<UdlSet, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
+    let read = UdlSet::parse(&text);
+    if read.is_empty() {
+        return Err(format!("{} holds no `<UserLang>`", path.display()));
+    }
+    let mut kept = UdlSet::new();
+    for (index, udl) in read.langs().iter().enumerate() {
+        if let Some(one) = read.render_one(index) {
+            let at = dir.join(FOLDER).join(format!("{}.xml", file_stem(&udl.name)));
+            nn_core::paths::write(&at, &one);
+        }
+        kept.add(udl.clone());
+    }
+    Ok(kept)
+}
+
+/// Writes the language called `name` out as a document of its own.
+///
+/// The set is the caller's rather than one read back from `dir`, because a
+/// language can have arrived from a Notepad++ installation and live only in
+/// memory: what a reader can pick from the menu is what they mean by exporting.
+pub fn export_one(set: &UdlSet, name: &str, path: &Path) -> Result<(), String> {
+    let index = set
+        .by_name(name)
+        .ok_or_else(|| format!("there is no language called `{name}`"))?;
+    let document = set
+        .render_one(index)
+        .ok_or_else(|| format!("`{name}` cannot be written"))?;
+    nn_core::paths::write(&path.to_path_buf(), &document);
+    Ok(())
+}
+
+/// `name` as a file name: the language's own name, with what a path cannot
+/// hold turned into underscores.
+///
+/// A language name is free text -- `C++`, `SQL (MySQL)` -- and a slash in one
+/// would put the document in a directory that is not there. The rest of the
+/// name is kept, because it is what a reader sees in the folder.
+fn file_stem(name: &str) -> String {
+    let stem: String = name
+        .chars()
+        .map(|ch| {
+            if ch.is_alphanumeric() || matches!(ch, ' ' | '-' | '_' | '.' | '+' | '#') {
+                ch
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let stem = stem.trim().trim_matches('.').to_string();
+    if stem.is_empty() {
+        "language".to_string()
+    } else {
+        stem
+    }
+}
+
 /// The documents in `folder`, read in file-name order.
 ///
 /// The order is the one a listing gives a reader rather than the one the file
@@ -216,5 +286,58 @@ mod tests {
         // And it reads back as the same set, which is what an import relies on.
         assert_eq!(load(&dir).names(), set.names());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn one_language_can_be_imported_from_a_file_of_its_own() {
+        let dir = scratch("import-one");
+        let source = dir.join("Handed.xml");
+        std::fs::write(&source, OTHER).expect("the file to hand over");
+        let set = import_one(&dir, &source).expect("importable");
+        assert_eq!(set.names(), vec!["Ini"]);
+        // It landed in the folder, in a document named after its language,
+        // which is where the next launch reads it from.
+        assert!(dir.join(FOLDER).join("Ini.xml").is_file());
+        assert_eq!(load(&dir).names(), vec!["Ini"]);
+        // The file it came from is left where it was: importing reads.
+        assert!(source.is_file());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_import_of_something_with_no_language_in_it_is_refused() {
+        let dir = scratch("import-empty");
+        let empty = dir.join("Nothing.xml");
+        std::fs::write(&empty, "<NotepadPlus></NotepadPlus>").expect("an empty document");
+        let refused = import_one(&dir, &empty).expect_err("no language in it");
+        assert!(refused.contains("no `<UserLang>`"), "{refused}");
+        let missing = import_one(&dir, &dir.join("Absent.xml")).expect_err("no file");
+        assert!(missing.contains("cannot read"), "{missing}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_named_language_can_be_exported_on_its_own() {
+        let dir = scratch("export");
+        let mut set = UdlSet::parse(ONE);
+        set.absorb(UdlSet::parse(OTHER));
+        let target = dir.join("out").join("Ini.xml");
+        export_one(&set, "Ini", &target).expect("written");
+        // The document holds the language that was asked for and none of the
+        // other one, so it can be handed to an installation that has neither.
+        let text = std::fs::read_to_string(&target).expect("the document");
+        assert_eq!(UdlSet::parse(&text).names(), vec!["Ini"]);
+        // A name the set does not hold is a sentence rather than an empty file.
+        let refused = export_one(&set, "Nope", &target).expect_err("no such language");
+        assert!(refused.contains("`Nope`"), "{refused}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_name_a_path_cannot_hold_becomes_a_file_name() {
+        assert_eq!(file_stem("C++"), "C++");
+        assert_eq!(file_stem("SQL (MySQL)"), "SQL _MySQL_");
+        assert_eq!(file_stem("../etc/passwd"), "_etc_passwd");
+        assert_eq!(file_stem("   "), "language");
     }
 }

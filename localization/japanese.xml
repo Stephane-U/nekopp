@@ -607,6 +607,10 @@
                 <Item id="Session file extension:" name="セッションファイルの拡張子:"/>
                 <Item id="Workspace File Extension" name="ワークスペースファイルの拡張子"/>
                 <Item id="Workspace file extension:" name="ワークスペースファイルの拡張子:"/>
+                <Item id="Import a Language File..." name="言語ファイルのインポート..."/>
+                <Item id="Export the Language in Front..." name="前面の言語のエクスポート..."/>
+                <Item id="Import language from:" name="言語のインポート元:"/>
+                <Item id="Export language to:" name="言語のエクスポート先:"/>
             </Main>
         </Menu>
     </Native-Langue>

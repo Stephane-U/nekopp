@@ -10539,28 +10539,88 @@ impl State {
             self.apply_settings();
         }
         if !import.langs.is_empty() {
-            // Merged rather than replaced: a user who has defined a language
-            // here and imports a Notepad++ directory that does not have it
-            // should keep it. A language of the same name is replaced, which is
-            // what makes re-importing an edited language update it.
-            for udl in import.langs.langs() {
-                self.langs.add(udl.clone());
-            }
-            save_langs(&self.langs);
-            self.sync_language_menu();
-            // A tab already showing a language that was just redefined has to
-            // re-lex, or it keeps the old colours until it is reopened.
-            let langs = self.langs.clone();
-            for tab in self.all_tabs() {
-                if let Language::Udl(index) = tab.language {
-                    tab.set_language(&langs, Language::BuiltIn);
-                    tab.set_language(&langs, Language::Udl(index));
-                }
-            }
-            self.sync_palette();
+            self.take_languages(&import.langs);
         }
         self.status
             .set_message(Some(import.summary(Honoured::EVERYTHING)));
+        self.window.request_redraw();
+    }
+
+    /// Merges languages a file just brought in, and shows them.
+    ///
+    /// Merged rather than replaced: a user who has defined a language here and
+    /// imports a directory that does not have it should keep it. A language of
+    /// the same name is replaced, which is what makes re-importing an edited
+    /// language update it rather than leave two entries with one name.
+    fn take_languages(&mut self, read: &UdlSet) {
+        for udl in read.langs() {
+            self.langs.add(udl.clone());
+        }
+        save_langs(&self.langs);
+        self.sync_language_menu();
+        // A tab already showing a language that was just redefined has to
+        // re-lex, or it keeps the old colours until it is reopened.
+        let langs = self.langs.clone();
+        for tab in self.all_tabs() {
+            if let Language::Udl(index) = tab.language {
+                tab.set_language(&langs, Language::BuiltIn);
+                tab.set_language(&langs, Language::Udl(index));
+            }
+        }
+        self.sync_palette();
+    }
+
+    /// Reads the languages in `path` into the folder the editor loads from.
+    ///
+    /// The file is left where it is and the languages are copied, because the
+    /// folder is read at every launch and a path outside it would be read once.
+    fn import_language(&mut self, path: &Path) {
+        if path.as_os_str().is_empty() {
+            return;
+        }
+        let Some(dir) = nn_app::paths::config_app_dir() else {
+            self.status
+                .set_message(Some("No configuration directory".to_string()));
+            self.window.request_redraw();
+            return;
+        };
+        let _ = std::fs::create_dir_all(&dir);
+        let message = match nn_shared::udlfiles::import_one(&dir, path) {
+            Ok(read) => {
+                let names = read.names().join(", ");
+                self.take_languages(&read);
+                format!("Imported {names}")
+            }
+            Err(reason) => reason,
+        };
+        self.status.set_message(Some(message));
+        self.window.request_redraw();
+    }
+
+    /// Writes the language in front out as a `userDefineLang.xml` of its own.
+    ///
+    /// The question is where, not which: a reader picks a language by picking a
+    /// tab, which is the same way they pick the colours on screen.
+    fn export_language(&mut self, path: &Path) {
+        if path.as_os_str().is_empty() {
+            return;
+        }
+        let language = self.tab().language;
+        let Language::Udl(index) = language else {
+            self.status.set_message(Some(
+                "The language in front is not a user-defined one".to_string(),
+            ));
+            self.window.request_redraw();
+            return;
+        };
+        let Some(name) = self.langs.get(index).map(|udl| udl.name.clone()) else {
+            return;
+        };
+        let message = match nn_shared::udlfiles::export_one(&self.langs, &name, path) {
+            Ok(()) => format!("Exported {name} to {}", path.display()),
+            Err(reason) => reason,
+        };
+        self.status.set_message(Some(message));
         self.window.request_redraw();
     }
 
@@ -10722,6 +10782,8 @@ impl State {
             PromptKind::OpenFolderAsWorkspace => self.adopt_workspace(&path),
             PromptKind::ImportTheme => self.import_theme(&path),
             PromptKind::ImportPlugin => self.import_plugin(&path),
+            PromptKind::ImportLanguage => self.import_language(&path),
+            PromptKind::ExportLanguage => self.export_language(&path),
             PromptKind::GotoLine
             | PromptKind::SplitLines
             | PromptKind::FindInFiles
@@ -12093,6 +12155,14 @@ impl nn_shared::host::Host for State {
             }
             Action::ImportTheme => {
                 self.prompt.open(PromptKind::ImportTheme, "");
+                self.window.request_redraw();
+            }
+            Action::ImportLanguage => {
+                self.prompt.open(PromptKind::ImportLanguage, "");
+                self.window.request_redraw();
+            }
+            Action::ExportLanguage => {
+                self.prompt.open(PromptKind::ExportLanguage, "");
                 self.window.request_redraw();
             }
             Action::EditContextMenu => self.edit_context_menu(),

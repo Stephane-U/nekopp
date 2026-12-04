@@ -1416,6 +1416,12 @@ pub fn language_items(names: &[String], problems: &[String]) -> Vec<Item> {
         vec![
             Item::new("Define your language...", Action::DefineLanguage),
             Item::new("Open User Defined Language folder...", Action::OpenUdlFolder),
+            // The folder above is a place to drop a file in by hand. These two
+            // are the same exchange without leaving the editor: a definition
+            // that came from somewhere lands in the folder, and the one in
+            // front is written out as a document of its own.
+            Item::new("Import a Language File...", Action::ImportLanguage),
+            Item::new("Export the Language in Front...", Action::ExportLanguage),
             Item::new(
                 "Notepad++ User Defined Languages Collection",
                 Action::UdlCollection,

@@ -607,6 +607,10 @@
                 <Item id="Session file extension:" name="Oturum dosyası uzantısı:"/>
                 <Item id="Workspace File Extension" name="Çalışma alanı dosyası uzantısı"/>
                 <Item id="Workspace file extension:" name="Çalışma alanı dosyası uzantısı:"/>
+                <Item id="Import a Language File..." name="Bir dil dosyası içe aktar..."/>
+                <Item id="Export the Language in Front..." name="Öndeki dili dışa aktar..."/>
+                <Item id="Import language from:" name="Dili şuradan içe aktar:"/>
+                <Item id="Export language to:" name="Dili şuraya dışa aktar:"/>
             </Main>
         </Menu>
     </Native-Langue>

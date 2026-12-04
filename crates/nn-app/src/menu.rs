@@ -2621,7 +2621,7 @@ mod tests {
     }
 
     #[test]
-    fn the_language_menu_ends_with_the_three_management_commands() {
+    fn the_language_menu_ends_with_the_five_management_commands() {
         let b = bar();
         let items = &b.menus[LANGUAGE_MENU].items;
         let manage = items
@@ -2629,9 +2629,17 @@ mod tests {
             .find(|item| item.label == "User Defined Language")
             .expect("the management submenu is always there");
         let actions: Vec<Action> = manage.children.iter().map(|row| row.action).collect();
+        // The two exchange rows stand between the folder they write into and
+        // the collection they come from, which is the order a reader works in.
         assert_eq!(
             actions,
-            [Action::DefineLanguage, Action::OpenUdlFolder, Action::UdlCollection]
+            [
+                Action::DefineLanguage,
+                Action::OpenUdlFolder,
+                Action::ImportLanguage,
+                Action::ExportLanguage,
+                Action::UdlCollection
+            ]
         );
     }
 

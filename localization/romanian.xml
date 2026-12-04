@@ -607,6 +607,10 @@
                 <Item id="Session file extension:" name="Extensia fișierului de sesiune:"/>
                 <Item id="Workspace File Extension" name="Extensia fișierului de spațiu de lucru"/>
                 <Item id="Workspace file extension:" name="Extensia fișierului de spațiu de lucru:"/>
+                <Item id="Import a Language File..." name="Importă un fișier de limbă..."/>
+                <Item id="Export the Language in Front..." name="Exportă limba din față..."/>
+                <Item id="Import language from:" name="Importă limba din:"/>
+                <Item id="Export language to:" name="Exportă limba în:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -607,6 +607,10 @@
                 <Item id="Session file extension:" name="Розширення файлу сеансу:"/>
                 <Item id="Workspace File Extension" name="Розширення файлу робочої області"/>
                 <Item id="Workspace file extension:" name="Розширення файлу робочої області:"/>
+                <Item id="Import a Language File..." name="Імпорт файлу мови..."/>
+                <Item id="Export the Language in Front..." name="Експорт мови на передньому плані..."/>
+                <Item id="Import language from:" name="Імпорт мови з:"/>
+                <Item id="Export language to:" name="Експорт мови до:"/>
             </Main>
         </Menu>
     </Native-Langue>

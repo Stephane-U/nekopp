@@ -3975,6 +3975,8 @@ impl App {
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
             PromptKind::ImportPlugin => self.import_plugin(text.trim()),
+            PromptKind::ImportLanguage => self.import_language(text.trim()),
+            PromptKind::ExportLanguage => self.export_language(text.trim()),
             PromptKind::ValidateShortcuts => self.check_shortcuts(text.trim()),
             PromptKind::LoadSession => self.load_session_from(text.trim()),
             PromptKind::SaveSessionFile => self.save_session_to(text.trim()),
@@ -4176,29 +4178,88 @@ impl App {
             self.apply_settings();
         }
         if !import.langs.is_empty() {
-            // Merged rather than replaced: a language defined here and absent
-            // from the imported directory has to survive, and one of the same
-            // name is replaced, which is what makes re-importing an edited
-            // language update it.
-            for udl in import.langs.langs() {
-                self.langs.add(udl.clone());
-            }
-            save_langs(&self.langs);
-            self.rebuild_menus();
-            // A tab showing a language that was just redefined has to be given it
-            // again, or it keeps the old colours until it is reopened. The window
-            // asks each tab's language; here it is the tab's own field, which is
-            // why the tab keeps one.
-            let langs = self.langs.clone();
-            for tab in &mut self.tabs {
-                if let Language::Udl(index) = tab.language {
-                    tab.set_language(&langs, Language::BuiltIn);
-                    tab.set_language(&langs, Language::Udl(index));
-                }
-            }
+            self.take_languages(&import.langs);
         }
         let said = import.summary(nppconfig::Honoured::TERMINAL);
         self.say(&said, false);
+    }
+
+    /// Merges languages a file just brought in, and shows them.
+    ///
+    /// Merged rather than replaced: a language defined here and absent from the
+    /// imported directory has to survive, and one of the same name is replaced,
+    /// which is what makes re-importing an edited language update it.
+    fn take_languages(&mut self, read: &nn_core::udl::UdlSet) {
+        for udl in read.langs() {
+            self.langs.add(udl.clone());
+        }
+        save_langs(&self.langs);
+        self.rebuild_menus();
+        // A tab showing a language that was just redefined has to be given it
+        // again, or it keeps the old colours until it is reopened. The window
+        // asks each tab's language; here it is the tab's own field, which is
+        // why the tab keeps one.
+        let langs = self.langs.clone();
+        for tab in &mut self.tabs {
+            if let Language::Udl(index) = tab.language {
+                tab.set_language(&langs, Language::BuiltIn);
+                tab.set_language(&langs, Language::Udl(index));
+            }
+        }
+    }
+
+    /// Reads the languages in `path` into the folder the editor loads from.
+    ///
+    /// The file stays where it is and the languages are copied, because the
+    /// folder is read at every launch and a path outside it would be read once.
+    fn import_language(&mut self, path: &str) {
+        if path.is_empty() {
+            return;
+        }
+        let Some(dir) = nn_core::paths::config_app_dir() else {
+            self.say("No configuration directory", true);
+            return;
+        };
+        let _ = std::fs::create_dir_all(&dir);
+        match nn_shared::udlfiles::import_one(&dir, std::path::Path::new(path)) {
+            Ok(read) => {
+                let said = format!("Imported {}", read.names().join(", "));
+                self.take_languages(&read);
+                self.say(&said, false);
+            }
+            Err(reason) => self.say(&reason, true),
+        }
+    }
+
+    /// Writes the language in front out as a `userDefineLang.xml` of its own.
+    ///
+    /// The question is where, not which: the tab in front is the language a
+    /// reader has picked, and asking again would let the two disagree.
+    fn export_language(&mut self, path: &str) {
+        if path.is_empty() {
+            return;
+        }
+        let index = match self.tabs.get(self.active).map(|tab| tab.language) {
+            Some(Language::Udl(index)) => index,
+            _ => {
+                self.say("The language in front is not a user-defined one", true);
+                return;
+            }
+        };
+        let Some(name) = self.langs.get(index).map(|udl| udl.name.clone()) else {
+            return;
+        };
+        match nn_shared::udlfiles::export_one(
+            &self.langs,
+            &name,
+            std::path::Path::new(path),
+        ) {
+            Ok(()) => {
+                let said = format!("Exported {name} to {path}");
+                self.say(&said, false);
+            }
+            Err(reason) => self.say(&reason, true),
+        }
     }
 
     /// Copies a `.wasm` into the plugin folder and says what arrived.
@@ -8639,6 +8700,23 @@ impl nn_shared::host::Host for App {
             // A file, so the field opens empty: a terminal has no file dialog to
             // start the reader in, and a guessed path would be a path to correct.
             Action::ImportPlugin => self.prompt.open(PromptKind::ImportPlugin),
+            // Both fields open empty, for `ImportPlugin`'s reason: a terminal
+            // has no file dialog, and a guessed path is a path to correct.
+            Action::ImportLanguage => self.prompt.open(PromptKind::ImportLanguage),
+            Action::ExportLanguage => {
+                let name = match self.tabs.get(self.active).map(|tab| tab.language) {
+                    Some(Language::Udl(index)) => self.langs.get(index).map(|udl| udl.name.clone()),
+                    _ => None,
+                };
+                match name {
+                    Some(name) => {
+                        let suggested = format!("{name}.xml");
+                        self.prompt
+                            .open_with(PromptKind::ExportLanguage, &suggested)
+                    }
+                    None => self.say("The language in front is not a user-defined one", true),
+                }
+            }
             // The two session rows. The field opens on the file the editor
             // restores, because that is the one a reader means by "the session";
             // a path written elsewhere is typed over it.
@@ -10247,6 +10325,56 @@ mod tests {
             Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
             None => std::env::remove_var("XDG_CONFIG_HOME"),
         }
+    }
+
+    #[test]
+    fn a_language_file_is_taken_in_and_the_language_in_front_written_out() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = own_config("language-exchange");
+        let mut app = app("one\n");
+        let dir = temp("language-exchange-files");
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let source = dir.join("Handed.xml");
+        std::fs::write(
+            &source,
+            r#"<NotepadPlus><UserLang name="Ini" ext="ini" /></NotepadPlus>"#,
+        )
+        .expect("the file");
+        // The row asks where, and what it reads lands in the folder the next
+        // launch reads, in a document named after the language.
+        app.run(Action::ImportLanguage);
+        let rows = drawn(&mut app, 120, 30).join("\n");
+        assert!(rows.contains("Import language from:"), "{rows}");
+        type_in(&mut app, &source.display().to_string());
+        app.handle(Key::Enter);
+        assert_eq!(app.message(), Some("Imported Ini"));
+        let landed = home.join("npp").join("userDefineLangs").join("Ini.xml");
+        assert!(landed.is_file(), "{landed:?}");
+        // And it is on the menu the same day, without a restart.
+        app.run(Action::Language(0));
+        let target = dir.join("out").join("Ini.xml");
+        prompt(
+            &mut app,
+            Action::ExportLanguage,
+            &target.display().to_string(),
+        );
+        let written = std::fs::read_to_string(&target).expect("the document");
+        assert!(written.contains(r#"<UserLang name="Ini""#), "{written}");
+        assert_eq!(
+            app.message(),
+            Some(format!("Exported Ini to {}", target.display()).as_str())
+        );
+        // A document whose language is not a user-defined one says so rather
+        // than writing a document with nothing in it.
+        app.run(Action::LanguagePlain);
+        app.run(Action::ExportLanguage);
+        assert_eq!(
+            app.message(),
+            Some("The language in front is not a user-defined one")
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

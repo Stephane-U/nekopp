@@ -292,6 +292,10 @@ pub enum Action {
     OpenUdlFolder,
     /// Open the page Notepad++ points at for ready-made languages.
     UdlCollection,
+    /// Read a `userDefineLang.xml` that came from elsewhere into the folder.
+    ImportLanguage,
+    /// Write the language in front out as a document of its own.
+    ExportLanguage,
     /// Add the active document's directory to the active project.
     AddProjectRoot,
     /// Rescan the workspace panel.
@@ -712,6 +716,8 @@ impl Action {
             Action::DefineLanguage => "define_language",
             Action::OpenUdlFolder => "open_udl_folder",
             Action::UdlCollection => "udl_collection",
+            Action::ImportLanguage => "import_language",
+            Action::ExportLanguage => "export_language",
             Action::AddProjectRoot => "add_project_root",
             Action::RefreshFolder => "refresh_folder",
             Action::FindInProjects => "find_in_projects",

@@ -607,6 +607,10 @@
                 <Item id="Session file extension:" name="Bestandsextensie voor sessie:"/>
                 <Item id="Workspace File Extension" name="Bestandsextensie voor werkruimte"/>
                 <Item id="Workspace file extension:" name="Bestandsextensie voor werkruimte:"/>
+                <Item id="Import a Language File..." name="Een taalbestand importeren..."/>
+                <Item id="Export the Language in Front..." name="De taal vooraan exporteren..."/>
+                <Item id="Import language from:" name="Taal importeren uit:"/>
+                <Item id="Export language to:" name="Taal exporteren naar:"/>
             </Main>
         </Menu>
     </Native-Langue>

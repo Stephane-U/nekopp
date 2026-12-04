@@ -607,6 +607,10 @@
                 <Item id="Session file extension:" name="Přípona souboru relace:"/>
                 <Item id="Workspace File Extension" name="Přípona souboru pracovního prostoru"/>
                 <Item id="Workspace file extension:" name="Přípona souboru pracovního prostoru:"/>
+                <Item id="Import a Language File..." name="Importovat soubor jazyka..."/>
+                <Item id="Export the Language in Front..." name="Exportovat aktuální jazyk..."/>
+                <Item id="Import language from:" name="Importovat jazyk z:"/>
+                <Item id="Export language to:" name="Exportovat jazyk do:"/>
             </Main>
         </Menu>
     </Native-Langue>

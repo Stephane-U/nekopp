@@ -2768,6 +2768,15 @@ copy, since it was read last. "Open User Defined Language folder..." opens the
 directory the two live in, and an import from a Notepad++ installation reads
 both, because a Notepad++ that keeps one file per language keeps them there.
 
+Two rows of that submenu do the same exchange without leaving the editor.
+"Import a Language File..." reads a `userDefineLang.xml` from anywhere -- one
+language in it or twenty -- and writes each one into the folder as a document
+of its own, named after the language; the file it read stays where it was,
+because importing reads. "Export the Language in Front..." writes the language
+the document in front is using to a path you name, as the same one-`UserLang`
+document, which is the file to send to another installation. Both merge rather
+than replace: a language of the same name is updated and every other one stays.
+
 A user-defined language claims file extensions, so opening `foo.ini` selects the
 user's INI language rather than the built-in one when both claim it. The
 installed languages appear under Language > User-Defined, and the submenu exists

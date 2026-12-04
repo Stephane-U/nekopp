@@ -607,6 +607,10 @@
                 <Item id="Session file extension:" name="Filendelse for økt:"/>
                 <Item id="Workspace File Extension" name="Filendelse for arbeidsområde"/>
                 <Item id="Workspace file extension:" name="Filendelse for arbeidsområde:"/>
+                <Item id="Import a Language File..." name="Importer en språkfil..."/>
+                <Item id="Export the Language in Front..." name="Eksporter språket i forkant..."/>
+                <Item id="Import language from:" name="Importer språk fra:"/>
+                <Item id="Export language to:" name="Eksporter språk til:"/>
             </Main>
         </Menu>
     </Native-Langue>

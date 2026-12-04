@@ -607,6 +607,10 @@
                 <Item id="Session file extension:" name="工作階段檔副檔名："/>
                 <Item id="Workspace File Extension" name="工作區檔案副檔名"/>
                 <Item id="Workspace file extension:" name="工作區檔案副檔名："/>
+                <Item id="Import a Language File..." name="匯入語言檔案..."/>
+                <Item id="Export the Language in Front..." name="匯出目前語言..."/>
+                <Item id="Import language from:" name="語言匯入來源:"/>
+                <Item id="Export language to:" name="語言匯出至:"/>
             </Main>
         </Menu>
     </Native-Langue>

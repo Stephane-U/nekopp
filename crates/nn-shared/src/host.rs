@@ -1116,6 +1116,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::DocumentMap
             | Action::DocumentPeeker
             | Action::EditContextMenu
+            | Action::ExportLanguage
             | Action::ExportShortcuts
             | Action::FindAll
             | Action::FindAllOpened
@@ -1127,6 +1128,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::HashGenerate(..)
             | Action::HashToClipboard(..)
             | Action::HomePage
+            | Action::ImportLanguage
             | Action::ImportNotepad
             | Action::ImportPlugin
             | Action::ImportTheme

@@ -607,6 +607,10 @@
                 <Item id="Session file extension:" name="세션 파일 확장자:"/>
                 <Item id="Workspace File Extension" name="작업 공간 파일 확장자"/>
                 <Item id="Workspace file extension:" name="작업 공간 파일 확장자:"/>
+                <Item id="Import a Language File..." name="언어 파일 가져오기..."/>
+                <Item id="Export the Language in Front..." name="앞에 있는 언어 내보내기..."/>
+                <Item id="Import language from:" name="언어를 가져올 위치:"/>
+                <Item id="Export language to:" name="언어를 내보낼 위치:"/>
             </Main>
         </Menu>
     </Native-Langue>

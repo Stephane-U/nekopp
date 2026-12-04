@@ -1059,118 +1059,143 @@ impl UdlSet {
     /// number formats and folding keywords are absent because they were never
     /// read, and writing an empty element for them would claim otherwise.
     pub fn render(&self) -> String {
-        let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n");
-        out.push_str("<NotepadPlus>\n");
+        let mut out = document_start();
         for udl in &self.langs {
-            out.push_str(&format!(
-                "    <UserLang name=\"{}\" ext=\"{}\" udlVersion=\"2.1\">\n",
-                crate::xml::escape(&udl.name),
-                crate::xml::escape(&udl.extensions.join(" ")),
-            ));
-            out.push_str("        <Settings>\n");
-            out.push_str(&format!(
-                "            <Global caseIgnored=\"{}\" forcePureLC=\"{}\" />\n",
-                if udl.case_sensitive { "no" } else { "yes" },
-                udl.line_comment_at.code()
-            ));
-            let prefix: Vec<String> = udl
-                .keyword_prefix
-                .iter()
-                .enumerate()
-                .map(|(group, yes)| {
-                    format!("Keywords{}=\"{}\"", group + 1, if *yes { "yes" } else { "no" })
-                })
-                .collect();
-            out.push_str(&format!(
-                "            <Prefix {} />\n",
-                prefix.join(" ")
-            ));
-            out.push_str("        </Settings>\n");
-            out.push_str("        <KeywordLists>\n");
-
-            let mut comments = String::new();
-            let mut add = |slot: usize, markers: &[String]| {
-                let text = slot_markers(markers);
-                if !text.is_empty() {
-                    comments.push_str(&format!("{slot:02}{text} "));
-                }
-            };
-            if let Some(line) = &udl.line_comment {
-                add(0, &line.opens);
-                add(1, &line.continues);
-                add(2, &line.closes);
-            }
-            if let Some((open, close)) = &udl.block_comment {
-                add(3, std::slice::from_ref(open));
-                add(4, std::slice::from_ref(close));
-            }
-            out.push_str(&format!(
-                "            <Keywords name=\"Comments\">{}</Keywords>\n",
-                crate::xml::escape(comments.trim_end())
-            ));
-
-            let operators: String = udl
-                .operators
-                .iter()
-                .map(|c| c.to_string())
-                .collect::<Vec<_>>()
-                .join(" ");
-            out.push_str(&format!(
-                "            <Keywords name=\"Operators1\">{}</Keywords>\n",
-                crate::xml::escape(&operators)
-            ));
-
-            let mut delimiters = String::new();
-            for delimiter in udl.delimiters.iter().take(8) {
-                let slots = [
-                    delimiter.opens.as_slice(),
-                    delimiter.escapes.as_slice(),
-                    delimiter.closes.as_slice(),
-                ];
-                for (slot, markers) in slots.iter().enumerate() {
-                    let text = slot_markers(markers);
-                    if !text.is_empty() {
-                        let number = delimiter.pair * 3 + slot;
-                        delimiters.push_str(&format!("{number:02}{text} "));
-                    }
-                }
-            }
-            out.push_str(&format!(
-                "            <Keywords name=\"Delimiters\">{}</Keywords>\n",
-                crate::xml::escape(delimiters.trim_end())
-            ));
-
-            for (group, words) in udl.keywords.iter().enumerate() {
-                if words.is_empty() {
-                    continue;
-                }
-                out.push_str(&format!(
-                    "            <Keywords name=\"Keywords{}\">{}</Keywords>\n",
-                    group + 1,
-                    crate::xml::escape(&words.join(" "))
-                ));
-            }
-            out.push_str("        </KeywordLists>\n");
-
-            out.push_str("        <Styles>\n");
-            for (index, colour) in udl.colours.iter().enumerate() {
-                let Some(colour) = colour else {
-                    continue;
-                };
-                out.push_str(&format!(
-                    "            <WordsStyle name=\"{}\" fgColor=\"{:02X}{:02X}{:02X}\" />\n",
-                    slot_name(index),
-                    colour.r,
-                    colour.g,
-                    colour.b,
-                ));
-            }
-            out.push_str("        </Styles>\n");
-            out.push_str("    </UserLang>\n");
+            out.push_str(&render_lang(udl));
         }
         out.push_str("</NotepadPlus>\n");
         out
     }
+
+    /// Writes the set's `index`th language out as a document of its own.
+    ///
+    /// One `<UserLang>` in the same wrapper, which is what a file in the
+    /// `userDefineLangs` folder is: the form a reader hands a language to
+    /// somebody else in. `None` when the set has no such language, so a caller
+    /// holding a stale index cannot write an empty document over a real one.
+    pub fn render_one(&self, index: usize) -> Option<String> {
+        let udl = self.get(index)?;
+        let mut out = document_start();
+        out.push_str(&render_lang(udl));
+        out.push_str("</NotepadPlus>\n");
+        Some(out)
+    }
+}
+
+/// The declaration and the wrapper every one of these documents opens with.
+fn document_start() -> String {
+    String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<NotepadPlus>\n")
+}
+
+/// One `<UserLang>` block, indented as it stands inside the wrapper.
+fn render_lang(udl: &Udl) -> String {
+    let mut out = String::new();
+    out.push_str(&format!(
+        "    <UserLang name=\"{}\" ext=\"{}\" udlVersion=\"2.1\">\n",
+        crate::xml::escape(&udl.name),
+        crate::xml::escape(&udl.extensions.join(" ")),
+    ));
+    out.push_str("        <Settings>\n");
+    out.push_str(&format!(
+        "            <Global caseIgnored=\"{}\" forcePureLC=\"{}\" />\n",
+        if udl.case_sensitive { "no" } else { "yes" },
+        udl.line_comment_at.code()
+    ));
+    let prefix: Vec<String> = udl
+        .keyword_prefix
+        .iter()
+        .enumerate()
+        .map(|(group, yes)| {
+            format!("Keywords{}=\"{}\"", group + 1, if *yes { "yes" } else { "no" })
+        })
+        .collect();
+    out.push_str(&format!(
+        "            <Prefix {} />\n",
+        prefix.join(" ")
+    ));
+    out.push_str("        </Settings>\n");
+    out.push_str("        <KeywordLists>\n");
+
+    let mut comments = String::new();
+    let mut add = |slot: usize, markers: &[String]| {
+        let text = slot_markers(markers);
+        if !text.is_empty() {
+            comments.push_str(&format!("{slot:02}{text} "));
+        }
+    };
+    if let Some(line) = &udl.line_comment {
+        add(0, &line.opens);
+        add(1, &line.continues);
+        add(2, &line.closes);
+    }
+    if let Some((open, close)) = &udl.block_comment {
+        add(3, std::slice::from_ref(open));
+        add(4, std::slice::from_ref(close));
+    }
+    out.push_str(&format!(
+        "            <Keywords name=\"Comments\">{}</Keywords>\n",
+        crate::xml::escape(comments.trim_end())
+    ));
+
+    let operators: String = udl
+        .operators
+        .iter()
+        .map(|c| c.to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+    out.push_str(&format!(
+        "            <Keywords name=\"Operators1\">{}</Keywords>\n",
+        crate::xml::escape(&operators)
+    ));
+
+    let mut delimiters = String::new();
+    for delimiter in udl.delimiters.iter().take(8) {
+        let slots = [
+            delimiter.opens.as_slice(),
+            delimiter.escapes.as_slice(),
+            delimiter.closes.as_slice(),
+        ];
+        for (slot, markers) in slots.iter().enumerate() {
+            let text = slot_markers(markers);
+            if !text.is_empty() {
+                let number = delimiter.pair * 3 + slot;
+                delimiters.push_str(&format!("{number:02}{text} "));
+            }
+        }
+    }
+    out.push_str(&format!(
+        "            <Keywords name=\"Delimiters\">{}</Keywords>\n",
+        crate::xml::escape(delimiters.trim_end())
+    ));
+
+    for (group, words) in udl.keywords.iter().enumerate() {
+        if words.is_empty() {
+            continue;
+        }
+        out.push_str(&format!(
+            "            <Keywords name=\"Keywords{}\">{}</Keywords>\n",
+            group + 1,
+            crate::xml::escape(&words.join(" "))
+        ));
+    }
+    out.push_str("        </KeywordLists>\n");
+
+    out.push_str("        <Styles>\n");
+    for (index, colour) in udl.colours.iter().enumerate() {
+        let Some(colour) = colour else {
+            continue;
+        };
+        out.push_str(&format!(
+            "            <WordsStyle name=\"{}\" fgColor=\"{:02X}{:02X}{:02X}\" />\n",
+            slot_name(index),
+            colour.r,
+            colour.g,
+            colour.b,
+        ));
+    }
+    out.push_str("        </Styles>\n");
+    out.push_str("    </UserLang>\n");
+    out
 }
 
 /// The text of one slot, the inverse of [`slot_entries`].
@@ -1974,6 +1999,26 @@ mod tests {
         assert!(text.contains("<NotepadPlus>"));
         assert!(!text.contains("<UserLang"));
         assert!(UdlSet::parse(&text).is_empty());
+    }
+
+    #[test]
+    fn one_language_can_be_written_out_on_its_own() {
+        let mut set = UdlSet::parse(SAMPLE);
+        let mut other = sample();
+        other.name = "Other".into();
+        set.add(other);
+        let one = set.render_one(1).expect("a second language");
+        // A file in the `userDefineLangs` folder is the same wrapper around one
+        // `<UserLang>`: what comes back is a document another installation can
+        // read, and none of the language beside it travels with it.
+        assert!(one.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>"));
+        assert!(one.ends_with("</NotepadPlus>\n"));
+        assert_eq!(one.matches("<UserLang ").count(), 1);
+        assert!(!one.contains("Logfile"), "{one}");
+        assert_eq!(UdlSet::parse(&one).names(), vec!["Other"]);
+        // An index the set does not hold writes nothing at all, so a caller with
+        // a stale index cannot put an empty document over a real one.
+        assert_eq!(set.render_one(2), None);
     }
 
     #[test]

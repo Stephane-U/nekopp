@@ -610,6 +610,10 @@
                 <Item id="Session file extension:" name="סיומת קובץ הפעלה:"/>
                 <Item id="Workspace File Extension" name="סיומת קובץ סביבת עבודה"/>
                 <Item id="Workspace file extension:" name="סיומת קובץ סביבת עבודה:"/>
+                <Item id="Import a Language File..." name="ייבוא קובץ שפה..."/>
+                <Item id="Export the Language in Front..." name="ייצוא השפה שבחזית..."/>
+                <Item id="Import language from:" name="ייבוא שפה מ:"/>
+                <Item id="Export language to:" name="ייצוא שפה אל:"/>
             </Main>
         </Menu>
     </Native-Langue>

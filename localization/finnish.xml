@@ -607,6 +607,10 @@
                 <Item id="Session file extension:" name="Istunnon tiedostopääte:"/>
                 <Item id="Workspace File Extension" name="Työtilan tiedostopääte"/>
                 <Item id="Workspace file extension:" name="Työtilan tiedostopääte:"/>
+                <Item id="Import a Language File..." name="Tuo kielitiedosto..."/>
+                <Item id="Export the Language in Front..." name="Vie edessä oleva kieli..."/>
+                <Item id="Import language from:" name="Tuo kieli sijainnista:"/>
+                <Item id="Export language to:" name="Vie kieli sijaintiin:"/>
             </Main>
         </Menu>
     </Native-Langue>

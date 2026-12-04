@@ -83,6 +83,10 @@ pub enum PromptKind {
     ImportTheme,
     /// A plugin file to copy into the plugins directory.
     ImportPlugin,
+    /// The languages in a `userDefineLang.xml` that came from elsewhere.
+    ImportLanguage,
+    /// Where to write the language in front as a document of its own.
+    ExportLanguage,
     /// Where backups go instead of beside the file.
     BackupDirectory,
     /// The characters added to the default word-character list.
@@ -102,7 +106,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 32] = [
+    pub const ALL: [PromptKind; 34] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -129,6 +133,8 @@ impl PromptKind {
         PromptKind::FindChar,
         PromptKind::ImportTheme,
         PromptKind::ImportPlugin,
+        PromptKind::ImportLanguage,
+        PromptKind::ExportLanguage,
         PromptKind::BackupDirectory,
         PromptKind::WordCharacters,
         PromptKind::AutoPairs,
@@ -171,6 +177,12 @@ impl PromptKind {
             PromptKind::FindChar => "Character code:",
             PromptKind::ImportTheme => "Import theme from:",
             PromptKind::ImportPlugin => "Import plugin from:",
+            // The row's own words, lowercased like the rest of these labels:
+            // the field is a file, and the row says where it lands.
+            PromptKind::ImportLanguage => "Import language from:",
+            // The other half of the same exchange: the language in front is
+            // what gets written, so the only question is where.
+            PromptKind::ExportLanguage => "Export language to:",
             // The preferences row's own name, lowercased like the rest of these
             // labels: the field is a path, and the row is what explains it.
             PromptKind::BackupDirectory => "Backup directory:",
