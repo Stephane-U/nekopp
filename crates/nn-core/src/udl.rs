@@ -19,18 +19,18 @@
 //! Notepad++ ships a dialog that writes one, and the file it writes is the
 //! format this module reads: a name, a list of extensions, up to two line
 //! comments, up to two block comments, up to eight delimiter pairs, a set of
-//! operator characters, eight keyword groups, and a colour per role.
+//! operator characters, eight keyword groups, what a number may look like, and a
+//! colour per role.
 //!
 //! The point of reading it is that a user who has spent an afternoon defining a
 //! language for their log format should not have to define it again. The point
 //! of writing it is that the definition survives a reinstall.
 //!
-//! What is deliberately not implemented: the number formats (`Numbers, prefix1`
-//! and friends), the code-folding keywords, and the nesting levels. Numbers are
-//! recognised generically, which covers every language whose numbers look like
-//! numbers; folding is driven by brackets here rather than by the language's own
-//! open/close words; and nesting is a Scintilla feature this editor's lexer does
-//! not have. Each is a real gap and each is named rather than approximated.
+//! What is deliberately not implemented: the code-folding keywords and the
+//! nesting levels. Folding is driven by brackets here rather than by the
+//! language's own open, middle and close words, and nesting is a Scintilla
+//! feature this editor's lexer does not have. Each is a real gap and each is
+//! named rather than approximated.
 //!
 //! A multi-part keyword is recognised while its parts stand on one line. The
 //! reference goes further and lets them be split by a line break, which this
@@ -188,6 +188,75 @@ pub struct LineComment {
     pub closes: Vec<String>,
 }
 
+/// What a definition says a number may look like.
+///
+/// Seven lists, each a set of short strings rather than characters, because a
+/// prefix is `0x` as often as it is `B`. The reference's names are kept:
+/// `prefix1` carries digits only, `prefix2` carries [`Self::extras1`] as well,
+/// `suffix1` carries [`Self::extras2`], `suffix2` carries digits only, and
+/// [`Self::range`] is what may stand between the two halves of a range.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Numbers {
+    /// Prefixes with digits after them: `B1011`.
+    pub prefix1: Vec<String>,
+    /// Prefixes with digits or [`Self::extras1`] after them: `0x1F`.
+    pub prefix2: Vec<String>,
+    /// Characters that may follow a [`Self::prefix2`]: the hex letters.
+    pub extras1: Vec<String>,
+    /// Characters that may stand before a [`Self::suffix1`].
+    pub extras2: Vec<String>,
+    /// Suffixes whose body may carry [`Self::extras2`]: `1F'H`.
+    pub suffix1: Vec<String>,
+    /// Suffixes after digits only: `1011B`, `100€`.
+    pub suffix2: Vec<String>,
+    /// What may stand between the two numbers of a range: `100-200`.
+    pub range: Vec<String>,
+    /// Which character a fraction is written with.
+    pub separator: Decimal,
+}
+
+/// Which character separates a number from its fraction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Decimal {
+    /// `1.5`, which is what a definition written without the attribute means.
+    #[default]
+    Dot,
+    /// `1,5`.
+    Comma,
+    /// Either, in the same file.
+    Both,
+}
+
+impl Decimal {
+    /// Whether `ch` may be the separator.
+    pub fn accepts(self, ch: char) -> bool {
+        match self {
+            Decimal::Dot => ch == '.',
+            Decimal::Comma => ch == ',',
+            Decimal::Both => ch == '.' || ch == ',',
+        }
+    }
+
+    /// The code Notepad++ writes in `<Global decimalSeparator="...">`.
+    pub fn code(self) -> u8 {
+        match self {
+            Decimal::Dot => 0,
+            Decimal::Comma => 1,
+            Decimal::Both => 2,
+        }
+    }
+
+    /// The separator a code names, or `None` when it names none of the three.
+    pub fn from_code(code: &str) -> Option<Decimal> {
+        match code.trim() {
+            "0" => Some(Decimal::Dot),
+            "1" => Some(Decimal::Comma),
+            "2" => Some(Decimal::Both),
+            _ => None,
+        }
+    }
+}
+
 /// One keyword of a group: one word, or a phrase of several.
 ///
 /// Notepad++ writes a phrase in quotes -- `"else if"` -- and the parts may then
@@ -249,6 +318,8 @@ pub struct Udl {
     /// For each group, whether its words match the start of a longer word
     /// rather than the whole of a word.
     pub keyword_prefix: [bool; 8],
+    /// What a number looks like in this language.
+    pub numbers: Numbers,
     /// One colour per [`slot`], `None` where the file named none.
     pub colours: [Option<Rgb8>; slot::COUNT],
 }
@@ -288,6 +359,11 @@ impl Udl {
             {
                 udl.line_comment_at = LineCommentAt::from_code(code);
             }
+            if let Some(separator) =
+                attribute(&global, "decimalSeparator").and_then(Decimal::from_code)
+            {
+                udl.numbers.separator = separator;
+            }
         }
 
         // A 2.0 file names its groups `Keywords1`..`Keywords8`, an older one
@@ -316,7 +392,9 @@ impl Udl {
                 }
                 "Delimiters" => udl.read_delimiters(&body),
                 _ => {
-                    if let Some(group) = keyword_group(name) {
+                    if let Some(rest) = name.strip_prefix("Numbers,") {
+                        read_numbers(&mut udl.numbers, rest.trim(), &body);
+                    } else if let Some(group) = keyword_group(name) {
                         udl.keywords[group] = read_keywords(&body);
                     }
                 }
@@ -512,6 +590,26 @@ fn keyword_group(name: &str) -> Option<usize> {
         return None;
     }
     Some(number - 1)
+}
+
+/// Fills one list of [`Numbers`] from a `Numbers, <name>` element.
+///
+/// A name this build does not know is dropped: the seven lists are the seven the
+/// reference defines, and a definition that spelled one differently would
+/// otherwise be read as another.
+fn read_numbers(numbers: &mut Numbers, name: &str, body: &str) {
+    let tokens: Vec<String> = body.split_whitespace().map(str::to_string).collect();
+    let list = match name {
+        "prefix1" => &mut numbers.prefix1,
+        "prefix2" => &mut numbers.prefix2,
+        "extras1" => &mut numbers.extras1,
+        "extras2" => &mut numbers.extras2,
+        "suffix1" => &mut numbers.suffix1,
+        "suffix2" => &mut numbers.suffix2,
+        "range" => &mut numbers.range,
+        _ => return,
+    };
+    *list = tokens;
 }
 
 /// The keywords of one `KeywordsN` list, in the order the definition lists them.
@@ -841,6 +939,248 @@ impl UdlLexer {
         }
     }
 
+    /// How many characters of the number at `at` there are, or `None`.
+    ///
+    /// A transcription of the reference's own number reader, kept in its shape
+    /// rather than tidied into something shorter: the states it carries --
+    /// whether a separator was seen, whether this is a prefixed or a suffixed
+    /// number, whether the last thing read was a range marker -- are what decides
+    /// which of the seven lists may match next, and a rewrite that looked simpler
+    /// would answer differently on the examples the chapter gives.
+    ///
+    /// Two deviations, both deliberate: a number ends at the end of the line,
+    /// which the reference cannot see and does not need to; and the leading `-`
+    /// or `+` of a signed number is part of it only where no digit stands before
+    /// it, so `a-1` is a number and `1-2` is a range only when `-` is one of the
+    /// language's range markers.
+    fn number_len(&self, chars: &[char], at: usize) -> Option<usize> {
+        let numbers = &self.udl.numbers;
+        let mut has_separator = false;
+        let mut has_prefix1 = false;
+        let mut has_prefix2 = false;
+        let mut has_suffix1 = false;
+        let mut has_suffix2 = false;
+        let mut has_extras2 = false;
+        let mut has_range = false;
+        let mut has_exponent = false;
+        let mut was_range = false;
+        let mut offset = 0usize;
+
+        // `.1234` is a number with no whole part, which is a thing languages
+        // write and a reader should not have to write `0.1234` to see coloured.
+        if chars
+            .get(at)
+            .is_some_and(|&ch| numbers.separator.accepts(ch))
+            && is_digit(chars.get(at + 1))
+        {
+            has_separator = true;
+            offset = 2;
+        } else {
+            // A prefixed number: the marker, then a digit or one of the extra
+            // characters it is allowed to carry.
+            if let Some(length) = self.tokens_at(chars, at, &numbers.prefix2) {
+                let after = self
+                    .tokens_at(chars, at + length, &numbers.extras1)
+                    .or_else(|| is_digit(chars.get(at + length)).then_some(1));
+                if let Some(step) = after {
+                    offset = length + step;
+                    has_prefix2 = true;
+                    // A hex number never carries a scientific exponent: `0x1E5`
+                    // is one number and its `E` is a digit.
+                    has_exponent = true;
+                }
+            }
+            if offset == 0 {
+                if let Some(length) = self.tokens_at(chars, at, &numbers.prefix1) {
+                    if is_digit(chars.get(at + length)) {
+                        offset = length + 1;
+                        has_prefix1 = true;
+                        has_exponent = true;
+                    }
+                }
+            }
+            if offset == 0 {
+                // A suffixed number that starts with an extra character, like the
+                // `A` of `ABC'H`: the suffix is what makes it a number.
+                if let Some(length) = self.tokens_at(chars, at, &numbers.extras2) {
+                    offset = length;
+                    has_extras2 = true;
+                    has_exponent = true;
+                }
+            }
+        }
+
+        if offset == 0 {
+            if is_digit(chars.get(at)) {
+                offset = 1;
+            } else if matches!(chars.get(at), Some('-' | '+'))
+                && is_digit(chars.get(at + 1))
+                && !is_digit(at.checked_sub(1).and_then(|before| chars.get(before)))
+            {
+                offset = 2;
+            }
+            if offset == 0 {
+                return None;
+            }
+        }
+
+        loop {
+            // What ends a number ends it as a number: whitespace, the end of the
+            // line, and the start of anything the lexer would colour on its own.
+            if self.stops_number(chars, at + offset) {
+                if has_extras2 && !has_suffix1 {
+                    return None;
+                }
+                return Some(offset);
+            }
+            if !has_range {
+                if let Some(length) = self.tokens_at(chars, at + offset, &numbers.range) {
+                    if has_extras2 && !has_suffix1 {
+                        return None;
+                    }
+                    offset += length;
+                    has_suffix1 = false;
+                    has_suffix2 = false;
+                    has_separator = false;
+                    has_range = true;
+                    has_exponent = false;
+                    has_extras2 = false;
+                    was_range = true;
+                    continue;
+                }
+            }
+            // After a suffix2 only a range marker may follow.
+            if has_suffix2 {
+                return None;
+            }
+            if has_prefix2 {
+                if let Some(length) = self.tokens_at(chars, at + offset, &numbers.extras1) {
+                    offset += length;
+                    continue;
+                }
+            }
+            if !has_suffix1 && !has_prefix1 && !has_prefix2 {
+                if let Some(length) = self.tokens_at(chars, at + offset, &numbers.suffix1) {
+                    offset += length;
+                    has_extras2 = false;
+                    has_suffix1 = true;
+                    continue;
+                }
+                if let Some(length) = self.tokens_at(chars, at + offset, &numbers.extras2) {
+                    offset += length;
+                    has_extras2 = true;
+                    has_exponent = true;
+                    continue;
+                }
+            }
+            if !has_suffix2 {
+                if let Some(length) = self.tokens_at(chars, at + offset, &numbers.suffix2) {
+                    offset += length;
+                    has_suffix2 = true;
+                    continue;
+                }
+            }
+            // The second half of a range may carry its own prefix: `0x10--0x15`.
+            if was_range {
+                if let Some(length) = self.tokens_at(chars, at + offset, &numbers.prefix2) {
+                    offset += length;
+                    has_exponent = false;
+                    has_prefix2 = true;
+                    continue;
+                }
+                if let Some(length) = self.tokens_at(chars, at + offset, &numbers.prefix1) {
+                    offset += length;
+                    has_exponent = false;
+                    has_prefix1 = true;
+                    continue;
+                }
+            }
+            if is_digit(chars.get(at + offset)) {
+                offset += 1;
+                continue;
+            }
+            // A separator counts only inside a number, and only once: a second
+            // one starts something else, which is what keeps `1.2.3` from being
+            // one number.
+            if !has_separator
+                && numbers.separator.accepts(chars[at + offset])
+                && is_digit(chars.get(at + offset + 1))
+                && (is_digit(chars.get(at + offset - 1)) || was_range)
+            {
+                offset += 2;
+                has_separator = true;
+                continue;
+            }
+            if !has_exponent && chars.get(at + offset).is_some_and(|&ch| ch == 'e' || ch == 'E') {
+                let next = chars.get(at + offset + 1).copied();
+                let after_next = chars.get(at + offset + 2).copied();
+                let step = match next {
+                    Some(ch) if is_digit_char(ch) => 1,
+                    Some('-' | '+') if is_digit_char(after_next.unwrap_or(' ')) => 2,
+                    _ => 0,
+                };
+                if step > 0 && is_digit(chars.get(at + offset - 1)) {
+                    offset += step;
+                    has_prefix2 = false;
+                    has_separator = false;
+                    has_exponent = true;
+                    continue;
+                }
+            }
+            return None;
+        }
+    }
+
+    /// The length of the first token of `list` standing at `at`, if one does.
+    ///
+    /// Longest first, so a list holding both `-->` and `-` reads the range
+    /// marker the definition meant rather than its first character.
+    fn tokens_at(&self, chars: &[char], at: usize, list: &[String]) -> Option<usize> {
+        let mut best: Option<usize> = None;
+        for token in list {
+            if token.is_empty() {
+                continue;
+            }
+            let length = token.chars().count();
+            if best.is_some_and(|found| found >= length) {
+                continue;
+            }
+            let matches = token.chars().enumerate().all(|(offset, wanted)| {
+                let Some(&found) = chars.get(at + offset) else {
+                    return false;
+                };
+                if self.udl.case_sensitive {
+                    found == wanted
+                } else {
+                    found.eq_ignore_ascii_case(&wanted)
+                }
+            });
+            if matches {
+                best = Some(length);
+            }
+        }
+        best
+    }
+
+    /// Whether nothing stands at `at`, or what stands there is not part of a
+    /// number.
+    ///
+    /// The reference passes the same twelve lists here -- the eight delimiter
+    /// pairs, two comment openers and the operator list -- and the operator list
+    /// is why a number in a language that calls `-` an operator ends before it:
+    /// `100-200` is two numbers there and, in a language that calls it nothing,
+    /// not a number at all.
+    fn stops_number(&self, chars: &[char], at: usize) -> bool {
+        match chars.get(at) {
+            None => true,
+            Some(ch) if is_space_char(*ch) => true,
+            Some(&ch) if self.udl.operators.contains(&ch) => true,
+            _ => {
+                self.construct_at(chars, at).is_some() || self.line_comment_len(chars, at).is_some()
+            }
+        }
+    }
+
     /// The index just past `part` when that whole word stands at `at`.
     ///
     /// How the language reads case decides the comparison, and the character
@@ -1035,15 +1375,9 @@ impl Lexer for UdlLexer {
             }
 
             let c = chars[i];
-            if c.is_ascii_digit() {
-                let mut j = i;
-                while j < chars.len()
-                    && (chars[j].is_alphanumeric() || chars[j] == '.' || chars[j] == '_')
-                {
-                    j += 1;
-                }
-                styles[i..j].fill(style::NUMBER);
-                i = j;
+            if let Some(length) = self.number_len(&chars, i) {
+                styles[i..i + length].fill(style::NUMBER);
+                i += length;
                 continue;
             }
             if c.is_alphabetic() || c == '_' {
@@ -1081,6 +1415,24 @@ impl Lexer for UdlLexer {
 
         (styles, LexState::Normal)
     }
+}
+
+/// Whether `ch` is one of the ten digits a number is written with.
+///
+/// ASCII only: the reference's reader is, and a definition's number lists are
+/// built out of ASCII, so a `٣` from an Arabic keyboard is a word here rather
+/// than half a number.
+fn is_digit(ch: Option<&char>) -> bool {
+    ch.is_some_and(|&ch| is_digit_char(ch))
+}
+
+fn is_digit_char(ch: char) -> bool {
+    ch.is_ascii_digit()
+}
+
+/// Whether `ch` is whitespace, which is what ends a number.
+fn is_space_char(ch: char) -> bool {
+    ch.is_whitespace()
 }
 
 /// Whether `ch` can stand inside a word.
@@ -1313,9 +1665,10 @@ fn render_lang(udl: &Udl) -> String {
     ));
     out.push_str("        <Settings>\n");
     out.push_str(&format!(
-        "            <Global caseIgnored=\"{}\" forcePureLC=\"{}\" />\n",
+        "            <Global caseIgnored=\"{}\" forcePureLC=\"{}\" decimalSeparator=\"{}\" />\n",
         if udl.case_sensitive { "no" } else { "yes" },
-        udl.line_comment_at.code()
+        udl.line_comment_at.code(),
+        udl.numbers.separator.code()
     ));
     let prefix: Vec<String> = udl
         .keyword_prefix
@@ -1352,6 +1705,24 @@ fn render_lang(udl: &Udl) -> String {
         "            <Keywords name=\"Comments\">{}</Keywords>\n",
         crate::xml::escape(comments.trim_end())
     ));
+
+    // The seven number lists, always written, because a definition that names
+    // none of them is a definition Notepad++ writes with seven empty rows.
+    let numbers: [(&str, &[String]); 7] = [
+        ("prefix1", &udl.numbers.prefix1),
+        ("prefix2", &udl.numbers.prefix2),
+        ("extras1", &udl.numbers.extras1),
+        ("extras2", &udl.numbers.extras2),
+        ("suffix1", &udl.numbers.suffix1),
+        ("suffix2", &udl.numbers.suffix2),
+        ("range", &udl.numbers.range),
+    ];
+    for (name, list) in numbers {
+        out.push_str(&format!(
+            "            <Keywords name=\"Numbers, {name}\">{}</Keywords>\n",
+            crate::xml::escape(&list.join(" "))
+        ));
+    }
 
     let operators: String = udl
         .operators
@@ -1813,6 +2184,221 @@ mod tests {
             text.contains(
                 "else &quot;else if&quot; &apos;else if&apos; end"
             ),
+            "{text}"
+        );
+        assert_eq!(UdlSet::parse(&text), set);
+    }
+
+    /// A language whose `KeywordLists` are `lists` and whose decimal separator
+    /// is `separator`.
+    fn numbered(separator: u8, lists: &[(&str, &str)]) -> Udl {
+        let body: String = lists
+            .iter()
+            .map(|(name, words)| format!(r#"<Keywords name="{name}">{words}</Keywords>"#))
+            .collect();
+        let text = format!(
+            concat!(
+                r#"<NotepadPlus><UserLang name="Numbers" ext="nb" udlVersion="2.1">"#,
+                r#"<Settings><Global caseIgnored="yes" decimalSeparator="{}" /></Settings>"#,
+                r#"<KeywordLists>{}</KeywordLists></UserLang></NotepadPlus>"#,
+            ),
+            separator, body
+        );
+        Udl::parse(&text).remove(0)
+    }
+
+    /// Whether every character of `text` is part of a number.
+    fn number(udl: &Udl, text: &str) -> bool {
+        let styles = lex(udl, text);
+        !styles.is_empty() && styles.iter().all(|&s| s == style::NUMBER)
+    }
+
+    #[test]
+    fn the_seven_number_lists_are_read_by_their_own_names() {
+        let udl = numbered(
+            2,
+            &[
+                ("Numbers, prefix1", "B O D"),
+                ("Numbers, prefix2", "0x"),
+                ("Numbers, extras1", "A B C D E F"),
+                ("Numbers, extras2", "a b c"),
+                ("Numbers, suffix1", "'H"),
+                ("Numbers, suffix2", "€ $"),
+                ("Numbers, range", "- :: --&gt;"),
+            ],
+        );
+        assert_eq!(udl.numbers.prefix1, vec!["B", "O", "D"]);
+        assert_eq!(udl.numbers.prefix2, vec!["0x"]);
+        assert_eq!(udl.numbers.extras1, vec!["A", "B", "C", "D", "E", "F"]);
+        assert_eq!(udl.numbers.extras2, vec!["a", "b", "c"]);
+        assert_eq!(udl.numbers.suffix1, vec!["'H"]);
+        assert_eq!(udl.numbers.suffix2, vec!["€", "$"]);
+        assert_eq!(udl.numbers.range, vec!["-", "::", "-->"]);
+        assert_eq!(udl.numbers.separator, Decimal::Both);
+        // A definition that names no separator is a dot one, and a code out of
+        // range leaves the default alone rather than guessing.
+        assert_eq!(numbered(0, &[]).numbers.separator, Decimal::Dot);
+        assert_eq!(numbered(9, &[]).numbers.separator, Decimal::Dot);
+        assert_eq!(Decimal::Both.code(), 2);
+    }
+
+    #[test]
+    fn the_reference_examples_of_a_prefixed_number_are_numbers() {
+        // Prefix 1 accepts digits only; prefix 2 accepts extras1 as well.
+        let one = numbered(0, &[("Numbers, prefix1", "B O D")]);
+        for text in ["B1011", "O12345670", "D1234567890"] {
+            assert!(number(&one, text), "{text}");
+        }
+        for text in ["B", "Bx", "B1011x"] {
+            assert!(!number(&one, text), "{text}");
+        }
+        let two = numbered(
+            0,
+            &[
+                ("Numbers, prefix2", "0x"),
+                ("Numbers, extras1", "A B C D E F a b c d e f"),
+            ],
+        );
+        for text in ["0x1234", "0xABC", "0xdeadbeef"] {
+            assert!(number(&two, text), "{text}");
+        }
+        for text in ["0x", "0xyz"] {
+            assert!(!number(&two, text), "{text}");
+        }
+    }
+
+    #[test]
+    fn the_reference_examples_of_a_suffixed_number_are_numbers() {
+        let one = numbered(
+            0,
+            &[
+                ("Numbers, suffix1", "'H"),
+                ("Numbers, extras2", "A B C D E F"),
+            ],
+        );
+        for text in ["1234567890ABCDEF'H", "ABC'H", "123'H"] {
+            assert!(number(&one, text), "{text}");
+        }
+        // An extra character with no suffix after it is not a number.
+        assert!(!number(&one, "ABC"), "a bare extra is not a number");
+        let two = numbered(0, &[("Numbers, suffix2", "B O D €")]);
+        for text in ["1011B", "01234567O", "0123456789D", "100€"] {
+            assert!(number(&two, text), "{text}");
+        }
+        // After a suffix2 only a range marker may follow.
+        assert!(!number(&two, "1011BX"), "nothing may follow a suffix2");
+    }
+
+    #[test]
+    fn a_range_marker_joins_two_numbers_and_its_longest_spelling_wins() {
+        for (marker, text) in [
+            ("-", "100-200"),
+            ("::", "200::300"),
+            ("--&gt;", "300-->400"),
+        ] {
+            let udl = numbered(0, &[("Numbers, range", marker)]);
+            assert!(number(&udl, text), "{marker} {text}");
+        }
+        // Only one range per number, and only where the definition allows one.
+        assert!(!number(&numbered(0, &[("Numbers, range", "-")]), "1-2-3"));
+        // What ends a number is the language's own list of punctuation: with `-`
+        // as an operator the two numbers are coloured and the marker between them
+        // is punctuation, and without it the first number cannot end and is lost
+        // -- which is what the reference's reader answers too, its operator list
+        // being one of the twelve lists it stops at.
+        let dashed = numbered(0, &[("Operators1", "-")]);
+        assert_eq!(
+            lex(&dashed, "100-200"),
+            vec![
+                style::NUMBER,
+                style::NUMBER,
+                style::NUMBER,
+                style::OPERATOR,
+                style::NUMBER,
+                style::NUMBER,
+                style::NUMBER
+            ]
+        );
+        assert_eq!(
+            lex(&numbered(0, &[]), "100-200"),
+            vec![
+                style::DEFAULT,
+                style::DEFAULT,
+                style::DEFAULT,
+                style::DEFAULT,
+                style::NUMBER,
+                style::NUMBER,
+                style::NUMBER
+            ]
+        );
+    }
+
+    #[test]
+    fn a_fraction_is_written_with_the_separator_the_language_names() {
+        let dot = numbered(0, &[]);
+        assert!(number(&dot, "3.5"));
+        assert!(!number(&dot, "3,5"));
+        let comma = numbered(1, &[]);
+        assert!(number(&comma, "3,5"));
+        assert!(!number(&comma, "3.5"));
+        let both = numbered(2, &[]);
+        assert!(number(&both, "3.5") && number(&both, "3,5"));
+        // One separator per number: the second one starts something else, which
+        // is what keeps a version number from being one enormous number.
+        assert!(!number(&both, "1.2.3"));
+        // And a fraction with no whole part is still a number.
+        for text in [".5", ",25"] {
+            assert!(number(&both, text), "{text}");
+        }
+    }
+
+    #[test]
+    fn an_exponent_is_read_only_where_it_carries_a_number() {
+        let udl = numbered(0, &[]);
+        for text in ["1e10", "1E-5", "2.5e+3"] {
+            assert!(number(&udl, text), "{text}");
+        }
+        for text in ["1e", "1ee5", "1e+"] {
+            assert!(!number(&udl, text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_number_stops_where_markup_starts_and_never_runs_into_a_word() {
+        // A delimiter opening right behind a number ends it, so the number is
+        // coloured rather than lost to the string that follows it.
+        let styles = lex(&sample(), "1.5\"x\"");
+        assert_eq!(styles[..3], [style::NUMBER; 3]);
+        assert_eq!(styles[3], style::UDL_DELIMITER1);
+        // An underscore is not part of a number, whatever the old loose run said.
+        let udl = numbered(0, &[]);
+        assert!(!number(&udl, "1_000"));
+        // A signed number is one where no digit stands before the sign.
+        let styles = lex(&udl, "x -1");
+        assert_eq!(styles[0], style::DEFAULT);
+        assert_eq!(styles[2], style::NUMBER);
+        assert_eq!(styles[3], style::NUMBER);
+    }
+
+    #[test]
+    fn the_number_lists_survive_a_write_and_a_read() {
+        let set = UdlSet::parse(
+            r#"<UserLang name="N" ext="n">
+            <Settings><Global caseIgnored="no" decimalSeparator="1" /></Settings>
+            <KeywordLists>
+            <Keywords name="Numbers, prefix1">B O</Keywords>
+            <Keywords name="Numbers, prefix2">0x</Keywords>
+            <Keywords name="Numbers, extras1">A F</Keywords>
+            <Keywords name="Numbers, extras2">a f</Keywords>
+            <Keywords name="Numbers, suffix1">'H</Keywords>
+            <Keywords name="Numbers, suffix2">EUR</Keywords>
+            <Keywords name="Numbers, range">-</Keywords>
+            </KeywordLists></UserLang>"#,
+        );
+        let text = set.render();
+        assert!(text.contains(r#"decimalSeparator="1""#), "{text}");
+        assert!(
+            text.contains(r#"<Keywords name="Numbers, suffix1">&apos;H</Keywords>"#),
             "{text}"
         );
         assert_eq!(UdlSet::parse(&text), set);
@@ -2303,8 +2889,18 @@ mod tests {
         assert!(text.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n"));
         assert!(text.contains(r#"<UserLang name="Logfile" ext="log txt" udlVersion="2.1">"#));
         assert!(text.contains(
-            r#"<Global caseIgnored="yes" forcePureLC="0" />"#
+            r#"<Global caseIgnored="yes" forcePureLC="0" decimalSeparator="0" />"#
         ));
+        // The seven number lists are written even when empty, which is what a
+        // definition Notepad++ itself saved looks like.
+        assert!(
+            text.contains(r#"<Keywords name="Numbers, prefix1"></Keywords>"#),
+            "{text}"
+        );
+        assert!(
+            text.contains(r#"<Keywords name="Numbers, range"></Keywords>"#),
+            "{text}"
+        );
         assert!(text.contains(r#"<Keywords name="Comments">00# 03/* 04*/</Keywords>"#));
         // Every group says whether it is a prefix group, the way Notepad++
         // writes the element: eight attributes, `no` where nothing asked.

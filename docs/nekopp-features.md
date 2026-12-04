@@ -2783,6 +2783,22 @@ are read, and the two lists are merged because this lexer paints every operator
 as the same punctuation style. A written-back language declares `Operators1`,
 the name its own `udlVersion="2.1"` implies.
 
+A number is what the file says it is, through the seven lists Notepad++ gives it:
+a prefix the number may start with, the extra characters a hex prefix may carry,
+a suffix it may end with, and the marker that joins the two halves of a range.
+`Numbers, prefix1`, `prefix2`, `extras1`, `extras2`, `suffix1`, `suffix2` and
+`range` are read as the reference reads them, so `B1011` is a number where `B`
+is defined as a prefix that carries digits, `0xABC` where `0x` carries the hex
+letters, `100-200` where `-` is a range marker, and `100€` where `€` is a suffix.
+The decimal separator is the file's own `decimalSeparator`, so a definition can
+ask for a comma, a dot, or either. A number is read the way the reference reads
+one -- one fraction separator, an exponent only where it carries digits, and an
+end at the first character the definition calls punctuation -- which is why a
+number stops at the language's own operator list rather than at anything that
+merely looks like it could continue. The reader is a transcription rather than a
+tidying up, because the states it carries decide which list may match next and a
+simpler-looking loop answers differently on the chapter's own examples.
+
 A delimiter pair is three slots, not two: opening marker, escape marker and
 closing marker. A slot may hold more than one of each -- the first pair of the
 Markdown language Notepad++ ships is `00![ 00[ 01\ 02] 02]`, two openers, a
