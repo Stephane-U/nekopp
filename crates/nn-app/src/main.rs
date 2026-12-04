@@ -103,6 +103,13 @@ const DISK_POLL: std::time::Duration = std::time::Duration::from_millis(1000);
 /// timer: the work in between is a `try_recv` and one sentence.
 const LOAD_POLL: std::time::Duration = std::time::Duration::from_millis(50);
 
+/// How often the loop looks for a command that has finished.
+///
+/// The same fifty milliseconds, for the same reason: an answer on a channel is
+/// not an event, and an idle window that only woke for the keyboard would show
+/// a build's output on the next keypress.
+const RUN_POLL: std::time::Duration = std::time::Duration::from_millis(50);
+
 /// How long a key that arrives right after the window regained the focus is
 /// treated as part of the window switch rather than as typing.
 ///
@@ -647,6 +654,12 @@ struct State {
     /// picture of the document before it. The tab holds the first page while the
     /// thread reads the rest, and the swap happens in `poll_loads`.
     loading: Vec<nn_core::opening::Opening>,
+    /// The commands the window has started, and what they printed.
+    ///
+    /// The terminal's channel, not a second one: a command run from the window
+    /// now collects its output the way the terminal's does, and one
+    /// implementation is what keeps the two sentences the same.
+    running: nn_shared::runlog::Running,
     /// The tabs the peeker's rows stand for.
     ///
     /// A row of the peeker is not the tab of the same number: the rows are in
@@ -2019,6 +2032,7 @@ impl State {
             active,
             mru: nn_shared::mru::Mru::new(),
             loading: Vec::new(),
+            running: nn_shared::runlog::Running::new(),
             peeker_tabs: Vec::new(),
             view,
             find,
@@ -2584,6 +2598,37 @@ impl State {
         self.window.request_redraw();
     }
 
+    /// Opens what each finished command printed, in a buffer of its own.
+    fn poll_runs(&mut self) {
+        let answers = self.running.finished();
+        if answers.is_empty() {
+            return;
+        }
+        for (command, output) in answers {
+            self.show_run_output(&command, &output);
+        }
+        self.window.request_redraw();
+    }
+
+    /// Opens `command`'s output in a read-only tab and says how it ended.
+    ///
+    /// The terminal has done this since pass 279 and the window did not: it
+    /// spawned the command detached, so a build's output went to whatever
+    /// terminal started the editor -- which, started from a desktop menu, is no
+    /// terminal at all. A tab because the output of a compiler is text somebody
+    /// scrolls and searches, and read-only so the console cannot be edited into
+    /// a lie about what the command said.
+    fn show_run_output(&mut self, command: &str, output: &nn_core::run::Output) {
+        let mut doc = Document::from_text(&output.text);
+        doc.set_read_only(true);
+        self.tabs.push(Tab::new(doc, &self.langs));
+        self.active = self.tabs.len() - 1;
+        self.after_tab_change();
+        let ended = nn_shared::runlog::ending(output.code);
+        let label: String = command.chars().take(40).collect();
+        self.status.set_message(Some(format!("{label}: {ended}")));
+    }
+
     /// Puts the whole document in the tab that was showing its first page.
     ///
     /// The tab is found by its path rather than by the index it had when the
@@ -2806,6 +2851,10 @@ impl State {
         // page, and the rest has to replace it whether or not anybody touches
         // the window.
         let load = (!self.loading.is_empty()).then_some(LOAD_POLL);
+        // A command that finished has an answer waiting on a channel, which is
+        // not an event: without this timer the output would appear on the next
+        // keypress instead.
+        let run = self.running.busy().then_some(RUN_POLL);
         // A tooltip waiting out its half second is a third timer. Without it the
         // label would appear on the next unrelated event, which on an idle
         // window is never -- the loop would sleep through the deadline.
@@ -2820,7 +2869,7 @@ impl State {
         // The idle timeout is the fifth: a screensaver that the loop sleeps
         // through is a screensaver that never starts.
         nn_app::soonest(
-            nn_app::soonest(disk, nn_app::soonest(load, self.autosave_in())),
+            nn_app::soonest(disk, nn_app::soonest(load, nn_app::soonest(run, self.autosave_in()))),
             nn_app::soonest(
                 repaint,
                 nn_app::soonest(tip, nn_app::soonest(blink, self.screensaver_in(now))),
@@ -10929,12 +10978,9 @@ impl State {
             .path()
             .and_then(|path| path.parent())
             .map(Path::to_path_buf);
-        match nn_core::run::spawn(&expanded, directory.as_deref()) {
-            Ok(_) => self.status.set_message(Some(format!("Run: {expanded}"))),
-            Err(err) => self
-                .status
-                .set_message(Some(format!("Run failed: {err}"))),
-        }
+        self.running
+            .start(&command.command, &expanded, directory.as_deref());
+        self.status.set_message(Some(format!("Run: {expanded}")));
         self.window.request_redraw();
     }
 
@@ -12727,6 +12773,7 @@ impl ApplicationHandler<UserEvent> for App {
         }
         state.poll_disk();
         state.poll_loads();
+        state.poll_runs();
         // A menu opened from the keyboard can leave a label standing over the
         // bar its dropdown now covers; the pointer has not moved, so nothing else
         // would clear it.

@@ -146,6 +146,7 @@ pub mod menu;
 pub mod nppconfig;
 pub mod nppshortcuts;
 pub mod paths;
+pub mod runlog;
 pub mod tabcolour;
 pub mod tabs;
 pub mod theme;

@@ -324,25 +324,6 @@ pub fn capture(command: &str, directory: Option<&Path>) -> std::io::Result<Outpu
     })
 }
 
-/// Starts `command` through the shell, in `directory` when one is given.
-///
-/// The shell does the splitting, because a command line is a shell command:
-/// quoting, pipes, and redirection are the user's to use, and reimplementing
-/// them would be a worse shell.
-///
-/// The child is not waited for. A command that compiles a project takes minutes,
-/// and an editor that freezes until it finishes is an editor that looks hung.
-/// Its output goes to the terminal the editor was started from, which is where a
-/// user who typed a command expects to find it.
-pub fn spawn(command: &str, directory: Option<&Path>) -> std::io::Result<std::process::Child> {
-    let mut process = std::process::Command::new("sh");
-    process.arg("-c").arg(command);
-    if let Some(directory) = directory {
-        process.current_dir(directory);
-    }
-    process.spawn()
-}
-
 /// The web address `command` is, when the whole line is one.
 ///
 /// A command line that is a URL is what a user types here and what a shell
@@ -669,28 +650,6 @@ mod tests {
             list.commands()[0].command,
             "gcc -o $(NAME_PART) $(FULL_CURRENT_PATH)"
         );
-    }
-
-    #[test]
-    fn a_command_runs_and_writes_where_it_was_told() {
-        let dir = std::env::temp_dir().join("npp-run-test");
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let mut child = spawn("printf hello > proof.txt", Some(&dir)).unwrap();
-        child.wait().unwrap();
-        assert_eq!(
-            std::fs::read_to_string(dir.join("proof.txt")).unwrap(),
-            "hello"
-        );
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn a_failing_command_still_starts() {
-        // The shell starts and reports the failure; `spawn` itself succeeds,
-        // which is why the status bar says "Run:" rather than "Run failed".
-        let mut child = spawn("exit 3", None).unwrap();
-        assert_eq!(child.wait().unwrap().code(), Some(3));
     }
 
     #[test]

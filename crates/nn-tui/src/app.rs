@@ -48,6 +48,7 @@ use nn_shared::language::Language;
 use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
 use nn_shared::marks::{self, Lines};
 use nn_shared::nppconfig;
+use nn_shared::runlog;
 use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::{files_noun, hits_noun};
@@ -85,6 +86,10 @@ use crate::workspace::Workspace;
 
 /// How long the loop waits for a key before drawing again, at rest.
 pub const TICK_MS: i32 = 200;
+
+/// How long the loop sleeps while a command is out: five wake-ups a second, for
+/// as long as one is running, is nothing beside a compiler's own work.
+pub const RUNNING_TICK_MS: i32 = 50;
 
 /// Lines a tab colours when it is built, before any frame has asked for one.
 ///
@@ -579,18 +584,6 @@ impl Pane {
 ///
 /// One at a time: two commands writing into one console would interleave their
 /// output, and the exit status would belong to whichever answered second.
-struct Running {
-    sender: std::sync::mpsc::Sender<(String, nn_core::run::Output)>,
-    answers: std::sync::mpsc::Receiver<(String, nn_core::run::Output)>,
-}
-
-impl Running {
-    fn new() -> Self {
-        let (sender, answers) = std::sync::mpsc::channel();
-        Self { sender, answers }
-    }
-}
-
 pub struct App {
     /// The open documents, in the order the window would show their tabs.
     tabs: Vec<Tab>,
@@ -867,8 +860,9 @@ pub struct App {
     /// The command the shell is running, and what it printed when it ended.
     ///
     /// A thread does the waiting: a compiler behind `sh -c` takes minutes, and a
-    /// frame that waited would be a frame nobody can type in.
-    running: Running,
+    /// frame that waited would be a frame nobody can type in. The channel is
+    /// `nn-shared`'s, so the window collects the same output the same way.
+    running: runlog::Running,
     /// The one-line prompt, when a command needs a line typed before it runs.
     prompt: Prompt,
     /// The completion list, which shares its rows and its cursor with the
@@ -1604,7 +1598,7 @@ impl App {
             pending_update: false,
             update_box: false,
             loading: Vec::new(),
-            running: Running::new(),
+            running: runlog::Running::new(),
             about: AboutBox::new(),
             confirm: Confirm::new(),
             close_after_save: false,
@@ -1978,6 +1972,12 @@ impl App {
     /// mode asks for its own tick -- faster in colour than in characters -- and the
     /// editor's rate is untouched by it being there.
     pub fn tick_ms(&self) -> i32 {
+        // A command that finished has an answer waiting on a channel, and a
+        // channel is not an event: while one is out the loop wakes quickly
+        // enough that its output lands without a keypress behind it.
+        if self.running.busy() {
+            return RUNNING_TICK_MS;
+        }
         match &self.playground {
             Some(play) => play.tick_ms(),
             None => TICK_MS,
@@ -5404,16 +5404,8 @@ impl App {
             .as_deref()
             .and_then(Path::parent)
             .map(Path::to_path_buf);
-        let sender = self.running.sender.clone();
-        let label = command.to_string();
-        std::thread::spawn(move || {
-            let answer = nn_core::run::capture(&expanded, directory.as_deref())
-                .unwrap_or_else(|error| nn_core::run::Output {
-                    code: None,
-                    text: format!("the shell could not be started: {error}"),
-                });
-            let _ = sender.send((label, answer));
-        });
+        self.running
+            .start(command, &expanded, directory.as_deref());
         let said = format!("running {command}");
         self.say(&said, false);
     }
@@ -5472,11 +5464,7 @@ impl App {
     }
 
     fn pump_runs(&mut self) {
-        let mut answers = Vec::new();
-        while let Ok(answer) = self.running.answers.try_recv() {
-            answers.push(answer);
-        }
-        for (command, output) in answers {
+        for (command, output) in self.running.finished() {
             self.show_run_output(&command, &output);
         }
     }
@@ -5493,11 +5481,7 @@ impl App {
         doc.set_read_only(true);
         self.tabs.push(Tab::new(doc, &self.langs));
         self.active = self.tabs.len() - 1;
-        let ended = match output.code {
-            Some(0) => "exited 0".to_string(),
-            Some(code) => format!("exited with {code}"),
-            None => "was ended by a signal".to_string(),
-        };
+        let ended = runlog::ending(output.code);
         let label: String = command.chars().take(40).collect();
         let said = format!("{label}: {ended}");
         self.say(&said, output.code != Some(0));
@@ -11630,6 +11614,28 @@ mod tests {
         app.show_run_output("make", &failed);
         let message = app.message().unwrap_or_default().to_string();
         assert!(message.contains("exited with 2"), "{message}");
+    }
+
+    #[test]
+    fn a_running_command_brings_the_loop_back_until_its_output_lands() {
+        let mut app = app("one\n");
+        assert_eq!(app.tick_ms(), TICK_MS);
+        // The channel is not an event, so the loop shortens its sleep for as long
+        // as a command is out: without that the output would wait for a keypress.
+        app.running.start("printf", "printf out", None);
+        assert_eq!(app.tick_ms(), RUNNING_TICK_MS);
+        for _ in 0..200 {
+            app.pump_runs();
+            if app.tabs.len() > 1 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert_eq!(app.tabs.len(), 2, "the output opened a tab");
+        assert_eq!(app.tab().editor.doc.text().as_str(), "out");
+        assert!(app.tab().editor.doc.is_read_only());
+        // And once it is in, the loop goes back to its own cadence.
+        assert_eq!(app.tick_ms(), TICK_MS);
     }
 
     #[test]

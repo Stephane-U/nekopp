@@ -1994,12 +1994,19 @@ file.
 Commands can be saved, and a saved command appears as its own row in this menu,
 labelled with the command itself: a name would be a second thing to invent.
 
-Both front-ends run the same command line through the same expansion. The
-window spawns it detached, so what it prints goes to the terminal the editor
-was started from; the terminal front-end waits for it on a thread of its own and
-puts what it wrote in a read-only tab, with the exit status in the status bar.
-The command runs in the document's own folder, so a relative path in it means
-what the tab shows rather than where the editor was started.
+Both front-ends run the same command line through the same expansion, and both
+now collect what it prints: the command runs on a thread of its own, and its
+output opens in a read-only tab with the exit status in the status bar. Until
+this release the window spawned it detached, so a build's output went to
+whatever terminal started the editor -- which, started from a desktop menu, is
+no terminal at all. The tab is read-only so a console cannot be edited into a
+lie about what the command said.
+
+An answer on a thread is not a keyboard event, so while one command is out the
+loop wakes five times a second instead of once: the output lands on its own,
+without a keypress behind it. The command runs in the document's own folder, so
+a relative path in it means what the tab shows rather than where the editor was
+started.
 
 A command line that is nothing but a web address is not handed to the shell: the
 desktop opens it through `xdg-open`, which is the program that knows which
