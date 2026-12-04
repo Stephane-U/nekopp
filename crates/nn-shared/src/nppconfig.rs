@@ -32,12 +32,13 @@
 
 use std::path::{Path, PathBuf};
 
+use nn_core::run::RunCommand;
 use nn_core::xml::{attribute, elements};
 use nn_core::UdlSet;
 
 use crate::action::Action;
 use crate::keymap::Chord;
-use crate::nppshortcuts::shortcuts_in;
+use crate::nppshortcuts::{commands_in, shortcuts_in};
 use crate::settings::{
     Settings, ThemeChoice, MAX_FONT_SIZE, MAX_TAB_WIDTH, MIN_FONT_SIZE, MIN_TAB_WIDTH,
 };
@@ -83,6 +84,12 @@ pub struct Import {
     pub tab_width: Option<u16>,
     /// The shortcuts the user had changed, in file order.
     pub keymap: Vec<(Action, Chord)>,
+    /// The saved Run commands the installation had, with their chords.
+    ///
+    /// Not a setting on its own, so `apply` merges them into the Run menu: the
+    /// rows a user typed in Notepad++ arrive here as rows they can press, which
+    /// is the half of the import a Linux user switching over would miss most.
+    pub commands: Vec<(RunCommand, Option<Chord>)>,
     /// Shortcut entries naming a command this build does not have.
     pub skipped: usize,
     /// The user-defined languages the installation had.
@@ -158,6 +165,7 @@ impl Import {
         let (bindings, skipped) = shortcuts_in(text);
         self.keymap.extend(bindings);
         self.skipped += skipped;
+        self.commands.extend(commands_in(text));
     }
 
     /// Writes the import into `settings`, returning how many settings changed.
@@ -194,6 +202,25 @@ impl Import {
                 changed += 1;
             }
         }
+        // The Run menu first, because a command's chord is bound to the row the
+        // command lands on: the number is the position in the list, which the
+        // merge is what decides.
+        for (command, chord) in &self.commands {
+            let row = settings.runs.index_of(command);
+            if row.is_none() {
+                settings.runs.add(command.clone());
+                changed += 1;
+            }
+            let Some(chord) = chord else { continue };
+            let Some(row) = row.or_else(|| settings.runs.index_of(command)) else {
+                continue;
+            };
+            let action = Action::RunSaved(row);
+            if settings.keymap.lookup(chord) != Some(action) {
+                settings.keymap.set(action, *chord);
+                changed += 1;
+            }
+        }
         for (action, chord) in &self.keymap {
             if settings.keymap.lookup(chord) != Some(*action) {
                 settings.keymap.set(*action, *chord);
@@ -223,6 +250,9 @@ impl Import {
         }
         if !self.keymap.is_empty() {
             parts.push(counted(self.keymap.len(), "shortcut"));
+        }
+        if !self.commands.is_empty() {
+            parts.push(counted(self.commands.len(), "run command"));
         }
         if !self.langs.is_empty() && honoured.languages {
             parts.push(counted(self.langs.len(), "language"));
@@ -329,6 +359,17 @@ mod tests {
 </NotepadPlus>
 "#;
 
+    /// The same file with a Run menu in it, which is the half a user switching
+    /// over notices: the commands they typed in Notepad++ are rows here.
+    const RUN_COMMANDS: &str = r#"<?xml version="1.0" encoding="UTF-8" ?>
+<NotepadPlus>
+    <UserDefinedCommands>
+        <Command name="Get PHP help" Ctrl="no" Alt="yes" Shift="yes" Key="112">http://www.php.net/$(CURRENT_WORD)</Command>
+        <Command name="Compile" Ctrl="yes" Alt="no" Shift="no" Key="116">make -C $(CURRENT_DIRECTORY)</Command>
+    </UserDefinedCommands>
+</NotepadPlus>
+"#;
+
     const LANGS: &str = r#"<?xml version="1.0" encoding="UTF-8" ?>
 <NotepadPlus>
     <UserLang name="Logfile" ext="log" udlVersion="2.1">
@@ -342,6 +383,34 @@ mod tests {
 
     fn chord(text: &str) -> Chord {
         Chord::parse(text).expect("chord parses")
+    }
+
+    #[test]
+    fn the_run_commands_come_in_with_the_chords_they_carried() {
+        let mut import = Import::default();
+        import.read_shortcuts(RUN_COMMANDS);
+        assert_eq!(import.commands.len(), 2);
+        assert!(import.keymap.is_empty(), "the file names no shortcut");
+        let mut settings = Settings::default();
+        import.apply(&mut settings, Honoured::EVERYTHING);
+        assert_eq!(settings.runs.len(), 2);
+        assert_eq!(
+            settings.runs.commands()[0].command,
+            "http://www.php.net/$(CURRENT_WORD)"
+        );
+        // A command's chord is bound to the row the command landed on, which is
+        // why the apply merges first and numbers after.
+        let chord = Chord::parse("Ctrl+F5").expect("chord");
+        assert_eq!(
+            settings.keymap.lookup(&chord),
+            Some(Action::RunSaved(1))
+        );
+        assert!(import.summary(Honoured::EVERYTHING).contains("2 run commands"));
+        // Importing the same file again is not two of everything: the list is
+        // a set of lines, and the summary stops claiming new rows.
+        let again = import.apply(&mut settings, Honoured::EVERYTHING);
+        assert_eq!(again, 0);
+        assert_eq!(settings.runs.len(), 2);
     }
 
     #[test]

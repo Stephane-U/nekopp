@@ -10556,7 +10556,8 @@ impl State {
             return;
         }
         let keymap = self.settings.keymap.clone();
-        match nppshortcuts::write_shortcuts(&keymap, Path::new(path)) {
+        let runs = self.settings.runs.clone();
+        match nppshortcuts::write_shortcuts(&keymap, &runs, Path::new(path)) {
             Ok(export) => self.status.set_message(Some(export.summary())),
             Err(err) => self
                 .status
@@ -10597,10 +10598,16 @@ impl State {
             return;
         }
         let import = Import::read(Path::new(path));
+        let before = self.settings.runs.len();
         let mut settings = self.settings.clone();
         if import.apply(&mut settings, Honoured::EVERYTHING) > 0 {
             self.prefs.set_settings(settings);
             self.apply_settings();
+        }
+        // A Run command the file brought in is a menu row, and the menu was
+        // built when there were fewer of them.
+        if self.settings.runs.len() != before {
+            self.sync_runs();
         }
         if !import.langs.is_empty() {
             self.take_languages(&import.langs);

@@ -485,13 +485,21 @@ impl Keymap {
             .map(|(_, action)| *action)
     }
 
-    /// The chord shown beside `action` in the menu, empty when it has none.
-    pub fn display(&self, action: Action) -> String {
+    /// The chord bound to `action`, when it has one.
+    ///
+    /// The other direction from [`Keymap::lookup`], for a reader that holds the
+    /// command and wants what presses it: the `shortcuts.xml` export writes a
+    /// saved command's chord on the command's own element.
+    pub fn chord_of(&self, action: Action) -> Option<Chord> {
         self.bindings
             .iter()
             .find(|(_, a)| *a == action)
-            .map(|(chord, _)| chord.render())
-            .unwrap_or_default()
+            .map(|(chord, _)| *chord)
+    }
+
+    /// The chord shown beside `action` in the menu, empty when it has none.
+    pub fn display(&self, action: Action) -> String {
+        self.chord_of(action).map(Chord::render).unwrap_or_default()
     }
 
     /// Every binding, in the order they were made.

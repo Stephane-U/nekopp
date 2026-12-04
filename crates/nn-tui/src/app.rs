@@ -1546,7 +1546,16 @@ impl App {
             view_cols: 0,
             view_rows: 0,
             menus: {
-                let mut menus = Menus::new(&Keymap::default(), &[], false, &[], &[], &[], Erase::CtrlH);
+                let mut menus = Menus::new(
+                    &Keymap::default(),
+                    &[],
+                    false,
+                    &[],
+                    &[],
+                    &[],
+                    &[],
+                    Erase::CtrlH,
+                );
                 menus.set_permanent(!settings.hide_menu_bar);
                 menus
             },
@@ -1923,12 +1932,14 @@ impl App {
             })
             .collect();
         let macros = self.settings.macros.labels();
+        let runs = self.settings.runs.labels();
         let languages = self.langs.names().iter().map(|n| n.to_string()).collect::<Vec<_>>();
         let mut menus = Menus::new(
             &self.keymap,
             &recent,
             self.settings.recent_submenu,
             &macros,
+            &runs,
             &languages,
             self.langs.problems(),
             self.erase,
@@ -4077,8 +4088,9 @@ impl App {
             return;
         }
         let keymap = self.settings.keymap.clone();
+        let runs = self.settings.runs.clone();
         let where_to = std::path::Path::new(path);
-        match nn_shared::nppshortcuts::write_shortcuts(&keymap, where_to) {
+        match nn_shared::nppshortcuts::write_shortcuts(&keymap, &runs, where_to) {
             Ok(export) => {
                 let said = export.summary();
                 self.say(&said, false);
@@ -4173,11 +4185,17 @@ impl App {
             return;
         }
         let import = nppconfig::Import::read(std::path::Path::new(path));
+        let before = self.settings.runs.len();
         let mut settings = self.settings.clone();
         if import.apply(&mut settings, nppconfig::Honoured::TERMINAL) > 0 {
             self.settings = settings;
             self.settings.save();
             self.apply_settings();
+        }
+        // A Run command the file brought in is a menu row, and the menus were
+        // built when there were fewer of them.
+        if self.settings.runs.len() != before {
+            self.rebuild_menus();
         }
         if !import.langs.is_empty() {
             self.take_languages(&import.langs);
@@ -10049,11 +10067,97 @@ mod tests {
         app.export_shortcuts(&path.display().to_string());
         // The bytes are the shared writer's, so the terminal's file is the
         // window's file, and the sentence is the export's own summary.
-        let export = nn_shared::nppshortcuts::render_shortcuts(&app.settings.keymap);
+        let export = nn_shared::nppshortcuts::render_shortcuts(
+            &app.settings.keymap,
+            &app.settings.runs,
+        );
         let written = std::fs::read_to_string(&path).expect("the file was written");
         assert_eq!(written, export.text);
         assert_eq!(app.message(), Some(export.summary().as_str()));
         let _ = std::fs::remove_dir_all(path.parent().expect("a folder"));
+    }
+
+    #[test]
+    fn a_saved_run_command_is_a_row_in_the_run_menu() {
+        // The row a user saves is the row they press next: the menu is rebuilt
+        // when the list changes, and the label is the command line, which is
+        // what the saved row is recognised by.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        own_config("run-row");
+        let mut app = app("\n");
+        app.settings
+            .runs
+            .add(nn_core::run::RunCommand::new("cargo test"));
+        app.rebuild_menus();
+        let menu = app
+            .menus
+            .tree()
+            .iter()
+            .find(|menu| menu.title == "Run")
+            .expect("the Run menu");
+        let row = menu
+            .items
+            .iter()
+            .position(|item| item.english == "cargo test")
+            .expect("a row for the command");
+        assert_eq!(menu.items[row].action, Action::RunSaved(0));
+        // And pressing it runs the same command the window would.
+        assert_eq!(menu.items[row].label, "cargo test");
+    }
+
+    #[test]
+    fn a_saved_run_command_is_in_the_export_and_comes_back_from_it() {
+        // The whole trip through the file both editors read: a command and its
+        // chord out, then the same file back in as a Run menu row with the same
+        // chord on it.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = std::env::temp_dir().join(format!("npp-tui-run-import-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).expect("a folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let mut app = app("one\n");
+        app.settings.runs.add(nn_core::run::RunCommand::new("cargo test"));
+        let chord = nn_shared::keymap::Chord::parse("Ctrl+Alt+9").unwrap();
+        app.settings.keymap.set(Action::RunSaved(0), chord);
+        let path = home.join("shortcuts.xml");
+        app.export_shortcuts(&path.display().to_string());
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("1 command"), "{said}");
+        // Forgetting the row and reading the file back is the import a user does
+        // on a machine that never had the command.
+        app.settings.runs = nn_core::run::RunList::default();
+        app.settings.keymap.unbind(Action::RunSaved(0));
+        app.settings.keymap.unbind(Action::Save);
+        app.import_notepad(&path.display().to_string());
+        assert_eq!(app.settings.runs.len(), 1);
+        assert_eq!(app.settings.runs.commands()[0].command, "cargo test");
+        // The chord came back on the row, and the row is in the menu: the menus
+        // are rebuilt when the number of commands changes.
+        assert_eq!(app.settings.keymap.lookup(&chord), Some(Action::RunSaved(0)));
+        let menu = app
+            .menus
+            .tree()
+            .iter()
+            .find(|menu| menu.title == "Run")
+            .expect("the Run menu");
+        assert!(
+            menu.items.iter().any(|item| item.label == "cargo test"),
+            "the Run menu has no row for the command: {:?}",
+            menu.items.iter().map(|item| &item.label).collect::<Vec<_>>()
+        );
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("1 run command"), "{said}");
+        if let Some(previous) = previous {
+            std::env::set_var("XDG_CONFIG_HOME", previous);
+        } else {
+            std::env::remove_var("XDG_CONFIG_HOME");
+        }
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]

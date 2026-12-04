@@ -824,8 +824,10 @@ disagree about what is wrong with a theme file.
 
 **Import from** takes a whole Notepad++ configuration directory, or any of the
 three files inside it, and keeps what a cell grid can use: the colours named by
-`config.xml`'s dark-mode flag, the tab width, and the shortcuts. The font size is
-left where it was, because a terminal's font is the terminal's, and
+`config.xml`'s dark-mode flag, the tab width, the shortcuts, and the Run menu --
+a command's chord is bound to the row the command lands on, which is why the
+commands are merged before the chords are set. The font size is left where it
+was, because a terminal's font is the terminal's, and
 `userDefineLang.xml` is read and kept, because the languages are a file both
 front-ends read rather than a registry a terminal cannot have. The font size is
 the one thing left out, and the sentence says so instead of claiming an import
@@ -2037,6 +2039,10 @@ about it. The document is still saved first when the row asks to be, so a
 
 "Validate shortcuts.xml" reads a shortcuts file and reports which rows this
 build does not know, which is what makes an import trustworthy.
+
+The commands themselves are in "Export Shortcuts...", under the section Notepad++
+keeps them in, and an import brings them back: a user moving a Notepad++ folder
+over gets their Run menu, chords and all, rather than the rows they have to retype.
 
 - Run... (`F5`)
 - Delete Run Command... (shown once something is saved)
@@ -4739,6 +4745,25 @@ guessed at. "Export Shortcuts..." goes the other way and is partial for the same
 reason, and "Validate shortcuts.xml" is what makes the round trip trustworthy: it
 reads a file written by either program and lists the rows the other one would not
 understand.
+
+The Run menu travels too, in the section Notepad++ keeps it in. Each saved
+command becomes a `<Command>` element under `<UserDefinedCommands>`, with its
+chord on the element and its command line as the element's text, which is the
+shape Notepad++'s own dialog writes and the shape its reader looks for; reading
+the file back brings those rows into the Run menu with their chords, and a
+command already saved is not added twice, so importing the same installation
+again is not two of everything. What the file cannot carry is the "save the
+document first" flag: Notepad++ keeps no such thing, so a command read from a
+file saves first, which is this editor's default and the failure worth avoiding.
+
+The element spelling is the one thing worth knowing about the internal commands,
+because getting it wrong costs nothing visible. A menu command is `<Shortcut
+id="41005" ...>` under `<InternalCommands>`; a `<ScintKey menuCmdID="...">` is a
+Scintilla message and belongs under `<ScintillaKeys>`, and Notepad++ skips one
+found in the wrong place without a word. This editor wrote the second spelling
+until the source was read, which made an export that looked right and imported as
+nothing. Both spellings are accepted on the way in, so a file written by the older
+build still reads.
 
 ## Configuration Files
 

@@ -21,16 +21,23 @@
 //! left to a shell is the prompt that asks for a path and the line it says
 //! afterwards.
 //!
+//! Two of the file's four sections are filled here: `<InternalCommands>`, which
+//! is the keymap, and `<UserDefinedCommands>`, which is the Run menu. Both are
+//! written in the spelling the Notepad++ source uses -- `Preferences.cpp`'s
+//! `insertCmd` and `insertUserCmd` -- because a file that is nearly the right
+//! shape is a file that imports as nothing, without a word to say so.
+//!
 //! The reader is a scanner rather than a parser, for the reason the import is:
-//! this subset is a handful of `<ScintKey>` elements with quoted attributes, and
-//! a crate of its own for that would be a dependency to keep current. Nothing
-//! here fails on bad input -- an entry it cannot make sense of is counted as a
-//! shortcut this build does not have, which is the one thing a reader needs
-//! told before importing.
+//! this subset is a handful of elements with quoted attributes, and a crate of
+//! its own for that would be a dependency to keep current. Nothing here fails on
+//! bad input -- an entry it cannot make sense of is counted as a shortcut this
+//! build does not have, which is the one thing a reader needs told before
+//! importing.
 
 use std::path::Path;
 
-use nn_core::xml::{attribute, elements, Element};
+use nn_core::run::{RunCommand, RunList};
+use nn_core::xml::{attribute, elements, unescape, Element};
 
 use crate::action::Action;
 use crate::keymap::{Chord, KeyName, Keymap};
@@ -44,16 +51,17 @@ pub struct Export {
     pub written: usize,
     /// How many were left out because Notepad++ has no number for them.
     pub skipped: usize,
+    /// How many saved Run commands were written.
+    pub commands: usize,
 }
 
 impl Export {
     /// A one-line description of what was written, for the status bar.
     pub fn summary(&self) -> String {
-        let mut out = format!(
-            "Exported {} shortcut{}",
-            self.written,
-            if self.written == 1 { "" } else { "s" }
-        );
+        let mut out = format!("Exported {}", counted(self.written, "shortcut"));
+        if self.commands > 0 {
+            out.push_str(&format!(" and {}", counted(self.commands, "command")));
+        }
         if self.skipped > 0 {
             out.push_str(&format!(" ({} skipped)", self.skipped));
         }
@@ -61,13 +69,24 @@ impl Export {
     }
 }
 
-/// Renders `keymap` as a `shortcuts.xml` Notepad++ can read.
+/// `count` followed by `word`, pluralised when it is not one.
+fn counted(count: usize, word: &str) -> String {
+    if count == 1 {
+        format!("{count} {word}")
+    } else {
+        format!("{count} {word}s")
+    }
+}
+
+/// Renders `keymap` and `runs` as a `shortcuts.xml` Notepad++ can read.
 ///
-/// The file is the same shape Notepad++ writes: one `<ScintKey>` per binding
-/// inside `<InternalCommands>`, with the three modifier attributes spelled
-/// `yes`/`no` and the key as a decimal virtual-key code. `ScintID` is zero
-/// throughout because every binding here is a menu command rather than a
-/// Scintilla message.
+/// The file is the same shape Notepad++ writes. `<InternalCommands>` holds one
+/// `<Shortcut>` per binding, with the three modifier attributes spelled
+/// `yes`/`no` and the key as a decimal virtual-key code, and
+/// `<UserDefinedCommands>` holds one `<Command>` per saved Run command -- its
+/// chord on the element, its command line as the element's text, and the command
+/// line again as the name, because that is what this editor's Run menu labels
+/// the row with.
 ///
 /// Two things are left out, and both are counted rather than guessed at. A
 /// command Notepad++ has no number for -- anything this editor added, such as
@@ -78,8 +97,11 @@ impl Export {
 ///
 /// The rows are sorted by command number so the file is stable: rebinding a
 /// command moves its row rather than appending a second one, and two exports of
-/// the same keymap are byte-identical.
-pub fn render_shortcuts(keymap: &Keymap) -> Export {
+/// the same keymap are byte-identical. `<Macros>` stays empty: a recorded macro
+/// here is a list of this editor's own edits, and Notepad++'s is a list of
+/// Scintilla messages, so writing ours there would be inventing steps it would
+/// then run.
+pub fn render_shortcuts(keymap: &Keymap, runs: &RunList) -> Export {
     let mut rows: Vec<(u32, Chord)> = Vec::new();
     let mut skipped = 0;
     for (chord, action) in keymap.bindings() {
@@ -97,18 +119,34 @@ pub fn render_shortcuts(keymap: &Keymap) -> Export {
         // `to_vk` was checked above, so the unwrap cannot fire.
         let key = chord.key.to_vk().unwrap_or(0);
         text.push_str(&format!(
-            "        <ScintKey ScintID=\"0\" menuCmdID=\"{id}\" Ctrl=\"{}\" Alt=\"{}\" Shift=\"{}\" Key=\"{key}\" />\n",
+            "        <Shortcut id=\"{id}\" Ctrl=\"{}\" Alt=\"{}\" Shift=\"{}\" Key=\"{key}\" />\n",
             yes_no(chord.ctrl),
             yes_no(chord.alt),
             yes_no(chord.shift),
         ));
     }
     text.push_str("    </InternalCommands>\n");
-    // Notepad++ reads these three sections unconditionally. Writing them empty
-    // keeps the file structurally what it expects, so an export does not look
-    // like a truncated file to it.
     text.push_str("    <Macros>\n    </Macros>\n");
-    text.push_str("    <UserDefinedCommands>\n    </UserDefinedCommands>\n");
+    text.push_str("    <UserDefinedCommands>\n");
+    for (index, command) in runs.commands().iter().enumerate() {
+        let chord = keymap.chord_of(Action::RunSaved(index));
+        // A command with no chord keeps `Key="0"`, which is what Notepad++'s own
+        // dialog writes for one and what its reader takes as "no shortcut".
+        let key = chord.and_then(|chord| chord.key.to_vk()).unwrap_or(0);
+        let (ctrl, alt, shift) = match chord {
+            Some(chord) => (
+                yes_no(chord.ctrl),
+                yes_no(chord.alt),
+                yes_no(chord.shift),
+            ),
+            None => ("no", "no", "no"),
+        };
+        let line = escape(&command.command);
+        text.push_str(&format!(
+            "        <Command name=\"{line}\" Ctrl=\"{ctrl}\" Alt=\"{alt}\" Shift=\"{shift}\" Key=\"{key}\">{line}</Command>\n",
+        ));
+    }
+    text.push_str("    </UserDefinedCommands>\n");
     text.push_str("    <PluginCommands>\n    </PluginCommands>\n");
     text.push_str("</NotepadPlus>\n");
 
@@ -116,12 +154,18 @@ pub fn render_shortcuts(keymap: &Keymap) -> Export {
         text,
         written: rows.len(),
         skipped,
+        commands: runs.len(),
     }
 }
 
-/// Writes `keymap` to `path` as a `shortcuts.xml`, creating the directory.
-pub fn write_shortcuts(keymap: &Keymap, path: &Path) -> std::io::Result<Export> {
-    let export = render_shortcuts(keymap);
+/// Writes `keymap` and `runs` to `path` as a `shortcuts.xml`, creating the
+/// directory.
+pub fn write_shortcuts(
+    keymap: &Keymap,
+    runs: &RunList,
+    path: &Path,
+) -> std::io::Result<Export> {
+    let export = render_shortcuts(keymap, runs);
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             std::fs::create_dir_all(parent)?;
@@ -129,6 +173,28 @@ pub fn write_shortcuts(keymap: &Keymap, path: &Path) -> std::io::Result<Export> 
     }
     std::fs::write(path, &export.text)?;
     Ok(export)
+}
+
+/// `text` with the four characters that would end an attribute or start an
+/// entity replaced, and nothing else.
+///
+/// `nn_core::xml`'s version escapes the apostrophe too, which is right for a
+/// file whose values may be single-quoted and wrong here: every attribute in
+/// this file is double-quoted, and a shell one-liner is full of apostrophes, so
+/// escaping them would fill the file with `&apos;` that Notepad++ shows as
+/// itself in a menu.
+fn escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 /// The chord a `ScintKey` element describes.
@@ -220,22 +286,56 @@ fn command_id(action: Action) -> Option<u32> {
 /// The count is the point of reading the file at all: a shortcut naming a
 /// command this build has no number for is the one thing that would disappear
 /// without a word.
+///
+/// Two spellings are read. Notepad++ names a menu command `<Shortcut id="...">`
+/// under `<InternalCommands>`, and a Scintilla message `<ScintKey
+/// menuCmdID="...">` under `<ScintillaKeys>`; the first is what its own files
+/// carry and the second is what this editor's export wrote until it was fixed,
+/// so a file from either is still read.
 pub fn shortcuts_in(text: &str) -> (Vec<(Action, Chord)>, usize) {
     let mut bindings = Vec::new();
     let mut skipped = 0;
-    for element in elements(text, "ScintKey") {
-        let Some(chord) = chord_of(&element) else {
-            continue;
-        };
-        let action = attribute(&element, "menuCmdID")
-            .and_then(|id| id.parse::<u32>().ok())
-            .and_then(command_of);
-        match action {
-            Some(action) => bindings.push((action, chord)),
-            None => skipped += 1,
+    for (tag, id_attribute) in [("Shortcut", "id"), ("ScintKey", "menuCmdID")] {
+        for element in elements(text, tag) {
+            let Some(chord) = chord_of(&element) else {
+                continue;
+            };
+            let action = attribute(&element, id_attribute)
+                .and_then(|id| id.parse::<u32>().ok())
+                .and_then(command_of);
+            match action {
+                Some(action) => bindings.push((action, chord)),
+                None => skipped += 1,
+            }
         }
     }
     (bindings, skipped)
+}
+
+/// The saved Run commands a `shortcuts.xml` names, with the chord each one
+/// carries.
+///
+/// A `<Command>` is one row of Notepad++'s Run menu: the element's text is the
+/// command line and the attributes are the chord. The `name` attribute is read
+/// past rather than kept, because this editor labels a saved command with the
+/// command itself -- a name would be a second thing to invent and keep in sync
+/// -- and the command line is the half that cannot be recovered from anything
+/// else.
+///
+/// `save_first` comes back on, which is this editor's default. Notepad++ keeps
+/// no such flag in this file, so there is nothing to read it from, and running a
+/// stale file is the failure worth avoiding.
+pub fn commands_in(text: &str) -> Vec<(RunCommand, Option<Chord>)> {
+    let mut out = Vec::new();
+    for element in elements(text, "Command") {
+        let body = unescape(element.body);
+        let command = body.trim();
+        if command.is_empty() {
+            continue;
+        }
+        out.push((RunCommand::new(command), chord_of(&element)));
+    }
+    out
 }
 
 /// What checking a `shortcuts.xml` found.
@@ -243,6 +343,8 @@ pub fn shortcuts_in(text: &str) -> (Vec<(Action, Chord)>, usize) {
 pub struct Check {
     /// How many bindings the file names that this build has.
     pub bindings: usize,
+    /// How many saved Run commands the file names.
+    pub commands: usize,
     /// How many it names that this build does not have.
     pub skipped: usize,
 }
@@ -254,15 +356,19 @@ impl Check {
     /// front-ends run the same row and a reader who has used both should not
     /// have to notice the words differ.
     pub fn summary(&self, path: &Path) -> String {
-        if self.bindings == 0 && self.skipped == 0 {
+        if self.bindings == 0 && self.skipped == 0 && self.commands == 0 {
             return format!("{}: no shortcuts found", path.display());
         }
-        format!(
+        let mut said = format!(
             "{}: {} shortcut(s), {} not recognised",
             path.display(),
             self.bindings,
             self.skipped
-        )
+        );
+        if self.commands > 0 {
+            said.push_str(&format!(", {} run command(s)", self.commands));
+        }
+        said
     }
 }
 
@@ -279,6 +385,7 @@ pub fn check(path: &Path) -> Result<Check, String> {
     let (bindings, skipped) = shortcuts_in(&text);
     Ok(Check {
         bindings: bindings.len(),
+        commands: commands_in(&text).len(),
         skipped,
     })
 }
@@ -366,17 +473,97 @@ mod tests {
         }
     }
 
-    #[test]
-    fn an_export_names_the_commands_notepad_plus_knows() {
+    fn keymap_with_save() -> Keymap {
         let mut keymap = Keymap::default();
         keymap.set(Action::Save, chord("Ctrl+Shift+S"));
-        let export = render_shortcuts(&keymap);
+        keymap
+    }
+
+    #[test]
+    fn an_export_names_the_commands_notepad_plus_knows() {
+        let export = render_shortcuts(&keymap_with_save(), &RunList::default());
+        // Notepad++ reads `<InternalCommands><Shortcut id="...">`; a `ScintKey`
+        // element there is a Scintilla message and is skipped in silence, which
+        // is what this export used to write.
         assert!(export.text.contains(
-            r#"<ScintKey ScintID="0" menuCmdID="41005" Ctrl="yes" Alt="no" Shift="yes" Key="83" />"#
+            r#"<Shortcut id="41005" Ctrl="yes" Alt="no" Shift="yes" Key="83" />"#
         ));
+        assert!(!export.text.contains("ScintKey"), "{}", export.text);
         assert!(export.text.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n"));
         assert!(export.text.contains("<InternalCommands>"));
         assert!(export.text.ends_with("</NotepadPlus>\n"));
+    }
+
+    #[test]
+    fn a_saved_run_command_is_exported_with_its_chord_and_its_line() {
+        let mut runs = RunList::default();
+        runs.add(RunCommand::new("cargo build --release"));
+        runs.add(RunCommand::new("printf '%s' \"$(FILE_NAME)\""));
+        let mut keymap = Keymap::default();
+        keymap.set(Action::RunSaved(1), chord("Ctrl+Alt+7"));
+        let export = render_shortcuts(&keymap, &runs);
+        assert_eq!(export.commands, 2);
+        // The chord sits on the command's own element, `Key="0"` means none, and
+        // the body is the command line with the four characters that would end
+        // an attribute escaped -- the apostrophes left alone.
+        assert!(export.text.contains(concat!(
+            r#"<Command name="cargo build --release" Ctrl="no" Alt="no" Shift="no" Key="0">"#,
+            "cargo build --release</Command>",
+        )), "{}", export.text);
+        assert!(export.text.contains(concat!(
+            r#"<Command name="printf '%s' &quot;$(FILE_NAME)&quot;" Ctrl="yes" Alt="yes" Shift="no" Key="55">"#,
+            "printf '%s' &quot;$(FILE_NAME)&quot;</Command>",
+        )), "{}", export.text);
+        assert!(export.summary().contains("2 commands"), "{}", export.summary());
+    }
+
+    #[test]
+    fn an_exported_run_command_reads_back_as_the_same_row() {
+        let mut runs = RunList::default();
+        runs.add(RunCommand::new("sed -i 's/a<b>/&amp;/g' $(FULL_CURRENT_PATH)"));
+        let mut keymap = Keymap::default();
+        keymap.set(Action::RunSaved(0), chord("Ctrl+Alt+8"));
+        let export = render_shortcuts(&keymap, &runs);
+        let read = commands_in(&export.text);
+        assert_eq!(read.len(), 1);
+        let (command, read_chord) = read[0].clone();
+        // The line comes back byte for byte, entities and all, and the chord
+        // comes back as the one that was bound.
+        assert_eq!(command.command, runs.commands()[0].command);
+        assert_eq!(read_chord, Some(chord("Ctrl+Alt+8")));
+    }
+
+    #[test]
+    fn a_command_with_no_chord_reads_back_without_one() {
+        let mut runs = RunList::default();
+        runs.add(RunCommand::new("make"));
+        let export = render_shortcuts(&Keymap::default(), &runs);
+        let read = commands_in(&export.text);
+        assert_eq!(read.len(), 1);
+        assert_eq!(read[0].1, None);
+    }
+
+    #[test]
+    fn a_notepad_plus_command_file_brings_its_rows_in() {
+        let text = concat!(
+            "<NotepadPlus><UserDefinedCommands>\n",
+            r#"<Command name="Get PHP help" Ctrl="no" Alt="yes" Shift="yes" Key="112">http://www.php.net/$(CURRENT_WORD)</Command>"#,
+            "\n",
+            r#"<Command name="empty" Ctrl="no" Alt="no" Shift="no" Key="0">  </Command>"#,
+            "\n",
+            "</UserDefinedCommands></NotepadPlus>",
+        );
+        let read = commands_in(text);
+        // The blank one is not a row: it would be a menu item that runs nothing.
+        assert_eq!(read.len(), 1);
+        assert_eq!(
+            read[0].0.command,
+            "http://www.php.net/$(CURRENT_WORD)"
+        );
+        assert_eq!(read[0].1, Some(chord("Alt+Shift+F1")));
+        // A command read from a file saves first, because the file has no such
+        // flag and a stale file is the failure worth avoiding.
+        assert!(read[0].0.save_first);
     }
 
     #[test]
@@ -384,7 +571,7 @@ mod tests {
         // The split commands and the character panel are this editor's own;
         // Notepad++ has no number for them, so they cannot be written.
         let keymap = Keymap::default();
-        let export = render_shortcuts(&keymap);
+        let export = render_shortcuts(&keymap, &RunList::default());
         assert_eq!(export.written + export.skipped, keymap.bindings().len());
         assert!(export.skipped > 0);
         assert!(!export.text.contains("SplitVertical"));
@@ -397,7 +584,7 @@ mod tests {
         let mut keymap = Keymap::default();
         keymap.set(Action::Save, chord("Ctrl+Shift+S"));
         keymap.set(Action::Find, chord("Ctrl+Alt+F"));
-        let export = render_shortcuts(&keymap);
+        let export = render_shortcuts(&keymap, &RunList::default());
 
         let (bindings, _) = shortcuts_in(&export.text);
         assert_eq!(bindings.len(), export.written);
@@ -409,11 +596,12 @@ mod tests {
     #[test]
     fn an_export_is_sorted_by_command_number() {
         let keymap = Keymap::default();
-        let export = render_shortcuts(&keymap);
+        let export = render_shortcuts(&keymap, &RunList::default());
         let ids: Vec<u32> = export
             .text
             .lines()
-            .filter_map(|line| line.split("menuCmdID=\"").nth(1))
+            .filter(|line| line.trim_start().starts_with("<Shortcut id=\""))
+            .filter_map(|line| line.split("id=\"").nth(1))
             .filter_map(|rest| rest.split('"').next())
             .filter_map(|id| id.parse().ok())
             .collect();
@@ -424,7 +612,11 @@ mod tests {
     #[test]
     fn two_exports_of_the_same_keymap_are_identical() {
         let keymap = Keymap::default();
-        assert_eq!(render_shortcuts(&keymap), render_shortcuts(&keymap));
+        let runs = RunList::default();
+        assert_eq!(
+            render_shortcuts(&keymap, &runs),
+            render_shortcuts(&keymap, &runs)
+        );
     }
 
     #[test]
@@ -433,14 +625,28 @@ mod tests {
             text: String::new(),
             written: 1,
             skipped: 0,
+            commands: 0,
         };
         assert_eq!(export.summary(), "Exported 1 shortcut");
         let export = Export {
             text: String::new(),
             written: 4,
             skipped: 2,
+            commands: 0,
         };
         assert_eq!(export.summary(), "Exported 4 shortcuts (2 skipped)");
+        // A file with a Run menu in it says so, and counts it in the same
+        // sentence rather than a second one.
+        let export = Export {
+            text: String::new(),
+            written: 4,
+            skipped: 2,
+            commands: 1,
+        };
+        assert_eq!(
+            export.summary(),
+            "Exported 4 shortcuts and 1 command (2 skipped)"
+        );
     }
 
     #[test]
@@ -451,7 +657,7 @@ mod tests {
             std::thread::current().id()
         ));
         let path = dir.join("nested").join("shortcuts.xml");
-        let export = write_shortcuts(&Keymap::default(), &path).expect("writes");
+        let export = write_shortcuts(&Keymap::default(), &RunList::default(), &path).expect("writes");
         let text = std::fs::read_to_string(&path).expect("reads back");
         assert_eq!(text, export.text);
         let _ = std::fs::remove_dir_all(&dir);
@@ -472,6 +678,7 @@ mod tests {
             checked,
             Check {
                 bindings: 3,
+                commands: 0,
                 skipped: 1
             }
         );
@@ -486,6 +693,27 @@ mod tests {
         std::fs::write(&empty, "<NotepadPlus></NotepadPlus>").expect("writes");
         let checked = check(&empty).expect("a file that is there");
         assert!(checked.summary(&empty).ends_with(": no shortcuts found"));
+        // A file that holds only Run commands is a file worth checking, so its
+        // sentence names them instead of saying there is nothing in it.
+        let with_commands = dir.join("commands.xml");
+        std::fs::write(
+            &with_commands,
+            concat!(
+                "<NotepadPlus><UserDefinedCommands>",
+                r#"<Command name="make" Ctrl="no" Alt="no" Shift="no" Key="0">make</Command>"#,
+                "</UserDefinedCommands></NotepadPlus>",
+            ),
+        )
+        .expect("writes");
+        let checked = check(&with_commands).expect("a file that is there");
+        assert_eq!(checked.commands, 1);
+        assert!(
+            checked
+                .summary(&with_commands)
+                .ends_with(": 0 shortcut(s), 0 not recognised, 1 run command(s)"),
+            "{}",
+            checked.summary(&with_commands)
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

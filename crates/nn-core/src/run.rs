@@ -218,12 +218,12 @@ impl RunList {
         &self.commands
     }
 
-    /// Whether the list is empty.
     /// How many commands are saved.
     pub fn len(&self) -> usize {
         self.commands.len()
     }
 
+    /// Whether the list is empty.
     pub fn is_empty(&self) -> bool {
         self.commands.is_empty()
     }
@@ -254,6 +254,50 @@ impl RunList {
     /// The command at `index`.
     pub fn get(&self, index: usize) -> Option<&RunCommand> {
         self.commands.get(index)
+    }
+
+    /// The rows the Run menu draws, one per saved command.
+    ///
+    /// The label is the command line, shortened by [`RunCommand::label`], which
+    /// is what the window's menu shows: a menu row that read `Run Saved 2` would
+    /// name nothing a user could pick between.
+    pub fn labels(&self) -> Vec<String> {
+        self.commands
+            .iter()
+            .map(|command| command.label())
+            .collect()
+    }
+
+    /// Where `command` sits in the list, for the row it is drawn as.
+    ///
+    /// The comparison is on the command line alone, because that is what makes
+    /// two rows the same row: `add` replaces an identical line rather than
+    /// appending a second one.
+    pub fn index_of(&self, command: &RunCommand) -> Option<usize> {
+        self.commands
+            .iter()
+            .position(|saved| saved.command == command.command)
+    }
+
+    /// Adds every command in `commands` this list does not already hold, and
+    /// says how many were new.
+    ///
+    /// The count is what a `shortcuts.xml` import reports: a reader who ran the
+    /// import twice wants to be told the second time brought nothing, rather
+    /// than reading a summary that claims the same five commands again.
+    pub fn merge(&mut self, commands: &[RunCommand]) -> usize {
+        let mut added = 0;
+        for command in commands {
+            if self.index_of(command).is_some() {
+                continue;
+            }
+            if command.command.trim().is_empty() {
+                continue;
+            }
+            self.add(command.clone());
+            added += 1;
+        }
+        added
     }
 
     /// Reads the `run` lines of a settings file.
@@ -670,6 +714,40 @@ mod tests {
             list.commands()[0].command,
             "gcc -o $(NAME_PART) $(FULL_CURRENT_PATH)"
         );
+    }
+
+    #[test]
+    fn merging_brings_in_what_is_new_and_counts_it() {
+        let mut list = RunList::default();
+        list.add(RunCommand::new("make"));
+        let read = [
+            RunCommand::new("make"),
+            RunCommand::new("cargo test"),
+            RunCommand::new("   "),
+        ];
+        // The one already saved is not a second row, the blank one is not a row
+        // at all, so the answer is one.
+        assert_eq!(list.merge(&read), 1);
+        assert_eq!(list.len(), 2);
+        assert_eq!(list.commands()[1].command, "cargo test");
+        // A second merge of the same file brings nothing, which is what the
+        // import's summary reports.
+        assert_eq!(list.merge(&read), 0);
+    }
+
+    #[test]
+    fn a_command_is_found_by_its_line() {
+        let mut list = RunList::default();
+        list.add(RunCommand::new("make"));
+        list.add(RunCommand {
+            command: "make install".to_string(),
+            save_first: false,
+        });
+        assert_eq!(list.index_of(&RunCommand::new("make")), Some(0));
+        // `save_first` is not part of the identity: the row is the line, and
+        // adding it again replaces rather than appending.
+        assert_eq!(list.index_of(&RunCommand::new("make install")), Some(1));
+        assert_eq!(list.index_of(&RunCommand::new("nothing")), None);
     }
 
     #[test]

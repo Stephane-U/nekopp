@@ -115,16 +115,19 @@ impl Menus {
     /// The bar, built from the shared tree with the chords from `keymap` and the
     /// recent files from `recent`.
     ///
-    /// The recent list is part of the tree rather than something the File menu
-    /// adds when it is opened, because the shared tree is the one place that
-    /// knows the File menu's rows are in the order Notepad++ puts them. A new
-    /// recent file therefore means a new tree, which is what the shell rebuilds
-    /// when its list changes.
+    /// The recent list and the two saved lists -- the macros and the Run
+    /// commands -- are part of the tree rather than something their menus add
+    /// when they are opened, because the shared tree is the one place that knows
+    /// the rows are in the order Notepad++ puts them. A new recent file, macro
+    /// or command therefore means a new tree, which is what the shell rebuilds
+    /// when one of the lists changes.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         keymap: &Keymap,
         recent: &[String],
         recent_submenu: bool,
         macros: &[String],
+        runs: &[String],
         languages: &[String],
         language_problems: &[String],
         erase: Erase,
@@ -142,10 +145,10 @@ impl Menus {
             recent,
             recent_submenu,
             macros,
+            runs,
             languages,
             language_problems,
             themes: &themes,
-            ..Contents::default()
         });
         for menu in &mut menus {
             fill_shortcuts(keymap, &mut menu.items, erase);
@@ -942,7 +945,7 @@ mod tests {
     use nn_shared::theme::ThemeChoice;
 
     fn bar() -> Menus {
-        Menus::new(&Keymap::default(), &[], false, &[], &[], &[], Erase::CtrlH)
+        Menus::new(&Keymap::default(), &[], false, &[], &[], &[], &[], Erase::CtrlH)
     }
 
     /// A catalogue written in this editor's own schema: one file, no ids.
@@ -974,14 +977,14 @@ mod tests {
         let names = ["one.txt".to_string(), "two.txt".to_string()];
         // Inline by default: the rows are the File menu's own, between Open and
         // the next separator.
-        let inline = Menus::new(&Keymap::default(), &names, false, &[], &[], &[], Erase::CtrlH);
+        let inline = Menus::new(&Keymap::default(), &names, false, &[], &[], &[], &[], Erase::CtrlH);
         let file = &inline.tree()[0].items;
         assert!(file.iter().any(|i| i.action == Action::OpenRecent(0)));
         assert!(file.iter().any(|i| i.action == Action::ClearRecent));
         assert!(!file.iter().any(|i| i.english == "Recent Files"));
         // One level down when it is on: nothing of the list is left at the top,
         // and the submenu holds the entries and the three rows about them.
-        let nested = Menus::new(&Keymap::default(), &names, true, &[], &[], &[], Erase::CtrlH);
+        let nested = Menus::new(&Keymap::default(), &names, true, &[], &[], &[], &[], Erase::CtrlH);
         let file = &nested.tree()[0].items;
         assert!(!file.iter().any(|i| i.action == Action::OpenRecent(0)));
         let submenu = file
@@ -1002,6 +1005,7 @@ mod tests {
             &Keymap::default(),
             &[],
             false,
+            &[],
             &[],
             &names,
             &problems,
@@ -1039,6 +1043,7 @@ mod tests {
             &Keymap::default(),
             &[],
             false,
+            &[],
             &[],
             &names,
             &problems,
