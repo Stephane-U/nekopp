@@ -47,7 +47,6 @@ use nn_app::layout::{self, Rect};
 use nn_shared::nppconfig::{self, Honoured};
 use nn_shared::nppshortcuts;
 use nn_app::themes;
-use nn_core::fold::BraceFolder;
 use nn_core::run::{RunCommand, RunContext};
 use nn_core::{
     file_stamp, lines, now_secs, path_prefix, prefix_range,
@@ -285,7 +284,10 @@ fn save_langs(langs: &UdlSet) {
 struct Tab {
     editor: Editor,
     highlighter: Highlighter,
-    folder: BraceFolder,
+    /// The folder this document's language asks for: brackets, or a
+    /// user-defined language's own words. Chosen once, when the language is
+    /// set, by `nn_shared::fold::Folder::for_language`.
+    folder: nn_shared::fold::Folder,
     /// The language highlighting this document.
     ///
     /// The choice is per tab rather than per extension so that a file with the
@@ -407,7 +409,7 @@ impl Tab {
         let head = editor.doc.line(0);
         let language = Language::for_path(langs, editor.doc.path(), &head);
         let highlighter = Highlighter::new(language.lexer(langs));
-        let folder = BraceFolder;
+        let folder = nn_shared::fold::Folder::for_language(langs, language);
         let mirror_rev = editor.doc.revision();
         let mut tab = Self {
             editor,
@@ -480,6 +482,10 @@ impl Tab {
         }
         self.language = language;
         self.highlighter.set_lexer(language.lexer(langs));
+        // A language's folding words come with it, so the folder is chosen
+        // again: a definition that names `If`/`End If` folds by them, and one
+        // that names nothing keeps the brackets it had.
+        self.folder = nn_shared::fold::Folder::for_language(langs, language);
         // Every line's state is written by a new lexer, so a large document is
         // left with the page it had and anything else is coloured whole, which
         // is what a language change has always meant.

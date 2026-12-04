@@ -148,6 +148,7 @@ pub mod doclist;
 pub mod filekind;
 pub mod filetype;
 pub mod findpaste;
+pub mod fold;
 pub mod group;
 pub mod hint;
 pub mod history;

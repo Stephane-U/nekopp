@@ -28,7 +28,6 @@
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use nn_core::fold::BraceFolder;
 use nn_core::hash::Hash;
 use nn_core::paths::absolute;
 use nn_core::plugin::Context;
@@ -391,6 +390,10 @@ pub struct Tab {
     /// ones the file holds, and the ones above it are changes made since. Zero
     /// for a document nobody has saved, which is the file's own text.
     saved_depth: usize,
+    /// The folder this document's language asks for: brackets, or a
+    /// user-defined language's own words, chosen by
+    /// `nn_shared::fold::Folder::for_language` when the language is set.
+    folder: nn_shared::fold::Folder,
 }
 
 impl Tab {
@@ -420,6 +423,7 @@ impl Tab {
             desired_row: None,
             stamp: nn_shared::mru::stamp(),
             saved_depth: 0,
+            folder: nn_shared::fold::Folder::for_language(langs, language),
         };
         // The page, not the file. A frame colours the lines it is about to show,
         // which is the same work for a screenful of a 19.6 MB document as for a
@@ -442,7 +446,7 @@ impl Tab {
         }
         self.highlighter
             .highlight_lines(&mut self.editor.doc, from, to - from);
-        BraceFolder.apply_lines(&mut self.editor.doc, from, to - from);
+        self.folder.apply_lines(&mut self.editor.doc, from, to - from);
         self.styled_from = from;
         self.styled_to = to;
     }
@@ -459,7 +463,7 @@ impl Tab {
             return;
         }
         self.highlighter.highlight_all(&mut self.editor.doc);
-        BraceFolder.apply(&mut self.editor.doc);
+        self.folder.apply(&mut self.editor.doc);
         self.styled_from = 0;
         self.styled_to = self.editor.doc.len_lines();
     }
@@ -475,6 +479,10 @@ impl Tab {
         }
         self.language = language;
         self.highlighter = Highlighter::new(language.lexer(langs));
+        // A language brings its folding words with it, so the folder is chosen
+        // again: a definition that names `If`/`End If` folds by them, and one
+        // that names nothing keeps the brackets it had.
+        self.folder = nn_shared::fold::Folder::for_language(langs, language);
         // Every line's state is written by a new lexer, so the range the old one
         // filled is worth nothing: a large document keeps the page it had, and
         // anything else is coloured whole, which is what a language change has
@@ -6911,7 +6919,7 @@ impl App {
         // Folding reads the styles the highlighter just wrote, and a large file
         // is left unfolded for the reason it is left unhighlighted.
         if !tab.editor.is_large() {
-            BraceFolder.apply_from(&mut tab.editor.doc, line);
+            tab.folder.apply_from(&mut tab.editor.doc, line);
         }
     }
 
@@ -7165,7 +7173,7 @@ impl App {
         } else {
             let tab = &mut self.tabs[self.active];
             tab.highlighter.highlight_all(&mut tab.editor.doc);
-            BraceFolder.apply(&mut tab.editor.doc);
+            tab.folder.apply(&mut tab.editor.doc);
         }
         // The change history is a list of what has just been edited, so every
         // edit is a row: this is the one place they all pass through.
@@ -9004,7 +9012,7 @@ impl nn_shared::host::Host for App {
                 Ok(()) => {
                     if !tab.editor.is_large() {
                         tab.highlighter.highlight_all(&mut tab.editor.doc);
-                        BraceFolder.apply(&mut tab.editor.doc);
+                        tab.folder.apply(&mut tab.editor.doc);
                     }
                     let caret = tab.editor.caret();
                     tab.editor.set_caret(caret);
@@ -19596,5 +19604,39 @@ mod tests {
             .collect();
         assert_eq!(without, ["alpine()"]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_user_defined_language_folds_by_its_own_words_in_this_shell_too() {
+        // The definition names `If` / `Else` / `End If`; the folder comes from
+        // `nn_shared::fold`, so the terminal and the window fold by the same
+        // words, and a definition that names none keeps the brackets.
+        const BLOCKS: &str = r#"<UserLang name="Block" ext="blk">
+            <KeywordLists>
+              <Keywords name="Folders in code1, open">If</Keywords>
+              <Keywords name="Folders in code1, middle">Else</Keywords>
+              <Keywords name="Folders in code1, close">End If</Keywords>
+            </KeywordLists>
+        </UserLang>"#;
+
+        let mut blocks = app("If x\n  body\nEnd If\n");
+        blocks.langs.add(nn_core::Udl::parse(BLOCKS).remove(0));
+        blocks.set_language(Language::Udl(0));
+        let doc = &blocks.tab().editor.doc;
+        assert!(
+            nn_core::is_fold_header(doc.fold_level(0)),
+            "the `If` line opens a block"
+        );
+        assert_eq!(doc.fold_end(0), 1, "the block holds the one body line");
+
+        // The same text under a language with no folding words: brackets, and
+        // no header on the `If` line.
+        let mut plain = app("If x\n  body\nEnd If\n");
+        plain
+            .langs
+            .add(nn_core::Udl::parse(r#"<UserLang name="Plain" ext="pl" />"#).remove(0));
+        plain.set_language(Language::Udl(0));
+        let doc = &plain.tab().editor.doc;
+        assert!(!nn_core::is_fold_header(doc.fold_level(0)));
     }
 }

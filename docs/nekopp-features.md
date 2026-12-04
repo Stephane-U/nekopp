@@ -3001,6 +3001,23 @@ no escape marker has none, and its backslash is an ordinary character. The
 colour is the pair's own slot, so a language that defines only its third pair is
 drawn in the third delimiter colour rather than the first.
 
+Folding is the definition's own when it names folding words. The nine lists
+Notepad++ writes -- `Folders in code1, open`, `..., middle`, `..., close`, then
+`code2`, then `comment` -- are read as three pairs of open, middle and close, and
+a word may be a phrase (`"end if"`) in the same quoting a keyword group uses. A
+code-1 word counts wherever it stands, a code-2 word only between spaces, and a
+comment word only inside a comment; `allowFoldOfComments` lets a comment region
+fold, and `foldCompact` decides whether the blank lines after a block belong to
+it. An `if` folds to its first `elsif`, because a middle line ends the block it
+sits in and opens the next one, and a language that names no folding word at all
+is folded by its brackets, which is what every language here did before this
+row -- a definition that names `{` and `}` in `code1` gets the same folds it
+always had. The nesting mask a `<WordsStyle>` carries is the other half of the
+same definition: a delimiter pair written with `nesting="1"` keeps its own colour
+inside an outer span instead of taking the outer one's. One limit is worth
+saying: a nested span stops at a line break, because the line's state byte names
+the outer construct and the nested colour is not carried across it.
+
 A line comment is three markers rather than one: what opens it, what carries it
 onto the next line and what closes it before the line does. `00# 01\ 02 03/*
 04*/` is a comment that a trailing backslash continues, with no early close,
