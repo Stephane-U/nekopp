@@ -2022,4 +2022,41 @@ mod tests {
             .map(|row| (0..width).map(|column| grid.get(row, column).ch).collect())
             .collect()
     }
+
+    #[test]
+    fn a_lookaround_assertion_reaches_the_second_engine_from_the_bar() {
+        // Typed rather than handed in, so this pins the whole path a reader
+        // takes: the regex chip sets the reading, and the bar's matcher is the
+        // one `Search` built -- which is the second engine when the pattern
+        // names a lookaround assertion, an atomic group or a possessive repeat.
+        let mut typed = |pattern: &str| {
+            let mut editor = editor("foo bar\nbar baz\n");
+            let mut bar = Find::new();
+            bar.open(&editor);
+            bar.focus = Focus::Regex;
+            bar.handle(Key::Char(' '), &mut editor);
+            assert_eq!(bar.mode, SearchMode::Regex, "the regex chip is lit");
+            // The press left the focus on the chip; typing goes to the field.
+            bar.focus = Focus::Query;
+            type_in(&mut bar, &mut editor, pattern);
+            (bar, editor)
+        };
+
+        let (bar, editor) = typed("(?<=foo )bar");
+        let behind = bar.matcher().expect("the second engine reads a look-behind");
+        assert_eq!(behind.find_all(&editor.doc).len(), 1, "the `bar` after `foo `");
+
+        let (bar, editor) = typed("bar(?! baz)");
+        let ahead = bar.matcher().expect("a negative look-ahead is read too");
+        assert_eq!(ahead.find_all(&editor.doc).len(), 1, "the `bar` not followed by baz");
+
+        let (bar, editor) = typed("(?>foo) bar");
+        let atomic = bar.matcher().expect("an atomic group is read too");
+        assert_eq!(atomic.find_all(&editor.doc).len(), 1);
+
+        // And a pattern neither engine can read is refused, so the bar's one
+        // error UI has something to say.
+        let (bar, _) = typed("(?<=foo");
+        assert!(bar.matcher().is_none());
+    }
 }

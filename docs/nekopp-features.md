@@ -2499,9 +2499,27 @@ plus a regular expression mode. The literal path searches bytes and maps them
 back to character indices, so it is fast on a large document without converting
 the whole file to a string first. Whole-word matching requires a non-word
 character on both sides, computed from Unicode word properties rather than from
-ASCII. The regex mode compiles with the `regex` crate, is case-insensitive when
-the case toggle is off, and reports an invalid pattern in the find bar instead
-of failing silently: "bad regex" in the status area is the whole error UI.
+ASCII.
+
+The regex mode has two engines and picks between them from the text of the
+pattern, because three of the things a pattern can ask for cannot be decided by
+a scan that never goes back: an assertion asks about text the match does not
+consume, an atomic group throws away the choices it made inside itself, and a
+possessive repeat never gives a character back. A pattern that spells a
+lookaround assertion (`(?=...)`, `(?!...)`, `(?<=...)`, `(?<!...)`), an atomic
+group (`(?>...)`) or a possessive repeat (`*+`, `++`, `?+`, `{n,m}+`) is read by
+`nn_core::backtrack`, which backtracks and is therefore bounded: a million steps
+at one starting position, after which the search says no match rather than
+hanging. That engine also reads the named groups, `(?i)`, `(?m)`, `(?s)`,
+`(?x)`, the back references `\1`..`\9` and `\K`. Everything else -- every
+pattern that names none of the three constructs -- keeps the `regex` crate's
+linear scan, so a plain search is not slower for the second engine existing, and
+the choice is syntactic: which engine read a pattern can be told by looking at
+it. Both are case-insensitive when the case toggle is off, both are what
+Replace, Replace All, Find in Files and a recorded macro's find step run, and a
+pattern either engine cannot read is reported in the find bar rather than failing
+silently: the engine's own sentence -- "bad regex", or the construct it could
+not read -- in the status area is the whole error UI.
 
 What a replacement means is `nn_core::replace`'s notion, not the regex crate's:
 `$1` and `\1` both name a group, `${name}` names one that runs into a digit of

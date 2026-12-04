@@ -2842,4 +2842,35 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn a_lookaround_assertion_reaches_the_second_engine_from_the_bar() {
+        // The bar compiles the pattern once, through `Search`, which chooses its
+        // engine from the text of the pattern. A lookaround assertion cannot be
+        // expressed by a linear automaton, so `(?<=foo )` sends it to the second
+        // engine -- and the bar neither pre-checks the pattern nor refuses it.
+        let mut bar = bar();
+        bar.open_find();
+        bar.set_remembered(true, false, SearchMode::Regex, true);
+        let text = doc("foo bar\nbar baz\n");
+
+        let behind = bar
+            .matcher_for("(?<=foo )bar")
+            .expect("the second engine reads a look-behind");
+        assert_eq!(behind.find_all(&text).len(), 1, "the `bar` after `foo `");
+
+        let ahead = bar
+            .matcher_for("bar(?! baz)")
+            .expect("a negative look-ahead is read too");
+        assert_eq!(ahead.find_all(&text).len(), 1, "the `bar` not followed by baz");
+
+        let atomic = bar
+            .matcher_for("(?>foo) bar")
+            .expect("an atomic group is read too");
+        assert_eq!(atomic.find_all(&text).len(), 1);
+
+        // A pattern neither engine can read is still refused by a sentence
+        // rather than by silence, which is the one error UI the bar has.
+        assert!(bar.matcher_for("(?<=foo").is_none(), "an unterminated assertion");
+    }
 }
