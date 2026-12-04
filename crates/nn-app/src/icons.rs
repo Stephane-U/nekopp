@@ -323,6 +323,20 @@ pub const ICONS: &[Icon] = &[
         ],
         accent: &[("M 10 12 L 17 16 L 10 20 Z", SOLID)],
     },
+    // The plugin button. Notepad++ lets a plugin hand the bar an icon of its
+    // own; this ABI has no such call, so every plugin's button wears this one
+    // and the tooltip says which plugin and which command it is. A plug rather
+    // than a puzzle piece because it is four straight lines and reads at
+    // sixteen pixels, which a puzzle piece does not.
+    Icon {
+        name: "plugin",
+        ink: &[("M 3.5 10 H 20.5 V 17 H 3.5 Z", INK)],
+        accent: &[
+            ("M 8 10 V 3.5", ACCENT),
+            ("M 16 10 V 3.5", ACCENT),
+            ("M 12 17 V 21", ACCENT),
+        ],
+    },
     // The four below are not toolbar buttons. They are the marks Notepad++ puts
     // on a tab: the close cross, the pin in its two states, and the pencil that
     // says the document has unsaved edits. They live in the same table because
@@ -479,6 +493,7 @@ mod tests {
                 "playback",
                 "run_multiple",
                 "save_macro",
+                "plugin",
                 "tab_close",
                 "tab_pin",
                 "tab_pin_on",

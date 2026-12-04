@@ -472,6 +472,17 @@ hidden: an empty bar is the `Toolbar` switch turned off, which is a row of its
 own, and this dialog is the only way back into itself. A terminal says so on the
 row rather than pretending: it has no toolbar at all.
 
+A running plugin puts one more button at the right end of the bar, in a group of
+its own. Notepad++ lets a plugin hand the bar an icon of its own and name which of
+its commands that icon runs; this ABI has no such call, so the rule is the
+window's: one button per running plugin, it runs the plugin's first command, and
+the tooltip is the plugin's own name followed by the command's -- `JSON: Pretty
+Print`. Neither half is translated, because both are the plugin's words. A plugin
+that is installed and switched off has no button, and neither has one that offers
+no commands. The `Toolbar Buttons` list still holds the bar's own thirty-two: a
+plugin's button is not in a settings file this build can enumerate, so the switch
+that hides it is the `Toolbar` row itself.
+
 ### Tab strip
 
 One tab per document, with the title, a modified marker, an optional pin and an
@@ -4675,8 +4686,9 @@ them.
 
 "Open Plugins Folder..." opens the directory, and "Import plugin(s)..." in the
 Settings menu copies a `.wasm` file into it. Switching a plugin on gives it a
-submenu of its own in the Plugins dropdown and puts its commands within reach of
-`npp-mcp`; switching it off takes both away again. A file that fails to load is
+submenu of its own in the Plugins dropdown, a button at the right end of the
+toolbar that runs its first command, and its commands within reach of `npp-mcp`;
+switching it off takes all three away again. A file that fails to load is
 recorded rather than skipped silently: a plugin whose commands never run is a
 bug report waiting to happen, and the log says which file and why.
 

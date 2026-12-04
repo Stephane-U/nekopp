@@ -12062,13 +12062,15 @@ impl State {
         Some(Action::Plugin(index, command))
     }
 
-    /// Rewrites the Plugins menu from the plugins the editor has now.
+    /// Rewrites the Plugins menu, and the bar's plugin buttons, from the
+    /// plugins the editor has now.
     ///
     /// The inventory crosses in its own order, because a submenu's position in
-    /// that list is the index `run_plugin` is handed back. Everything in it is
-    /// read-only data -- names, commands, a flag -- so the menu never holds a
-    /// module, and a plugin that traps while its own submenu is open cannot
-    /// leave a row pointing at something that is not there.
+    /// that list is the index `run_plugin` is handed back, and a button's is the
+    /// index its `Action::Plugin` names. Everything in it is read-only data --
+    /// names, commands, a flag -- so the menu never holds a module, and a plugin
+    /// that traps while its own submenu is open cannot leave a row pointing at
+    /// something that is not there.
     fn sync_plugin_menu(&mut self) {
         let rows: Vec<PluginMenu> = self
             .plugins
@@ -12081,6 +12083,11 @@ impl State {
             })
             .collect();
         self.menu.set_plugins(&rows);
+        // The same list, in the same order, is what puts a button on the bar:
+        // an `Action::Plugin` names the plugin by its place in this list, so the
+        // two must be handed the same one or a button would run its neighbour's
+        // command.
+        self.toolbar.set_plugins(&rows);
     }
 
     /// Opens the go-to-line prompt.

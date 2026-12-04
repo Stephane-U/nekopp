@@ -27,6 +27,16 @@
 //! The bar is a pure function of its button table: layout, hit testing, and the
 //! draw list all walk the same list in the same order, so a button cannot be
 //! drawn somewhere it cannot be clicked.
+//!
+//! A running plugin puts one button at the end of the bar, after the recorder's
+//! group. Notepad++ lets a plugin hand the bar an icon of its own through
+//! `NPPM_ADDTOOLBARICON` and choose which of its commands that icon runs; this
+//! ABI has no such call, so the rule is the front-end's: one button per running
+//! plugin, it runs the plugin's first command -- the one every plugin in
+//! `plugins/` lists first, and the one `npp_run(0)` runs -- and its tooltip is
+//! the plugin's own name and the command's, which is where the words already
+//! live. Nothing about a plugin's button is translated: a plugin's name and its
+//! commands are its own words, in the bar as in the menu.
 
 use crate::i18n::Catalog;
 use crate::iconrender::IconRenderer;
@@ -34,6 +44,7 @@ use crate::icons;
 use crate::menu::Action;
 use crate::quad::QuadRenderer;
 use crate::theme::{Theme, ToGpu};
+use nn_shared::menu::PluginMenu;
 
 /// Horizontal padding inside a button, on each side of its icon.
 ///
@@ -46,6 +57,11 @@ const BUTTON_PADDING: f32 = 4.0;
 const BAR_PADDING: f32 = 4.0;
 /// The gap a group separator occupies.
 const SEPARATOR_WIDTH: f32 = 8.0;
+/// The icon every plugin's button wears.
+///
+/// One drawing for all of them because a plugin cannot ship an icon here: see
+/// the module documentation. The tooltip is what tells two plugin buttons apart.
+const PLUGIN_ICON: &str = "plugin";
 
 /// One button on the bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,6 +93,38 @@ impl Button {
             action,
             separator_before: true,
         }
+    }
+}
+
+/// A button a running plugin puts on the bar.
+///
+/// Owned strings rather than `&'static str`, because the words are the plugin's
+/// and arrive with the inventory rather than with a table compiled into the
+/// window.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PluginButton {
+    /// The plugin's position in the inventory the bar was handed, which is what
+    /// [`Action::Plugin`] names. Kept as the inventory's index rather than as a
+    /// count of the buttons before it, because a disabled plugin among the
+    /// buttons-that-are-drawn would make the two differ.
+    pub module: usize,
+    /// Which of the plugin's commands the button runs.
+    pub command: usize,
+    /// The plugin's own name.
+    pub plugin: String,
+    /// The command's own name.
+    pub command_label: String,
+}
+
+impl PluginButton {
+    /// The words the bar shows for this button: the plugin's name and then the
+    /// command's, separated by a colon.
+    ///
+    /// One string rather than two fields of a tooltip because a tooltip is one
+    /// line, and because a reader who has three plugins installed needs to know
+    /// which of them `Minify` belongs to.
+    pub fn tip(&self) -> String {
+        format!("{}: {}", self.plugin, self.command_label)
     }
 }
 
@@ -143,6 +191,11 @@ pub struct Toolbar {
     /// question once per button per frame and a `Vec<bool>` answers it in a
     /// load. Set from the settings file's `toolbar_hidden` lines.
     hidden: Vec<bool>,
+    /// The buttons the running plugins contribute, in the inventory's order.
+    ///
+    /// Emptied when no plugin offers a command, which is the shipped state: a
+    /// bar with nothing installed is the thirty-two buttons above and no more.
+    plugins: Vec<PluginButton>,
     /// The button the pointer is over, if any.
     hover: Option<usize>,
     /// The language's catalog, when one is set.
@@ -158,6 +211,7 @@ impl Toolbar {
         Self {
             enabled: true,
             hidden: vec![false; BUTTONS.len()],
+            plugins: Vec::new(),
             hover: None,
             catalog: None,
         }
@@ -166,6 +220,48 @@ impl Toolbar {
     /// Sets the language whose translations the bar's labels come from.
     pub fn set_catalog(&mut self, catalog: Option<Catalog>) {
         self.catalog = catalog;
+    }
+
+    /// Gives the bar one button per running plugin.
+    ///
+    /// The list is the whole inventory, in its own order and with its own
+    /// `enabled` flags, exactly as [`crate::menu::Menu::set_plugins`] is handed
+    /// it: a button's [`Action::Plugin`] names the plugin by its position in
+    /// that list, so a filter applied here would shift every button after the
+    /// first disabled plugin onto its neighbour's command. The filter is what is
+    /// *drawn*, not what is indexed -- a plugin that is installed and switched
+    /// off has no button, and the buttons after it keep their own row.
+    ///
+    /// A plugin with no command gets no button either: a button that cannot run
+    /// anything is a target that does nothing, and the Plugins menu already says
+    /// so for that plugin by having no submenu.
+    pub fn set_plugins(&mut self, plugins: &[PluginMenu]) {
+        self.plugins = plugins
+            .iter()
+            .enumerate()
+            .filter(|(_, plugin)| plugin.enabled && !plugin.commands.is_empty())
+            .map(|(module, plugin)| PluginButton {
+                module,
+                command: 0,
+                plugin: plugin.name.clone(),
+                command_label: plugin.commands[0].clone(),
+            })
+            .collect();
+        // A highlight on a button that is no longer drawn would sit on whatever
+        // moved into its place.
+        if self.hover.is_some_and(|index| index >= self.button_count()) {
+            self.hover = None;
+        }
+    }
+
+    /// The buttons the running plugins contribute, in the order they are drawn.
+    pub fn plugin_buttons(&self) -> &[PluginButton] {
+        &self.plugins
+    }
+
+    /// How many buttons the bar has: the fixed ones and the plugins'.
+    fn button_count(&self) -> usize {
+        BUTTONS.len() + self.plugins.len()
     }
 
     /// The label of every button, in the current language.
@@ -209,8 +305,52 @@ impl Toolbar {
     }
 
     /// Whether button `index` is hidden.
+    ///
+    /// A plugin's button is never hidden individually: the `Toolbar Buttons`
+    /// list is the bar's own thirty-two, and a plugin's words are not in a
+    /// settings file this build can enumerate. The `Toolbar` switch turns the
+    /// whole bar off, plugin buttons with it. `hidden` holds one flag per fixed
+    /// button, so an index past its end -- a plugin's -- reads `false` here.
     fn is_hidden(&self, index: usize) -> bool {
         self.hidden.get(index).copied().unwrap_or(false)
+    }
+
+    /// Whether the button at `index` opens a group.
+    ///
+    /// The first plugin button does, when there is one: the plugins are their
+    /// own group at the end of the bar, the way Notepad++'s plugin buttons sit
+    /// after its own.
+    fn separator_before(&self, index: usize) -> bool {
+        match BUTTONS.get(index) {
+            Some(button) => button.separator_before,
+            None => index == BUTTONS.len(),
+        }
+    }
+
+    /// What pressing button `index` runs.
+    fn action_of(&self, index: usize) -> Option<Action> {
+        if let Some(button) = BUTTONS.get(index) {
+            return Some(button.action);
+        }
+        let plugin = self.plugins.get(index - BUTTONS.len())?;
+        Some(Action::Plugin(plugin.module, plugin.command))
+    }
+
+    /// The words the tooltip shows for button `index`, already translated where
+    /// a translation exists.
+    fn label_of(&self, index: usize) -> Option<String> {
+        if let Some(button) = BUTTONS.get(index) {
+            return Some(self.translate(button.label));
+        }
+        self.plugins.get(index - BUTTONS.len()).map(|p| p.tip())
+    }
+
+    /// The icon button `index` wears.
+    fn icon_of(&self, index: usize) -> Option<&'static str> {
+        match BUTTONS.get(index) {
+            Some(button) => Some(button.icon),
+            None => self.plugins.get(index - BUTTONS.len()).map(|_| PLUGIN_ICON),
+        }
     }
 
     /// Whether a drawn button stands before `index`.
@@ -263,17 +403,18 @@ impl Toolbar {
     fn button_left(&self, index: usize, line_height: f32) -> f32 {
         let mut x = 0.0;
         let mut drawn = false;
-        for (i, button) in BUTTONS.iter().enumerate().take(index) {
+        for i in 0..index.min(self.button_count()) {
             if self.is_hidden(i) {
                 continue;
             }
-            if button.separator_before && drawn {
+            if self.separator_before(i) && drawn {
                 x += SEPARATOR_WIDTH;
             }
             x += self.button_width(i, line_height);
             drawn = true;
         }
-        if !self.is_hidden(index) && BUTTONS[index].separator_before && drawn {
+        if index < self.button_count() && !self.is_hidden(index) && self.separator_before(index) && drawn
+        {
             x += SEPARATOR_WIDTH;
         }
         x
@@ -305,7 +446,7 @@ impl Toolbar {
         if !self.enabled || y < top || y >= top + self.height(line_height) {
             return None;
         }
-        for (index, _) in BUTTONS.iter().enumerate() {
+        for index in 0..self.button_count() {
             if self.is_hidden(index) {
                 continue;
             }
@@ -350,12 +491,12 @@ impl Toolbar {
         line_height: f32,
     ) -> Option<Action> {
         let index = self.button_at(x, y, top, width, line_height)?;
-        Some(BUTTONS[index].action)
+        self.action_of(index)
     }
 
     /// The label of the button under the pointer, for the status bar.
     pub fn hovered_label(&self) -> Option<String> {
-        self.hover.map(|index| self.translate(BUTTONS[index].label))
+        self.hover.and_then(|index| self.label_of(index))
     }
 
     /// The button under `(x, y)`, with its label and the point a tooltip hangs
@@ -381,7 +522,7 @@ impl Toolbar {
         let index = self.button_at(x, y, top, width, line_height)?;
         let left = self.button_left(index, line_height);
         Some((
-            self.translate(BUTTONS[index].label),
+            self.label_of(index)?,
             (left, top + self.height(line_height)),
         ))
     }
@@ -414,7 +555,7 @@ impl Toolbar {
             theme.toolbar_border.to_linear(),
         );
 
-        for (index, button) in BUTTONS.iter().enumerate() {
+        for index in 0..self.button_count() {
             if self.is_hidden(index) {
                 continue;
             }
@@ -422,7 +563,7 @@ impl Toolbar {
                 break;
             }
             let left = self.button_left(index, line_height);
-            if button.separator_before && self.has_shown_before(index) {
+            if self.separator_before(index) && self.has_shown_before(index) {
                 quads.push(
                     left - SEPARATOR_WIDTH * 0.5,
                     top + 4.0,
@@ -464,14 +605,14 @@ impl Toolbar {
         }
         let size = self.icon_size(line_height);
         let y = top + (height - size) * 0.5;
-        for (index, button) in BUTTONS.iter().enumerate() {
+        for index in 0..self.button_count() {
             if self.is_hidden(index) {
                 continue;
             }
             if !self.fits(index, width, line_height) {
                 break;
             }
-            let Some(icon) = icons::index(button.icon) else {
+            let Some(icon) = self.icon_of(index).and_then(icons::index) else {
                 continue;
             };
             let left = self.button_left(index, line_height);
@@ -800,6 +941,124 @@ mod tests {
         let mut b = bar();
         b.set_enabled(false);
         assert!(b.tip_at(10.0, 30.0, 26.0, WIDE, 20.0).is_none());
+    }
+
+    /// One plugin as the inventory carries it.
+    fn plugin(name: &str, enabled: bool, commands: &[&str]) -> PluginMenu {
+        PluginMenu {
+            name: name.to_string(),
+            enabled,
+            commands: commands.iter().map(|word| word.to_string()).collect(),
+        }
+    }
+
+    #[test]
+    fn a_running_plugin_puts_one_button_at_the_end_of_the_bar() {
+        let mut b = bar();
+        b.set_plugins(&[plugin("JSON", true, &["Pretty Print", "Minify"])]);
+        assert_eq!(b.button_count(), BUTTONS.len() + 1);
+        assert_eq!(b.plugin_buttons().len(), 1);
+        // It opens its own group, so there is a rule between it and the
+        // recorder's buttons rather than nothing.
+        let last = BUTTONS.len() - 1;
+        let end = b.button_left(last, 20.0) + b.button_width(last, 20.0);
+        assert_eq!(b.button_left(BUTTONS.len(), 20.0), end + SEPARATOR_WIDTH);
+    }
+
+    #[test]
+    fn a_plugins_button_runs_its_first_command() {
+        let mut b = bar();
+        b.set_plugins(&[plugin("JSON", true, &["Pretty Print", "Minify"])]);
+        let index = BUTTONS.len();
+        let x = x_of(&b, index);
+        assert_eq!(b.click(x, 30.0, 26.0, WIDE, 20.0), Some(Action::Plugin(0, 0)));
+        // One button per plugin, not one per command: the second command is the
+        // submenu's row, not a second icon.
+        assert_eq!(b.button_at(x, 30.0, 26.0, WIDE, 20.0), Some(index));
+        assert_eq!(b.button_at(x_of(&b, index + 1), 30.0, 26.0, WIDE, 20.0), None);
+    }
+
+    #[test]
+    fn a_plugins_button_names_the_plugin_and_the_command() {
+        let mut b = bar();
+        b.set_plugins(&[plugin("JSON", true, &["Pretty Print"])]);
+        let (label, anchor) = b
+            .tip_at(x_of(&b, BUTTONS.len()), 30.0, 26.0, WIDE, 20.0)
+            .expect("a button");
+        // Neither half goes through the catalogue: both are the plugin's words.
+        assert_eq!(label, "JSON: Pretty Print");
+        let left = b.button_left(BUTTONS.len(), 20.0);
+        assert_eq!(anchor, (left, 26.0 + b.height(20.0)));
+        b.hover_at(x_of(&b, BUTTONS.len()), 30.0, 26.0, WIDE, 20.0);
+        assert_eq!(b.hovered_label().as_deref(), Some("JSON: Pretty Print"));
+    }
+
+    #[test]
+    fn a_disabled_plugin_gets_no_button_and_the_next_keeps_its_own_row() {
+        let mut b = bar();
+        b.set_plugins(&[
+            plugin("Switched Off", false, &["Nothing"]),
+            plugin("JSON", true, &["Pretty Print"]),
+        ]);
+        // One button is drawn, and it names the second plugin -- the index is
+        // the inventory's, not a count of the buttons on the bar.
+        assert_eq!(b.plugin_buttons().len(), 1);
+        assert_eq!(
+            b.click(x_of(&b, BUTTONS.len()), 30.0, 26.0, WIDE, 20.0),
+            Some(Action::Plugin(1, 0))
+        );
+    }
+
+    #[test]
+    fn a_plugin_with_no_command_gets_no_button() {
+        let mut b = bar();
+        b.set_plugins(&[plugin("Silent", true, &[])]);
+        assert!(b.plugin_buttons().is_empty());
+        assert_eq!(b.button_count(), BUTTONS.len());
+    }
+
+    #[test]
+    fn a_plugins_button_is_cut_by_the_right_edge_like_any_other() {
+        let mut b = bar();
+        b.set_plugins(&[plugin("JSON", true, &["Pretty Print"])]);
+        let index = BUTTONS.len();
+        let end = b.button_left(index, 20.0) + b.button_width(index, 20.0);
+        assert!(b.button_at(x_of(&b, index), 30.0, 26.0, end, 20.0).is_some());
+        assert!(b.button_at(x_of(&b, index), 30.0, 26.0, end - 1.0, 20.0).is_none());
+    }
+
+    #[test]
+    fn a_plugin_that_goes_away_takes_its_highlight_with_it() {
+        let mut b = bar();
+        b.set_plugins(&[plugin("JSON", true, &["Pretty Print"])]);
+        b.hover_at(x_of(&b, BUTTONS.len()), 30.0, 26.0, WIDE, 20.0);
+        assert_eq!(b.hover, Some(BUTTONS.len()));
+        b.set_plugins(&[]);
+        assert_eq!(b.hover, None);
+        assert_eq!(b.hovered_label(), None);
+    }
+
+    #[test]
+    fn a_plugins_button_wears_the_icon_that_says_it_is_one() {
+        let mut b = bar();
+        b.set_plugins(&[plugin("JSON", true, &["Pretty Print"])]);
+        assert_eq!(b.icon_of(BUTTONS.len()), Some(PLUGIN_ICON));
+        assert!(icons::index(PLUGIN_ICON).is_some());
+        // And a fixed button still wears its own.
+        assert_eq!(b.icon_of(0), Some(BUTTONS[0].icon));
+    }
+
+    #[test]
+    fn the_bar_with_a_plugin_on_it_is_taller_by_nothing_and_longer_by_one() {
+        // The row's height is the icons' and does not grow because a plugin is
+        // installed; only the width it needs does.
+        let mut b = bar();
+        let before = b.height(20.0);
+        let fixed_end = b.button_left(BUTTONS.len(), 20.0);
+        b.set_plugins(&[plugin("JSON", true, &["Pretty Print"])]);
+        assert_eq!(b.height(20.0), before);
+        let end = b.button_left(BUTTONS.len(), 20.0) + b.button_width(BUTTONS.len(), 20.0);
+        assert!(end > fixed_end);
     }
 
     #[test]
