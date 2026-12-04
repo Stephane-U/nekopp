@@ -268,6 +268,30 @@ mod tests {
     }
 
     #[test]
+    fn an_error_list_colours_each_line_by_the_tool_that_wrote_it() {
+        // The whole document path, and no shell in it: the language reaches the
+        // scanner through `ConfigLexer`, so opening a `.err` file is enough.
+        let mut d = doc(
+            "a.c:1:2: error: x\nfoo.obj : error LNK2019: unresolved\n--- a/x\n\
+             +added\n-removed\njust prose\n",
+        );
+        let mut h = Highlighter::new(Box::new(ConfigLexer::new(spec("ErrorList"))));
+        h.highlight_all(&mut d);
+        assert_eq!(styles_of(&d, 0)[0], style::ERROR_GCC);
+        assert_eq!(styles_of(&d, 1)[0], style::ERROR_MS);
+        // A diff header has no row of its own in Notepad++'s table.
+        assert_eq!(styles_of(&d, 2)[0], style::DEFAULT);
+        assert_eq!(styles_of(&d, 3)[0], style::ERROR_DIFF_ADDITION);
+        assert_eq!(styles_of(&d, 4)[0], style::ERROR_DIFF_DELETION);
+        assert_eq!(styles_of(&d, 5)[0], style::DEFAULT);
+        // No line opens anything the next one finishes, so the walk never
+        // carries a state.
+        for line in 0..d.len_lines() {
+            assert_eq!(d.lex_state(line), LexState::Normal.to_u8(), "line {line}");
+        }
+    }
+
+    #[test]
     fn an_edit_inside_a_script_leaves_the_lines_below_alone() {
         let mut d = doc("<script>\nvar a = 1;\nvar b = 2;\n</script>\n");
         let mut h = Highlighter::new(Box::new(ConfigLexer::new(spec("HTML"))));

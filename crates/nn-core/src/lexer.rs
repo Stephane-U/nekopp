@@ -82,8 +82,26 @@ pub mod style {
     pub const UDL_DELIMITER7: Style = 30;
     pub const UDL_DELIMITER8: Style = 31;
 
+    /// The first of the seven styles an error list paints.
+    ///
+    /// A compiler's output is not a token language: one line is one tool's
+    /// message, so these are one style per tool rather than per token class,
+    /// and the seven names are Notepad++'s own. [`crate::errorlist`] is what
+    /// decides which of them a line wears.
+    pub const ERROR_PYTHON: Style = 32;
+    pub const ERROR_GCC: Style = 33;
+    pub const ERROR_MS: Style = 34;
+    pub const ERROR_CTAG: Style = 35;
+    pub const ERROR_DIFF_CHANGED: Style = 36;
+    pub const ERROR_DIFF_ADDITION: Style = 37;
+    pub const ERROR_DIFF_DELETION: Style = 38;
+
     /// One past the highest style index any lexer emits.
-    pub const COUNT: usize = 32;
+    ///
+    /// The blocks above leave 9 to 15 and 39 free: the escape-sequence and
+    /// MS-DOS Style languages need a table of their own rather than one style
+    /// each, so room is kept for them.
+    pub const COUNT: usize = 40;
 }
 
 /// What the lexer was in the middle of when the previous line ended.
@@ -373,6 +391,9 @@ pub struct ConfigLexer {
     /// The language that paints everything outside the regions. The same as
     /// `spec` for a page, and HTML for a PHP file, whose prose is markup.
     outside: &'static crate::lang::LangSpec,
+    /// Whether this is the error list, whose lines are messages rather than
+    /// tokens. A field rather than a name compared on every line.
+    error_list: bool,
 }
 
 impl ConfigLexer {
@@ -383,6 +404,7 @@ impl ConfigLexer {
                 spec,
                 embedding: Some(embedding),
                 outside: embedded::language(embedding.outside).unwrap_or(spec),
+                error_list: false,
             },
             None => Self::plain(spec),
         }
@@ -399,6 +421,7 @@ impl ConfigLexer {
             spec,
             embedding: None,
             outside: spec,
+            error_list: spec.name == crate::errorlist::LANGUAGE,
         }
     }
 
@@ -481,6 +504,11 @@ impl ConfigLexer {
 
 impl Lexer for ConfigLexer {
     fn lex_line(&mut self, text: &str, state: LexState) -> (Vec<Style>, LexState) {
+        // The error list is not a token language: one line is one tool's
+        // message, read whole rather than walked for keywords.
+        if self.error_list {
+            return crate::errorlist::ErrorListLexer.lex_line(text, state);
+        }
         let chars: Vec<char> = text.chars().collect();
         match self.embedding {
             Some(embedding) => self.lex_embedded(&chars, state, embedding),

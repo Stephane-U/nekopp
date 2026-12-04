@@ -28,6 +28,7 @@ pub mod embedded;
 pub mod editor;
 pub mod encoding;
 pub mod eol;
+pub mod errorlist;
 pub mod findinfiles;
 pub mod functionlist;
 pub mod tags;
@@ -82,6 +83,7 @@ pub use editor::{AutoIndent, Editor, Indent, Motion, Typed};
 pub use codepage::CodePage;
 pub use encoding::Encoding;
 pub use embedded::{Embedding, Region, Shape as RegionShape};
+pub use errorlist::{ErrorListLexer, Kind as ErrorListKind};
 pub use eol::EolMode;
 pub use findinfiles::{parse_query, split_query, split_replacement, FindInFiles, Hit, Query, Replaced};
 // Only the folder is named at the root: `Parser` is a word this crate should
