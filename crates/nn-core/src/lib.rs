@@ -18,6 +18,7 @@
 //! This crate has no GPU, windowing, or I/O-loop dependencies. It is the part of
 //! the editor that must be correct, so it is the part that is unit tested.
 
+pub mod api;
 pub mod backup;
 pub mod complete;
 pub mod datetime;
@@ -60,6 +61,7 @@ pub mod word;
 pub mod workspace;
 pub mod xml;
 
+pub use api::{Api, ApiSet, Environment, KeyWord, Overload};
 pub use backup::{backup_before_save, prune_backups, BackupMode};
 pub use complete::{
     arg_range, call_at, collect as collect_words, collect_many as collect_words_many,

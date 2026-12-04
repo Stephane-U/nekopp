@@ -57,6 +57,17 @@ pub fn elements<'a>(text: &'a str, name: &str) -> Vec<Element<'a>> {
     while let Some(start) = rest.find('<') {
         rest = &rest[start + 1..];
         // Comments, declarations and doctypes carry no attributes worth having.
+        // A comment ends at `-->` and not at its first `>`, because Notepad++'s
+        // API files comment keywords out -- `<!-- <KeyWord name="F" /> -->` in
+        // `cobol.xml` -- and a comment scanned to the first `>` leaves the rest
+        // of that keyword looking like one the file lists.
+        if rest.starts_with("!--") {
+            match rest.find("-->") {
+                Some(end) => rest = &rest[end + 3..],
+                None => break,
+            }
+            continue;
+        }
         if rest.starts_with('!') || rest.starts_with('?') {
             match rest.find('>') {
                 Some(end) => rest = &rest[end + 1..],
