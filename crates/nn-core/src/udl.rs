@@ -31,6 +31,14 @@
 //! numbers; folding is driven by brackets here rather than by the language's own
 //! open/close words; and nesting is a Scintilla feature this editor's lexer does
 //! not have. Each is a real gap and each is named rather than approximated.
+//!
+//! A multi-part keyword is recognised while its parts stand on one line. The
+//! reference goes further and lets them be split by a line break, which this
+//! lexer cannot see: it is handed one line at a time and hands back one state
+//! byte, and "half of a phrase" is not a thing that byte can say without a table
+//! of pending phrases whose numbering would have to survive a change to the
+//! definition. The definition's own quoting is kept, so a file written by
+//! Notepad++ survives a round trip anyway.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -180,6 +188,43 @@ pub struct LineComment {
     pub closes: Vec<String>,
 }
 
+/// One keyword of a group: one word, or a phrase of several.
+///
+/// Notepad++ writes a phrase in quotes -- `"else if"` -- and the parts may then
+/// be separated by any run of whitespace. Single quotes do the same and add that
+/// the parts may not be split by a line break, which is the whole difference
+/// between the two spellings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Keyword {
+    /// The parts in order. One part for an ordinary keyword.
+    pub parts: Vec<String>,
+    /// Whether a line break may stand between the parts.
+    pub across_lines: bool,
+}
+
+impl Keyword {
+    /// An ordinary one-word keyword.
+    pub fn word(text: impl Into<String>) -> Self {
+        Keyword {
+            parts: vec![text.into()],
+            across_lines: false,
+        }
+    }
+
+    /// The keyword as a definition writes it.
+    ///
+    /// A phrase is quoted, because an unquoted one would read back as two
+    /// keywords; a single word is quoted only when it was quoted to begin with.
+    pub fn definition(&self) -> String {
+        let text = self.parts.join(" ");
+        match (self.parts.len(), self.across_lines) {
+            (1, false) => text,
+            (_, true) => format!("\"{text}\""),
+            _ => format!("'{text}'"),
+        }
+    }
+}
+
 /// A language defined by data.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Udl {
@@ -200,7 +245,7 @@ pub struct Udl {
     /// The characters drawn as punctuation.
     pub operators: Vec<char>,
     /// The eight keyword groups.
-    pub keywords: [Vec<String>; 8],
+    pub keywords: [Vec<Keyword>; 8],
     /// For each group, whether its words match the start of a longer word
     /// rather than the whole of a word.
     pub keyword_prefix: [bool; 8],
@@ -272,10 +317,7 @@ impl Udl {
                 "Delimiters" => udl.read_delimiters(&body),
                 _ => {
                     if let Some(group) = keyword_group(name) {
-                        udl.keywords[group] = body
-                            .split_whitespace()
-                            .map(|word| word.to_string())
-                            .collect();
+                        udl.keywords[group] = read_keywords(&body);
                     }
                 }
             }
@@ -472,6 +514,52 @@ fn keyword_group(name: &str) -> Option<usize> {
     Some(number - 1)
 }
 
+/// The keywords of one `KeywordsN` list, in the order the definition lists them.
+///
+/// A word is a keyword, unless it stands in quotes: `"else if"` and `'else if'`
+/// are one keyword of two parts each, and the difference between the two spellings
+/// is only whether a line break may stand between them. A quote that is never
+/// closed is read to the end of the list rather than dropped, because a
+/// hand-written definition with a stray quote still means what it says.
+fn read_keywords(body: &str) -> Vec<Keyword> {
+    let mut keywords = Vec::new();
+    let mut chars = body.chars().peekable();
+    while let Some(&ch) = chars.peek() {
+        if ch.is_whitespace() {
+            chars.next();
+            continue;
+        }
+        if ch == '"' || ch == '\'' {
+            chars.next();
+            let mut phrase = String::new();
+            for ch in chars.by_ref() {
+                if ch == '"' || ch == '\'' {
+                    break;
+                }
+                phrase.push(ch);
+            }
+            let parts: Vec<String> = phrase.split_whitespace().map(str::to_string).collect();
+            if !parts.is_empty() {
+                keywords.push(Keyword {
+                    parts,
+                    across_lines: ch == '"',
+                });
+            }
+            continue;
+        }
+        let mut word = String::with_capacity(8);
+        while let Some(&ch) = chars.peek() {
+            if ch.is_whitespace() {
+                break;
+            }
+            word.push(ch);
+            chars.next();
+        }
+        keywords.push(Keyword::word(word));
+    }
+    keywords
+}
+
 /// The colour slot a `WordsStyle` name fills.
 fn style_slot(name: &str) -> Option<usize> {
     let upper = name.to_ascii_uppercase();
@@ -611,6 +699,20 @@ pub struct UdlLexer {
     /// The words of the groups that match a prefix rather than a whole word,
     /// longest first so `iff` wins over `if` at the same place.
     prefix_keywords: Vec<(String, Style)>,
+    /// The keywords of two parts or more, longest first so `else if then` wins
+    /// over `else if` where both would fit.
+    phrases: Vec<Phrase>,
+}
+
+/// A multi-part keyword, ready to match.
+struct Phrase {
+    /// The parts, in the case the language reads them in.
+    parts: Vec<String>,
+    /// The style of the group this keyword belongs to.
+    style: Style,
+    /// Whether the group asked for prefix matching, which for a phrase means the
+    /// word after it is part of the keyword too.
+    prefix: bool,
 }
 
 impl UdlLexer {
@@ -638,21 +740,43 @@ impl UdlLexer {
 
         let mut keywords = HashMap::new();
         let mut prefix_keywords: Vec<(String, Style)> = Vec::new();
+        let mut phrases: Vec<Phrase> = Vec::new();
         for (group, words) in udl.keywords.iter().enumerate() {
             let style = style::UDL_KEYWORD1 + group as Style;
-            for word in words {
-                let key = if udl.case_sensitive {
-                    word.clone()
-                } else {
-                    word.to_lowercase()
+            let prefix = udl.keyword_prefix[group];
+            for keyword in words {
+                let parts: Vec<String> = keyword
+                    .parts
+                    .iter()
+                    .map(|part| {
+                        if udl.case_sensitive {
+                            part.clone()
+                        } else {
+                            part.to_lowercase()
+                        }
+                    })
+                    .collect();
+                let Some(first) = parts.first() else {
+                    continue;
                 };
-                if udl.keyword_prefix[group] {
-                    prefix_keywords.push((key.clone(), style));
+                if parts.len() > 1 {
+                    phrases.push(Phrase {
+                        parts,
+                        style,
+                        prefix,
+                    });
+                    continue;
                 }
-                keywords.insert(key, style);
+                if prefix {
+                    prefix_keywords.push((first.clone(), style));
+                }
+                keywords.insert(first.clone(), style);
             }
         }
         prefix_keywords.sort_by_key(|(word, _)| std::cmp::Reverse(word.chars().count()));
+        phrases.sort_by_key(|phrase| {
+            std::cmp::Reverse(phrase.parts.iter().map(String::len).sum::<usize>())
+        });
 
         let line_comment = udl
             .line_comment
@@ -671,6 +795,7 @@ impl UdlLexer {
             order,
             keywords,
             prefix_keywords,
+            phrases,
         }
     }
 
@@ -714,6 +839,80 @@ impl UdlLexer {
         } else {
             self.keywords.get(&word.to_lowercase()).copied()
         }
+    }
+
+    /// The index just past `part` when that whole word stands at `at`.
+    ///
+    /// How the language reads case decides the comparison, and the character
+    /// after the word decides whether it was a word at all: `iff` is not the
+    /// keyword `if`, which is what keeps a phrase from matching half of a longer
+    /// word.
+    fn word_at(&self, chars: &[char], at: usize, part: &str) -> Option<usize> {
+        let end = at + part.chars().count();
+        let run: String = chars.get(at..end)?.iter().collect();
+        let same = if self.udl.case_sensitive {
+            run == *part
+        } else {
+            run.to_lowercase() == *part
+        };
+        if !same {
+            return None;
+        }
+        match chars.get(end) {
+            Some(ch) if is_word_char(*ch) => None,
+            _ => Some(end),
+        }
+    }
+
+    /// The multi-part keyword at `at`, with the index just past it and its style.
+    ///
+    /// The parts are separated by whitespace: `else if` is one keyword and
+    /// `else(if` is not, which the whole-word rule on each part already decides,
+    /// because a part ending where another letter begins is not a word. A phrase
+    /// in a group that asked for prefix matching then takes the word after it,
+    /// which is what the manual means by "the next word will be highlighted too".
+    fn phrase_at(&self, chars: &[char], at: usize) -> Option<(usize, Style)> {
+        for phrase in &self.phrases {
+            let mut parts = phrase.parts.iter();
+            let Some(first) = parts.next() else {
+                continue;
+            };
+            let Some(mut end) = self.word_at(chars, at, first) else {
+                continue;
+            };
+            let mut matched = true;
+            for part in parts {
+                let mut gap = end;
+                while chars.get(gap).is_some_and(|ch| ch.is_whitespace()) {
+                    gap += 1;
+                }
+                match self.word_at(chars, gap, part) {
+                    Some(next) => end = next,
+                    None => {
+                        matched = false;
+                        break;
+                    }
+                }
+            }
+            if !matched {
+                continue;
+            }
+            if phrase.prefix {
+                let mut gap = end;
+                while chars.get(gap).is_some_and(|ch| ch.is_whitespace()) {
+                    gap += 1;
+                }
+                let mut word = gap;
+                while chars.get(word).is_some_and(|ch| is_word_char(*ch)) {
+                    word += 1;
+                }
+                if word > gap {
+                    end = word;
+                }
+            }
+            return Some((end, phrase.style));
+        }
+        None
     }
 
     /// The longest keyword that `word` starts with, in a group that asked for
@@ -848,8 +1047,16 @@ impl Lexer for UdlLexer {
                 continue;
             }
             if c.is_alphabetic() || c == '_' {
+                // A phrase first: `else if` is one keyword where `else` alone is
+                // default text, so looking the first word up on its own would
+                // colour half of it and leave the rest plain.
+                if let Some((end, style)) = self.phrase_at(&chars, i) {
+                    styles[i..end].fill(style);
+                    i = end;
+                    continue;
+                }
                 let mut j = i;
-                while j < chars.len() && (chars[j].is_alphanumeric() || chars[j] == '_') {
+                while j < chars.len() && is_word_char(chars[j]) {
                     j += 1;
                 }
                 let word: String = chars[i..j].iter().collect();
@@ -874,6 +1081,15 @@ impl Lexer for UdlLexer {
 
         (styles, LexState::Normal)
     }
+}
+
+/// Whether `ch` can stand inside a word.
+///
+/// The same test the lexer's own word run makes, in one place: a keyword's part
+/// has to end where a word ends, and two answers to that would highlight half a
+/// word at one end of a line and the whole of it at the other.
+fn is_word_char(ch: char) -> bool {
+    ch.is_alphanumeric() || ch == '_'
 }
 
 /// The index just past the close marker at or after `from`.
@@ -1172,10 +1388,11 @@ fn render_lang(udl: &Udl) -> String {
         if words.is_empty() {
             continue;
         }
+        let definitions: Vec<String> = words.iter().map(Keyword::definition).collect();
         out.push_str(&format!(
             "            <Keywords name=\"Keywords{}\">{}</Keywords>\n",
             group + 1,
-            crate::xml::escape(&words.join(" "))
+            crate::xml::escape(&definitions.join(" "))
         ));
     }
     out.push_str("        </KeywordLists>\n");
@@ -1443,8 +1660,14 @@ mod tests {
     #[test]
     fn the_keyword_groups_are_separate() {
         let udl = sample();
-        assert_eq!(udl.keywords[0], vec!["ERROR", "WARN"]);
-        assert_eq!(udl.keywords[1], vec!["started", "stopped"]);
+        assert_eq!(
+            udl.keywords[0],
+            vec![Keyword::word("ERROR"), Keyword::word("WARN")]
+        );
+        assert_eq!(
+            udl.keywords[1],
+            vec![Keyword::word("started"), Keyword::word("stopped")]
+        );
         assert!(udl.keywords[2].is_empty());
     }
 
@@ -1491,6 +1714,108 @@ mod tests {
         let strict = Udl::parse(&text).remove(0);
         assert_eq!(lex(&strict, "error")[0], style::DEFAULT);
         assert_eq!(lex(&strict, "ERROR")[0], style::UDL_KEYWORD1);
+    }
+
+    /// A language whose first keyword group is `list` under `prefix`.
+    ///
+    /// Written out rather than built by hand so that every phrase test goes
+    /// through the reader, which is half of what this pass changed: a definition
+    /// read wrong would otherwise be tested against a definition built right.
+    fn group(prefix: bool, list: &str) -> Udl {
+        let text = format!(
+            concat!(
+                r#"<NotepadPlus><UserLang name="Phrases" ext="ph" udlVersion="2.1">"#,
+                r#"<Settings><Global caseIgnored="yes" /><Prefix Keywords1="{}" /></Settings>"#,
+                r#"<KeywordLists><Keywords name="Keywords1">{}</Keywords></KeywordLists>"#,
+                r#"</UserLang></NotepadPlus>"#,
+            ),
+            if prefix { "yes" } else { "no" },
+            list
+        );
+        Udl::parse(&text).remove(0)
+    }
+
+    #[test]
+    fn a_multi_part_keyword_needs_every_part_and_they_are_joined_by_spaces() {
+        let udl = group(false, r#""else if""#);
+        assert_eq!(
+            udl.keywords[0],
+            vec![Keyword {
+                parts: vec!["else".to_string(), "if".to_string()],
+                across_lines: true,
+            }]
+        );
+        // The whole phrase is one keyword, whatever separates the two words.
+        for text in ["else if", "else   if", "else\tif"] {
+            let styles = lex(&udl, text);
+            assert!(styles.iter().all(|&s| s == style::UDL_KEYWORD1), "{text:?}");
+        }
+        // Half of it is default text, because neither word is a keyword of its
+        // own -- which is what the manual says and the reason a phrase exists.
+        for text in ["else", "if", "else iffy", "else(if"] {
+            let styles = lex(&udl, text);
+            assert!(styles.iter().all(|&s| s == style::DEFAULT), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn a_single_quoted_phrase_is_the_same_one_line_at_a_time() {
+        let udl = group(false, "'else if'");
+        assert!(!udl.keywords[0][0].across_lines);
+        assert!(lex(&udl, "else if").iter().all(|&s| s == style::UDL_KEYWORD1));
+        // The reference lets a double-quoted phrase be split by a line break and
+        // a single-quoted one not. This lexer is handed one line at a time and
+        // cannot see the second half, so both spellings stop at the line's end;
+        // the gap is named in the module documentation rather than left to be
+        // discovered.
+        let mut lexer = udl.lexer();
+        let (styles, state) = lexer.lex_line("else", LexState::Normal);
+        assert_eq!(state, LexState::Normal);
+        assert!(styles.iter().all(|&s| s == style::DEFAULT));
+        let (styles, state) = lexer.lex_line("if", state);
+        assert_eq!(state, LexState::Normal);
+        assert!(styles.iter().all(|&s| s == style::DEFAULT));
+    }
+
+    #[test]
+    fn prefix_mode_carries_a_phrase_over_the_word_that_follows_it() {
+        let udl = group(true, r#""else if""#);
+        // The manual's words: "the next word will be highlighted too".
+        let styles = lex(&udl, "else if then x");
+        assert!(
+            styles[..12].iter().all(|&s| s == style::UDL_KEYWORD1),
+            "{styles:?}"
+        );
+        assert_eq!(styles[13], style::DEFAULT);
+        // A phrase with nothing after it is still the phrase.
+        let styles = lex(&udl, "else if");
+        assert!(styles.iter().all(|&s| s == style::UDL_KEYWORD1));
+        // And the group's plain words keep their own prefix rule.
+        let udl = group(true, "iffy if");
+        let styles = lex(&udl, "iffiest");
+        assert_eq!(styles[0], style::UDL_KEYWORD1);
+        assert_eq!(styles[1], style::UDL_KEYWORD1);
+        assert_eq!(styles[3], style::DEFAULT);
+    }
+
+    #[test]
+    fn a_phrase_keeps_its_quoting_when_the_definition_is_written_back() {
+        let set = UdlSet::parse(
+            r#"<UserLang name="P" ext="p"><KeywordLists>
+            <Keywords name="Keywords1">else "else if" 'else  if' end</Keywords>
+            </KeywordLists></UserLang>"#,
+        );
+        let text = set.render();
+        // The two spellings stay apart: one may cross a line, the other may not.
+        // The quotes themselves go through the XML escape, which is what makes
+        // the element's own text carry them at all.
+        assert!(
+            text.contains(
+                "else &quot;else if&quot; &apos;else if&apos; end"
+            ),
+            "{text}"
+        );
+        assert_eq!(UdlSet::parse(&text), set);
     }
 
     #[test]

@@ -2807,14 +2807,26 @@ does -- the ordinary case. Where a marker counts is the language's own
 Markdown language asks for the last of the three, because there a `#` starts a
 heading and the hash inside a word is just a hash.
 
+A keyword can be a phrase of several words, which the file writes in quotes:
+`"else if"` is one keyword and not two. Any run of spaces or tabs may separate
+the parts, so `else  if` and `else\tif` are the same keyword, and every part has
+to be there -- with `else` and `if` not listed on their own, neither word is
+coloured by itself, which is what the feature is for. Single quotes do the same
+and additionally say the parts may not be split by a line break, a distinction
+this lexer keeps in the definition and cannot act on: it is handed one line at a
+time, so a phrase broken across two lines is not recognised in either spelling.
+The gap is named rather than approximated, and a definition read and written back
+keeps the quoting it came with.
+
 A keyword group can also match the start of a word instead of the whole of one,
 which the file asks for with `<Prefix Keywords1="yes" />`. A language whose `if`
 is a stem wants it: `iffy` is then `if` in the keyword colour with `fy` after
 it, where a language without the flag leaves `iffy` plain. The longest keyword wins,
 so `iff` beats `if` at the same place, and the flag respects the language's own
-case rule. A file written before version 2.0 spells the attributes `words1` to
-`words4`; both spellings are read, and a written-back language uses the eight
-modern ones.
+case rule. For a phrase, the same flag means the word that follows is part of the
+keyword too, which is how the reference words it. A file written before version
+2.0 spells the attributes `words1` to `words4`; both spellings are read, and a
+written-back language uses the eight modern ones.
 
 The one judgement call is contrast. A language file is written against *some*
 theme, usually Notepad++'s light default, and applying its colours unchanged on a
