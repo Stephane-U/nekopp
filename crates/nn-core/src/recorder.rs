@@ -36,6 +36,82 @@ use crate::editor::{Editor, Motion};
 /// keeps a macro recorded in one from freezing the other.
 pub const MAX_REPEAT: usize = 1000;
 
+/// How many times a macro is played, as the count prompt answers it.
+///
+/// Two answers and not one: a number is a number of times, and the words for
+/// "as many as it takes" are the other thing the reference's dialog offers --
+/// run the macro again and again until the document stops changing, which is how
+/// a person moves a block to the end of a file without counting lines first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Repeat {
+    /// That many times, between one and [`MAX_REPEAT`].
+    Times(usize),
+    /// Until an iteration changes nothing, and at most [`MAX_REPEAT`] times, so
+    /// a macro that never settles still ends.
+    UntilItStops,
+}
+
+impl Repeat {
+    /// What an answer to the count prompt means, or `None` when it is neither.
+    ///
+    /// The words are the ones a person types: `all`, `until`, `end` and `*`. A
+    /// number is clamped rather than refused -- a prompt is typed by hand, and a
+    /// thousand-and-one is a typo, not a plan -- and nought is refused, because
+    /// playing a macro nought times is a press that did nothing and said it had.
+    pub fn parse(text: &str) -> Option<Repeat> {
+        let text = text.trim();
+        match text.to_ascii_lowercase().as_str() {
+            "all" | "until" | "end" | "*" => return Some(Repeat::UntilItStops),
+            _ => {}
+        }
+        text.parse::<usize>()
+            .ok()
+            .filter(|&times| times > 0)
+            .map(|times| Repeat::Times(times.min(MAX_REPEAT)))
+    }
+
+    /// The most iterations to run, whatever happens.
+    pub fn limit(self) -> usize {
+        match self {
+            Repeat::Times(times) => times,
+            Repeat::UntilItStops => MAX_REPEAT,
+        }
+    }
+}
+
+/// Which macro an answer to the "which one" prompt names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Which {
+    /// The recording in memory: the macro just made.
+    Recording,
+    /// The `index`th saved macro, counted from zero because
+    /// [`SavedMacros::get`] takes an index; the prompt counts from one.
+    Saved(usize),
+}
+
+impl Which {
+    /// What an answer to "which macro" means, or `None` when it names none.
+    ///
+    /// `0` and an empty answer are the recording, because that is the macro a
+    /// user has just made and the one the old command played; `1` upwards are
+    /// the saved ones, counted from one because a menu row says `Macro 1`. A
+    /// number past the last one is refused rather than rounded, and so is a
+    /// word: the two front-ends word that refusal the same way because they both
+    /// ask this function first.
+    pub fn parse(text: &str, saved: usize) -> Option<Which> {
+        let text = text.trim();
+        if text.is_empty() {
+            return Some(Which::Recording);
+        }
+        let number = text.parse::<usize>().ok()?;
+        match number {
+            0 => Some(Which::Recording),
+            number if number <= saved => Some(Which::Saved(number - 1)),
+            _ => None,
+        }
+    }
+}
+
 /// One recorded editor call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Step {
@@ -414,6 +490,44 @@ mod tests {
 
     fn editor(text: &str) -> Editor {
         Editor::new(Document::from_text(text))
+    }
+
+    #[test]
+    fn the_two_answers_to_the_count_prompt_are_a_number_and_as_many_as_it_takes() {
+        assert_eq!(Repeat::parse(" 3 "), Some(Repeat::Times(3)));
+        assert_eq!(Repeat::parse("1"), Some(Repeat::Times(1)));
+        // A count is clamped rather than refused: a prompt is typed by hand.
+        assert_eq!(Repeat::parse("1001"), Some(Repeat::Times(MAX_REPEAT)));
+        assert_eq!(Repeat::parse("99999999999999999999"), None, "not a number");
+        // Nought is refused: playing a macro nought times is a press that did
+        // nothing while saying it had.
+        assert_eq!(Repeat::parse("0"), None);
+        assert_eq!(Repeat::parse("-2"), None);
+        assert_eq!(Repeat::parse("many"), None);
+        // The words for "as many as it takes", in the spellings a person types.
+        for word in ["all", "ALL", "until", "end", "*", " all "] {
+            assert_eq!(Repeat::parse(word), Some(Repeat::UntilItStops), "{word}");
+        }
+        // And the cap is what a loop runs to, whichever answer it came from.
+        assert_eq!(Repeat::Times(3).limit(), 3);
+        assert_eq!(Repeat::UntilItStops.limit(), MAX_REPEAT);
+    }
+
+    #[test]
+    fn choosing_which_macro_counts_from_one_and_the_recording_is_nought() {
+        // The recording is nought or nothing at all: it is what the old command
+        // played, so an answer that says nothing keeps working.
+        assert_eq!(Which::parse("0", 3), Some(Which::Recording));
+        assert_eq!(Which::parse("", 3), Some(Which::Recording));
+        assert_eq!(Which::parse("  ", 0), Some(Which::Recording));
+        // The saved ones are counted from one, because the menu says Macro 1.
+        assert_eq!(Which::parse("1", 3), Some(Which::Saved(0)));
+        assert_eq!(Which::parse("3", 3), Some(Which::Saved(2)));
+        // Past the last one is refused, and so is a word: rounding would play a
+        // macro the user did not name.
+        assert_eq!(Which::parse("4", 3), None);
+        assert_eq!(Which::parse("2", 0), None);
+        assert_eq!(Which::parse("macro", 3), None);
     }
 
     #[test]

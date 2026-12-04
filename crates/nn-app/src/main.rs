@@ -52,8 +52,8 @@ use nn_core::{
     file_stamp, lines, now_secs, path_prefix, prefix_range,
     parse_query, scan_symbols, split_replacement,
     Document, Editor, Encoding, EolMode, FindInFiles, Highlighter, Macro, Motion,
-    Projects, Step, Tree, Typed, UdlSet,
-    MAX_CANDIDATES, MAX_REPEAT,
+    Projects, Repeat, Step, Tree, Typed, UdlSet, Which,
+    MAX_CANDIDATES,
 };
 use nn_shared::completion::{function_items, path_items, pooled_items, word_items};
 use nn_shared::group::fresh_group;
@@ -876,6 +876,11 @@ struct State {
     /// the four digests to use, so the choice is parked here while the field is
     /// open.
     pending_hash: Option<nn_core::hash::Hash>,
+    /// The macro the "play which" prompt named, while the count prompt is open.
+    ///
+    /// `None` is "not chosen yet", which is why it is not a `Which` on its own:
+    /// `Which::Recording` is a choice, and the two have to be told apart.
+    pending_macro: Option<Which>,
     /// The replace in files waiting on its confirmation, with the words the
     /// question was asked in: the count is answered on one click and the write
     /// happens on the next.
@@ -2086,6 +2091,7 @@ impl State {
             column_mode: false,
             result_cursor: None,
             pending_hash: None,
+            pending_macro: None,
             pending_replace: None,
             pending_save_all: false,
             pending_reloads: std::collections::VecDeque::new(),
@@ -8764,19 +8770,86 @@ impl State {
         )));
     }
 
-    /// Plays the recorded macro a number of times.
-    fn run_macro_multiple(&mut self, times: usize) {
-        if self.recorder.is_empty() {
+    /// Plays the macro `which` names, `repeat` times or until it stops.
+    ///
+    /// "Until it stops" is one iteration that changes neither the document's
+    /// length nor the caret -- a macro that moves down a line stops at the last
+    /// line, which is the reference's own example -- and `nn_core`'s cap is what
+    /// ends a macro that never settles, since a loop with no end is a frozen
+    /// window.
+    fn run_macro_multiple(&mut self, which: Which, typed: &str) {
+        let Some(repeat) = Repeat::parse(typed) else {
+            self.status.set_message(Some(
+                "Play macro times: a number or `all`".into(),
+            ));
+            return;
+        };
+        let macro_ = match which {
+            Which::Recording => {
+                if self.recorder.is_empty() {
+                    self.status
+                        .set_message(Some("Nothing recorded to play".into()));
+                    return;
+                }
+                self.recorder.clone()
+            }
+            Which::Saved(index) => match self.settings.macros.get(index) {
+                Some(steps) => Macro::from_steps(steps.to_vec()),
+                None => {
+                    self.status
+                        .set_message(Some("That macro is no longer saved".into()));
+                    return;
+                }
+            },
+        };
+        let limit = repeat.limit();
+        let mut played = 0;
+        for _ in 0..limit {
+            let before = {
+                let tab = &self.tabs[self.active];
+                (tab.editor.doc.len_chars(), tab.editor.caret())
+            };
+            self.run_macro(&macro_);
+            played += 1;
+            if repeat == Repeat::UntilItStops {
+                let tab = &self.tabs[self.active];
+                if (tab.editor.doc.len_chars(), tab.editor.caret()) == before {
+                    break;
+                }
+            }
+        }
+        let name = match which {
+            Which::Recording => "Macro".to_string(),
+            Which::Saved(index) => format!("Macro {}", index + 1),
+        };
+        let message = match repeat {
+            Repeat::Times(_) => format!("{name} played {played} time(s)"),
+            Repeat::UntilItStops if played >= limit => {
+                format!("{name} played {played} time(s), until the cap")
+            }
+            Repeat::UntilItStops => format!("{name} played {played} time(s), until it stopped"),
+        };
+        self.status.set_message(Some(message));
+    }
+
+    /// Records the macro the first prompt named and asks the second question.
+    fn choose_macro(&mut self, typed: &str) {
+        let Some(which) = Which::parse(typed, self.settings.macros.len()) else {
+            self.status.set_message(Some(
+                "Play which macro: 0 for the recording, or a saved number".into(),
+            ));
+            return;
+        };
+        // Nothing to play is said now rather than after the second question: an
+        // answer that would play nothing is worth refusing before another is
+        // typed.
+        if which == Which::Recording && self.recorder.is_empty() {
             self.status
                 .set_message(Some("Nothing recorded to play".into()));
             return;
         }
-        let times = times.clamp(1, MAX_REPEAT);
-        for _ in 0..times {
-            self.play_macro();
-        }
-        self.status
-            .set_message(Some(format!("Macro played {times} time(s)")));
+        self.pending_macro = Some(which);
+        self.prompt.open(PromptKind::MacroRepeat, "2");
     }
 
     /// Shows the open documents as a popup, newest tab last.
@@ -10569,9 +10642,15 @@ impl State {
             }
             return;
         }
+        if kind == PromptKind::MacroChoice {
+            self.choose_macro(typed.trim());
+            return;
+        }
         if kind == PromptKind::MacroRepeat {
-            if let Ok(times) = typed.trim().parse::<usize>() {
-                self.run_macro_multiple(times);
+            // The first question was answered with something that named no
+            // macro, so there is nothing to count: the prompt closed without it.
+            if let Some(which) = self.pending_macro.take() {
+                self.run_macro_multiple(which, typed.trim());
             }
             return;
         }
@@ -10656,6 +10735,7 @@ impl State {
             | PromptKind::SearchEngine
             | PromptKind::HashFile
             | PromptKind::ValidateShortcuts
+            | PromptKind::MacroChoice
             | PromptKind::MacroRepeat
             | PromptKind::FindChar
             | PromptKind::BackupDirectory
@@ -11696,9 +11776,11 @@ impl nn_shared::host::Host for State {
     }
 
     fn ask_macro_repeat(&mut self) {
-        // The box opens with the count this shell has always offered; a person who
-        // wants one plays the macro once from the row above.
-        self.prompt.open(PromptKind::MacroRepeat, "2");
+        // Two questions, because the reference's dialog asks two: which macro,
+        // then how often. The field opens on `0`, the recording: a person who
+        // wants one plays it once from the row above.
+        self.pending_macro = None;
+        self.prompt.open(PromptKind::MacroChoice, "0");
     }
 
     fn toggle_bookmark(&mut self) {

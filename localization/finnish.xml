@@ -514,7 +514,8 @@
                 <Item id="New Document: EOL" name="Uusi asiakirja: rivinvaihto"/>
                 <Item id="New Document: Encoding" name="Uusi asiakirja: merkistökoodaus"/>
                 <Item id="New Document: Language" name="Uusi asiakirja: kieli"/>
-                <Item id="Play macro times:" name="Toista makro kertaa:"/>
+                <Item id="Play which macro (0 = the recording):" name="Toista mikä makro (0 = tallenne):"/>
+                <Item id="Play macro times (a number or `all`):" name="Toista makro kertaa (luku tai `all`):"/>
                 <Item id="Print" name="Tulosta"/>
                 <Item id="Import plugin from:" name="Tuo liitännäinen sijainnista:"/>
                 <Item id="Import from:" name="Tuo sijainnista:"/>

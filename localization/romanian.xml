@@ -504,7 +504,8 @@
                 <Item id="Built-in browser" name="Navigator încorporat"/>
                 <Item id="no match" name="nicio potrivire"/>
                 <Item id="None" name="Niciunul"/>
-                <Item id="Play macro times:" name="Număr de redări ale macrocomenzii:"/>
+                <Item id="Play which macro (0 = the recording):" name="Ce macrocomandă se redă (0 = înregistrarea):"/>
+                <Item id="Play macro times (a number or `all`):" name="Număr de redări ale macrocomenzii (un număr sau `all`):"/>
                 <Item id="Preferences" name="Preferințe"/>
                 <Item id="Ln:" name="Rând:"/>
                 <Item id="REC" name="REC"/>

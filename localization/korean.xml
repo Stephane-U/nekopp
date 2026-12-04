@@ -426,7 +426,8 @@
                 <Item id="Shortcuts" name="단축키"/>
                 <Item id="LARGE" name="대용량"/>
                 <Item id="Toolbar" name="도구 모음"/>
-                <Item id="Play macro times:" name="매크로 실행 횟수:"/>
+                <Item id="Play which macro (0 = the recording):" name="어떤 매크로 실행 (0 = 녹화 내용):"/>
+                <Item id="Play macro times (a number or `all`):" name="매크로 실행 횟수 (숫자 또는 `all`):"/>
                 <Item id="Character code:" name="문자 코드:"/>
                 <Item id="Minimap" name="미니맵"/>
                 <Item id="Replace" name="바꾸기"/>

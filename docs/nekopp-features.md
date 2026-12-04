@@ -1963,7 +1963,13 @@ anything a person could not, and it inherits undo grouping and caret clamping.
 Recording replaces the previous macro rather than appending, because a recorder
 that silently appended would be impossible to reason about. "Save Current
 Recorded Macro..." keeps the macro's steps and puts it in the Macro menu as a
-row of its own, and "Run a Macro Multiple Times..." asks for a count.
+row of its own, and "Run a Macro Multiple Times..." asks two questions: which
+macro, then how often. The first takes `0` for the recording just made and `1`
+upwards for the saved ones, counted the way the Macro menu names them; the second
+takes a count or the word `all`, which replays the macro until an iteration
+changes neither the document's length nor the caret -- the way a person walks a
+block to the end of a file without counting the lines first -- up to the
+thousand-iteration cap, so a macro that never settles still ends.
 
 - Start Recording (`Ctrl+Shift+R`)
 - Stop Recording
@@ -2608,7 +2614,7 @@ make: undo grouping, caret clamping, selection normalisation, read-only refusal.
 | Stop Recording | Ends it, keeping the steps |
 | Playback (`Ctrl+Shift+P`) | Replays the steps once |
 | Save Current Recorded Macro... | Keeps the macro and adds a row for it to the Macro menu |
-| Run a Macro Multiple Times... | Asks for a count and replays that many times |
+| Run a Macro Multiple Times... | Asks which macro, then a count or `all` for as many as it takes |
 
 Recording replaces the previous macro rather than appending. A recorder that
 silently appended would be impossible to reason about: the third recording of a

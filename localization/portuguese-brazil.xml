@@ -508,7 +508,8 @@
                 <Item id="REC" name="REC"/>
                 <Item id="Zoom Out" name="Reduzir"/>
                 <Item id="Rename to:" name="Renomear para:"/>
-                <Item id="Play macro times:" name="Reproduzir macro vezes:"/>
+                <Item id="Play which macro (0 = the recording):" name="Reproduzir qual macro (0 = a gravação):"/>
+                <Item id="Play macro times (a number or `all`):" name="Reproduzir macro vezes (um número ou `all`):"/>
                 <Item id="Autosave" name="Salvamento automático"/>
                 <Item id="Remember Inaccessible Files" name="Lembrar arquivos inacessíveis"/>
                 <Item id="Save as:" name="Salvar como:"/>

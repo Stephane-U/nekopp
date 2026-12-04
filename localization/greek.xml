@@ -518,7 +518,8 @@
                 <Item id="Auto-Close Tags" name="Αυτόματο κλείσιμο ετικετών"/>
                 <Item id="Search Hidden Folders" name="Αναζήτηση σε κρυφούς φακέλους"/>
                 <Item id="Search Depth" name="Βάθος αναζήτησης"/>
-                <Item id="Play macro times:" name="Πλήθος εκτελέσεων μακροεντολής:"/>
+                <Item id="Play which macro (0 = the recording):" name="Ποια μακροεντολή να εκτελεστεί (0 = η καταγραφή):"/>
+                <Item id="Play macro times (a number or `all`):" name="Πλήθος εκτελέσεων μακροεντολής (αριθμός ή `all`):"/>
                 <Item id="Preferences" name="Προτιμήσεις"/>
                 <Item id="Volatile Find" name="Πτητική εύρεση"/>
                 <Item id="Zoom Out" name="Σμίκρυνση"/>

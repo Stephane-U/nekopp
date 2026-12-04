@@ -35,8 +35,8 @@ use nn_core::plugin::Context;
 use nn_core::symbols::scan;
 use nn_core::{
     parse_query, path_prefix, prefix_range, split_replacement, Document, Editor, Encoding,
-    EolMode, FindInFiles, Typed, Highlighter, Macro, Motion,
-    Step as Recorded, Tree, UdlSet, MAX_CANDIDATES, MAX_REPEAT,
+    EolMode, FindInFiles, Repeat, Typed, Highlighter, Macro, Motion,
+    Step as Recorded, Tree, UdlSet, Which, MAX_CANDIDATES,
 };
 use nn_shared::action::{Action, WindowSort};
 use nn_shared::completion::{
@@ -782,6 +782,12 @@ pub struct App {
     /// `nn_core`'s, and the same type the window holds: a recording is a list of
     /// editor calls, so a macro made here replays there and the other way round.
     recorder: Macro,
+    /// The macro the "play which" prompt named, while the count prompt is open.
+    ///
+    /// `None` is "not chosen yet", which is why it cannot be a `Which` behind an
+    /// `Option`: `Which::Recording` is a choice, and a field that could not tell
+    /// the two apart would play the recording for a prompt nobody answered.
+    pending_macro: Option<Which>,
     /// The folder tree down the left edge.
     ///
     /// A dock of its own rather than a third list in the slot above the status
@@ -1582,6 +1588,7 @@ impl App {
             docs: Docs::new(),
             mru: nn_shared::mru::Mru::new(),
             recorder: Macro::new(),
+            pending_macro: None,
             workspace: Workspace::new(),
             projects: nn_core::project::load(),
             project_slot: None,
@@ -3945,7 +3952,15 @@ impl App {
             }
             PromptKind::FindInFiles => self.find_in_files(text.trim()),
             PromptKind::ReplaceInFiles => self.count_for_replace(text.trim()),
-            PromptKind::MacroRepeat => self.run_macro_multiple(text.trim()),
+            PromptKind::MacroChoice => self.choose_macro(text.trim()),
+            PromptKind::MacroRepeat => {
+                let Some(which) = self.pending_macro.take() else {
+                    // The first question was answered with something that named
+                    // no macro, so there is nothing to count.
+                    return;
+                };
+                self.run_macro_multiple(which, text.trim());
+            }
             // Not trimmed to a label: the command line goes to the shell as it
             // was typed, because a quoted space is the user's and the shell's
             // business, not the prompt's.
@@ -5458,25 +5473,89 @@ impl App {
         self.say(&format!("Macro {} played, {played} steps", index + 1), false);
     }
 
-    /// Plays the recorded macro a number of times.
+    /// Plays the macro `which` names, `repeat` times or until it stops.
     ///
     /// The count is clamped rather than refused, and to `nn_core`'s cap rather
-    /// than a number of this shell's: the window makes the same promise about
-    /// the same recording.
-    fn run_macro_multiple(&mut self, typed: &str) {
-        let Ok(times) = typed.parse::<usize>() else {
-            self.say("play macro times: type a number", true);
+    /// than a number of this shell's: the window makes the same promise about the
+    /// same recording. "Until it stops" is one iteration that changes neither the
+    /// document's length nor the caret -- a macro that moves down a line stops at
+    /// the last line, which is the reference's own example -- and the cap is what
+    /// ends a macro that never settles, since a loop with no end is a frozen
+    /// editor.
+    fn run_macro_multiple(&mut self, which: Which, typed: &str) {
+        let Some(repeat) = Repeat::parse(typed) else {
+            self.say("play macro times: type a number or `all`", true);
             return;
         };
-        if self.recorder.is_empty() {
+        let macro_ = match which {
+            Which::Recording => {
+                if self.recorder.is_empty() {
+                    self.say("no macro recorded", true);
+                    return;
+                }
+                self.recorder.clone()
+            }
+            Which::Saved(index) => {
+                let Some(steps) = self.settings.macros.get(index).map(<[Recorded]>::to_vec) else {
+                    self.say("that macro is no longer saved", true);
+                    return;
+                };
+                Macro::from_steps(steps)
+            }
+        };
+        let limit = repeat.limit();
+        let mut played = 0;
+        for _ in 0..limit {
+            let before = {
+                let editor = &self.tabs[self.active].editor;
+                (editor.doc.len_chars(), editor.caret())
+            };
+            let from = {
+                let tab = &mut self.tabs[self.active];
+                let before = tab.editor.caret_line();
+                macro_.play(&mut tab.editor);
+                let after = tab.editor.caret_line();
+                tab.editor.ensure_caret_visible();
+                before.min(after)
+            };
+            self.refresh_from(from);
+            played += 1;
+            if repeat == Repeat::UntilItStops {
+                let editor = &self.tabs[self.active].editor;
+                if (editor.doc.len_chars(), editor.caret()) == before {
+                    break;
+                }
+            }
+        }
+        let name = match which {
+            Which::Recording => "macro".to_string(),
+            Which::Saved(index) => format!("Macro {}", index + 1),
+        };
+        let said = match repeat {
+            Repeat::Times(_) => format!("{name} played {played} time(s)"),
+            Repeat::UntilItStops if played >= limit => {
+                format!("{name} played {played} time(s), until the cap")
+            }
+            Repeat::UntilItStops => format!("{name} played {played} time(s), until it stopped"),
+        };
+        self.say(&said, false);
+    }
+
+    /// Records the macro the first prompt named and asks the second question.
+    fn choose_macro(&mut self, typed: &str) {
+        let Some(which) = Which::parse(typed, self.settings.macros.len()) else {
+            self.say("play which macro: 0 for the recording, or a saved number", true);
+            return;
+        };
+        // Nothing to play is said now rather than after the second question: an
+        // answer that would play nothing is worth refusing before the user types
+        // another one.
+        if which == Which::Recording && self.recorder.is_empty() {
             self.say("no macro recorded", true);
             return;
         }
-        let times = times.clamp(1, MAX_REPEAT);
-        for _ in 0..times {
-            self.play_macro();
-        }
-        self.say(&format!("macro played {times} time(s)"), false);
+        self.pending_macro = Some(which);
+        self.prompt.open(PromptKind::MacroRepeat);
     }
 
     /// Shows the folder the document is in as a tree, or takes the dock down.
@@ -7818,8 +7897,14 @@ impl nn_shared::host::Host for App {
         App::play_macro(self);
     }
 
+    /// Asks which macro, then how often.
+    ///
+    /// Two prompts rather than one line with a grammar: the reference's dialog is
+    /// a dropdown and a count, and a user who has one macro in mind answers the
+    /// first question with `0` and never learns there was a second thing to name.
     fn ask_macro_repeat(&mut self) {
-        self.prompt.open(PromptKind::MacroRepeat);
+        self.pending_macro = None;
+        self.prompt.open(PromptKind::MacroChoice);
     }
 
     fn toggle_bookmark(&mut self) {
@@ -12728,18 +12813,89 @@ mod tests {
         assert!(app.settings.macros.is_empty());
     }
 
+    /// Answers the two questions `Run a Macro Multiple Times` asks: which macro,
+    /// then how often.
+    fn macro_prompt(app: &mut App, which: &str, count: &str) {
+        prompt(app, Action::RunMacroMultiple, which);
+        // The second question is already open: running the command again would
+        // ask the first one over, so the answer goes into the field as it stands.
+        assert!(app.prompt.is_open(), "the count question did not open");
+        app.handle(Key::LineStart);
+        for _ in 0..64 {
+            app.handle(Key::Delete);
+        }
+        type_in(app, count);
+        app.handle(Key::Enter);
+    }
+
     #[test]
     fn a_macro_can_be_played_several_times_from_the_prompt() {
         let mut app = app("\n");
         app.run(Action::ToggleRecording);
         app.handle(Key::Char('z'));
         app.run(Action::StopRecording);
-        prompt(&mut app, Action::RunMacroMultiple, "3");
+        macro_prompt(&mut app, "0", "3");
         assert_eq!(app.message(), Some("macro played 3 time(s)"));
         assert_eq!(app.tab().editor.doc.text(), "zzzz\n");
-        // A count that is not a number is refused in the bar rather than played.
-        prompt(&mut app, Action::RunMacroMultiple, "many");
-        assert_eq!(app.message(), Some("play macro times: type a number"));
+        // A count that is neither a number nor the word for "as many as it takes"
+        // is refused in the bar rather than played.
+        macro_prompt(&mut app, "0", "many");
+        assert_eq!(
+            app.message(),
+            Some("play macro times: type a number or `all`")
+        );
+        assert_eq!(app.tab().editor.doc.text(), "zzzz\n");
+    }
+
+    #[test]
+    fn the_first_question_names_the_macro_and_the_saved_ones_count_from_one() {
+        let mut app = app("\n");
+        app.run(Action::ToggleRecording);
+        app.handle(Key::Char('z'));
+        app.run(Action::StopRecording);
+        // A saved macro of this test's own, so the row a user would name exists.
+        app.settings.macros.add(vec![Recorded::Insert("q".into())]);
+        macro_prompt(&mut app, "1", "2");
+        assert_eq!(app.message(), Some("Macro 1 played 2 time(s)"));
+        // The recording left the caret after its `z`, so the saved macro's two
+        // `q`s land after it.
+        assert_eq!(app.tab().editor.doc.text(), "zqq\n");
+        // Nought is the recording, and the count still applies to it.
+        macro_prompt(&mut app, "0", "1");
+        assert_eq!(app.message(), Some("macro played 1 time(s)"));
+        assert_eq!(app.tab().editor.doc.text(), "zqqz\n");
+        // A number past the last saved macro names nothing and is refused before
+        // anybody is asked how often.
+        prompt(&mut app, Action::RunMacroMultiple, "7");
+        assert_eq!(
+            app.message(),
+            Some("play which macro: 0 for the recording, or a saved number")
+        );
+        assert!(!app.prompt.is_open(), "the count question was asked anyway");
+    }
+
+    #[test]
+    fn all_runs_the_macro_until_an_iteration_changes_nothing() {
+        // Three lines, and a macro that walks down one line at a time: the third
+        // iteration lands on the last line, and the fourth changes nothing -- so
+        // `all` stops there rather than at a number nobody counted.
+        let mut app = app("one\ntwo\nthree\n");
+        app.settings
+            .macros
+            .add(vec![Recorded::Move(Motion::LineDown, false)]);
+        macro_prompt(&mut app, "1", "all");
+        // Four lines, because the text ends in a line break: three moves reach the
+        // last one, and the fourth is the iteration that changed nothing and
+        // stopped the loop -- which is why the count is four and not three.
+        assert_eq!(app.message(), Some("Macro 1 played 4 time(s), until it stopped"));
+        assert_eq!(caret(&app).0, 3);
+        // And a macro that never settles ends at the cap rather than hanging.
+        app.settings.macros.add(vec![Recorded::Insert("x".into())]);
+        macro_prompt(&mut app, "2", "ALL");
+        assert_eq!(
+            app.message(),
+            Some("Macro 2 played 1000 time(s), until the cap")
+        );
     }
 
     /// A folder holding two files, for the workspace tests.

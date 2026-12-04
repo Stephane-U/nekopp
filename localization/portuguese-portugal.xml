@@ -514,7 +514,8 @@
                 <Item id="Preferences" name="Preferências"/>
                 <Item id="REC" name="REC"/>
                 <Item id="Zoom Out" name="Reduzir"/>
-                <Item id="Play macro times:" name="Reproduzir macro vezes:"/>
+                <Item id="Play which macro (0 = the recording):" name="Reproduzir qual macro (0 = a gravação):"/>
+                <Item id="Play macro times (a number or `all`):" name="Reproduzir macro vezes (um número ou `all`):"/>
                 <Item id="Sel:" name="Seleção:"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Simple" name="Simples"/>

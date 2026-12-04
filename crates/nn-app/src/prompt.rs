@@ -73,7 +73,9 @@ pub enum PromptKind {
     HashFile,
     /// A `shortcuts.xml` to check.
     ValidateShortcuts,
-    /// How many times to play the recorded macro.
+    /// Which macro to play: the recording, or one of the saved ones.
+    MacroChoice,
+    /// How many times to play it, or `all` for as many as it takes.
     MacroRepeat,
     /// A code point to find.
     FindChar,
@@ -100,7 +102,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 31] = [
+    pub const ALL: [PromptKind; 32] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -122,6 +124,7 @@ impl PromptKind {
         PromptKind::SearchEngine,
         PromptKind::HashFile,
         PromptKind::ValidateShortcuts,
+        PromptKind::MacroChoice,
         PromptKind::MacroRepeat,
         PromptKind::FindChar,
         PromptKind::ImportTheme,
@@ -158,7 +161,13 @@ impl PromptKind {
             PromptKind::SearchEngine => "Search URL:",
             PromptKind::HashFile => "Hash file:",
             PromptKind::ValidateShortcuts => "shortcuts.xml:",
-            PromptKind::MacroRepeat => "Play macro times:",
+            // Two questions, because the reference's dialog asks two: which
+            // macro, then how often. `0` is the recording, and the saved ones are
+            // counted from one because the Macro menu says `Macro 1`.
+            PromptKind::MacroChoice => "Play which macro (0 = the recording):",
+            // `all` rather than a checkbox: the field takes a line of text, so
+            // the second answer is a word rather than a second control.
+            PromptKind::MacroRepeat => "Play macro times (a number or `all`):",
             PromptKind::FindChar => "Character code:",
             PromptKind::ImportTheme => "Import theme from:",
             PromptKind::ImportPlugin => "Import plugin from:",

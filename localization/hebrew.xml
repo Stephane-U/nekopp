@@ -432,7 +432,8 @@
                 <Item id="Replace:" name="החלפה:"/>
                 <Item id="Preferences" name="העדפות"/>
                 <Item id="Run:" name="הפעלה:"/>
-                <Item id="Play macro times:" name="הפעלת מאקרו מספר פעמים:"/>
+                <Item id="Play which macro (0 = the recording):" name="הפעלת איזה מאקרו (0 = ההקלטה):"/>
+                <Item id="Play macro times (a number or `all`):" name="הפעלת מאקרו מספר פעמים (מספר או `all`):"/>
                 <Item id="Run Multiple Macros" name="הפעלת מספר מאקרו"/>
                 <Item id="Zoom Out" name="הקטנת תצוגה"/>
                 <Item id="REC" name="הקלטה"/>

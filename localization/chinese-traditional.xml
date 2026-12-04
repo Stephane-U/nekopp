@@ -453,7 +453,8 @@
                 <Item id="Find:" name="尋找:"/>
                 <Item id="Save session as:" name="工作階段另存新檔:"/>
                 <Item id="Toolbar" name="工具列"/>
-                <Item id="Play macro times:" name="巨集播放次數:"/>
+                <Item id="Play which macro (0 = the recording):" name="播放哪個巨集（0 = 錄製內容）："/>
+                <Item id="Play macro times (a number or `all`):" name="巨集播放次數（數字或 `all`）："/>
                 <Item id="Shortcuts" name="快速鍵"/>
                 <Item id="Insert at column:" name="插入欄號:"/>
                 <Item id="Insert numbers:" name="插入數字:"/>

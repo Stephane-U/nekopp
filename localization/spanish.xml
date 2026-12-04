@@ -516,7 +516,8 @@
                 <Item id="Replace" name="Reemplazar"/>
                 <Item id="Replace All" name="Reemplazar todo"/>
                 <Item id="Replace:" name="Reemplazar:"/>
-                <Item id="Play macro times:" name="Repeticiones de la macro:"/>
+                <Item id="Play which macro (0 = the recording):" name="Qué macro reproducir (0 = la grabación):"/>
+                <Item id="Play macro times (a number or `all`):" name="Repeticiones de la macro (un número o `all`):"/>
                 <Item id="Sel:" name="Selección:"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Simple" name="Simple"/>

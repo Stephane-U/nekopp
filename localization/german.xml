@@ -407,7 +407,8 @@
                 <Item id="Word Completion" name="Wortvervollständigung"/>
                 <Item id="Zoom" name="Zoom"/>
                 <Item id="Save Current Macro" name="Aktuelles Makro speichern"/>
-                <Item id="Play macro times:" name="Anzahl der Makro-Wiedergaben:"/>
+                <Item id="Play which macro (0 = the recording):" name="Welches Makro abspielen (0 = die Aufnahme):"/>
+                <Item id="Play macro times (a number or `all`):" name="Anzahl der Makro-Wiedergaben (eine Zahl oder `all`):"/>
                 <Item id="Off" name="Aus"/>
                 <Item id="Run:" name="Ausführen:"/>
                 <Item id="Verbose" name="Ausführlich"/>

@@ -47,7 +47,9 @@ pub enum Kind {
     FindInFiles,
     /// A pattern and its replacement, for a search that writes.
     ReplaceInFiles,
-    /// How many times to play the recorded macro.
+    /// Which macro to play: the recording, or one of the saved ones.
+    MacroChoice,
+    /// How many times to play it, or `all` for as many as it takes.
     MacroRepeat,
     /// The text to write at the caret's column on every selected line.
     ColumnText,
@@ -107,7 +109,13 @@ impl Kind {
             Kind::GotoLine => "Go to line:",
             Kind::FindInFiles => "Find in files:",
             Kind::ReplaceInFiles => "Replace in files:",
-            Kind::MacroRepeat => "Play macro times:",
+            // Two questions, because the reference's dialog asks two: which
+            // macro, then how often. `0` is the recording, and the saved ones are
+            // counted from one because the Macro menu says `Macro 1`.
+            Kind::MacroChoice => "Play which macro (0 = the recording):",
+            // `all` rather than a checkbox: the field takes a line of text, so
+            // the second answer is a word rather than a second control.
+            Kind::MacroRepeat => "Play macro times (a number or `all`):",
             // The window's label for the same question, and the manual's word
             // for the menu row it comes from.
             Kind::Command => "Run:",
@@ -424,12 +432,16 @@ mod tests {
         for (kind, label) in [
             (Kind::SaveAs, "Save as:"),
             (Kind::GotoLine, "Go to line:"),
-            (Kind::MacroRepeat, "Play macro times:"),
+            (Kind::MacroChoice, "Play which macro (0 = the recording):"),
+            (Kind::MacroRepeat, "Play macro times (a number or `all`):"),
             (Kind::ColumnText, "Insert at column:"),
             (Kind::NumberSpec, "Insert numbers:"),
         ] {
             prompt.open(kind);
-            assert!(drawn(&prompt, 20).starts_with(label));
+            // As wide as the question, because a row is painted to its own width
+            // and two of these ask more than twenty cells' worth.
+            let width = label.chars().count() + 4;
+            assert!(drawn(&prompt, width).starts_with(label), "{kind:?}");
         }
     }
 

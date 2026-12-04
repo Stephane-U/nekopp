@@ -506,7 +506,8 @@
                 <Item id="Ln:" name="Riga:"/>
                 <Item id="lines:" name="righe:"/>
                 <Item id="Rename to:" name="Rinomina in:"/>
-                <Item id="Play macro times:" name="Riproduci macro volte:"/>
+                <Item id="Play which macro (0 = the recording):" name="Quale macro riprodurre (0 = la registrazione):"/>
+                <Item id="Play macro times (a number or `all`):" name="Riproduci macro volte (un numero o `all`):"/>
                 <Item id="Save as:" name="Salva con nome:"/>
                 <Item id="Save Current Macro" name="Salva macro corrente"/>
                 <Item id="Save session as:" name="Salva sessione con nome:"/>

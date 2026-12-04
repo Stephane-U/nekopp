@@ -483,7 +483,8 @@
                 <Item id="Replace in files:" name="Замінити у файлах:"/>
                 <Item id="Find:" name="Знайти:"/>
                 <Item id="Character code:" name="Код символу:"/>
-                <Item id="Play macro times:" name="Кількість виконань макросу:"/>
+                <Item id="Play which macro (0 = the recording):" name="Який макрос виконати (0 = запис):"/>
+                <Item id="Play macro times (a number or `all`):" name="Кількість виконань макросу (число або `all`):"/>
                 <Item id="Minimap" name="Міні-карта"/>
                 <Item id="bad regex" name="Невірний регулярний вираз"/>
                 <Item id="None" name="Немає"/>

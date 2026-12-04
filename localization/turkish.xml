@@ -481,7 +481,8 @@
                 <Item id="Folder:" name="Klasör:"/>
                 <Item id="Save a copy as:" name="Kopyayı farklı kaydet:"/>
                 <Item id="Shortcuts" name="Kısayollar"/>
-                <Item id="Play macro times:" name="Makro oynatma sayısı:"/>
+                <Item id="Play which macro (0 = the recording):" name="Hangi makro oynatılsın (0 = kayıt):"/>
+                <Item id="Play macro times (a number or `all`):" name="Makro oynatma sayısı (bir sayı veya `all`):"/>
                 <Item id="Minimap" name="Mini harita"/>
                 <Item id="Autosave" name="Otomatik kaydetme"/>
                 <Item id="Remember Inaccessible Files" name="Erişilemeyen dosyaları hatırla"/>

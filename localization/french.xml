@@ -497,7 +497,8 @@
                 <Item id="length:" name="longueur :"/>
                 <Item id="Minimap" name="Mini-carte"/>
                 <Item id="Built-in browser" name="Navigateur intégré"/>
-                <Item id="Play macro times:" name="Nombre de lectures de la macro :"/>
+                <Item id="Play which macro (0 = the recording):" name="Quelle macro lire (0 = l'enregistrement) :"/>
+                <Item id="Play macro times (a number or `all`):" name="Nombre de lectures de la macro (un nombre ou `all`) :"/>
                 <Item id="Open" name="Ouvrir"/>
                 <Item id="Open:" name="Ouvrir :"/>
                 <Item id="Preferences" name="Préférences"/>

@@ -477,7 +477,8 @@
                 <Item id="Font Size" name="Lettergrootte"/>
                 <Item id="Window Scale" name="Vensterschaal"/>
                 <Item id="Follow the display" name="Volg het scherm"/>
-                <Item id="Play macro times:" name="Macro aantal keer afspelen:"/>
+                <Item id="Play which macro (0 = the recording):" name="Welke macro afspelen (0 = de opname):"/>
+                <Item id="Play macro times (a number or `all`):" name="Macro aantal keer afspelen (een getal of `all`):"/>
                 <Item id="Run Multiple Macros" name="Macro meerdere keren uitvoeren"/>
                 <Item id="Folder:" name="Map:"/>
                 <Item id="Minimap" name="Minikaart"/>

@@ -500,7 +500,8 @@
                 <Item id="Window Scale" name="Vindusskala"/>
                 <Item id="Follow the display" name="Følg skjermen"/>
                 <Item id="Print" name="Skriv ut"/>
-                <Item id="Play macro times:" name="Spill av makro ganger:"/>
+                <Item id="Play which macro (0 = the recording):" name="Spill av hvilken makro (0 = opptaket):"/>
+                <Item id="Play macro times (a number or `all`):" name="Spill av makro ganger (et tall eller `all`):"/>
                 <Item id="LARGE" name="STOR"/>
                 <Item id="Sync Vertical Scroll" name="Synkroniser loddrett rulling"/>
                 <Item id="Sync Horizontal Scroll" name="Synkroniser vannrett rulling"/>

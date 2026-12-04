@@ -445,7 +445,8 @@
                 <Item id="Window Scale" name="窗口缩放"/>
                 <Item id="Follow the display" name="跟随显示器"/>
                 <Item id="Character code:" name="字符编码:"/>
-                <Item id="Play macro times:" name="宏播放次数:"/>
+                <Item id="Play which macro (0 = the recording):" name="播放哪个宏（0 = 录制内容）："/>
+                <Item id="Play macro times (a number or `all`):" name="宏播放次数（数字或 `all`）："/>
                 <Item id="Import from:" name="导入来源:"/>
                 <Item id="Export to:" name="导出目标:"/>
                 <Item id="Toolbar" name="工具栏"/>

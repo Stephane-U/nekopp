@@ -408,7 +408,8 @@
                 <Item id="Zoom" name="Zoom"/>
                 <Item id="Open" name="Åbn"/>
                 <Item id="Open:" name="Åbn:"/>
-                <Item id="Play macro times:" name="Afspil makro antal gange:"/>
+                <Item id="Play which macro (0 = the recording):" name="Afspil hvilken makro (0 = optagelsen):"/>
+                <Item id="Play macro times (a number or `all`):" name="Afspil makro antal gange (et tal eller `all`):"/>
                 <Item id="Autosave" name="Automatisk lagring"/>
                 <Item id="Remember Inaccessible Files" name="Husk utilgængelige filer"/>
                 <Item id="Date time format:" name="Dato- og tidsformat:"/>

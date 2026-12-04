@@ -476,7 +476,8 @@
                 <Item id="Hash file:" name="Otisk souboru:"/>
                 <Item id="Text to hash (empty: the document):" name="Text k hashování (prázdné: dokument):"/>
                 <Item id="Toolbar" name="Panel nástrojů"/>
-                <Item id="Play macro times:" name="Počet přehrání makra:"/>
+                <Item id="Play which macro (0 = the recording):" name="Přehrát které makro (0 = nahrávka):"/>
+                <Item id="Play macro times (a number or `all`):" name="Počet přehrání makra (číslo nebo `all`):"/>
                 <Item id="Verbose" name="Podrobný"/>
                 <Item id="Volatile Find" name="Přechodné hledání"/>
                 <Item id="Preferences" name="Předvolby"/>

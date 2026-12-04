@@ -501,7 +501,8 @@
                 <Item id="Save a copy as:" name="Spara en kopia som:"/>
                 <Item id="Save session as:" name="Spara session som:"/>
                 <Item id="Save as:" name="Spara som:"/>
-                <Item id="Play macro times:" name="Spela upp makro antal gånger:"/>
+                <Item id="Play which macro (0 = the recording):" name="Spela upp vilket makro (0 = inspelningen):"/>
+                <Item id="Play macro times (a number or `all`):" name="Spela upp makro antal gånger (ett tal eller `all`):"/>
                 <Item id="LARGE" name="STOR"/>
                 <Item id="Sync Vertical Scroll" name="Synkronisera lodrät rullning"/>
                 <Item id="Sync Horizontal Scroll" name="Synkronisera vågrät rullning"/>

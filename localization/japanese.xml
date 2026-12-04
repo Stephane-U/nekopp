@@ -485,7 +485,8 @@
                 <Item id="Follow the display" name="画面に合わせる"/>
                 <Item id="Import plugin from:" name="プラグインのインポート元:"/>
                 <Item id="Find in projects:" name="プロジェクト内を検索:"/>
-                <Item id="Play macro times:" name="マクロの実行回数:"/>
+                <Item id="Play which macro (0 = the recording):" name="どのマクロを実行 (0 = 記録内容):"/>
+                <Item id="Play macro times (a number or `all`):" name="マクロの実行回数 (数値または `all`):"/>
                 <Item id="Minimap" name="ミニマップ"/>
                 <Item id="no match" name="一致なし"/>
                 <Item id="bad regex" name="不正な正規表現"/>

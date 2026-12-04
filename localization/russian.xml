@@ -514,7 +514,8 @@
                 <Item id="Hash file:" name="Файл хеша:"/>
                 <Item id="Text to hash (empty: the document):" name="Текст для хеширования (пусто: документ):"/>
                 <Item id="Date time format:" name="Формат даты и времени:"/>
-                <Item id="Play macro times:" name="Число выполнений макроса:"/>
+                <Item id="Play which macro (0 = the recording):" name="Какой макрос выполнить (0 = запись):"/>
+                <Item id="Play macro times (a number or `all`):" name="Число выполнений макроса (число или `all`):"/>
                 <Item id="Tab Width" name="Ширина табуляции"/>
                 <Item id="Indent Using" name="Отступ с помощью"/>
                 <Item id="Backspace Unindents" name="Backspace уменьшает отступ"/>
