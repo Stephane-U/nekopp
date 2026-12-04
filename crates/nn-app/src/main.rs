@@ -51,7 +51,7 @@ use nn_core::fold::BraceFolder;
 use nn_core::run::{RunCommand, RunContext};
 use nn_core::{
     file_stamp, lines, now_secs, path_prefix, prefix_range,
-    parse_query, scan_symbols, split_replacement,
+    parse_query, split_replacement,
     Document, Editor, Encoding, EolMode, FindInFiles, Highlighter, Macro, Motion,
     Find, Projects, Repeat, Step, Tree, Typed, UdlSet, Which,
     MAX_CANDIDATES,
@@ -1395,6 +1395,14 @@ struct State {
     /// Notepad++'s and are not redistributed with this editor, so the reader's
     /// own `autoCompletion` folder is the only one read.
     apis: nn_core::api::ApiSet,
+    /// The `functionList` folder, read once at start.
+    ///
+    /// A definition file is per language and the folder is the configuration's
+    /// own, so there is no preference row and nothing in the session: a reader
+    /// drops a file in, or imports a Notepad++ configuration, and the panel
+    /// answers with it. Read once rather than per frame because it is a folder
+    /// of files, and the panel asks it on every edit.
+    function_lists: nn_core::functionlist::FunctionLists,
     /// The recorded keystrokes, if any.
     recorder: Macro,
     /// The `(tab, revision)` the function list was last scanned at, so a frame
@@ -2632,6 +2640,10 @@ impl State {
             clipboard_history: nn_shared::clipboard::History::new(),
             vocabulary: nn_shared::vocabulary::Vocabulary::load(),
             apis: nn_core::api::ApiSet::load(None, nn_core::api::ApiSet::user_dir().as_deref()),
+            function_lists: nn_core::functionlist::FunctionLists::load(
+                None,
+                nn_core::functionlist::FunctionLists::user_dir().as_deref(),
+            ),
             symbols_key: (usize::MAX, u64::MAX),
             smart_key: (usize::MAX, nn_shared::smart::Key::default()),
             recorder: Macro::new(),
@@ -6211,8 +6223,24 @@ impl State {
             return;
         }
         self.symbols_key = key;
-        let symbols = scan_symbols(&self.tab().editor.doc.text());
+        let symbols = self.symbols_of_the_tab();
         self.functions.set_symbols(symbols);
+    }
+
+    /// What the function list shows for the document in front.
+    ///
+    /// The language's own definition file when the `functionList` folder has
+    /// one, the compiled scan otherwise -- the rule is
+    /// `nn_shared::symbols::scan_with`'s, so the terminal lists the same names
+    /// from the same file.
+    fn symbols_of_the_tab(&self) -> Vec<nn_core::Symbol> {
+        let tab = self.tab();
+        nn_shared::symbols::scan_with(
+            &self.function_lists,
+            &self.langs,
+            tab.language,
+            &tab.editor.doc.text(),
+        )
     }
 
     /// Opens the popup in `mode`.
@@ -6614,7 +6642,7 @@ impl State {
             return;
         }
         if open {
-            let symbols = scan_symbols(&self.tab().editor.doc.text());
+            let symbols = self.symbols_of_the_tab();
             self.functions.set_symbols(symbols);
             self.symbols_key = (self.active, self.tab().editor.doc.revision());
         } else {
@@ -6856,7 +6884,7 @@ impl State {
         if self.functions.is_open() {
             self.functions.close();
         } else {
-            let symbols = scan_symbols(&self.tab().editor.doc.text());
+            let symbols = self.symbols_of_the_tab();
             self.functions.set_symbols(symbols);
             self.symbols_key = (self.active, self.tab().editor.doc.revision());
         }

@@ -23,8 +23,12 @@
 //! time a plural was fixed in one of them, and the drift would be invisible
 //! until someone ran both programs side by side.
 
+use nn_core::functionlist::FunctionLists;
+use nn_core::symbols::scan;
 use nn_core::Symbol;
 
+use crate::language::Language;
+use nn_core::UdlSet;
 use crate::results::truncate;
 
 /// How far a nested symbol is indented, in spaces.
@@ -39,6 +43,46 @@ const INDENT: &str = "  ";
 pub fn row(symbol: &Symbol, columns: usize) -> String {
     let indent = if symbol.depth > 0 { INDENT } else { "" };
     truncate(&format!("{indent}{}", symbol.name), columns)
+}
+
+/// What the function list shows for a document.
+///
+/// The definition file comes first: `functionList/<Language>.xml` for a
+/// built-in language, and `overrideMap.xml`'s association for a user-defined
+/// one -- Notepad++ links a UDL to its parser through that map and through
+/// nothing else, which is why a UDL's own name is what is looked up. When the
+/// folder has nothing to say about this language -- no file, or a file whose
+/// expressions found nothing -- the compiled scan answers instead, so no
+/// document that listed its symbols before this row existed stops listing them.
+///
+/// The folder is read once at start, by both shells, from
+/// `FunctionLists::user_dir()`; there is no preference and nothing in the
+/// session, because a definition is per language and the folder is the
+/// configuration's own.
+pub fn scan_with(
+    lists: &FunctionLists,
+    langs: &UdlSet,
+    language: Language,
+    text: &str,
+) -> Vec<Symbol> {
+    let found = match language {
+        Language::Udl(index) => match langs.get(index) {
+            Some(udl) => lists.scan_udl(&udl.name, text),
+            None => Vec::new(),
+        },
+        Language::Spec(index) => match nn_core::LANGS.get(index) {
+            Some(spec) => lists.scan(spec, text),
+            None => Vec::new(),
+        },
+        // The two choices that name no table: a definition could still have
+        // been written for them under their own name, and `Plain` has none.
+        Language::BuiltIn | Language::Plain => Vec::new(),
+    };
+    if found.is_empty() {
+        scan(text)
+    } else {
+        found
+    }
 }
 
 /// "No symbols", "1 symbol" or "3 symbols", for the header above the list.
@@ -90,5 +134,103 @@ mod tests {
         assert_eq!(header(1), "1 symbol");
         assert_eq!(header(2), "2 symbols");
         assert_eq!(header(11), "11 symbols");
+    }
+
+    /// A directory this test owns, removed when it ends.
+    struct Scratch(std::path::PathBuf);
+
+    impl Scratch {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir()
+                .join(format!("npp-symbols-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).expect("scratch directory");
+            Self(dir)
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// Python's definition, whose name sits behind a look-behind.
+    const PYTHON: &str = r#"<NotepadPlus><functionList>
+        <parser id="python" displayName="Python" comment="(#.*?$)">
+            <function mainExpr="^[ \t]*((async[ \t]+)?def[ \t]+\w+)">
+                <functionName>
+                    <nameExpr expr="(?&lt;=def[ \t]+)\w+" />
+                </functionName>
+            </function>
+        </parser>
+    </functionList></NotepadPlus>
+"#;
+
+    /// A definition of `Log`, reached through `overrideMap.xml`, that reads a
+    /// line starting with `@@` as a symbol.
+    const LOG: &str = r##"<NotepadPlus><functionList>
+        <parser id="log" displayName="Log">
+            <function mainExpr="^@@ [^\n]*">
+                <functionName>
+                    <nameExpr expr="(?&lt;=@@ )[^\n]*" />
+                </functionName>
+            </function>
+        </parser>
+    </functionList></NotepadPlus>
+"##;
+
+    const MAP: &str = r#"<NotepadPlus><functionList>
+        <associationMap>
+            <association userDefinedLangName="Log" id="log.xml" />
+        </associationMap>
+    </functionList></NotepadPlus>
+"#;
+
+    fn python() -> Language {
+        Language::Spec(nn_core::lang_by_name("Python").expect("Python is a language"))
+    }
+
+    #[test]
+    fn a_definition_file_is_what_the_list_shows_and_the_scan_is_the_fallback() {
+        let scratch = Scratch::new("python");
+        std::fs::write(scratch.0.join("python.xml"), PYTHON).expect("a definition");
+        let lists = FunctionLists::read_dir(&scratch.0);
+        let langs = UdlSet::new();
+
+        let text = "def alpha():\n    pass\ndef beta():\n    pass\n";
+        let found = scan_with(&lists, &langs, python(), text);
+        assert_eq!(
+            found.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(),
+            ["alpha", "beta"],
+            "the file's own name expression answered"
+        );
+
+        // A language the folder says nothing about falls back to the compiled
+        // scan, which is what this editor listed before the folder existed: a
+        // document that showed its symbols must not go blank because a folder is
+        // missing.
+        let rust = Language::Spec(nn_core::lang_by_name("Rust").expect("Rust"));
+        let source = "fn main() {}\nstruct Thing;\n";
+        let found = scan_with(&lists, &langs, rust, source);
+        assert!(found.iter().any(|s| s.name == "main"), "{found:?}");
+    }
+
+    #[test]
+    fn a_user_defined_language_reaches_its_parser_through_the_override_map() {
+        let scratch = Scratch::new("log");
+        std::fs::write(scratch.0.join("log.xml"), LOG).expect("a definition");
+        std::fs::write(scratch.0.join("overrideMap.xml"), MAP).expect("a map");
+        let lists = FunctionLists::read_dir(&scratch.0);
+        let mut langs = UdlSet::new();
+        langs.add(nn_core::Udl::parse(r#"<UserLang name="Log" ext="log" />"#).remove(0));
+
+        let text = "@@ first report\nnoise\n@@ second report\n";
+        let found = scan_with(&lists, &langs, Language::Udl(0), text);
+        assert_eq!(
+            found.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(),
+            ["first report", "second report"],
+            "the map is how a UDL finds its parser"
+        );
     }
 }

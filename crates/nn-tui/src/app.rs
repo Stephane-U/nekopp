@@ -32,7 +32,6 @@ use nn_core::fold::BraceFolder;
 use nn_core::hash::Hash;
 use nn_core::paths::absolute;
 use nn_core::plugin::Context;
-use nn_core::symbols::scan;
 use nn_core::{
     parse_query, path_prefix, prefix_range, split_replacement, Document, Editor, Encoding,
     EolMode, FindInFiles, Repeat, Typed, Highlighter, Macro, Motion,
@@ -655,6 +654,14 @@ pub struct App {
     /// the status was on. The way back is the key that got here, because a mode
     /// that hides its own menu has to be leavable without it.
     distraction_free: bool,
+    /// The `functionList` folder, read once at start.
+    ///
+    /// The language's own definition file is what the panel lists when the
+    /// folder has one for it; the compiled scan answers otherwise. Read here
+    /// rather than per frame because it is a folder of files, and shared with
+    /// the window by `nn_shared::symbols::scan_with`, which is the rule both
+    /// shells ask.
+    function_lists: nn_core::functionlist::FunctionLists,
     /// The words this machine has been taught, read at start and written when
     /// a save or the Forget row changes it.
     ///
@@ -1635,6 +1642,10 @@ impl App {
             },
             strip_menu: StripMenu::default(),
             distraction_free: false,
+            function_lists: nn_core::functionlist::FunctionLists::load(
+                None,
+                nn_core::functionlist::FunctionLists::user_dir().as_deref(),
+            ),
             vocabulary: nn_shared::vocabulary::Vocabulary::load(),
             history: nn_shared::clipboard::History::new(),
             picker: Picker::new(),
@@ -6403,7 +6414,13 @@ impl App {
             self.symbols.close();
             return;
         }
-        let symbols = scan(&self.editor().doc.text());
+        let tab = self.tab();
+        let symbols = nn_shared::symbols::scan_with(
+            &self.function_lists,
+            &self.langs,
+            tab.language,
+            &tab.editor.doc.text(),
+        );
         self.symbols.set_symbols(symbols);
         if !self.symbols.is_open() {
             self.say("no symbols in this document", true);
@@ -19403,5 +19420,59 @@ mod tests {
             app.message(),
             Some(format!("{counted} command line argument(s)").as_str())
         );
+    }
+
+    #[test]
+    fn the_function_list_reads_the_language_s_own_definition_file() {
+        // A definition the reader dropped in the `functionList` folder answers
+        // for its language, and a language the folder says nothing about keeps
+        // the compiled scan, so no document loses the list it had.
+        let dir = std::env::temp_dir().join(format!("npp-tui-fnlist-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch folder");
+        std::fs::write(
+            dir.join("python.xml"),
+            r#"<NotepadPlus><functionList>
+                <parser id="python" displayName="Python" comment="(#.*?$)">
+                    <function mainExpr="^[ \t]*((async[ \t]+)?def[ \t]+\w+)">
+                        <functionName>
+                            <nameExpr expr="(?&lt;=def[ \t]+)\w+" />
+                        </functionName>
+                    </function>
+                </parser>
+            </functionList></NotepadPlus>
+"#,
+        )
+        .expect("a definition");
+
+        let mut listed = app("def alpha():\n    pass\ndef beta():\n    pass\n");
+        listed.set_language(Language::Spec(
+            nn_core::lang_by_name("Python").expect("Python is a language"),
+        ));
+        listed.function_lists = nn_core::functionlist::FunctionLists::read_dir(&dir);
+        listed.run(Action::ToggleFunctionList);
+        assert!(listed.symbols.is_open());
+        let rows = drawn(&mut listed, 60, 16);
+        let header = rows
+            .iter()
+            .position(|row| row.trim() == "2 symbols")
+            .unwrap_or_else(|| panic!("no header: {rows:?}"));
+        assert_eq!(rows[header + 1].trim_end(), " alpha");
+        assert_eq!(rows[header + 2].trim_end(), " beta");
+
+        // A language the folder does not describe: the compiled scan, which is
+        // what this shell listed before the folder was read at all.
+        let mut rust = app("fn main() {}\nstruct Thing;\n");
+        rust.set_language(Language::Spec(
+            nn_core::lang_by_name("Rust").expect("Rust is a language"),
+        ));
+        rust.function_lists = nn_core::functionlist::FunctionLists::read_dir(&dir);
+        rust.run(Action::ToggleFunctionList);
+        let rows = drawn(&mut rust, 60, 16);
+        assert!(
+            rows.iter().any(|row| row.trim_end().ends_with(" main")),
+            "{rows:?}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

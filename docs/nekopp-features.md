@@ -3066,16 +3066,37 @@ what the terminal has instead of the window's form.
 
 ### The function list
 
-A docked column on the right edge listing the symbols `nn-core`'s scanner found
-in the active document, indented by nesting depth. Clicking a row puts the caret
-on the definition line.
+A docked column on the right edge listing the symbols found in the active
+document, indented by nesting depth. Clicking a row puts the caret on the
+definition line. Both front-ends show the same names, from the same file, because
+the rule is `nn_shared::symbols::scan_with`'s.
 
-The scan is not a parser. It reads one line at a time and matches the shapes that
-declare a named thing in the languages people open in Notepad++: Rust `fn`, C and
-C++ function definitions, Python `def` and `class`, JavaScript `function` and
-arrow assignments, shell functions, SQL `CREATE`, and the tag-like shapes of
-Markup. It is deliberately cheap: a parser would need a grammar per language, and
-the list is a navigation aid rather than a compiler.
+What a symbol is comes from `functionList/<Language>.xml`, one file per language,
+read from the `functionList` folder inside the configuration directory -- the
+place Notepad++ keeps them, so an imported configuration is usable without a new
+setting. Each file holds one or more `<parser>` elements: a `mainExpr` that finds
+a declaration, a series of `nameExpr` expressions that dig the name out of it, a
+`className` for the class parser with the two symbols that bound a class body,
+and a `comment` expression naming the zones where nothing is a declaration. A
+definition's expressions are compiled by the `regex` crate first and by
+`nn_core::backtrack` second, so a `\K` or a `(?x)` -- both of which Notepad++'s
+own `cpp.xml` uses -- is read.
+
+A user-defined language reaches its parser through `overrideMap.xml`, the map
+that names the file an association points at, and through nothing else, which is
+what Notepad++ does. The compiled scan is the fallback: a language the folder says
+nothing about -- or one whose expressions find nothing -- is listed by the cheap
+matcher this build has always had, which reads one line at a time and matches the
+shapes that declare a named thing in the languages people open in Notepad++: Rust
+`fn`, C and C++ function definitions, Python `def` and `class`, JavaScript
+`function` and arrow assignments, shell functions, SQL `CREATE`, and the tag-like
+shapes of Markup. So a missing folder costs nothing, and no document that listed
+its symbols before the folder was read goes blank.
+
+Two things are not read, and they are named rather than half-honoured: an
+association that selects a language by Notepad++'s numeric `langID` -- this build
+has no such table -- and the pre-8.0 single `functionList.xml`, which Notepad++ 8
+does not read either.
 
 ### Word completion and parameter hints
 

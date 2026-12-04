@@ -2029,7 +2029,7 @@ mod tests {
         // takes: the regex chip sets the reading, and the bar's matcher is the
         // one `Search` built -- which is the second engine when the pattern
         // names a lookaround assertion, an atomic group or a possessive repeat.
-        let mut typed = |pattern: &str| {
+        let typed = |pattern: &str| {
             let mut editor = editor("foo bar\nbar baz\n");
             let mut bar = Find::new();
             bar.open(&editor);
