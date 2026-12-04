@@ -1831,4 +1831,45 @@ mod tests {
         assert!(drawn.contains("System"), "{drawn}");
         assert!(drawn.contains("Catppuccin Mocha"), "{drawn}");
     }
+
+    #[test]
+    fn the_edit_menu_offers_the_four_multi_select_answers_in_this_shell_too() {
+        // A cell grid has no pointer, so the submenu's rows are the only way a
+        // terminal reader reaches multi-select. The bar is built from the shared
+        // tree, which is what keeps the two shells' four answers the same four.
+        let menus = bar();
+        let edit = &menus.tree()[1];
+        assert_eq!(edit.english, "Edit");
+        let mut modes = Vec::new();
+        for row in &edit.items {
+            if row.english.starts_with("Multi-select") {
+                for child in &row.children {
+                    match child.action {
+                        Action::MultiSelectAll(mode) | Action::MultiSelectNext(mode) => {
+                            modes.push((row.english.clone(), mode.match_case, mode.whole_word));
+                        }
+                        other => panic!("a multi-select row answered {other:?}"),
+                    }
+                }
+            }
+        }
+        assert_eq!(modes.len(), 8, "two submenus of four: {modes:?}");
+        for answer in [(false, false), (true, false), (false, true), (true, true)] {
+            assert!(
+                modes.contains(&("Multi-select All".to_string(), answer.0, answer.1)),
+                "All is missing {answer:?}"
+            );
+            assert!(
+                modes.contains(&("Multi-select Next".to_string(), answer.0, answer.1)),
+                "Next is missing {answer:?}"
+            );
+        }
+        let all = edit
+            .items
+            .iter()
+            .map(|row| row.english.as_str())
+            .collect::<Vec<_>>();
+        assert!(all.contains(&"Undo the Latest Added Multi-Select"));
+        assert!(all.contains(&"Skip Current & Go to Next Multi-select"));
+    }
 }

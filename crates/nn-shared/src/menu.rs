@@ -1244,12 +1244,18 @@ pub fn line_operation_items() -> Vec<Item> {
 /// `make` is the action constructor, so the two submenus share one list and
 /// cannot drift apart.
 pub fn multi_select_items(make: fn(MatchMode) -> Action) -> Vec<Item> {
+    // The four labels are Notepad++'s, and the first one names how the needle
+    // is taken -- the whole word under the caret -- not what the matches must
+    // be: the manual's own description of it says the matches are found
+    // "regardless of whether the other matches are a whole word or not", and
+    // that is `whole_word: false`. Read as a pair of switches, the four rows
+    // are then the four combinations, and no two of them answer alike.
     let modes = [
         (
             "Ignore Case & Whole Word",
             MatchMode {
                 match_case: false,
-                whole_word: true,
+                whole_word: false,
             },
         ),
         (
@@ -1263,7 +1269,7 @@ pub fn multi_select_items(make: fn(MatchMode) -> Action) -> Vec<Item> {
             "Match Whole Word Only",
             MatchMode {
                 match_case: false,
-                whole_word: false,
+                whole_word: true,
             },
         ),
         (
@@ -1671,5 +1677,89 @@ mod tests {
             seen.push(fold(letter.letter));
         }
         assert_eq!(seen.len(), 13, "thirteen titles, thirteen letters");
+    }
+
+    /// Every row of `rows` whose action is `wanted`, flattened over submenus.
+    fn actions_in(rows: &[Item]) -> Vec<Action> {
+        let mut found = Vec::new();
+        for row in rows {
+            if row.separator {
+                continue;
+            }
+            found.push(row.action);
+            found.extend(actions_in(&row.children));
+        }
+        found
+    }
+
+    #[test]
+    fn the_four_multi_select_rows_are_the_four_combinations() {
+        // The manual's four rows, in its order, and each one a different answer:
+        // a reader who picks "Ignore Case & Whole Word" and one who picks
+        // "Whole Word Only" must not get the same selection twice.
+        let rows = multi_select_items(Action::MultiSelectAll);
+        let labels: Vec<&str> = rows.iter().map(|row| row.english.as_str()).collect();
+        assert_eq!(
+            labels,
+            [
+                "Ignore Case & Whole Word",
+                "Match Case Only",
+                "Match Whole Word Only",
+                "Match Case & Whole Word"
+            ]
+        );
+        let modes: Vec<(bool, bool)> = rows
+            .iter()
+            .map(|row| match row.action {
+                Action::MultiSelectAll(mode) => (mode.match_case, mode.whole_word),
+                other => panic!("a mode row answered {other:?}"),
+            })
+            .collect();
+        assert_eq!(
+            modes,
+            [(false, false), (true, false), (false, true), (true, true)],
+            "the four rows are the two switches taken together"
+        );
+        // The same four answers are what `Multi-select Next` offers, built by
+        // the same function, so the two submenus cannot drift.
+        let next = multi_select_items(Action::MultiSelectNext);
+        assert_eq!(next.len(), rows.len());
+        for (one, other) in rows.iter().zip(&next) {
+            assert_eq!(one.english, other.english);
+            assert_ne!(one.action, other.action, "All and Next are one row each");
+        }
+    }
+
+    #[test]
+    fn the_edit_menu_carries_the_two_submenus_and_the_two_lone_rows() {
+        let bars = menus(Contents::default());
+        let edit = bars
+            .iter()
+            .find(|menu| menu.english == "Edit")
+            .expect("the bar always has Edit");
+        let actions = actions_in(&edit.items);
+        for mode in [
+            MatchMode {
+                match_case: false,
+                whole_word: false,
+            },
+            MatchMode {
+                match_case: true,
+                whole_word: false,
+            },
+            MatchMode {
+                match_case: false,
+                whole_word: true,
+            },
+            MatchMode {
+                match_case: true,
+                whole_word: true,
+            },
+        ] {
+            assert!(actions.contains(&Action::MultiSelectAll(mode)), "{mode:?} is not on All");
+            assert!(actions.contains(&Action::MultiSelectNext(mode)), "{mode:?} is not on Next");
+        }
+        assert!(actions.contains(&Action::MultiSelectUndo));
+        assert!(actions.contains(&Action::MultiSelectSkip));
     }
 }

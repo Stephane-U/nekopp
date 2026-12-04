@@ -768,8 +768,8 @@ remember the same entries in the same order, and an empty history says
 every caret is a caret-coloured cell and every selected occurrence is lit, so a
 keystroke that lands in four places is visible in four. `Multi-select All` and
 `Multi-select Next` in the Edit menu grow the set over the occurrences of the
-word under the caret -- each row carrying its own match mode, so the three `All`
-rows stay three different answers here too -- `Skip Current & Go to Next` steps
+word under the caret -- each row carrying its own match mode, so the four `All`
+rows stay four different answers here too -- `Skip Current & Go to Next` steps
 over one, and `Undo the Latest Added Multi-Select` takes the newest one back and
 stops at the last, because a document with no caret has nowhere to type. The
 window's two `Add Caret` rows live in its right-click menu, which this shell has
@@ -2294,10 +2294,16 @@ own selection, and typing, deleting, pasting and indenting apply at all of them.
 how a caret placed by mistake is undone without dropping the rest; the last one
 is never removed, because a document with no caret has nowhere to type.
 Multi-select (`Edit > Multi-select All` / `Next`) adds a caret at every match of
-the selection under one of four rules: ignore case and whole word, match case
-only, whole word only, or both. "Undo the Latest Added Multi-Select" removes the
-last caret without touching the text, and "Skip Current & Go to Next
-Multi-select" drops the current match and takes the next.
+the selection -- or of the whole word under the caret when nothing is selected --
+under one of four rules, which are the two switches taken together: any match
+ignoring case, any match with the case exact, whole words ignoring case, or whole
+words with the case exact. The four labels are Notepad++'s, and its first one
+names where the needle comes from -- the whole word under the caret -- rather
+than what the matches must be; its own description of that row says the other
+matches need not be whole words, and the four rows are four different answers
+here because each of the four combinations is one of them. "Undo the Latest
+Added Multi-Select" removes the last caret without touching the text, and "Skip
+Current & Go to Next Multi-select" drops the current match and takes the next.
 
 Every caret is clamped to a character boundary and to the line, and the
 selections are normalised and merged when they overlap. That work is in
