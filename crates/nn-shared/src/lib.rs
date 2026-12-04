@@ -155,6 +155,7 @@ pub mod menu;
 pub mod nppconfig;
 pub mod nppshortcuts;
 pub mod paths;
+pub mod ghost;
 pub mod runlog;
 pub mod tabcolour;
 pub mod vocabulary;

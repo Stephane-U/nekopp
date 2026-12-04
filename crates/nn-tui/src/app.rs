@@ -91,6 +91,13 @@ pub const TICK_MS: i32 = 200;
 /// as long as one is running, is nothing beside a compiler's own work.
 pub const RUNNING_TICK_MS: i32 = 50;
 
+/// How long the loop sleeps while ghost typing is still arriving.
+///
+/// The fastest speed is a hundred characters a frame at sixty frames a second, so
+/// sixteen milliseconds is what the switch means; `Fast` spends most of a frame
+/// owed a fraction of a character and types two or three.
+pub const GHOST_TICK_MS: i32 = 16;
+
 /// Lines a tab colours when it is built, before any frame has asked for one.
 ///
 /// Deeper than the tallest terminal anybody reads on, and cheap enough that a
@@ -857,6 +864,19 @@ pub struct App {
     /// `nn_shared::closeall`, so the window asks the same questions in the same
     /// order; this is the shell's copy of where the sequence has got to.
     close_all_pending: Option<nn_shared::closeall::Pending>,
+    /// The ghost typing this launch asked for, until the last character
+    /// arrives.
+    ///
+    /// The text is not put in the document in one step: a frame at a time is the
+    /// whole of what `-qt` asks for, and the typist is `nn_shared::ghost`'s so
+    /// the window types at the same rate.
+    ghost: Option<nn_shared::ghost::Typist>,
+    /// Whether the About box's Easter egg is allowed.
+    ///
+    /// The manual's `noEasterEggs.xml`, read once when the shell is built rather
+    /// than on the press: a configuration directory does not appear and vanish
+    /// while the editor is up, and one answer per run is one `stat`.
+    eggs: bool,
     /// The program's own update: the release feed, the download and the swap.
     ///
     /// The same flow the window runs, from `nn-shared`: what a check means and
@@ -1055,6 +1075,10 @@ impl App {
                 self.active = self.tabs.len() - 1;
             }
         }
+        // Ghost typing writes into a document of its own rather than into a file
+        // the line named, so the tab is made here -- before the loop below, which
+        // is where `-L` and `-udl` reach a document this run opened.
+        let ghost_tab = self.start_ghost_tab(launch);
         let named: Vec<PathBuf> = launch.files.iter().map(|path| absolute(path)).collect();
         let language = launch
             .language
@@ -1076,7 +1100,7 @@ impl App {
         for index in 0..self.tabs.len() {
             let opened = match self.tabs[index].editor.doc.path() {
                 Some(path) => named.iter().any(|one| one == path),
-                None => launch.stdin,
+                None => launch.stdin || Some(index) == ghost_tab,
             };
             if !opened {
                 continue;
@@ -1643,6 +1667,10 @@ impl App {
             pending_reloads: std::collections::VecDeque::new(),
             reload_pending: None,
             close_all_pending: None,
+            ghost: None,
+            eggs: nn_shared::ghost::eggs_enabled(
+                nn_core::paths::config_app_dir().as_deref(),
+            ),
             shortcuts: Shortcuts::new(),
             prompt: Prompt::new(),
             complete: Completion::new(),
@@ -2017,6 +2045,11 @@ impl App {
         if self.running.busy() {
             return RUNNING_TICK_MS;
         }
+        // A script that is still arriving needs the loop awake between keys, the
+        // way a command's output does: an answer on a clock is not an event.
+        if self.ghost.is_some() {
+            return GHOST_TICK_MS;
+        }
         match &self.playground {
             Some(play) => play.tick_ms(),
             None => TICK_MS,
@@ -2044,6 +2077,11 @@ impl App {
         self.last_frame = now;
         if let Some(play) = &mut self.playground {
             play.step(dt.clamp(0.0, 0.25), self.screen);
+        }
+        // Ghost typing is the other clock this loop keeps: the same frame, the
+        // same capped step, and nothing at all when no launch asked for it.
+        if self.ghost.is_some() {
+            self.type_ghost(dt.clamp(0.0, 0.25));
         }
         // Once a second rather than once a frame, which is the window's cadence
         // and its cost: one `stat` per open file per second is microseconds, and
@@ -4459,6 +4497,89 @@ impl App {
         tab
     }
 
+    /// The document a ghost-type launch writes into, if it asked for one.
+    ///
+    /// The text is resolved here rather than on the first frame, so a name that
+    /// matches no quote -- or a file that cannot be read -- is said on the bar
+    /// before anything is typed, and no empty tab is left behind for it. The
+    /// typist starts at nothing and is stepped by [`App::advance`].
+    fn start_ghost_tab(&mut self, launch: &nn_shared::cli::Args) -> Option<usize> {
+        let request = launch.ghost.as_ref()?;
+        let script = match nn_shared::ghost::script(request, launch.ghost_speed, self.seed()) {
+            Ok(script) => script,
+            Err(said) => {
+                self.say(&said, true);
+                return None;
+            }
+        };
+        let tab = self.blank_tab();
+        self.tabs.push(tab);
+        self.active = self.tabs.len() - 1;
+        self.ghost = Some(nn_shared::ghost::Typist::new(script));
+        Some(self.active)
+    }
+
+    /// Types a quote in a tab of its own, which is the About box's Easter egg.
+    fn type_quote(&mut self, request: &nn_shared::ghost::Request) {
+        match nn_shared::ghost::script(request, nn_shared::ghost::Speed::Fast, self.seed()) {
+            Ok(script) => {
+                let tab = self.blank_tab();
+                self.tabs.push(tab);
+                self.active = self.tabs.len() - 1;
+                self.ghost = Some(nn_shared::ghost::Typist::new(script));
+            }
+            Err(said) => self.say(&said, true),
+        }
+    }
+
+    /// The quote a selection names, when the Easter eggs are allowed.
+    ///
+    /// One word or phrase and nothing else: a selection that wraps a line is a
+    /// paragraph being read, not a name being typed, and the About box is what a
+    /// reader who meant that wants.
+    fn selected_quote(&mut self) -> Option<nn_shared::ghost::Request> {
+        if !self.eggs {
+            return None;
+        }
+        let name = self.editor().selected_text();
+        let name = name.trim();
+        if name.is_empty() || name.contains('\n') {
+            return None;
+        }
+        nn_shared::ghost::named(name)?;
+        Some(nn_shared::ghost::Request::Quote(name.to_string()))
+    }
+
+    /// A number that changes between presses, for the quote `random` lands on.
+    fn seed(&self) -> u64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|since| since.subsec_nanos() as u64 ^ since.as_secs())
+            .unwrap_or(0)
+            ^ (self.tabs.len() as u64) << 8
+    }
+
+    /// Appends the next stretch of the ghost typing, if one is running.
+    ///
+    /// The text goes in through the editor rather than through [`App::paste`]:
+    /// a paste records a macro step and lands in the find bar when one is up, and
+    /// a launch that types for the reader is neither.
+    fn type_ghost(&mut self, dt: f32) {
+        let Some(mut typist) = self.ghost.take() else {
+            return;
+        };
+        let chunk = typist.advance(dt).to_string();
+        let done = typist.done();
+        if !chunk.is_empty() {
+            let line = self.editor().caret_line();
+            self.editor().insert(&chunk);
+            self.refresh_from(line);
+        }
+        if !done {
+            self.ghost = Some(typist);
+        }
+    }
+
     /// Moves to the next or the previous document, wrapping around.
     ///
     /// The window says nothing here either, and it can afford to: the strip is
@@ -6214,6 +6335,13 @@ impl App {
     /// because the window shows the same ones, and two About boxes that disagreed
     /// about the version would be the same program telling two stories.
     fn about(&mut self) {
+        // The manual's Easter egg: a selection naming one of the quotes types it
+        // in a new tab instead of opening the box. `noEasterEggs.xml` turns this
+        // half off, and the switches on the command line stay on either way.
+        if let Some(request) = self.selected_quote() {
+            self.type_quote(&request);
+            return;
+        }
         self.about.show();
     }
 
@@ -16904,6 +17032,135 @@ mod tests {
         assert!(message.contains("closed 2 documents"), "{message}");
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
+    }
+
+    /// A launch whose switches apply to a document this run makes.
+    fn launch(words: &[&str]) -> nn_shared::cli::Args {
+        nn_shared::cli::parse(words.iter().copied()).expect("a command line")
+    }
+
+    #[test]
+    fn a_ghost_type_launch_writes_its_text_a_frame_at_a_time() {
+        let launch = launch(&["-qt=Ghost typing.", "-qSpeed2"]);
+        let mut app = app("");
+        app.apply_launch(&launch);
+        // A tab of its own, with no path and nothing in it yet: the text arrives
+        // on the frames that follow, which is the whole of the Easter egg.
+        assert_eq!(app.tabs.len(), 2, "the text did not get a tab");
+        assert_eq!(app.tab().editor.doc.path(), None);
+        assert_eq!(app.tab().editor.doc.text(), "");
+        assert!(app.ghost.is_some(), "nothing was set to type");
+        // Thirteen characters at a hundred and sixty a second is five frames of a
+        // sixtieth, and each frame types some of it rather than all of it.
+        app.type_ghost(1.0 / 60.0);
+        let after_one = app.tab().editor.doc.text();
+        assert!(!after_one.is_empty(), "the first frame typed nothing");
+        assert!(after_one.len() < 13, "{after_one:?} arrived in one frame");
+        let mut frames = 1;
+        while app.ghost.is_some() && frames < 100 {
+            app.type_ghost(1.0 / 60.0);
+            frames += 1;
+        }
+        assert_eq!(app.tab().editor.doc.text(), "Ghost typing.");
+        assert!(app.ghost.is_none(), "the typist kept running past the end");
+        assert!(app.tab().editor.doc.is_dirty(), "ghost typed text is unsaved");
+        assert!((2..=10).contains(&frames), "{frames} frames for thirteen characters");
+        // The caret ends after the text it wrote, which is where a typist's does.
+        assert_eq!(app.tab().editor.caret(), 13);
+    }
+
+    #[test]
+    fn the_speed_switch_decides_how_fast_the_text_arrives() {
+        let mut slow = app("");
+        slow.apply_launch(&launch(&["-qt=one", "-qSpeed1"]));
+        let mut quick = app("");
+        quick.apply_launch(&launch(&["-qt=one", "-qSpeed3"]));
+        let slow_speed = slow.ghost.as_ref().map(nn_shared::ghost::Typist::speed);
+        let quick_speed = quick.ghost.as_ref().map(nn_shared::ghost::Typist::speed);
+        assert_eq!(slow_speed, Some(nn_shared::ghost::Speed::Slow));
+        assert_eq!(quick_speed, Some(nn_shared::ghost::Speed::Fastest));
+        // And the loop knows it has something to wake for.
+        assert_eq!(quick.tick_ms(), GHOST_TICK_MS);
+        assert_eq!(app("").tick_ms(), TICK_MS, "a quiet app still idles");
+    }
+
+    #[test]
+    fn a_quote_nothing_carries_is_refused_before_anything_is_typed() {
+        let mut app = app("");
+        app.apply_launch(&launch(&["-qn=no such quote"]));
+        assert_eq!(app.tabs.len(), 1, "an empty tab was left behind");
+        assert!(app.ghost.is_none());
+        let message = app.message().unwrap_or_default().to_string();
+        assert!(message.contains("no such quote"), "{message}");
+        assert!(message.contains("random"), "the refusal names the way out: {message}");
+    }
+
+    #[test]
+    fn a_quote_is_typed_at_the_default_speed_and_carries_its_own_language() {
+        let mut app = app("");
+        app.apply_launch(&launch(&["-qn=caret", "-qSpeed3", "-LRust"]));
+        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(
+            app.ghost.as_ref().map(nn_shared::ghost::Typist::speed),
+            Some(nn_shared::ghost::Speed::Fast),
+            "-qSpeed is ignored for -qn, which is the manual's own caveat"
+        );
+        // `-lLang` reaches the document the run made, which is the one the loop
+        // over `opened` tabs would have missed.
+        assert_ne!(
+            app.tab().language,
+            nn_shared::language::Language::Plain,
+            "the language switch was dropped"
+        );
+    }
+
+    #[test]
+    fn the_about_box_types_a_selected_quote_instead_of_opening() {
+        let quote = nn_shared::ghost::named("caret").expect("a quote called caret");
+        let mut app = app("caret\n");
+        app.run(Action::SelectAll);
+        app.run(Action::About);
+        assert!(!app.about.is_open(), "the box opened over a quote");
+        assert_eq!(app.tabs.len(), 2, "the quote did not get a tab");
+        assert_eq!(app.tab().editor.doc.path(), None);
+        let mut frames = 0;
+        while app.ghost.is_some() && frames < 400 {
+            app.type_ghost(0.25);
+            frames += 1;
+        }
+        assert_eq!(app.tab().editor.doc.text(), quote);
+        // The document the name was typed into is untouched.
+        assert_eq!(app.tabs[0].editor.doc.text(), "caret\n");
+    }
+
+    #[test]
+    fn a_selection_that_names_nothing_still_opens_the_about_box() {
+        // A bare caret names nothing either, for the reason the find bar's fill
+        // leaves it alone: a word under a caret is not a selection.
+        let mut bare = app("caret\n");
+        let mut selected = app("not a quote\n");
+        selected.run(Action::SelectAll);
+        selected.run(Action::About);
+        assert!(selected.about.is_open(), "the box should have opened");
+        assert_eq!(selected.tabs.len(), 1);
+        assert!(selected.ghost.is_none());
+        bare.run(Action::About);
+        assert!(bare.about.is_open());
+        assert_eq!(bare.tabs.len(), 1);
+    }
+
+    #[test]
+    fn the_marker_file_turns_the_about_box_s_easter_egg_off() {
+        // `noEasterEggs.xml` is read once, when the shell is built, so a test
+        // turns the field off rather than planting a file under the settings of
+        // whoever runs the suite.
+        let mut app = app("caret\n");
+        app.eggs = false;
+        app.run(Action::SelectAll);
+        app.run(Action::About);
+        assert!(app.about.is_open(), "the box should have opened with the eggs off");
+        assert_eq!(app.tabs.len(), 1);
+        assert!(app.ghost.is_none());
     }
 
     #[test]
