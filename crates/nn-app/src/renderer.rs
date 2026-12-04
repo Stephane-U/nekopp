@@ -48,6 +48,7 @@ use crate::shortcuts::Shortcuts;
 use crate::prompt::PromptBar;
 use crate::iconrender::IconRenderer;
 use crate::quad::QuadRenderer;
+use crate::docpanel::DocumentPanel;
 use crate::results::ResultsPanel;
 use crate::statusbar::StatusBar;
 use crate::tabbar::TabBar;
@@ -258,6 +259,7 @@ impl Renderer {
         prompt: &mut PromptBar,
         status: &mut StatusBar,
         results: &mut ResultsPanel,
+        docs: &mut DocumentPanel,
         history: &mut ChangeHistory,
         charset: &mut CharPanel,
         functions: &mut FunctionList,
@@ -332,6 +334,9 @@ impl Renderer {
         } else {
             0.0
         };
+        // The Document List takes the band above the results when it is open:
+        // the two are lists over the same status bar, and both can be up.
+        let docs_height = docs.height(ui);
         let history_height = if show_history {
             history.height(ui)
         } else {
@@ -393,6 +398,7 @@ impl Renderer {
             - bars_top
             - status_height
             - results_height
+            - docs_height
             - history_height
             - bar_height)
             .max(1.0);
@@ -426,6 +432,7 @@ impl Renderer {
         status.update(panes[0].editor);
         status.prepare(&mut self.font_system);
         results.prepare(&mut self.font_system, width);
+        docs.prepare(&mut self.font_system, width);
         history.prepare(&mut self.font_system, width);
         functions.prepare(&mut self.font_system, functions_width, panes_height);
         folder.prepare(
@@ -564,7 +571,14 @@ impl Renderer {
             &theme,
         );
         if show_results {
-            results.push_quads(
+            docs.push_quads(
+            &mut self.quads,
+            width,
+            height - status_height - history_height - results_height - docs_height,
+            ui,
+            &theme,
+        );
+        results.push_quads(
                 &mut self.quads,
                 width,
                 height - status_height - history_height - results_height,
@@ -693,6 +707,12 @@ impl Renderer {
             &theme,
         ));
         if show_results {
+            areas.extend(docs.text_areas(
+                width,
+                height - status_height - history_height - results_height - docs_height,
+                ui,
+                &theme,
+            ));
             areas.extend(results.text_areas(
                 width,
                 height - status_height - history_height - results_height,

@@ -45,6 +45,7 @@ use nn_core::search::SearchMode;
 use crate::color::Rgb;
 use crate::completion::AutoOptions;
 use crate::keymap::Keymap;
+use crate::doclist::{Column, Sort};
 use crate::theme::Slot;
 use crate::tone::Tone;
 
@@ -720,6 +721,18 @@ impl IndentOverride {
 pub struct Settings {
     /// Which palette to draw with.
     pub theme: ThemeChoice,
+    /// The columns the Document List panel shows, in the order it shows them.
+    ///
+    /// The manual's header menu: `Name` is always there, `Ext.` and `Path` are
+    /// the two a reader turns on. Kept as a list rather than as switches so the
+    /// columns can be drawn left to right in the order they are written down.
+    pub doc_list_columns: Vec<Column>,
+    /// The column the Document List is sorted by, and which way round.
+    ///
+    /// Remembered because the manual's panel remembers it: a reader who sorted
+    /// by path is working through a folder, and being put back on `Name` at the
+    /// next start would undo the arrangement they made.
+    pub doc_list_sort: Sort,
     /// The hint of colour the dark chrome wears, which is the Dark Mode row's
     /// Tones. It lays its tint over a dark theme and leaves a light one alone,
     /// so a reader who follows the desktop gets the tint in the evening and the
@@ -1417,6 +1430,8 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: ThemeChoice::System,
+            doc_list_columns: vec![Column::Name],
+            doc_list_sort: Sort::default(),
             tone: Tone::Black,
             font_size: 15.0,
             ui_scale: 0.0,
@@ -1560,6 +1575,24 @@ impl Settings {
                     settings.theme = ThemeChoice::from_key(value).unwrap_or_default()
                 }
                 "tone" => settings.tone = Tone::from_key(value).unwrap_or_default(),
+                "doc_list_columns" => {
+                    // Read as a list of keywords, in the order written; a word
+                    // that is not one of ours is skipped rather than dropping
+                    // the whole line, and an empty list is no list at all --
+                    // `Name` is the column a list cannot do without.
+                    let columns: Vec<Column> = value
+                        .split_whitespace()
+                        .filter_map(Column::from_key)
+                        .collect();
+                    if !columns.is_empty() {
+                        settings.doc_list_columns = columns;
+                    }
+                }
+                "doc_list_sort" => {
+                    if let Some(sort) = Sort::from_key(value) {
+                        settings.doc_list_sort = sort;
+                    }
+                }
                 "font_size" => {
                     if let Ok(size) = value.parse::<f32>() {
                         settings.font_size = size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
@@ -1849,6 +1882,13 @@ impl Settings {
         let mut out = String::from("# Neko++ settings\n");
         out.push_str(&format!("theme {}\n", self.theme.key()));
         out.push_str(&format!("tone {}\n", self.tone.key()));
+        let columns: Vec<&str> = self
+            .doc_list_columns
+            .iter()
+            .map(|column| column.key())
+            .collect();
+        out.push_str(&format!("doc_list_columns {}\n", columns.join(" ")));
+        out.push_str(&format!("doc_list_sort {}\n", self.doc_list_sort.key()));
         out.push_str(&format!("font_size {}\n", self.font_size));
         out.push_str(&format!("ui_scale {}\n", self.ui_scale));
         out.push_str(&format!("tab_width {}\n", self.tab_width));
@@ -3269,6 +3309,37 @@ mod tests {
             assert!(settings.render().contains(&format!("tone {}\n", tone.key())));
             assert_eq!(Settings::parse(&settings.render()).tone, tone);
         }
+    }
+
+    #[test]
+    fn the_document_list_s_columns_and_order_round_trip() {
+        let mut settings = Settings::default();
+        // One column to start with, by name from the top: the strip's own order.
+        assert_eq!(settings.doc_list_columns, vec![Column::Name]);
+        assert_eq!(settings.doc_list_sort, Sort::default());
+        settings.doc_list_columns = vec![Column::Name, Column::Path, Column::Lines];
+        settings.doc_list_sort = Sort {
+            column: Column::Lines,
+            ascending: false,
+        };
+        let text = settings.render();
+        assert!(text.contains("doc_list_columns name path lines\n"), "{text}");
+        assert!(text.contains("doc_list_sort -lines\n"), "{text}");
+        let read = Settings::parse(&text);
+        assert_eq!(read.doc_list_columns, settings.doc_list_columns);
+        assert_eq!(read.doc_list_sort, settings.doc_list_sort);
+        // A word this build does not know is skipped, and a line with nothing
+        // left in it leaves the column every list needs.
+        let read = Settings::parse("doc_list_columns path size lines\n");
+        assert_eq!(read.doc_list_columns, vec![Column::Path, Column::Lines]);
+        assert_eq!(
+            Settings::parse("doc_list_columns size\n").doc_list_columns,
+            vec![Column::Name]
+        );
+        assert_eq!(
+            Settings::parse("doc_list_sort -upside\n").doc_list_sort,
+            Sort::default()
+        );
     }
 
     #[test]
