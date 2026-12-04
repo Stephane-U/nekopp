@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="Přepnout celou obrazovku"/>
                 <Item id="Distraction Free Mode" name="Režim bez rozptylování"/>
                 <Item id="Function List" name="Seznam funkcí"/>
+                <Item id="Dock Panels" name="Ukotvené panely"/>
+                <Item id="Find Results" name="Výsledky hledání"/>
                 <Item id="Document List" name="Seznam dokumentů"/>
                 <Item id="Folder as Workspace" name="Složka jako pracovní prostor"/>
                 <Item id="Summary..." name="Přehled..."/>

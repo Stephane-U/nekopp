@@ -696,6 +696,17 @@ pub fn view_items() -> Vec<Item> {
         Item::new("Document Map", Action::DocumentMap),
         Item::new("Document List", Action::DocumentList),
         Item::new("Function List", Action::ToggleFunctionList),
+        // One row per panel, and each press moves that panel to the next edge:
+        // top, right, bottom, left, floating and round again. The rows above
+        // raise and lower the panels; these say where a raised one lives, which
+        // is the half a cell grid has no use for.
+        Item::submenu(
+            "Dock Panels",
+            crate::dock::Panel::ALL
+                .into_iter()
+                .map(|panel| Item::new(panel.label(), Action::DockCycle(panel)))
+                .collect(),
+        ),
         Item::separator(),
         Item::new("Synchronize Vertical Scrolling", Action::SyncScrollV),
         Item::new("Synchronize Horizontal Scrolling", Action::SyncScrollH),

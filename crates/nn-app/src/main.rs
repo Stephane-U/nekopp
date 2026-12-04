@@ -55,6 +55,7 @@ use nn_core::{
     Find, Projects, Repeat, Step, Tree, Typed, UdlSet, Which,
     MAX_CANDIDATES,
 };
+use nn_shared::dock::{Edge, Panel};
 use nn_shared::completion::{
     api_items, function_items_with_api, path_items, pooled_items, vocabulary_items,
     word_items,
@@ -101,6 +102,19 @@ const DRAG_SLOP: f64 = 6.0;
 /// a triple click has to be three presses in a row that all pass.
 const CLICK_INTERVAL: std::time::Duration = std::time::Duration::from_millis(500);
 const CLICK_SLOP: f64 = 4.0;
+
+/// What a press on a panel's chrome started.
+///
+/// Two gestures, one state: a title bar carries the panel to another edge or off
+/// the window, and a splitter makes it thicker. Both end when the button comes
+/// up, and neither needs a value of its own per pixel moved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DockDrag {
+    /// The name strip, which moves the panel.
+    Title(Panel),
+    /// The splitter against the text, which resizes it.
+    Grip(Panel),
+}
 
 /// How often the open files are checked for changes made by another program.
 ///
@@ -1450,6 +1464,22 @@ struct State {
     ratio: f32,
     /// True while the left button is held down on the divider.
     divider_drag: bool,
+    /// Where the five panels were placed this frame.
+    ///
+    /// Kept rather than recomputed by each hit test: a click, a scroll and a
+    /// right click all have to agree with the frame the reader is looking at,
+    /// and three answers from three recomputations is how a press lands in the
+    /// panel next to the one it was aimed at.
+    docked: layout::Docked,
+    /// The panel chrome a press started a drag on, and where it started.
+    ///
+    /// A title bar drags the panel to another edge or off the window; a splitter
+    /// drag makes it thicker. Both write the settings when the button comes up,
+    /// once per gesture rather than once per pixel.
+    dock_drag: Option<DockDrag>,
+    /// What the pointer was over when the drag began: the panel's thickness on
+    /// its edge, and where the pointer was.
+    dock_grab: (f32, f64, f64),
     /// The tab a left press landed on, and the point it landed at.
     ///
     /// A press becomes a drag only once the pointer has moved
@@ -2020,37 +2050,9 @@ impl State {
         }
     }
 
-    /// The height of the results panel as the renderer will lay it out.
-    fn results_height(&self) -> f32 {
-        if self.chrome.shows_results(self.results.is_open()) {
-            self.results.height(self.ui.line_height)
-        } else {
-            0.0
-        }
-    }
 
-    /// The height of the Document List panel as the renderer will lay it out.
-    fn docs_height(&self) -> f32 {
-        self.docs.height(self.ui.line_height)
-    }
 
-    /// The height of the change-history panel as the renderer will lay it out.
-    fn history_height(&self) -> f32 {
-        if self.chrome.shows_history(self.history.is_open()) {
-            self.history.height(self.ui.line_height)
-        } else {
-            0.0
-        }
-    }
 
-    /// The width of the function list as the renderer will lay it out.
-    fn functions_width(&self) -> f32 {
-        if self.chrome.shows_functions() {
-            self.functions.width(self.view.char_width())
-        } else {
-            0.0
-        }
-    }
 
     /// The blank margin on each side of the text column, in pixels.
     fn column_inset(&self) -> f32 {
@@ -2064,16 +2066,22 @@ impl State {
     /// user sees under the cursor. Both call `layout::panes`, which is the only
     /// place the split geometry is written down.
     fn pane_area(&self) -> (f32, f32, f32, f32) {
-        let width = self.gpu.config.width as f32;
-        let height = self.gpu.config.height as f32;
-        let top = self.menu_height() + self.toolbar_height();
-        let bottom = self.status_height()
-            + self.history_height()
-            + self.results_height()
-            + self.docs_height()
-            + self.find.height(width, self.ui.line_height, self.view.padding());
+        // The editor area is what the dock left of the window, and the find bar
+        // is the band at its bottom: the same division the renderer draws, read
+        // rather than repeated.
+        let area = self.docked.editor;
+        let bar = self.find.height(
+            self.gpu.config.width as f32,
+            self.ui.line_height,
+            self.view.padding(),
+        );
         let inset = self.column_inset();
-        (inset, top, width - 2.0 * inset, (height - top - bottom).max(1.0))
+        (
+            area.x + inset,
+            area.y,
+            (area.width - 2.0 * inset).max(1.0),
+            (area.height - bar).max(1.0),
+        )
     }
 
     /// The rectangle each pane occupies, in window pixels.
@@ -2677,6 +2685,9 @@ impl State {
             split: Split::None,
             ratio: 0.5,
             divider_drag: false,
+            docked: layout::Docked::default(),
+            dock_drag: None,
+            dock_grab: (0.0, 0.0, 0.0),
             tab_press: None,
             tab_drag: None,
             chrome: Chrome::new(Mode::Normal),
@@ -5949,6 +5960,10 @@ impl State {
         // the frame it is drawn in, and a caret flipped after the quads were
         // built would be a phase behind for the rest of the session.
         self.age_caret();
+        // The frame's division of the window between the panels and the text:
+        // computed once, drawn by the renderer and read by every hit test until
+        // the next one.
+        self.update_dock();
         let frame = match self.gpu.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f) => f,
             wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
@@ -6093,6 +6108,7 @@ impl State {
             &mut self.browser,
             &mut self.playground,
             &self.chrome,
+            &self.docked,
             self.ui.line_height,
             self.cursor.1 as f32,
             width,
@@ -8252,31 +8268,20 @@ impl State {
             self.window.request_redraw();
             return;
         }
-        // The workspace panel is a column of its own, so the wheel over it
-        // scrolls the tree and nothing else.
-        if self.folder.is_open()
-            && (self.cursor.0 as f32) < self.folder.width(self.view.char_width())
-        {
+        // The wheel over a panel scrolls that panel and nothing else, wherever
+        // the dock has put it. The content rectangle rather than the whole slot:
+        // the name strip is not part of the list.
+        if let Some(panel) = self.dock_under(self.cursor.0 as f32, self.cursor.1 as f32) {
             let rows = (-dy / self.view.line_height()).round() as isize;
-            self.folder.scroll_by(rows);
-            self.window.request_redraw();
-            return;
-        }
-        if self.functions.is_open() && (self.cursor.0 as f32) >= self.functions_left() {
-            let rows = (-dy / self.view.line_height()).round() as isize;
-            self.functions.scroll_by(rows);
-            self.window.request_redraw();
-            return;
-        }
-        if self.history.is_open() && (self.cursor.1 as f32) >= self.history_top() {
-            let rows = (-dy / self.view.line_height()).round() as isize;
-            self.history.scroll_by(rows);
-            self.window.request_redraw();
-            return;
-        }
-        if self.results.is_open() && (self.cursor.1 as f32) >= self.results_top() {
-            let rows = (-dy / self.view.line_height()).round() as isize;
-            self.results.scroll_by(rows);
+            match panel {
+                Panel::Folder => self.folder.scroll_by(rows),
+                Panel::FunctionList => self.functions.scroll_by(rows),
+                Panel::ChangeHistory => self.history.scroll_by(rows),
+                Panel::Results => self.results.scroll_by(rows),
+                // The Document List is as tall as the strip it lists, so there
+                // is nothing to scroll.
+                Panel::DocumentList => {}
+            }
             self.window.request_redraw();
             return;
         }
@@ -8327,6 +8332,7 @@ impl State {
     }
 
     fn click(&mut self, x: f64, y: f64) {
+        self.update_dock();
         let line_height = self.ui.line_height;
         let menu_height = self.menu_height();
         // Only the minimap arm below turns this back on.
@@ -8654,51 +8660,57 @@ impl State {
             return;
         }
 
-        // The workspace panel is docked to the left edge, outside every pane,
-        // so a click in its column belongs to it and never reaches the text.
-        if self.folder.is_open()
-            && (x as f32) < self.folder.width(self.view.char_width())
-        {
-            let top = menu_height + self.toolbar_height();
-            if self.folder.filter_at(y as f32, top, line_height) {
-                self.folder.focus_filter();
-            } else if let Some(row) = self.folder.row_at(y as f32, top, line_height) {
-                self.folder.select(row);
-                if let Some(path) = self.folder.path_at(row) {
-                    if self.folder.is_dir_at(row) {
-                        self.folder.tree_mut().toggle(&path);
-                    } else {
-                        self.open_path(&path);
-                    }
-                }
-            } else {
-                self.folder.blur_filter();
-            }
-            self.dragging = false;
-            self.window.request_redraw();
+        // A press on a panel's name or splitter is a gesture about the panel, not
+        // about what is inside it: the dock is asked before the panels, so a
+        // press on the strip that carries a list does not also land on the
+        // list's first row.
+        if let Some(drag) = self.dock_chrome_at(x as f32, y as f32) {
+            self.begin_dock_drag(drag, x, y);
             return;
+        }
+
+        // The workspace panel is a dock like the others, so a click in its
+        // rectangle belongs to it and never reaches the text -- on whichever edge
+        // the reader has put it.
+        if let Some(area) = self.panel_content(Panel::Folder) {
+            if area.contains(x as f32, y as f32) {
+                if self.folder.filter_at(y as f32, area, line_height) {
+                    self.folder.focus_filter();
+                } else if let Some(row) = self.folder.row_at(y as f32, area, line_height) {
+                    self.folder.select(row);
+                    if let Some(path) = self.folder.path_at(row) {
+                        if self.folder.is_dir_at(row) {
+                            self.folder.tree_mut().toggle(&path);
+                        } else {
+                            self.open_path(&path);
+                        }
+                    }
+                } else {
+                    self.folder.blur_filter();
+                }
+                self.dragging = false;
+                self.window.request_redraw();
+                return;
+            }
         }
 
         // The Document List panel is docked over the status bar, so a press in
         // its band belongs to it: the header sorts, a row switches, and nothing
         // else on the panel answers one.
-        if self.docs.is_open() && (y as f32) >= self.docs_top() {
-            let top = self.docs_top();
-            let width = self.gpu.config.width as f32;
-            let line_height = self.ui.line_height;
-            if let Some(column) =
-                self.docs
-                    .column_at(x as f32, y as f32, width, top, line_height)
-            {
-                if self.docs.click_header(column) {
-                    self.save_docs_view();
+        if let (Some(area), true) = (self.panel_content(Panel::DocumentList), self.docs.is_open()) {
+            if area.contains(x as f32, y as f32) {
+                let line_height = self.ui.line_height;
+                if let Some(column) = self.docs.column_at(x as f32, y as f32, area, line_height) {
+                    if self.docs.click_header(column) {
+                        self.save_docs_view();
+                    }
+                } else if let Some(tab) = self.docs.tab_at(y as f32, area, line_height) {
+                    self.switch_tab(tab);
                 }
-            } else if let Some(tab) = self.docs.tab_at(y as f32, top, line_height) {
-                self.switch_tab(tab);
+                self.dragging = false;
+                self.window.request_redraw();
+                return;
             }
-            self.dragging = false;
-            self.window.request_redraw();
-            return;
         }
 
         // The completion popup is drawn in the overlay pass, above the editor,
@@ -8867,10 +8879,9 @@ impl State {
             self.dragging = false;
             return;
         }
-        if self.history.is_open() {
-            let top = self.history_top();
-            if (y as f32) >= top {
-                if let Some(index) = self.history.row_at(y as f32, top, line_height) {
+        if let Some(area) = self.panel_content(Panel::ChangeHistory) {
+            if area.contains(x as f32, y as f32) {
+                if let Some(index) = self.history.row_at(y as f32, area, line_height) {
                     let keep = self.history.rows()[index].keep;
                     self.revert_to_step(keep);
                 }
@@ -8878,13 +8889,12 @@ impl State {
                 return;
             }
         }
-        if self.results.is_open() {
-            let top = self.results_top();
-            if (y as f32) >= top {
+        if let Some(area) = self.panel_content(Panel::Results) {
+            if area.contains(x as f32, y as f32) {
                 // The rows are a tree: a file's own row is the fold, a line
                 // under it is the open, which is what a click on this panel has
                 // always meant.
-                if let Some(index) = self.results.node_at(y as f32, top, line_height) {
+                if let Some(index) = self.results.node_at(y as f32, area, line_height) {
                     self.results.set_current(index);
                     match self.results.node(index).cloned() {
                         Some(nn_shared::results::Node::File { path, .. }) => {
@@ -8898,16 +8908,14 @@ impl State {
                 return;
             }
         }
-        if self.functions.is_open() && x >= self.functions_left() as f64 {
-            let top = self.view.content_top();
-            if let Some(index) =
-                self.functions
-                    .symbol_at(y as f32, top, line_height)
-            {
-                self.goto_symbol(index);
+        if let Some(area) = self.panel_content(Panel::FunctionList) {
+            if area.contains(x as f32, y as f32) {
+                if let Some(index) = self.functions.symbol_at(y as f32, area, line_height) {
+                    self.goto_symbol(index);
+                }
+                self.dragging = false;
+                return;
             }
-            self.dragging = false;
-            return;
         }
         // The width, not `is_enabled`: distraction-free mode suppresses the
         // minimap without forgetting the preference, and a suppressed column
@@ -9142,6 +9150,7 @@ impl State {
     /// which is what every desktop does and gives the user a way out that does
     /// not need the Escape key.
     fn right_click(&mut self, x: f64, y: f64) {
+        self.update_dock();
         if self.context.is_open() {
             self.context.close();
             self.window.request_redraw();
@@ -9193,13 +9202,12 @@ impl State {
         if (x as f32) < self.view.text_left() || (x as f32) >= self.view.text_right() {
             return;
         }
-        if self.results.is_open() && (y as f32) >= self.results_top() {
+        if let Some(area) = self.panel_content(Panel::Results) {
             // Notepad++'s Find result window offers four rows on a right click,
             // and this is that menu: the row under the pointer is named first so
             // the rows act on the one the menu was opened over.
-            let top = self.results_top();
             let line_height = self.view.line_height();
-            if let Some(index) = self.results.node_at(y as f32, top, line_height) {
+            if let Some(index) = self.results.node_at(y as f32, area, line_height) {
                 self.results.set_current(index);
             }
             let entries = self.results_menu_entries();
@@ -9207,7 +9215,7 @@ impl State {
             self.window.request_redraw();
             return;
         }
-        if self.functions.is_open() && x >= self.functions_left() as f64 {
+        if self.dock_under(x as f32, y as f32).is_some() {
             return;
         }
         let entries = self.editor_menu_entries();
@@ -10949,9 +10957,210 @@ impl State {
         });
     }
 
-    /// The x of the function list's left edge.
-    fn functions_left(&self) -> f32 {
-        self.gpu.config.width as f32 - self.functions_width()
+    /// The area the panels and the text divide: the window between the bars and
+    /// the status bar.
+    ///
+    /// The find bar is inside it rather than taking a band of its own, so a
+    /// panel on the bottom edge sits under the bar exactly as it always has.
+    fn dock_bounds(&self) -> layout::Rect {
+        let width = self.gpu.config.width as f32;
+        let height = self.gpu.config.height as f32;
+        let top = self.menu_height() + self.toolbar_height();
+        layout::Rect {
+            x: 0.0,
+            y: top,
+            width,
+            height: (height - top - self.status_height()).max(1.0),
+        }
+    }
+
+    /// Whether `panel` is on screen at all.
+    ///
+    /// A closed panel takes no slot: the dock divides the window between the
+    /// panels that are up, and a panel the reader closed must give its band back
+    /// to the text rather than leave a hole.
+    fn panel_shown(&self, panel: Panel) -> bool {
+        match panel {
+            Panel::Results => self.chrome.shows_results(self.results.is_open()),
+            Panel::DocumentList => self.docs.is_open(),
+            Panel::ChangeHistory => self.chrome.shows_history(self.history.is_open()),
+            Panel::FunctionList => self.chrome.shows_functions() && self.functions.is_open(),
+            Panel::Folder => self.chrome.shows_folder() && self.folder.is_open(),
+        }
+    }
+
+    /// The thickness `panel` asks for on its edge.
+    ///
+    /// Its own natural size until the reader drags a splitter or the View row
+    /// moves it: a list is as tall as the rows it holds, and a tree as wide as it
+    /// was drawn. Once [`nn_shared::dock::Dock::moved`] says somebody chose, the
+    /// settings' number is the thickness and the panel fills it.
+    fn panel_wanted(&self, panel: Panel) -> f32 {
+        let line_height = self.ui.line_height;
+        let natural = match panel {
+            Panel::Results => self.results.height(line_height),
+            Panel::DocumentList => self.docs.height(line_height),
+            Panel::ChangeHistory => self.history.height(line_height),
+            Panel::FunctionList => self.functions.width(self.view.char_width()),
+            Panel::Folder => self.folder.width(self.view.char_width()),
+        };
+        if self.settings.dock.moved(panel) {
+            self.settings.dock.extent(panel)
+        } else {
+            natural + layout::TITLE + layout::GRIP
+        }
+    }
+
+    /// The five panels as the division wants them: each one's edge and thickness.
+    fn dock_slots(&self) -> Vec<layout::Slot> {
+        Panel::ALL
+            .into_iter()
+            .filter(|panel| self.panel_shown(*panel))
+            .map(|panel| layout::Slot {
+                panel,
+                edge: self.settings.dock.edge(panel),
+                wanted: self.panel_wanted(panel),
+            })
+            .filter(|slot| slot.edge.is_docked())
+            .collect()
+    }
+
+    /// The panels that float, at the place they were last dropped.
+    fn dock_floats(&self) -> Vec<layout::Float> {
+        Panel::ALL
+            .into_iter()
+            .filter(|panel| self.panel_shown(*panel))
+            .filter(|panel| !self.settings.dock.is_docked(*panel))
+            .map(|panel| layout::Float {
+                panel,
+                at: self.settings.dock.float_at(panel),
+                size: (layout::FLOAT_WIDTH, layout::FLOAT_HEIGHT),
+            })
+            .collect()
+    }
+
+    /// Divides the window between the panels and the text.
+    ///
+    /// Every hit test reads the answer rather than deriving it, which is what
+    /// keeps a press and the pixel under it in agreement: one division per frame
+    /// and per press, not one per question.
+    fn update_dock(&mut self) {
+        let bounds = self.dock_bounds();
+        let slots = self.dock_slots();
+        let floats = self.dock_floats();
+        self.docked = layout::docked(bounds, &slots, &floats);
+    }
+
+    /// The rectangle `panel` was given, if it is on screen.
+    fn panel_rect(&self, panel: Panel) -> Option<layout::Rect> {
+        self.docked.rect(panel)
+    }
+
+    /// The part of `panel`'s rectangle its rows are drawn in.
+    fn panel_content(&self, panel: Panel) -> Option<layout::Rect> {
+        self.docked.content(panel)
+    }
+
+    /// The panel whose content is under `(x, y)`, if any.
+    ///
+    /// Floating panels are asked first: one over the text is in front of it, and
+    /// a press that went to the text behind it would be a press the reader did
+    /// not make.
+    fn dock_under(&self, x: f32, y: f32) -> Option<Panel> {
+        self.docked
+            .floats
+            .iter()
+            .chain(self.docked.slots.iter())
+            .find(|(panel, _)| {
+                self.docked
+                    .content(*panel)
+                    .is_some_and(|area| area.contains(x, y))
+            })
+            .map(|(panel, _)| *panel)
+    }
+
+    /// The panel chrome under `(x, y)`: its splitter first, then its name.
+    ///
+    /// The splitter is asked first because it is the thinner of the two and the
+    /// one a pointer is aiming at when it comes close to the text.
+    fn dock_chrome_at(&self, x: f32, y: f32) -> Option<DockDrag> {
+        for panel in Panel::ALL {
+            let Some(rect) = self.panel_rect(panel) else {
+                continue;
+            };
+            let Some(edge) = self.docked.edge(panel) else {
+                continue;
+            };
+            if edge.is_docked() && layout::grip_rect(rect, edge).contains(x, y) {
+                return Some(DockDrag::Grip(panel));
+            }
+            if layout::title_rect(rect).contains(x, y) {
+                return Some(DockDrag::Title(panel));
+            }
+        }
+        None
+    }
+
+    /// Starts a drag on `drag`, remembering the thickness it began at.
+    fn begin_dock_drag(&mut self, drag: DockDrag, x: f64, y: f64) {
+        let panel = match drag {
+            DockDrag::Title(panel) | DockDrag::Grip(panel) => panel,
+        };
+        self.dock_grab = (self.settings.dock.extent(panel), x, y);
+        self.dock_drag = Some(drag);
+        self.dragging = false;
+        self.window.request_redraw();
+    }
+
+    /// Follows a drag on a splitter, which is the only half that moves live.
+    ///
+    /// A title's gesture is settled when the button comes up -- the panel it
+    /// covers on the way is not the panel it ends on -- so this ignores it.
+    fn drag_dock(&mut self, x: f64, y: f64) {
+        let Some(DockDrag::Grip(panel)) = self.dock_drag else {
+            return;
+        };
+        let (start, from_x, from_y) = self.dock_grab;
+        let edge = self.settings.dock.edge(panel);
+        let delta = grip_delta(edge, (from_x, from_y), (x, y));
+        self.settings.dock.set_extent(panel, start + delta);
+        self.window.request_redraw();
+    }
+
+    /// Ends a drag: a splitter keeps its thickness, a title lands where it was
+    /// let go.
+    ///
+    /// The settings are written once, here, rather than on every pixel of the
+    /// gesture: a drag across the window is a hundred frames, and a hundred
+    /// writes of the same file is how a settings file gets truncated by a crash.
+    fn drop_dock(&mut self) {
+        let Some(drag) = self.dock_drag.take() else {
+            return;
+        };
+        match drag {
+            DockDrag::Grip(_) => {}
+            DockDrag::Title(panel) => {
+                let (x, y) = self.cursor;
+                let edge = layout::edge_at(self.dock_bounds(), x as f32, y as f32);
+                if edge.is_docked() {
+                    self.settings.dock.set_edge(panel, edge);
+                } else {
+                    self.settings.dock.float(panel, x as f32, y as f32);
+                }
+                self.status.set_message(Some(format!(
+                    "{}: {}",
+                    panel.label(),
+                    if edge.is_docked() {
+                        edge.label()
+                    } else {
+                        "Floating"
+                    }
+                )));
+            }
+        }
+        self.settings.save();
+        self.update_dock();
+        self.window.request_redraw();
     }
 
     /// Puts the caret on the line a function-list row points at.
@@ -10966,39 +11175,14 @@ impl State {
         self.window.request_redraw();
     }
 
-    /// The y of the results panel's top edge.
-    fn results_top(&self) -> f32 {
-        let height = self.gpu.config.height as f32;
-        height
-            - self.status_height()
-            - self.history_height()
-            - self.results_height()
-            - self.docs_height()
-    }
-
-    /// The y of the Document List panel's top edge.
-    fn docs_top(&self) -> f32 {
-        let height = self.gpu.config.height as f32;
-        height - self.status_height() - self.history_height() - self.results_height() - self.docs_height()
-    }
-
-    /// The y of the change-history panel's top edge.
-    fn history_top(&self) -> f32 {
-        let height = self.gpu.config.height as f32;
-        height - self.status_height() - self.history_height()
-    }
-
     /// The y of the find bar's top edge.
     ///
     /// The same arithmetic the renderer uses, so a press lands on the chip the
     /// pointer is over. The bar is zero tall when it is closed, which puts this
     /// on the status bar's edge and lets the check above skip the whole thing.
     fn find_bar_top(&self) -> f32 {
-        let height = self.gpu.config.height as f32;
-        height
-            - self.status_height()
-            - self.history_height()
-            - self.results_height()
+        let area = self.docked.editor;
+        area.y + area.height
             - self.find.height(
                 self.gpu.config.width as f32,
                 self.ui.line_height,
@@ -13310,6 +13494,10 @@ impl State {
     }
 
     fn handle_cursor(&mut self, x: f64, y: f64) {
+        if self.dock_drag.is_some() {
+            self.drag_dock(x, y);
+            return;
+        }
         // The About box's link is the only thing in the window that changes the
         // pointer, and it is asked before the early returns below so that a
         // pointer leaving the link while a drag is in progress still puts the
@@ -14115,6 +14303,25 @@ impl nn_shared::host::Host for State {
     /// exhaustive a second time.
     fn own(&mut self, action: Action) {
         match action {
+            // A View row that moves one panel to the next edge. The dock is a
+            // value in the settings file, so the row is a write and a redraw:
+            // the frame after it draws the panel where it now lives.
+            Action::DockCycle(panel) => {
+                self.settings.dock.cycle(panel);
+                self.settings.save();
+                let edge = self.settings.dock.edge(panel);
+                self.status.set_message(Some(format!(
+                    "{}: {}",
+                    panel.label(),
+                    if edge.is_docked() {
+                        edge.label()
+                    } else {
+                        "Floating"
+                    }
+                )));
+                self.update_dock();
+                self.window.request_redraw();
+            }
             Action::FindInProjects => {
                 self.prompt.open(PromptKind::FindInProjects, "");
                 self.window.request_redraw();
@@ -14950,6 +15157,7 @@ impl ApplicationHandler<UserEvent> for App {
                         state.find_dialog.end_drag();
                         state.drop_tab();
                         state.divider_drag = false;
+                        state.drop_dock();
                     }
                 }
             }
@@ -15417,6 +15625,24 @@ fn polls_disk(mode: nn_shared::settings::FileStatus, index: usize, front: usize)
     }
 }
 
+/// How much a splitter drag adds to a panel's thickness.
+///
+/// A splitter is on the side of the panel the text is on, so dragging it away
+/// from the text makes the panel thicker: towards the top for a bottom dock,
+/// towards the right for a left one. `from` and `to` are the pointer, and the
+/// answer is in pixels rather than in rows because a drag is a pixel gesture.
+fn grip_delta(edge: Edge, from: (f64, f64), to: (f64, f64)) -> f32 {
+    let delta = match edge {
+        Edge::Bottom => from.1 - to.1,
+        Edge::Top => to.1 - from.1,
+        Edge::Left => to.0 - from.0,
+        Edge::Right => from.0 - to.0,
+        // A floating panel has no splitter: its box is a size, not a dock.
+        Edge::Float => 0.0,
+    };
+    delta as f32
+}
+
 /// What a tab's tooltip says: the document's path, or nothing.
 ///
 /// A buffer with no file has no path to show, and its tab title is already the
@@ -15437,6 +15663,23 @@ mod pages {
             text.push_str(&format!("fn f{line}() {{}}\n"));
         }
         text
+    }
+
+    #[test]
+    fn a_splitter_drag_grows_a_panel_away_from_the_text() {
+        // A bottom dock grows upwards, so a pointer that moved up 40 pixels adds
+        // 40 to its height; the same move on a top dock takes them away.
+        assert_eq!(grip_delta(Edge::Bottom, (0.0, 400.0), (0.0, 360.0)), 40.0);
+        assert_eq!(grip_delta(Edge::Bottom, (0.0, 400.0), (0.0, 420.0)), -20.0);
+        assert_eq!(grip_delta(Edge::Top, (0.0, 100.0), (0.0, 140.0)), 40.0);
+        // A left dock grows to the right; a right dock grows to the left.
+        assert_eq!(grip_delta(Edge::Left, (240.0, 0.0), (300.0, 0.0)), 60.0);
+        assert_eq!(grip_delta(Edge::Right, (900.0, 0.0), (860.0, 0.0)), 40.0);
+        // Only the axis the splitter runs on counts: a drag that wanders along
+        // the splitter changes nothing.
+        assert_eq!(grip_delta(Edge::Bottom, (0.0, 400.0), (250.0, 400.0)), 0.0);
+        // And a floating panel has no splitter to drag.
+        assert_eq!(grip_delta(Edge::Float, (0.0, 0.0), (100.0, 100.0)), 0.0);
     }
 
     #[test]

@@ -1650,6 +1650,31 @@ than an editor feature -- and one that would mean a D-Bus dependency in a progra
 that has none. So closing the last window of this build exits, as the terminal's
 last tab always has.
 
+**The five panels move.** Find Results, the Document List, the Change History,
+the Function List and Folder as Workspace are docks, not fixed bands: each one
+sits against the top, right, bottom or left edge, several of them share an edge
+as a stack, and any of them can be lifted off the window and float over the text.
+Two gestures do it. Dragging a panel's title bar moves it -- let go near a side
+and it docks there, let go over the middle of the window and it floats where you
+dropped it -- and dragging the splitter between a panel and the text makes it
+thicker or thinner. `View > Dock Panels` is the same thing from the keyboard, one
+row per panel, each press moving that panel to the next edge: top, right, bottom,
+left, floating, and round again. Both are remembered: the edges, the stack order,
+the thickness and where a floating panel was left are written to `settings.txt`
+as `dock <panel> <edge> <thickness>` and `float <panel> <x> <y>` lines, and only
+what differs from the shipped layout is written down.
+
+A panel nobody has moved sizes itself: the three lists are as tall as the rows
+they hold and the two trees as wide as they were drawn, so the layout this build
+starts with is the one it always had. Once a panel is dragged or a dock row is
+pressed, the number in the settings file is its thickness and the panel fills it --
+which is what makes a taller results list show more results rather than the same
+eight rows with a gap under them.
+
+The terminal keeps its panels as rows in a fixed frame. There are no edges to move
+a panel between and no second place for one to stand, so the five dock rows refuse
+by name rather than pretending.
+
 - Always on Top
 - Toggle Full Screen Mode (`F11`)
 - Post-It
@@ -1736,6 +1761,12 @@ last tab always has.
 - Document Map
 - Document List
 - Function List (`Ctrl+Alt+L`)
+- Dock Panels
+  - Find Results
+  - Document List
+  - Change History
+  - Function List
+  - Folder as Workspace
 - Synchronize Vertical Scrolling
 - Synchronize Horizontal Scrolling
 - Monitoring (tail -f)

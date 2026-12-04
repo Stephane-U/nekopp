@@ -2317,6 +2317,7 @@ mod tests {
                 "Document Map",
                 "Document List",
                 "Function List",
+                "Dock Panels",
                 "Synchronize Vertical Scrolling",
                 "Synchronize Horizontal Scrolling",
                 "Monitoring (tail -f)",

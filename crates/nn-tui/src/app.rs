@@ -37,6 +37,7 @@ use nn_core::{
     Find as FindStep, Step as Recorded, Tree, UdlSet, Which, MAX_CANDIDATES,
 };
 use nn_shared::action::{Action, WindowSort};
+use nn_shared::dock::Panel;
 use nn_shared::completion::{
     api_items, function_items_with_api, path_items, pooled_items, vocabulary_items, word_items,
     CompletionMode,
@@ -19443,6 +19444,23 @@ mod tests {
         app.probe(Action::EditContextMenu);
         let rows = drawn(&mut app, 100, 10).join("\n");
         assert!(rows.contains("right-click menu"), "{rows}");
+    }
+
+    #[test]
+    fn the_dock_rows_say_a_terminal_has_no_edges_to_move_a_panel_between() {
+        let mut app = app("one\n");
+        let reason = crate::refusal::why(Action::DockCycle(Panel::Results)).expect("a refusal");
+        assert!(reason.contains("rows, not edges"), "{reason}");
+        // Pressed from the menu, the row says the sentence on the bar rather
+        // than moving anything: the terminal's panels are a frame, not a dock.
+        app.probe(Action::DockCycle(Panel::Results));
+        let rows = drawn(&mut app, 100, 10).join("\n");
+        assert!(rows.contains("rows, not edges"), "{rows}");
+        // Every one of the five rows answers the same way, which is what makes
+        // the submenu honest rather than five rows that do nothing.
+        for panel in Panel::ALL {
+            assert!(crate::refusal::why(Action::DockCycle(panel)).is_some());
+        }
     }
 
     #[test]

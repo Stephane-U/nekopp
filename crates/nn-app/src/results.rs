@@ -45,6 +45,7 @@ use nn_core::Hit;
 use nn_core::Search;
 use nn_shared::results::{copy_all, copy_text, narrow, node_text, summary, tree, Node};
 
+use crate::layout::Rect;
 use crate::quad::QuadRenderer;
 use crate::theme::{Theme, ToGpu};
 
@@ -69,8 +70,14 @@ pub struct ResultsPanel {
     /// The text currently shaped into each row, so a reshape is skipped when
     /// nothing changed.
     shaped: Vec<String>,
-    /// What the rows were shaped for: (hit count, scroll, width in chars).
-    shaped_key: (usize, usize, usize),
+    /// How many rows the dock's thickness leaves room for.
+    ///
+    /// [`VISIBLE_ROWS`] until the panel is fitted to a rectangle: a panel on the
+    /// bottom edge is as tall as the reader made it, and a list that kept eight
+    /// rows whatever its height would leave the rest of the band empty.
+    visible: usize,
+    /// What the rows were shaped for: (hit count, scroll, width in chars, rows).
+    shaped_key: (usize, usize, usize, usize),
     header: Buffer,
     header_text: String,
     header_shaped: String,
@@ -94,7 +101,8 @@ impl ResultsPanel {
             open: false,
             rows: Vec::new(),
             shaped: Vec::new(),
-            shaped_key: (usize::MAX, usize::MAX, usize::MAX),
+            visible: VISIBLE_ROWS,
+            shaped_key: (usize::MAX, usize::MAX, usize::MAX, usize::MAX),
             header,
             header_text: String::new(),
             header_shaped: String::new(),
@@ -152,7 +160,7 @@ impl ResultsPanel {
         self.current = None;
         self.scroll = 0;
         self.open = true;
-        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX);
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX, usize::MAX);
     }
 
     /// Rebuilds the rows over the hits and the folds.
@@ -182,9 +190,9 @@ impl ResultsPanel {
             self.folded.insert(path.to_path_buf());
         }
         self.rebuild();
-        let most = self.nodes.len().saturating_sub(VISIBLE_ROWS);
+        let most = self.nodes.len().saturating_sub(self.visible);
         self.scroll = self.scroll.min(most);
-        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX);
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX, usize::MAX);
     }
 
     /// What "Copy Result Row" puts on the clipboard.
@@ -212,7 +220,7 @@ impl ResultsPanel {
         self.rebuild();
         self.current = None;
         self.scroll = 0;
-        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX);
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX, usize::MAX);
         self.hits.len()
     }
 
@@ -226,7 +234,7 @@ impl ResultsPanel {
         self.scroll = 0;
         self.rows.clear();
         self.shaped.clear();
-        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX);
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX, usize::MAX);
     }
 
     /// Whether the panel is showing.
@@ -239,33 +247,55 @@ impl ResultsPanel {
         &self.hits
     }
 
-    /// The height the panel occupies.
+    /// How many rows the panel shows.
+    pub fn visible(&self) -> usize {
+        self.visible
+    }
+
+    /// The height the panel asks for when nobody has made it another size.
     pub fn height(&self, line_height: f32) -> f32 {
         if !self.open {
             return 0.0;
         }
-        let rows = self.nodes.len().min(VISIBLE_ROWS) as f32;
+        let rows = self.nodes.len().min(self.visible) as f32;
         line_height * (rows + 1.0) + 6.0
+    }
+
+    /// Says how tall the rectangle the dock gave the panel is, in rows.
+    ///
+    /// A panel on the bottom edge is as tall as the reader dragged it to be, so
+    /// the row count is the rectangle's answer rather than a constant: a band
+    /// twenty rows tall that drew eight would leave the rest of itself empty.
+    pub fn fit(&mut self, height: f32) {
+        let line_height = self.metrics.line_height;
+        let rows = (((height - 6.0) / line_height).floor() as usize).max(1);
+        if rows == self.visible {
+            return;
+        }
+        self.visible = rows;
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX, usize::MAX);
+        let max = self.nodes.len().saturating_sub(self.visible);
+        self.scroll = self.scroll.min(max);
     }
 
     /// Scrolls the list by `delta` rows.
     pub fn scroll_by(&mut self, delta: isize) {
-        let max = self.nodes.len().saturating_sub(VISIBLE_ROWS);
+        let max = self.nodes.len().saturating_sub(self.visible);
         let next = (self.scroll as isize + delta).clamp(0, max as isize);
         self.scroll = next as usize;
     }
 
-    /// The hit index under `y`, where `top` is the panel's top edge.
-    pub fn node_at(&self, y: f32, top: f32, line_height: f32) -> Option<usize> {
+    /// The hit index under `y` inside `area`, the rectangle the panel draws in.
+    pub fn node_at(&self, y: f32, area: Rect, line_height: f32) -> Option<usize> {
         if !self.open {
             return None;
         }
-        let first = top + line_height + 3.0;
+        let first = area.y + line_height + 3.0;
         if y < first {
             return None;
         }
         let row = ((y - first) / line_height) as usize;
-        if row >= VISIBLE_ROWS {
+        if row >= self.visible {
             return None;
         }
         let index = self.scroll + row;
@@ -278,7 +308,7 @@ impl ResultsPanel {
             return;
         }
         let columns = ((width - 16.0) / self.char_width).max(8.0) as usize;
-        let key = (self.nodes.len(), self.scroll, columns);
+        let key = (self.nodes.len(), self.scroll, columns, self.visible);
         if key == self.shaped_key {
             return;
         }
@@ -295,7 +325,7 @@ impl ResultsPanel {
             self.header_shaped.clone_from(&self.header_text);
         }
 
-        let visible = self.nodes.len().min(VISIBLE_ROWS);
+        let visible = self.nodes.len().min(self.visible);
         self.rows.resize_with(visible, || {
             let mut buffer = Buffer::new_empty(self.metrics);
             buffer.set_size(None, None);
@@ -326,34 +356,30 @@ impl ResultsPanel {
         }
     }
 
-    /// Queues the panel background, its top border, and the row highlight.
+    /// Queues the panel background and its top border.
     pub fn push_quads(
         &self,
         quads: &mut QuadRenderer,
-        width: f32,
-        top: f32,
-        line_height: f32,
+        area: Rect,
         theme: &Theme,
     ) {
         if !self.open {
             return;
         }
-        let height = self.height(line_height);
         quads.push(
-            0.0,
-            top,
-            width,
-            height,
+            area.x,
+            area.y,
+            area.width,
+            area.height,
             theme.bar_background.to_linear(),
         );
-        quads.push(0.0, top, width, 1.0, theme.bar_border.to_linear());
+        quads.push(area.x, area.y, area.width, 1.0, theme.bar_border.to_linear());
     }
 
     /// The text areas of the header and the visible rows.
     pub fn text_areas<'a>(
         &'a self,
-        width: f32,
-        top: f32,
+        area: Rect,
         line_height: f32,
         padding: f32,
         theme: &Theme,
@@ -361,17 +387,17 @@ impl ResultsPanel {
         if !self.open {
             return Vec::new();
         }
-        let height = self.height(line_height);
+        let top = area.y;
         let bounds = TextBounds {
-            left: 0,
-            top: top as i32,
-            right: width as i32,
-            bottom: (top + height) as i32,
+            left: area.x as i32,
+            top: area.y as i32,
+            right: (area.x + area.width) as i32,
+            bottom: (area.y + area.height) as i32,
         };
         let mut areas = Vec::with_capacity(self.rows.len() + 1);
         areas.push(TextArea {
             buffer: &self.header,
-            left: padding,
+            left: area.x + padding,
             top: top + 3.0,
             scale: 1.0,
             bounds,
@@ -381,7 +407,7 @@ impl ResultsPanel {
         for (row, buffer) in self.rows.iter().enumerate() {
             areas.push(TextArea {
                 buffer,
-                left: padding,
+                left: area.x + padding,
                 top: top + line_height + 3.0 + row as f32 * line_height,
                 scale: 1.0,
                 bounds,
@@ -472,6 +498,38 @@ mod tests {
     }
 
     #[test]
+    fn the_panel_fills_the_band_the_dock_gave_it() {
+        let mut p = panel();
+        p.set_hits((0..20).map(hit).collect());
+        // Eight rows is what it asks for when nobody has dragged it.
+        assert_eq!(p.visible(), VISIBLE_ROWS);
+        let mut fonts = FontSystem::new();
+        p.prepare(&mut fonts, 800.0);
+        assert_eq!(p.rows.len(), 8);
+        // A thicker band shows more of the same list: 200 pixels at 20 a row is
+        // eight rows and a header, and the rows are shaped for it.
+        p.fit(200.0);
+        assert_eq!(p.visible(), 9);
+        p.prepare(&mut fonts, 800.0);
+        assert_eq!(p.rows.len(), 9);
+        // A thinner one shows fewer, and a scroll past the new end is pulled
+        // back rather than left pointing at rows nobody can see.
+        p.scroll_by(100);
+        assert_eq!(p.scroll, 21 - 9);
+        p.fit(80.0);
+        assert_eq!(p.visible(), 3);
+        // The scroll stays where it was while the list still reaches it; a
+        // second scroll is clamped to the shorter window.
+        assert_eq!(p.scroll, 12);
+        p.scroll_by(100);
+        assert_eq!(p.scroll, 21 - 3);
+        // And a band too thin for even one row still answers with one, because a
+        // panel with no rows is a panel nothing can be read in.
+        p.fit(2.0);
+        assert_eq!(p.visible(), 1);
+    }
+
+    #[test]
     fn scrolling_clamps_to_the_list() {
         let mut p = panel();
         p.set_hits((0..20).map(hit).collect());
@@ -486,9 +544,15 @@ mod tests {
     fn node_at_maps_a_row_to_a_row_of_the_tree() {
         let mut p = panel();
         p.set_hits((0..20).map(hit).collect());
-        assert_eq!(p.node_at(23.0 + 5.0, 0.0, 20.0), Some(0));
-        assert_eq!(p.node_at(23.0 + 20.0 * 2.0, 0.0, 20.0), Some(2));
-        assert_eq!(p.node_at(5.0, 0.0, 20.0), None);
+        let area = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 800.0,
+            height: 200.0,
+        };
+        assert_eq!(p.node_at(23.0 + 5.0, area, 20.0), Some(0));
+        assert_eq!(p.node_at(23.0 + 20.0 * 2.0, area, 20.0), Some(2));
+        assert_eq!(p.node_at(5.0, area, 20.0), None);
         // The first row is the file and the second its first line.
         assert!(matches!(
             p.node(0),
@@ -505,14 +569,26 @@ mod tests {
         let mut p = panel();
         p.set_hits((0..20).map(hit).collect());
         p.scroll_by(4);
-        assert_eq!(p.node_at(23.0, 0.0, 20.0), Some(4));
+        let area = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 800.0,
+            height: 200.0,
+        };
+        assert_eq!(p.node_at(23.0, area, 20.0), Some(4));
     }
 
     #[test]
     fn node_at_past_the_end_is_none() {
         let mut p = panel();
         p.set_hits(vec![hit(0)]);
-        assert_eq!(p.node_at(23.0 + 20.0 * 3.0, 0.0, 20.0), None);
+        let area = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 800.0,
+            height: 200.0,
+        };
+        assert_eq!(p.node_at(23.0 + 20.0 * 3.0, area, 20.0), None);
     }
 
     #[test]

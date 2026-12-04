@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="Volledig scherm wisselen"/>
                 <Item id="Distraction Free Mode" name="Afleidingsvrije modus"/>
                 <Item id="Function List" name="Functielijst"/>
+                <Item id="Dock Panels" name="Dockpanelen"/>
+                <Item id="Find Results" name="Zoekresultaten"/>
                 <Item id="Document List" name="Documentenlijst"/>
                 <Item id="Folder as Workspace" name="Map als werkruimte"/>
                 <Item id="Summary..." name="Samenvatting..."/>

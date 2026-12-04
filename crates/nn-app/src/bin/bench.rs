@@ -1150,6 +1150,19 @@ fn main() {
         };
     }
 
+    // The five panels are closed in the bench, so the dock places none of them
+    // and the text keeps the window: the same frame the bench timed before the
+    // panels could be moved.
+    let docked = nn_app::layout::docked(
+        nn_app::layout::Rect {
+            x: 0.0,
+            y: 0.0,
+            width: width as f32,
+            height: height as f32,
+        },
+        &[],
+        &[],
+    );
     // Warm up: shape the first screenful and compile the pipelines.
     for _ in 0..30 {
         renderer.render(
@@ -1189,6 +1202,7 @@ fn main() {
             &mut browser,
             &mut playground,
             &chrome,
+            &docked,
             nn_app::renderer::UI_LINE_HEIGHT,
             cursor_y,
             width as f32,
@@ -1467,6 +1481,7 @@ fn main() {
             &mut browser,
             &mut playground,
             &chrome,
+            &docked,
             nn_app::renderer::UI_LINE_HEIGHT,
             cursor_y,
             width as f32,
@@ -1615,6 +1630,18 @@ fn measure(
     frames: usize,
     mut step: impl FnMut(&mut Editor, &mut Highlighter),
 ) -> Vec<f64> {
+    // The panels are closed in every timed run, so the dock places none: the
+    // bench times the text and the furniture, not a list nobody opened.
+    let docked = nn_app::layout::docked(
+        nn_app::layout::Rect {
+            x: 0.0,
+            y: 0.0,
+            width: width as f32,
+            height: height as f32,
+        },
+        &[],
+        &[],
+    );
     let mut samples = Vec::with_capacity(frames);
     for _ in 0..frames {
         step(editor, highlighter);
@@ -1660,6 +1687,7 @@ fn measure(
             browser,
             playground,
             chrome,
+            &docked,
             ui,
             cursor_y,
             width as f32,

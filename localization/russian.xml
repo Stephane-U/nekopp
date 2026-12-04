@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="Полноэкранный режим"/>
                 <Item id="Distraction Free Mode" name="Режим без отвлечений"/>
                 <Item id="Function List" name="Список функций"/>
+                <Item id="Dock Panels" name="Закрепить панели"/>
+                <Item id="Find Results" name="Результаты поиска"/>
                 <Item id="Document List" name="Список документов"/>
                 <Item id="Folder as Workspace" name="Папка как рабочая область"/>
                 <Item id="Summary..." name="Сводка..."/>

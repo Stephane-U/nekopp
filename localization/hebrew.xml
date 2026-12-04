@@ -88,6 +88,8 @@
                 <Item id="Toggle Full Screen Mode" name="מסך מלא"/>
                 <Item id="Distraction Free Mode" name="מצב ללא הסחות דעת"/>
                 <Item id="Function List" name="רשימת פונקציות"/>
+                <Item id="Dock Panels" name="עגן חלוניות"/>
+                <Item id="Find Results" name="תוצאות חיפוש"/>
                 <Item id="Document List" name="רשימת מסמכים"/>
                 <Item id="Folder as Workspace" name="תיקייה כסביבת עבודה"/>
                 <Item id="Summary..." name="סיכום..."/>

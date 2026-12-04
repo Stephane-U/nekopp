@@ -69,6 +69,9 @@ pub fn why(action: Action) -> Option<&'static str> {
         // terminal's keys are the whole of its input, so the file that arranges
         // that menu would be a file nothing here could read back.
         Action::EditContextMenu => Some("a terminal has no right-click menu to arrange"),
+        // The terminal's panels are rows in a fixed frame: there are no edges to
+        // move them between, and no second place for one to stand.
+        Action::DockCycle(_) => Some("a terminal's panels are rows, not edges to dock"),
         // The toolbar is the one piece of furniture the terminal gave up for
         // good: an icon is a picture, and a cell holds a character.
         Action::ToggleToolbar => Some("there is no icon bar in a cell grid"),

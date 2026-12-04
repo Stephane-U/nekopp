@@ -268,6 +268,20 @@ impl Dock {
         self.edge(panel).is_docked()
     }
 
+    /// Whether `panel` was moved from where this build puts it.
+    ///
+    /// The built-in placement is also the one that lets a panel size itself: the
+    /// three lists are as tall as the rows they hold, and the two trees are as
+    /// wide as they were drawn, so a panel nobody has touched keeps that answer
+    /// rather than [`Placement::new`]'s number. A menu row or a drag makes this
+    /// true, and from then on the number in the settings file is the thickness --
+    /// which is the whole point of dragging a splitter.
+    pub fn moved(&self, panel: Panel) -> bool {
+        let built_in = Dock::default().placement(panel);
+        let here = self.placement(panel);
+        here.edge != built_in.edge || (here.extent - built_in.extent).abs() > 0.01
+    }
+
     /// The panels on `edge`, in the order they are stacked.
     ///
     /// A floating panel is on no edge, so `Edge::Float` answers with every
@@ -457,6 +471,33 @@ mod tests {
         assert!(dock.panels(Edge::Top).is_empty());
         // And a fresh dock writes nothing: the file says only what was changed.
         assert!(dock.render().is_empty());
+    }
+
+    #[test]
+    fn a_panel_nobody_touched_keeps_the_size_it_asks_for() {
+        // The built-in dock is not "every panel is 168 pixels": it is "every
+        // panel sizes itself". `moved` is the question the layout asks to tell
+        // the two apart, and a settings line is what changes the answer.
+        let mut dock = Dock::default();
+        for panel in Panel::ALL {
+            assert!(!dock.moved(panel), "{panel:?} starts moved");
+        }
+        // The same number written back by hand is still nobody's decision.
+        dock.set_extent(Panel::Results, 168.0);
+        assert!(!dock.moved(Panel::Results));
+        // A drag is, and so is an edge.
+        dock.grow(Panel::Results, 40.0);
+        assert!(dock.moved(Panel::Results));
+        assert!(!dock.moved(Panel::DocumentList));
+        dock.set_edge(Panel::Folder, Edge::Top);
+        assert!(dock.moved(Panel::Folder));
+        // And a file that says what the built-in says leaves it alone, which is
+        // what keeps a settings file from freezing a panel's size by accident.
+        let mut read = Dock::default();
+        read.read_dock_line("results bottom 168");
+        assert!(!read.moved(Panel::Results));
+        read.read_dock_line("results bottom 200");
+        assert!(read.moved(Panel::Results));
     }
 
     #[test]

@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="Alternar pantalla completa"/>
                 <Item id="Distraction Free Mode" name="Modo sin distracciones"/>
                 <Item id="Function List" name="Lista de funciones"/>
+                <Item id="Dock Panels" name="Anclar paneles"/>
+                <Item id="Find Results" name="Resultados de la búsqueda"/>
                 <Item id="Document List" name="Lista de documentos"/>
                 <Item id="Folder as Workspace" name="Carpeta como espacio de trabajo"/>
                 <Item id="Summary..." name="Resumen..."/>

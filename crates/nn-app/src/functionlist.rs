@@ -32,6 +32,7 @@ use glyphon::{TextArea, TextBounds};
 use nn_core::Symbol;
 use nn_shared::symbols::{header, row};
 
+use crate::layout::Rect;
 use crate::quad::QuadRenderer;
 use crate::theme::{Theme, ToGpu};
 
@@ -149,12 +150,12 @@ impl FunctionList {
         self.scroll = next as usize;
     }
 
-    /// The symbol index under `y`, where `top` is the panel's top edge.
-    pub fn symbol_at(&self, y: f32, top: f32, line_height: f32) -> Option<usize> {
+    /// The symbol index under `y`, inside the rectangle the panel draws in.
+    pub fn symbol_at(&self, y: f32, area: Rect, line_height: f32) -> Option<usize> {
         if !self.open {
             return None;
         }
-        let first = top + line_height + 3.0;
+        let first = area.y + line_height + 3.0;
         if y < first {
             return None;
         }
@@ -227,41 +228,37 @@ impl FunctionList {
         }
     }
 
-    /// Queues the panel background and its left border.
-    pub fn push_quads(
-        &self,
-        quads: &mut QuadRenderer,
-        width: f32,
-        top: f32,
-        height: f32,
-        theme: &Theme,
-    ) {
+    /// Queues the panel background. The rule between it and the text is the
+    /// dock's splitter, drawn by the renderer, so the panel does not draw one.
+    pub fn push_quads(&self, quads: &mut QuadRenderer, area: Rect, theme: &Theme) {
         if !self.open {
             return;
         }
-        let left = width - self.width(self.char_width);
-        quads.push(left, top, width, height, theme.bar_background.to_linear());
-        quads.push(left, top, left + 1.0, height, theme.bar_border.to_linear());
+        quads.push(
+            area.x,
+            area.y,
+            area.width,
+            area.height,
+            theme.bar_background.to_linear(),
+        );
     }
 
     /// The text areas of the header and the visible rows.
     pub fn text_areas<'a>(
         &'a self,
-        width: f32,
-        top: f32,
-        height: f32,
+        area: Rect,
         padding: f32,
         theme: &Theme,
     ) -> Vec<TextArea<'a>> {
         if !self.open {
             return Vec::new();
         }
-        let left = width - self.width(self.char_width);
+        let (left, top) = (area.x, area.y);
         let bounds = TextBounds {
-            left: left as i32,
-            top: top as i32,
-            right: width as i32,
-            bottom: (top + height) as i32,
+            left: area.x as i32,
+            top: area.y as i32,
+            right: (area.x + area.width) as i32,
+            bottom: (area.y + area.height) as i32,
         };
         vec![
             TextArea {
@@ -290,6 +287,16 @@ impl FunctionList {
 mod tests {
     use super::*;
     use nn_core::SymbolKind;
+
+    /// The rectangle the panel draws in, in these tests.
+    fn area() -> Rect {
+        Rect {
+            x: 600.0,
+            y: 0.0,
+            width: 200.0,
+            height: 400.0,
+        }
+    }
 
     fn panel() -> FunctionList {
         FunctionList::new(Metrics::new(15.0, 20.0), Family::Monospace, 8.0)
@@ -367,9 +374,9 @@ mod tests {
         let mut p = panel();
         p.set_symbols((0..20).map(|i| symbol("f", i, 0)).collect());
         p.prepare(&mut FontSystem::new(), 200.0, 200.0);
-        assert_eq!(p.symbol_at(23.0, 0.0, 20.0), Some(0));
-        assert_eq!(p.symbol_at(23.0 + 20.0 * 2.0, 0.0, 20.0), Some(2));
-        assert_eq!(p.symbol_at(5.0, 0.0, 20.0), None);
+        assert_eq!(p.symbol_at(23.0, area(), 20.0), Some(0));
+        assert_eq!(p.symbol_at(23.0 + 20.0 * 2.0, area(), 20.0), Some(2));
+        assert_eq!(p.symbol_at(5.0, area(), 20.0), None);
     }
 
     #[test]
@@ -378,7 +385,7 @@ mod tests {
         p.set_symbols((0..40).map(|i| symbol("f", i, 0)).collect());
         p.prepare(&mut FontSystem::new(), 200.0, 200.0);
         p.scroll_by(4);
-        assert_eq!(p.symbol_at(23.0, 0.0, 20.0), Some(4));
+        assert_eq!(p.symbol_at(23.0, area(), 20.0), Some(4));
     }
 
     #[test]

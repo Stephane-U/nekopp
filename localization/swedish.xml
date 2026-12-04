@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="Växla helskärm"/>
                 <Item id="Distraction Free Mode" name="Störningsfritt läge"/>
                 <Item id="Function List" name="Funktionslista"/>
+                <Item id="Dock Panels" name="Docka paneler"/>
+                <Item id="Find Results" name="Sökresultat"/>
                 <Item id="Document List" name="Dokumentlista"/>
                 <Item id="Folder as Workspace" name="Mapp som arbetsyta"/>
                 <Item id="Summary..." name="Sammanfattning..."/>

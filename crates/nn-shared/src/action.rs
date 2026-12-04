@@ -614,6 +614,12 @@ pub enum Action {
     DocumentMap,
     /// List the open documents.
     DocumentList,
+    /// Move a docked panel to the next edge, which is the View row's own command.
+    ///
+    /// One row per panel rather than five variants, because the panel is a value
+    /// the dock already names: a sixth panel would otherwise mean a sixth
+    /// variant, a sixth name and a sixth arm in three places.
+    DockCycle(crate::dock::Panel),
     /// Keep the two panes' scrolls together.
     SyncScrollV,
     SyncScrollH,
@@ -1011,6 +1017,13 @@ impl Action {
             Action::Summary => "summary",
             Action::DocumentMap => "document_map",
             Action::DocumentList => "document_list",
+            Action::DockCycle(panel) => match panel {
+                crate::dock::Panel::Results => "dock_cycle_results",
+                crate::dock::Panel::DocumentList => "dock_cycle_document_list",
+                crate::dock::Panel::ChangeHistory => "dock_cycle_change_history",
+                crate::dock::Panel::FunctionList => "dock_cycle_function_list",
+                crate::dock::Panel::Folder => "dock_cycle_folder",
+            },
             Action::SyncScrollV => "sync_scroll_v",
             Action::SyncScrollH => "sync_scroll_h",
             Action::Monitoring => "monitoring",
@@ -1373,6 +1386,11 @@ impl Action {
             "summary" => Action::Summary,
             "document_map" => Action::DocumentMap,
             "document_list" => Action::DocumentList,
+            "dock_cycle_results" => Action::DockCycle(crate::dock::Panel::Results),
+            "dock_cycle_document_list" => Action::DockCycle(crate::dock::Panel::DocumentList),
+            "dock_cycle_change_history" => Action::DockCycle(crate::dock::Panel::ChangeHistory),
+            "dock_cycle_function_list" => Action::DockCycle(crate::dock::Panel::FunctionList),
+            "dock_cycle_folder" => Action::DockCycle(crate::dock::Panel::Folder),
             "sync_scroll_v" => Action::SyncScrollV,
             "sync_scroll_h" => Action::SyncScrollH,
             "monitoring" => Action::Monitoring,
@@ -1794,6 +1812,19 @@ mod tests {
             );
         }
         assert_eq!(Action::from_name("encoding_set_nonsense"), None);
+    }
+
+    #[test]
+    fn each_dock_row_has_a_name_of_its_own() {
+        let mut seen: Vec<&str> = Vec::new();
+        for panel in crate::dock::Panel::ALL {
+            let action = Action::DockCycle(panel);
+            let name = action.name();
+            assert!(!seen.contains(&name), "{name} twice");
+            seen.push(name);
+            assert_eq!(Action::from_name(name), Some(action), "{name}");
+        }
+        assert_eq!(seen.len(), crate::dock::Panel::ALL.len());
     }
 
     #[test]

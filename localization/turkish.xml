@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="Tam ekranı değiştir"/>
                 <Item id="Distraction Free Mode" name="Dikkat dağıtmayan mod"/>
                 <Item id="Function List" name="İşlev listesi"/>
+                <Item id="Dock Panels" name="Panelleri yerleştir"/>
+                <Item id="Find Results" name="Arama sonuçları"/>
                 <Item id="Document List" name="Belge listesi"/>
                 <Item id="Folder as Workspace" name="Klasörü çalışma alanı yap"/>
                 <Item id="Summary..." name="Özet..."/>

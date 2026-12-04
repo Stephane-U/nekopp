@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="Εναλλαγή πλήρους οθόνης"/>
                 <Item id="Distraction Free Mode" name="Λειτουργία χωρίς περισπασμούς"/>
                 <Item id="Function List" name="Λίστα συναρτήσεων"/>
+                <Item id="Dock Panels" name="Στερέωση πλαισίων"/>
+                <Item id="Find Results" name="Αποτελέσματα αναζήτησης"/>
                 <Item id="Document List" name="Λίστα εγγράφων"/>
                 <Item id="Folder as Workspace" name="Φάκελος ως χώρος εργασίας"/>
                 <Item id="Summary..." name="Σύνοψη..."/>

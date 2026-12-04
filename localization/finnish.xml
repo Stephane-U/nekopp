@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="Vaihda koko näyttö"/>
                 <Item id="Distraction Free Mode" name="Häiriötön tila"/>
                 <Item id="Function List" name="Funktioluettelo"/>
+                <Item id="Dock Panels" name="Telakoitavat paneelit"/>
+                <Item id="Find Results" name="Hakutulokset"/>
                 <Item id="Document List" name="Asiakirjaluettelo"/>
                 <Item id="Folder as Workspace" name="Kansio työtilana"/>
                 <Item id="Summary..." name="Yhteenveto..."/>

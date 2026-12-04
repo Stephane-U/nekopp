@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="全画面表示の切り替え"/>
                 <Item id="Distraction Free Mode" name="集中モード"/>
                 <Item id="Function List" name="関数リスト"/>
+                <Item id="Dock Panels" name="パネルのドッキング"/>
+                <Item id="Find Results" name="検索結果"/>
                 <Item id="Document List" name="ドキュメントリスト"/>
                 <Item id="Folder as Workspace" name="フォルダをワークスペースに"/>
                 <Item id="Summary..." name="要約..."/>

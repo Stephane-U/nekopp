@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="切換全螢幕"/>
                 <Item id="Distraction Free Mode" name="專注模式"/>
                 <Item id="Function List" name="函式清單"/>
+                <Item id="Dock Panels" name="停駐面板"/>
+                <Item id="Find Results" name="尋找結果"/>
                 <Item id="Document List" name="文件清單"/>
                 <Item id="Folder as Workspace" name="資料夾作為工作區"/>
                 <Item id="Summary..." name="摘要..."/>

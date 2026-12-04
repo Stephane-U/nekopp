@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="전체 화면 전환"/>
                 <Item id="Distraction Free Mode" name="집중 모드"/>
                 <Item id="Function List" name="함수 목록"/>
+                <Item id="Dock Panels" name="패널 도킹"/>
+                <Item id="Find Results" name="검색 결과"/>
                 <Item id="Document List" name="문서 목록"/>
                 <Item id="Folder as Workspace" name="폴더를 작업 공간으로"/>
                 <Item id="Summary..." name="요약..."/>

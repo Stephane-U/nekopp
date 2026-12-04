@@ -1270,7 +1270,10 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ZoomIn
             | Action::ZoomOut
             | Action::ZoomReset
-            | Action::ZoomSync) => host.own(action),
+            | Action::ZoomSync
+            // Where a panel lives is a shell's answer: the window has four edges
+            // and a float, and the terminal has neither.
+            | Action::DockCycle(..)) => host.own(action),
     }
 }
 

@@ -314,7 +314,95 @@ pub struct Docked {
     pub slots: Vec<(Panel, Rect)>,
     /// One entry per floating panel, over the text.
     pub floats: Vec<(Panel, Rect)>,
+    /// The edge each placed panel is against, floating ones included.
+    ///
+    /// Kept beside the rectangles rather than looked up in the `Dock` again so
+    /// that a renderer holding only the geometry can still ask which side the
+    /// title bar's splitter is on -- the one thing about a slot that is not a
+    /// rectangle.
+    pub edges: Vec<(Panel, Edge)>,
 }
+
+impl Docked {
+    /// The rectangle `panel` was placed in, floating or docked.
+    pub fn rect(&self, panel: Panel) -> Option<Rect> {
+        self.slots
+            .iter()
+            .chain(self.floats.iter())
+            .find(|(name, _)| *name == panel)
+            .map(|(_, rect)| *rect)
+    }
+
+    /// The edge `panel` was placed against, or `None` when it is not on screen.
+    pub fn edge(&self, panel: Panel) -> Option<Edge> {
+        self.edges
+            .iter()
+            .find(|(name, _)| *name == panel)
+            .map(|(_, edge)| *edge)
+    }
+
+    /// The area of `panel`'s content: its rectangle less its title bar and the
+    /// splitter, which are the two strips the reader can grab.
+    pub fn content(&self, panel: Panel) -> Option<Rect> {
+        let rect = self.rect(panel)?;
+        let edge = self.edge(panel)?;
+        Some(content_rect(rect, edge))
+    }
+
+    /// Whether `(x, y)` is inside `panel`'s rectangle.
+    pub fn contains(&self, panel: Panel, x: f32, y: f32) -> bool {
+        self.rect(panel).is_some_and(|rect| rect.contains(x, y))
+    }
+}
+
+/// The thickest strip, in pixels, that a drop counts as an edge rather than the
+/// middle of the window.
+///
+/// A title let go near a side docks the panel there; let go in the middle, the
+/// panel floats. Four tenths of the smaller side is a band a pointer can reach
+/// without aiming, and the middle fifth is what is left.
+pub const DROP_BAND: f32 = 0.25;
+
+/// Which edge a panel dropped at `(x, y)` belongs to.
+///
+/// The nearest side wins when the pointer is inside its band; otherwise the
+/// panel floats where it was let go. `bounds` is the area the docks divide, so a
+/// drop is measured against the part of the window panels live in rather than
+/// against the window, which has a menu bar above it and a status bar below.
+pub fn edge_at(bounds: Rect, x: f32, y: f32) -> Edge {
+    let band_x = (bounds.width * DROP_BAND).clamp(24.0, 220.0);
+    let band_y = (bounds.height * DROP_BAND).clamp(24.0, 220.0);
+    let distances = [
+        (Edge::Left, (x - bounds.x).abs()),
+        (Edge::Top, (y - bounds.y).abs()),
+        (
+            Edge::Right,
+            (bounds.x + bounds.width - x).abs(),
+        ),
+        (Edge::Bottom, (bounds.y + bounds.height - y).abs()),
+    ];
+    let mut best: Option<(Edge, f32, f32)> = None;
+    for (edge, distance) in distances {
+        let band = if edge.is_horizontal() { band_y } else { band_x };
+        if distance > band {
+            continue;
+        }
+        if best.is_none_or(|(_, closest, _)| distance < closest) {
+            best = Some((edge, distance, band));
+        }
+    }
+    best.map_or(Edge::Float, |(edge, _, _)| edge)
+}
+
+/// How big a panel is when it is lifted off its edge.
+///
+/// A floating panel keeps no size of its own in the settings -- only its
+/// top-left corner -- so the window gives it a box a list reads in: wide enough
+/// for a path, tall enough for a dozen rows. The layout clamps it into the
+/// window, so a small window gets a smaller box rather than one off screen.
+pub const FLOAT_WIDTH: f32 = 360.0;
+/// See [`FLOAT_WIDTH`].
+pub const FLOAT_HEIGHT: f32 = 220.0;
 
 /// Divides `bounds` between the panels `slots` describes and the text.
 ///
@@ -417,7 +505,7 @@ pub fn docked(bounds: Rect, slots: &[Slot], floats: &[Float]) -> Docked {
             placed.push((slot.panel, rect));
         }
     }
-    let floats = floats
+    let floats: Vec<(Panel, Rect)> = floats
         .iter()
         .map(|float| {
             let width = float.size.0.clamp(1.0, bounds.width.max(1.0));
@@ -441,10 +529,16 @@ pub fn docked(bounds: Rect, slots: &[Slot], floats: &[Float]) -> Docked {
             )
         })
         .collect();
+    let mut edges: Vec<(Panel, Edge)> = slots
+        .iter()
+        .map(|slot| (slot.panel, slot.edge))
+        .collect();
+    edges.extend(floats.iter().map(|(panel, _)| (*panel, Edge::Float)));
     Docked {
         editor,
         slots: placed,
         floats,
+        edges,
     }
 }
 
@@ -776,6 +870,78 @@ mod tests {
         };
         let squeezed = content_rect(thin, Edge::Bottom);
         assert!(squeezed.width <= 4.0 && squeezed.height >= 0.0);
+    }
+
+    #[test]
+    fn a_dropped_title_lands_on_the_edge_it_was_let_go_over_or_floats() {
+        let bounds = Rect {
+            x: 0.0,
+            y: 100.0,
+            width: W,
+            height: H,
+        };
+        // Inside a band, the nearest side wins.
+        assert_eq!(edge_at(bounds, 40.0, 400.0), Edge::Left);
+        assert_eq!(edge_at(bounds, 960.0, 400.0), Edge::Right);
+        assert_eq!(edge_at(bounds, 500.0, 110.0), Edge::Top);
+        assert_eq!(edge_at(bounds, 500.0, 890.0), Edge::Bottom);
+        // The middle is nobody's edge: the panel floats where it was dropped.
+        assert_eq!(edge_at(bounds, 500.0, 450.0), Edge::Float);
+        // A corner is one edge, not two, and it is the nearer one.
+        assert_eq!(edge_at(bounds, 30.0, 110.0), Edge::Top);
+        assert_eq!(edge_at(bounds, 30.0, 130.0), Edge::Left);
+        // A window too small for bands still answers: the bands are a minimum,
+        // not a fraction that could round to nothing.
+        let small = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 60.0,
+            height: 60.0,
+        };
+        assert_eq!(edge_at(small, 1.0, 30.0), Edge::Left);
+        assert_eq!(edge_at(small, 30.0, 30.0), Edge::Float);
+    }
+
+    #[test]
+    fn a_placed_panel_can_be_asked_for_its_rectangle_its_edge_and_its_content() {
+        let bounds = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: W,
+            height: H,
+        };
+        let floats = vec![Float {
+            panel: Panel::Results,
+            at: (100.0, 80.0),
+            size: (300.0, 200.0),
+        }];
+        let slots = vec![Slot {
+            panel: Panel::FunctionList,
+            edge: Edge::Right,
+            wanted: 220.0,
+        }];
+        let placed = docked(bounds, &slots, &floats);
+        // The docked one: its rectangle is the slot on the right, and its
+        // content is inset by the splitter that side.
+        let rect = placed.rect(Panel::FunctionList).expect("docked");
+        assert_eq!(rect.x + rect.width, W);
+        assert_eq!(placed.edge(Panel::FunctionList), Some(Edge::Right));
+        let content = placed.content(Panel::FunctionList).expect("content");
+        assert_eq!(content.x, rect.x + GRIP);
+        assert_eq!(content.y, rect.y + TITLE);
+        // The floating one is over the text and its content is under its title.
+        let rect = placed.rect(Panel::Results).expect("floating");
+        assert_eq!((rect.x, rect.y), (100.0, 80.0));
+        assert_eq!(placed.edge(Panel::Results), Some(Edge::Float));
+        let content = placed.content(Panel::Results).expect("content");
+        assert_eq!(content.y, 80.0 + TITLE);
+        assert_eq!(content.height, 200.0 - TITLE);
+        // A panel nobody placed answers nothing, and a point in a placed one is
+        // in it.
+        assert_eq!(placed.rect(Panel::Folder), None);
+        assert_eq!(placed.content(Panel::Folder), None);
+        assert!(placed.contains(Panel::Results, 150.0, 100.0));
+        assert!(!placed.contains(Panel::Results, 450.0, 100.0));
     }
 
     #[test]

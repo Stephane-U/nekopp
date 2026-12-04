@@ -35,6 +35,7 @@ use glyphon::{TextArea, TextBounds};
 use nn_core::Tree;
 use nn_shared::workspace::{filter_line, row, title};
 
+use crate::layout::Rect;
 use crate::quad::QuadRenderer;
 use crate::theme::{Theme, ToGpu};
 
@@ -237,12 +238,12 @@ impl FolderPanel {
         self.scroll = next as usize;
     }
 
-    /// The row index under `y`, where `top` is the panel's top edge.
-    pub fn row_at(&self, y: f32, top: f32, line_height: f32) -> Option<usize> {
+    /// The row index under `y`, inside the rectangle the panel draws in.
+    pub fn row_at(&self, y: f32, area: Rect, line_height: f32) -> Option<usize> {
         if !self.open {
             return None;
         }
-        let first = top + HEADER_LINES * line_height + 3.0;
+        let first = area.y + HEADER_LINES * line_height + 3.0;
         if y < first {
             return None;
         }
@@ -255,11 +256,11 @@ impl FolderPanel {
     }
 
     /// Whether `y` is inside the filter line.
-    pub fn filter_at(&self, y: f32, top: f32, line_height: f32) -> bool {
+    pub fn filter_at(&self, y: f32, area: Rect, line_height: f32) -> bool {
         if !self.open {
             return false;
         }
-        let first = top + line_height;
+        let first = area.y + line_height;
         y >= first && y < first + line_height
     }
 
@@ -412,32 +413,35 @@ impl FolderPanel {
         row(entry, self.tree.shows_children(&entry.path), columns)
     }
 
-    /// Queues the panel background and its right border.
-    pub fn push_quads(
-        &self,
-        quads: &mut QuadRenderer,
-        top: f32,
-        height: f32,
-        theme: &Theme,
-    ) {
+    /// Queues the panel background and the selected row's band.
+    ///
+    /// The rule between the panel and the text is the dock's splitter, drawn by
+    /// the renderer, so a panel on any edge wears the same one.
+    pub fn push_quads(&self, quads: &mut QuadRenderer, area: Rect, theme: &Theme) {
         if !self.open {
             return;
         }
-        let width = self.width(self.char_width);
-        quads.push(0.0, top, width, height, theme.bar_background.to_linear());
-        quads.push(width - 1.0, top, width, height, theme.bar_border.to_linear());
+        quads.push(
+            area.x,
+            area.y,
+            area.width,
+            area.height,
+            theme.bar_background.to_linear(),
+        );
         // The selected row gets a band, drawn before the text so the glyphs sit
         // on top of it.
         if let Some(selected) = self.selected {
             if selected >= self.scroll && selected < self.scroll + self.visible {
                 let line_height = self.metrics.line_height;
-                let y = top + HEADER_LINES * line_height + 3.0
+                let y = area.y
+                    + HEADER_LINES * line_height
+                    + 3.0
                     + (selected - self.scroll) as f32 * line_height;
                 quads.push(
-                    0.0,
+                    area.x,
                     y,
-                    width - 1.0,
-                    y + line_height,
+                    area.width,
+                    line_height,
                     theme.selection.to_linear(),
                 );
             }
@@ -447,25 +451,24 @@ impl FolderPanel {
     /// The text areas of the header and the visible rows.
     pub fn text_areas<'a>(
         &'a self,
-        top: f32,
-        height: f32,
+        area: Rect,
         padding: f32,
         theme: &Theme,
     ) -> Vec<TextArea<'a>> {
         if !self.open {
             return Vec::new();
         }
-        let width = self.width(self.char_width);
+        let top = area.y;
         let bounds = TextBounds {
-            left: 0,
-            top: top as i32,
-            right: width as i32,
-            bottom: (top + height) as i32,
+            left: area.x as i32,
+            top: area.y as i32,
+            right: (area.x + area.width) as i32,
+            bottom: (area.y + area.height) as i32,
         };
         vec![
             TextArea {
                 buffer: &self.header,
-                left: padding,
+                left: area.x + padding,
                 top: top + 3.0,
                 scale: 1.0,
                 bounds,
@@ -474,7 +477,7 @@ impl FolderPanel {
             },
             TextArea {
                 buffer: &self.body,
-                left: padding,
+                left: area.x + padding,
                 top: top + HEADER_LINES * self.metrics.line_height + 3.0,
                 scale: 1.0,
                 bounds,
@@ -489,6 +492,16 @@ impl FolderPanel {
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    /// The rectangle the panel draws in, in these tests.
+    fn area() -> Rect {
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 240.0,
+            height: 400.0,
+        }
+    }
 
     fn panel() -> FolderPanel {
         FolderPanel::new(Metrics::new(15.0, 20.0), Family::Monospace, 8.0)
@@ -507,7 +520,7 @@ mod tests {
         let panel = panel();
         assert!(!panel.is_open());
         assert_eq!(panel.width(8.0), 0.0);
-        assert!(panel.row_at(100.0, 0.0, 20.0).is_none());
+        assert!(panel.row_at(100.0, area(), 20.0).is_none());
     }
 
     #[test]
@@ -593,18 +606,18 @@ mod tests {
         panel.prepare(&mut FontSystem::new(), 200.0, 400.0);
         // The first row starts two header lines down; the tree has one row, so
         // the second line is past the end.
-        assert_eq!(panel.row_at(43.0, 0.0, 20.0), Some(0));
-        assert_eq!(panel.row_at(63.0, 0.0, 20.0), None);
-        assert_eq!(panel.row_at(10.0, 0.0, 20.0), None);
+        assert_eq!(panel.row_at(43.0, area(), 20.0), Some(0));
+        assert_eq!(panel.row_at(63.0, area(), 20.0), None);
+        assert_eq!(panel.row_at(10.0, area(), 20.0), None);
     }
 
     #[test]
     fn filter_at_finds_the_second_header_line() {
         let mut panel = panel();
         panel.show(tree(), "x");
-        assert!(panel.filter_at(25.0, 0.0, 20.0));
-        assert!(!panel.filter_at(5.0, 0.0, 20.0));
-        assert!(!panel.filter_at(45.0, 0.0, 20.0));
+        assert!(panel.filter_at(25.0, area(), 20.0));
+        assert!(!panel.filter_at(5.0, area(), 20.0));
+        assert!(!panel.filter_at(45.0, area(), 20.0));
     }
 
     #[test]

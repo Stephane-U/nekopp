@@ -16,8 +16,9 @@
 //! The Document List, docked: the open documents as a grid with a header that
 //! sorts.
 //!
-//! The same panel the terminal docks, drawn with quads: a title, a header row of
-//! column names, and one line per document in the order the sort puts them. What
+//! The same panel the terminal docks, drawn with quads: a header row of column
+//! names and one line per document in the order the sort puts them. The panel's
+//! name is the dock's title bar, so it is not drawn twice. What
 //! a row says and which column a click on the header lands on are
 //! [`nn_shared::doclist`]'s, so the two front-ends draw the same grid and sort by
 //! the same rule.
@@ -34,6 +35,7 @@ use glyphon::{TextArea, TextBounds};
 
 use nn_shared::doclist::{self, Column, Doc, Row, Sort};
 
+use crate::layout::Rect;
 use crate::quad::QuadRenderer;
 use crate::theme::{Theme, ToGpu};
 
@@ -43,9 +45,6 @@ const VISIBLE_ROWS: usize = 8;
 /// The widest a single column gets, in characters: a path can be a hundred
 /// characters, and a column that wide would push the others off the panel.
 const MAX_COLUMN: usize = 15;
-
-/// What the panel's first line says.
-pub const HEADER: &str = "Document List";
 
 /// The docked list of open documents.
 pub struct DocumentPanel {
@@ -64,10 +63,10 @@ pub struct DocumentPanel {
     edited: bool,
     rows_shaped: Vec<Buffer>,
     shaped: Vec<String>,
-    /// What the rows were shaped for: (order, scroll, columns shown, width).
-    shaped_key: (usize, usize, usize, usize),
-    title: Buffer,
-    title_shaped: String,
+    /// How many rows the dock's thickness leaves room for, under the header.
+    rows_fit: usize,
+    /// What the rows were shaped for: (order, scroll, columns shown, width, rows).
+    shaped_key: (usize, usize, usize, usize, usize),
     header: Buffer,
     header_shaped: String,
     metrics: Metrics,
@@ -78,9 +77,6 @@ pub struct DocumentPanel {
 impl DocumentPanel {
     /// Builds a closed panel.
     pub fn new(metrics: Metrics, family: Family<'static>, char_width: f32) -> Self {
-        let mut title = Buffer::new_empty(metrics);
-        title.set_size(None, None);
-        title.set_text("", &Attrs::new().family(family), Shaping::Basic, None);
         let mut header = Buffer::new_empty(metrics);
         header.set_size(None, None);
         header.set_text("", &Attrs::new().family(family), Shaping::Basic, None);
@@ -95,9 +91,8 @@ impl DocumentPanel {
             edited: false,
             rows_shaped: Vec::new(),
             shaped: Vec::new(),
-            shaped_key: (usize::MAX, usize::MAX, usize::MAX, usize::MAX),
-            title,
-            title_shaped: String::new(),
+            rows_fit: VISIBLE_ROWS,
+            shaped_key: (usize::MAX, usize::MAX, usize::MAX, usize::MAX, usize::MAX),
             header,
             header_shaped: String::new(),
             metrics,
@@ -113,7 +108,6 @@ impl DocumentPanel {
         }
         self.char_width *= metrics.line_height / self.metrics.line_height;
         self.metrics = metrics;
-        self.title.set_metrics(metrics);
         self.header.set_metrics(metrics);
         for row in &mut self.rows_shaped {
             row.set_metrics(metrics);
@@ -181,15 +175,33 @@ impl DocumentPanel {
 
     /// How many rows the panel shows, given the documents it has.
     fn visible(&self) -> usize {
-        self.order.len().min(VISIBLE_ROWS)
+        self.order.len().min(self.rows_fit)
     }
 
-    /// The height the panel occupies.
+    /// The height the panel asks for when nobody has made it another size: the
+    /// header and one line per document.
     pub fn height(&self, line_height: f32) -> f32 {
         if !self.open || self.order.is_empty() {
             return 0.0;
         }
-        line_height * (self.visible() as f32 + 2.0) + 6.0
+        line_height * (self.visible() as f32 + 1.0) + 6.0
+    }
+
+    /// Says how many rows the dock's rectangle leaves room for.
+    ///
+    /// The name is the dock's title bar, so the content is the header row and
+    /// the documents under it; a panel dragged taller shows more of them.
+    pub fn fit(&mut self, height: f32) {
+        let line_height = self.metrics.line_height;
+        let rows = (((height - 6.0) / line_height).floor() as usize).saturating_sub(1).max(1);
+        if rows == self.rows_fit {
+            return;
+        }
+        self.rows_fit = rows;
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX, usize::MAX, usize::MAX);
+        self.scroll = self
+            .scroll
+            .min(self.order.len().saturating_sub(self.visible()));
     }
 
     /// The document the screen row `row` stands for.
@@ -198,15 +210,15 @@ impl DocumentPanel {
         self.order.get(at).map(|index| self.rows[*index].tab)
     }
 
-    /// The tab under `(x, y)`, where `top` is the panel's top edge.
+    /// The tab under `y` inside `area`, the rectangle the panel draws in.
     ///
-    /// The first line is the title and the second the header, so a press there is
-    /// not a row: the header's own hit test is [`DocumentPanel::column_at`].
-    pub fn tab_at(&self, y: f32, top: f32, line_height: f32) -> Option<usize> {
+    /// The first line is the header, so a press there is not a row: the header's
+    /// own hit test is [`DocumentPanel::column_at`].
+    pub fn tab_at(&self, y: f32, area: Rect, line_height: f32) -> Option<usize> {
         if !self.open {
             return None;
         }
-        let first = top + 3.0 + 2.0 * line_height;
+        let first = area.y + 3.0 + line_height;
         if y < first {
             return None;
         }
@@ -218,24 +230,17 @@ impl DocumentPanel {
     }
 
     /// The column a press at `(x, y)` landed on, when it landed on the header.
-    pub fn column_at(
-        &self,
-        x: f32,
-        y: f32,
-        width: f32,
-        top: f32,
-        line_height: f32,
-    ) -> Option<Column> {
+    pub fn column_at(&self, x: f32, y: f32, area: Rect, line_height: f32) -> Option<Column> {
         if !self.open {
             return None;
         }
-        let header_top = top + 3.0 + line_height;
+        let header_top = area.y + 3.0;
         if y < header_top || y >= header_top + line_height {
             return None;
         }
-        let columns = self.columns_wide(width);
+        let columns = self.columns_wide(area.width);
         let widths = self.widths(columns);
-        let at = ((x - PADDING) / self.char_width).max(0.0) as usize;
+        let at = ((x - area.x - PADDING) / self.char_width).max(0.0) as usize;
         doclist::column_at(&self.columns, &widths, at)
     }
 
@@ -288,22 +293,17 @@ impl DocumentPanel {
             return;
         }
         let columns = self.columns_wide(width);
-        let key = (self.order.len(), self.scroll, self.columns.len(), columns);
+        let key = (
+            self.order.len(),
+            self.scroll,
+            self.columns.len(),
+            columns,
+            self.rows_fit,
+        );
         if key == self.shaped_key {
             return;
         }
         self.shaped_key = key;
-
-        if self.title_shaped != HEADER {
-            self.title.set_text(
-                HEADER,
-                &Attrs::new().family(self.family),
-                Shaping::Basic,
-                None,
-            );
-            self.title.shape_until_scroll(font_system, false);
-            self.title_shaped = HEADER.to_string();
-        }
 
         let widths = self.widths(columns);
         let header = doclist::header(&self.columns, &widths, self.sort);
@@ -348,66 +348,53 @@ impl DocumentPanel {
     }
 
     /// Queues the panel background, its top border, and the row highlight.
-    pub fn push_quads(
-        &self,
-        quads: &mut QuadRenderer,
-        width: f32,
-        top: f32,
-        line_height: f32,
-        theme: &Theme,
-    ) {
+    pub fn push_quads(&self, quads: &mut QuadRenderer, area: Rect, line_height: f32, theme: &Theme) {
         if !self.open {
             return;
         }
-        let height = self.height(line_height);
-        quads.push(0.0, top, width, height, theme.bar_background.to_linear());
-        quads.push(0.0, top, width, 1.0, theme.bar_border.to_linear());
+        quads.push(
+            area.x,
+            area.y,
+            area.width,
+            area.height,
+            theme.bar_background.to_linear(),
+        );
+        quads.push(area.x, area.y, area.width, 1.0, theme.bar_border.to_linear());
         // The row the reader is on, so the panel says which document a press
         // would open before the press lands.
-        let first = top + 3.0 + 2.0 * line_height;
+        let first = area.y + 3.0 + line_height;
         let band = first + self.current as f32 * line_height;
         quads.push(
-            0.0,
+            area.x,
             band,
-            width,
+            area.width,
             line_height,
             theme.menu_hover.to_linear(),
         );
     }
 
-    /// The text areas of the title, the header and the visible rows.
+    /// The text areas of the header and the visible rows.
     pub fn text_areas<'a>(
         &'a self,
-        width: f32,
-        top: f32,
+        area: Rect,
         line_height: f32,
         theme: &Theme,
     ) -> Vec<TextArea<'a>> {
         if !self.open {
             return Vec::new();
         }
-        let height = self.height(line_height);
         let bounds = TextBounds {
-            left: 0,
-            top: top as i32,
-            right: width as i32,
-            bottom: (top + height) as i32,
+            left: area.x as i32,
+            top: area.y as i32,
+            right: (area.x + area.width) as i32,
+            bottom: (area.y + area.height) as i32,
         };
-        let padding = self.padding();
-        let mut areas = Vec::with_capacity(self.rows_shaped.len() + 2);
-        areas.push(TextArea {
-            buffer: &self.title,
-            left: padding,
-            top: top + 3.0,
-            scale: 1.0,
-            bounds,
-            default_color: theme.bar_label.to_cosmic(),
-            custom_glyphs: &[],
-        });
+        let padding = area.x + self.padding();
+        let mut areas = Vec::with_capacity(self.rows_shaped.len() + 1);
         areas.push(TextArea {
             buffer: &self.header,
             left: padding,
-            top: top + 3.0 + line_height,
+            top: area.y + 3.0,
             scale: 1.0,
             bounds,
             default_color: theme.bar_label.to_cosmic(),
@@ -417,7 +404,7 @@ impl DocumentPanel {
             areas.push(TextArea {
                 buffer,
                 left: padding,
-                top: top + 3.0 + line_height * 2.0 + row as f32 * line_height,
+                top: area.y + 3.0 + line_height + row as f32 * line_height,
                 scale: 1.0,
                 bounds,
                 default_color: theme.foreground.to_cosmic(),
@@ -470,9 +457,9 @@ mod tests {
         panel.toggle();
         assert!(panel.is_open());
         assert_eq!(panel.height(20.0), 0.0, "an empty panel is not a panel");
-        // A title line, a header line and the rows.
+        // A header line and the rows; the name is the dock's title bar.
         let panel = shown(3);
-        assert_eq!(panel.height(20.0), 20.0 * 5.0 + 6.0);
+        assert_eq!(panel.height(20.0), 20.0 * 4.0 + 6.0);
     }
 
     #[test]
@@ -485,25 +472,36 @@ mod tests {
             row("alpha.txt", 2, false),
         ]);
         panel.toggle();
-        let top = 100.0;
-        // The title and the header are not rows.
-        assert_eq!(panel.tab_at(top + 2.0, top, 20.0), None);
-        assert_eq!(panel.tab_at(top + 24.0, top, 20.0), None);
-        assert_eq!(panel.tab_at(top + 44.0, top, 20.0), Some(2));
-        assert_eq!(panel.tab_at(top + 64.0, top, 20.0), Some(0));
+        let area = crate::layout::Rect {
+            x: 0.0,
+            y: 100.0,
+            width: 400.0,
+            height: 200.0,
+        };
+        // The header is the first line and is not a row.
+        assert_eq!(panel.tab_at(area.y + 2.0, area, 20.0), None);
+        assert_eq!(panel.tab_at(area.y + 12.0, area, 20.0), None);
+        assert_eq!(panel.tab_at(area.y + 24.0, area, 20.0), Some(2));
+        assert_eq!(panel.tab_at(area.y + 44.0, area, 20.0), Some(0));
         // Past the last row there is nothing to press.
-        assert_eq!(panel.tab_at(top + 84.0, top, 20.0), None);
+        assert_eq!(panel.tab_at(area.y + 64.0, area, 20.0), None);
     }
 
     #[test]
     fn a_press_on_the_header_sorts_and_the_same_column_turns_it_round() {
         let mut panel = shown(3);
-        let (width, top, line) = (400.0, 0.0, 20.0);
-        let header_y = top + 3.0 + line + 4.0;
-        // The first line is the title; the header is the second.
-        assert_eq!(panel.column_at(4.0, top + 4.0, width, top, line), None);
+        let line = 20.0;
+        let area = crate::layout::Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 400.0,
+            height: 200.0,
+        };
+        let header_y = area.y + 3.0 + 4.0;
+        // The header is the first line; above it is nothing.
+        assert_eq!(panel.column_at(4.0, area.y - 4.0, area, line), None);
         let column = panel
-            .column_at(4.0, header_y, width, top, line)
+            .column_at(4.0, header_y, area, line)
             .expect("the name column");
         assert_eq!(column, Column::Name);
         assert!(panel.click_header(column));
@@ -511,7 +509,10 @@ mod tests {
         assert!(panel.click_header(column));
         assert!(panel.sort().ascending);
         // A press past the last column is not a sort at all.
-        assert_eq!(panel.column_at(width - 2.0, header_y, width, top, line), None);
+        assert_eq!(
+            panel.column_at(area.width - 2.0, header_y, area, line),
+            None
+        );
         // And the change is handed to the shell once.
         assert_eq!(panel.take_edit().map(|(_, sort)| sort.ascending), Some(true));
         assert_eq!(panel.take_edit(), None);
@@ -535,17 +536,21 @@ mod tests {
     }
 
     #[test]
-    fn the_rows_are_drawn_in_the_sort_s_order_and_the_title_says_what_it_is() {
+    fn the_rows_are_drawn_in_the_sort_s_order_and_the_header_marks_the_column() {
         let mut panel = panel();
         panel.refresh(vec![row("beta.txt", 0, false), row("alpha.txt", 1, true)]);
         panel.set_view(vec![Column::Name], Sort::default());
         panel.toggle();
         let mut fonts = FontSystem::new();
         panel.prepare(&mut fonts, 400.0);
-        let areas = panel.text_areas(400.0, 0.0, 20.0, &Theme::DARK);
-        assert_eq!(areas.len(), 4, "a title, a header and two rows");
-        // The title is the panel's name and the header marks the column.
-        assert_eq!(panel.title_shaped, HEADER);
+        let area = crate::layout::Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 400.0,
+            height: 200.0,
+        };
+        let areas = panel.text_areas(area, 20.0, &Theme::DARK);
+        assert_eq!(areas.len(), 3, "a header and two rows");
         assert!(panel.header_shaped.starts_with("Name \u{25b2}"));
         // Sorted by name, so `alpha` is the first row even though its tab is the
         // second.

@@ -22,6 +22,7 @@
 use cosmic_text::{FontSystem, SwashCache};
 use glyphon::{Cache, Resolution, TextArea, TextAtlas, TextRenderer, Viewport};
 use nn_core::Editor;
+use nn_shared::dock::Panel;
 
 use crate::browser::Browser;
 use crate::changelog::ChangeHistory;
@@ -36,8 +37,7 @@ use crate::findbar::FindBar;
 use crate::finddialog::FindDialog;
 use crate::folder::FolderPanel;
 use crate::functionlist::FunctionList;
-use crate::layout::{self, Split};
-use crate::theme::ToGpu;
+use crate::layout::{self, Docked, Rect, Split};
 use crate::menu::MenuBar;
 use crate::pluginlist::PluginList;
 use crate::prefs::Preferences;
@@ -48,6 +48,7 @@ use crate::shortcuts::Shortcuts;
 use crate::prompt::PromptBar;
 use crate::iconrender::IconRenderer;
 use crate::quad::QuadRenderer;
+use crate::theme::{Theme, ToGpu};
 use crate::docpanel::DocumentPanel;
 use crate::results::ResultsPanel;
 use crate::statusbar::StatusBar;
@@ -160,6 +161,133 @@ pub struct PaneRef<'a> {
     pub tabs: &'a mut TabBar,
 }
 
+/// The padding inside a docked panel's name strip, in pixels.
+const DOCK_PADDING: f32 = 8.0;
+
+/// The rectangle a panel's name is written in, inside its title bar.
+fn title_text_rect(rect: Rect) -> Rect {
+    let title = layout::title_rect(rect);
+    Rect {
+        x: title.x + DOCK_PADDING,
+        y: title.y,
+        width: (title.width - 2.0 * DOCK_PADDING).max(1.0),
+        height: title.height,
+    }
+}
+
+/// Queues the strips every placed panel wears: its splitter against the text and
+/// the rule under its name.
+///
+/// A free function rather than a method so it can hold `&mut QuadRenderer` while
+/// the frame's other fields stay borrowable.
+fn push_dock_frames(quads: &mut QuadRenderer, docked: &Docked, theme: &Theme) {
+    for (panel, rect) in &docked.slots {
+        let Some(edge) = docked.edge(*panel) else {
+            continue;
+        };
+        let title = layout::title_rect(*rect);
+        quads.push(
+            title.x,
+            title.y,
+            title.width,
+            title.height,
+            theme.bar_background.to_linear(),
+        );
+        // A hairline under the name, so the strip reads as a bar rather than as
+        // the first row of the list.
+        quads.push(
+            title.x,
+            title.y + title.height - 1.0,
+            title.width,
+            1.0,
+            theme.bar_border.to_linear(),
+        );
+        let grip = layout::grip_rect(*rect, edge);
+        quads.push(
+            grip.x,
+            grip.y,
+            grip.width,
+            grip.height,
+            theme.bar_border.to_linear(),
+        );
+    }
+}
+
+/// The same for a floating panel, which wears a frame all the way round: nothing
+/// behind it belongs to it, so it needs an edge of its own.
+fn push_float_frames(quads: &mut QuadRenderer, docked: &Docked, theme: &Theme) {
+    for (_, rect) in &docked.floats {
+        quads.push(
+            rect.x,
+            rect.y,
+            rect.width,
+            rect.height,
+            theme.background.to_linear(),
+        );
+        let title = layout::title_rect(*rect);
+        quads.push(
+            title.x,
+            title.y,
+            title.width,
+            title.height,
+            theme.bar_background.to_linear(),
+        );
+        // One rectangle round the whole float, drawn as four thin ones: the quad
+        // renderer has no outline.
+        for (x, y, width, height) in [
+            (rect.x, rect.y, rect.width, 1.0),
+            (rect.x, rect.y + rect.height - 1.0, rect.width, 1.0),
+            (rect.x, rect.y, 1.0, rect.height),
+            (rect.x + rect.width - 1.0, rect.y, 1.0, rect.height),
+        ] {
+            quads.push(x, y, width, height, theme.bar_border.to_linear());
+        }
+    }
+}
+
+/// The name strips of the placed panels, as text areas.
+///
+/// `floating` says which of the two passes they belong to: a docked panel's name
+/// is drawn with the editor, a floating one's in the overlay's pass, because the
+/// float covers glyphs.
+fn dock_title_areas<'a>(
+    titles: &'a [(nn_shared::dock::Panel, cosmic_text::Buffer)],
+    docked: &Docked,
+    floating: bool,
+    ui: f32,
+    theme: &Theme,
+) -> Vec<TextArea<'a>> {
+    let placed: Vec<(nn_shared::dock::Panel, Rect)> = if floating {
+        docked.floats.clone()
+    } else {
+        docked.slots.clone()
+    };
+    placed
+        .into_iter()
+        .filter_map(|(panel, rect)| {
+            let buffer = titles
+                .iter()
+                .find(|(name, _)| *name == panel)
+                .map(|(_, buffer)| buffer)?;
+            let area = title_text_rect(rect);
+            Some(TextArea {
+                buffer,
+                left: area.x,
+                top: area.y + (area.height - ui) * 0.5,
+                scale: 1.0,
+                bounds: glyphon::TextBounds {
+                    left: area.x as i32,
+                    top: area.y as i32,
+                    right: (area.x + area.width) as i32,
+                    bottom: (area.y + area.height) as i32,
+                },
+                default_color: theme.bar_label.to_cosmic(),
+                custom_glyphs: &[],
+            })
+        })
+        .collect()
+}
+
 /// Draws the editor.
 pub struct Renderer {
     quads: QuadRenderer,
@@ -173,6 +301,12 @@ pub struct Renderer {
     atlas: TextAtlas,
     text_renderer: TextRenderer,
     viewport: Viewport,
+    /// One shaped name per panel, for the title bars the dock draws.
+    ///
+    /// Kept here rather than in the panels because the strip is the dock's, not
+    /// the panel's: a panel that knew where it was docked would be a second
+    /// answer to the question `Dock` already answers.
+    dock_titles: Vec<(nn_shared::dock::Panel, cosmic_text::Buffer)>,
 }
 
 impl Renderer {
@@ -201,6 +335,7 @@ impl Renderer {
         let icons = IconRenderer::new(device, queue, format, 23);
         let cache = Cache::new(device);
         let mut atlas = TextAtlas::new(device, queue, &cache, format);
+        let dock_titles = Vec::new();
         let text_renderer =
             TextRenderer::new(&mut atlas, device, wgpu::MultisampleState::default(), None);
         let viewport = Viewport::new(device, &cache);
@@ -214,6 +349,7 @@ impl Renderer {
             atlas,
             text_renderer,
             viewport,
+            dock_titles,
         }
     }
 
@@ -225,6 +361,44 @@ impl Renderer {
     /// Tells glyphon the target size.
     pub fn resize(&mut self, queue: &wgpu::Queue, width: u32, height: u32) {
         self.viewport.update(queue, Resolution { width, height });
+    }
+
+    /// Shapes one name per panel, for the dock's title bars.
+    ///
+    /// The label is the dock's (`Panel::label`) rather than a panel's own, so the
+    /// strip and the View row that moves it say the same word.
+    fn prepare_dock_titles(&mut self, ui: f32) {
+        use cosmic_text::{Attrs, Buffer, Family, Metrics, Shaping};
+        let metrics = Metrics::new(ui * 0.8, ui);
+        for panel in nn_shared::dock::Panel::ALL {
+            let buffer = match self
+                .dock_titles
+                .iter_mut()
+                .find(|(name, _)| *name == panel)
+            {
+                Some((_, buffer)) => buffer,
+                None => {
+                    self.dock_titles
+                        .push((panel, Buffer::new_empty(metrics)));
+                    let index = self.dock_titles.len() - 1;
+                    &mut self.dock_titles[index].1
+                }
+            };
+            if buffer.metrics() != metrics {
+                buffer.set_metrics(metrics);
+                buffer.set_text("", &Attrs::new(), Shaping::Basic, None);
+            }
+            if buffer.lines.len() == 1 && buffer.lines[0].text() == panel.label() {
+                continue;
+            }
+            buffer.set_text(
+                panel.label(),
+                &Attrs::new().family(Family::SansSerif),
+                Shaping::Basic,
+                None,
+            );
+            buffer.shape_until_scroll(&mut self.font_system, false);
+        }
     }
 
     /// Draws one frame of `panes` into `target`.
@@ -242,6 +416,10 @@ impl Renderer {
     /// is what the status bar reads. `focused_second` says where that pane sits
     /// on screen, so the document that is being edited stays in its own half of
     /// the window when the focus moves to the other one.
+    ///
+    /// `docked` is where the five panels are this frame: the renderer places
+    /// them where it says and nowhere else, so a panel moved by a drag or a menu
+    /// row is drawn where the next hit test will look for it.
     #[allow(clippy::too_many_arguments)]
     pub fn render(
         &mut self,
@@ -281,6 +459,7 @@ impl Renderer {
         browser: &mut Browser,
         playground: &mut Playground,
         chrome: &Chrome,
+        docked: &layout::Docked,
         ui: f32,
         cursor_y: f32,
         width: f32,
@@ -318,27 +497,13 @@ impl Renderer {
         let show_tabs = chrome.shows_tabs();
         let show_status = chrome.shows_status();
         let show_prompt = chrome.shows_prompt();
-        let show_results = chrome.shows_results(results.is_open());
-        let show_history = chrome.shows_history(history.is_open());
-        let show_functions = chrome.shows_functions();
-        let show_folder = chrome.shows_folder() && folder.is_open();
+        // Which panels are on screen is the dock's answer now: `State` asks the
+        // chrome and the panel, and hands this frame a `Docked`. Nothing here
+        // decides where a panel goes.
         let show_minimap = chrome.shows_minimap();
 
         let status_height = if show_status {
             status.height(ui)
-        } else {
-            0.0
-        };
-        let results_height = if show_results {
-            results.height(ui)
-        } else {
-            0.0
-        };
-        // The Document List takes the band above the results when it is open:
-        // the two are lists over the same status bar, and both can be up.
-        let docs_height = docs.height(ui);
-        let history_height = if show_history {
-            history.height(ui)
         } else {
             0.0
         };
@@ -349,19 +514,6 @@ impl Renderer {
         // sizes the label column, which the fields are placed against.
         find.prepare(&mut self.font_system);
         let bar_height = find.height(width, ui, padding);
-        let functions_width = if show_functions {
-            functions.width(char_width)
-        } else {
-            0.0
-        };
-        // The workspace panel takes width off the left edge, so it is added to
-        // the inset rather than subtracted from each pane: the panes divide what
-        // is left, and a split still splits the space the user can see.
-        let folder_width = if show_folder {
-            folder.width(char_width)
-        } else {
-            0.0
-        };
         let menu_height = if show_menu {
             menu.height(ui)
         } else {
@@ -391,17 +543,13 @@ impl Renderer {
         };
         let bars_top = menu_height + toolbar_height;
 
-        // The area the panes divide between them: below the menu, toolbar, and
-        // tab strips, above the find bar, results, and status bar.
-        let panes_top = bars_top;
-        let panes_height = (height
-            - bars_top
-            - status_height
-            - results_height
-            - docs_height
-            - history_height
-            - bar_height)
-            .max(1.0);
+        // The area the panes divide between them: what the dock leaves of the
+        // window once the bars and the panels have taken their bands. The find
+        // bar is inside it, above the bottom docks, which is where it has always
+        // been.
+        let editor_area = docked.editor;
+        let panes_top = editor_area.y;
+        let panes_height = (editor_area.height - bar_height).max(1.0);
         // The text column is capped and centred in distraction-free mode. The
         // inset is applied to the whole pane area before it is divided, not to
         // each pane afterwards: insetting each half of a split would take twice
@@ -409,12 +557,12 @@ impl Renderer {
         // Applied here, the gutter, the caret, the selection rectangles and the
         // hit testing all move together and none of them can disagree.
         let inset = chrome.inset(width, char_width);
-        let left = inset + folder_width;
+        let left = editor_area.x + inset;
         let (first, second) = layout::panes(
             split,
             left,
             panes_top,
-            width - 2.0 * inset - folder_width,
+            (editor_area.width - 2.0 * inset).max(1.0),
             panes_height,
             ratio,
         );
@@ -423,6 +571,7 @@ impl Renderer {
             second.map(|rect| layout::inset_left(rect, tab_width)),
         ];
 
+        self.prepare_dock_titles(ui);
         self.quads.begin();
         menu.prepare(&mut self.font_system);
         for pane in panes.iter_mut() {
@@ -431,15 +580,44 @@ impl Renderer {
         prompt.prepare(&mut self.font_system);
         status.update(panes[0].editor);
         status.prepare(&mut self.font_system);
-        results.prepare(&mut self.font_system, width);
-        docs.prepare(&mut self.font_system, width);
-        history.prepare(&mut self.font_system, width);
-        functions.prepare(&mut self.font_system, functions_width, panes_height);
-        folder.prepare(
-            &mut self.font_system,
-            folder_width,
-            panes_height - tab_height - prompt_height,
-        );
+        // The lists are fitted to the rectangle the dock gave them before they
+        // are shaped: how many rows a panel shows is the thickness the reader
+        // dragged it to, not a constant.
+        for (panel, area) in [
+            (Panel::Results, docked.content(Panel::Results)),
+            (Panel::DocumentList, docked.content(Panel::DocumentList)),
+            (Panel::ChangeHistory, docked.content(Panel::ChangeHistory)),
+        ] {
+            let Some(area) = area else { continue };
+            match panel {
+                Panel::Results => {
+                    results.fit(area.height);
+                    results.prepare(&mut self.font_system, area.width);
+                }
+                Panel::DocumentList => {
+                    docs.fit(area.height);
+                    docs.prepare(&mut self.font_system, area.width);
+                }
+                Panel::ChangeHistory => {
+                    history.fit(area.height);
+                    history.prepare(&mut self.font_system, area.width);
+                }
+                _ => {}
+            }
+        }
+        for (panel, area) in [
+            (Panel::FunctionList, docked.content(Panel::FunctionList)),
+            (Panel::Folder, docked.content(Panel::Folder)),
+        ] {
+            let Some(area) = area else { continue };
+            match panel {
+                Panel::FunctionList => {
+                    functions.prepare(&mut self.font_system, area.width, area.height)
+                }
+                Panel::Folder => folder.prepare(&mut self.font_system, area.width, area.height),
+                _ => {}
+            }
+        }
         complete.set_viewport(height);
         complete.prepare(&mut self.font_system);
         param_hint.set_viewport(height);
@@ -495,10 +673,11 @@ impl Renderer {
                 index
             };
             let Some(rect) = rects[position] else { continue };
-            let last = position + 1 == pane_count;
             pane.view.set_origin(rect.x, rect.y);
             pane.view.minimap_mut().set_suppressed(!show_minimap);
-            pane.view.set_right_dock(if last { functions_width } else { 0.0 });
+            // The function list is a dock now, and the pane area already stops
+            // where it begins, so the view reserves nothing on its right.
+            pane.view.set_right_dock(0.0);
             pane.view.set_content_top(tab_height + prompt_height);
             pane.view
                 .set_text_height(rect.height - tab_height - prompt_height);
@@ -521,7 +700,7 @@ impl Renderer {
             split,
             left,
             panes_top,
-            width - 2.0 * inset - folder_width,
+            (editor_area.width - 2.0 * inset).max(1.0),
             panes_height,
             ratio,
         ) {
@@ -565,35 +744,27 @@ impl Renderer {
         find.push_quads(
             &mut self.quads,
             width,
-            height - status_height - history_height - results_height - bar_height,
+            editor_area.y + editor_area.height - bar_height,
             ui,
             padding,
             &theme,
         );
-        if show_results {
-            docs.push_quads(
-            &mut self.quads,
-            width,
-            height - status_height - history_height - results_height - docs_height,
-            ui,
-            &theme,
-        );
-        results.push_quads(
-                &mut self.quads,
-                width,
-                height - status_height - history_height - results_height,
-                ui,
-                &theme,
-            );
-        }
-        if show_history {
-            history.push_quads(
-                &mut self.quads,
-                width,
-                height - status_height - history_height,
-                ui,
-                &theme,
-            );
+        // Every panel the dock placed, in the rectangle it was given: its
+        // content in `content_rect`, its name and its splitter in the two strips
+        // above and beside it. Floating panels go in the overlay instead, below.
+        push_dock_frames(&mut self.quads, docked, &theme);
+        for (panel, area) in docked
+            .slots
+            .iter()
+            .filter_map(|(panel, _)| docked.content(*panel).map(|content| (*panel, content)))
+        {
+            match panel {
+                Panel::Results => results.push_quads(&mut self.quads, area, &theme),
+                Panel::DocumentList => docs.push_quads(&mut self.quads, area, ui, &theme),
+                Panel::ChangeHistory => history.push_quads(&mut self.quads, area, &theme),
+                Panel::FunctionList => functions.push_quads(&mut self.quads, area, &theme),
+                Panel::Folder => folder.push_quads(&mut self.quads, area, &theme),
+            }
         }
         if show_status {
             status.push_quads(
@@ -604,34 +775,29 @@ impl Renderer {
                 &theme,
             );
         }
-        // The function list is docked to the window's right edge, so it spans
-        // the whole pane area rather than one pane's.
-        if show_functions {
-            functions.push_quads(
-                &mut self.quads,
-                width,
-                panes_top + tab_height + prompt_height,
-                panes_height - tab_height - prompt_height,
-                &theme,
-            );
-        }
-        // The workspace panel is docked to the window's left edge, below the
-        // menu and toolbar and above the status bar, so it spans the pane area
-        // rather than one pane's.
-        if show_folder {
-            folder.push_quads(
-                &mut self.quads,
-                panes_top,
-                panes_height,
-                &theme,
-            );
-        }
         if show_menu {
             menu.push_quads(&mut self.quads, width, ui, &theme);
         }
         self.quads.upload(device, queue, width, height);
 
         self.overlay.begin();
+        // A floating panel is over the text, so it belongs to the overlay: its
+        // frame, its content and its name are drawn above the glyphs of the
+        // document it covers.
+        push_float_frames(&mut self.overlay, docked, &theme);
+        for (panel, area) in docked
+            .floats
+            .iter()
+            .filter_map(|(panel, _)| docked.content(*panel).map(|content| (*panel, content)))
+        {
+            match panel {
+                Panel::Results => results.push_quads(&mut self.overlay, area, &theme),
+                Panel::DocumentList => docs.push_quads(&mut self.overlay, area, ui, &theme),
+                Panel::ChangeHistory => history.push_quads(&mut self.overlay, area, &theme),
+                Panel::FunctionList => functions.push_quads(&mut self.overlay, area, &theme),
+                Panel::Folder => folder.push_quads(&mut self.overlay, area, &theme),
+            }
+        }
         menu.push_dropdown_quads(&mut self.overlay, ui, &theme, width);
         complete.push_quads(&mut self.overlay, ui, &theme);
         // The hint sits under the caret, which is where the popup also opens, so
@@ -701,51 +867,25 @@ impl Renderer {
         }
         areas.extend(find.text_areas(
             width,
-            height - status_height - history_height - results_height - bar_height,
+            editor_area.y + editor_area.height - bar_height,
             ui,
             padding,
             &theme,
         ));
-        if show_results {
-            areas.extend(docs.text_areas(
-                width,
-                height - status_height - history_height - results_height - docs_height,
-                ui,
-                &theme,
-            ));
-            areas.extend(results.text_areas(
-                width,
-                height - status_height - history_height - results_height,
-                ui,
-                padding,
-                &theme,
-            ));
-        }
-        if show_history {
-            areas.extend(history.text_areas(
-                width,
-                height - status_height - history_height,
-                ui,
-                padding,
-                &theme,
-            ));
-        }
-        if show_functions {
-            areas.extend(functions.text_areas(
-                width,
-                panes_top + tab_height + prompt_height,
-                panes_height - tab_height - prompt_height,
-                padding,
-                &theme,
-            ));
-        }
-        if show_folder {
-            areas.extend(folder.text_areas(
-                panes_top,
-                panes_height,
-                padding,
-                &theme,
-            ));
+        for (panel, area) in docked
+            .slots
+            .iter()
+            .filter_map(|(panel, _)| docked.content(*panel).map(|content| (*panel, content)))
+        {
+            match panel {
+                Panel::Results => areas.extend(results.text_areas(area, ui, padding, &theme)),
+                Panel::DocumentList => areas.extend(docs.text_areas(area, ui, &theme)),
+                Panel::ChangeHistory => {
+                    areas.extend(history.text_areas(area, ui, padding, &theme))
+                }
+                Panel::FunctionList => areas.extend(functions.text_areas(area, padding, &theme)),
+                Panel::Folder => areas.extend(folder.text_areas(area, padding, &theme)),
+            }
         }
         if show_menu {
             areas.extend(menu.text_areas(width, ui, &theme));
@@ -811,6 +951,26 @@ impl Renderer {
         // Only when a dropdown is open: the bar's own titles are already drawn in
         // the first pass, and a second pass costs a full prepare.
         let mut menu_areas = menu.dropdown_areas(ui, &theme, width);
+        menu_areas.extend(dock_title_areas(&self.dock_titles, docked, true, ui, &theme));
+        for (panel, area) in docked
+            .floats
+            .iter()
+            .filter_map(|(panel, _)| docked.content(*panel).map(|content| (*panel, content)))
+        {
+            match panel {
+                Panel::Results => {
+                    menu_areas.extend(results.text_areas(area, ui, padding, &theme))
+                }
+                Panel::DocumentList => menu_areas.extend(docs.text_areas(area, ui, &theme)),
+                Panel::ChangeHistory => {
+                    menu_areas.extend(history.text_areas(area, ui, padding, &theme))
+                }
+                Panel::FunctionList => {
+                    menu_areas.extend(functions.text_areas(area, padding, &theme))
+                }
+                Panel::Folder => menu_areas.extend(folder.text_areas(area, padding, &theme)),
+            }
+        }
         menu_areas.extend(complete.text_areas(ui, &theme));
         menu_areas.extend(param_hint.text_areas(ui, &theme));
         menu_areas.extend(tooltip.text_areas(ui, &theme));

@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="Veksle fullskjerm"/>
                 <Item id="Distraction Free Mode" name="Distraksjonsfri modus"/>
                 <Item id="Function List" name="Funksjonsliste"/>
+                <Item id="Dock Panels" name="Fest paneler"/>
+                <Item id="Find Results" name="Søkeresultater"/>
                 <Item id="Document List" name="Dokumentliste"/>
                 <Item id="Folder as Workspace" name="Mappe som arbeidsområde"/>
                 <Item id="Summary..." name="Sammendrag..."/>

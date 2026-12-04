@@ -33,6 +33,7 @@
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
 
+use crate::layout::Rect;
 use crate::quad::QuadRenderer;
 use crate::theme::{Theme, ToGpu};
 
@@ -57,7 +58,9 @@ pub struct ChangeHistory {
     /// nothing changed.
     shaped: Vec<String>,
     /// What the rows were shaped for: (row count, scroll, width in chars).
-    shaped_key: (usize, usize, usize),
+    /// How many rows the dock's thickness leaves room for under the header.
+    visible: usize,
+    shaped_key: (usize, usize, usize, usize),
     header: Buffer,
     header_text: String,
     header_shaped: String,
@@ -78,7 +81,8 @@ impl ChangeHistory {
             open: false,
             buffers: Vec::new(),
             shaped: Vec::new(),
-            shaped_key: (usize::MAX, usize::MAX, usize::MAX),
+            visible: VISIBLE_ROWS,
+            shaped_key: (usize::MAX, usize::MAX, usize::MAX, usize::MAX),
             header,
             header_text: String::new(),
             header_shaped: String::new(),
@@ -113,9 +117,22 @@ impl ChangeHistory {
     pub fn set_rows(&mut self, rows: Vec<Row>) {
         self.header_text = header(rows.len());
         self.rows = rows;
-        self.scroll = self.rows.len().saturating_sub(VISIBLE_ROWS);
+        self.scroll = self.rows.len().saturating_sub(self.visible);
         self.open = true;
-        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX);
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX, usize::MAX);
+    }
+
+    /// Says how many rows the dock's rectangle leaves room for.
+    pub fn fit(&mut self, height: f32) {
+        let line_height = self.metrics.line_height;
+        let rows = (((height - 6.0) / line_height).floor() as usize).max(1);
+        if rows == self.visible {
+            return;
+        }
+        self.visible = rows;
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX, usize::MAX);
+        let max = self.rows.len().saturating_sub(self.visible);
+        self.scroll = self.scroll.min(max);
     }
 
     /// Closes the panel and drops the rows.
@@ -125,7 +142,7 @@ impl ChangeHistory {
         self.scroll = 0;
         self.buffers.clear();
         self.shaped.clear();
-        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX);
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX, usize::MAX);
     }
 
     /// Whether the panel is showing.
@@ -143,24 +160,25 @@ impl ChangeHistory {
         if !self.open {
             return 0.0;
         }
-        let rows = self.rows.len().min(VISIBLE_ROWS) as f32;
+        let rows = self.rows.len().min(self.visible) as f32;
         line_height * (rows + 1.0) + 6.0
     }
 
     /// Scrolls the list by `delta` rows.
     pub fn scroll_by(&mut self, delta: isize) {
-        let max = self.rows.len().saturating_sub(VISIBLE_ROWS);
+        let max = self.rows.len().saturating_sub(self.visible);
         let next = (self.scroll as isize + delta).clamp(0, max as isize);
         self.scroll = next as usize;
     }
 
-    /// The row index under window pixel `y`, if any.
-    pub fn row_at(&self, y: f32, top: f32, line_height: f32) -> Option<usize> {
+    /// The row index under window pixel `y`, inside the rectangle the panel
+    /// draws in.
+    pub fn row_at(&self, y: f32, area: Rect, line_height: f32) -> Option<usize> {
         if !self.open {
             return None;
         }
         // The header occupies the first line; rows start below it.
-        let offset = y - top - line_height;
+        let offset = y - area.y - line_height;
         if offset < 0.0 {
             return None;
         }
@@ -175,7 +193,7 @@ impl ChangeHistory {
             return;
         }
         let columns = ((width - 16.0) / self.char_width).max(8.0) as usize;
-        let key = (self.rows.len(), self.scroll, columns);
+        let key = (self.rows.len(), self.scroll, columns, self.visible);
         if key == self.shaped_key {
             return;
         }
@@ -192,7 +210,7 @@ impl ChangeHistory {
             self.header_shaped.clone_from(&self.header_text);
         }
 
-        let visible = self.rows.len().min(VISIBLE_ROWS);
+        let visible = self.rows.len().min(self.visible);
         self.buffers.resize_with(visible, || {
             let mut buffer = Buffer::new_empty(self.metrics);
             buffer.set_size(None, None);
@@ -216,33 +234,24 @@ impl ChangeHistory {
     }
 
     /// Queues the panel background and its top border.
-    pub fn push_quads(
-        &self,
-        quads: &mut QuadRenderer,
-        width: f32,
-        top: f32,
-        line_height: f32,
-        theme: &Theme,
-    ) {
+    pub fn push_quads(&self, quads: &mut QuadRenderer, area: Rect, theme: &Theme) {
         if !self.open {
             return;
         }
-        let height = self.height(line_height);
         quads.push(
-            0.0,
-            top,
-            width,
-            height,
+            area.x,
+            area.y,
+            area.width,
+            area.height,
             theme.bar_background.to_linear(),
         );
-        quads.push(0.0, top, width, 1.0, theme.bar_border.to_linear());
+        quads.push(area.x, area.y, area.width, 1.0, theme.bar_border.to_linear());
     }
 
     /// The text areas of the header and the visible rows.
     pub fn text_areas<'a>(
         &'a self,
-        width: f32,
-        top: f32,
+        area: Rect,
         line_height: f32,
         padding: f32,
         theme: &Theme,
@@ -250,17 +259,17 @@ impl ChangeHistory {
         if !self.open {
             return Vec::new();
         }
-        let height = self.height(line_height);
+        let top = area.y;
         let bounds = TextBounds {
-            left: 0,
-            top: top as i32,
-            right: width as i32,
-            bottom: (top + height) as i32,
+            left: area.x as i32,
+            top: area.y as i32,
+            right: (area.x + area.width) as i32,
+            bottom: (area.y + area.height) as i32,
         };
         let mut areas = Vec::with_capacity(self.buffers.len() + 1);
         areas.push(TextArea {
             buffer: &self.header,
-            left: padding,
+            left: area.x + padding,
             top: top + 3.0,
             scale: 1.0,
             bounds,
@@ -270,7 +279,7 @@ impl ChangeHistory {
         for (row, buffer) in self.buffers.iter().enumerate() {
             areas.push(TextArea {
                 buffer,
-                left: padding,
+                left: area.x + padding,
                 top: top + line_height + 3.0 + row as f32 * line_height,
                 scale: 1.0,
                 bounds,
@@ -291,6 +300,16 @@ impl ChangeHistory {
 mod tests {
     use super::*;
     use nn_core::clock_stamp;
+
+    /// The rectangle the panel draws in, in these tests: 100 pixels down.
+    fn area() -> Rect {
+        Rect {
+            x: 0.0,
+            y: 100.0,
+            width: 800.0,
+            height: 200.0,
+        }
+    }
 
     fn panel() -> ChangeHistory {
         let mut font_system = FontSystem::new();
@@ -343,7 +362,7 @@ mod tests {
         // The last row is visible without scrolling.
         let top = 100.0;
         let last = top + 20.0 + 7.0 * 20.0;
-        assert_eq!(panel.row_at(last, top, 20.0), Some(39));
+        assert_eq!(panel.row_at(last, area(), 20.0), Some(39));
     }
 
     #[test]
@@ -354,7 +373,7 @@ mod tests {
             row(2, 2, 0, "Delete 1 char"),
         ]);
         panel.scroll_by(-5);
-        assert_eq!(panel.row_at(100.0 + 20.0, 100.0, 20.0), Some(0));
+        assert_eq!(panel.row_at(100.0 + 20.0, area(), 20.0), Some(0));
     }
 
     #[test]
@@ -364,7 +383,7 @@ mod tests {
         panel.set_rows(rows);
         panel.scroll_by(-4);
         // Row 0 of the window is now index 8.
-        assert_eq!(panel.row_at(100.0 + 20.0, 100.0, 20.0), Some(8));
+        assert_eq!(panel.row_at(100.0 + 20.0, area(), 20.0), Some(8));
     }
 
     #[test]
@@ -373,9 +392,9 @@ mod tests {
         let rows: Vec<Row> = (0..20).map(|i| row(i, i + 1, 0, "Insert 1 char")).collect();
         panel.set_rows(rows);
         panel.scroll_by(-1000);
-        assert_eq!(panel.row_at(100.0 + 20.0, 100.0, 20.0), Some(0));
+        assert_eq!(panel.row_at(100.0 + 20.0, area(), 20.0), Some(0));
         panel.scroll_by(1000);
-        assert_eq!(panel.row_at(100.0 + 20.0, 100.0, 20.0), Some(12));
+        assert_eq!(panel.row_at(100.0 + 20.0, area(), 20.0), Some(12));
     }
 
     #[test]
@@ -383,21 +402,21 @@ mod tests {
         let mut panel = panel();
         panel.set_rows(vec![row(1, 1, 0, "Insert 1 char")]);
         // A click on the header line selects nothing.
-        assert_eq!(panel.row_at(100.0, 100.0, 20.0), None);
-        assert_eq!(panel.row_at(100.0 + 19.0, 100.0, 20.0), None);
+        assert_eq!(panel.row_at(100.0, area(), 20.0), None);
+        assert_eq!(panel.row_at(100.0 + 19.0, area(), 20.0), None);
     }
 
     #[test]
     fn a_click_past_the_last_row_is_none() {
         let mut panel = panel();
         panel.set_rows(vec![row(1, 1, 0, "Insert 1 char")]);
-        assert_eq!(panel.row_at(100.0 + 20.0 + 20.0, 100.0, 20.0), None);
+        assert_eq!(panel.row_at(100.0 + 20.0 + 20.0, area(), 20.0), None);
     }
 
     #[test]
     fn a_closed_panel_has_no_rows_to_click() {
         let panel = panel();
-        assert_eq!(panel.row_at(120.0, 100.0, 20.0), None);
+        assert_eq!(panel.row_at(120.0, area(), 20.0), None);
     }
 
     #[test]

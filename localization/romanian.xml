@@ -85,6 +85,8 @@
                 <Item id="Toggle Full Screen Mode" name="Comută ecranul complet"/>
                 <Item id="Distraction Free Mode" name="Mod fără distrageri"/>
                 <Item id="Function List" name="Lista funcțiilor"/>
+                <Item id="Dock Panels" name="Fixează panourile"/>
+                <Item id="Find Results" name="Rezultatele căutării"/>
                 <Item id="Document List" name="Lista documentelor"/>
                 <Item id="Folder as Workspace" name="Folder ca spațiu de lucru"/>
                 <Item id="Summary..." name="Rezumat..."/>
