@@ -6328,6 +6328,16 @@ impl State {
             Key::Named(NamedKey::ArrowRight) => self.prompt.right(),
             Key::Named(NamedKey::Home) => self.prompt.home(),
             Key::Named(NamedKey::End) => self.prompt.end(),
+            // `Tab` completes the macro name the Run field ends on. Every other
+            // prompt has nothing to complete, and swallows the key.
+            Key::Named(NamedKey::Tab) => {
+                if self.prompt.kind() == PromptKind::Run {
+                    let done = nn_core::run::completed(self.prompt.text());
+                    if let Some(done) = done {
+                        self.prompt.set(&done);
+                    }
+                }
+            }
             Key::Character(c) if ctrl => {
                 if c.to_lowercase() == "v" {
                     let pasted = self
@@ -11115,6 +11125,15 @@ impl State {
         self.running
             .start(&command.command, &expanded, directory.as_deref());
         self.status.set_message(Some(format!("Run: {expanded}")));
+        // A macro this build does not know is left as written, and the command
+        // is handed to the shell with a `$(CURRNET_LINE)` still in it. Saying
+        // which name it was puts the typo where it can be fixed, and `Tab` in the
+        // field is where the right name is.
+        if let Some(name) = nn_core::run::unknown(&command.command).first() {
+            self.status.set_message(Some(format!(
+                "Run: no macro $({name}) -- Tab completes the names"
+            )));
+        }
         self.window.request_redraw();
     }
 

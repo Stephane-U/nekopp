@@ -88,15 +88,37 @@ impl RunContext {
             .unwrap_or_default()
     }
 
-    /// The extension, without the dot.
+    /// The extension, with its dot, which is how the manual's own variables
+    /// menu describes it: `.rs` for `main.rs`, and nothing at all for a file
+    /// that has none.
     fn ext_part(&self) -> String {
         self.path
             .as_ref()
             .and_then(|path| path.extension())
-            .map(|ext| ext.to_string_lossy().into_owned())
+            .map(|ext| format!(".{}", ext.to_string_lossy()))
             .unwrap_or_default()
     }
 }
+
+/// Every macro this understands, with the one line the manual gives it.
+///
+/// The order is the manual's variables menu, which is the order a reader
+/// scrolling that list meets them in. [`MACROS`] is the names alone, for the
+/// code that only needs to ask "is this one of them".
+pub const VARS: [(&str, &str); 12] = [
+    ("FULL_CURRENT_PATH", "the full path of the active file"),
+    ("CURRENT_DIRECTORY", "the directory the active file is in"),
+    ("FILE_NAME", "the active file's name"),
+    ("NAME_PART", "its name without the extension"),
+    ("EXT_PART", "its extension, with the dot"),
+    ("CURRENT_WORD", "the word at the caret, or the selected text"),
+    ("CURRENT_LINE", "the line number the caret is on"),
+    ("CURRENT_LINESTR", "the text of that line"),
+    ("CURRENT_COLUMN", "the column the caret is at"),
+    ("SELECTION", "the selected text"),
+    ("NPP_DIRECTORY", "the directory this editor was started from"),
+    ("NPP_FULL_FILE_PATH", "this editor's own binary"),
+];
 
 /// Every macro this understands, in the order the help text lists them.
 pub const MACROS: [&str; 12] = [
@@ -146,6 +168,65 @@ pub fn expand(template: &str, context: &RunContext) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// The `$(NAME)` macros in `template` this does not know, in the order they are
+/// written and once each.
+///
+/// [`expand`] leaves such a macro exactly as it was written, and the shell then
+/// complains about a `$(CURRNET_LINE)` it was handed -- which is true of the
+/// shell and not of what the user asked for. This is how a front-end knows to
+/// say which name it was before the message scrolls away, and it is what makes
+/// the list of twelve reachable from the field rather than from a manual.
+pub fn unknown(template: &str) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    let mut rest = template;
+    while let Some(start) = rest.find("$(") {
+        let after = &rest[start + 2..];
+        let Some(end) = after.find(')') else {
+            break;
+        };
+        let name = &after[..end];
+        if !known(name) && !names.iter().any(|seen| seen == name) {
+            names.push(name.to_string());
+        }
+        rest = &after[end + 1..];
+    }
+    names
+}
+
+/// Whether `name` is a macro [`expand`] answers.
+fn known(name: &str) -> bool {
+    if MACROS.contains(&name) {
+        return true;
+    }
+    // `$(SYS.NAME)` is an environment variable, and one that is not set expands
+    // to nothing at all -- the same as an unknown macro, from the shell's side.
+    match name.strip_prefix("SYS.") {
+        Some(variable) => std::env::var(variable).is_ok(),
+        None => false,
+    }
+}
+
+/// `text` with the macro name it ends inside completed, if it ends inside one.
+///
+/// The field the command is typed into is the only place the twelve names can be
+/// looked up, so `Tab` there asks this. The answer is the first name in
+/// [`MACROS`] that starts with what has been typed, which is the manual's own
+/// order, and nothing at all when no name does: a completion that guessed would
+/// be a command line that runs something else.
+///
+/// `None` also covers the three cases that are not a name being typed: no `$(`,
+/// a `)` already closed, and a `$(` whose name has a character no macro has --
+/// `$(SYS.` among them, because an environment variable is not on that list.
+pub fn completed(text: &str) -> Option<String> {
+    let open = text.rfind("$(")?;
+    let after = &text[open + 2..];
+    if after.contains(')') || !after.chars().all(|ch| ch.is_ascii_uppercase() || ch == '_') {
+        return None;
+    }
+    let name = MACROS.iter().find(|name| name.starts_with(after))?;
+    Some(format!("{}$({name})", &text[..open]))
 }
 
 /// The replacement for one macro name, or `None` when it is not one.
@@ -487,7 +568,7 @@ mod tests {
         assert_eq!(
             text,
             concat!(
-                "/home/user/src/main.rs|/home/user/src|main.rs|main|rs|expand|42|",
+                "/home/user/src/main.rs|/home/user/src|main.rs|main|.rs|expand|42|",
                 "pub fn expand(template: &str)|7|let x = 1;|/opt/npp|/opt/npp/npp",
             )
         );
@@ -594,12 +675,70 @@ mod tests {
             ..RunContext::default()
         };
         assert_eq!(expand("$(NAME_PART)", &context), "archive.tar");
-        assert_eq!(expand("$(EXT_PART)", &context), "gz");
+        // With the dot, which is what the manual's variables menu promises and
+        // what a command like `$(NAME_PART)$(EXT_PART)` needs.
+        assert_eq!(expand("$(EXT_PART)", &context), ".gz");
+    }
+
+    #[test]
+    fn the_two_tables_name_the_same_macros_in_the_same_order() {
+        let names: Vec<&str> = VARS.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, MACROS.to_vec());
+        // And every one of them has something said about it.
+        for (name, description) in VARS {
+            assert!(!description.is_empty(), "{name} has no description");
+        }
+    }
+
+    #[test]
+    fn a_typo_is_named_once_and_the_right_names_are_not() {
+        assert_eq!(unknown("echo $(CURRNET_LINE)"), vec!["CURRNET_LINE"]);
+        // The well-formed ones say nothing.
+        assert!(unknown("echo $(FILE_NAME) $(CURRENT_LINE)").is_empty());
+        // A set environment variable is answered, so it is not a typo.
+        assert!(unknown("echo $(SYS.HOME)").is_empty());
+        // An unset environment variable is not answered, so it is named -- the
+        // shell would otherwise be handed the `$(SYS....)` literally.
+        assert_eq!(
+            unknown("echo $(SYS.NPP_RS_SURELY_NOT_SET)"),
+            vec!["SYS.NPP_RS_SURELY_NOT_SET"]
+        );
+        // Once each, in the order written, and nothing at all for a `$(` that
+        // never closes.
+        assert_eq!(
+            unknown("$(X) $(Y) $(X)"),
+            vec!["X".to_string(), "Y".to_string()]
+        );
+        assert!(unknown("echo $(FILE_NAME").is_empty());
+        assert!(unknown("cargo build").is_empty());
+    }
+
+    #[test]
+    fn tab_completes_the_name_the_field_ends_on() {
+        assert_eq!(
+            completed("gcc $(FULL").as_deref(),
+            Some("gcc $(FULL_CURRENT_PATH)")
+        );
+        // Nothing typed yet is the first of the twelve rather than nothing at
+        // all: the field has to answer a Tab before the reader knows a name.
+        assert_eq!(completed("echo $(").as_deref(), Some("echo $(FULL_CURRENT_PATH)"));
+        // A name that is already closed is not being typed, and one that no
+        // macro starts is left alone rather than guessed at.
+        assert_eq!(completed("$(FILE_NAME)"), None);
+        assert_eq!(completed("$(FILE_NAMES"), None);
+        assert_eq!(completed("echo $(CURRNET"), None);
+        // An environment variable is not one of the twelve, and a field with no
+        // `$(` in it has nothing to complete.
+        assert_eq!(completed("echo $(SYS.HO"), None);
+        assert_eq!(completed("cargo build"), None);
     }
 
     #[test]
     fn adjacent_macros_both_expand() {
-        assert_eq!(expand("$(NAME_PART).$(EXT_PART)", &context()), "main.rs");
+        // The extension carries its own dot, so the two sit next to each other
+        // with nothing in between -- which is the shape a command that rebuilds
+        // a file name from its parts needs.
+        assert_eq!(expand("$(NAME_PART)$(EXT_PART)", &context()), "main.rs");
     }
 
     #[test]

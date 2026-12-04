@@ -2006,6 +2006,17 @@ unknown macro is left as literal text rather than expanded to an empty string,
 because a typo that silently becomes nothing runs a command against the wrong
 file.
 
+`Tab` in the field completes the macro name the line ends on: the first of the
+twelve that starts with what has been typed, in the order the list above puts
+them, with nothing typed meaning the first. That is how the list is reachable
+from the one place a command is typed, in a terminal that has no pull-down menu
+to hang it from. A name this build does not know is still left as written, and
+the bar says which one it was once the shell has complained: `no macro
+$(CURRNET_LINE)` in the terminal, `Run: no macro $(CURRNET_LINE)` in the window,
+with `Tab completes the names` after it. `$(EXT_PART)` keeps its dot, which is
+what the manual's own variables menu promises, so `$(NAME_PART)$(EXT_PART)` is
+the file name back again.
+
 Commands can be saved, and a saved command appears as its own row in this menu,
 labelled with the command itself: a name would be a second thing to invent.
 

@@ -313,6 +313,15 @@ impl PromptBar {
         self.field.text()
     }
 
+    /// Replaces what is in the field, the caret after it.
+    ///
+    /// `Tab` completing a macro name is the one caller: the name is not typed a
+    /// character at a time, it is put in place whole.
+    pub fn set(&mut self, text: &str) {
+        self.field.set_text(text);
+        self.field.end();
+    }
+
     /// The height the prompt occupies.
     pub fn height(&self, line_height: f32, padding: f32) -> f32 {
         if !self.open {
@@ -501,6 +510,17 @@ mod tests {
         p.open(PromptKind::Open, "/tmp/");
         p.insert_char('x');
         assert_eq!(p.text(), "/tmp/x");
+    }
+
+    #[test]
+    fn set_replaces_the_field_and_leaves_the_caret_after_it() {
+        let mut p = prompt();
+        p.open(PromptKind::Run, "gcc $(FULL");
+        p.set("gcc $(FULL_CURRENT_PATH)");
+        assert_eq!(p.text(), "gcc $(FULL_CURRENT_PATH)");
+        // Typing lands after the completed name rather than in front of it.
+        p.insert_char(' ');
+        assert_eq!(p.text(), "gcc $(FULL_CURRENT_PATH) ");
     }
 
     #[test]

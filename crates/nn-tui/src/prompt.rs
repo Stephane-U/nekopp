@@ -309,6 +309,18 @@ impl Prompt {
             Key::Right => {
                 self.caret = (self.caret + 1).min(self.text.chars().count());
             }
+            // `Tab` completes the macro name the Run field ends on, which is
+            // the only place the twelve of them can be looked up: the window has
+            // a pull-down for this list, and the terminal has no pull-downs. Every
+            // other prompt has nothing to complete and swallows the key.
+            Key::Tab => {
+                if kind == Kind::Command {
+                    if let Some(done) = nn_core::run::completed(&self.text) {
+                        self.caret = done.chars().count();
+                        self.text = done;
+                    }
+                }
+            }
             Key::LineStart => self.caret = 0,
             Key::LineEnd => self.caret = self.text.chars().count(),
             _ => {}
@@ -375,6 +387,32 @@ mod tests {
         prompt.handle(Key::Enter);
         prompt.open(Kind::SaveAs);
         assert_eq!(prompt.take_answer(), None);
+    }
+
+    #[test]
+    fn tab_completes_a_macro_name_in_the_run_field_and_nowhere_else() {
+        let mut prompt = Prompt::new();
+        prompt.open(Kind::Command);
+        type_in(&mut prompt, "gcc $(FULL");
+        assert!(prompt.handle(Key::Tab));
+        // What follows lands after the completed name, so the caret is at the end
+        // of the line rather than in front of the name.
+        type_in(&mut prompt, " -o x");
+        prompt.handle(Key::Enter);
+        assert_eq!(
+            prompt.take_answer(),
+            Some((Kind::Command, "gcc $(FULL_CURRENT_PATH) -o x".to_string()))
+        );
+        // A field with nothing to complete in it keeps what was typed: only the
+        // Run line has twelve names behind it.
+        prompt.open(Kind::GotoLine);
+        type_in(&mut prompt, "$(FULL");
+        prompt.handle(Key::Tab);
+        prompt.handle(Key::Enter);
+        assert_eq!(
+            prompt.take_answer(),
+            Some((Kind::GotoLine, "$(FULL".to_string()))
+        );
     }
 
     #[test]

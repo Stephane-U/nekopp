@@ -5435,6 +5435,14 @@ impl App {
             .start(command, &expanded, directory.as_deref());
         let said = format!("running {command}");
         self.say(&said, false);
+        // A macro this build does not know is left as written, and the shell is
+        // handed a `$(CURRNET_LINE)` to complain about in its own words. Saying
+        // which name it was, last, leaves the typo on the message row; `Tab` in
+        // the field is where the right name is.
+        if let Some(name) = nn_core::run::unknown(command).first() {
+            let said = format!("no macro $({name}) -- Tab completes the names");
+            self.say(&said, true);
+        }
     }
 
     /// Collects what a finished command printed, and shows it.
@@ -11801,6 +11809,31 @@ mod tests {
         );
         let _ = std::fs::remove_file(&planted);
         let _ = std::fs::remove_file(&named);
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_typo_in_a_run_command_is_named_on_the_message_row() {
+        // The macro is left as written into the command, so the shell is handed
+        // `$(CURRNET_LINE)` and complains about it in its own words. This row is
+        // the one that says which name was meant to be one.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = temp("run-typo-home");
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("npp")).expect("a folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let mut app = app("one\n");
+        prompt(&mut app, Action::Run, "true $(CURRNET_LINE)");
+        let message = app.message().unwrap_or_default().to_string();
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        assert!(message.contains("no macro $(CURRNET_LINE)"), "{message}");
+        assert!(message.contains("Tab completes"), "{message}");
         let _ = std::fs::remove_dir_all(&home);
     }
 
