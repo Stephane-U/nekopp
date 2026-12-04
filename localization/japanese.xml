@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="テキスト方向を右から左に"/>
                 <Item id="Text Direction LTR" name="テキスト方向を左から右に"/>
                 <Item id="Function Completion from File" name="ファイルから関数を補完"/>
+                <Item id="Motions" name="移動"/>
+                <Item id="Paragraph Up" name="前の段落"/>
+                <Item id="Paragraph Down" name="次の段落"/>
+                <Item id="Word Part Left" name="単語の部分を左へ"/>
+                <Item id="Word Part Right" name="単語の部分を右へ"/>
+                <Item id="Transpose Lines" name="行を入れ替え"/>
+                <Item id="Insert Form Feed" name="改ページを挿入"/>
+                <Item id="Scroll Line Up" name="1行上へスクロール"/>
+                <Item id="Scroll Line Down" name="1行下へスクロール"/>
+                <Item id="Scroll Page Up" name="1ページ上へスクロール"/>
+                <Item id="Scroll Page Down" name="1ページ下へスクロール"/>
+                <Item id="Centre the Caret's Line" name="カーソル行を中央に"/>
             </Main>
         </Menu>
     </Native-Langue>

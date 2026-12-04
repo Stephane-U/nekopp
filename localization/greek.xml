@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Κατεύθυνση κειμένου από δεξιά προς αριστερά"/>
                 <Item id="Text Direction LTR" name="Κατεύθυνση κειμένου από αριστερά προς δεξιά"/>
                 <Item id="Function Completion from File" name="Συμπλήρωση συναρτήσεων από αρχείο"/>
+                <Item id="Motions" name="Μετακινήσεις"/>
+                <Item id="Paragraph Up" name="Παράγραφος πάνω"/>
+                <Item id="Paragraph Down" name="Παράγραφος κάτω"/>
+                <Item id="Word Part Left" name="Τμήμα λέξης αριστερά"/>
+                <Item id="Word Part Right" name="Τμήμα λέξης δεξιά"/>
+                <Item id="Transpose Lines" name="Αντιμετάθεση γραμμών"/>
+                <Item id="Insert Form Feed" name="Εισαγωγή αλλαγής σελίδας"/>
+                <Item id="Scroll Line Up" name="Κύλιση μίας γραμμής πάνω"/>
+                <Item id="Scroll Line Down" name="Κύλιση μίας γραμμής κάτω"/>
+                <Item id="Scroll Page Up" name="Κύλιση μίας σελίδας πάνω"/>
+                <Item id="Scroll Page Down" name="Κύλιση μίας σελίδας κάτω"/>
+                <Item id="Centre the Caret's Line" name="Κέντραρισμα γραμμής δρομέα"/>
             </Main>
         </Menu>
     </Native-Langue>

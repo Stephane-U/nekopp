@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Напрямок тексту справа наліво"/>
                 <Item id="Text Direction LTR" name="Напрямок тексту зліва направо"/>
                 <Item id="Function Completion from File" name="Доповнення функцій з файлу"/>
+                <Item id="Motions" name="Переміщення"/>
+                <Item id="Paragraph Up" name="Абзац вгору"/>
+                <Item id="Paragraph Down" name="Абзац вниз"/>
+                <Item id="Word Part Left" name="Частина слова ліворуч"/>
+                <Item id="Word Part Right" name="Частина слова праворуч"/>
+                <Item id="Transpose Lines" name="Поміняти рядки місцями"/>
+                <Item id="Insert Form Feed" name="Вставити розрив сторінки"/>
+                <Item id="Scroll Line Up" name="Прокрутити на рядок угору"/>
+                <Item id="Scroll Line Down" name="Прокрутити на рядок униз"/>
+                <Item id="Scroll Page Up" name="Прокрутити на сторінку вгору"/>
+                <Item id="Scroll Page Down" name="Прокрутити на сторінку вниз"/>
+                <Item id="Centre the Caret's Line" name="Центрувати рядок курсора"/>
             </Main>
         </Menu>
     </Native-Langue>

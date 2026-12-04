@@ -2255,6 +2255,29 @@ column the user was on rather than to the end of the short line.
 row: a key that goes somewhere different depending on the text under the caret is
 a key whose second press has to be remembered.
 
+Scintilla's command list carries six more motions, and all six are here. `Ctrl+Up`
+and `Ctrl+Down` are the paragraph pair: a paragraph is a run of non-blank lines,
+the first press goes to its first line or its last character, and a second press
+carries on to the paragraph above or below, over any blank lines. `Ctrl+Alt+Left`
+and `Ctrl+Alt+Right` move by a *word part* -- one run of a single class, so that
+`foo.bar` is taken in three steps -- and a word part never crosses the line
+ending, which is the unit a double click already selects. `Ctrl+T` transposes the
+caret's line with the one above it: the two exchange places and the caret stays
+where it stands, which is what tells it apart from Move Up Current Line, where
+the caret travels with its text. `Insert Form Feed` writes one `U+000C`. The six
+are rows of `Edit > Motions` as well as chords, so each can be given another
+chord in the Shortcut Mapper.
+
+`SCI_LINECOPY`, `SCI_HOMEDISPLAY` and `SCI_LINEENDDISPLAY` needed no row: `Copy`
+with nothing selected takes the caret's line in both front-ends, and `Home` and
+`End` already mean the edge of the *wrapped* row rather than of the line, since a
+row is what a reader sees. The five that are left in that list move the view
+instead of the caret -- one line up or down, a page less one line either way, and
+the caret's line in the middle -- and they are the window's. A cell grid computes
+its view from the caret on every frame, so it has no scroll position to move on
+its own; the terminal says so when the row is chosen, and `Page Up` and `Page
+Down` are its rows for the same purpose.
+
 ### The pointer
 
 A press in the text area puts the caret on the character under the pointer, and a
@@ -4854,6 +4877,11 @@ to scan than one that starts with `Ctrl+A`.
 | `Ctrl+Alt+Down` | Add Caret Below | `add_caret_below` |
 | `Ctrl+Alt+Shift+Up` | Remove Caret Above | `remove_caret_above` |
 | `Ctrl+Alt+Shift+Down` | Remove Caret Below | `remove_caret_below` |
+| `Ctrl+Up` | Paragraph Up | `paragraph_up` |
+| `Ctrl+Down` | Paragraph Down | `paragraph_down` |
+| `Ctrl+Alt+Left` | Word Part Left | `word_part_left` |
+| `Ctrl+Alt+Right` | Word Part Right | `word_part_right` |
+| `Ctrl+T` | Transpose Lines | `line_transpose` |
 | `F11` | Toggle Full Screen Mode | `full_screen` |
 | `F12` | Distraction Free Mode | `distraction_free` |
 | `Ctrl+Alt+B` | Cycle Tab Layout | `tab_layout` |

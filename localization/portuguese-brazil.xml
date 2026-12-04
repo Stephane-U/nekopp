@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Direção do texto da direita para a esquerda"/>
                 <Item id="Text Direction LTR" name="Direção do texto da esquerda para a direita"/>
                 <Item id="Function Completion from File" name="Conclusão de funções a partir do arquivo"/>
+                <Item id="Motions" name="Movimentos"/>
+                <Item id="Paragraph Up" name="Parágrafo acima"/>
+                <Item id="Paragraph Down" name="Parágrafo abaixo"/>
+                <Item id="Word Part Left" name="Parte da palavra à esquerda"/>
+                <Item id="Word Part Right" name="Parte da palavra à direita"/>
+                <Item id="Transpose Lines" name="Transpor linhas"/>
+                <Item id="Insert Form Feed" name="Inserir quebra de página"/>
+                <Item id="Scroll Line Up" name="Rolar uma linha para cima"/>
+                <Item id="Scroll Line Down" name="Rolar uma linha para baixo"/>
+                <Item id="Scroll Page Up" name="Rolar uma página para cima"/>
+                <Item id="Scroll Page Down" name="Rolar uma página para baixo"/>
+                <Item id="Centre the Caret's Line" name="Centralizar a linha do cursor"/>
             </Main>
         </Menu>
     </Native-Langue>

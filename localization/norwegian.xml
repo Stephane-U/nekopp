@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Tekstretning høyre mot venstre"/>
                 <Item id="Text Direction LTR" name="Tekstretning venstre mot høyre"/>
                 <Item id="Function Completion from File" name="Funksjonsfullføring fra fil"/>
+                <Item id="Motions" name="Bevegelser"/>
+                <Item id="Paragraph Up" name="Avsnitt opp"/>
+                <Item id="Paragraph Down" name="Avsnitt ned"/>
+                <Item id="Word Part Left" name="Orddel til venstre"/>
+                <Item id="Word Part Right" name="Orddel til høyre"/>
+                <Item id="Transpose Lines" name="Bytt om linjer"/>
+                <Item id="Insert Form Feed" name="Sett inn sideskift"/>
+                <Item id="Scroll Line Up" name="Rull én linje opp"/>
+                <Item id="Scroll Line Down" name="Rull én linje ned"/>
+                <Item id="Scroll Page Up" name="Rull én side opp"/>
+                <Item id="Scroll Page Down" name="Rull én side ned"/>
+                <Item id="Centre the Caret's Line" name="Sentrer markørlinjen"/>
             </Main>
         </Menu>
     </Native-Langue>

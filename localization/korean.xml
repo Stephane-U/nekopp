@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="텍스트 방향 오른쪽에서 왼쪽"/>
                 <Item id="Text Direction LTR" name="텍스트 방향 왼쪽에서 오른쪽"/>
                 <Item id="Function Completion from File" name="파일에서 함수 완성"/>
+                <Item id="Motions" name="이동"/>
+                <Item id="Paragraph Up" name="이전 단락"/>
+                <Item id="Paragraph Down" name="다음 단락"/>
+                <Item id="Word Part Left" name="단어 부분 왼쪽"/>
+                <Item id="Word Part Right" name="단어 부분 오른쪽"/>
+                <Item id="Transpose Lines" name="줄 바꾸기"/>
+                <Item id="Insert Form Feed" name="페이지 나눔 삽입"/>
+                <Item id="Scroll Line Up" name="한 줄 위로 스크롤"/>
+                <Item id="Scroll Line Down" name="한 줄 아래로 스크롤"/>
+                <Item id="Scroll Page Up" name="한 페이지 위로 스크롤"/>
+                <Item id="Scroll Page Down" name="한 페이지 아래로 스크롤"/>
+                <Item id="Centre the Caret's Line" name="커서 줄 가운데 정렬"/>
             </Main>
         </Menu>
     </Native-Langue>

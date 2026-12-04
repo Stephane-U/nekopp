@@ -27,6 +27,24 @@
 //! about this front-end: the window answers every one of these rows.
 
 use nn_shared::action::Action;
+use nn_shared::motions::Step;
+
+/// Why the five motions that move the view rather than the caret are the
+/// window's, or `None` for the six that move the caret and work here.
+///
+/// The terminal recomputes its view from the caret on every frame, which is what
+/// keeps the caret on the screen without anyone asking. A row that scrolls the
+/// view on its own therefore has nothing to move: the next frame puts the
+/// topmost line back where the caret is. Page Up and Page Down are the two rows
+/// a cell grid has for the same purpose, and they move the caret a screenful
+/// because that is what scrolling means here.
+pub fn why_motion(step: Step) -> Option<&'static str> {
+    if step.scrolls() {
+        Some("the view follows the caret here: Page Up and Page Down are the rows")
+    } else {
+        None
+    }
+}
 
 /// Why the terminal cannot run `action`, or `None` when the row is one it has
 /// simply not converted yet.
@@ -94,6 +112,20 @@ pub fn why(action: Action) -> Option<&'static str> {
         Action::TextDirectionRtl | Action::TextDirectionLtr => {
             Some("a cell grid draws one direction")
         }
+        // The five motions of Scintilla's command list that move the view: the
+        // reason is [`why_motion`]'s, because the row and the sentence are about
+        // the same fact and the shell asks whichever one it holds.
+        Action::LineScrollUp
+        | Action::LineScrollDown
+        | Action::StutteredPageUp
+        | Action::StutteredPageDown
+        | Action::VerticalCentreCaret => why_motion(match action {
+            Action::LineScrollUp => Step::LineScrollUp,
+            Action::LineScrollDown => Step::LineScrollDown,
+            Action::StutteredPageUp => Step::StutteredPageUp,
+            Action::StutteredPageDown => Step::StutteredPageDown,
+            _ => Step::VerticalCentre,
+        }),
         _ => None,
     }
 }
@@ -133,6 +165,11 @@ mod tests {
             (Action::PasteHtml, "never read"),
             (Action::TextDirectionRtl, "one direction"),
             (Action::TextDirectionLtr, "one direction"),
+            (Action::LineScrollUp, "follows the caret"),
+            (Action::LineScrollDown, "follows the caret"),
+            (Action::StutteredPageUp, "Page Up"),
+            (Action::StutteredPageDown, "Page Down"),
+            (Action::VerticalCentreCaret, "follows the caret"),
         ];
         for (action, fragment) in cases {
             let why = why(action).unwrap_or_else(|| panic!("{action:?} has no sentence"));
@@ -146,6 +183,14 @@ mod tests {
             // The `.api` reader is a debt, not a refusal: a terminal can list
             // candidates as well as a window can.
             Action::CompletionFromFile,
+            // The six motions that move the caret are the terminal's as much as
+            // the window's: only the five that scroll the view are refused.
+            Action::ParagraphUp,
+            Action::ParagraphDown,
+            Action::WordPartLeft,
+            Action::WordPartRight,
+            Action::LineTranspose,
+            Action::FormFeed,
         ] {
             assert_eq!(why(action), None, "{action:?}");
         }

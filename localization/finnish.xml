@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Tekstin suunta oikealta vasemmalle"/>
                 <Item id="Text Direction LTR" name="Tekstin suunta vasemmalta oikealle"/>
                 <Item id="Function Completion from File" name="Funktioiden täydennys tiedostosta"/>
+                <Item id="Motions" name="Siirtymät"/>
+                <Item id="Paragraph Up" name="Kappale ylös"/>
+                <Item id="Paragraph Down" name="Kappale alas"/>
+                <Item id="Word Part Left" name="Sanan osa vasemmalle"/>
+                <Item id="Word Part Right" name="Sanan osa oikealle"/>
+                <Item id="Transpose Lines" name="Vaihda rivit"/>
+                <Item id="Insert Form Feed" name="Lisää sivunvaihto"/>
+                <Item id="Scroll Line Up" name="Vieritä rivi ylös"/>
+                <Item id="Scroll Line Down" name="Vieritä rivi alas"/>
+                <Item id="Scroll Page Up" name="Vieritä sivu ylös"/>
+                <Item id="Scroll Page Down" name="Vieritä sivu alas"/>
+                <Item id="Centre the Caret's Line" name="Keskitä kohdistinrivi"/>
             </Main>
         </Menu>
     </Native-Langue>

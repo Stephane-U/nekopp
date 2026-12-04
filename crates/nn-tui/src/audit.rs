@@ -156,17 +156,28 @@ fn sent(chord: Chord) -> Option<Vec<u8>> {
             }
             _ => None,
         },
-        // The arrows, whose modifier is a number after the `1`: `7` for `Ctrl`
-        // and `Alt` and `8` with `Shift` on top, which is the pair that grows
-        // the carets and the pair that takes them back.
+        // The arrows, whose modifier is a number after the `1`: `5` for `Ctrl`
+        // alone, which is the paragraph pair, `7` for `Ctrl` and `Alt` and `8`
+        // with `Shift` on top, which is the pair that grows the carets and the
+        // pair that takes them back.
         KeyName::Up | KeyName::Down => {
             let modifier = match (chord.ctrl, chord.shift, chord.alt) {
+                (true, false, false) => 5,
                 (true, false, true) => 7,
                 (true, true, true) => 8,
                 _ => return None,
             };
             let arrow = if chord.key == KeyName::Up { 'A' } else { 'B' };
             Some(format!("\x1b[1;{modifier}{arrow}").into_bytes())
+        }
+        // The two sideways arrows a terminal carries a modifier on: the word
+        // part pair, which is `Ctrl+Alt` and nothing else.
+        KeyName::Left | KeyName::Right => {
+            if !chord.ctrl || !chord.alt || chord.shift {
+                return None;
+            }
+            let arrow = if chord.key == KeyName::Left { 'D' } else { 'C' };
+            Some(format!("\x1b[1;7{arrow}").into_bytes())
         }
         KeyName::Function(number) => {
             // The twelve a terminal has a number for, and the two spellings of

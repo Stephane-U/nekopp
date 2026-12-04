@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Směr textu zprava doleva"/>
                 <Item id="Text Direction LTR" name="Směr textu zleva doprava"/>
                 <Item id="Function Completion from File" name="Dokončování funkcí ze souboru"/>
+                <Item id="Motions" name="Pohyby"/>
+                <Item id="Paragraph Up" name="Odstavec nahoru"/>
+                <Item id="Paragraph Down" name="Odstavec dolů"/>
+                <Item id="Word Part Left" name="Slovo vlevo"/>
+                <Item id="Word Part Right" name="Slovo vpravo"/>
+                <Item id="Transpose Lines" name="Prohodit řádky"/>
+                <Item id="Insert Form Feed" name="Vložit zlom strany"/>
+                <Item id="Scroll Line Up" name="Posunout o řádek nahoru"/>
+                <Item id="Scroll Line Down" name="Posunout o řádek dolů"/>
+                <Item id="Scroll Page Up" name="Posunout o stránku nahoru"/>
+                <Item id="Scroll Page Down" name="Posunout o stránku dolů"/>
+                <Item id="Centre the Caret's Line" name="Vycentrovat řádek kurzoru"/>
             </Main>
         </Menu>
     </Native-Langue>

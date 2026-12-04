@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Kierunek tekstu od prawej do lewej"/>
                 <Item id="Text Direction LTR" name="Kierunek tekstu od lewej do prawej"/>
                 <Item id="Function Completion from File" name="Dopełnianie funkcji z pliku"/>
+                <Item id="Motions" name="Ruchy"/>
+                <Item id="Paragraph Up" name="Akapit w górę"/>
+                <Item id="Paragraph Down" name="Akapit w dół"/>
+                <Item id="Word Part Left" name="Część słowa w lewo"/>
+                <Item id="Word Part Right" name="Część słowa w prawo"/>
+                <Item id="Transpose Lines" name="Zamień wiersze"/>
+                <Item id="Insert Form Feed" name="Wstaw podział strony"/>
+                <Item id="Scroll Line Up" name="Przewiń o wiersz w górę"/>
+                <Item id="Scroll Line Down" name="Przewiń o wiersz w dół"/>
+                <Item id="Scroll Page Up" name="Przewiń o stronę w górę"/>
+                <Item id="Scroll Page Down" name="Przewiń o stronę w dół"/>
+                <Item id="Centre the Caret's Line" name="Wyśrodkuj wiersz kursora"/>
             </Main>
         </Menu>
     </Native-Langue>

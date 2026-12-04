@@ -77,6 +77,9 @@
 //!   lines they are, what taking one out leaves behind, and how a paste lands.
 //! * [`carets`] -- the outer caret of a multi-caret set: which one a removal
 //!   takes away, that the last one never goes, and how many are left.
+//! * [`motions`] -- the motions Scintilla's command list carries and this build
+//!   did not: a paragraph, a word part, a transposed line, a form feed, and the
+//!   five that move the view rather than the caret.
 //! * [`completion`] -- the completion list: which words are offered for a
 //!   prefix, what accepting a row inserts, and how the cursor wraps.
 //! * [`links`] -- the Help menu's five addresses, and which row opens which: a
@@ -157,6 +160,7 @@ pub mod theme;
 pub mod themes;
 pub mod udlfiles;
 pub mod marks;
+pub mod motions;
 pub mod mru;
 pub mod windoworder;
 pub mod update;

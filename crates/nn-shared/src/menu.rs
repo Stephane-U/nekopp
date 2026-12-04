@@ -704,6 +704,30 @@ pub fn view_items() -> Vec<Item> {
     ]
 }
 
+/// The eleven motions of Scintilla's command list this build did not answer.
+///
+/// A submenu rather than eleven rows in Edit: they are one family, they are what
+/// a reader looks for by that name, and Edit is already the longest menu here.
+/// The last five move the view rather than the caret, which is the one thing the
+/// two front-ends do not share -- the terminal refuses them by name, and the
+/// window has a viewport to move.
+pub fn motion_items() -> Vec<Item> {
+    vec![
+        Item::new("Paragraph Up", Action::ParagraphUp),
+        Item::new("Paragraph Down", Action::ParagraphDown),
+        Item::new("Word Part Left", Action::WordPartLeft),
+        Item::new("Word Part Right", Action::WordPartRight),
+        Item::new("Transpose Lines", Action::LineTranspose),
+        Item::new("Insert Form Feed", Action::FormFeed),
+        Item::separator(),
+        Item::new("Scroll Line Up", Action::LineScrollUp),
+        Item::new("Scroll Line Down", Action::LineScrollDown),
+        Item::new("Scroll Page Up", Action::StutteredPageUp),
+        Item::new("Scroll Page Down", Action::StutteredPageDown),
+        Item::new("Centre the Caret's Line", Action::VerticalCentreCaret),
+    ]
+}
+
 /// The rows of the Search menu.
 ///
 /// The largest menu after Edit, and the one with the most submenus: the five mark
@@ -1129,6 +1153,8 @@ pub fn edit_items() -> Vec<Item> {
                 ),
             ],
         ),
+        Item::separator(),
+        Item::submenu("Motions", motion_items()),
     ]
 }
 

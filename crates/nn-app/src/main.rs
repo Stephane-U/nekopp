@@ -13305,6 +13305,27 @@ impl nn_shared::host::Host for State {
         self.run_text_command(action);
     }
 
+    fn motion(&mut self, step: nn_shared::motions::Step) {
+        // The five rows that move the view are the window's own: the scroll
+        // position is the editor's viewport, and the two distances and the
+        // centre are the three things a shell still has to do after the shared
+        // arithmetic has said what they are.
+        let rows = self.tab().editor.viewport.full_line_count();
+        match nn_shared::motions::apply(&mut self.tab_mut().editor, step, rows) {
+            // The motion has already run, so the edit hook is asked for its
+            // second half only: re-lex from the line the change touched.
+            nn_shared::motions::Effect::Done => self.after_edit(|_| {}),
+            nn_shared::motions::Effect::Nothing => {}
+            nn_shared::motions::Effect::Scroll(lines) => {
+                self.tab_mut().editor.scroll_lines(lines);
+            }
+            nn_shared::motions::Effect::Centre => {
+                let caret = self.tab().editor.caret_line();
+                self.tab_mut().editor.viewport.first_line = nn_shared::motions::centred(rows, caret);
+            }
+        }
+    }
+
     /// Runs a command the shared table leaves to the window.
     ///
     /// What arrives here is what `nn_shared::host` names and does not answer: the
