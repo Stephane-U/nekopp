@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Derulează o pagină în sus"/>
                 <Item id="Scroll Page Down" name="Derulează o pagină în jos"/>
                 <Item id="Centre the Caret's Line" name="Centrează linia cursorului"/>
+                <Item id="Dark Mode Tone" name="Nuanța modului întunecat"/>
+                <Item id="Black" name="Negru"/>
+                <Item id="Red" name="Roșu"/>
+                <Item id="Green" name="Verde"/>
+                <Item id="Blue" name="Albastru"/>
+                <Item id="Purple" name="Violet"/>
+                <Item id="Cyan" name="Cyan"/>
+                <Item id="Olive" name="Oliv"/>
+                <Item id="Customized" name="Personalizat"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Przewiń o stronę w górę"/>
                 <Item id="Scroll Page Down" name="Przewiń o stronę w dół"/>
                 <Item id="Centre the Caret's Line" name="Wyśrodkuj wiersz kursora"/>
+                <Item id="Dark Mode Tone" name="Odcień trybu ciemnego"/>
+                <Item id="Black" name="Czarny"/>
+                <Item id="Red" name="Czerwony"/>
+                <Item id="Green" name="Zielony"/>
+                <Item id="Blue" name="Niebieski"/>
+                <Item id="Purple" name="Fioletowy"/>
+                <Item id="Cyan" name="Cyjan"/>
+                <Item id="Olive" name="Oliwkowy"/>
+                <Item id="Customized" name="Własny"/>
             </Main>
         </Menu>
     </Native-Langue>

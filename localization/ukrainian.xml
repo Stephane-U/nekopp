@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Прокрутити на сторінку вгору"/>
                 <Item id="Scroll Page Down" name="Прокрутити на сторінку вниз"/>
                 <Item id="Centre the Caret's Line" name="Центрувати рядок курсора"/>
+                <Item id="Dark Mode Tone" name="Відтінок темного режиму"/>
+                <Item id="Black" name="Чорний"/>
+                <Item id="Red" name="Червоний"/>
+                <Item id="Green" name="Зелений"/>
+                <Item id="Blue" name="Синій"/>
+                <Item id="Purple" name="Фіолетовий"/>
+                <Item id="Cyan" name="Блакитний"/>
+                <Item id="Olive" name="Оливковий"/>
+                <Item id="Customized" name="Настроюваний"/>
             </Main>
         </Menu>
     </Native-Langue>

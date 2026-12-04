@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Rull én side opp"/>
                 <Item id="Scroll Page Down" name="Rull én side ned"/>
                 <Item id="Centre the Caret's Line" name="Sentrer markørlinjen"/>
+                <Item id="Dark Mode Tone" name="Mørk modus – fargetone"/>
+                <Item id="Black" name="Svart"/>
+                <Item id="Red" name="Rød"/>
+                <Item id="Green" name="Grønn"/>
+                <Item id="Blue" name="Blå"/>
+                <Item id="Purple" name="Lilla"/>
+                <Item id="Cyan" name="Cyan"/>
+                <Item id="Olive" name="Oliven"/>
+                <Item id="Customized" name="Tilpasset"/>
             </Main>
         </Menu>
     </Native-Langue>

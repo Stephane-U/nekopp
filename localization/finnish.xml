@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Vieritä sivu ylös"/>
                 <Item id="Scroll Page Down" name="Vieritä sivu alas"/>
                 <Item id="Centre the Caret's Line" name="Keskitä kohdistinrivi"/>
+                <Item id="Dark Mode Tone" name="Tumman tilan sävy"/>
+                <Item id="Black" name="Musta"/>
+                <Item id="Red" name="Punainen"/>
+                <Item id="Green" name="Vihreä"/>
+                <Item id="Blue" name="Sininen"/>
+                <Item id="Purple" name="Violetti"/>
+                <Item id="Cyan" name="Syaani"/>
+                <Item id="Olive" name="Oliivi"/>
+                <Item id="Customized" name="Mukautettu"/>
             </Main>
         </Menu>
     </Native-Langue>

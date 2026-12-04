@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="한 페이지 위로 스크롤"/>
                 <Item id="Scroll Page Down" name="한 페이지 아래로 스크롤"/>
                 <Item id="Centre the Caret's Line" name="커서 줄 가운데 정렬"/>
+                <Item id="Dark Mode Tone" name="어두운 모드 색조"/>
+                <Item id="Black" name="검정"/>
+                <Item id="Red" name="빨강"/>
+                <Item id="Green" name="초록"/>
+                <Item id="Blue" name="파랑"/>
+                <Item id="Purple" name="보라"/>
+                <Item id="Cyan" name="청록"/>
+                <Item id="Olive" name="올리브"/>
+                <Item id="Customized" name="사용자 지정"/>
             </Main>
         </Menu>
     </Native-Langue>

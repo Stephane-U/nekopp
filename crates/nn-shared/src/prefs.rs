@@ -27,12 +27,16 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 80;
+pub const ROWS: usize = 81;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Row {
     Theme,
+    /// The hint of colour a dark chrome wears: the manual's Dark Mode Tones.
+    /// Never a switch, because none of the eight is the off position of another
+    /// and Black is a tone, not the absence of one.
+    Tone,
     FontSize,
     UiScale,
     TabWidth,
@@ -186,6 +190,7 @@ impl Row {
     /// Every row, top to bottom.
     pub const ALL: [Row; ROWS] = [
         Row::Theme,
+        Row::Tone,
         Row::FontSize,
         Row::UiScale,
         Row::TabWidth,
@@ -271,6 +276,10 @@ impl Row {
     pub fn label(self) -> &'static str {
         match self {
             Row::Theme => "Theme",
+            // The manual's own name for the row, prefixed like the
+            // `Auto-Complete:` ones: this list has no headings, so a row that
+            // belongs to Dark Mode says so in its label.
+            Row::Tone => "Dark Mode Tone",
             Row::FontSize => "Font Size",
             Row::UiScale => "Window Scale",
             Row::TabWidth => "Tab Width",
@@ -559,6 +568,10 @@ pub fn value_of_for(
                 .unwrap_or_else(|| settings.theme.label().to_string());
             tr(&shown).to_string()
         }
+        // The eight tones, by the manual's names. A label rather than a
+        // keyword, and translated: `Black` is a word in the dialog, not a
+        // token in a file.
+        Row::Tone => tr(settings.tone.label()).to_string(),
         Row::FontSize => format!("{}", settings.font_size),
         Row::UiScale => {
             if settings.ui_scale <= 0.0 {
@@ -802,6 +815,18 @@ pub fn adjust_for(
                 settings.theme.previous()
             };
             settings.theme_path = None;
+        }
+        // Eight values with no off position among them, so it steps and stops at
+        // each end rather than wrapping: a reader stepping down from Black wants
+        // Red, not a ring that turns Black again after Customized.
+        Row::Tone => {
+            let all = crate::tone::Tone::ALL;
+            let at = all
+                .iter()
+                .position(|tone| *tone == settings.tone)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+            settings.tone = all[next];
         }
         Row::FontSize => {
             let size = settings.font_size + delta as f32;
@@ -1365,6 +1390,48 @@ mod tests {
                 "{row:?} is in the list twice",
             );
         }
+    }
+
+    #[test]
+    fn the_tone_row_sits_beside_the_theme_and_steps_through_the_eight_tones() {
+        // The two rows are one choice -- Notepad++'s Dark Mode -- so the theme
+        // is first and the tone is the next line down.
+        assert_eq!(Row::ALL[0], Row::Theme);
+        assert_eq!(Row::ALL[1], Row::Tone);
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        assert!(
+            !Row::Tone.is_switch(),
+            "a switch would say Black is the off state of Red"
+        );
+        assert!(!Row::Tone.is_action());
+        assert!(
+            !Row::Tone.opens_picker(),
+            "eight values is a list a reader can hold in their head"
+        );
+        assert_eq!(
+            value_of(&settings, Row::Tone, &languages, &identity),
+            "Black"
+        );
+        // Down the list, stopping at the hand-picked one.
+        for tone in crate::tone::Tone::ALL.into_iter().skip(1) {
+            assert!(adjust(&mut settings, Row::Tone, 1, &[]));
+            assert_eq!(settings.tone, tone);
+        }
+        assert!(
+            !adjust(&mut settings, Row::Tone, 1, &[]),
+            "clamped at the last tone"
+        );
+        assert_eq!(
+            value_of(&settings, Row::Tone, &languages, &identity),
+            "Customized"
+        );
+        // And back up, stopping at Black.
+        for _ in 0..(crate::tone::Tone::ALL.len() - 1) {
+            assert!(adjust(&mut settings, Row::Tone, -1, &[]));
+        }
+        assert!(!adjust(&mut settings, Row::Tone, -1, &[]));
+        assert_eq!(settings.tone, crate::tone::Tone::Black);
     }
 
     #[test]

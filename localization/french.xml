@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Défiler d'une page vers le haut"/>
                 <Item id="Scroll Page Down" name="Défiler d'une page vers le bas"/>
                 <Item id="Centre the Caret's Line" name="Centrer la ligne du curseur"/>
+                <Item id="Dark Mode Tone" name="Teinte du mode sombre"/>
+                <Item id="Black" name="Noir"/>
+                <Item id="Red" name="Rouge"/>
+                <Item id="Green" name="Vert"/>
+                <Item id="Blue" name="Bleu"/>
+                <Item id="Purple" name="Violet"/>
+                <Item id="Cyan" name="Cyan"/>
+                <Item id="Olive" name="Olive"/>
+                <Item id="Customized" name="Personnalisée"/>
             </Main>
         </Menu>
     </Native-Langue>

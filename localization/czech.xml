@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Posunout o stránku nahoru"/>
                 <Item id="Scroll Page Down" name="Posunout o stránku dolů"/>
                 <Item id="Centre the Caret's Line" name="Vycentrovat řádek kurzoru"/>
+                <Item id="Dark Mode Tone" name="Tmavý režim – odstín"/>
+                <Item id="Black" name="Černá"/>
+                <Item id="Red" name="Červená"/>
+                <Item id="Green" name="Zelená"/>
+                <Item id="Blue" name="Modrá"/>
+                <Item id="Purple" name="Fialová"/>
+                <Item id="Cyan" name="Tyrkysová"/>
+                <Item id="Olive" name="Olivová"/>
+                <Item id="Customized" name="Vlastní"/>
             </Main>
         </Menu>
     </Native-Langue>

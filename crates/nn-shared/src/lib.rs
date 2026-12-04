@@ -112,6 +112,8 @@
 //!   the launch that opens a session counting as a sitting of its own.
 //! * [`stamp`] -- the two fixed stamps `Edit > Insert > Date Time` writes, in
 //!   whichever order the `Reverse Date Time Order` row asks for.
+//! * [`tone`] -- the dark mode's tones: the seven hints of colour a dark chrome
+//!   can wear, and the tint they lay over a theme's furniture.
 //! * [`update`] -- the program's own update: the release feed read into a
 //!   version and a digest, the comparison with the running build, the bytes
 //!   checked against the digest, and the swap that puts them in place of the
@@ -169,6 +171,7 @@ pub mod vocabulary;
 pub mod tabs;
 pub mod theme;
 pub mod themes;
+pub mod tone;
 pub mod udlfiles;
 pub mod marks;
 pub mod motions;

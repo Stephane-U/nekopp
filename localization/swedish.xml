@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Rulla en sida uppåt"/>
                 <Item id="Scroll Page Down" name="Rulla en sida nedåt"/>
                 <Item id="Centre the Caret's Line" name="Centrera markörraden"/>
+                <Item id="Dark Mode Tone" name="Mörkt läge – ton"/>
+                <Item id="Black" name="Svart"/>
+                <Item id="Red" name="Röd"/>
+                <Item id="Green" name="Grön"/>
+                <Item id="Blue" name="Blå"/>
+                <Item id="Purple" name="Lila"/>
+                <Item id="Cyan" name="Cyan"/>
+                <Item id="Olive" name="Oliv"/>
+                <Item id="Customized" name="Anpassad"/>
             </Main>
         </Menu>
     </Native-Langue>

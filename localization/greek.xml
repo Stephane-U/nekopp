@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Κύλιση μίας σελίδας πάνω"/>
                 <Item id="Scroll Page Down" name="Κύλιση μίας σελίδας κάτω"/>
                 <Item id="Centre the Caret's Line" name="Κέντραρισμα γραμμής δρομέα"/>
+                <Item id="Dark Mode Tone" name="Απόχρωση σκοτεινής λειτουργίας"/>
+                <Item id="Black" name="Μαύρο"/>
+                <Item id="Red" name="Κόκκινο"/>
+                <Item id="Green" name="Πράσινο"/>
+                <Item id="Blue" name="Μπλε"/>
+                <Item id="Purple" name="Μωβ"/>
+                <Item id="Cyan" name="Κυανό"/>
+                <Item id="Olive" name="Ελιά"/>
+                <Item id="Customized" name="Προσαρμοσμένο"/>
             </Main>
         </Menu>
     </Native-Langue>

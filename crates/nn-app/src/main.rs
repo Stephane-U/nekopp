@@ -1477,8 +1477,14 @@ impl State {
         system_light: Option<bool>,
         scale: f32,
     ) {
+        // The Dark Mode row's two halves, in the order they layer: the palette
+        // the theme names, the tone's tint over its chrome, then the sixteen
+        // colours the Style Configurator has edited by hand.
         view.set_theme(nn_app::styles::effective_theme(
-            themes::theme_of(settings.theme, system_light),
+            nn_shared::tone::toned(
+                themes::theme_of(settings.theme, system_light),
+                settings.tone,
+            ),
             &settings.styles,
         ));
         // The text follows the display as well as the furniture: a 4K screen that
@@ -2673,7 +2679,10 @@ impl State {
             return;
         }
         let theme = nn_app::styles::effective_theme(
-            themes::theme_of(self.settings.theme, self.system_light),
+            nn_shared::tone::toned(
+                themes::theme_of(self.settings.theme, self.system_light),
+                self.settings.tone,
+            ),
             &self.settings.styles,
         );
         self.apply_theme(theme);
@@ -3032,6 +3041,10 @@ impl State {
         let Some(theme) = nn_shared::theme::saved_theme(&path) else {
             return;
         };
+        // The tone is a property of the window rather than of the palette, so an
+        // imported `stylers.xml` wears it too -- if its page is dark enough to
+        // have a dark chrome at all.
+        let theme = nn_shared::tone::toned(theme, self.settings.tone);
         self.view.set_theme(theme);
         if let Some(pane) = &mut self.other {
             pane.view.set_theme(theme);
@@ -9261,7 +9274,10 @@ impl State {
         } else {
             Theme::DARK
         };
-        self.view.set_theme(next);
+        // The tone belongs to the window rather than to the palette, so the flip
+        // keeps it: the light palette has no dark chrome to tint and comes out
+        // plain, and flipping back restores the tone the row names.
+        self.view.set_theme(nn_shared::tone::toned(next, self.settings.tone));
         self.window.request_redraw();
     }
 
@@ -10273,7 +10289,7 @@ impl State {
         };
         self.settings.theme_path = Some(path.display().to_string());
         self.settings.save();
-        self.apply_theme(theme);
+        self.apply_theme(nn_shared::tone::toned(theme, self.settings.tone));
         self.status
             .set_message(Some(nn_shared::theme::imported(path)));
     }
@@ -15129,6 +15145,43 @@ mod pages {
         let mut tab = Tab::new(Document::from_text(&source(5_000)), &UdlSet::new());
         tab.style_all();
         assert_eq!(tab.editor.doc.line_styles(4_000)[0], KEYWORD);
+    }
+}
+
+#[cfg(test)]
+mod dark_mode {
+    use super::*;
+    use nn_shared::tone::{toned, Tone};
+
+    /// The tone is applied where every path into the views meets: the theme the
+    /// settings name, the tint over its chrome, and the hand-edited slots on top.
+    #[test]
+    fn the_tone_row_tints_the_window_s_chrome_and_never_its_page() {
+        let mut view = EditorView::with_char_width(Theme::DARK, 8.0);
+        let mut fonts = cosmic_text::FontSystem::new();
+        let mut settings = Settings {
+            theme: nn_shared::theme::ThemeChoice::Dark,
+            ..Settings::default()
+        };
+        State::apply_view_settings(&mut view, &mut fonts, &settings, None, 1.0);
+        let plain = view.theme();
+        // Black, the default, lays no tint.
+        assert_eq!(plain, Theme::DARK);
+        settings.tone = Tone::Olive;
+        State::apply_view_settings(&mut view, &mut fonts, &settings, None, 1.0);
+        assert_eq!(
+            view.theme().menu_background,
+            toned(Theme::DARK, Tone::Olive).menu_background
+        );
+        assert_ne!(view.theme().menu_background, plain.menu_background);
+        // The furniture moved and the page did not.
+        assert_eq!(view.theme().background, plain.background);
+        assert_eq!(view.theme().foreground, plain.foreground);
+        assert_eq!(view.theme().gutter_background, plain.gutter_background);
+        // A light palette is left whole: the tones are part of Dark Mode.
+        settings.theme = nn_shared::theme::ThemeChoice::Light;
+        State::apply_view_settings(&mut view, &mut fonts, &settings, None, 1.0);
+        assert_eq!(view.theme(), Theme::LIGHT);
     }
 }
 
