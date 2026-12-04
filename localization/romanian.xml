@@ -610,6 +610,7 @@
                 <Item id="Ask Before Save All" name="Cere confirmare la Salvarea tuturor"/>
                 <Item id="Save all open files?" name="Salvați toate fișierele deschise?"/>
                 <Item id="Yes" name="Da"/>
+                <Item id="Yes to All" name="Da pentru toate"/>
                 <Item id="No" name="Nu"/>
                 <Item id="Always Yes" name="Întotdeauna da"/>
                 <Item id="Allow Loading Symlinks" name="Urmărește legăturile simbolice"/>

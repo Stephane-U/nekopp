@@ -1311,6 +1311,12 @@ struct State {
     pending_reloads: std::collections::VecDeque<std::path::PathBuf>,
     /// The file the question on screen is about.
     reload_pending: Option<std::path::PathBuf>,
+    /// The questions `Close All` still has to ask.
+    ///
+    /// The queue and the two lists the answers build are
+    /// `nn_shared::closeall`'s, so both front-ends ask the same questions in the
+    /// same order and a `Yes to All` means the same thing in each.
+    close_all_pending: Option<nn_shared::closeall::Pending>,
     /// The program's own update: the release feed, the download and the swap.
     ///
     /// One for the process rather than one per document: there is one program
@@ -2548,6 +2554,7 @@ impl State {
             pending_save_all: false,
             pending_reloads: std::collections::VecDeque::new(),
             reload_pending: None,
+            close_all_pending: None,
             updates,
             pending_update: false,
             update_box: false,
@@ -4436,6 +4443,32 @@ impl State {
             self.window.request_redraw();
             return;
         }
+        if self.close_all_pending.is_some() {
+            let mut pending = self.close_all_pending.take().expect("checked above");
+            let named = pending
+                .asking()
+                .map(|tab| self.tabs[tab].editor.doc.path().is_some())
+                .unwrap_or(false);
+            match pending.answer(index, named) {
+                nn_shared::closeall::Outcome::Ask(_) => {
+                    self.close_all_pending = Some(pending);
+                    self.ask_close_all();
+                }
+                nn_shared::closeall::Outcome::Close { save, discard } => {
+                    self.finish_close_all(&save, &discard);
+                }
+                nn_shared::closeall::Outcome::NeedsName => {
+                    let said = nn_shared::closeall::needs_name().to_string();
+                    self.status.set_message(Some(said));
+                }
+                nn_shared::closeall::Outcome::Stop => {
+                    let said = nn_shared::closeall::cancelled().to_string();
+                    self.status.set_message(Some(said));
+                }
+            }
+            self.window.request_redraw();
+            return;
+        }
         if self.pending_replace.is_some() {
             if index == 0 {
                 self.replace_now();
@@ -4683,18 +4716,86 @@ impl State {
         self.after_tab_change();
     }
 
-    /// Closes every tab, refusing while any of them has unsaved changes.
+    /// Closes every tab, asking about each one that holds an edit first.
     ///
-    /// There is no save prompt in this editor, so closing a dirty buffer would
-    /// silently lose it. Refusing and saying so is the only safe answer.
+    /// The manual's own question, once per document in strip order, with `Yes`,
+    /// `No`, `Cancel` and `Yes to All`; the sequence is `nn_shared::closeall`'s,
+    /// so the terminal asks the same ones. Nothing is written until the last
+    /// question has an answer, which is why `Cancel` leaves every file as it was.
     fn close_all(&mut self) {
-        let dirty = self.all_tabs().filter(|tab| tab.editor.doc.is_dirty()).count();
-        if dirty > 0 {
-            self.status.set_message(Some(format!(
-                "{dirty} unsaved tab(s) — save or close them first"
-            )));
+        // One question per dirty document, in strip order, with the manual's
+        // four answers. The sequence is `nn_shared::closeall`'s. A pinned tab is
+        // not asked about, because the close leaves it where it is.
+        let dirty: Vec<usize> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .filter(|(_, tab)| !tab.pinned && tab.editor.doc.is_dirty())
+            .map(|(index, _)| index)
+            .collect();
+        match nn_shared::closeall::Pending::new(dirty) {
+            Some(pending) => {
+                self.close_all_pending = Some(pending);
+                self.ask_close_all();
+            }
+            None => self.close_all_now(),
+        }
+    }
+
+    /// Asks the question the sequence is standing on, if the box is free.
+    fn ask_close_all(&mut self) {
+        if self.confirm.is_open() {
             return;
         }
+        let Some(tab) = self
+            .close_all_pending
+            .as_ref()
+            .and_then(nn_shared::closeall::Pending::asking)
+        else {
+            return;
+        };
+        let name = self.tabs[tab].editor.doc.path().and_then(|path| {
+            path.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        });
+        let question = match name.as_deref() {
+            Some(name) => self.tr_with(nn_shared::closeall::question_key(Some(name)), name),
+            None => self.tr(nn_shared::closeall::question_key(None)),
+        };
+        let answers: Vec<String> = nn_shared::closeall::ANSWERS
+            .iter()
+            .map(|answer| self.tr(answer))
+            .collect();
+        let answers: Vec<&str> = answers.iter().map(String::as_str).collect();
+        // Escape is `Cancel`: a key pressed to put a box away must not be the one
+        // that drops a document's edits.
+        self.confirm
+            .ask_cancelling(&question, &answers, nn_shared::closeall::ANSWERS.len() - 2);
+        self.window.request_redraw();
+    }
+
+    /// Writes the documents the reader said `Yes` about, then closes the set.
+    fn finish_close_all(&mut self, save: &[usize], discard: &[usize]) {
+        for &index in save {
+            let tab = &mut self.tabs[index];
+            if tab.editor.doc.path().is_some() && tab.editor.doc.save().is_err() {
+                let name = tab
+                    .editor
+                    .doc
+                    .path()
+                    .map(|path| path.display().to_string())
+                    .unwrap_or_default();
+                self.status
+                    .set_message(Some(format!("{name} could not be written")));
+                return;
+            }
+        }
+        let _ = discard;
+        self.close_all_now();
+    }
+
+    /// The close itself, once no question is left.
+    fn close_all_now(&mut self) {
         // Closing everything collapses the split: an empty pane has no tab strip
         // and no document, and every invariant here assumes `tabs` is non-empty.
         self.other = None;

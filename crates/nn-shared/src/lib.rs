@@ -80,6 +80,8 @@
 //! * [`motions`] -- the motions Scintilla's command list carries and this build
 //!   did not: a paragraph, a word part, a transposed line, a form feed, and the
 //!   five that move the view rather than the caret.
+//! * [`closeall`] -- the question a bulk close asks, one document at a time:
+//!   the four answers, the queue they are given to, and what each one writes.
 //! * [`completion`] -- the completion list: which words are offered for a
 //!   prefix, what accepting a row inserts, and how the cursor wraps.
 //! * [`links`] -- the Help menu's five addresses, and which row opens which: a
@@ -120,6 +122,7 @@ pub mod browse;
 pub mod carets;
 pub mod catalogue;
 pub mod cli;
+pub mod closeall;
 pub mod changelog;
 pub mod clipboard;
 pub mod color;

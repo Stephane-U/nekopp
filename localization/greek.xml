@@ -610,6 +610,7 @@
                 <Item id="Ask Before Save All" name="Επιβεβαίωση για Αποθήκευση όλων"/>
                 <Item id="Save all open files?" name="Αποθήκευση όλων των ανοιχτών αρχείων;"/>
                 <Item id="Yes" name="Ναι"/>
+                <Item id="Yes to All" name="Ναι σε όλα"/>
                 <Item id="No" name="Όχι"/>
                 <Item id="Always Yes" name="Πάντα ναι"/>
                 <Item id="Allow Loading Symlinks" name="Ακολούθηση συμβολικών συνδέσμων"/>

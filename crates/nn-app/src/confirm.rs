@@ -218,19 +218,28 @@ impl Confirm {
         self.chosen = at as usize;
     }
 
-    /// The button whose label starts with `letter`, if one does.
+    /// The button a letter names, if one of them starts with it.
     ///
     /// The first letter is the accelerator, and it is read off the label rather
     /// than fixed here: "Save", "Sauvegarder" and "Speichern" are all `S`, and a
-    /// table of letters would have to be translated with them.
+    /// table of letters would have to be translated with them. A letter no label
+    /// starts with is looked for at the start of the words after the first, which
+    /// is what gives `Yes to All` a letter of its own where `Yes` has taken `Y`.
     pub fn answer_for(&self, letter: char) -> Option<usize> {
         let letter = letter.to_lowercase().next()?;
-        self.labels.iter().position(|label| {
-            label
-                .chars()
+        let starts = |word: &str| {
+            word.chars()
                 .next()
                 .is_some_and(|first| first.to_lowercase().eq([letter]))
-        })
+        };
+        self.labels
+            .iter()
+            .position(|label| label.split_whitespace().next().is_some_and(starts))
+            .or_else(|| {
+                self.labels
+                    .iter()
+                    .position(|label| label.split_whitespace().skip(1).any(starts))
+            })
     }
 
     /// The last answer, which Escape gives: Cancel, by the callers' ordering.
@@ -559,6 +568,23 @@ mod tests {
         assert_eq!(confirm.answer_for('c'), Some(2));
         assert_eq!(confirm.answer_for('z'), None);
         assert_eq!(confirm.cancel_index(), 2, "Cancel is the last answer");
+    }
+
+    #[test]
+    fn a_later_word_gives_the_fourth_answer_a_letter_of_its_own() {
+        // The bulk close's box: `Yes` and `Yes to All` share their first letter,
+        // so the long label is reached by the `A` in the words after the first.
+        let mut confirm = boxed();
+        confirm.ask(
+            "Save changes to notes.txt?",
+            &["Yes", "No", "Cancel", "Yes to All"],
+        );
+        assert_eq!(confirm.answer_for('y'), Some(0), "`Y` is `Yes`");
+        assert_eq!(confirm.answer_for('n'), Some(1));
+        assert_eq!(confirm.answer_for('c'), Some(2));
+        assert_eq!(confirm.answer_for('A'), Some(3), "`A` is `Yes to All`");
+        // A letter no word of any label starts with still names nothing.
+        assert_eq!(confirm.answer_for('z'), None);
     }
 
     #[test]

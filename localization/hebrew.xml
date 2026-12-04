@@ -613,6 +613,7 @@
                 <Item id="Ask Before Save All" name="בקשת אישור לשמירת הכול"/>
                 <Item id="Save all open files?" name="לשמור את כל הקבצים הפתוחים?"/>
                 <Item id="Yes" name="כן"/>
+                <Item id="Yes to All" name="כן להכול"/>
                 <Item id="No" name="לא"/>
                 <Item id="Always Yes" name="תמיד כן"/>
                 <Item id="Allow Loading Symlinks" name="מעקב אחר קישורים סימבוליים"/>

@@ -610,6 +610,7 @@
                 <Item id="Ask Before Save All" name="Demander confirmation pour Tout enregistrer"/>
                 <Item id="Save all open files?" name="Enregistrer tous les fichiers ouverts ?"/>
                 <Item id="Yes" name="Oui"/>
+                <Item id="Yes to All" name="Oui pour tout"/>
                 <Item id="No" name="Non"/>
                 <Item id="Always Yes" name="Toujours oui"/>
                 <Item id="Allow Loading Symlinks" name="Suivre les liens symboliques"/>

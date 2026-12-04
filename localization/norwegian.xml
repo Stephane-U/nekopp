@@ -610,6 +610,7 @@
                 <Item id="Ask Before Save All" name="Bekreftelse ved Lagre alle"/>
                 <Item id="Save all open files?" name="Lagre alle åpne filer?"/>
                 <Item id="Yes" name="Ja"/>
+                <Item id="Yes to All" name="Ja til alle"/>
                 <Item id="No" name="Nei"/>
                 <Item id="Always Yes" name="Alltid ja"/>
                 <Item id="Allow Loading Symlinks" name="Følg symbolske lenker"/>

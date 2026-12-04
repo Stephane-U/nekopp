@@ -610,6 +610,7 @@
                 <Item id="Ask Before Save All" name="Bevestiging bij Alles opslaan"/>
                 <Item id="Save all open files?" name="Alle geopende bestanden opslaan?"/>
                 <Item id="Yes" name="Ja"/>
+                <Item id="Yes to All" name="Ja op alles"/>
                 <Item id="No" name="Nee"/>
                 <Item id="Always Yes" name="Altijd ja"/>
                 <Item id="Allow Loading Symlinks" name="Symbolische koppelingen volgen"/>

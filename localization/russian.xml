@@ -610,6 +610,7 @@
                 <Item id="Ask Before Save All" name="Подтверждать «Сохранить все»"/>
                 <Item id="Save all open files?" name="Сохранить все открытые файлы?"/>
                 <Item id="Yes" name="Да"/>
+                <Item id="Yes to All" name="Да для всех"/>
                 <Item id="No" name="Нет"/>
                 <Item id="Always Yes" name="Всегда да"/>
                 <Item id="Allow Loading Symlinks" name="Переходить по символическим ссылкам"/>

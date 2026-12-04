@@ -851,6 +851,12 @@ pub struct App {
     pending_reloads: std::collections::VecDeque<std::path::PathBuf>,
     /// The file the question on screen is about.
     reload_pending: Option<std::path::PathBuf>,
+    /// The questions `Close All` still has to ask, once it has one to ask.
+    ///
+    /// The queue, the answers given so far and the two lists they build live in
+    /// `nn_shared::closeall`, so the window asks the same questions in the same
+    /// order; this is the shell's copy of where the sequence has got to.
+    close_all_pending: Option<nn_shared::closeall::Pending>,
     /// The program's own update: the release feed, the download and the swap.
     ///
     /// The same flow the window runs, from `nn-shared`: what a check means and
@@ -1636,6 +1642,7 @@ impl App {
             pending_save_all: false,
             pending_reloads: std::collections::VecDeque::new(),
             reload_pending: None,
+            close_all_pending: None,
             shortcuts: Shortcuts::new(),
             prompt: Prompt::new(),
             complete: Completion::new(),
@@ -4593,6 +4600,29 @@ impl App {
             }
             return;
         }
+        if self.close_all_pending.is_some() {
+            let mut pending = self.close_all_pending.take().expect("checked above");
+            let named = pending
+                .asking()
+                .map(|tab| self.tabs[tab].editor.doc.path().is_some())
+                .unwrap_or(false);
+            match pending.answer(index, named) {
+                nn_shared::closeall::Outcome::Ask(_) => {
+                    self.close_all_pending = Some(pending);
+                    self.ask_close_all();
+                }
+                nn_shared::closeall::Outcome::Close { save, discard } => {
+                    self.finish_close_all(&save, &discard);
+                }
+                nn_shared::closeall::Outcome::NeedsName => {
+                    self.say(nn_shared::closeall::needs_name(), true);
+                }
+                nn_shared::closeall::Outcome::Stop => {
+                    self.say(nn_shared::closeall::cancelled(), false);
+                }
+            }
+            return;
+        }
         if self.pending_replace.is_some() {
             if index == 0 {
                 self.replace_now();
@@ -4653,33 +4683,107 @@ impl App {
             .unwrap_or_else(|| english.replacen("%s", argument, 1))
     }
 
-    /// Closes every document, and says how many stopped it if any did.
+    /// Closes every document, asking about each one that holds an edit first.
     ///
-    /// The window refuses the whole command when one document is dirty and names
-    /// the count that is; that is the only answer that cannot lose an edit
-    /// quietly, and it is what this says too.
+    /// The questions and the four answers are `nn_shared::closeall`'s, so the
+    /// window asks the same ones in the same order. Nothing is written until the
+    /// last question has an answer, which is why `Cancel` leaves every file as it
+    /// was: the answers already given are a list the close still holds.
     fn close_all(&mut self) {
-        let dirty = self
-            .tabs
-            .iter()
-            .filter(|tab| tab.editor.doc.is_dirty())
-            .count();
-        if dirty > 0 {
-            let documents = if dirty == 1 { "document" } else { "documents" };
-            self.say(
-                &format!(
-                    "unsaved changes in {dirty} {documents}: \
-                     Ctrl+S saves them first"
-                ),
-                true,
-            );
+        // A dirty tab is asked about one at a time, in strip order, with the
+        // manual's four answers: the sequence is `nn_shared::closeall`'s, so the
+        // window asks the same questions in the same order. A pinned tab is not
+        // asked about at all, because the close leaves it where it is.
+        let dirty: Vec<usize> = (0..self.tabs.len())
+            .filter(|&index| {
+                !self.tabs[index].pinned && self.tabs[index].editor.doc.is_dirty()
+            })
+            .collect();
+        match nn_shared::closeall::Pending::new(dirty) {
+            Some(pending) => {
+                self.close_all_pending = Some(pending);
+                self.ask_close_all();
+            }
+            None => self.close_all_now(),
+        }
+    }
+
+    /// Asks the question the sequence is standing on, if the box is free.
+    fn ask_close_all(&mut self) {
+        if self.confirm.is_open() {
             return;
         }
-        let closed = self.tabs.len();
-        self.tabs.truncate(1);
+        let Some(tab) = self
+            .close_all_pending
+            .as_ref()
+            .and_then(nn_shared::closeall::Pending::asking)
+        else {
+            return;
+        };
+        let name = self.tabs[tab].editor.doc.path().and_then(|path| {
+            path.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        });
+        let question = match name.as_deref() {
+            Some(name) => self.tr_with(nn_shared::closeall::question_key(Some(name)), name),
+            None => self.tr(nn_shared::closeall::question_key(None)),
+        };
+        let answers: Vec<String> = nn_shared::closeall::ANSWERS
+            .iter()
+            .map(|answer| self.tr(answer))
+            .collect();
+        let answers: Vec<&str> = answers.iter().map(String::as_str).collect();
+        // Escape is `Cancel`, which is the third answer: a key pressed to put a
+        // box away must not be the one that drops a document's edits.
+        self.confirm
+            .ask_cancelling(&question, &answers, nn_shared::closeall::ANSWERS.len() - 2);
+    }
+
+    /// Writes the documents the reader said `Yes` about, then closes the set.
+    ///
+    /// A failed write stops the close: the tab stays, and the bar already says
+    /// which file could not be written.
+    fn finish_close_all(&mut self, save: &[usize], discard: &[usize]) {
+        for &index in save {
+            let tab = &mut self.tabs[index];
+            if tab.editor.doc.path().is_some() && tab.editor.doc.save().is_err() {
+                let name = tab
+                    .editor
+                    .doc
+                    .path()
+                    .map(|path| path.display().to_string())
+                    .unwrap_or_default();
+                self.say(&format!("{} could not be written", name), true);
+                return;
+            }
+        }
+        let _ = discard;
+        self.close_all_now();
+    }
+
+    /// The close itself, once no question is left.
+    ///
+    /// A pinned tab survives, which is the promise [`Action::PinTab`] makes and
+    /// the window's own rule: the pinned ones are already the prefix of the
+    /// strip, so keeping the prefix keeps them in the order they were pinned.
+    /// With nothing pinned this leaves one blank page, because an editor with no
+    /// document has nowhere to type.
+    fn close_all_now(&mut self) {
+        let kept = self.tabs.iter().take_while(|tab| tab.pinned).count();
+        let closed = self.tabs.len() - kept;
+        let stamps: Vec<u64> = self.tabs[kept..].iter().map(|tab| tab.stamp).collect();
+        for stamp in stamps {
+            self.mru.forget(stamp);
+        }
+        self.tabs.truncate(kept);
         self.active = 0;
-        let tab = self.blank_tab();
-        self.load_tab(tab);
+        // A pane always holds a document, so an empty strip gets a blank page --
+        // pushed rather than loaded, because `load_tab` writes into the slot the
+        // document in front holds and there is none left.
+        if self.tabs.is_empty() {
+            let tab = self.blank_tab();
+            self.tabs.push(tab);
+        }
         self.say(&format!("closed {closed} documents"), false);
     }
 
@@ -16630,26 +16734,176 @@ mod tests {
     }
 
     #[test]
-    fn close_all_stops_on_unsaved_work_and_collapses_otherwise() {
-        let written = temp("close-all.txt");
-        std::fs::write(&written, "one\n").expect("write");
-        let mut app = app("plain\n");
-        prompt(&mut app, Action::Open, &written.display().to_string());
-        app.handle(Key::Char('x'));
+    fn close_all_asks_about_each_dirty_tab_and_writes_the_ones_answered_yes() {
+        let first = temp("close-all-first.txt");
+        let second = temp("close-all-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = no_bar(App::open_from(Some(&first), Session::default(), true).expect("open"));
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        // One edit each, so the command has two questions to ask.
+        app.handle(Key::Char('!'));
+        app.handle(Key::CtrlPageUp);
+        app.handle(Key::Char('!'));
         app.run(Action::CloseAll);
-        assert_eq!(app.tabs.len(), 2, "one dirty buffer stops the whole command");
+        assert_eq!(app.tabs.len(), 2, "the question closed something");
+        assert!(app.confirm.is_open(), "a dirty set was not asked about");
+        let asked = app.confirm.message().to_string();
+        assert!(asked.contains("close-all-first.txt"), "{asked}");
+        // `Yes` is about the document the question names, and the next one is
+        // asked about in the same breath.
+        app.answer_confirm(0);
+        assert!(app.confirm.is_open(), "the second document was not asked about");
+        let asked = app.confirm.message().to_string();
+        assert!(asked.contains("close-all-second.txt"), "{asked}");
+        assert_eq!(app.tabs.len(), 2, "a question closed the strip");
+        app.answer_confirm(0);
+        // Both were written before anything closed, and one blank page is left
+        // behind because an editor with no document has nowhere to type.
+        assert_eq!(std::fs::read_to_string(&first).expect("read"), "!one\n");
+        assert_eq!(std::fs::read_to_string(&second).expect("read"), "!two\n");
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.tab().editor.doc.path(), None);
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn close_all_no_drops_the_edit_and_leaves_the_file_alone() {
+        let path = temp("close-all-no.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = no_bar(App::open_from(Some(&path), Session::default(), true).expect("open"));
+        app.handle(Key::Char('!'));
+        app.run(Action::CloseAll);
+        assert!(app.confirm.is_open());
+        app.answer_confirm(1);
+        assert_eq!(
+            std::fs::read_to_string(&path).expect("read"),
+            "one\n",
+            "`No` wrote the file"
+        );
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.tab().editor.doc.path(), None);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn close_all_cancel_closes_nothing_and_writes_nothing() {
+        let first = temp("close-all-cancel-first.txt");
+        let second = temp("close-all-cancel-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = no_bar(App::open_from(Some(&first), Session::default(), true).expect("open"));
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        app.handle(Key::Char('!'));
+        app.handle(Key::CtrlPageUp);
+        app.handle(Key::Char('!'));
+        app.run(Action::CloseAll);
+        // `Yes` on the first, then a change of heart: the answer stands as an
+        // answer, but nothing is written until the last question has one.
+        app.answer_confirm(0);
+        assert!(app.confirm.is_open());
+        app.answer_confirm(2);
+        assert!(!app.confirm.is_open());
+        assert_eq!(app.tabs.len(), 2, "`Cancel` closed a document");
+        assert_eq!(
+            std::fs::read_to_string(&first).expect("read"),
+            "one\n",
+            "a cancelled close wrote the file it had been answered about"
+        );
+        assert!(app.tabs[0].editor.doc.is_dirty(), "the edit was dropped");
         let message = app.message().unwrap_or_default().to_string();
-        assert!(message.contains("unsaved changes in 1 document"), "{message}");
-        // Saved, the command goes ahead and leaves one blank page behind: the
-        // window keeps a tab open for the same reason, an editor with no
-        // document has nowhere to type.
-        app.run(Action::Save);
+        assert!(message.contains("Close All cancelled"), "{message}");
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn close_all_yes_to_all_writes_the_rest_without_asking() {
+        let first = temp("close-all-rest-first.txt");
+        let second = temp("close-all-rest-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = no_bar(App::open_from(Some(&first), Session::default(), true).expect("open"));
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        app.handle(Key::Char('!'));
+        app.handle(Key::CtrlPageUp);
+        app.handle(Key::Char('!'));
         app.run(Action::CloseAll);
+        app.answer_confirm(nn_shared::closeall::YES_TO_ALL);
+        assert!(!app.confirm.is_open(), "a question was left on screen");
+        assert_eq!(std::fs::read_to_string(&first).expect("read"), "!one\n");
+        assert_eq!(std::fs::read_to_string(&second).expect("read"), "!two\n");
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.tab().editor.doc.path(), None);
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn close_all_asks_for_a_name_before_writing_an_untitled_buffer() {
+        let path = temp("close-all-named.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = app("plain\n");
+        app.handle(Key::Char('!'));
+        prompt(&mut app, Action::Open, &path.display().to_string());
+        app.handle(Key::Char('!'));
+        app.run(Action::CloseAll);
+        // The strip holds the untitled buffer first, so that is the first
+        // question, and it has no name to put in the sentence.
+        assert!(app.confirm.is_open());
+        let asked = app.confirm.message().to_string();
+        assert!(asked.contains("new file"), "{asked}");
+        app.answer_confirm(0);
+        // `Yes` on a buffer with nowhere to write stops the close and says why.
+        assert_eq!(app.tabs.len(), 2, "an unnamed buffer was closed unwritten");
+        let message = app.message().unwrap_or_default().to_string();
+        assert!(message.contains("no name yet"), "{message}");
+        assert_eq!(app.tabs[0].editor.doc.text().as_str(), "!plain\n");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn close_all_leaves_a_pinned_tab_alone_without_asking_about_it() {
+        let first = temp("close-all-pinned-first.txt");
+        let second = temp("close-all-pinned-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = no_bar(App::open_from(Some(&first), Session::default(), true).expect("open"));
+        // The pinned tab is dirty, and the close neither asks about it nor
+        // touches it: the question is about what is being closed.
+        app.handle(Key::Char('!'));
+        app.run(Action::PinTab);
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        app.handle(Key::Char('!'));
+        app.run(Action::CloseAll);
+        assert!(app.confirm.is_open());
+        let asked = app.confirm.message().to_string();
+        assert!(asked.contains("close-all-pinned-second.txt"), "{asked}");
+        app.answer_confirm(1);
+        assert_eq!(app.tabs.len(), 1);
+        assert!(app.tabs[0].pinned, "the pinned tab was closed");
+        assert_eq!(app.tabs[0].editor.doc.text().as_str(), "!one\n");
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
+    }
+
+    #[test]
+    fn close_all_on_a_clean_set_asks_nothing_and_leaves_one_blank_page() {
+        let first = temp("close-all-clean-first.txt");
+        let second = temp("close-all-clean-second.txt");
+        std::fs::write(&first, "one\n").expect("write");
+        std::fs::write(&second, "two\n").expect("write");
+        let mut app = no_bar(App::open_from(Some(&first), Session::default(), true).expect("open"));
+        prompt(&mut app, Action::Open, &second.display().to_string());
+        app.run(Action::CloseAll);
+        assert!(!app.confirm.is_open(), "a clean set was asked about");
         assert_eq!(app.tabs.len(), 1);
         assert_eq!(app.tab().editor.doc.path(), None);
         let message = app.message().unwrap_or_default().to_string();
         assert!(message.contains("closed 2 documents"), "{message}");
-        let _ = std::fs::remove_file(&written);
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
     }
 
     #[test]
