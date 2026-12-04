@@ -85,6 +85,14 @@ pub enum Key {
     /// the toggle the window's `Ctrl+Click` performs on a caret already there.
     CtrlAltShiftUp,
     CtrlAltShiftDown,
+    /// `Ctrl+Up` and `Ctrl+Down`: a paragraph up or down. The same arrow shape
+    /// one modifier number lower, where `5` is `Ctrl` alone.
+    CtrlUp,
+    CtrlDown,
+    /// `Ctrl+Alt+Left` and `Ctrl+Alt+Right`: by the word part, which is the
+    /// finer of the two word motions and the one Scintilla calls `WORDPART`.
+    CtrlAltLeft,
+    CtrlAltRight,
     /// An arrow with `Shift` held: the same motion, selecting.
     ExtendUp,
     ExtendDown,
@@ -289,6 +297,12 @@ fn sequence(bytes: &[u8]) -> Option<(Key, usize)> {
         (b'D', "1;2") => Key::ExtendLeft,
         (b'C', "1;5") => Key::WordRight,
         (b'D', "1;5") => Key::WordLeft,
+        // The paragraph pair, and the word parts one modifier number above the
+        // `Ctrl+Left`/`Right` that are the whole-word motion.
+        (b'A', "1;5") => Key::CtrlUp,
+        (b'B', "1;5") => Key::CtrlDown,
+        (b'C', "1;7") => Key::CtrlAltRight,
+        (b'D', "1;7") => Key::CtrlAltLeft,
         (b'H', "") => Key::LineStart,
         (b'F', "") => Key::LineEnd,
         (b'H', "1;5") => Key::DocStart,
@@ -493,6 +507,12 @@ mod tests {
         assert_eq!(one(b"\x1b[1;2D"), (Key::ExtendLeft, 6));
         assert_eq!(one(b"\x1b[1;5C"), (Key::WordRight, 6));
         assert_eq!(one(b"\x1b[1;5D"), (Key::WordLeft, 6));
+        // The two motions Scintilla puts on the same arrows: a paragraph on
+        // `Ctrl` alone and a word part on `Ctrl+Alt`.
+        assert_eq!(one(b"\x1b[1;5A"), (Key::CtrlUp, 6));
+        assert_eq!(one(b"\x1b[1;5B"), (Key::CtrlDown, 6));
+        assert_eq!(one(b"\x1b[1;7C"), (Key::CtrlAltRight, 6));
+        assert_eq!(one(b"\x1b[1;7D"), (Key::CtrlAltLeft, 6));
         assert_eq!(one(b"\x1b[1;5H"), (Key::DocStart, 6));
         assert_eq!(one(b"\x1b[1;5F"), (Key::DocEnd, 6));
         // The two the window uses to move between documents.

@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="文字方向由右至左"/>
                 <Item id="Text Direction LTR" name="文字方向由左至右"/>
                 <Item id="Function Completion from File" name="從檔案補全函式"/>
+                <Item id="Motions" name="游標移動"/>
+                <Item id="Paragraph Up" name="上一段"/>
+                <Item id="Paragraph Down" name="下一段"/>
+                <Item id="Word Part Left" name="向左移動詞塊"/>
+                <Item id="Word Part Right" name="向右移動詞塊"/>
+                <Item id="Transpose Lines" name="交換行"/>
+                <Item id="Insert Form Feed" name="插入換頁符"/>
+                <Item id="Scroll Line Up" name="向上捲動一行"/>
+                <Item id="Scroll Line Down" name="向下捲動一行"/>
+                <Item id="Scroll Page Up" name="向上捲動一頁"/>
+                <Item id="Scroll Page Down" name="向下捲動一頁"/>
+                <Item id="Centre the Caret's Line" name="游標行置中"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -637,6 +637,18 @@
                 <Item id="Text Direction RTL" name="כיוון טקסט מימין לשמאל"/>
                 <Item id="Text Direction LTR" name="כיוון טקסט משמאל לימין"/>
                 <Item id="Function Completion from File" name="השלמת פונקציות מקובץ"/>
+                <Item id="Motions" name="תנועות"/>
+                <Item id="Paragraph Up" name="פסקה למעלה"/>
+                <Item id="Paragraph Down" name="פסקה למטה"/>
+                <Item id="Word Part Left" name="חלק מילה שמאלה"/>
+                <Item id="Word Part Right" name="חלק מילה ימינה"/>
+                <Item id="Transpose Lines" name="החלפת שורות"/>
+                <Item id="Insert Form Feed" name="הוספת שבירת עמוד"/>
+                <Item id="Scroll Line Up" name="גלילה שורה למעלה"/>
+                <Item id="Scroll Line Down" name="גלילה שורה למטה"/>
+                <Item id="Scroll Page Up" name="גלילה עמוד למעלה"/>
+                <Item id="Scroll Page Down" name="גלילה עמוד למטה"/>
+                <Item id="Centre the Caret's Line" name="מרכוז שורת הסמן"/>
             </Main>
         </Menu>
     </Native-Langue>

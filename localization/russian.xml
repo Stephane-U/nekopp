@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Направление текста справа налево"/>
                 <Item id="Text Direction LTR" name="Направление текста слева направо"/>
                 <Item id="Function Completion from File" name="Дополнение функций из файла"/>
+                <Item id="Motions" name="Перемещения"/>
+                <Item id="Paragraph Up" name="Абзац вверх"/>
+                <Item id="Paragraph Down" name="Абзац вниз"/>
+                <Item id="Word Part Left" name="Часть слова влево"/>
+                <Item id="Word Part Right" name="Часть слова вправо"/>
+                <Item id="Transpose Lines" name="Поменять строки местами"/>
+                <Item id="Insert Form Feed" name="Вставить разрыв страницы"/>
+                <Item id="Scroll Line Up" name="Прокрутить на строку вверх"/>
+                <Item id="Scroll Line Down" name="Прокрутить на строку вниз"/>
+                <Item id="Scroll Page Up" name="Прокрутить на страницу вверх"/>
+                <Item id="Scroll Page Down" name="Прокрутить на страницу вниз"/>
+                <Item id="Centre the Caret's Line" name="Центрировать строку курсора"/>
             </Main>
         </Menu>
     </Native-Langue>

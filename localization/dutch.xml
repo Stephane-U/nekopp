@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Tekstrichting rechts naar links"/>
                 <Item id="Text Direction LTR" name="Tekstrichting links naar rechts"/>
                 <Item id="Function Completion from File" name="Functieaanvulling uit bestand"/>
+                <Item id="Motions" name="Bewegingen"/>
+                <Item id="Paragraph Up" name="Alinea omhoog"/>
+                <Item id="Paragraph Down" name="Alinea omlaag"/>
+                <Item id="Word Part Left" name="Woordeel naar links"/>
+                <Item id="Word Part Right" name="Woordeel naar rechts"/>
+                <Item id="Transpose Lines" name="Regels omwisselen"/>
+                <Item id="Insert Form Feed" name="Pagina-einde invoegen"/>
+                <Item id="Scroll Line Up" name="Eén regel omhoog scrollen"/>
+                <Item id="Scroll Line Down" name="Eén regel omlaag scrollen"/>
+                <Item id="Scroll Page Up" name="Eén pagina omhoog scrollen"/>
+                <Item id="Scroll Page Down" name="Eén pagina omlaag scrollen"/>
+                <Item id="Centre the Caret's Line" name="Cursorregel centreren"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Textriktning höger till vänster"/>
                 <Item id="Text Direction LTR" name="Textriktning vänster till höger"/>
                 <Item id="Function Completion from File" name="Funktionskomplettering från fil"/>
+                <Item id="Motions" name="Rörelser"/>
+                <Item id="Paragraph Up" name="Stycke upp"/>
+                <Item id="Paragraph Down" name="Stycke ned"/>
+                <Item id="Word Part Left" name="Ordadel vänster"/>
+                <Item id="Word Part Right" name="Ordadel höger"/>
+                <Item id="Transpose Lines" name="Byt plats på rader"/>
+                <Item id="Insert Form Feed" name="Infoga sidbrytning"/>
+                <Item id="Scroll Line Up" name="Rulla en rad uppåt"/>
+                <Item id="Scroll Line Down" name="Rulla en rad nedåt"/>
+                <Item id="Scroll Page Up" name="Rulla en sida uppåt"/>
+                <Item id="Scroll Page Down" name="Rulla en sida nedåt"/>
+                <Item id="Centre the Caret's Line" name="Centrera markörraden"/>
             </Main>
         </Menu>
     </Native-Langue>

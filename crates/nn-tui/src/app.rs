@@ -3341,13 +3341,17 @@ impl App {
                 self.handle(Key::Escape);
                 self.handle(Key::Ctrl(ch));
             }
-            // The four caret arrows are chords like the paging pair: the keymap
-            // was asked above and answered, so a press that reaches here is one
-            // the user has rebound to nothing.
+            // The arrows that carry a modifier in the sequence are chords like
+            // the paging pair: the keymap was asked above and answered, so a
+            // press that reaches here is one the user has rebound to nothing.
             Key::CtrlPageUp
             | Key::CtrlPageDown
+            | Key::CtrlUp
+            | Key::CtrlDown
             | Key::CtrlAltUp
             | Key::CtrlAltDown
+            | Key::CtrlAltLeft
+            | Key::CtrlAltRight
             | Key::CtrlAltShiftUp
             | Key::CtrlAltShiftDown => {}
             Key::Function(_) | Key::ShiftFunction(_) | Key::CtrlFunction(_) => {}
@@ -8702,6 +8706,24 @@ impl nn_shared::host::Host for App {
 
     fn text_command(&mut self, action: Action) {
         App::text_command(self, action);
+    }
+    fn motion(&mut self, step: nn_shared::motions::Step) {
+        // The five rows that scroll the view are the window's, and say so.
+        if let Some(reason) = crate::refusal::why_motion(step) {
+            let said = format!("{}: {reason}", step.label());
+            self.say(&said, true);
+            return;
+        }
+        // The six that move the caret are the calculation `motions` owns, run
+        // over this shell's own editor: a paragraph, a word part, a transposed
+        // line, a form feed. The row count is the frame's, and the six ignore it.
+        let rows = self.view_rows.max(1);
+        if matches!(
+            nn_shared::motions::apply(self.editor(), step, rows),
+            nn_shared::motions::Effect::Done
+        ) {
+            self.refresh_all();
+        }
     }
     fn own(&mut self, action: Action) {
         match action {
@@ -15566,6 +15588,64 @@ mod tests {
         app.handle(Key::CtrlAltUp);
         app.handle(Key::CtrlAltShiftUp);
         assert_eq!(app.tab().editor.caret_count(), 1);
+    }
+
+    #[test]
+    fn the_motion_chords_move_the_caret_through_the_editor() {
+        // `Ctrl+Up` and `Ctrl+Down` are the paragraph pair and `Ctrl+T` the
+        // transposing line; all three arrive as a shape this shell already reads
+        // -- a control byte, or a modifier number on the arrow.
+        let mut prose = self::app("one\ntwo\nthree\n\nfour\n");
+        prose.editor().goto_position(1, 1);
+        prose.handle(Key::CtrlDown);
+        assert_eq!(
+            prose.tab().editor.caret_line(),
+            2,
+            "the end of the paragraph"
+        );
+        assert_eq!(prose.tab().editor.caret_column(), 5);
+        prose.handle(Key::CtrlUp);
+        assert_eq!(prose.tab().editor.caret_line(), 0, "the start of it");
+        // A word part, on the `Ctrl+Alt` arrow the caret pair leaves one
+        // modifier number down.
+        let mut words = self::app("foo.bar\n");
+        words.editor().goto_position(0, 7);
+        words.handle(Key::CtrlAltLeft);
+        assert_eq!(words.tab().editor.caret_column(), 4);
+        words.handle(Key::CtrlAltLeft);
+        assert_eq!(words.tab().editor.caret_column(), 3);
+        // And `Ctrl+T`, which is a control byte like the rest.
+        let mut lines = self::app("alpha\nbeta\n");
+        lines.editor().goto_position(1, 2);
+        lines.handle(Key::Ctrl('t'));
+        assert_eq!(lines.tab().editor.doc.text(), "beta\nalpha\n");
+        assert_eq!(lines.tab().editor.caret_line(), 1);
+    }
+
+    #[test]
+    fn the_five_view_motions_say_why_a_cell_grid_does_not_have_them() {
+        // The five rows scroll the view on its own, and this shell recomputes
+        // the view from the caret every frame: the row is refused by name rather
+        // than quietly undone on the next frame.
+        for action in [
+            Action::LineScrollUp,
+            Action::LineScrollDown,
+            Action::StutteredPageUp,
+            Action::StutteredPageDown,
+            Action::VerticalCentreCaret,
+        ] {
+            let mut view = self::app("one\ntwo\n");
+            view.run(action);
+            let said = view.message().unwrap_or_default().to_string();
+            assert!(
+                said.contains("follows the caret"),
+                "{action:?}: {said}"
+            );
+        }
+        // And the form feed is a character, which is not.
+        let mut feed = self::app("one\n");
+        feed.run(Action::FormFeed);
+        assert_eq!(feed.tab().editor.doc.text(), "\u{c}one\n");
     }
 
     #[test]

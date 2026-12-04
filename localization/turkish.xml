@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Metin yönü sağdan sola"/>
                 <Item id="Text Direction LTR" name="Metin yönü soldan sağa"/>
                 <Item id="Function Completion from File" name="Dosyadan işlev tamamlama"/>
+                <Item id="Motions" name="Hareketler"/>
+                <Item id="Paragraph Up" name="Paragraf yukarı"/>
+                <Item id="Paragraph Down" name="Paragraf aşağı"/>
+                <Item id="Word Part Left" name="Sözcük parçası sola"/>
+                <Item id="Word Part Right" name="Sözcük parçası sağa"/>
+                <Item id="Transpose Lines" name="Satırları yer değiştir"/>
+                <Item id="Insert Form Feed" name="Sayfa sonu ekle"/>
+                <Item id="Scroll Line Up" name="Bir satır yukarı kaydır"/>
+                <Item id="Scroll Line Down" name="Bir satır aşağı kaydır"/>
+                <Item id="Scroll Page Up" name="Bir sayfa yukarı kaydır"/>
+                <Item id="Scroll Page Down" name="Bir sayfa aşağı kaydır"/>
+                <Item id="Centre the Caret's Line" name="İmleç satırını ortala"/>
             </Main>
         </Menu>
     </Native-Langue>

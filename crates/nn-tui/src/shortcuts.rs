@@ -103,6 +103,29 @@ pub fn chord_of(key: Key) -> Option<Chord> {
                 },
             }
         }
+        // The paragraph pair and the word parts: the same arrow field with a
+        // different modifier number, so `Ctrl+Up` is `1;5A` and a word part is
+        // `1;7C`/`1;7D`.
+        Key::CtrlUp | Key::CtrlDown => Chord {
+            ctrl: true,
+            shift: false,
+            alt: false,
+            key: if key == Key::CtrlUp {
+                KeyName::Up
+            } else {
+                KeyName::Down
+            },
+        },
+        Key::CtrlAltLeft | Key::CtrlAltRight => Chord {
+            ctrl: true,
+            shift: false,
+            alt: true,
+            key: if key == Key::CtrlAltLeft {
+                KeyName::Left
+            } else {
+                KeyName::Right
+            },
+        },
         Key::Function(number) => Chord {
             ctrl: false,
             shift: false,
@@ -168,9 +191,14 @@ pub fn deliverable(chord: &Chord, erase: Erase) -> bool {
         // The paging pair, whose modifier a terminal spells in the sequence
         // rather than in a byte.
         KeyName::PageUp | KeyName::PageDown => ctrl && !shift && !alt,
-        // The two arrows that carry a modifier in the sequence: the caret pair
-        // is `Ctrl+Alt` and the pair that removes one is that plus `Shift`.
-        KeyName::Up | KeyName::Down => ctrl && alt,
+        // The arrows that carry a modifier in the sequence: `Ctrl` alone is the
+        // paragraph pair, `Ctrl+Alt` the caret pair and the word parts, and the
+        // pair that removes a caret is the last of those plus `Shift`.
+        KeyName::Up | KeyName::Down => matches!(
+            (ctrl, shift, alt),
+            (true, false, false) | (true, false, true) | (true, true, true)
+        ),
+        KeyName::Left | KeyName::Right => ctrl && alt && !shift,
         // A function key carries no modifier, or one of the two a sequence can
         // say: `;2` for Shift and `;5` for Ctrl.
         KeyName::Function(_) => {
@@ -532,6 +560,16 @@ mod tests {
         assert!(deliverable(&chord("Ctrl+Alt+Up"), erase));
         assert!(deliverable(&chord("Ctrl+Alt+Shift+Up"), erase));
         assert!(deliverable(&chord("Ctrl+Alt+Shift+Down"), erase));
+        // And the four motions Scintilla puts on the same two families of arrow.
+        assert!(deliverable(&chord("Ctrl+Up"), erase));
+        assert!(deliverable(&chord("Ctrl+Down"), erase));
+        assert!(deliverable(&chord("Ctrl+Alt+Left"), erase));
+        assert!(deliverable(&chord("Ctrl+Alt+Right"), erase));
+        // A bare arrow, or one with `Ctrl+Shift`, is a sequence this shell does
+        // not read: the first has no modifier to carry and the second no
+        // command to name.
+        assert!(!deliverable(&chord("Left"), erase));
+        assert!(!deliverable(&chord("Ctrl+Shift+Left"), erase));
         assert!(!deliverable(&chord("Ctrl+Shift+Up"), erase));
         assert!(!deliverable(&chord("Alt+Up"), erase));
         // Everything else arrives as itself: a comma, a bracket.

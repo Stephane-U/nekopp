@@ -634,6 +634,18 @@
                 <Item id="Text Direction RTL" name="Direcția textului de la dreapta la stânga"/>
                 <Item id="Text Direction LTR" name="Direcția textului de la stânga la dreapta"/>
                 <Item id="Function Completion from File" name="Completare funcții din fișier"/>
+                <Item id="Motions" name="Mișcări"/>
+                <Item id="Paragraph Up" name="Paragraf sus"/>
+                <Item id="Paragraph Down" name="Paragraf jos"/>
+                <Item id="Word Part Left" name="Parte de cuvânt la stânga"/>
+                <Item id="Word Part Right" name="Parte de cuvânt la dreapta"/>
+                <Item id="Transpose Lines" name="Transpune liniile"/>
+                <Item id="Insert Form Feed" name="Inserează salt de pagină"/>
+                <Item id="Scroll Line Up" name="Derulează o linie în sus"/>
+                <Item id="Scroll Line Down" name="Derulează o linie în jos"/>
+                <Item id="Scroll Page Up" name="Derulează o pagină în sus"/>
+                <Item id="Scroll Page Down" name="Derulează o pagină în jos"/>
+                <Item id="Centre the Caret's Line" name="Centrează linia cursorului"/>
             </Main>
         </Menu>
     </Native-Langue>

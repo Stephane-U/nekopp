@@ -408,6 +408,16 @@ const DEFAULTS: &[(Action, &str)] = &[
     // window's `Ctrl+Click` on a caret that is already there.
     (Action::RemoveCaretAbove, "Ctrl+Alt+Shift+Up"),
     (Action::RemoveCaretBelow, "Ctrl+Alt+Shift+Down"),
+    // Scintilla's own chords for the four motions it puts on an arrow:
+    // `Ctrl+Up` and `Ctrl+Down` are the paragraphs, and the word parts take the
+    // `Ctrl+Alt` pair the caret chords leave free one modifier down.
+    (Action::ParagraphUp, "Ctrl+Up"),
+    (Action::ParagraphDown, "Ctrl+Down"),
+    (Action::WordPartLeft, "Ctrl+Alt+Left"),
+    (Action::WordPartRight, "Ctrl+Alt+Right"),
+    // `Ctrl+T` is Scintilla's line transpose, which every terminal sends as
+    // `0x14` and which nothing here had taken.
+    (Action::LineTranspose, "Ctrl+T"),
     (Action::FullScreen, "F11"),
     // Notepad++ ships distraction-free mode unbound. F11 is taken by full
     // screen, so the pair reads as "bigger" and "quieter" on adjacent keys.

@@ -55,6 +55,7 @@ use nn_core::encoding::Encoding;
 
 use crate::action::{Action, WindowSort};
 use crate::completion::CompletionMode;
+use crate::motions::Step;
 use crate::tabcolour::TabColour;
 
 /// What a front-end has to be able to do, as the commands here ask for it.
@@ -341,6 +342,15 @@ pub trait Host {
     /// Runs one of the editing commands that are a function of the selected text:
     /// upper case, indent, sort, comment, and the rest of `nn_core::ops`.
     fn text_command(&mut self, action: Action);
+
+    /// Runs one of Scintilla's motions: a paragraph, a word part, a transposed
+    /// line, a form feed, or one of the five that move the view.
+    ///
+    /// One method rather than eleven, because the arithmetic is
+    /// [`crate::motions`]' and the only thing a shell adds is its own view: the
+    /// four distances and the centre are answered where the scroll position
+    /// lives, and the document half is the same call in both front-ends.
+    fn motion(&mut self, step: Step);
 
     /// Marks the document in front read-only, or editable again, and says which.
     fn toggle_read_only(&mut self);
@@ -1029,6 +1039,19 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::MoveLineDown => host.move_line_down(),
         Action::DeleteLine => host.delete_line(),
         Action::GotoLine => host.go_to_line(),
+        // The eleven motions of Scintilla's command list that this build did not
+        // answer: six that move the caret, five that move the view.
+        Action::ParagraphUp => host.motion(Step::ParagraphUp),
+        Action::ParagraphDown => host.motion(Step::ParagraphDown),
+        Action::WordPartLeft => host.motion(Step::WordPartLeft),
+        Action::WordPartRight => host.motion(Step::WordPartRight),
+        Action::LineTranspose => host.motion(Step::LineTranspose),
+        Action::FormFeed => host.motion(Step::FormFeed),
+        Action::LineScrollUp => host.motion(Step::LineScrollUp),
+        Action::LineScrollDown => host.motion(Step::LineScrollDown),
+        Action::StutteredPageUp => host.motion(Step::StutteredPageUp),
+        Action::StutteredPageDown => host.motion(Step::StutteredPageDown),
+        Action::VerticalCentreCaret => host.motion(Step::VerticalCentre),
         // A submenu heading is a row of a menu, not a command: a shell that drew
         // one and dispatched it by mistake gets nothing to do, and no message
         // about it, which is the answer both shells already gave.
@@ -1494,6 +1517,9 @@ mod tests {
         fn text_command(&mut self, action: Action) {
             self.note(&format!("text {}", action.name()));
         }
+        fn motion(&mut self, step: Step) {
+            self.note(&format!("motion {}", step.label()));
+        }
         fn toggle_read_only(&mut self) {
             self.note("read only");
         }
@@ -1785,6 +1811,35 @@ mod tests {
         let mut host = Recorder::default();
         run(Action::Submenu, &mut host);
         assert!(host.calls.is_empty(), "a heading ran something");
+    }
+
+    #[test]
+    fn every_motion_reaches_the_one_operation_that_runs_it() {
+        // Eleven rows and one operation, because the arithmetic is the same in
+        // both front-ends: what the shell adds is its own scroll position, which
+        // is why all eleven arrive here rather than six.
+        let rows = [
+            (Action::ParagraphUp, Step::ParagraphUp),
+            (Action::ParagraphDown, Step::ParagraphDown),
+            (Action::WordPartLeft, Step::WordPartLeft),
+            (Action::WordPartRight, Step::WordPartRight),
+            (Action::LineTranspose, Step::LineTranspose),
+            (Action::FormFeed, Step::FormFeed),
+            (Action::LineScrollUp, Step::LineScrollUp),
+            (Action::LineScrollDown, Step::LineScrollDown),
+            (Action::StutteredPageUp, Step::StutteredPageUp),
+            (Action::StutteredPageDown, Step::StutteredPageDown),
+            (Action::VerticalCentreCaret, Step::VerticalCentre),
+        ];
+        for (action, step) in rows {
+            let mut host = Recorder::default();
+            run(action, &mut host);
+            assert_eq!(
+                host.calls,
+                [format!("motion {}", step.label())],
+                "{action:?}"
+            );
+        }
     }
 
     #[test]
