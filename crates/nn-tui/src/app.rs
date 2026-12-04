@@ -39,7 +39,8 @@ use nn_core::{
 };
 use nn_shared::action::{Action, WindowSort};
 use nn_shared::completion::{
-    function_items, path_items, pooled_items, vocabulary_items, word_items, CompletionMode,
+    api_items, function_items_with_api, path_items, pooled_items, vocabulary_items, word_items,
+    CompletionMode,
 };
 use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
@@ -654,6 +655,14 @@ pub struct App {
     /// the status was on. The way back is the key that got here, because a mode
     /// that hides its own menu has to be leavable without it.
     distraction_free: bool,
+    /// The `autoCompletion` folder, read once at start.
+    ///
+    /// One file per language, keyed by the language's own key -- `python.xml`
+    /// answers for Python -- and read from the configuration directory, the
+    /// place Notepad++ keeps them. The window has had this folder since it had
+    /// a completion box; the terminal now reads the same one, so a file dropped
+    /// in offers its names in both.
+    apis: nn_core::api::ApiSet,
     /// The `functionList` folder, read once at start.
     ///
     /// The language's own definition file is what the panel lists when the
@@ -1253,6 +1262,13 @@ impl App {
         // highlighted by the built-in table for the whole session.
         app.langs = load_langs();
         app.report_language_problems();
+        // The two folders a language describes: one file per language, in the
+        // configuration directory, read once for the launch.
+        app.apis = nn_core::api::ApiSet::load(None, nn_core::api::ApiSet::user_dir().as_deref());
+        app.function_lists = nn_core::functionlist::FunctionLists::load(
+            None,
+            nn_core::functionlist::FunctionLists::user_dir().as_deref(),
+        );
         app.load_find_history();
         app.launch_tabs(path)?;
         if let Some(path) = path {
@@ -1642,10 +1658,12 @@ impl App {
             },
             strip_menu: StripMenu::default(),
             distraction_free: false,
-            function_lists: nn_core::functionlist::FunctionLists::load(
-                None,
-                nn_core::functionlist::FunctionLists::user_dir().as_deref(),
-            ),
+            // Empty here rather than read here, for the same reason the
+            // languages are: a launch reads both folders once in `open_from`,
+            // and a test built through `with_document` must not pick up the
+            // definitions of whoever runs the suite.
+            apis: nn_core::api::ApiSet::new(),
+            function_lists: nn_core::functionlist::FunctionLists::new(),
             vocabulary: nn_shared::vocabulary::Vocabulary::load(),
             history: nn_shared::clipboard::History::new(),
             picker: Picker::new(),
@@ -6990,6 +7008,21 @@ impl App {
         self.complete.show(mode, items);
     }
 
+    /// The names the API file for the document in front carries.
+    ///
+    /// Only a built-in language has a key the folder is indexed by: a
+    /// user-defined language brings its words in its own document, and Plain
+    /// Text has none by definition.
+    fn api_names(&self) -> Vec<&str> {
+        match self.tab().language {
+            Language::Spec(index) => match nn_core::LANGS.get(index) {
+                Some(spec) => self.apis.words(spec),
+                None => Vec::new(),
+            },
+            _ => Vec::new(),
+        }
+    }
+
     /// Fills the completion list for `mode`, and keeps it closed when there is
     /// nothing to offer.
     ///
@@ -7048,11 +7081,25 @@ impl App {
                 let pool: Vec<&str> = texts.iter().map(String::as_str).collect();
                 pooled_items(&text, caret, &words, &pool, MAX_CANDIDATES)
             }
-            CompletionMode::Function => function_items(&text, caret, &words, MAX_CANDIDATES),
-            // A terminal reads no API folder, so the row that asks for one
-            // offers the document's declarations: the list a reader who pressed
-            // it wanted is the one the line above builds.
-            CompletionMode::Api => function_items(&text, caret, &words, MAX_CANDIDATES),
+            CompletionMode::Function => {
+                // The language's own file rides beside the document's
+                // declarations when the preference row is on, which is the
+                // window's rule and the reason the names are collected before
+                // the list is built.
+                let names = if self.settings.api_file {
+                    self.api_names()
+                } else {
+                    Vec::new()
+                };
+                function_items_with_api(&text, caret, &words, &names, MAX_CANDIDATES)
+            }
+            // The file's names alone, which is the row Notepad++ gives them: a
+            // declaration in front of the reader is what Function Completion is
+            // for, and this is the language's own vocabulary.
+            CompletionMode::Api => {
+                let names = self.api_names();
+                api_items(&text, caret, &words, &names, MAX_CANDIDATES)
+            }
             CompletionMode::Path => {
                 let base = self
                     .tab()
@@ -10268,11 +10315,14 @@ mod tests {
         app.complete.close();
         app.auto_complete();
         assert_eq!(labels(&app), ["alpine()", "alpha"]);
-        // The file row: a cell grid reads no `autoCompletion` folder, so it
-        // offers the document's declarations rather than an empty box.
+        // The file row: a language's `autoCompletion` file and nothing else,
+        // which is the window's reading of the row. This app read no folder --
+        // `with_document` starts both empty so a test cannot pick up the
+        // definitions of whoever runs it -- so there is nothing to offer and
+        // the box stays shut rather than opening on the document's words.
         app.complete.close();
         app.run(Action::CompletionFromFile);
-        assert_eq!(labels(&app), ["alpine()"]);
+        assert!(!app.complete.is_open());
     }
 
     #[test]
@@ -19473,6 +19523,78 @@ mod tests {
             rows.iter().any(|row| row.trim_end().ends_with(" main")),
             "{rows:?}"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_file_row_reads_the_language_s_auto_completion_file() {
+        // The folder is `autoCompletion`, one file per language, and the file's
+        // stem is the language's own key -- what `ApiSet::get` indexes by. A
+        // file dropped in is what the File row offers, in this shell as in the
+        // window.
+        let dir = std::env::temp_dir().join(format!("npp-tui-api-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch folder");
+        std::fs::write(
+            dir.join("python.xml"),
+            "<NotepadPlus><AutoComplete language=\"Python\">\
+             <KeyWord name=\"alpine\" /><KeyWord name=\"altitude\" />\
+             </AutoComplete></NotepadPlus>\n",
+        )
+        .expect("an api file");
+
+        let mut file = app("al\n");
+        file.set_language(Language::Spec(
+            nn_core::lang_by_name("Python").expect("Python is a language"),
+        ));
+        file.apis = nn_core::api::ApiSet::read_dir(&dir);
+        file.tabs[0].editor.goto_position(0, 2);
+        file.run(Action::CompletionFromFile);
+        assert!(file.complete.is_open(), "the file's names were not offered");
+        let labels: Vec<&str> = file
+            .complete
+            .items()
+            .iter()
+            .map(|item| item.label.as_str())
+            .collect();
+        assert_eq!(labels, ["alpine", "altitude"]);
+
+        // The Function row takes the file's names beside the document's
+        // declarations when the preference row is on, and leaves them out when
+        // it is off -- the window's rule, asked of the same folder.
+        let mut declarations = app("def alpine():\n    pass\nal\n");
+        declarations.set_language(Language::Spec(
+            nn_core::lang_by_name("Python").expect("Python is a language"),
+        ));
+        declarations.apis = nn_core::api::ApiSet::read_dir(&dir);
+        declarations.tabs[0].editor.goto_position(2, 2);
+        // The preference row is on by default, so the file's names ride beside
+        // the declaration and the declaration comes first.
+        assert!(declarations.settings.api_file);
+        declarations.open_completion(CompletionMode::Function);
+        let with_file: Vec<String> = declarations
+            .complete
+            .items()
+            .iter()
+            .map(|item| item.label.clone())
+            .collect();
+        assert_eq!(
+            with_file,
+            ["alpine()", "altitude"],
+            "the declaration first, then the file's other name"
+        );
+        // Off, and the list is the document's own: the row is a preference about
+        // the folder, not about the file the reader is in.
+        declarations.complete.close();
+        declarations.settings.api_file = false;
+        declarations.open_completion(CompletionMode::Function);
+        let without: Vec<String> = declarations
+            .complete
+            .items()
+            .iter()
+            .map(|item| item.label.clone())
+            .collect();
+        assert_eq!(without, ["alpine()"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

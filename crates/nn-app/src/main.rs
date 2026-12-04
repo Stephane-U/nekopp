@@ -86,6 +86,13 @@ use winit::{
 /// a pixel or two while it decides.
 const TAB_DRAG_SLOP: f64 = 6.0;
 
+/// How far the pointer travels before a press inside a selection becomes a
+/// carry rather than a click.
+///
+/// The same distance a tab drag uses, and for the same reason: below it, a hand
+/// that is only pressing should not move a block of text a character or two.
+const DRAG_SLOP: f64 = 6.0;
+
 /// How long two presses count as one click, and how far apart they may land.
 ///
 /// Half a second and four pixels, which is what every desktop uses for a double
@@ -1224,6 +1231,16 @@ struct State {
     playground_visits: u64,
     modifiers: ModifiersState,
     dragging: bool,
+    /// The selection the pointer picked up, where it picked it up, and whether
+    /// it has moved far enough to be a carry rather than a click.
+    ///
+    /// Notepad++'s drag-and-drop: a press inside a selection carries it, and a
+    /// release without moving collapses the selection as any click does. The
+    /// text is held rather than re-read on the drop, so the edit cannot read a
+    /// document its own first half has already changed.
+    drag_carry: Option<(nn_shared::dragtext::Carry, (f64, f64), bool)>,
+    /// Where the carried text would land, for the drop marker the view draws.
+    drag_drop: Option<usize>,
     /// How many presses the press in progress is: one, two for a word, three
     /// for a line.
     click_count: u8,
@@ -2600,6 +2617,8 @@ impl State {
             playground_visits: 0,
             modifiers: ModifiersState::empty(),
             dragging: false,
+            drag_carry: None,
+            drag_drop: None,
             minimap_drag: false,
             repaint_at: None,
             blink_at: std::time::Instant::now(),
@@ -5897,6 +5916,12 @@ impl State {
         // a close, the session coming back -- ends in a frame, and none of them
         // has to remember this.
         self.mru.touch(self.tabs[self.active].stamp);
+        // The drop marker is the pointer's, not the view's: it is handed over
+        // here, before anything is drawn, and the other pane never carries one.
+        self.view.set_carry_drop(self.drag_drop);
+        if let Some(other) = &mut self.other {
+            other.view.set_carry_drop(None);
+        }
         // The Document List is a panel, not a picture taken when it was opened:
         // this is the frame that keeps its rows the strip the reader has.
         if self.docs.is_open() {
@@ -8315,6 +8340,12 @@ impl State {
         self.click_count = if repeat { (self.click_count + 1).min(3) } else { 1 };
         self.last_press = Some((x, y, now));
         self.unit_drag = None;
+        // A press begins a gesture, so whatever the last one was carrying is
+        // let go of first: a carry has no release on a window that lost the
+        // pointer, and a marker left behind would be a mark nobody could
+        // explain.
+        self.drag_carry = None;
+        self.drag_drop = None;
 
         // The character grid is drawn above everything else in the overlay pass,
         // so it gets first refusal. A click on a cell inserts and leaves the
@@ -8941,6 +8972,22 @@ impl State {
             self.refresh_brace();
             self.window.request_redraw();
             return;
+        }
+        // A press *inside* the selection carries it rather than collapsing it:
+        // that is the gesture that moves a block, and a release without moving
+        // is still an ordinary click -- it collapses the selection where it
+        // stands, which the release path does. A shift press and a rectangle
+        // drag are selections being made, not blocks being moved.
+        if !shift && !alt && !self.column_mode {
+            let pos = self.char_at_window(x as f32, y as f32);
+            if let Some(carry) = nn_shared::dragtext::pick(&self.tab().editor, pos) {
+                self.drag_carry = Some((carry, (x, y), false));
+                self.drag_drop = Some(pos);
+                self.block_anchor = None;
+                self.select_anchor = None;
+                self.window.request_redraw();
+                return;
+            }
         }
         self.caret_from_window(x as f32, y as f32, shift);
         // Alt+drag is the one-off rectangle; column mode makes every drag one.
@@ -13279,6 +13326,22 @@ impl State {
         // label without every one of those paths having to remember to.
         self.rest_tooltip(x as f32, y as f32);
 
+        // A selection the pointer picked up follows it, and nothing else does: a
+        // carry that passed over the tab strip must not reorder a tab on its way
+        // to a destination in the text.
+        if let Some((carry, press, active)) = self.drag_carry.clone() {
+            let moved = (x - press.0).abs() + (y - press.1).abs() > DRAG_SLOP;
+            if active || moved {
+                self.drag_carry = Some((carry, press, true));
+                let to = self.char_at_window(x as f32, y as f32);
+                if self.drag_drop != Some(to) {
+                    self.drag_drop = Some(to);
+                    self.window.request_redraw();
+                }
+            }
+            return;
+        }
+
         // A press on the floating Search window's title bar drags the window.
         if self.find_dialog.dragging() {
             self.find_dialog.drag_to(x as f32, y as f32);
@@ -13424,6 +13487,32 @@ impl State {
     ///
     /// The two fields are borrowed separately: the view reads the row it shaped
     /// while the editor is asked which row a line starts on.
+    /// Finishes a carry the pointer has let go of.
+    ///
+    /// A carry that never moved is a click: the selection collapses where the
+    /// press landed, exactly as pressing there with nothing carried would. A
+    /// carry that moved is dropped, copied when `Ctrl` is held -- Notepad++'s
+    /// two answers -- and the text that arrived is what the selection covers
+    /// afterwards, so the gesture can be repeated.
+    fn drop_carry(&mut self) {
+        let Some((carry, press, active)) = self.drag_carry.take() else {
+            return;
+        };
+        let to = self.drag_drop.take().unwrap_or(carry.from.start);
+        if !active {
+            let shift = self.modifiers.shift_key();
+            self.caret_from_window(press.0 as f32, press.1 as f32, shift);
+        } else {
+            let copy = self.modifiers.control_key();
+            let before = self.tab().editor.doc.revision();
+            let landed = nn_shared::dragtext::land(&mut self.tabs[self.active].editor, &carry, to, copy);
+            if landed.wrote() || self.tab().editor.doc.revision() != before {
+                self.refresh_brace();
+            }
+        }
+        self.window.request_redraw();
+    }
+
     fn char_at_window(&mut self, x: f32, y: f32) -> usize {
         let view = &self.view;
         let tab = &mut self.tabs[self.active];
@@ -14851,6 +14940,7 @@ impl ApplicationHandler<UserEvent> for App {
                     } else {
                         state.minimap_drag = false;
                         state.unit_drag = None;
+                        state.drop_carry();
                         state.find_dialog.end_drag();
                         state.drop_tab();
                         state.divider_drag = false;

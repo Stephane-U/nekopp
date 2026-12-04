@@ -1642,6 +1642,14 @@ together, which is what makes a split useful for comparing two versions of a
 file. "Monitoring (tail -f)" reloads the active document whenever it changes on
 disk without asking, for a log file that is still being written.
 
+There is no system tray, and no preference for one. Notepad++'s tray is a
+Windows shell object: it is what lets the window hide itself on close, and what
+its three System Tray preferences are about. A Linux desktop's equivalent is a
+StatusNotifier item on the session bus, which is a display-server question rather
+than an editor feature -- and one that would mean a D-Bus dependency in a program
+that has none. So closing the last window of this build exits, as the terminal's
+last tab always has.
+
 - Always on Top
 - Toggle Full Screen Mode (`F11`)
 - Post-It
@@ -2304,6 +2312,18 @@ matches need not be whole words, and the four rows are four different answers
 here because each of the four combinations is one of them. "Undo the Latest
 Added Multi-Select" removes the last caret without touching the text, and "Skip
 Current & Go to Next Multi-select" drops the current match and takes the next.
+
+A selection can also be *carried*. A press that lands inside one does not
+collapse it: moving the pointer past the drag threshold takes the text with it,
+a marker in the caret's colour shows where it would land, and the release writes
+it there. A release without moving is still an ordinary click, so pressing inside
+a selection and letting go collapses it as it always did. The move is one edit --
+one undo takes the whole gesture back -- and the selection ends up on what
+arrived, so a second drag takes hold of the result. `Ctrl` held on release copies
+instead of moving, which is Notepad++'s second answer, and a drop on the selection
+itself or on either of its edges writes nothing. The terminal has no pointer, so
+this is the window's gesture; the edit it makes is
+`nn_shared::dragtext`'s, which is where a test asks about it.
 
 Every caret is clamped to a character boundary and to the line, and the
 selections are normalised and merged when they overlap. That work is in
@@ -3151,9 +3171,10 @@ reader is looking at. `Function Completion from File`, in the Auto-Completion
 submenu, asks that file alone. The files are not in this tree: they are
 Notepad++'s data, and reading the reader's own copy is what keeps that licence
 question off this program. `Auto-Complete: From API File` turns the merge off,
-and a folder that is not there is a language with nothing extra to offer. In the
-terminal the same row offers the document's declarations, because a cell grid
-reads no XML folder.
+and a folder that is not there is a language with nothing extra to offer. Both
+front-ends read the same folder, once at start, and the same row offers the same
+names: the file is keyed by the language's own key, so `python.xml` answers for
+Python and a language with no file keeps the declarations it always had.
 
 Parameter hints (`Ctrl+Shift+Alt+Space`) show a one-line signature of the call
 the caret sits inside, with the argument being typed in the accent colour; the

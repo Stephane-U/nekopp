@@ -143,6 +143,7 @@ pub mod context;
 pub mod desktop;
 pub mod disk;
 pub mod dock;
+pub mod dragtext;
 pub mod doclist;
 pub mod filekind;
 pub mod filetype;

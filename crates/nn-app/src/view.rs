@@ -554,6 +554,13 @@ pub struct EditorView {
     /// What the strip says about each line, read once per frame from the tab's
     /// undo stack rather than remembered here.
     change_margin: Margin,
+    /// Where a selection being carried by the pointer would land.
+    ///
+    /// A character index, or `None` when nothing is being carried. The drop is
+    /// drawn as the caret's own accent bar, because that is what it is: a place
+    /// in the text where something would go, and the one mark in this view that
+    /// already means exactly that.
+    carry_drop: Option<usize>,
     padding: f32,
     /// The height available to the text, set by the renderer.
     ///
@@ -703,6 +710,7 @@ impl EditorView {
             fold_width: 14.0,
             show_change_history: true,
             change_margin: Margin::default(),
+            carry_drop: None,
             padding: 8.0,
             text_height: 0.0,
             content_top: 0.0,
@@ -1455,6 +1463,42 @@ impl EditorView {
     }
 
     /// The document line under window pixel `y`.
+    /// Says where a carried selection would land, or that nothing is carried.
+    ///
+    /// Set before a frame is drawn and cleared when the pointer lets go: the
+    /// view holds no pointer state of its own, so a drop marker that stayed
+    /// behind would be a mark nobody could explain.
+    pub fn set_carry_drop(&mut self, at: Option<usize>) {
+        self.carry_drop = at;
+    }
+
+    /// Draws the drop marker: a two-pixel bar at the column the text would
+    /// arrive at, tall as the line, in the caret's accent colour.
+    fn push_carry_drop(&self, editor: &Editor, quads: &mut QuadRenderer) {
+        let Some(at) = self.carry_drop else {
+            return;
+        };
+        let at = at.min(editor.doc.len_chars());
+        let line = editor.doc.char_to_line(at);
+        let column = at - editor.doc.line_to_char(line);
+        let row = match self.rows.iter().find(|row| {
+            row.line == line && row.start <= at && at <= row.end
+        }) {
+            Some(row) => row,
+            None => return,
+        };
+        let x = self.text_left() + (column as f32) * self.char_width
+            - editor.viewport.scroll_x;
+        let x = x.clamp(self.text_left(), self.text_right() - 2.0);
+        quads.push(
+            x,
+            self.y(editor.viewport.line_y(row.row)),
+            2.0,
+            self.line_height(),
+            self.theme.caret.to_linear(),
+        );
+    }
+
     pub fn line_at(&self, editor: &mut Editor, y: f32) -> usize {
         let total = editor.doc.visible_line_count();
         let row = editor.viewport.y_to_line(y - self.top(), total);
@@ -1673,6 +1717,7 @@ impl EditorView {
         self.push_style_marks(editor, quads);
         self.push_matches(editor, quads);
         self.push_selections(editor, quads);
+        self.push_carry_drop(editor, quads);
         self.push_folds(editor, quads);
         self.push_marks(editor, quads);
 
