@@ -3207,6 +3207,27 @@ pickers think. The GPU wants linear values, so the conversion happens once, in
 which is the one theme operation that deserves a chord: reading a file in
 daylight and at night is the same file.
 
+### The tones
+
+Notepad++'s Dark Mode is eight tones rather than one palette: Black, Red, Green,
+Blue, Purple, Cyan and Olive are the same dark frame with a hint of one hue, and
+Customized is the reader's own sixteen colours. The "Dark Mode Tone" row of the
+preferences dialog offers the eight, and the tint they lay is a small mix of the
+theme's chrome towards that hue -- the menu bar and its hot track, the toolbar,
+the tab strip, the find bar and the status bar, a tooltip, and the hairlines
+that edge them.
+
+Two things are deliberately outside it. The page is: the text, its syntax
+colours, the margin, the selection, the caret and the minimap keep the palette's
+own colours, because a tone is the colour of the furniture around the document.
+And a light palette is: Notepad++'s tones belong to Dark Mode, so a pale page
+with a navy menu bar is not something the row can produce. "Customized" lays no
+tint of its own, because this build's hand-picked colours are the sixteen slots
+of the Style Configurator, which are already applied on top of the theme.
+
+The tone is written to the settings file as one word, so it survives a restart
+and so the terminal and the window agree about it.
+
 ### The Style Configurator
 
 Sixteen slots: the nine syntax classes (default, keyword, type, string, comment,
@@ -3577,6 +3598,7 @@ Notepad++ page this build implements.
 | Row | Values | Default |
 |---|---|---|
 | Theme | The 50 choices | System |
+| Dark Mode Tone | Black, Red, Green, Blue, Purple, Cyan, Olive or Customized: the hint of colour a dark chrome wears | Black |
 | Font Size | Pixels, clamped to a sane range | 15 |
 | Window Scale | Follow the display, ×1.5, ×1.75, ×2 | Follow the display |
 | Tab Width | Columns, clamped | 4 |

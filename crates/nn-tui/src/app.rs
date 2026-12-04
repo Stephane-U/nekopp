@@ -1928,8 +1928,14 @@ impl App {
     /// reports none back. `System` therefore means dark here, which is what the
     /// terminals that draw a light page are in the minority about.
     fn apply_theme(&mut self) {
+        // The Dark Mode row's two halves, in the order they layer: the palette
+        // the theme names, the tone's tint over its chrome, then the sixteen
+        // colours the Style Configurator has edited by hand.
         let theme = nn_shared::theme::effective_theme(
-            nn_shared::catalogue::theme_of(self.settings.theme, None),
+            nn_shared::tone::toned(
+                nn_shared::catalogue::theme_of(self.settings.theme, None),
+                self.settings.tone,
+            ),
             &self.settings.styles,
         );
         self.palette = Palette::of(&theme);
@@ -11031,6 +11037,68 @@ mod tests {
         app.run(Action::Theme(ThemeChoice::ALL.len()));
         assert_eq!(app.settings.theme, choice);
         assert!(app.message().is_none(), "{:?}", app.message());
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn the_dark_mode_tone_row_reaches_the_screen_and_leaves_the_page_alone() {
+        // The row writes the settings when the dialog closes, so this takes the
+        // lock and a configuration folder of its own like the two rows above.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let home = own_config("tone");
+        let mut app = app("one\n");
+        let plain = app.theme;
+        // The default palette, untinted: Black is the chrome this build has
+        // always drawn.
+        assert_eq!(plain.menu_background, nn_shared::theme::Theme::DARK.menu_background);
+        app.prefs.open();
+        let row = nn_shared::prefs::Row::ALL
+            .iter()
+            .position(|held| *held == nn_shared::prefs::Row::Tone)
+            .expect("the tone row");
+        app.prefs.set_selected(row);
+        // One press down from Black is Red, and the row says so.
+        app.handle(Key::Right);
+        assert_eq!(app.settings.tone, nn_shared::tone::Tone::Red);
+        assert_eq!(
+            nn_shared::prefs::value_of(
+                &app.settings,
+                nn_shared::prefs::Row::Tone,
+                &[],
+                &|word| word.to_string(),
+            ),
+            "Red"
+        );
+        // Closing the dialog is what puts it on screen.
+        app.handle(Key::Escape);
+        assert!(!app.prefs.is_open(), "the dialog stayed up");
+        assert_ne!(app.theme.menu_background, plain.menu_background);
+        assert_eq!(
+            app.theme.menu_background,
+            nn_shared::tone::toned(plain, nn_shared::tone::Tone::Red).menu_background
+        );
+        // The tint stops at the furniture: the page, its margin and its text are
+        // the palette's own.
+        assert_eq!(app.theme.background, plain.background);
+        assert_eq!(app.theme.foreground, plain.foreground);
+        assert_eq!(app.theme.gutter_background, plain.gutter_background);
+        // And the palette the cell grid draws with followed, rather than the
+        // theme being resolved twice and the two disagreeing.
+        assert_eq!(
+            app.palette().background(crate::palette::Tone::Menu),
+            app.theme.menu_background
+        );
+        // The word is in the file, so the tone survives a restart.
+        let text = std::fs::read_to_string(home.join("npp").join("settings.txt"))
+            .expect("the settings file");
+        assert!(text.contains("tone red"), "{text}");
         match previous {
             Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
             None => std::env::remove_var("XDG_CONFIG_HOME"),

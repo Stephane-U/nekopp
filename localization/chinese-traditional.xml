@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="向上捲動一頁"/>
                 <Item id="Scroll Page Down" name="向下捲動一頁"/>
                 <Item id="Centre the Caret's Line" name="游標行置中"/>
+                <Item id="Dark Mode Tone" name="深色模式色調"/>
+                <Item id="Black" name="黑色"/>
+                <Item id="Red" name="紅色"/>
+                <Item id="Green" name="綠色"/>
+                <Item id="Blue" name="藍色"/>
+                <Item id="Purple" name="紫色"/>
+                <Item id="Cyan" name="青色"/>
+                <Item id="Olive" name="橄欖色"/>
+                <Item id="Customized" name="自訂"/>
             </Main>
         </Menu>
     </Native-Langue>

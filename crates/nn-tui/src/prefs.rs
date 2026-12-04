@@ -569,15 +569,14 @@ mod tests {
     fn right_and_left_step_the_lit_row_and_nothing_else() {
         let mut prefs = dialog();
         let mut settings = Settings::default();
-        // The third row is the tab width.
-        prefs.set_selected(3);
+        prefs.set_selected(row_of(Row::TabWidth));
         let before = settings.tab_width;
         prefs.handle(Key::Right, &mut settings);
         assert_eq!(settings.tab_width, before + 1);
         prefs.handle(Key::Left, &mut settings);
         assert_eq!(settings.tab_width, before);
         // A row it cannot honour leaves the setting alone.
-        prefs.set_selected(1);
+        prefs.set_selected(row_of(Row::FontSize));
         prefs.handle(Key::Right, &mut settings);
         assert_eq!(settings.font_size, Settings::default().font_size);
     }

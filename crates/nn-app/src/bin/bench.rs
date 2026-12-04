@@ -686,7 +686,7 @@ fn main() {
             .collect();
         menu.set_runs(&labels);
         view.set_theme(nn_app::styles::effective_theme(
-            themes::theme_of(settings.theme, None),
+            nn_shared::tone::toned(themes::theme_of(settings.theme, None), settings.tone),
             &settings.styles,
         ));
     }
@@ -877,7 +877,12 @@ fn main() {
             function_list: false,
             ..Settings::default()
         });
-        prefs.set_selected(2);
+        prefs.set_selected(
+            nn_app::prefs::Row::ALL
+                .iter()
+                .position(|row| *row == nn_app::prefs::Row::TabWidth)
+                .expect("the tab width row"),
+        );
     }
     if flags.confirm {
         // The close question, asked the way the window asks it: the sentence

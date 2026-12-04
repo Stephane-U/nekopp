@@ -46,6 +46,7 @@ use crate::color::Rgb;
 use crate::completion::AutoOptions;
 use crate::keymap::Keymap;
 use crate::theme::Slot;
+use crate::tone::Tone;
 
 /// The port the listener takes when no other was asked for.
 pub const DEFAULT_PORT: u16 = 8085;
@@ -719,6 +720,11 @@ impl IndentOverride {
 pub struct Settings {
     /// Which palette to draw with.
     pub theme: ThemeChoice,
+    /// The hint of colour the dark chrome wears, which is the Dark Mode row's
+    /// Tones. It lays its tint over a dark theme and leaves a light one alone,
+    /// so a reader who follows the desktop gets the tint in the evening and the
+    /// plain page at noon.
+    pub tone: Tone,
     /// The editor font size in pixels.
     pub font_size: f32,
     /// How big the window furniture is drawn: the menu bar, the toolbar, the tab
@@ -1411,6 +1417,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: ThemeChoice::System,
+            tone: Tone::Black,
             font_size: 15.0,
             ui_scale: 0.0,
             tab_width: 4,
@@ -1552,6 +1559,7 @@ impl Settings {
                 "theme" => {
                     settings.theme = ThemeChoice::from_key(value).unwrap_or_default()
                 }
+                "tone" => settings.tone = Tone::from_key(value).unwrap_or_default(),
                 "font_size" => {
                     if let Ok(size) = value.parse::<f32>() {
                         settings.font_size = size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
@@ -1840,6 +1848,7 @@ impl Settings {
         let on_off = |value: bool| if value { "on" } else { "off" };
         let mut out = String::from("# Neko++ settings\n");
         out.push_str(&format!("theme {}\n", self.theme.key()));
+        out.push_str(&format!("tone {}\n", self.tone.key()));
         out.push_str(&format!("font_size {}\n", self.font_size));
         out.push_str(&format!("ui_scale {}\n", self.ui_scale));
         out.push_str(&format!("tab_width {}\n", self.tab_width));
@@ -3247,6 +3256,29 @@ mod tests {
     #[test]
     fn the_default_theme_follows_the_desktop() {
         assert_eq!(Settings::default().theme, ThemeChoice::System);
+    }
+
+    #[test]
+    fn every_tone_keyword_round_trips() {
+        for tone in Tone::ALL {
+            let text = format!("tone {}\n", tone.key());
+            assert_eq!(Settings::parse(&text).tone, tone);
+            // And it is written back as the same word, so a restart keeps it.
+            let mut settings = Settings::default();
+            settings.tone = tone;
+            assert!(settings.render().contains(&format!("tone {}\n", tone.key())));
+            assert_eq!(Settings::parse(&settings.render()).tone, tone);
+        }
+    }
+
+    #[test]
+    fn a_file_from_before_the_tone_row_opens_black() {
+        // The row is new; a settings file without the line has no opinion about
+        // it, and Black is the chrome the editor has always drawn.
+        assert_eq!(Settings::default().tone, Tone::Black);
+        assert_eq!(Settings::parse("theme dark\n").tone, Tone::Black);
+        // A keyword that is not one of the eight is a typo, not a new tone.
+        assert_eq!(Settings::parse("tone mauve\n").tone, Tone::Black);
     }
 
     #[test]

@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Scorri di una pagina in su"/>
                 <Item id="Scroll Page Down" name="Scorri di una pagina in giù"/>
                 <Item id="Centre the Caret's Line" name="Centra la riga del cursore"/>
+                <Item id="Dark Mode Tone" name="Tonalità modalità scura"/>
+                <Item id="Black" name="Nero"/>
+                <Item id="Red" name="Rosso"/>
+                <Item id="Green" name="Verde"/>
+                <Item id="Blue" name="Blu"/>
+                <Item id="Purple" name="Viola"/>
+                <Item id="Cyan" name="Ciano"/>
+                <Item id="Olive" name="Oliva"/>
+                <Item id="Customized" name="Personalizzata"/>
             </Main>
         </Menu>
     </Native-Langue>

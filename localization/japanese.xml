@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="1ページ上へスクロール"/>
                 <Item id="Scroll Page Down" name="1ページ下へスクロール"/>
                 <Item id="Centre the Caret's Line" name="カーソル行を中央に"/>
+                <Item id="Dark Mode Tone" name="ダークモードの色調"/>
+                <Item id="Black" name="黒"/>
+                <Item id="Red" name="赤"/>
+                <Item id="Green" name="緑"/>
+                <Item id="Blue" name="青"/>
+                <Item id="Purple" name="紫"/>
+                <Item id="Cyan" name="シアン"/>
+                <Item id="Olive" name="オリーブ"/>
+                <Item id="Customized" name="カスタム"/>
             </Main>
         </Menu>
     </Native-Langue>

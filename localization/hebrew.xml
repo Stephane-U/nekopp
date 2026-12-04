@@ -658,6 +658,15 @@
                 <Item id="Scroll Page Up" name="גלילה עמוד למעלה"/>
                 <Item id="Scroll Page Down" name="גלילה עמוד למטה"/>
                 <Item id="Centre the Caret's Line" name="מרכוז שורת הסמן"/>
+                <Item id="Dark Mode Tone" name="גוון מצב כהה"/>
+                <Item id="Black" name="שחור"/>
+                <Item id="Red" name="אדום"/>
+                <Item id="Green" name="ירוק"/>
+                <Item id="Blue" name="כחול"/>
+                <Item id="Purple" name="סגול"/>
+                <Item id="Cyan" name="ציאן"/>
+                <Item id="Olive" name="זית"/>
+                <Item id="Customized" name="מותאם אישית"/>
             </Main>
         </Menu>
     </Native-Langue>

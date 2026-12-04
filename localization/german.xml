@@ -655,6 +655,15 @@
                 <Item id="Scroll Page Up" name="Eine Seite nach oben scrollen"/>
                 <Item id="Scroll Page Down" name="Eine Seite nach unten scrollen"/>
                 <Item id="Centre the Caret's Line" name="Cursorzeile zentrieren"/>
+                <Item id="Dark Mode Tone" name="Dunkelmodus-Farbton"/>
+                <Item id="Black" name="Schwarz"/>
+                <Item id="Red" name="Rot"/>
+                <Item id="Green" name="Grün"/>
+                <Item id="Blue" name="Blau"/>
+                <Item id="Purple" name="Lila"/>
+                <Item id="Cyan" name="Türkis"/>
+                <Item id="Olive" name="Oliv"/>
+                <Item id="Customized" name="Angepasst"/>
             </Main>
         </Menu>
     </Native-Langue>

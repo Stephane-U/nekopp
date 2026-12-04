@@ -1266,6 +1266,9 @@ impl Preferences {
                 .map(|mode| mode.label()),
         );
         labels.extend(ThemeChoice::ALL.iter().map(|choice| choice.label()));
+        // The Dark Mode row's eight tones. The row's own label comes from the row
+        // list above; these are the words its value cycles through.
+        labels.extend(nn_shared::tone::Tone::ALL.iter().map(|tone| tone.label()));
         labels
     }
 
@@ -1298,6 +1301,13 @@ mod tests {
 
     fn dialog() -> Preferences {
         Preferences::new(Metrics::new(15.0, 20.0), Family::Monospace, 8.0)
+    }
+
+    /// The row's place in the dialog, so a test names the row it means instead
+    /// of counting where it sits: a row added above another moves every index
+    /// below it, and a test that counted would fail for the wrong reason.
+    fn row_of(row: Row) -> usize {
+        Row::ALL.iter().position(|held| *held == row).expect("a row")
     }
 
     #[test]
@@ -1487,7 +1497,7 @@ mod tests {
     fn adjusting_the_font_size_steps_by_one() {
         let mut prefs = dialog();
         prefs.open(&Settings::default());
-        prefs.set_selected(1);
+        prefs.set_selected(row_of(Row::FontSize));
         assert!(prefs.adjust(1));
         assert_eq!(prefs.settings().font_size, 16.0);
         assert!(prefs.adjust(-1));
@@ -1501,7 +1511,7 @@ mod tests {
             font_size: MAX_FONT_SIZE,
             ..Settings::default()
         });
-        prefs.set_selected(1);
+        prefs.set_selected(row_of(Row::FontSize));
         assert!(!prefs.adjust(1));
         assert_eq!(prefs.settings().font_size, MAX_FONT_SIZE);
     }
@@ -1513,7 +1523,7 @@ mod tests {
             tab_width: MIN_TAB_WIDTH,
             ..Settings::default()
         });
-        prefs.set_selected(2);
+        prefs.set_selected(row_of(Row::TabWidth));
         assert!(!prefs.adjust(-1));
         assert_eq!(prefs.settings().tab_width, MIN_TAB_WIDTH);
     }
@@ -1776,7 +1786,11 @@ mod tests {
     /// Long enough to hang past the bottom of the dialog whatever the dialog's
     /// height is: the bundled lists are one row shorter than the dialog, and a
     /// test that leaned on their length would break every time a row was added.
-    const LONG_LIST: usize = 80;
+    /// A list longer than the dialog is tall, so the panel has to scroll rather
+    /// than stand whole. Read off the row count rather than typed: the dialog
+    /// grows a row now and then, and a list that stops being longer than it is
+    /// tall would stop testing what this is here for.
+    const LONG_LIST: usize = ROWS + 10;
 
     /// Opens `row`'s panel on a list of [`LONG_LIST`] entries.
     ///
@@ -2426,7 +2440,7 @@ mod tests {
         assert!(!prefs.picker_open());
         assert!(prefs.is_open());
         // And a row that holds a value rather than a list opens nothing.
-        prefs.set_selected(1);
+        prefs.set_selected(row_of(Row::Tone));
         assert!(!prefs.open_picker());
     }
 
@@ -2526,19 +2540,22 @@ mod tests {
                 .expect("a second line")
                 .to_string()
         };
-        let value = prefs.value(Row::FontSize);
+        // The row directly under the theme row, whichever it is: the panel hangs
+        // from the first row, so the second line is the one it can cover.
+        let row = Row::ALL[1];
+        let value = prefs.value(row);
         // The column is measured from the widest label, so it is asked for rather
         // than typed: a longer row elsewhere in the dialog moves it.
         let column = prefs.value_column();
         let blanked = format!(
             "{:<column$}{}",
-            "Font Size",
+            row.label(),
             " ".repeat(value.chars().count())
         );
         assert_eq!(second(&prefs), blanked);
         prefs.close_picker();
         prefs.prepare(&mut FontSystem::new());
-        assert_eq!(second(&prefs), format!("{:<column$}{value}", "Font Size"));
+        assert_eq!(second(&prefs), format!("{:<column$}{value}", row.label()));
     }
 
     #[test]
