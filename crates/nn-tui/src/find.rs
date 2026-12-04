@@ -963,6 +963,16 @@ impl Find {
         &self.query
     }
 
+    /// What a recording keeps of this bar: how the pattern is read, and whether
+    /// the walk wraps.
+    ///
+    /// The hits are not part of it, because they describe the document as it was
+    /// when the bar last searched; a macro replays against the document it has
+    /// made by then, and reads the same options off the step.
+    pub fn step_options(&self) -> (SearchOptions, bool) {
+        (self.options(), self.wrap)
+    }
+
     /// Every match in `doc`, as results-list rows named after tab `tab`.
     ///
     /// Searched again from the document rather than read off the bar's own

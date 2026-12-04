@@ -2652,9 +2652,22 @@ layout.
 
 The recorded steps are: insert text, overwrite one character, backspace, delete
 forward, delete the selection, move the caret (with or without extending),
-select all, undo and redo. Those are the operations a keystroke produces, and
-they are enough to record ordinary editing without recording the mouse, the
-menus, or anything that depends on where a window is.
+select the next or previous match of a pattern, select all, undo and redo. Those
+are the operations a keystroke produces, and they are enough to record ordinary
+editing without recording the mouse, the menus, or anything that depends on
+where a window is.
+
+A find step keeps the pattern and its options -- case, whole word, how the
+pattern is read, `.` across lines, and whether the walk wraps -- and not the
+match it landed on. A macro plays against a document its own earlier steps have
+edited, so an offset recorded at the time would point at whatever came to stand
+there; the search is therefore run again at replay, from the selection, and lands
+on the next hit the way Find Next does. A pattern that no longer compiles, and
+one that matches nothing, leave the selection alone and the rest of the macro
+plays on: a step that finds nothing is a step that does nothing, not a reason to
+stop halfway. What a find step does not carry is the scope a search can be
+confined to, because the selection it was confined to need not exist by the time
+the macro plays.
 
 Replay goes through the same editor methods the keyboard does, so a macro cannot
 do anything a person could not, and it inherits every guarantee those methods
@@ -2681,10 +2694,9 @@ row asked the shell for a program called `Macro 1 (3 steps)`. The rows it adds
 sit below a separator, so the five commands above them never move, and saving the
 same recording twice replaces the row instead of adding a second one. The label
 says how long the macro is -- `Macro 1 (3 steps)` -- because a row is the only
-place a reader can see what a saved macro contains. There is no row yet for
-deleting a saved macro or for binding one to a chord: a macro is removed by
-taking its `macro` line out of `settings.txt`, which is stated here rather than
-left to be discovered.
+place a reader can see what a saved macro contains. A saved macro is deleted
+from its own row in the Macro menu, and it can be given a chord like any other
+command.
 
 ## Languages and Syntax Highlighting
 

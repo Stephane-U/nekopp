@@ -36,7 +36,7 @@ use nn_core::symbols::scan;
 use nn_core::{
     parse_query, path_prefix, prefix_range, split_replacement, Document, Editor, Encoding,
     EolMode, FindInFiles, Repeat, Typed, Highlighter, Macro, Motion,
-    Step as Recorded, Tree, UdlSet, Which, MAX_CANDIDATES,
+    Find as FindStep, Step as Recorded, Tree, UdlSet, Which, MAX_CANDIDATES,
 };
 use nn_shared::action::{Action, WindowSort};
 use nn_shared::completion::{
@@ -5269,6 +5269,27 @@ impl App {
         self.recorder.record(step);
     }
 
+    /// Steps the find bar forward or back, recording the step on the way.
+    ///
+    /// Recorded here rather than in the bar, because the bar is a widget and the
+    /// recorder belongs to the program; and only when there is a pattern,
+    /// because a find with nothing to look for is a step that would do nothing
+    /// the day it plays too. A bar with no pattern at all (`F3` before anything
+    /// was ever searched for) records nothing and steps nowhere.
+    fn search_step(&mut self, forward: bool) {
+        let pattern = self.find.pattern().to_string();
+        if !pattern.is_empty() {
+            let (options, wrap) = self.find.step_options();
+            self.record(Recorded::Find(FindStep {
+                pattern,
+                options,
+                wrap,
+                backwards: !forward,
+            }));
+        }
+        self.find.step(&mut self.tabs[self.active].editor, forward);
+    }
+
     /// Moves the caret, recording the motion on the way.
     fn moved(&mut self, motion: Motion, extend: bool) {
         // A motion that does not extend is a new intent, so a half-finished
@@ -7863,7 +7884,7 @@ fn save_langs(langs: &UdlSet) {
 /// itself is a stack overflow waiting for the next edit.
 impl nn_shared::host::Host for App {
     fn find_previous(&mut self) {
-        self.find.step(&mut self.tabs[self.active].editor, false);
+        self.search_step(false);
     }
 
     fn new_document(&mut self) {
@@ -8017,7 +8038,7 @@ impl nn_shared::host::Host for App {
     }
 
     fn find_next(&mut self) {
-        self.find.step(&mut self.tabs[self.active].editor, true);
+        self.search_step(true);
     }
 
     fn find_in_files(&mut self) {
@@ -13185,6 +13206,60 @@ mod tests {
                 Recorded::Backspace,
             ]
         );
+    }
+
+    #[test]
+    fn a_recording_catches_a_find_next_and_replays_it() {
+        let mut app = app("one two one\n");
+        // The search is set up before the recording: what a macro keeps is the
+        // step, not the state the bar happened to be in.
+        app.run(Action::Find);
+        for ch in "one".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Escape);
+        app.run(Action::ToggleRecording);
+        app.handle(Key::Function(3));
+        app.handle(Key::Function(3));
+        app.run(Action::ToggleRecording);
+        let step = Recorded::Find(FindStep {
+            pattern: "one".to_string(),
+            options: nn_core::SearchOptions::default(),
+            wrap: true,
+            backwards: false,
+        });
+        assert_eq!(app.recorder.steps(), &[step.clone(), step]);
+        // Replayed against the document as it stands, from the caret: the same
+        // two walks, landing on the second `one` the second time.
+        app.tab_mut().editor.select_range(0..0);
+        app.run(Action::PlayMacro);
+        assert_eq!(app.tab().editor.selection_start(), 8);
+        assert_eq!(app.tab().editor.selection_end(), 11);
+        // Find Previous is the same step the other way, so a recording that
+        // walked back replays back.
+        app.run(Action::ToggleRecording);
+        app.run(Action::FindPrev);
+        app.run(Action::ToggleRecording);
+        assert_eq!(
+            app.recorder.steps(),
+            &[Recorded::Find(FindStep {
+                pattern: "one".to_string(),
+                options: nn_core::SearchOptions::default(),
+                wrap: true,
+                backwards: true,
+            })]
+        );
+    }
+
+    #[test]
+    fn a_find_with_no_pattern_is_not_a_step() {
+        let mut app = app("one two one\n");
+        app.run(Action::ToggleRecording);
+        // F3 with nothing ever searched for: a step that would do nothing the
+        // day it played is not worth keeping.
+        app.handle(Key::Function(3));
+        app.run(Action::ToggleRecording);
+        assert!(app.recorder.steps().is_empty(), "{:?}", app.recorder.steps());
     }
 
     #[test]

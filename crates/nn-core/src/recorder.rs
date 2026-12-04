@@ -26,6 +26,7 @@
 //! methods make — undo grouping, caret clamping, selection normalisation.
 
 use crate::editor::{Editor, Motion};
+use crate::search::{Search, SearchMode, SearchOptions};
 
 /// The most times a recording is played, for "Run a Macro Multiple Times".
 ///
@@ -112,6 +113,29 @@ impl Which {
     }
 }
 
+/// A find, as a recording keeps it: what to look for, and how.
+///
+/// The pattern is a value rather than a borrow of the search box because the
+/// box is gone by the time a macro plays; and it is stored uncompiled, because
+/// a pattern that no longer compiles -- an `Extended` reading of a text that
+/// gained a stray backslash, say -- is a step that does nothing rather than a
+/// macro that fails to open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Find {
+    /// The pattern as it was typed.
+    pub pattern: String,
+    /// Case, whole word, how the pattern is read, and `.` across lines.
+    pub options: SearchOptions,
+    /// Whether the search wraps at the ends of the document.
+    ///
+    /// Recorded because the two search boxes have the option and a macro that
+    /// jumped to the top of the document after finding nothing at the bottom
+    /// would be doing what the recording was told not to.
+    pub wrap: bool,
+    /// Whether this is Find Previous rather than Find Next.
+    pub backwards: bool,
+}
+
 /// One recorded editor call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Step {
@@ -131,6 +155,12 @@ pub enum Step {
     DeleteSelection,
     /// Move the caret, optionally extending the selection.
     Move(Motion, bool),
+    /// Select the next or previous match of a pattern, as Find Next does.
+    ///
+    /// The pattern is kept rather than the range it landed on: a macro plays
+    /// against a document its own earlier steps have moved text about, so an
+    /// offset recorded at the time would point at whatever came to stand there.
+    Find(Find),
     /// Select the whole document.
     SelectAll,
     /// Undo one step.
@@ -159,6 +189,30 @@ impl Step {
             Step::SelectAll => "select-all".to_string(),
             Step::Undo => "undo".to_string(),
             Step::Redo => "redo".to_string(),
+            Step::Find(find) => {
+                // `find:<flags>:<pattern>`, with the flags in one fixed order so
+                // that two recordings of the same search are the same token and
+                // a saved macro list does not grow rows that differ by spelling.
+                let mut flags = String::from(if find.backwards { "b" } else { "f" });
+                if find.options.case_sensitive {
+                    flags.push('c');
+                }
+                if find.options.whole_word {
+                    flags.push('w');
+                }
+                if find.options.dot_matches_newline {
+                    flags.push('n');
+                }
+                match find.options.mode {
+                    SearchMode::Normal => {}
+                    SearchMode::Extended => flags.push('x'),
+                    SearchMode::Regex => flags.push('e'),
+                }
+                if !find.wrap {
+                    flags.push('o');
+                }
+                format!("find:{flags}:{}", escape(&find.pattern))
+            }
         }
     }
 
@@ -197,6 +251,40 @@ impl Step {
                     _ => return None,
                 };
                 Some(Step::Move(motion, extend))
+            }
+            "find" => {
+                let (flags, pattern) = rest.split_once(':')?;
+                let mut direction = None;
+                let mut options = SearchOptions::default();
+                let mut wrap = true;
+                for flag in flags.chars() {
+                    match flag {
+                        // A direction has to be said once, and one of the two:
+                        // a step that goes nowhere is a token written wrong.
+                        'f' if direction.is_none() => direction = Some(false),
+                        'b' if direction.is_none() => direction = Some(true),
+                        'c' => options.case_sensitive = true,
+                        'w' => options.whole_word = true,
+                        'n' => options.dot_matches_newline = true,
+                        'o' => wrap = false,
+                        // One reading of the pattern at a time, so a token with
+                        // two is refused rather than replayed as whichever came
+                        // first in the enum.
+                        'x' if options.mode == SearchMode::Normal => {
+                            options.mode = SearchMode::Extended;
+                        }
+                        'e' if options.mode == SearchMode::Normal => {
+                            options.mode = SearchMode::Regex;
+                        }
+                        _ => return None,
+                    }
+                }
+                Some(Step::Find(Find {
+                    pattern: unescape(pattern),
+                    options,
+                    wrap,
+                    backwards: direction?,
+                }))
             }
             _ => None,
         }
@@ -352,6 +440,7 @@ impl Macro {
                     editor.delete_all_selections();
                 }
                 Step::Move(motion, extend) => editor.move_caret(*motion, *extend),
+                Step::Find(find) => replay_find(editor, find),
                 Step::SelectAll => editor.select_all(),
                 Step::Undo => {
                     editor.undo();
@@ -362,6 +451,47 @@ impl Macro {
             }
         }
         self.steps.len()
+    }
+}
+
+/// Selects the next or previous match of `find`, the way Find Next does.
+///
+/// The list of matches is built at replay time from the document as it stands,
+/// and the walk starts from the selection, which is the rule every Find Next in
+/// this program follows: the first hit at or after the selection going forward,
+/// the last one that ends at or before it going back, and the far end of the
+/// document when that falls off -- unless the recording said it does not wrap.
+///
+/// A pattern that no longer compiles, and one that matches nothing, leave the
+/// selection alone. A macro is a sequence of edits someone asked for; failing to
+/// find the next hit is a step that does nothing, not a reason to stop halfway
+/// through the rest of the recording.
+fn replay_find(editor: &mut Editor, find: &Find) {
+    if find.pattern.is_empty() {
+        return;
+    }
+    let Ok(search) = Search::new(&find.pattern, find.options) else {
+        return;
+    };
+    let hits = search.find_all(&editor.doc);
+    if hits.is_empty() {
+        return;
+    }
+    let stepped = if find.backwards {
+        let from = editor.selection_start();
+        hits.iter().rposition(|hit| hit.end <= from)
+    } else {
+        let from = editor.selection_end();
+        hits.iter().position(|hit| hit.start >= from)
+    };
+    let index = match stepped {
+        Some(index) => index,
+        None if find.wrap && find.backwards => hits.len() - 1,
+        None if find.wrap => 0,
+        None => return,
+    };
+    if let Some(hit) = hits.get(index) {
+        editor.select_range(hit.clone());
     }
 }
 
@@ -617,6 +747,32 @@ mod tests {
             Step::DeleteSelection,
             Step::Move(Motion::LineEnd, false),
             Step::Move(Motion::WordLeft, true),
+            Step::Find(Find {
+                pattern: "needle".into(),
+                options: SearchOptions::default(),
+                wrap: true,
+                backwards: false,
+            }),
+            Step::Find(Find {
+                pattern: "a;b\\c".into(),
+                options: SearchOptions {
+                    case_sensitive: true,
+                    whole_word: true,
+                    mode: SearchMode::Regex,
+                    dot_matches_newline: true,
+                },
+                wrap: false,
+                backwards: true,
+            }),
+            Step::Find(Find {
+                pattern: "tab\there".into(),
+                options: SearchOptions {
+                    mode: SearchMode::Extended,
+                    ..SearchOptions::default()
+                },
+                wrap: true,
+                backwards: true,
+            }),
             Step::SelectAll,
             Step::Undo,
             Step::Redo,
@@ -631,6 +787,105 @@ mod tests {
         assert_eq!(Step::from_token("move:line-end:2"), None);
         // An overwrite is one character; two would be a token written wrong.
         assert_eq!(Step::from_token("overwrite:ab"), None);
+    }
+
+    #[test]
+    fn a_find_token_says_where_how_and_what_in_that_order() {
+        // The flags are written in one fixed order, so the same search recorded
+        // twice is the same token and the saved list gains no near-duplicate.
+        let find = Find {
+            pattern: "a;b".into(),
+            options: SearchOptions {
+                case_sensitive: true,
+                whole_word: true,
+                mode: SearchMode::Regex,
+                dot_matches_newline: true,
+            },
+            wrap: false,
+            backwards: true,
+        };
+        assert_eq!(Step::Find(find.clone()).token(), "find:bcwneo:a\\;b");
+        // Nothing on but the direction: the shortest token a Find Next writes.
+        let plain = Find {
+            pattern: "x".into(),
+            options: SearchOptions::default(),
+            wrap: true,
+            backwards: false,
+        };
+        assert_eq!(Step::Find(plain).token(), "find:f:x");
+        // A token written wrong is refused rather than replayed as something
+        // else: a step with no direction, one with both, and two readings of
+        // the pattern at once.
+        for bad in [
+            "find::x",       // no direction
+            "find:fb:x",     // both
+            "find:xe:x",     // two modes
+            "find:xe:x",     // and again, from the other order
+            "find:z:x",      // a flag nothing here uses
+            "find:f",        // no pattern at all, not even an empty one
+            "find:bfbc:x",   // a direction repeated
+        ] {
+            assert_eq!(Step::from_token(bad), None, "{bad}");
+        }
+        // An empty pattern is a find that finds nothing, which is what the
+        // shells refuse to record; reading one back is still not an error.
+        assert!(Step::from_token("find:f:").is_some());
+    }
+
+    #[test]
+    fn a_find_step_selects_the_next_match_and_wraps_unless_told_not_to() {
+        let text = "one two one\ntwo";
+        let at_match = |pattern: &str, backwards: bool, wrap: bool, from: usize| {
+            let m = Macro::from_steps(vec![Step::Find(Find {
+                pattern: pattern.into(),
+                options: SearchOptions::default(),
+                wrap,
+                backwards,
+            })]);
+            let mut ed = editor(text);
+            ed.select_range(from..from);
+            m.play(&mut ed);
+            (ed.selection_start(), ed.selection_end())
+        };
+        // Forward from the start: the first `one`, at the top of the document.
+        assert_eq!(at_match("one", false, true, 0), (0, 3));
+        // From inside the first hit the next one is the second: a step walks,
+        // it does not keep selecting what is already selected.
+        assert_eq!(at_match("one", false, true, 1), (8, 11));
+        // Past the last hit it comes back to the top, which is what Find Next
+        // does -- and stays put when the recording said it does not wrap.
+        assert_eq!(at_match("one", false, true, text.len()), (0, 3));
+        assert_eq!(at_match("one", false, false, text.len()), (15, 15));
+        // Backwards, from the end: the last hit, then the one before it.
+        assert_eq!(at_match("one", true, true, text.len()), (8, 11));
+        assert_eq!(at_match("one", true, true, 9), (0, 3));
+        // And from before the first hit it wraps to the last.
+        assert_eq!(at_match("one", true, true, 0), (8, 11));
+        assert_eq!(at_match("one", true, false, 0), (0, 0));
+    }
+
+    #[test]
+    fn a_find_step_that_matches_nothing_leaves_the_selection_alone() {
+        // A macro plays on: a pattern that no longer matches is a step that does
+        // nothing, not a reason to stop halfway through the recording.
+        for pattern in ["absent", "(unclosed", ""] {
+            let m = Macro::from_steps(vec![
+                Step::Find(Find {
+                    pattern: pattern.into(),
+                    options: SearchOptions {
+                        mode: SearchMode::Regex,
+                        ..SearchOptions::default()
+                    },
+                    wrap: true,
+                    backwards: false,
+                }),
+                Step::Insert("!".into()),
+            ]);
+            let mut ed = editor("abc");
+            ed.select_range(1..1);
+            assert_eq!(m.play(&mut ed), 2, "{pattern}");
+            assert_eq!(ed.doc.text(), "a!bc", "{pattern}");
+        }
     }
 
     #[test]

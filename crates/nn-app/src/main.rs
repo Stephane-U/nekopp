@@ -53,7 +53,7 @@ use nn_core::{
     file_stamp, lines, now_secs, path_prefix, prefix_range,
     parse_query, scan_symbols, split_replacement,
     Document, Editor, Encoding, EolMode, FindInFiles, Highlighter, Macro, Motion,
-    Projects, Repeat, Step, Tree, Typed, UdlSet, Which,
+    Find, Projects, Repeat, Step, Tree, Typed, UdlSet, Which,
     MAX_CANDIDATES,
 };
 use nn_shared::completion::{function_items, path_items, pooled_items, word_items};
@@ -5968,8 +5968,26 @@ impl State {
         self.window.request_redraw();
     }
 
-    /// Moves to the next or previous match.
+    /// Moves to the next or previous match, recording the step on the way.
+    ///
+    /// Recorded here rather than at each command, because everything that walks
+    /// the matches comes through this line: the menu's Find Next, the bar's
+    /// button, the Enter that follows a replacement, and the Shift that walks
+    /// back. The step keeps the pattern and the options rather than the match it
+    /// landed on -- a macro replays against a document its own earlier steps have
+    /// edited, so an offset would point at whatever came to stand there -- and a
+    /// bar with an empty query records nothing, because a find with nothing to
+    /// look for is a step that would do nothing the day it plays too.
     fn step_match(&mut self, backwards: bool) {
+        let pattern = self.find.query.text().to_string();
+        if !pattern.is_empty() {
+            self.recorder.record(Step::Find(Find {
+                pattern,
+                options: self.find.options,
+                wrap: self.find.wrap,
+                backwards,
+            }));
+        }
         let caret = self.tab().editor.caret();
         let hit = if backwards {
             self.find.prev_from(caret)
