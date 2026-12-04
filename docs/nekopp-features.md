@@ -740,8 +740,20 @@ rows stay three different answers here too -- `Skip Current & Go to Next` steps
 over one, and `Undo the Latest Added Multi-Select` takes the newest one back and
 stops at the last, because a document with no caret has nowhere to type. The
 window's two `Add Caret` rows live in its right-click menu, which this shell has
-for the tab strip and not yet for the text: the commands are bindable, so a
-chord set in the preferences reaches them.
+for the tab strip and not yet for the text; the commands are bound to the
+window's `Ctrl+Alt+Up` and `Ctrl+Alt+Down`, and an arrow is the one key whose
+sequence carries a modifier, so those two chords arrive here and the Edit menu's
+rows carry them.
+
+Taking a caret back is the same set seen from the other side. The window's
+`Ctrl+Click` is a toggle -- a click on a caret that is already there removes it
+-- and a cell grid has no pointer, so the removal acts on the outer edge: the
+set grows from the outside inwards, which makes the caret the last press added
+the one the next press takes away. `Remove Caret Above` and `Remove Caret Below`
+are that press, on `Ctrl+Alt+Shift+Up` and `Down` and in the Edit menu beside
+the two rows that add, and the rule is `nn_shared::carets`'s so both front-ends
+take the same caret away. The last caret never goes, and the bar says
+`Only one caret left` rather than pretending the press did something.
 
 **Column mode** is the window's: `Column Mode...` in the Edit menu turns `Shift`
 and an arrow into a rectangle rather than a run, and the row says which way it
@@ -877,9 +889,9 @@ key no terminal sends, the parser can read the byte as another key, the lookup
 can land on another command, the menu can print a chord that does not fire, and
 the command can turn out to be one this shell has not got -- and only the last
 of them is visible. Each is a test in `crates/nn-tui/src/audit.rs`, and each
-reads the real keymap, the real parser and the real menu tree: the twenty-nine
+reads the real keymap, the real parser and the real menu tree: the twenty-seven
 chords a terminal has no byte for are written down, so is every command a test
-must not press, and the tests press all seventy-four bindings and hold the menu
+must not press, and the tests press all seventy-six bindings and hold the menu
 to printing a chord exactly where that key exists. What the audit found is fixed
 rather than recorded. `Ctrl+Alt+T` flips the theme by brightness, `Ctrl+Alt+D`
 inserts the stamp, `Ctrl+Alt+I` opens the find bar, and `F12` is
@@ -887,7 +899,10 @@ distraction-free mode -- the strip and the status row go and the text takes
 their row. Four rows the window reached by a chord no terminal sends now stand
 where the window keeps their neighbours: `Document Peeker` in Window,
 `Select Line` in Line Operations, and `Add Caret Above` and `Add Caret Below` in
-Edit. The window has its own half of the audit, in `crates/nn-app/src/main.rs`:
+Edit -- and since an arrow carries its modifiers inside its own sequence rather
+than in a byte, those two keep the window's `Ctrl+Alt+Up` and `Down`, and the
+pair that takes a caret back keeps `Ctrl+Alt+Shift+Up` and `Down` as well. The
+window has its own half of the audit, in `crates/nn-app/src/main.rs`:
 every default chord is handed to `chord_of` as the key event a platform reports,
 and has to come back as the chord it was written as, which is the test that
 would have caught `Ctrl+H` being read as a Backspace. One command is still a
@@ -4837,6 +4852,8 @@ to scan than one that starts with `Ctrl+A`.
 | `Ctrl+Alt+D` | Insert Date Time | `insert_datetime` |
 | `Ctrl+Alt+Up` | Add Caret Above | `add_caret_above` |
 | `Ctrl+Alt+Down` | Add Caret Below | `add_caret_below` |
+| `Ctrl+Alt+Shift+Up` | Remove Caret Above | `remove_caret_above` |
+| `Ctrl+Alt+Shift+Down` | Remove Caret Below | `remove_caret_below` |
 | `F11` | Toggle Full Screen Mode | `full_screen` |
 | `F12` | Distraction Free Mode | `distraction_free` |
 | `Ctrl+Alt+B` | Cycle Tab Layout | `tab_layout` |

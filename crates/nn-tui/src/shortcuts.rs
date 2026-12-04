@@ -89,6 +89,20 @@ pub fn chord_of(key: Key) -> Option<Chord> {
                 KeyName::PageDown
             },
         },
+        // The four arrow chords, whose modifiers a terminal keeps inside the
+        // sequence: the window's caret pair and the two that take one back.
+        Key::CtrlAltUp | Key::CtrlAltDown | Key::CtrlAltShiftUp | Key::CtrlAltShiftDown => {
+            Chord {
+                ctrl: true,
+                shift: matches!(key, Key::CtrlAltShiftUp | Key::CtrlAltShiftDown),
+                alt: true,
+                key: if matches!(key, Key::CtrlAltUp | Key::CtrlAltShiftUp) {
+                    KeyName::Up
+                } else {
+                    KeyName::Down
+                },
+            }
+        }
         Key::Function(number) => Chord {
             ctrl: false,
             shift: false,
@@ -154,6 +168,9 @@ pub fn deliverable(chord: &Chord, erase: Erase) -> bool {
         // The paging pair, whose modifier a terminal spells in the sequence
         // rather than in a byte.
         KeyName::PageUp | KeyName::PageDown => ctrl && !shift && !alt,
+        // The two arrows that carry a modifier in the sequence: the caret pair
+        // is `Ctrl+Alt` and the pair that removes one is that plus `Shift`.
+        KeyName::Up | KeyName::Down => ctrl && alt,
         // A function key carries no modifier, or one of the two a sequence can
         // say: `;2` for Shift and `;5` for Ctrl.
         KeyName::Function(_) => {
@@ -460,6 +477,33 @@ mod tests {
     }
 
     #[test]
+    fn the_caret_arrows_are_chords_the_keymap_can_hold() {
+        // The window's pair, and the two that take a caret back: the two chords
+        // the terminal now hears, so the caret rows are no longer menu-only.
+        assert_eq!(chord_of(Key::CtrlAltUp), Chord::parse("Ctrl+Alt+Up"));
+        assert_eq!(chord_of(Key::CtrlAltDown), Chord::parse("Ctrl+Alt+Down"));
+        assert_eq!(
+            chord_of(Key::CtrlAltShiftUp),
+            Chord::parse("Ctrl+Alt+Shift+Up")
+        );
+        assert_eq!(
+            chord_of(Key::CtrlAltShiftDown),
+            Chord::parse("Ctrl+Alt+Shift+Down")
+        );
+        // The lookup they feed binds the pair, which is the whole point of the
+        // shape being a chord rather than a second table.
+        let keymap = Keymap::default();
+        assert_eq!(
+            keymap.lookup(&chord_of(Key::CtrlAltUp).expect("a chord")),
+            Some(Action::AddCaretAbove)
+        );
+        assert_eq!(
+            keymap.lookup(&chord_of(Key::CtrlAltShiftDown).expect("a chord")),
+            Some(Action::RemoveCaretBelow)
+        );
+    }
+
+    #[test]
     fn only_the_chords_a_terminal_can_send_are_deliverable() {
         let chord = |text: &str| Chord::parse(text).expect("a chord");
         let erase = Erase::CtrlH;
@@ -481,10 +525,17 @@ mod tests {
         assert!(deliverable(&chord("Shift+F2"), erase));
         assert!(deliverable(&chord("Ctrl+F2"), erase));
         assert!(!deliverable(&chord("Alt+F2"), erase));
-        // Everything else arrives as itself: a comma, an arrow, a bracket.
-        assert!(!deliverable(&chord("Ctrl+,"), erase));
+        // An arrow carries a modifier in the sequence, and only the two the
+        // caret pair uses: `Ctrl+Alt` for the caret and `Ctrl+Alt+Shift` for
+        // taking one back. `Ctrl+Shift+Up` would be the window's Move Line Up,
+        // spelled with a modifier number this shell does not read.
+        assert!(deliverable(&chord("Ctrl+Alt+Up"), erase));
+        assert!(deliverable(&chord("Ctrl+Alt+Shift+Up"), erase));
+        assert!(deliverable(&chord("Ctrl+Alt+Shift+Down"), erase));
         assert!(!deliverable(&chord("Ctrl+Shift+Up"), erase));
-        assert!(!deliverable(&chord("Ctrl+Alt+Up"), erase));
+        assert!(!deliverable(&chord("Alt+Up"), erase));
+        // Everything else arrives as itself: a comma, a bracket.
+        assert!(!deliverable(&chord("Ctrl+,"), erase));
         assert!(!deliverable(&chord("Ctrl+["), erase));
         // `Ctrl+H` arrives on a terminal whose Backspace is `0x7f`, and does not
         // on one whose Backspace is `^H` -- where `Ctrl+Alt+H` still does,

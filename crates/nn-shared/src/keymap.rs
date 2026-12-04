@@ -403,6 +403,11 @@ const DEFAULTS: &[(Action, &str)] = &[
     // only way to grow a caret stack without a pointer.
     (Action::AddCaretAbove, "Ctrl+Alt+Up"),
     (Action::AddCaretBelow, "Ctrl+Alt+Down"),
+    // The other half of the same set: the outermost caret is the one the press
+    // above added last, so taking it away is the pair with `Shift` on top -- the
+    // window's `Ctrl+Click` on a caret that is already there.
+    (Action::RemoveCaretAbove, "Ctrl+Alt+Shift+Up"),
+    (Action::RemoveCaretBelow, "Ctrl+Alt+Shift+Down"),
     (Action::FullScreen, "F11"),
     // Notepad++ ships distraction-free mode unbound. F11 is taken by full
     // screen, so the pair reads as "bigger" and "quieter" on adjacent keys.
@@ -866,6 +871,16 @@ mod tests {
         assert_eq!(
             keymap.lookup(&chord("Ctrl+Alt+Down")),
             Some(Action::AddCaretBelow)
+        );
+        // The removal pair: the same two arrows with `Shift` on top, because the
+        // caret a press adds is the one the next press takes away.
+        assert_eq!(
+            keymap.lookup(&chord("Ctrl+Alt+Shift+Up")),
+            Some(Action::RemoveCaretAbove)
+        );
+        assert_eq!(
+            keymap.lookup(&chord("Ctrl+Alt+Shift+Down")),
+            Some(Action::RemoveCaretBelow)
         );
     }
 

@@ -3341,7 +3341,15 @@ impl App {
                 self.handle(Key::Escape);
                 self.handle(Key::Ctrl(ch));
             }
-            Key::CtrlPageUp | Key::CtrlPageDown => {}
+            // The four caret arrows are chords like the paging pair: the keymap
+            // was asked above and answered, so a press that reaches here is one
+            // the user has rebound to nothing.
+            Key::CtrlPageUp
+            | Key::CtrlPageDown
+            | Key::CtrlAltUp
+            | Key::CtrlAltDown
+            | Key::CtrlAltShiftUp
+            | Key::CtrlAltShiftDown => {}
             Key::Function(_) | Key::ShiftFunction(_) | Key::CtrlFunction(_) => {}
         }
         // Typing the opening parenthesis of a call is the moment the signature
@@ -9283,11 +9291,14 @@ impl nn_shared::host::Host for App {
                 );
             }
             // Extra carets, which the window grows with `Ctrl+Alt+Up` and
-            // `Ctrl+Alt+Down`. An `Alt` chord cannot arrive in a terminal, so the
-            // two rows of the Edit menu are the way in, and the sentence counts
-            // what is now on screen: the caret tones are visible, but a reader
-            // who grew the set on a short file is owed the reason it stopped
-            // growing.
+            // `Ctrl+Alt+Down`. The chords reach this shell too -- the modifier
+            // travels inside the arrow's sequence, which is what pass 350 taught
+            // `keys` and `chord_of` -- so these rows are the menu's way at the
+            // same commands rather than the only way. The set grows from the
+            // outside inwards, so the caret a press added last is the one the
+            // next press takes away; `Shift` on top is that press. The sentence
+            // counts what is on screen, because a reader who grew the set on a
+            // short file is owed the reason it stopped growing.
             Action::AddCaretAbove | Action::AddCaretBelow => {
                 let above = matches!(action, Action::AddCaretAbove);
                 let editor = &mut self.tabs[self.active].editor;
@@ -9298,13 +9309,28 @@ impl nn_shared::host::Host for App {
                 };
                 let count = editor.caret_count();
                 let said = if added {
-                    format!("{count} carets")
+                    nn_shared::carets::counted(count)
                 } else if above {
                     "no line above to put a caret on".to_string()
                 } else {
                     "no line below to put a caret on".to_string()
                 };
                 self.say(&said, !added);
+            }
+            // The other half of the same set, which is the window's
+            // `Ctrl+Click`-on-a-caret rule: the outer edge is the toggle that
+            // press performs, because it is the caret the last press made.
+            Action::RemoveCaretAbove | Action::RemoveCaretBelow => {
+                let above = matches!(action, Action::RemoveCaretAbove);
+                let outcome = nn_shared::carets::remove_outer(
+                    &mut self.tabs[self.active].editor,
+                    above,
+                );
+                let said = match outcome {
+                    nn_shared::carets::Outcome::Caret(left) => nn_shared::carets::counted(left),
+                    nn_shared::carets::Outcome::Last => nn_shared::host::one_caret_left().to_string(),
+                };
+                self.say(&said, !outcome.went());
             }
             // The multi-edit rows: every occurrence of the word under the caret,
             // one more at a time, skipping one, and taking the last one back.
@@ -15499,6 +15525,47 @@ mod tests {
         above.run(Action::AddCaretAbove);
         assert_eq!(above.message(), Some("no line above to put a caret on"));
         assert_eq!(above.tab().editor.caret_count(), 1);
+    }
+
+    #[test]
+    fn the_outermost_caret_is_the_one_a_press_takes_back() {
+        let mut app = app("aaa\nbbb\nccc\n");
+        app.run(Action::AddCaretBelow);
+        app.run(Action::AddCaretBelow);
+        assert_eq!(app.message(), Some("3 carets"));
+        // The bottom of the block goes first: it is the caret the last `Add Caret
+        // Below` made, which is what makes the pair a toggle rather than two
+        // commands that work on different carets.
+        app.run(Action::RemoveCaretBelow);
+        assert_eq!(app.tab().editor.caret_count(), 2);
+        assert_eq!(app.message(), Some("2 carets"));
+        // Then the top, and the sentence counts down to the singular.
+        app.run(Action::RemoveCaretAbove);
+        assert_eq!(app.tab().editor.caret_count(), 1);
+        assert_eq!(app.message(), Some("1 caret"));
+        // The last one stays: a document with no caret has nowhere to type, and
+        // the bar says so rather than pretending the press did something.
+        app.run(Action::RemoveCaretBelow);
+        assert_eq!(app.tab().editor.caret_count(), 1);
+        assert_eq!(app.message(), Some("Only one caret left"));
+    }
+
+    #[test]
+    fn the_caret_chords_reach_the_set_through_the_keymap() {
+        // Both halves arrive as a sequence whose modifier is a number, so the
+        // menus are a reading aid rather than the only way in.
+        let mut app = app("aaa\nbbb\n");
+        app.handle(Key::CtrlAltDown);
+        assert_eq!(app.message(), Some("2 carets"));
+        assert_eq!(app.tab().editor.caret_count(), 2);
+        app.handle(Key::CtrlAltShiftDown);
+        assert_eq!(app.message(), Some("1 caret"));
+        assert_eq!(app.tab().editor.caret_count(), 1);
+        // Upwards is the same pair with the other arrow, and the top caret is
+        // the one it takes away.
+        app.handle(Key::CtrlAltUp);
+        app.handle(Key::CtrlAltShiftUp);
+        assert_eq!(app.tab().editor.caret_count(), 1);
     }
 
     #[test]

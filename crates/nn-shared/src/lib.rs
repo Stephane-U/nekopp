@@ -75,6 +75,8 @@
 //!   documents in, from the four facts about a document a sort key reads.
 //! * [`marks`] -- the six rows that work on the lines carrying a bookmark: which
 //!   lines they are, what taking one out leaves behind, and how a paste lands.
+//! * [`carets`] -- the outer caret of a multi-caret set: which one a removal
+//!   takes away, that the last one never goes, and how many are left.
 //! * [`completion`] -- the completion list: which words are offered for a
 //!   prefix, what accepting a row inserts, and how the cursor wraps.
 //! * [`links`] -- the Help menu's five addresses, and which row opens which: a
@@ -112,6 +114,7 @@ pub mod about;
 pub mod action;
 pub mod backup;
 pub mod browse;
+pub mod carets;
 pub mod catalogue;
 pub mod cli;
 pub mod changelog;
