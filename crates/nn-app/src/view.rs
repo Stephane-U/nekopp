@@ -1170,7 +1170,6 @@ impl EditorView {
         self.wrap_default
     }
 
-    /// Turns wrapping on or off.
     /// Whether spaces and tabs are drawn as visible marks.
     pub fn show_whitespace(&self) -> bool {
         self.show_whitespace
@@ -2515,12 +2514,22 @@ mod tests {
     /// Shapes the first line of `editor` the way a frame would, without a
     /// window: the frame's own call is a cache fill once the rows are known.
     fn shape_row(view: &mut EditorView, editor: &mut Editor) {
+        shape_segment(view, editor, 0);
+    }
+
+    /// Shapes one wrapped segment of the first line, the way a frame would.
+    ///
+    /// A wrapped line is shaped a segment at a time, from its own first
+    /// character rather than from the line's, which is the difference the
+    /// mapping has to survive: the caret counts its offset from the segment and
+    /// the shaped glyphs count from their own first byte.
+    fn shape_segment(view: &mut EditorView, editor: &mut Editor, segment: u16) {
         let mut font_system = crate::fonts::font_system();
         let wrap = editor.doc.wrap_cols();
         view.cache.ensure(
             &editor.doc,
             0,
-            0,
+            segment,
             wrap,
             (0, 200),
             &mut font_system,
@@ -2534,6 +2543,16 @@ mod tests {
         view.cache
             .get(0, 0)
             .expect("the row was not shaped")
+            .text
+            .chars()
+            .count()
+    }
+
+    /// How many characters of one wrapped segment of the first line were shaped.
+    fn shaped_segment(view: &EditorView, segment: u16) -> usize {
+        view.cache
+            .get(0, segment)
+            .expect("the segment was not shaped")
             .text
             .chars()
             .count()
@@ -2570,6 +2589,36 @@ mod tests {
                 view.caret_point(editor).0
             })
             .collect()
+    }
+
+    /// The same round trip, one wrapped segment at a time.
+    ///
+    /// The segment's first character is the origin, because that is where its
+    /// shaping starts and where the caret's offset is counted from. The offset
+    /// that ends a segment is not walked here: it is the next segment's first
+    /// character, drawn on the next row, and that row asserts it in its turn. So
+    /// only the last segment walks its end, which is the end of the line.
+    fn round_trip_segment(view: &mut EditorView, editor: &mut Editor, segment: u16) {
+        let wrap = editor.doc.wrap_cols();
+        let segments = editor.doc.line_len(0).div_ceil(wrap.max(1));
+        let base = editor.doc.line_to_char(0) + segment as usize * wrap;
+        let end = shaped_segment(view, segment);
+        let offsets = 0..if segment as usize + 1 == segments {
+            end + 1
+        } else {
+            end
+        };
+        for offset in offsets {
+            editor.set_caret(base + offset);
+            let (x, y) = view.caret_point(editor);
+            let pos = view.char_at(x, y, editor);
+            editor.set_caret(pos);
+            let (back, _) = view.caret_point(editor);
+            assert!(
+                (back - x).abs() < 0.5,
+                "segment {segment} offset {offset} was drawn at {x} and clicked back to {back}"
+            );
+        }
     }
 
     #[test]
@@ -2667,6 +2716,54 @@ mod tests {
         );
         assert_eq!(y, view.top(), "the row moved down the page");
         round_trip(&mut view, &mut editor);
+    }
+
+    #[test]
+    fn a_wrapped_hebrew_line_keeps_its_caret_and_its_clicks_across_the_break() {
+        // Wrapping is where a mapping read from a shaped row has the most to get
+        // wrong: the line becomes several rows, each shaped from its own first
+        // character, so the caret's offset counts from the segment while the
+        // glyphs count from their own byte. The failures are visible ones -- a
+        // caret a segment's worth of characters away, or a click that lands on
+        // the row above -- so the round trip is asserted on every offset of every
+        // segment of a mirrored line, which is the case a reader of a Hebrew
+        // paragraph with prose wrapping meets first.
+        let mut editor = Editor::new(Document::from_text(
+            "שלום עולם זה טקסט ארוך מאוד שנועד להישבר לשתי שורות או לשלוש\n",
+        ));
+        let mut view = view(&mut editor, 300.0, 420.0);
+        view.set_wrap_default(true);
+        assert!(view.sync_wrap(&mut editor), "the line did not wrap");
+        let wrap = editor.doc.wrap_cols();
+        assert!(wrap > 0, "the document has no wrap width");
+        view.set_direction(TextDirection::Rtl);
+
+        let segments = editor.doc.line_len(0).div_ceil(wrap);
+        assert!(segments > 1, "the sample fits one row of {wrap} columns");
+        for segment in 0..segments as u16 {
+            shape_segment(&mut view, &mut editor, segment);
+            round_trip_segment(&mut view, &mut editor, segment);
+        }
+
+        // Each row is right aligned, whichever segment it holds, and the second
+        // is one line under the first. A whole-row reflection that forgot the
+        // segment would put the second row where the first one starts.
+        let line_start = editor.doc.line_to_char(0);
+        editor.set_caret(line_start);
+        let (first, top) = view.caret_point(&mut editor);
+        editor.set_caret(line_start + wrap);
+        let (second, next) = view.caret_point(&mut editor);
+        for x in [first, second] {
+            assert!(
+                (x - view.text_right()).abs() < 0.5,
+                "a row did not end at the right edge: {x} against {}",
+                view.text_right()
+            );
+        }
+        assert!(
+            (next - top - view.line_height()).abs() < 0.5,
+            "the second row is not one line down: {next} against {top}"
+        );
     }
 
     #[test]

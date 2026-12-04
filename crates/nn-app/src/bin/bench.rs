@@ -28,8 +28,14 @@
 //!
 //! Flags are order-independent: `fold`, `menu`, `wrap`, `bookmarks`, `light`,
 //! `recent`, `block`, `lines`, `sorted`, `results`, `brace`, `funcs`, `smart`,
-//! `complete`, `prefs`, `carets`, `context`, `tabmenu`, `peeker`, `confirm`, and
-//! `find=PATTERN` / `tabs=N`.
+//! `complete`, `prefs`, `carets`, `context`, `tabmenu`, `peeker`, `confirm`,
+//! `rtl`, and `find=PATTERN` / `tabs=N`.
+//!
+//! `rtl` loads [`rtl_sample`] and points the view at a right-to-left document,
+//! so the caret, a selection and a click on a mirrored line can be looked at
+//! rather than only asserted. With a file named it mirrors that file instead,
+//! which is what the Edit row does to an open document: the sample is only what
+//! fills the buffer when there is nothing to open.
 
 use std::path::{Path, PathBuf};
 
@@ -42,6 +48,9 @@ struct Flags {
     menu: bool,
     edit_menu: bool,
     wrap: bool,
+    /// Draw the buffer right to left, and fill it with the Hebrew and Arabic
+    /// sample when no file was named.
+    rtl: bool,
     bookmarks: bool,
     light: bool,
     recent: bool,
@@ -129,7 +138,7 @@ use nn_app::{
     PluginList, PluginMenu, PluginRow, Preferences, PrintPreview, PromptBar, Renderer, ResultsPanel, Settings, Shortcuts, Split,
     HashDialog, ToolbarList,
     StatusBar,
-    StyleConfigurator, TabBar, Theme, Toolbar, Tooltip,
+    StyleConfigurator, TabBar, TextDirection, Theme, Toolbar, Tooltip,
 };
 use nn_core::{CLikeLexer, Document, Editor, Highlighter};
 
@@ -255,6 +264,7 @@ fn main() {
             "menu" => flags.menu = true,
             "edit_menu" => flags.edit_menu = true,
             "wrap" => flags.wrap = true,
+            "rtl" => flags.rtl = true,
             "bookmarks" => flags.bookmarks = true,
             "light" => flags.light = true,
             "recent" => flags.recent = true,
@@ -400,6 +410,11 @@ fn main() {
 
     let doc = match &path {
         Some(p) => Document::from_file(p).expect("read input file"),
+        // The sample and not a file: the flag exists so that the shaped caret
+        // can be looked at, and a file would have to be shipped beside the build
+        // for that. Twenty thousand lines of Hebrew would only make the number
+        // in `document:` less readable.
+        None if flags.rtl => Document::from_text(&rtl_sample()),
         None => Document::from_text(&synthetic(20_000)),
     };
     println!("document: {} lines", doc.len_lines());
@@ -809,6 +824,18 @@ fn main() {
     }
     if flags.wrap {
         view.set_wrap_default(true);
+    }
+    if flags.rtl {
+        // The window takes the direction from the line's first strong character
+        // (`TextDirection::of_line`) and keeps the reader's choice on the tab;
+        // the bench names it directly, because it has no tab record to hold one.
+        view.set_direction(TextDirection::Rtl);
+        // The caret inside the Hebrew word of the second line, which is the one
+        // place a dump shows the difference: on a Hebrew-only line a column count
+        // and a glyph boundary land on the same pixel, because the glyphs are one
+        // cell each, while on a mixed line they do not. Put where the column
+        // arithmetic the shaped mapping replaced was a letter out.
+        editor.set_caret(editor.doc.line_to_char(1) + 6);
     }
     if flags.bookmarks {
         for line in (0..editor.doc.len_lines()).step_by(7) {
@@ -1673,5 +1700,29 @@ fn synthetic(lines: usize) -> String {
             _ => out.push_str("}\n"),
         }
     }
+    out
+}
+
+/// The right-to-left sample `rtl` loads.
+///
+/// One line per thing that fails differently. A Hebrew sentence shapes right to
+/// left, so its first character's boundary is the rightmost one in the row; a
+/// line that mixes the two scripts is the case no whole-row reflection answers;
+/// a pointed word puts two characters on one cell; and the repeated sentence is
+/// longer than a wide pane, so `rtl wrap` shows the mapping crossing a wrapped
+/// row rather than only a plain one. Arabic is the same question asked of
+/// another script, and the niqqud are the same question asked of a combining
+/// mark.
+fn rtl_sample() -> String {
+    let mut out = String::from(
+        "שלום עולם, זהו קובץ שנכתב מימין לשמאל.\n\
+         abc שלום def\n\
+         שָׁלוֹם עולם\n\
+         مرحبا بالعالم، هذا سطر عربي.\n",
+    );
+    for _ in 0..8 {
+        out.push_str("שלום עולם זה טקסט ארוך שנועד להישבר לשתי שורות. ");
+    }
+    out.push_str("\nאחרית הדבר.\n");
     out
 }
