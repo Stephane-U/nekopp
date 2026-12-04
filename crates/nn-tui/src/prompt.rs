@@ -197,6 +197,9 @@ impl Kind {
     }
 }
 
+/// The chord that opens the browser from the Run field, said on its bar.
+const BROWSE_HINT: &str = "Ctrl+O browse";
+
 /// The prompt, what it is asking for, and what has been typed.
 pub struct Prompt {
     open: Option<Kind>,
@@ -206,6 +209,8 @@ pub struct Prompt {
     caret: usize,
     /// What was answered, waiting to be read by the shell.
     answer: Option<(Kind, String)>,
+    /// Whether `Ctrl+O` was pressed in the Run field, asking for the browser.
+    browse: bool,
     catalog: Option<Catalog>,
 }
 
@@ -217,6 +222,7 @@ impl Prompt {
             text: String::new(),
             caret: 0,
             answer: None,
+            browse: false,
             catalog: None,
         }
     }
@@ -246,6 +252,35 @@ impl Prompt {
         self.text.push_str(text);
         self.caret = self.text.chars().count();
         self.answer = None;
+        self.browse = false;
+    }
+
+    /// Whether the field asked for the file browser, once.
+    ///
+    /// The Run field's `...`: the window draws the button at the end of its bar,
+    /// and a terminal has no pointer, so the same request is `Ctrl+O` in the
+    /// field -- the chord `File > Open` would have had if the field were a
+    /// document. Reading clears it, like [`Prompt::take_answer`], so a press
+    /// that opened the box cannot open it again a frame later.
+    pub fn take_browse(&mut self) -> bool {
+        std::mem::take(&mut self.browse)
+    }
+
+    /// Puts `text` in the field, replacing it, with the caret after it.
+    ///
+    /// Used by the browse answer: the chosen program is one word of the line,
+    /// and the line is rebuilt rather than edited in place, so the caret goes to
+    /// the end where the arguments are typed next.
+    pub fn replace(&mut self, text: &str) {
+        self.text.clear();
+        self.text.push_str(text);
+        self.caret = self.text.chars().count();
+    }
+
+
+    /// The field's text, which the browse answer rebuilds around a path.
+    pub fn text(&self) -> &str {
+        &self.text
     }
 
     /// The answer to a prompt that was just answered, once.
@@ -328,6 +363,14 @@ impl Prompt {
             }
             Key::LineStart => self.caret = 0,
             Key::LineEnd => self.caret = self.text.chars().count(),
+            // The `...` of the Run dialog. Only that field has one, because it
+            // is the only field whose first word is a program the reader would
+            // otherwise have to know the path of.
+            Key::Ctrl('o') => {
+                if kind == Kind::Command {
+                    self.browse = true;
+                }
+            }
             _ => {}
         }
         true
@@ -352,7 +395,19 @@ impl Prompt {
         }
         let label = self.open.map_or("", |kind| kind.label());
         let at = grid.text(row, 0, self.tr(label), Tone::StatusBar) + 1;
-        let room = width.saturating_sub(at + 1);
+        // The Run field's `...`, said where a terminal can say it: the chord is
+        // the only route to the browser, and a key nobody is told about is a key
+        // nobody presses. Only that field has one.
+        let mut room = width.saturating_sub(at + 1);
+        if self.open == Some(Kind::Command) && width >= at + BROWSE_HINT.chars().count() + 2 {
+            room -= BROWSE_HINT.chars().count();
+            grid.text(
+                row,
+                width - BROWSE_HINT.chars().count(),
+                BROWSE_HINT,
+                Tone::StatusBar,
+            );
+        }
         let field: String = self.text.chars().take(room).collect();
         grid.text(row, at, &field, Tone::StatusBar);
         // The caret, where the next character goes, drawn the way the text area
@@ -392,6 +447,34 @@ mod tests {
         prompt.handle(Key::Enter);
         prompt.open(Kind::SaveAs);
         assert_eq!(prompt.take_answer(), None);
+    }
+
+    #[test]
+    fn ctrl_o_asks_for_the_browser_in_the_run_field_and_nowhere_else() {
+        let mut prompt = Prompt::new();
+        prompt.open(Kind::Command);
+        assert!(prompt.handle(Key::Ctrl('o')));
+        assert!(prompt.take_browse());
+        // Read once, like the answer: a press cannot open the box twice.
+        assert!(!prompt.take_browse());
+        // No other field has a `...` to press, because no other field's first
+        // word is a program.
+        for kind in [Kind::GotoLine, Kind::SaveAs, Kind::EdgeColumns] {
+            prompt.open(kind);
+            prompt.handle(Key::Ctrl('o'));
+            assert!(!prompt.take_browse(), "{kind:?} opened a browser");
+        }
+        // And the answer replaces the field with the caret after it, where the
+        // arguments are typed next.
+        prompt.open(Kind::Command);
+        type_in(&mut prompt, "gcc");
+        prompt.replace("/usr/bin/cc -O2");
+        type_in(&mut prompt, " x");
+        prompt.handle(Key::Enter);
+        assert_eq!(
+            prompt.take_answer(),
+            Some((Kind::Command, "/usr/bin/cc -O2 x".to_string()))
+        );
     }
 
     #[test]

@@ -2828,6 +2828,37 @@ impl App {
             }
             return;
         }
+        // The file browser is the window's modal dialog in cells, so it is modal
+        // here too: a letter is a filter rather than an edit, and a key it has no
+        // use for must not reach the document behind the box either. It is
+        // asked before the prompt because the Run field's `...` opens it: while
+        // the box is up, both are open, and the box is the one in front.
+        if self.browser.is_open() {
+            match self.browser.handle(key) {
+                BrowseStep::Open(paths) => {
+                    self.open_files(&paths);
+                    return;
+                }
+                BrowseStep::Folder(dir) => {
+                    self.adopt_workspace(&dir.display().to_string());
+                    return;
+                }
+                // The Run field's `...`: the chosen file becomes the program the
+                // line starts with, and the field stays open so the arguments
+                // can be typed after it.
+                BrowseStep::Program(path) => {
+                    let line = self.prompt.text().to_string();
+                    let filled = nn_shared::runfield::with_program(&line, &path);
+                    self.prompt.replace(&filled);
+                    return;
+                }
+                BrowseStep::Closed => {
+                    self.say("file browser closed", false);
+                    return;
+                }
+                BrowseStep::Passed | BrowseStep::No | BrowseStep::Moved => return,
+            }
+        }
         // The prompt is modal, as the window's is: a letter belongs to the field
         // rather than to the document behind it, and a key the field has no use
         // for is dropped rather than handed on. It is checked before the
@@ -2837,6 +2868,12 @@ impl App {
             self.prompt.handle(key);
             // Enter closes the row and leaves the answer behind, so the command
             // runs on the keystroke that answered it rather than on the next one.
+            // The field's `...`, which a terminal spells `Ctrl+O`: the browser
+            // opens on the document's folder with the Run line still behind it.
+            if self.prompt.take_browse() {
+                let dir = self.run_directory();
+                self.browser.open_program(&dir);
+            }
             if let Some((kind, text)) = self.prompt.take_answer() {
                 self.run_prompt(kind, text);
             } else if !self.prompt.is_open() {
@@ -3018,26 +3055,6 @@ impl App {
             self.complete.close();
             self.menus.toggle();
             return;
-        }
-        // The file browser is the window's modal dialog in cells, so it is modal
-        // here too: a letter is a filter rather than an edit, and a key it has no
-        // use for must not reach the document behind the box either.
-        if self.browser.is_open() {
-            match self.browser.handle(key) {
-                BrowseStep::Open(paths) => {
-                    self.open_files(&paths);
-                    return;
-                }
-                BrowseStep::Folder(dir) => {
-                    self.adopt_workspace(&dir.display().to_string());
-                    return;
-                }
-                BrowseStep::Closed => {
-                    self.say("file browser closed", false);
-                    return;
-                }
-                BrowseStep::Passed | BrowseStep::No | BrowseStep::Moved => return,
-            }
         }
         // The clipboard history is a palette for the same reason the character
         // grid is: it takes the keys that move it, take a row and put it away, and
@@ -5829,6 +5846,22 @@ impl App {
                 .unwrap_or_default(),
             program,
         }
+    }
+
+    /// The folder the Run field's browser opens on.
+    ///
+    /// The document's own, because the program a reader browses for is usually
+    /// the compiler or the formatter beside the file being worked on; the folder
+    /// the editor was started in when no document has a path, which is what the
+    /// browser shows for `File > Open` in the same state.
+    fn run_directory(&self) -> PathBuf {
+        self.tabs[self.active]
+            .editor
+            .doc
+            .path()
+            .and_then(|path| path.parent())
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_default())
     }
 
     /// Runs `command` through the shell, and remembers it in the Run menu.
@@ -12693,6 +12726,61 @@ mod tests {
         let message = app.message().unwrap_or_default().to_string();
         assert!(message.contains("running true"), "{message}");
         let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn ctrl_o_in_the_run_field_browses_for_the_program_and_writes_it_in() {
+        // The Run dialog's `...`, in cells: the field asks for the browser, the
+        // browser answers with a file, and the file becomes the first word of
+        // the line with the arguments left where they were.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let home = own_config("run-browse");
+        let dir = temp("run-browse-doc");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a folder");
+        // A name with a space in it, so the quoting is tested through the shell
+        // rather than only in `nn_shared`.
+        let program = dir.join("my cc");
+        std::fs::write(&program, "#!/bin/sh\n").expect("a file");
+        std::fs::write(dir.join("aaa"), "#!/bin/sh\n").expect("a file");
+        let doc = dir.join("notes.txt");
+        std::fs::write(&doc, "one\ntwo\n").expect("a document");
+        let mut app = app("one\ntwo\n");
+        // The document's own folder is where the box opens, so the tab has to
+        // have a path: a new buffer has none, and the box would show the folder
+        // the editor was started in.
+        app.tabs[0].editor.doc.set_path(&doc);
+        app.run(Action::Run);
+        for ch in "gcc -O2".chars() {
+            app.handle(Key::Char(ch));
+        }
+        // The chord is the terminal's `...`: the box opens on the document's own
+        // folder, with the program job rather than the open-files one.
+        app.handle(Key::Ctrl('o'));
+        assert!(app.browser.is_open(), "Ctrl+O opened nothing");
+        assert_eq!(app.browser.caption(), " Program to Run ", "the wrong job");
+        // Typing filters the listing, as the open-files box does, and `Enter` on
+        // the one row answers the field rather than opening a tab.
+        for ch in "my".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert!(!app.browser.is_open(), "the box stayed up over its answer");
+        assert_eq!(app.tabs.len(), 1, "the program was opened as a document");
+        assert!(app.prompt.is_open(), "the field closed on its own answer");
+        // The path, quoted for the space in it, in front of the arguments that
+        // were already typed: the line is rebuilt by `nn_shared::runfield`.
+        assert_eq!(app.prompt.text(), format!("'{}' -O2", program.display()));
+        app.prompt.close();
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let _ = std::fs::remove_dir_all(&home);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

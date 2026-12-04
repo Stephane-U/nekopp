@@ -2093,6 +2093,17 @@ with `Tab completes the names` after it. `$(EXT_PART)` keeps its dot, which is
 what the manual's own variables menu promises, so `$(NAME_PART)$(EXT_PART)` is
 the file name back again.
 
+`...` beside the field is the dialog's browse button, and it opens this editor's
+own folder listing rather than a desktop file chooser -- there is none to borrow.
+The box is the one `File > Open` shows, with `Program to Run` over it and no
+`Type:` line, because a program is a file the shell will execute rather than a
+document with a language. What it picks is the *program*: the path replaces the
+line's first word and the arguments already typed stay where they are, quoted for
+`sh` when the path holds a space or a character the shell would read as syntax.
+The window draws the button at the right end of the bar and `Ctrl+O` does the same
+from the keyboard; the terminal, having no pointer, spells it `Ctrl+O` alone and
+says so at the right end of the field's own row.
+
 Commands can be saved, and a saved command appears as its own row in this menu,
 labelled with the command itself: a name would be a second thing to invent.
 
