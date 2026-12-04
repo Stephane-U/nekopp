@@ -26,7 +26,7 @@ use nn_app::{
     AboutBox, Action, Browser, BrowserKind, Catalog, ChangeHistory, ChangeRow, CharPanel, Chord, Chrome,
     CompletionMode, Confirm,
     CompletionPopup, ContextMenu,
-    DocumentPeeker, EditorView, Entry, FileDialog,
+    DocumentPanel, DocumentPeeker, EditorView, Entry, FileDialog,
     FindBar, FindDialog, FolderPanel, FunctionList, Gpu, Import,
     KeyName, Keymap, MatchMode, MenuBar, Mode, Palette, PaneRef, ParamHint, PluginList,
     PluginMenu, PluginRow, Plugins, Playground, Preferences,
@@ -1084,6 +1084,8 @@ struct State {
     toolbar: Toolbar,
     prompt: PromptBar,
     status: StatusBar,
+    /// The Document List's docked panel.
+    docs: DocumentPanel,
     results: ResultsPanel,
     history: ChangeHistory,
     charset: CharPanel,
@@ -1981,6 +1983,11 @@ impl State {
         }
     }
 
+    /// The height of the Document List panel as the renderer will lay it out.
+    fn docs_height(&self) -> f32 {
+        self.docs.height(self.ui.line_height)
+    }
+
     /// The height of the change-history panel as the renderer will lay it out.
     fn history_height(&self) -> f32 {
         if self.chrome.shows_history(self.history.is_open()) {
@@ -2017,6 +2024,7 @@ impl State {
         let bottom = self.status_height()
             + self.history_height()
             + self.results_height()
+            + self.docs_height()
             + self.find.height(width, self.ui.line_height, self.view.padding());
         let inset = self.column_inset();
         (inset, top, width - 2.0 * inset, (height - top - bottom).max(1.0))
@@ -2371,6 +2379,11 @@ impl State {
             cosmic_text::Family::Monospace,
             view.char_width(),
         );
+        let docs = DocumentPanel::new(
+            ui.metrics(),
+            cosmic_text::Family::Monospace,
+            view.char_width(),
+        );
         let history = ChangeHistory::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
@@ -2521,6 +2534,7 @@ impl State {
             prompt,
             status,
             results,
+            docs,
             history,
             charset,
             functions,
@@ -5850,6 +5864,12 @@ impl State {
         // a close, the session coming back -- ends in a frame, and none of them
         // has to remember this.
         self.mru.touch(self.tabs[self.active].stamp);
+        // The Document List is a panel, not a picture taken when it was opened:
+        // this is the frame that keeps its rows the strip the reader has.
+        if self.docs.is_open() {
+            let rows = self.document_rows();
+            self.docs.refresh(rows);
+        }
         self.sync_clones();
         self.sync_scroll();
         // Each pane's direction is the document's, and both are set before the
@@ -5968,6 +5988,7 @@ impl State {
             &mut self.prompt,
             &mut self.status,
             &mut self.results,
+            &mut self.docs,
             &mut self.history,
             &mut self.charset,
             &mut self.functions,
@@ -6506,6 +6527,7 @@ impl State {
         self.prompt.set_metrics(metrics);
         self.status.set_metrics(metrics);
         self.results.set_metrics(metrics);
+        self.docs.set_metrics(metrics);
         self.history.set_metrics(metrics);
         self.charset.set_metrics(metrics);
         self.functions.set_metrics(metrics);
@@ -8552,6 +8574,28 @@ impl State {
             return;
         }
 
+        // The Document List panel is docked over the status bar, so a press in
+        // its band belongs to it: the header sorts, a row switches, and nothing
+        // else on the panel answers one.
+        if self.docs.is_open() && (y as f32) >= self.docs_top() {
+            let top = self.docs_top();
+            let width = self.gpu.config.width as f32;
+            let line_height = self.ui.line_height;
+            if let Some(column) =
+                self.docs
+                    .column_at(x as f32, y as f32, width, top, line_height)
+            {
+                if self.docs.click_header(column) {
+                    self.save_docs_view();
+                }
+            } else if let Some(tab) = self.docs.tab_at(y as f32, top, line_height) {
+                self.switch_tab(tab);
+            }
+            self.dragging = false;
+            self.window.request_redraw();
+            return;
+        }
+
         // The completion popup is drawn in the overlay pass, above the editor,
         // so it gets the next refusal after the menu.
         if self.complete.is_open() {
@@ -10227,6 +10271,43 @@ impl State {
         }
     }
 
+    /// Writes the Document List's columns and order down.
+    ///
+    /// Called on the press that changed one of them rather than when the panel
+    /// closes: the panel has no closing press -- it is a toggle -- and a reader
+    /// who sorted a list has already said what they meant.
+    fn save_docs_view(&mut self) {
+        if let Some((columns, sort)) = self.docs.take_edit() {
+            self.settings.doc_list_columns = columns;
+            self.settings.doc_list_sort = sort;
+            self.settings.save();
+            self.window.request_redraw();
+        }
+    }
+
+    /// The strip as the Document List panel reads it: one row per document of
+    /// the focused pane, in the strip's own order.
+    fn document_rows(&self) -> Vec<nn_shared::doclist::Row> {
+        self.tabs
+            .iter()
+            .enumerate()
+            .map(|(index, tab)| {
+                let doc = &tab.editor.doc;
+                nn_shared::doclist::Row {
+                    title: tab.title(),
+                    path: doc.path().map(Path::to_path_buf),
+                    language: tab.language.name(&self.langs),
+                    lines: doc.len_lines(),
+                    modified: doc
+                        .path()
+                        .and_then(nn_shared::windoworder::modified_seconds),
+                    tab: index,
+                    active: index == self.active,
+                }
+            })
+            .collect()
+    }
+
     fn windows_list(&mut self) {
         // The documents as they were last in front, the terminal's order and
         // its rule: the first row is the document the reader is in, the second
@@ -10767,7 +10848,17 @@ impl State {
     /// The y of the results panel's top edge.
     fn results_top(&self) -> f32 {
         let height = self.gpu.config.height as f32;
-        height - self.status_height() - self.history_height() - self.results_height()
+        height
+            - self.status_height()
+            - self.history_height()
+            - self.results_height()
+            - self.docs_height()
+    }
+
+    /// The y of the Document List panel's top edge.
+    fn docs_top(&self) -> f32 {
+        let height = self.gpu.config.height as f32;
+        height - self.status_height() - self.history_height() - self.results_height() - self.docs_height()
     }
 
     /// The y of the change-history panel's top edge.
@@ -13682,8 +13773,27 @@ impl nn_shared::host::Host for State {
     }
 
     fn document_list(&mut self) {
+        // The panel, not the caret's list: `View > Document List` opens the
+        // docked grid, and `Window > Windows...` keeps the menu at the caret.
+        self.docs.set_view(
+            self.settings.doc_list_columns.clone(),
+            self.settings.doc_list_sort,
+        );
+        let rows = self.document_rows();
+        self.docs.refresh(rows);
+        self.docs.toggle();
+        if self.docs.is_open() {
+            self.results.close();
+            self.history.close();
+        }
+        self.window.request_redraw();
+    }
+
+    fn windows_list(&mut self) {
         State::windows_list(self);
     }
+
+
 
     fn focus_document(&mut self, index: usize) {
         State::focus_tab(self, index);

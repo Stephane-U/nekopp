@@ -3160,11 +3160,23 @@ impl App {
         // first: its rows are the tabs, so a key that walks it must not be read
         // as one that walks a document's symbols.
         if self.docs.is_open() {
-            match self.docs.handle(key) {
+            let step = self.docs.handle(key);
+            // A column or an order the reader changed is written down on the
+            // press that changed it: the panel keeps its arrangement across a
+            // restart, which is what the manual's own panel does.
+            if let Some((columns, sort)) = self.docs.take_edit() {
+                self.settings.doc_list_columns = columns;
+                self.settings.doc_list_sort = sort;
+                self.settings.save();
+            }
+            match step {
                 Step::No => {}
                 Step::Folded | Step::Moved | Step::Closed => return,
                 Step::Chosen(index) => {
-                    self.docs.close();
+                    // The panel stays up and keeps the keys: it is a panel, not
+                    // the picker it used to be, and a reader walking a folder's
+                    // worth of documents presses the arrows several times before
+                    // they want the keyboard back. `Escape` is that.
                     self.focus_document(index);
                     return;
                 }
@@ -6385,23 +6397,39 @@ impl App {
             self.docs.close();
             return;
         }
-        let stamps: Vec<u64> = self.tabs.iter().map(|tab| tab.stamp).collect();
-        let order = self.mru.order(&stamps);
-        let rows = order
-            .into_iter()
-            .map(|index| {
-                let tab = &self.tabs[index];
-                let mut label = strip_name(&tab.editor.doc);
-                label.push_str(&tab_marks(&tab.editor.doc));
-                if index == self.active {
-                    label.push_str("  (active)");
-                }
-                crate::docs::Row { label, tab: index }
-            })
-            .collect();
-        self.docs.show(rows, self.active);
+        self.docs
+            .set_view(self.settings.doc_list_columns.clone(), self.settings.doc_list_sort);
+        let rows = self.document_rows();
+        self.docs.refresh(rows);
+        self.docs.open();
+        if !self.docs.is_open() {
+            return;
+        }
         self.symbols.close();
         self.results.close();
+    }
+
+    /// The strip as the Document List panel reads it: one row per document, in
+    /// the strip's own order, with the facts the columns show.
+    fn document_rows(&self) -> Vec<nn_shared::doclist::Row> {
+        self.tabs
+            .iter()
+            .enumerate()
+            .map(|(index, tab)| {
+                let doc = &tab.editor.doc;
+                nn_shared::doclist::Row {
+                    title: strip_name(doc),
+                    path: doc.path().map(Path::to_path_buf),
+                    language: tab.language.name(&self.langs),
+                    lines: doc.len_lines(),
+                    modified: doc
+                        .path()
+                        .and_then(nn_shared::windoworder::modified_seconds),
+                    tab: index,
+                    active: index == self.active,
+                }
+            })
+            .collect()
     }
 
     /// Runs a fold command on the document in front, and keeps the caret out of
@@ -7450,6 +7478,11 @@ impl App {
         }
         if let Some((top, rows)) = layout.list {
             if self.docs.is_open() {
+                // A panel, not a snapshot: the strip as it stands this frame, and
+                // whatever the reader changed about the columns or the order
+                // written down before it is drawn again.
+                let fresh = self.document_rows();
+                self.docs.refresh(fresh);
                 self.docs.draw(grid, top, rows, width);
             } else if self.symbols.is_open() {
                 self.symbols.draw(grid, top, rows, width);
@@ -9000,6 +9033,12 @@ impl nn_shared::host::Host for App {
     }
 
     fn document_list(&mut self) {
+        App::document_list(self);
+    }
+
+    fn windows_list(&mut self) {
+        // A terminal has no caret to hang a list from, so `Window > Windows...`
+        // opens the panel: one list, asked for from two rows.
         App::document_list(self);
     }
 
@@ -14870,57 +14909,83 @@ mod tests {
             .iter()
             .position(|row| row.contains("Document List"))
             .unwrap_or_else(|| panic!("no list: {rows:?}"));
-        assert!(rows[header + 1].contains("one.txt"), "{rows:?}");
-        assert!(rows[header + 2].contains("two.txt"), "{rows:?}");
-        // The document in front is marked, in the window's own word.
-        assert!(rows[header + 2].contains("(active)"), "{rows:?}");
-        assert!(!rows[header + 1].contains("(active)"), "{rows:?}");
-        // A row is chosen with Enter, which switches and puts the list away.
+        // The header is the panel's second line, and the rows are sorted by
+        // name: the unnamed buffer, then `one.txt`, then `two.txt`.
+        assert!(rows[header + 1].contains("Name"), "{rows:?}");
+        assert!(rows[header + 2].contains("[No Name]"), "{rows:?}");
+        assert!(rows[header + 3].contains("one.txt"), "{rows:?}");
+        assert!(rows[header + 4].contains("two.txt"), "{rows:?}");
+        // The document in front is marked, in the window's own way.
+        assert!(rows[header + 4].contains("*"), "{rows:?}");
+        assert!(!rows[header + 3].contains("*"), "{rows:?}");
+        // A row is chosen with Enter, which switches and leaves the panel up:
+        // it is a panel, not the picker it used to be.
         app.handle(Key::Up);
         app.handle(Key::Enter);
-        assert_eq!(app.active, 0);
-        assert!(!app.docs.is_open());
+        assert_eq!(app.active, 0, "the row above `two.txt` is `one.txt`");
+        assert!(app.docs.is_open(), "the panel closed on the row it chose");
         assert_eq!(app.message(), Some("one.txt (1/3)"));
         // Escape puts it away without switching anything.
-        app.run(Action::DocumentList);
-        assert!(app.docs.is_open());
         app.handle(Key::Escape);
         assert!(!app.docs.is_open());
         assert_eq!(app.active, 0);
     }
 
     #[test]
-    fn the_document_list_shows_the_documents_in_the_order_they_were_last_in_front() {
+    fn the_document_list_sorts_by_name_while_the_strip_keeps_its_own_order() {
+        // The space that turns the order round writes the settings file, so this
+        // takes the lock and a configuration folder of its own like every other
+        // row that writes one.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let home = own_config("doc-list-sort");
         let mut app = app("first\n");
         app.run(Action::New);
         app.run(Action::New);
-        app.tabs[0].editor.doc.set_path(Path::new("/tmp/one.txt"));
-        app.tabs[1].editor.doc.set_path(Path::new("/tmp/two.txt"));
+        // The strip in one order, the names in another: `three.txt` is the last
+        // tab and sorts last anyway, and the two before it swap.
+        app.tabs[0].editor.doc.set_path(Path::new("/tmp/two.txt"));
+        app.tabs[1].editor.doc.set_path(Path::new("/tmp/one.txt"));
         app.tabs[2].editor.doc.set_path(Path::new("/tmp/three.txt"));
-        // A frame is what records the document the reader is in, so this walks
-        // the strip the way a reader would: the third, then the first, then the
-        // second.
-        for index in [2, 0, 1] {
-            app.active = index;
-            drawn(&mut app, 60, 20);
-        }
+        app.active = 1;
         app.run(Action::DocumentList);
         let rows = drawn(&mut app, 60, 20);
         let header = rows
             .iter()
             .position(|row| row.contains("Document List"))
             .unwrap_or_else(|| panic!("no list: {rows:?}"));
-        // The document in front first, then the one before it, then the oldest.
-        assert!(rows[header + 1].contains("two.txt"), "{rows:?}");
-        assert!(rows[header + 1].contains("(active)"), "{rows:?}");
+        // By name: one, three, two -- which is not the strip's order.
         assert!(rows[header + 2].contains("one.txt"), "{rows:?}");
         assert!(rows[header + 3].contains("three.txt"), "{rows:?}");
-        // And a row still switches to the document it names, not to the tab of
-        // its own number: the second row is the first tab.
+        assert!(rows[header + 4].contains("two.txt"), "{rows:?}");
+        // And a row switches to the document it names, not to the tab of its own
+        // number: the row under the cursor is `three.txt`, which is the last tab
+        // while the row above it is the second.
         app.handle(Key::Down);
+        assert!(app.docs.is_open());
         app.handle(Key::Enter);
-        assert_eq!(app.active, 0);
-        assert_eq!(app.message(), Some("one.txt (1/3)"));
+        assert_eq!(app.active, 2);
+        assert_eq!(app.message(), Some("three.txt (3/3)"));
+        // Turned round, the list is the strip's order back again.
+        app.handle(Key::Char(' '));
+        let rows = drawn(&mut app, 60, 20);
+        let header = rows
+            .iter()
+            .position(|row| row.contains("Document List"))
+            .unwrap();
+        assert!(rows[header + 2].contains("two.txt"), "{rows:?}");
+        assert!(rows[header + 4].contains("one.txt"), "{rows:?}");
+        // And the order is written down, so the next start draws it that way.
+        let text = std::fs::read_to_string(home.join("npp").join("settings.txt"))
+            .expect("the settings file");
+        assert!(text.contains("doc_list_sort -name"), "{text}");
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]

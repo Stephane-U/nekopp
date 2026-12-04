@@ -4203,9 +4203,32 @@ spread over the whole column, which made it read as a five-hundred-line one.
 
 ### Document List
 
-Every open document with its title, the active one marked. Choosing a row
-switches to it. It is the answer to "which of these forty tabs is the one I
-want", and it is the same list as Window > Windows.
+A docked panel of the open documents, one row each, with a header that sorts: the
+answer to "which of these forty tabs is the one I want". A press on a row switches
+to the document it names and the panel stays up; a press on a header sorts by that
+column, and the same column again turns the order round. `View > Document List`
+opens it, and `Window > Windows...` is the same list at the caret for a reader who
+does not want a panel taking room.
+
+The columns are `Name`, `Ext.`, `Path`, `Type`, `Lines` and `Modified`, and each is
+as wide as its widest cell so both front-ends draw the same grid. `Name` marks the
+document in front with a `*`; a buffer that has never been saved has no extension,
+no folder and no date, and says `-` rather than naming the place it was started
+from. Names compare without case, and two documents that tie keep the strip's own
+order, so a list does not reshuffle itself between frames.
+
+The columns on show and the order in force are the reader's and are remembered:
+`Path` goes on and off from the header, and both front-ends write the pair to the
+settings file on the press that changed it. In the terminal, which has no pointer,
+the header is reached with keys -- `Left` and `Right` walk the sort from column to
+column, a space turns it round, and `Tab` toggles `Path` -- and a letter jumps to
+the next document that starts with it, the manual's type-to-find. The list follows
+the strip: a document opened, closed or renamed appears or goes without the panel
+being reopened.
+
+The rows of the peeker are still in the order the documents were last worked in,
+not in the order their tabs were opened: the first row is the document you are in,
+the second the one you came from.
 
 The rows are in the order the documents were last worked in, not in the order
 their tabs were opened: the first row is the document you are in, the second the

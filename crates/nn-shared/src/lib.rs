@@ -98,6 +98,8 @@
 //! * [`snapshot`] -- the unsaved buffers, written beside the settings while the
 //!   editor runs: the manifest, the per-buffer files, and how long until the
 //!   next one is due.
+//! * [`doclist`] -- the Document List panel: the columns a row can show, the
+//!   order a header click puts them in, and the grid both front-ends draw.
 //! * [`mru`] -- the order the open documents were last in front, which is what
 //!   the Document List shows: a stamp per tab, and the list of indices the
 //!   order puts them in.
@@ -140,6 +142,7 @@ pub mod completion;
 pub mod context;
 pub mod desktop;
 pub mod disk;
+pub mod doclist;
 pub mod filekind;
 pub mod filetype;
 pub mod findpaste;

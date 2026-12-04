@@ -396,12 +396,19 @@ pub trait Host {
     /// Turns tail -f on for the document in front, or off again, and says which.
     fn toggle_monitoring(&mut self);
 
-    /// Lists the open documents, and switches to the one that is chosen.
+    /// Opens the Document List panel: the open documents as a grid with a header
+    /// that sorts, docked rather than at the caret.
     ///
-    /// One method for the two rows that name it -- the toolbar's button and the
-    /// Window menu's row -- because the window has always answered both with the
-    /// same list.
+    /// The toolbar's button and `View > Document List` name this one.
     fn document_list(&mut self);
+
+    /// Lists the open documents at the caret, and switches to the one chosen.
+    ///
+    /// `Window > Windows...` names this one: the same question asked where a
+    /// reader who is looking at the text can answer it without a panel taking
+    /// room. A terminal has no caret to hang a menu from, so it answers with the
+    /// panel and the two rows are one there.
+    fn windows_list(&mut self);
 
     /// Puts the document at `index` in front, where there is one.
     ///
@@ -960,7 +967,7 @@ pub fn run(action: Action, host: &mut impl Host) {
         Action::EncodingConvert(encoding) => host.convert_encoding(encoding),
         Action::Monitoring => host.toggle_monitoring(),
         Action::DocumentList => host.document_list(),
-        Action::WindowsList => host.document_list(),
+        Action::WindowsList => host.windows_list(),
         Action::FocusTab(index) => host.focus_document(index),
         Action::GotoTab(index) => host.goto_tab(TabAt::Index(index)),
         Action::FirstTab => host.goto_tab(TabAt::First),
@@ -1575,6 +1582,9 @@ mod tests {
         fn document_list(&mut self) {
             self.note("documents");
         }
+        fn windows_list(&mut self) {
+            self.note("windows");
+        }
         fn focus_document(&mut self, index: usize) {
             self.note(&format!("focus {index}"));
         }
@@ -2093,12 +2103,15 @@ mod tests {
 
     #[test]
     fn the_document_list_and_its_rows_reach_their_own_operations() {
-        // Two rows, one list: the Window menu's and the toolbar's button.
-        for action in [Action::DocumentList, Action::WindowsList] {
-            let mut host = Recorder::default();
-            run(action, &mut host);
-            assert_eq!(host.calls, ["documents".to_string()], "{action:?}");
-        }
+        // Two rows, two lists: `View > Document List` opens the docked panel and
+        // `Window > Windows...` the one at the caret. They were one method until
+        // the panel became a panel.
+        let mut host = Recorder::default();
+        run(Action::DocumentList, &mut host);
+        assert_eq!(host.calls, ["documents".to_string()]);
+        let mut host = Recorder::default();
+        run(Action::WindowsList, &mut host);
+        assert_eq!(host.calls, ["windows".to_string()]);
         // And a row of the list is the document it names, by index.
         let mut host = Recorder::default();
         run(Action::FocusTab(2), &mut host);
