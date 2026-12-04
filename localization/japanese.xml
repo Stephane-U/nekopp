@@ -611,6 +611,8 @@
                 <Item id="Export the Language in Front..." name="前面の言語のエクスポート..."/>
                 <Item id="Import language from:" name="言語のインポート元:"/>
                 <Item id="Export language to:" name="言語のエクスポート先:"/>
+                <Item id="Delete Macro..." name="マクロの削除..."/>
+                <Item id="Delete macro number:" name="削除するマクロ番号:"/>
             </Main>
         </Menu>
     </Native-Langue>

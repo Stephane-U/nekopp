@@ -853,6 +853,7 @@ pub fn macro_items(saved: &[String]) -> Vec<Item> {
         Item::new("Playback", Action::PlayMacro),
         Item::new("Save Current Recorded Macro...", Action::SaveMacro),
         Item::new("Run a Macro Multiple Times...", Action::RunMacroMultiple),
+        Item::new("Delete Macro...", Action::DeleteMacro),
     ];
     if !saved.is_empty() {
         items.push(Item::separator());

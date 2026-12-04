@@ -611,6 +611,8 @@
                 <Item id="Export the Language in Front..." name="Vie edessä oleva kieli..."/>
                 <Item id="Import language from:" name="Tuo kieli sijainnista:"/>
                 <Item id="Export language to:" name="Vie kieli sijaintiin:"/>
+                <Item id="Delete Macro..." name="Poista makro..."/>
+                <Item id="Delete macro number:" name="Poista makron numero:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -3974,6 +3974,7 @@ impl App {
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
+            PromptKind::MacroDelete => self.delete_macro(text.trim()),
             PromptKind::ImportPlugin => self.import_plugin(text.trim()),
             PromptKind::ImportLanguage => self.import_language(text.trim()),
             PromptKind::ExportLanguage => self.export_language(text.trim()),
@@ -5497,6 +5498,40 @@ impl App {
         self.rebuild_menus();
         let count = self.settings.macros.len();
         self.say(&format!("Macro {count} saved to the Macro menu"), false);
+    }
+
+    /// Asks which saved macro to delete, or says there is none to delete.
+    ///
+    /// Notepad++'s dialog lists the macros and offers both a shortcut and a
+    /// delete. The chord half is the Shortcut Mapper's now -- the saved rows are
+    /// on its list, which they were not before -- so this row is the other half.
+    fn ask_macro_delete(&mut self) {
+        if self.settings.macros.is_empty() {
+            self.say("There is no saved macro to delete", true);
+            return;
+        }
+        self.prompt.open(PromptKind::MacroDelete);
+    }
+
+    /// Deletes the macro `typed` names, counted from one as the menu counts.
+    fn delete_macro(&mut self, typed: &str) {
+        let Some(number) = typed.parse::<usize>().ok().filter(|n| *n > 0) else {
+            self.say("Type the number of a macro", true);
+            return;
+        };
+        if !self.settings.macros.remove(number - 1) {
+            let said = format!("There is no macro {number}");
+            self.say(&said, true);
+            return;
+        }
+        // The rows are numbered commands, so the chord bound to the number goes
+        // with it and the ones above move down: `Macro 2` is now what `Macro 3`
+        // was, and a chord left on the old number would play a different macro.
+        self.settings.keymap.remove_saved_macro(number - 1);
+        self.settings.save();
+        self.rebuild_menus();
+        let said = format!("Macro {number} deleted");
+        self.say(&said, false);
     }
 
     /// Plays the `index`th saved macro.
@@ -8659,7 +8694,13 @@ impl nn_shared::host::Host for App {
             // The mapper, which is the window's dialog with the same rows. A
             // terminal rebinds only what it can send, and the box says which keys
             // those are by refusing the rest.
-            Action::ShortcutMapper => self.shortcuts.open(&self.settings.keymap),
+            Action::ShortcutMapper => {
+                let saved = nn_shared::shortcuts::saved_rows(
+                    self.settings.macros.len(),
+                    self.settings.runs.len(),
+                );
+                self.shortcuts.open_with(&self.settings.keymap, &saved)
+            }
             // The two rows that trade the keymap with Notepad++. The file's shape
             // is `nn_shared::nppshortcuts`', so what is here is the prompt and the
             // sentence: the same two in the window, from the same place.
@@ -9130,6 +9171,7 @@ impl nn_shared::host::Host for App {
             Action::AddProjectRoot => self.add_project_root(),
             Action::RefreshFolder => self.refresh_workspace(),
             Action::SaveMacro => self.save_macro(),
+            Action::DeleteMacro => self.ask_macro_delete(),
             Action::PlaySavedMacro(index) => self.play_saved_macro(index),
             // Everything else here is a command this shell has not got. A terminal
             // opens no dialog and arranges no toolbar, and a key that does nothing
@@ -12888,6 +12930,57 @@ mod tests {
         app.run(Action::StopRecording);
         assert_eq!(app.message(), Some("not recording"));
         assert!(app.recorder.steps().is_empty());
+    }
+
+    #[test]
+    fn a_macro_can_be_deleted_and_its_chord_goes_with_it() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        own_config("macro-delete");
+        let mut app = app("\n");
+        // Two recordings, saved, and a chord on the second.
+        for typed in ["a", "b"] {
+            app.run(Action::ToggleRecording);
+            app.handle(Key::Char(typed.chars().next().unwrap()));
+            app.run(Action::StopRecording);
+            app.run(Action::SaveMacro);
+        }
+        assert_eq!(app.settings.macros.len(), 2);
+        let chord = nn_shared::keymap::Chord::parse("Ctrl+Alt+2").unwrap();
+        app.settings.keymap.set(Action::PlaySavedMacro(1), chord);
+        // The row asks which macro, in the menu's own numbering.
+        app.run(Action::DeleteMacro);
+        let rows = drawn(&mut app, 80, 6).join("\n");
+        assert!(rows.contains("Delete macro number:"), "{rows}");
+        type_in(&mut app, "2");
+        app.handle(Key::Enter);
+        assert_eq!(app.message(), Some("Macro 2 deleted"));
+        assert_eq!(app.settings.macros.len(), 1);
+        // The chord went with the row, and the menu is one row shorter.
+        assert_eq!(app.settings.keymap.lookup(&chord), None);
+        let rows: Vec<&str> = app
+            .menus
+            .tree()
+            .iter()
+            .flat_map(|menu| menu.items.iter())
+            .filter(|item| matches!(item.action, Action::PlaySavedMacro(_)))
+            .map(|item| item.english.as_str())
+            .collect();
+        assert_eq!(rows, ["Macro 1 (1 step)"], "{rows:?}");
+        // A number that names nothing says so and deletes nothing.
+        app.run(Action::DeleteMacro);
+        type_in(&mut app, "9");
+        app.handle(Key::Enter);
+        assert_eq!(app.message(), Some("There is no macro 9"));
+        assert_eq!(app.settings.macros.len(), 1);
+        // And with none left, the row says that rather than opening a field.
+        app.run(Action::DeleteMacro);
+        type_in(&mut app, "1");
+        app.handle(Key::Enter);
+        assert_eq!(app.message(), Some("Macro 1 deleted"));
+        app.run(Action::DeleteMacro);
+        assert_eq!(app.message(), Some("There is no saved macro to delete"));
     }
 
     #[test]

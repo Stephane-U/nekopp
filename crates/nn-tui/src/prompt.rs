@@ -51,6 +51,8 @@ pub enum Kind {
     MacroChoice,
     /// How many times to play it, or `all` for as many as it takes.
     MacroRepeat,
+    /// Which saved macro to delete, counted the way the menu counts them.
+    MacroDelete,
     /// The text to write at the caret's column on every selected line.
     ColumnText,
     /// How to number a column: first, step, dec/hex/oct/bin, digits.
@@ -120,6 +122,9 @@ impl Kind {
             // `all` rather than a checkbox: the field takes a line of text, so
             // the second answer is a word rather than a second control.
             Kind::MacroRepeat => "Play macro times (a number or `all`):",
+            // The Macro menu's own numbering, said out loud, as the window says
+            // it: the rows read `Macro 1`, `Macro 2`.
+            Kind::MacroDelete => "Delete macro number:",
             // The window's label for the same question, and the manual's word
             // for the menu row it comes from.
             Kind::Command => "Run:",

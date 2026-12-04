@@ -20,8 +20,9 @@
 //! Enter, and press the chord they want. Everything except the drawing lives here,
 //! because the rules are not obvious and a second copy of them would drift:
 //!
-//! * the list is [`Action::BINDABLE`], in that order, and the cursor clamps at both
-//!   ends rather than wrapping;
+//! * the list is [`Action::BINDABLE`], in that order, then the saved macros and
+//!   the saved run commands -- the two rows whose number is part of the command
+//!   -- and the cursor clamps at both ends rather than wrapping;
 //! * capture is a mode rather than a field, so the chord that would otherwise be a
 //!   command -- `Ctrl+N` while the dialog is open -- is bindable;
 //! * a chord already held by another command moves to this one, because a chord
@@ -33,6 +34,19 @@
 
 use crate::action::Action;
 use crate::keymap::{Chord, Keymap};
+
+/// The numbered rows a shortcut list offers: the saved macros first, then the
+/// saved run commands, in the order their menus show them.
+///
+/// The counts rather than the lists, because all the dialog needs is how many
+/// rows there are: what a row *is* stays in the settings, and a macro deleted
+/// while the dialog is closed is a smaller count on the next open.
+pub fn saved_rows(macros: usize, runs: usize) -> Vec<Action> {
+    (0..macros)
+        .map(Action::PlaySavedMacro)
+        .chain((0..runs).map(Action::RunSaved))
+        .collect()
+}
 
 /// The column the chords start at.
 ///
@@ -83,7 +97,7 @@ pub fn row(action: Action, value: &str) -> String {
 /// The shortcut editor's state.
 pub struct List {
     open: bool,
-    /// Index into [`Action::BINDABLE`].
+    /// Index into [`rows`](Self::rows).
     selected: usize,
     /// The first visible index, so a long list can scroll.
     scroll: usize,
@@ -91,6 +105,8 @@ pub struct List {
     capturing: bool,
     /// The keymap being edited. The caller reads this back after a change.
     keymap: Keymap,
+    /// The commands the list offers: the fixed ones, then the saved rows.
+    rows: Vec<Action>,
 }
 
 impl List {
@@ -102,6 +118,7 @@ impl List {
             scroll: 0,
             capturing: false,
             keymap: Keymap::default(),
+            rows: Action::BINDABLE.to_vec(),
         }
     }
 
@@ -111,11 +128,31 @@ impl List {
     /// the settings alone, and the caller compares the two rather than trusting the
     /// dialog to have told it.
     pub fn open(&mut self, keymap: &Keymap) {
+        self.open_with(keymap, &[]);
+    }
+
+    /// Opens the list on a copy of `keymap`, with `saved` after the fixed rows.
+    ///
+    /// The saved rows are passed in rather than read from the settings here,
+    /// because their number is all this list needs and the settings are the
+    /// caller's: a macro deleted while the dialog is open is a row that stops
+    /// existing, and rebuilding the list is how that is said.
+    pub fn open_with(&mut self, keymap: &Keymap, saved: &[Action]) {
         self.keymap = keymap.clone();
+        self.rows = Action::BINDABLE
+            .iter()
+            .copied()
+            .chain(saved.iter().copied())
+            .collect();
         self.selected = 0;
         self.scroll = 0;
         self.capturing = false;
         self.open = true;
+    }
+
+    /// The commands the list offers, in the order it draws them.
+    pub fn rows(&self) -> &[Action] {
+        &self.rows
     }
 
     /// Closes the list, discarding nothing: the caller already has the edits.
@@ -141,7 +178,7 @@ impl List {
 
     /// The highlighted command.
     pub fn selected(&self) -> Action {
-        Action::BINDABLE[self.selected.min(Action::BINDABLE.len() - 1)]
+        self.rows[self.selected.min(self.rows.len() - 1)]
     }
 
     /// The highlighted index.
@@ -151,7 +188,7 @@ impl List {
 
     /// How many rows are on screen at once.
     pub fn visible_rows(&self) -> usize {
-        VISIBLE.min(Action::BINDABLE.len())
+        VISIBLE.min(self.rows.len())
     }
 
     /// The first visible index.
@@ -165,14 +202,14 @@ impl List {
     /// Clamping rather than wrapping, for the same reason the preferences list
     /// clamps: a list with a first and a last row should stop at them.
     pub fn move_selection(&mut self, delta: isize) {
-        let last = Action::BINDABLE.len() as isize - 1;
+        let last = self.rows.len() as isize - 1;
         self.selected = (self.selected as isize + delta).clamp(0, last) as usize;
         self.scroll_to_selection();
     }
 
     /// Highlights `index`, for a click or a page move.
     pub fn set_selected(&mut self, index: usize) {
-        if index < Action::BINDABLE.len() {
+        if index < self.rows.len() {
             self.selected = index;
             self.scroll_to_selection();
         }
@@ -245,7 +282,7 @@ impl List {
     pub fn lines(&self) -> Vec<String> {
         let mut out = vec![heading()];
         for index in self.scroll..self.scroll + self.visible_rows() {
-            let Some(action) = Action::BINDABLE.get(index) else {
+            let Some(action) = self.rows.get(index) else {
                 break;
             };
             out.push(row(*action, &self.value(*action)));
@@ -272,6 +309,46 @@ mod tests {
         let mut list = List::new();
         list.open(&Keymap::default());
         list
+    }
+
+    #[test]
+    fn the_saved_rows_come_after_the_fixed_ones_and_keep_their_numbers() {
+        let mut list = List::new();
+        list.open_with(&Keymap::default(), &saved_rows(2, 1));
+        let rows = list.rows();
+        assert_eq!(&rows[..Action::BINDABLE.len()], Action::BINDABLE);
+        assert_eq!(
+            &rows[Action::BINDABLE.len()..],
+            &[
+                Action::PlaySavedMacro(0),
+                Action::PlaySavedMacro(1),
+                Action::RunSaved(0)
+            ]
+        );
+        // The last row is reachable by keyboard, which is what makes a chord
+        // bindable on it: the list clamps there rather than at the fixed rows.
+        for _ in 0..rows.len() + 4 {
+            list.move_selection(1);
+        }
+        assert_eq!(list.selected(), Action::RunSaved(0));
+        // And binding it writes a name that says which run command it was.
+        list.begin_capture();
+        assert!(list.capture(chord("Ctrl+Alt+9")));
+        assert!(
+            list.keymap().render().contains("key run_saved_1 Ctrl+Alt+9"),
+            "{}",
+            list.keymap().render()
+        );
+        // What the dialog draws says the number too.
+        list.set_selected(Action::BINDABLE.len());
+        assert!(list.lines().iter().any(|line| line.starts_with("Play Saved Macro 1")), "{:?}", list.lines());
+    }
+
+    #[test]
+    fn a_list_opened_without_saved_rows_is_the_fixed_list() {
+        let list = open();
+        assert_eq!(list.rows(), Action::BINDABLE);
+        assert_eq!(list.visible_rows(), VISIBLE.min(Action::BINDABLE.len()));
     }
 
     #[test]

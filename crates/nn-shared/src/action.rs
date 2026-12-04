@@ -632,6 +632,8 @@ pub enum Action {
     PlaySavedMacro(usize),
     /// Play the recorded macro a number of times.
     RunMacroMultiple,
+    /// Ask which saved macro to delete, and delete it.
+    DeleteMacro,
     /// Show the list of open documents.
     WindowsList,
     /// Bring a tab to the front by index.
@@ -996,6 +998,7 @@ impl Action {
             Action::SaveMacro => "save_macro",
             Action::PlaySavedMacro(_) => "play_saved_macro",
             Action::RunMacroMultiple => "run_macro_multiple",
+            Action::DeleteMacro => "delete_macro",
             Action::WindowsList => "windows_list",
             Action::FocusTab(_) => "focus_tab",
             Action::RecentWindow => "recent_window",
@@ -1016,6 +1019,17 @@ impl Action {
     /// `OpenRecent` is not here: it carries an index, and a key that opened
     /// "the third recent file" would mean something different every day.
     pub fn from_name(name: &str) -> Option<Action> {
+        // The two numbered commands first: their names are a prefix of nothing
+        // else, and the number is the one the menu shows.
+        for (prefix, build) in [
+            ("play_saved_macro_", Action::PlaySavedMacro as fn(usize) -> Action),
+            ("run_saved_", Action::RunSaved as fn(usize) -> Action),
+        ] {
+            if let Some(rest) = name.strip_prefix(prefix) {
+                let number = rest.parse::<usize>().ok()?;
+                return Some(build(number.checked_sub(1)?));
+            }
+        }
         let action = match name {
             "new" => Action::New,
             "open" => Action::Open,
@@ -1390,7 +1404,37 @@ impl Action {
                 out.extend(chars);
             }
         }
+        // The two commands that name a numbered row say which one: a list of
+        // four rows all labelled `Run Saved` would be a list of nothing.
+        if let Some(index) = self.numbered() {
+            out.push(' ');
+            out.push_str(&(index + 1).to_string());
+        }
         out
+    }
+
+    /// The row number this command names, when it names one.
+    ///
+    /// Counted from zero here and from one everywhere a reader looks: the menus
+    /// say `Macro 1`, so a name written into the keymap says `_1` too.
+    pub fn numbered(self) -> Option<usize> {
+        match self {
+            Action::PlaySavedMacro(index) | Action::RunSaved(index) => Some(index),
+            _ => None,
+        }
+    }
+
+    /// The name this command is written under in the keymap.
+    ///
+    /// [`name`](Self::name) for everything except the two numbered commands,
+    /// which need their number in the name: `play_saved_macro` alone would make
+    /// every macro one command, and a chord on it would play whichever came
+    /// first. The number is the one the menu shows -- from one.
+    pub fn key_name(self) -> String {
+        match self.numbered() {
+            Some(index) => format!("{}_{}", self.name(), index + 1),
+            None => self.name().to_string(),
+        }
     }
 
     /// The commands whose whole effect is a function of the text they are

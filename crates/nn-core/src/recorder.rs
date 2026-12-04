@@ -427,6 +427,19 @@ impl SavedMacros {
         self.macros.push(steps);
     }
 
+    /// Removes the `index`th saved macro, and says whether one went.
+    ///
+    /// The rows after it move down, which is what the menu shows: a reader who
+    /// deletes `Macro 2` of three expects the third to become the second, not to
+    /// leave a hole where a row used to be.
+    pub fn remove(&mut self, index: usize) -> bool {
+        if index >= self.macros.len() {
+            return false;
+        }
+        self.macros.remove(index);
+        true
+    }
+
     /// Reads a `macro` line of a settings file.
     ///
     /// The value is the steps' tokens separated by `;`, with a `;` inside an
@@ -662,6 +675,25 @@ mod tests {
         saved.add(Vec::new());
         assert_eq!(saved.len(), 2);
         assert_eq!(saved.get(2), None);
+    }
+
+    #[test]
+    fn a_deleted_macro_closes_the_gap_and_the_rest_move_down() {
+        let mut saved = SavedMacros::default();
+        saved.add(vec![Step::Insert("a".into())]);
+        saved.add(vec![Step::Insert("b".into())]);
+        saved.add(vec![Step::Insert("c".into())]);
+        assert!(saved.remove(1));
+        assert_eq!(saved.len(), 2);
+        // What was `Macro 3` is `Macro 2` now, which is the row the menu draws.
+        assert_eq!(saved.get(1), Some(&[Step::Insert("c".into())][..]));
+        assert_eq!(
+            saved.labels(),
+            vec!["Macro 1 (1 step)".to_string(), "Macro 2 (1 step)".to_string()]
+        );
+        // An index that was never there removes nothing rather than the last one.
+        assert!(!saved.remove(2));
+        assert_eq!(saved.len(), 2);
     }
 
     #[test]

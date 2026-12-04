@@ -611,6 +611,8 @@
                 <Item id="Export the Language in Front..." name="Öndeki dili dışa aktar..."/>
                 <Item id="Import language from:" name="Dili şuradan içe aktar:"/>
                 <Item id="Export language to:" name="Dili şuraya dışa aktar:"/>
+                <Item id="Delete Macro..." name="Makroyu sil..."/>
+                <Item id="Delete macro number:" name="Silinecek makro numarası:"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -114,6 +114,12 @@ impl Shortcuts {
         self.list.open(keymap);
     }
 
+    /// Opens the dialog with the saved macros and run commands after the fixed
+    /// rows, so a chord can be given to one of them.
+    pub fn open_with(&mut self, keymap: &Keymap, saved: &[Action]) {
+        self.list.open_with(keymap, saved);
+    }
+
     /// Closes the dialog, discarding nothing: the caller already has the edits.
     pub fn close(&mut self) {
         self.list.close();
@@ -254,7 +260,7 @@ impl Shortcuts {
             return None;
         }
         let index = self.list.scroll() + row;
-        (index < Action::BINDABLE.len()).then_some(index)
+        (index < self.list.rows().len()).then_some(index)
     }
 
     /// Shapes the title, the rows, and the hint if they changed.

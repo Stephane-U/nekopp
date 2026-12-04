@@ -611,6 +611,8 @@
                 <Item id="Export the Language in Front..." name="Eksportér sproget i front..."/>
                 <Item id="Import language from:" name="Importér sprog fra:"/>
                 <Item id="Export language to:" name="Eksportér sprog til:"/>
+                <Item id="Delete Macro..." name="Slet makro..."/>
+                <Item id="Delete macro number:" name="Slet makro nummer:"/>
             </Main>
         </Menu>
     </Native-Langue>

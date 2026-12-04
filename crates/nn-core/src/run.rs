@@ -219,6 +219,11 @@ impl RunList {
     }
 
     /// Whether the list is empty.
+    /// How many commands are saved.
+    pub fn len(&self) -> usize {
+        self.commands.len()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.commands.is_empty()
     }

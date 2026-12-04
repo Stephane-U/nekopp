@@ -611,6 +611,8 @@
                 <Item id="Export the Language in Front..." name="导出当前语言..."/>
                 <Item id="Import language from:" name="语言导入来源:"/>
                 <Item id="Export language to:" name="语言导出至:"/>
+                <Item id="Delete Macro..." name="删除宏..."/>
+                <Item id="Delete macro number:" name="删除宏编号:"/>
             </Main>
         </Menu>
     </Native-Langue>

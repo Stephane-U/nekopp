@@ -5588,7 +5588,7 @@ impl State {
     /// this window asks for in the prompt bar.
     fn open_prefs_action(&mut self, row: nn_shared::prefs::Row) {
         match row {
-            nn_shared::prefs::Row::Shortcuts => self.shortcuts.open(&self.settings.keymap),
+            nn_shared::prefs::Row::Shortcuts => self.open_shortcuts(),
             nn_shared::prefs::Row::BackupDirectory => {
                 let start = self.prefs.settings().backup_dir.clone();
                 self.prompt.open(PromptKind::BackupDirectory, &start);
@@ -10565,6 +10565,21 @@ impl State {
         self.window.request_redraw();
     }
 
+    /// Opens the keymap editor, with the saved rows after the fixed ones.
+    ///
+    /// The two counted lists are passed in as their sizes, because their number
+    /// is all the dialog needs: a macro or a command can be given a chord here
+    /// now, which is half of what Notepad++'s "Modify Shortcut / Delete Macro"
+    /// dialog does -- the other half is the `Delete Macro...` row of that menu.
+    fn open_shortcuts(&mut self) {
+        let saved = nn_shared::shortcuts::saved_rows(
+            self.settings.macros.len(),
+            self.settings.runs.len(),
+        );
+        self.shortcuts.open_with(&self.settings.keymap, &saved);
+        self.window.request_redraw();
+    }
+
     /// Opens the prompt for a Notepad++ configuration directory.
     fn import_prompt(&mut self) {
         self.prompt
@@ -10811,6 +10826,10 @@ impl State {
             self.set_edge_columns(&typed);
             return;
         }
+        if kind == PromptKind::MacroDelete {
+            self.delete_macro(&typed);
+            return;
+        }
         if kind == PromptKind::ValidateShortcuts {
             if !typed.is_empty() {
                 self.validate_shortcuts(Path::new(&typed));
@@ -10848,6 +10867,7 @@ impl State {
             | PromptKind::ValidateShortcuts
             | PromptKind::MacroChoice
             | PromptKind::MacroRepeat
+            | PromptKind::MacroDelete
             | PromptKind::FindChar
             | PromptKind::BackupDirectory
             | PromptKind::WordCharacters
@@ -10944,6 +10964,50 @@ impl State {
         self.prefs.set_settings(settings);
         self.apply_settings();
         self.run_saved(&RunCommand::new(command));
+    }
+
+    /// Asks which saved macro to delete, or says there is none to delete.
+    ///
+    /// Notepad++'s dialog lists the macros and offers both a shortcut and a
+    /// delete. The chord half is the Shortcut Mapper's now -- the saved rows are
+    /// on its list, which they were not before -- so this row is the other half.
+    fn ask_macro_delete(&mut self) {
+        let count = self.settings.macros.len();
+        if count == 0 {
+            self.status
+                .set_message(Some("There is no saved macro to delete".to_string()));
+            self.window.request_redraw();
+            return;
+        }
+        self.prompt.open(PromptKind::MacroDelete, "");
+        self.window.request_redraw();
+    }
+
+    /// Deletes the macro `typed` names, counted from one as the menu counts.
+    fn delete_macro(&mut self, typed: &str) {
+        let Some(number) = typed.trim().parse::<usize>().ok().filter(|n| *n > 0) else {
+            self.status
+                .set_message(Some("Type the number of a macro".to_string()));
+            self.window.request_redraw();
+            return;
+        };
+        let mut settings = self.settings.clone();
+        if !settings.macros.remove(number - 1) {
+            let said = format!("There is no macro {number}");
+            self.status.set_message(Some(said));
+            self.window.request_redraw();
+            return;
+        }
+        // The rows are numbered commands, so the chord bound to the number goes
+        // with it and the ones above move down: `Macro 2` is now what `Macro 3`
+        // was, and a chord left on the old number would play a different macro.
+        settings.keymap.remove_saved_macro(number - 1);
+        self.prefs.set_settings(settings);
+        self.apply_settings();
+        self.sync_macros();
+        let said = format!("Macro {number} deleted");
+        self.status.set_message(Some(said));
+        self.window.request_redraw();
     }
 
     /// Runs a saved command, saving the document first when it asks to.
@@ -12192,7 +12256,7 @@ impl nn_shared::host::Host for State {
             // The placeholder row in an empty Plugins menu.
             Action::NoOp => {}
             Action::ShortcutMapper => {
-                self.shortcuts.open(&self.settings.keymap);
+                self.open_shortcuts();
                 self.window.request_redraw();
             }
             Action::ImportPlugin => {
@@ -12385,6 +12449,7 @@ impl nn_shared::host::Host for State {
                 self.prompt.open(PromptKind::ValidateShortcuts, "");
             }
             Action::SaveMacro => self.save_macro(),
+            Action::DeleteMacro => self.ask_macro_delete(),
             Action::PlaySavedMacro(index) => self.play_saved_macro(index),
             Action::FocusTab(index) => self.focus_tab(index),
             Action::CommandLineArgs => self.command_line_args(),

@@ -1976,7 +1976,18 @@ thousand-iteration cap, so a macro that never settles still ends.
 - Playback (`Ctrl+Shift+P`)
 - Save Current Recorded Macro...
 - Run a Macro Multiple Times...
+- Delete Macro...
 - The saved macros, one row each, below a separator
+
+"Delete Macro..." asks which one, in the numbering the rows above use: answer
+`2` and `Macro 2` goes, and what was `Macro 3` becomes `Macro 2`. Notepad++'s
+single "Modify Shortcut / Delete Macro" dialog does both halves; here the
+shortcut half is the Shortcut Mapper's, which lists the saved macros and the
+saved run commands after the fixed rows -- the rows whose number is part of the
+command (`play_saved_macro_2`, `run_saved_1`) -- so a chord can be given to one
+of them and written to the keymap like any other. A chord on a deleted macro
+goes with it, and the chords above it move down, because a number that suddenly
+named a different recording would be worse than a chord that stopped working.
 
 ### Run
 

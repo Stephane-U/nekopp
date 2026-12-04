@@ -526,12 +526,53 @@ impl Keymap {
         true
     }
 
+    /// Drops the chord on the `removed`th saved macro and renumbers the rest.
+    ///
+    /// A binding names a row by its number, so deleting a macro moves every
+    /// chord above it down one: without that, a chord given to `Macro 3` would
+    /// play what `Macro 4` became, which is silently the wrong recording.
+    pub fn remove_saved_macro(&mut self, removed: usize) {
+        self.remove_numbered(removed, Action::PlaySavedMacro);
+    }
+
+    /// The same, for the saved run commands.
+    pub fn remove_saved_run(&mut self, removed: usize) {
+        self.remove_numbered(removed, Action::RunSaved);
+    }
+
+    /// Drops `removed` and moves the numbers above it down, for the numbered
+    /// command `build` makes.
+    fn remove_numbered(&mut self, removed: usize, build: fn(usize) -> Action) {
+        let mut renumbered: Vec<(Chord, Action)> = Vec::with_capacity(self.bindings.len());
+        for (chord, action) in &self.bindings {
+            // Only the same family: a macro and a run command are numbered
+            // separately, and deleting one must not touch the other.
+            let same_family = matches!(
+                (action, build(0)),
+                (Action::PlaySavedMacro(_), Action::PlaySavedMacro(_))
+                    | (Action::RunSaved(_), Action::RunSaved(_))
+            );
+            if same_family {
+                let index = action.numbered().unwrap_or(0);
+                if index == removed {
+                    continue;
+                }
+                if index > removed {
+                    renumbered.push((*chord, build(index - 1)));
+                    continue;
+                }
+            }
+            renumbered.push((*chord, *action));
+        }
+        self.bindings = renumbered;
+    }
+
     /// Renders every binding as a `key` line.
     pub fn render(&self) -> String {
         let mut out = String::new();
         for (chord, action) in &self.bindings {
             out.push_str("key ");
-            out.push_str(action.name());
+            out.push_str(&action.key_name());
             out.push(' ');
             out.push_str(&chord.render());
             out.push('\n');
@@ -552,6 +593,83 @@ mod tests {
     fn every_default_chord_parses() {
         let keymap = Keymap::default();
         assert_eq!(keymap.bindings().len(), DEFAULTS.len());
+    }
+
+    #[test]
+    fn deleting_a_saved_row_takes_its_chord_and_moves_the_rest_down() {
+        let mut keymap = Keymap::default();
+        keymap.set(Action::PlaySavedMacro(0), chord("Ctrl+Alt+1"));
+        keymap.set(Action::PlaySavedMacro(1), chord("Ctrl+Alt+2"));
+        keymap.set(Action::PlaySavedMacro(2), chord("Ctrl+Alt+3"));
+        keymap.set(Action::RunSaved(0), chord("Ctrl+Alt+4"));
+        // `Macro 2` goes: its chord with it, and what was `Macro 3` is `Macro 2`.
+        keymap.remove_saved_macro(1);
+        assert_eq!(keymap.lookup(&chord("Ctrl+Alt+2")), None);
+        assert_eq!(
+            keymap.lookup(&chord("Ctrl+Alt+3")),
+            Some(Action::PlaySavedMacro(1))
+        );
+        assert_eq!(
+            keymap.lookup(&chord("Ctrl+Alt+1")),
+            Some(Action::PlaySavedMacro(0))
+        );
+        // The run commands are numbered on their own and are not touched.
+        assert_eq!(
+            keymap.lookup(&chord("Ctrl+Alt+4")),
+            Some(Action::RunSaved(0))
+        );
+        // And deleting the first of the run commands moves the ones above it.
+        keymap.set(Action::RunSaved(1), chord("Ctrl+Alt+5"));
+        keymap.remove_saved_run(0);
+        assert_eq!(keymap.lookup(&chord("Ctrl+Alt+4")), None);
+        assert_eq!(
+            keymap.lookup(&chord("Ctrl+Alt+5")),
+            Some(Action::RunSaved(0))
+        );
+        assert_eq!(
+            keymap.lookup(&chord("Ctrl+Alt+1")),
+            Some(Action::PlaySavedMacro(0)),
+            "the macros are where they were"
+        );
+    }
+
+    #[test]
+    fn a_saved_macro_or_command_is_named_with_its_row_number() {
+        // The two numbered commands carry their row in the name, from one, so a
+        // chord can be told apart from the same chord on another macro.
+        assert_eq!(Action::PlaySavedMacro(0).key_name(), "play_saved_macro_1");
+        assert_eq!(Action::PlaySavedMacro(2).key_name(), "play_saved_macro_3");
+        assert_eq!(Action::RunSaved(0).key_name(), "run_saved_1");
+        assert_eq!(Action::PlayMacro.key_name(), "play_macro");
+        // And a name reads back as the command it names, number and all.
+        for action in [Action::PlaySavedMacro(0), Action::PlaySavedMacro(11), Action::RunSaved(4)] {
+            let name = action.key_name();
+            assert_eq!(Action::from_name(&name), Some(action), "{name}");
+        }
+        // A number that names nothing is not a command: there is no row nought,
+        // and a word where the number goes is not one either.
+        assert_eq!(Action::from_name("play_saved_macro_0"), None);
+        assert_eq!(Action::from_name("run_saved_first"), None);
+        // The list labels say which row they are, which is what the mapper draws.
+        assert_eq!(Action::PlaySavedMacro(0).label(), "Play Saved Macro 1");
+    }
+
+    #[test]
+    fn a_keymap_line_carries_the_row_number_of_a_saved_command() {
+        let mut keymap = Keymap::default();
+        keymap.set(Action::PlaySavedMacro(1), chord("Ctrl+Alt+1"));
+        let rendered = keymap.render();
+        assert!(
+            rendered.contains("key play_saved_macro_2 Ctrl+Alt+1"),
+            "{rendered}"
+        );
+        // And the line reads back as the same command, which is what makes a
+        // binding on a saved macro survive a restart.
+        let mut back = Keymap::default();
+        assert!(back.parse_line("play_saved_macro_2", "Ctrl+Alt+1", |name| {
+            Action::from_name(name)
+        }));
+        assert_eq!(back.lookup(&chord("Ctrl+Alt+1")), Some(Action::PlaySavedMacro(1)));
     }
 
     #[test]

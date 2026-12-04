@@ -611,6 +611,8 @@
                 <Item id="Export the Language in Front..." name="Експорт мови на передньому плані..."/>
                 <Item id="Import language from:" name="Імпорт мови з:"/>
                 <Item id="Export language to:" name="Експорт мови до:"/>
+                <Item id="Delete Macro..." name="Видалити макрос..."/>
+                <Item id="Delete macro number:" name="Номер макросу для видалення:"/>
             </Main>
         </Menu>
     </Native-Langue>

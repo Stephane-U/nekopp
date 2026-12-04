@@ -611,6 +611,8 @@
                 <Item id="Export the Language in Front..." name="Εξαγωγή της γλώσσας σε πρώτο πλάνο..."/>
                 <Item id="Import language from:" name="Εισαγωγή γλώσσας από:"/>
                 <Item id="Export language to:" name="Εξαγωγή γλώσσας σε:"/>
+                <Item id="Delete Macro..." name="Διαγραφή μακροεντολής..."/>
+                <Item id="Delete macro number:" name="Διαγραφή μακροεντολής αριθμός:"/>
             </Main>
         </Menu>
     </Native-Langue>

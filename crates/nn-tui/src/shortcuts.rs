@@ -183,9 +183,14 @@ impl Shortcuts {
         }
     }
 
-    /// Opens the map on a copy of `keymap`.
-    pub fn open(&mut self, keymap: &nn_shared::keymap::Keymap) {
-        self.list.open(keymap);
+    /// Opens the map with the saved macros and run commands after the fixed
+    /// rows, so a chord can be given to one of them.
+    pub fn open_with(
+        &mut self,
+        keymap: &nn_shared::keymap::Keymap,
+        saved: &[nn_shared::action::Action],
+    ) {
+        self.list.open_with(keymap, saved);
         self.edited = false;
     }
 
@@ -339,7 +344,7 @@ mod tests {
         let mut shortcuts = Shortcuts::new();
         assert!(!shortcuts.is_open());
         assert!(drawn(&shortcuts, 30, 100).iter().all(|row| row.trim().is_empty()));
-        shortcuts.open(&Keymap::default());
+        shortcuts.open_with(&Keymap::default(), &[]);
         assert!(shortcuts.is_open());
         let rows = drawn(&shortcuts, 30, 100).join("\n");
         assert!(rows.contains(" Shortcut Mapper "), "{rows}");
@@ -360,7 +365,7 @@ mod tests {
     #[test]
     fn the_cursor_row_is_lit_and_moves_with_the_arrow_keys() {
         let mut shortcuts = Shortcuts::new();
-        shortcuts.open(&Keymap::default());
+        shortcuts.open_with(&Keymap::default(), &[]);
         let second = Action::BINDABLE[1].label();
         let first = Action::BINDABLE[0].label();
         let (row, column) = cell_of(&shortcuts, &first);
@@ -387,7 +392,7 @@ mod tests {
     #[test]
     fn enter_waits_for_a_chord_and_binding_it_says_the_map_changed() {
         let mut shortcuts = Shortcuts::new();
-        shortcuts.open(&Keymap::default());
+        shortcuts.open_with(&Keymap::default(), &[]);
         assert!(!shortcuts.take_edited());
         // Enter starts the wait, and the hint under the rows says so.
         assert!(!shortcuts.handle(Key::Enter));
@@ -410,7 +415,7 @@ mod tests {
     #[test]
     fn escape_cancels_the_wait_and_a_key_that_is_not_a_chord_keeps_it() {
         let mut shortcuts = Shortcuts::new();
-        shortcuts.open(&Keymap::default());
+        shortcuts.open_with(&Keymap::default(), &[]);
         let before = shortcuts.keymap().clone();
         shortcuts.handle(Key::Enter);
         // A printable key is text to this shell, so it cannot be bound: the wait
@@ -492,7 +497,7 @@ mod tests {
     #[test]
     fn delete_unbinds_the_row_and_says_whether_anything_changed() {
         let mut shortcuts = Shortcuts::new();
-        shortcuts.open(&Keymap::default());
+        shortcuts.open_with(&Keymap::default(), &[]);
         assert!(shortcuts.handle(Key::Delete));
         assert!(shortcuts.take_edited());
         let first = Action::BINDABLE[0];

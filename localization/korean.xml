@@ -611,6 +611,8 @@
                 <Item id="Export the Language in Front..." name="앞에 있는 언어 내보내기..."/>
                 <Item id="Import language from:" name="언어를 가져올 위치:"/>
                 <Item id="Export language to:" name="언어를 내보낼 위치:"/>
+                <Item id="Delete Macro..." name="매크로 삭제..."/>
+                <Item id="Delete macro number:" name="삭제할 매크로 번호:"/>
             </Main>
         </Menu>
     </Native-Langue>

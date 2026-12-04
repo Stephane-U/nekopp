@@ -614,6 +614,8 @@
                 <Item id="Export the Language in Front..." name="ייצוא השפה שבחזית..."/>
                 <Item id="Import language from:" name="ייבוא שפה מ:"/>
                 <Item id="Export language to:" name="ייצוא שפה אל:"/>
+                <Item id="Delete Macro..." name="מחיקת מאקרו..."/>
+                <Item id="Delete macro number:" name="מספר מאקרו למחיקה:"/>
             </Main>
         </Menu>
     </Native-Langue>

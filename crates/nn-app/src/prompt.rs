@@ -77,6 +77,8 @@ pub enum PromptKind {
     MacroChoice,
     /// How many times to play it, or `all` for as many as it takes.
     MacroRepeat,
+    /// Which saved macro to delete, counted the way the menu counts them.
+    MacroDelete,
     /// A code point to find.
     FindChar,
     /// A `stylers.xml` to take the colours from.
@@ -106,7 +108,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 34] = [
+    pub const ALL: [PromptKind; 35] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -130,6 +132,7 @@ impl PromptKind {
         PromptKind::ValidateShortcuts,
         PromptKind::MacroChoice,
         PromptKind::MacroRepeat,
+        PromptKind::MacroDelete,
         PromptKind::FindChar,
         PromptKind::ImportTheme,
         PromptKind::ImportPlugin,
@@ -174,6 +177,9 @@ impl PromptKind {
             // `all` rather than a checkbox: the field takes a line of text, so
             // the second answer is a word rather than a second control.
             PromptKind::MacroRepeat => "Play macro times (a number or `all`):",
+            // The Macro menu's own numbering, said out loud: the rows read
+            // `Macro 1`, `Macro 2`, so the answer is one of those numbers.
+            PromptKind::MacroDelete => "Delete macro number:",
             PromptKind::FindChar => "Character code:",
             PromptKind::ImportTheme => "Import theme from:",
             PromptKind::ImportPlugin => "Import plugin from:",
