@@ -7388,8 +7388,18 @@ impl State {
             Key::Named(NamedKey::Enter) => {
                 let paths = self.browser.enter();
                 if !paths.is_empty() {
+                    let program = self.browser.job() == nn_app::browser::Job::Program;
                     self.browser.close();
-                    self.open_files(&paths);
+                    if program {
+                        // The Run field's `...`: the chosen file becomes the
+                        // first word of the line, quoted if it needs to be, and
+                        // the arguments already typed stay where they are.
+                        let line = self.prompt.text().to_string();
+                        let filled = nn_shared::runfield::with_program(&line, &paths[0]);
+                        self.prompt.set(&filled);
+                    } else {
+                        self.open_files(&paths);
+                    }
                 }
             }
             Key::Named(NamedKey::ArrowDown) => self.browser.move_selection(1),
@@ -7519,15 +7529,22 @@ impl State {
                 }
             }
             Key::Character(c) if ctrl => {
-                if c.to_lowercase() == "v" {
-                    let pasted = self
-                        .clipboard
-                        .as_mut()
-                        .and_then(|c| c.get_text().ok())
-                        .unwrap_or_default();
-                    for ch in pasted.chars().filter(|c| !c.is_control()) {
-                        self.prompt.insert_char(ch);
+                match c.to_lowercase().as_str() {
+                    "v" => {
+                        let pasted = self
+                            .clipboard
+                            .as_mut()
+                            .and_then(|c| c.get_text().ok())
+                            .unwrap_or_default();
+                        for ch in pasted.chars().filter(|c| !c.is_control()) {
+                            self.prompt.insert_char(ch);
+                        }
                     }
+                    // The `...` of the Run field, for a keyboard: the same
+                    // request the button makes, because a control a mouse can
+                    // reach and a keyboard cannot is half a control.
+                    "o" if self.prompt.kind() == PromptKind::Run => self.browse_for_program(),
+                    _ => {}
                 }
             }
             _ => {
@@ -8473,6 +8490,26 @@ impl State {
                 if let Some(field) = self.status.field_at(x as f32, width, padding) {
                     self.press_status_field(field);
                 }
+                self.dragging = false;
+                self.window.request_redraw();
+                return;
+            }
+        }
+
+        // The Run bar's `...`, asked before anything else for the same reason the
+        // bar is modal for the keyboard: it is the only control on a strip that
+        // is otherwise a field, and a press on it can only be meant for it.
+        if self.prompt.has_browse() {
+            let top = menu_height + self.toolbar_height() + self.tab_height();
+            if self.prompt.browse_at(
+                x as f32,
+                y as f32,
+                self.gpu.config.width as f32,
+                top,
+                line_height,
+                self.view.padding(),
+            ) {
+                self.browse_for_program();
                 self.dragging = false;
                 self.window.request_redraw();
                 return;
@@ -12339,6 +12376,23 @@ impl State {
         // editing, so a save is the moment it may have changed.
         self.reload_context_layout();
         self.update_title();
+    }
+
+    /// Opens the browser for the Run field's `...`.
+    ///
+    /// On the document's folder, because the program a reader browses for is
+    /// usually the compiler or the formatter beside the file being worked on;
+    /// the folder the editor was started in when the document has no path.
+    fn browse_for_program(&mut self) {
+        let dir = self.tabs[self.active]
+            .editor
+            .doc
+            .path()
+            .and_then(Path::parent)
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+        self.browser.open_program(&dir);
+        self.window.request_redraw();
     }
 
     /// Opens the Run prompt, pre-filled with the last command used.

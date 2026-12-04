@@ -41,6 +41,8 @@ use crate::screen::{draw_frame, Grid};
 /// The caption of the box, and what its rows mean.
 const TITLE_FILES: &str = " Open File ";
 const TITLE_FOLDER: &str = " Folder as Workspace ";
+/// The Run field's `...`: the same list, asked which program to run.
+const TITLE_PROGRAM: &str = " Program to Run ";
 /// The widest the box gets: a path and a name, without covering the screen.
 const MAX_WIDTH: usize = 72;
 /// The narrowest, so a frame still fits round a name.
@@ -50,6 +52,8 @@ const MAX_VISIBLE: usize = 18;
 /// What the bottom line says when nothing is typed.
 const HINT_FILES: &str = "Enter opens  Space marks  Esc closes";
 const HINT_FOLDER: &str = "Enter chooses the folder  Esc closes";
+/// The program job takes one file rather than a set, so there is no marking.
+const HINT_PROGRAM: &str = "Enter picks the program  Esc closes";
 
 /// Which of the two questions the box was opened to answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,6 +62,8 @@ enum Job {
     Files,
     /// Pick a folder to show as the workspace tree.
     Folder,
+    /// Pick the program the Run field's command line starts with.
+    Program,
 }
 
 /// What a key did to the box.
@@ -71,6 +77,9 @@ pub enum Step {
     No,
     /// `Enter` on one or more files: these are to be opened.
     Open(Vec<PathBuf>),
+    /// `Enter` in the program job: this is the file the Run field was asking
+    /// for, and the box has closed itself.
+    Program(PathBuf),
     /// `Enter` in the folder job: this folder is to be shown.
     Folder(PathBuf),
     /// `Escape` on an empty filter: the box is to go away.
@@ -113,8 +122,10 @@ impl Browser {
         match self.job {
             Job::Files => TITLE_FILES,
             Job::Folder => TITLE_FOLDER,
+            Job::Program => TITLE_PROGRAM,
         }
     }
+
 
     /// Opens the box on `dir`, to pick files.
     pub fn open_files(&mut self, dir: &Path) {
@@ -124,6 +135,15 @@ impl Browser {
     /// Opens the box on `dir`, to pick a folder.
     pub fn open_folder(&mut self, dir: &Path) {
         self.open(Job::Folder, dir);
+    }
+
+    /// Opens the box on `dir`, to pick the program the Run field will start.
+    ///
+    /// The same listing as `File > Open`, because there is no desktop file
+    /// chooser to borrow and a folder is how a path is found in this editor: the
+    /// difference is only what `Enter` answers.
+    pub fn open_program(&mut self, dir: &Path) {
+        self.open(Job::Program, dir);
     }
 
     /// Opens the box on `dir`, or on the nearest folder above it.
@@ -199,6 +219,19 @@ impl Browser {
 
     /// Acts on the row under the cursor.
     fn enter(&mut self) -> Step {
+        if self.job == Job::Program {
+            // A file, and only a file: a folder is walked into, which is what
+            // `state.enter` already does, and the box stays up so the reader can
+            // keep walking rather than having to open it again.
+            let paths = self.state.enter();
+            if paths.is_empty() {
+                return Step::Moved;
+            }
+            self.close();
+            // One program, not a set: the field takes one word, so the first row
+            // of a marked group is the one the line gets.
+            return Step::Program(paths[0].clone());
+        }
         if self.job == Job::Folder {
             // A folder named outright wins over the list, as a file does in the
             // other job: a reader who knows where the folder is should not have
@@ -325,6 +358,7 @@ impl Browser {
             let hint = match self.job {
                 Job::Files => HINT_FILES,
                 Job::Folder => HINT_FOLDER,
+                Job::Program => HINT_PROGRAM,
             };
             let hint: String = hint.chars().take(room).collect();
             grid.text(line, left + 2, &hint, Tone::Menu);
@@ -450,6 +484,36 @@ mod tests {
         let rows = drawn(&mut browser, 60, 14);
         assert!(rows.join("\n").contains("one.txt"), "{rows:?}");
         assert_eq!(browser.handle(Key::Escape), Step::Closed);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_program_job_answers_with_one_file_and_walks_into_a_folder() {
+        let dir = folder("program");
+        let mut browser = Browser::new();
+        browser.open_program(&dir);
+        // The caption says which question is being asked, and the hint says what
+        // `Enter` will do, because the two jobs answer `Enter` differently.
+        let rows = drawn(&mut browser, 60, 14);
+        let text = rows.join("\n");
+        assert!(text.contains("Program to Run"), "{text}");
+        assert!(text.contains("Enter picks the program"), "{text}");
+        // A folder is walked into, and the box stays up for the walk.
+        browser.handle(Key::Down);
+        assert_eq!(browser.handle(Key::Enter), Step::Moved);
+        assert!(browser.is_open());
+        assert_eq!(browser.dir(), dir.join("sub"));
+        assert_eq!(browser.handle(Key::Escape), Step::Closed);
+        // The file itself is the answer, and one path rather than a set: the Run
+        // field takes one program.
+        browser.open_program(&dir);
+        browser.handle(Key::Down);
+        browser.handle(Key::Down);
+        assert_eq!(
+            browser.handle(Key::Enter),
+            Step::Program(dir.join("one.txt"))
+        );
+        assert!(!browser.is_open(), "the box stayed up over its answer");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

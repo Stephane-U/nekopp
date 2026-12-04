@@ -58,9 +58,23 @@ const TYPE_LABEL: &str = "Type:";
 /// the same list.
 pub use nn_shared::browse::Entry;
 
+/// Which question the box is asking.
+///
+/// `Files` is `File > Open`: one or several documents to open as tabs. `Program`
+/// is the `...` beside the Run field: the one file whose path becomes the first
+/// word of the command line. The listing, the keys and the pick are the same;
+/// only the title, the type line and what the answer is used for differ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Job {
+    Files,
+    Program,
+}
+
 /// The modal file browser.
 pub struct Browser {
     open: bool,
+    /// Which question the box was opened to answer.
+    job: Job,
     /// The listing, the cursor in it and the marks, which are the terminal's
     /// decisions too: see `nn_shared::browse`.
     state: State,
@@ -109,6 +123,7 @@ impl Browser {
     pub fn new(metrics: Metrics, family: Family<'static>, char_width: f32) -> Self {
         Self {
             open: false,
+            job: Job::Files,
             state: State::new(std::env::current_dir().unwrap_or_default()),
             filter: TextField::new(metrics, family),
             types: Vec::new(),
@@ -163,8 +178,28 @@ impl Browser {
         self.metrics.line_height
     }
 
+    /// Opens the browser on `dir`, to pick the program the Run field starts.
+    ///
+    /// The same listing as `File > Open`, minus the type line: a program is a
+    /// file the shell will execute, not a document with a language, and a
+    /// `Type: C++ source` line over a list of binaries would be a filter that
+    /// hides the thing being looked for. Every file is shown, which is what the
+    /// desktop chooser this stands in for does too.
+    pub fn open_program(&mut self, dir: &Path) {
+        self.open(dir);
+        self.job = Job::Program;
+        self.showing_types = false;
+        self.state.set_kind(FileType::any());
+    }
+
+    /// Which question the box is answering.
+    pub fn job(&self) -> Job {
+        self.job
+    }
+
     /// Opens the browser on `dir`, or on the nearest directory above it.
     pub fn open(&mut self, dir: &Path) {
+        self.job = Job::Files;
         self.filter.set_text("");
         self.state.set_visible(self.visible_rows());
         self.state.open(dir);
@@ -825,7 +860,10 @@ impl Browser {
 
     /// The title, drawn separately so it can use the label colour.
     pub fn title_text(&self) -> &'static str {
-        "Open File"
+        match self.job {
+            Job::Files => "Open File",
+            Job::Program => "Program to Run",
+        }
     }
 
     /// The filter label, drawn before the field.
@@ -886,6 +924,35 @@ mod tests {
         assert_eq!(browser.dir(), dir);
         let names: Vec<&str> = browser.entries().iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, vec!["..", "sub", "Alpha.txt", "beta.txt"]);
+    }
+
+    #[test]
+    fn the_program_job_says_so_and_shows_every_file() {
+        let dir = fixture("program");
+        let mut browser = browser();
+        // `File > Open` narrows to a language's extensions; this job must not, or
+        // the binary being looked for is the one row the filter hides.
+        browser.open(&dir);
+        browser.show_types();
+        browser.open_program(&dir);
+        assert_eq!(browser.job(), Job::Program);
+        assert!(browser.is_open());
+        assert!(!browser.is_showing_types(), "the program job kept the type line");
+        assert_eq!(browser.type_name(), "All files");
+        assert_eq!(browser.title_text(), "Program to Run");
+        // Every file in the folder, not a language's extensions: a binary has no
+        // extension to be narrowed by.
+        let names: Vec<&str> = browser.entries().iter().map(|entry| entry.name.as_str()).collect();
+        assert!(names.contains(&"Alpha.txt") && names.contains(&"beta.txt"), "{names:?}");
+        // Picking a file is the same `enter` the open-file job uses; what differs
+        // is who reads the answer.
+        browser.set_selected(2);
+        assert_eq!(browser.enter(), vec![dir.join("Alpha.txt")]);
+        // And opening it again for documents puts the title and the job back, so
+        // one box answers both questions.
+        browser.open(&dir);
+        assert_eq!(browser.job(), Job::Files);
+        assert_eq!(browser.title_text(), "Open File");
     }
 
     #[test]

@@ -222,11 +222,21 @@ impl PromptKind {
     }
 }
 
+/// The `...` beside the Run field, drawn in the button's box.
+const BROWSE_DOTS: &str = "...";
+
+/// How many characters wide that box is: the three dots and half a character of
+/// room on each side, so a click on the button is a click meant for it.
+const BROWSE_COLUMNS: f32 = 4.0;
+
 /// A modal single-line path prompt.
 pub struct PromptBar {
     kind: PromptKind,
     field: TextField,
     label: Buffer,
+    /// The `...` beside the Run field, shaped once.
+    dots: Buffer,
+    dots_shaped: bool,
     /// The text currently shaped into `label`, so a reshape is skipped when
     /// neither the kind nor the language changed.
     label_shaped: String,
@@ -249,10 +259,15 @@ impl PromptBar {
         let mut label = Buffer::new_empty(metrics);
         label.set_size(None, None);
         label.set_text("", &Attrs::new().family(family), Shaping::Basic, None);
+        let mut dots = Buffer::new_empty(metrics);
+        dots.set_size(None, None);
+        dots.set_text("", &Attrs::new().family(family), Shaping::Basic, None);
         Self {
             kind: PromptKind::Open,
             field: TextField::new(metrics, family),
             label,
+            dots,
+            dots_shaped: false,
             label_shaped: String::new(),
             catalog: None,
             open: false,
@@ -275,6 +290,7 @@ impl PromptBar {
         self.char_width *= metrics.line_height / self.metrics.line_height;
         self.metrics = metrics;
         self.label.set_metrics(metrics);
+        self.dots.set_metrics(metrics);
     }
 
     /// Swaps in a localization, or clears it with `None`.
@@ -350,8 +366,62 @@ impl PromptBar {
             self.label.shape_until_scroll(font_system, false);
             self.label_shaped = text;
         }
+        if self.has_browse() && !self.dots_shaped {
+            self.dots.set_text(
+                BROWSE_DOTS,
+                &Attrs::new().family(self.family),
+                Shaping::Basic,
+                None,
+            );
+            self.dots.shape_until_scroll(font_system, false);
+            self.dots_shaped = true;
+        }
         self.field.refresh(font_system, self.family);
     }
+
+    /// Whether the bar carries the `...` at its right end.
+    ///
+    /// Only the Run field does: it is the only one whose first word is a program
+    /// whose path a reader would otherwise have to know by heart. Every other
+    /// field asks for a number, a pattern or a folder this editor already knows.
+    pub fn has_browse(&self) -> bool {
+        self.open && self.kind == PromptKind::Run
+    }
+
+    /// The `...` button's rectangle, `(left, top, width, height)`, in a bar of
+    /// `width` pixels starting at `top`.
+    ///
+    /// One place, so the drawing and the hit test cannot disagree: the button is
+    /// `BROWSE_COLUMNS` characters wide and stands one padding inside the right
+    /// edge, which is where the bar's own margin is.
+    fn browse_rect(
+        &self,
+        width: f32,
+        top: f32,
+        line_height: f32,
+        padding: f32,
+    ) -> (f32, f32, f32, f32) {
+        let w = BROWSE_COLUMNS * self.char_width;
+        (width - w - padding, top + padding / 2.0, w, line_height)
+    }
+
+    /// Whether a point is on the `...`.
+    pub fn browse_at(
+        &self,
+        x: f32,
+        y: f32,
+        width: f32,
+        top: f32,
+        line_height: f32,
+        padding: f32,
+    ) -> bool {
+        if !self.has_browse() {
+            return false;
+        }
+        let (left, top, w, h) = self.browse_rect(width, top, line_height, padding);
+        x >= left && x < left + w && y >= top && y < top + h
+    }
+
 
     /// The x pixel where the field begins.
     fn field_left(&self, padding: f32) -> f32 {
@@ -388,6 +458,14 @@ impl PromptBar {
             theme.bar_border.to_linear(),
         );
 
+        if self.has_browse() {
+            let (left, top, w, h) = self.browse_rect(width, top, line_height, padding);
+            quads.push(left, top, w, h, theme.menu_hover.to_linear());
+            quads.push(left, top, w, 1.0, theme.bar_border.to_linear());
+            quads.push(left, top + h - 1.0, w, 1.0, theme.bar_border.to_linear());
+            quads.push(left, top, 1.0, h, theme.bar_border.to_linear());
+            quads.push(left + w - 1.0, top, 1.0, h, theme.bar_border.to_linear());
+        }
         let caret_x = self.field_left(padding) + self.field.caret() as f32 * self.char_width;
         quads.push(
             caret_x,
@@ -434,6 +512,19 @@ impl PromptBar {
                 scale: 1.0,
                 bounds,
                 default_color: theme.foreground.to_cosmic(),
+                custom_glyphs: &[],
+            },
+            TextArea {
+                buffer: &self.dots,
+                left: if self.has_browse() {
+                    self.browse_rect(width, top, line_height, padding).0 + self.char_width * 0.5
+                } else {
+                    width
+                },
+                top: top + padding,
+                scale: 1.0,
+                bounds,
+                default_color: theme.menu_text.to_cosmic(),
                 custom_glyphs: &[],
             },
         ]
@@ -514,6 +605,37 @@ mod tests {
         p.open(PromptKind::Open, "/tmp/");
         p.insert_char('x');
         assert_eq!(p.text(), "/tmp/x");
+    }
+
+    #[test]
+    fn only_the_run_field_carries_the_dots_and_they_are_where_the_hit_test_says() {
+        let mut p = prompt();
+        p.open(PromptKind::Run, "gcc -O2");
+        assert!(p.has_browse());
+        // One place for the drawing and the hit test: the box is the last four
+        // characters of the bar, one padding in.
+        let width = 600.0;
+        let (left, top, _, h) = p.browse_rect(width, 40.0, 20.0, 8.0);
+        assert_eq!(left, width - 4.0 * p.char_width - 8.0);
+        assert!(p.browse_at(left + 2.0, top + h / 2.0, width, 40.0, 20.0, 8.0));
+        assert!(!p.browse_at(left - 4.0, top + h / 2.0, width, 40.0, 20.0, 8.0));
+        assert!(!p.browse_at(left + 2.0, top + h + 4.0, width, 40.0, 20.0, 8.0));
+        // A field that asks for a number or a folder has no `...`: nothing on it
+        // is a program, so nothing needs browsing for.
+        for kind in [
+            PromptKind::Open,
+            PromptKind::SaveAs,
+            PromptKind::GotoLine,
+            PromptKind::EdgeColumns,
+        ] {
+            p.open(kind, "");
+            assert!(!p.has_browse(), "{kind:?} has a browse button");
+            assert!(!p.browse_at(left + 2.0, top + h / 2.0, width, 40.0, 20.0, 8.0));
+        }
+        // And a closed bar has none whatever it was last asking.
+        p.open(PromptKind::Run, "");
+        p.close();
+        assert!(!p.has_browse());
     }
 
     #[test]

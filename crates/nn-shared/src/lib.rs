@@ -112,6 +112,9 @@
 //!   the launch that opens a session counting as a sitting of its own.
 //! * [`stamp`] -- the two fixed stamps `Edit > Insert > Date Time` writes, in
 //!   whichever order the `Reverse Date Time Order` row asks for.
+//! * [`runfield`] -- what the Run field's `...` writes: the chosen program, in
+//!   front of the arguments, quoted the way `sh` reads a path with a space in
+//!   it.
 //! * [`tone`] -- the dark mode's tones: the seven hints of colour a dark chrome
 //!   can wear, and the tint they lay over a theme's furniture.
 //! * [`update`] -- the program's own update: the release feed read into a
@@ -165,6 +168,7 @@ pub mod nppconfig;
 pub mod nppshortcuts;
 pub mod paths;
 pub mod ghost;
+pub mod runfield;
 pub mod runlog;
 pub mod tabcolour;
 pub mod vocabulary;
