@@ -53,6 +53,7 @@ pub mod replace;
 pub mod run;
 pub mod search;
 pub mod selection;
+pub mod stylers;
 pub mod symbols;
 pub mod udl;
 pub mod undo;
@@ -102,6 +103,7 @@ pub use run::{
 };
 pub use search::{next_match, Search, SearchError, SearchMode, SearchOptions, STEP_LIMIT};
 pub use selection::{map_position, Selection, Selections};
+pub use stylers::{Category as StyleCategory, LangStyles, Stylers, WidgetStyle};
 pub use symbols::{scan as scan_symbols, Kind as SymbolKind, Symbol};
 pub use udl::{Construct, Delimiter, Rgb8, Udl, UdlLexer, UdlSet};
 pub use undo::{Edit, Step as UndoStep, UndoStack};
