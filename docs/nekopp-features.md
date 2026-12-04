@@ -1043,10 +1043,24 @@ and `C` reach the three directly, and the destructive answer is never the
 chosen one, so a stray Enter cannot discard the work. An answer of Save over an
 untitled buffer opens Save As and closes the tab once the path is known; a Save
 As that is cancelled closes nothing. A clean document closes on the keystroke
-without a question. The five bulk closes above still refuse a set that holds
-unsaved work rather than asking once per document. Both front-ends ask the
-question, and each draws its own box: a centred frame with buttons in the
-window, the same frame with the buttons bracketed in the terminal.
+without a question. Both front-ends ask the question, and each draws its own
+box: a centred frame with buttons in the window, the same frame with the buttons
+bracketed in the terminal.
+
+"Close All" asks the same way, once per document that holds an edit and in the
+order the strip lists them, with four answers instead of three: `Save changes to
+notes.txt?` answered by Yes, No, Cancel and Yes to All. Yes records that
+document for the write, No drops its changes, Yes to All covers every document
+still to ask, and Cancel stops where it stands. Nothing is written until the
+last question has an answer, so a Cancel -- or Escape, which is the same answer
+-- closes nothing and leaves every file as it was. The letters are the answers'
+own: `Y`, `N` and `C` for the three a single close also has, and `A` for Yes to
+All, which takes the initial of a later word because `Y` is already Yes. A
+pinned tab is not asked about at all, because the close leaves it where it is,
+and Yes for a buffer with no name stops the close and says to save it first,
+since there is nowhere to write it. The other rows inside "Close Multiple
+Documents" still refuse a set that holds unsaved work rather than asking once
+per document.
 
 "Load Session" and "Save Session" write the same file the editor uses for its
 own resume, which makes a session a document rather than a hidden state.

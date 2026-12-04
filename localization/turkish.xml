@@ -610,6 +610,7 @@
                 <Item id="Ask Before Save All" name="Tümünü kaydetmeden önce onay iste"/>
                 <Item id="Save all open files?" name="Açık tüm dosyalar kaydedilsin mi?"/>
                 <Item id="Yes" name="Evet"/>
+                <Item id="Yes to All" name="Tümüne evet"/>
                 <Item id="No" name="Hayır"/>
                 <Item id="Always Yes" name="Her zaman evet"/>
                 <Item id="Allow Loading Symlinks" name="Sembolik bağlantıları izle"/>

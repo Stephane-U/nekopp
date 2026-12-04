@@ -145,19 +145,28 @@ impl Confirm {
         self.cancel.min(self.answers.len().saturating_sub(1))
     }
 
-    /// The answer whose label starts with `letter`, if one does.
+    /// The answer a letter names, if one does.
     ///
     /// Read off the labels rather than fixed here, for the reason the window
     /// reads them there: `Save`, `Sauvegarder` and `Speichern` are all `S`, and a
-    /// table of letters would have to be translated with them.
+    /// table of letters would have to be translated with them. A letter no answer
+    /// starts with is looked for at the start of the words after the first, which
+    /// is what gives `Yes to All` a letter of its own where `Yes` has taken `Y`.
     pub fn answer_for(&self, letter: char) -> Option<usize> {
         let letter = letter.to_lowercase().next()?;
-        self.answers.iter().position(|answer| {
-            answer
-                .chars()
+        let starts = |word: &str| {
+            word.chars()
                 .next()
                 .is_some_and(|first| first.to_lowercase().eq([letter]))
-        })
+        };
+        self.answers
+            .iter()
+            .position(|answer| answer.split_whitespace().next().is_some_and(starts))
+            .or_else(|| {
+                self.answers
+                    .iter()
+                    .position(|answer| answer.split_whitespace().skip(1).any(starts))
+            })
     }
 
     /// Handles one key.
@@ -455,6 +464,27 @@ mod tests {
         // what stops it landing in the document behind the box.
         assert_eq!(confirm.handle(Key::Char('z')), Step::Moved);
         assert!(confirm.is_open());
+    }
+
+    #[test]
+    fn a_later_word_gives_yes_to_all_a_letter_of_its_own() {
+        // The bulk close's box. `Yes` and `Yes to All` share their first letter,
+        // so the long label is reached by the `A` in the words after the first --
+        // which is the only way a keyboard has of naming the fourth answer.
+        let mut confirm = Confirm::new();
+        confirm.ask(
+            "Save changes to notes.txt?",
+            &["Yes", "No", "Cancel", "Yes to All"],
+        );
+        assert_eq!(confirm.handle(Key::Char('y')), Step::Answered(0));
+        assert_eq!(confirm.answer_for('n'), Some(1));
+        assert_eq!(confirm.answer_for('c'), Some(2));
+        assert_eq!(confirm.handle(Key::Char('a')), Step::Answered(3));
+        // A letter no word of any label starts with still names nothing.
+        assert_eq!(confirm.answer_for('z'), None);
+        // And the row of four fits on the screen it is drawn on.
+        let flat = drawn(&confirm, 24, 100).join("\n");
+        assert!(flat.contains("[ Yes to All ]"), "{flat}");
     }
 
     #[test]

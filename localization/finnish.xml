@@ -610,6 +610,7 @@
                 <Item id="Ask Before Save All" name="Vahvista Kaikki tallennettaessa"/>
                 <Item id="Save all open files?" name="Tallennetaanko kaikki avoimet tiedostot?"/>
                 <Item id="Yes" name="Kyllä"/>
+                <Item id="Yes to All" name="Kyllä kaikille"/>
                 <Item id="No" name="Ei"/>
                 <Item id="Always Yes" name="Aina kyllä"/>
                 <Item id="Allow Loading Symlinks" name="Seuraa symbolisia linkkejä"/>

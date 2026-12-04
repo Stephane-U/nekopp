@@ -610,6 +610,7 @@
                 <Item id="Ask Before Save All" name="「全部保存」时确认"/>
                 <Item id="Save all open files?" name="保存所有打开的文件？"/>
                 <Item id="Yes" name="是"/>
+                <Item id="Yes to All" name="全部是"/>
                 <Item id="No" name="否"/>
                 <Item id="Always Yes" name="总是是"/>
                 <Item id="Allow Loading Symlinks" name="载入符号链接"/>

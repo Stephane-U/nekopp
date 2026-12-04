@@ -610,6 +610,7 @@
                 <Item id="Ask Before Save All" name="Potvrdit před Uložit vše"/>
                 <Item id="Save all open files?" name="Uložit všechny otevřené soubory?"/>
                 <Item id="Yes" name="Ano"/>
+                <Item id="Yes to All" name="Ano pro vše"/>
                 <Item id="No" name="Ne"/>
                 <Item id="Always Yes" name="Vždy ano"/>
                 <Item id="Allow Loading Symlinks" name="Sledovat symbolické odkazy"/>
