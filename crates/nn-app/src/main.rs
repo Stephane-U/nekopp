@@ -36,6 +36,7 @@ use nn_app::{
     Renderer,
     ResultsPanel, Session,
     SessionTab, Settings, Shortcuts, Snapshot, SnapshotEntry, Split, StatusBar, StyleConfigurator,
+    TabView,
     HashDialog, TabBar, TabColour, TabInfo, TabLayout, Theme, ThemeChoice, Toolbar, ToolbarList,
     Tooltip, WindowSort,
 };
@@ -1794,6 +1795,14 @@ impl State {
                     tab.set_language(&langs, language);
                 }
             }
+            // The folds, the bookmarks and the scroll. Best-effort by design: a
+            // file edited since the session was written has different lines,
+            // and a fold on a line that can no longer hold one is dropped rather
+            // than hiding the wrong text.
+            saved.view.apply(&mut tab.editor.doc);
+            tab.editor.viewport.first_line = saved.view.top;
+            tab.editor.viewport.top_offset = 0.0;
+            tab.editor.viewport.scroll_x = tab.editor.viewport.column_x(saved.view.left);
             tabs.push(tab);
         }
         // Pinned tabs go to the front, which is where the strip keeps them. The
@@ -3576,6 +3585,11 @@ impl State {
                 pinned: tab.pinned,
                 colour: tab.colour,
                 language: Some(tab.language.name(&self.langs)),
+                view: TabView::capture(
+                    &tab.editor.doc,
+                    tab.editor.viewport.first_line,
+                    tab.editor.viewport.x_to_column(tab.editor.viewport.scroll_x),
+                ),
             });
         }
         if let Some(other) = &self.other {
@@ -3590,6 +3604,11 @@ impl State {
                     pinned: tab.pinned,
                     colour: tab.colour,
                     language: Some(tab.language.name(&self.langs)),
+                    view: TabView::capture(
+                        &tab.editor.doc,
+                        tab.editor.viewport.first_line,
+                        tab.editor.viewport.x_to_column(tab.editor.viewport.scroll_x),
+                    ),
                 });
             }
         }

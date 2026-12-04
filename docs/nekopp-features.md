@@ -371,8 +371,8 @@ Configuration follows the XDG specification: `$XDG_CONFIG_HOME/npp`, or
 |---|---|
 | `settings.txt` | every preference, the keymap, the Run menu, the print setup |
 | `api.yaml` | what the REST listener serves, as described under "Over HTTP" |
-| `session.txt` | the recent file list, the open tabs, their carets, their colours
-and their languages |
+| `session.txt` | the recent file list, the open tabs, their carets, their colours,
+their languages, their folds, their bookmarks and their scroll |
 | `plugins/` | one `.wasm` file per plugin |
 | `backup/` | timestamped copies, when verbose backups are on |
 | `snapshot/` | the unsaved buffers written by the autosave timer |
@@ -3713,6 +3713,16 @@ place, which is the language the file would have opened as on its own. A name
 holding a space is percent-escaped, since the field after it is the path and the
 path is the one thing allowed to hold spaces.
 
+The view is written down too, which is what makes reopening a workspace feel
+like coming back to it: the blocks that were collapsed, the lines that carried a
+bookmark, the line at the top of the screen and the first column on it. The two
+numbers are read back into whichever scroll model the front-end has, and the
+folds and the bookmarks are applied to the document itself, so a second save
+writes the same view it read. It is best-effort by design: a file edited since
+the session was written has different lines, so a fold on a line that can no
+longer hold one is dropped rather than left hiding the wrong text, and a
+bookmark on a line that is gone goes with it.
+
 A session entry whose file has gone is dropped, which is what a moved or
 deleted file is worth: a tab on a file that is not there would be a tab whose
 save writes an empty file. "Remember Inaccessible Files" is the other answer,
@@ -4825,15 +4835,22 @@ back to the default for that row alone.
 
 ```
 recent /home/user/src/main.rs
-tab2 41 9 0 none /home/user/src/main.rs
+tab4 41 9 0 none - 38 0 12,40 7 /home/user/src/main.rs
 active 0
 ```
 
 Paths come last on their line so a path containing spaces needs no quoting. A
 tab's numbers are the caret's line and column, zero-based, then its pinned state
-as `0` or `1` and its colour by name. The older three-word form, `tab 41 9
-/home/user/src/main.rs`, is still read: a session written before tabs could be
-pinned or painted survives the upgrade.
+as `0` or `1` and its colour by name. After those come the view: the line at the
+top of the screen, the first column on it, the collapsed lines and the bookmarked
+ones, the two lists comma-separated with `-` for none. A list a reader cannot
+make sense of costs the folds and not the tab, because the path after it cannot
+be reconstructed from anything else.
+
+The three older forms are still read: `tab 41 9 /home/user/src/main.rs` from
+before tabs could be pinned or painted, `tab2` with the pin and the colour, and
+`tab3` with the language. Each leaves the view at the top with nothing folded
+and nothing bookmarked, which is exactly what those sessions said.
 
 ### projects.txt
 

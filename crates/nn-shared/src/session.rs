@@ -58,6 +58,70 @@ pub struct SessionTab {
     /// is the language the file would have opened as anyway. `None` is every
     /// session written before this field existed.
     pub language: Option<String>,
+    /// The folds, the bookmarks and what was on screen.
+    pub view: TabView,
+}
+
+/// Where a tab's view was left: which blocks were collapsed, which lines were
+/// bookmarked, and where the text was scrolled to.
+///
+/// Line numbers are the document's own, so a session read back into a file that
+/// has changed since lands its folds on the lines that are there now. That is
+/// best-effort and deliberately not a diff: a fold is a reader's mark, and a
+/// session is what the editor reopens with, not a promise about the text.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TabView {
+    /// The lines whose block was collapsed, in document order.
+    pub folded: Vec<usize>,
+    /// The lines carrying a bookmark, in document order.
+    pub bookmarks: Vec<usize>,
+    /// The line at the top of the view when the tab was left.
+    pub top: usize,
+    /// The first column on screen, zero when the view was not scrolled right.
+    pub left: usize,
+}
+
+impl TabView {
+    /// The view `doc` is in now, with `top` and `left` as the caller's scroll
+    /// model spells them.
+    ///
+    /// The window scrolls in pixels and the terminal in lines and columns, so
+    /// the two numbers are handed in: what is shared is which lines are folded
+    /// and which are bookmarked, and those two are the document's.
+    pub fn capture(doc: &nn_core::Document, top: usize, left: usize) -> TabView {
+        let mut folded = Vec::new();
+        let mut bookmarks = Vec::new();
+        for line in 0..doc.len_lines() {
+            if doc.is_folded(line) {
+                folded.push(line);
+            }
+            if doc.is_bookmarked(line) {
+                bookmarks.push(line);
+            }
+        }
+        TabView {
+            folded,
+            bookmarks,
+            top,
+            left,
+        }
+    }
+
+    /// Puts the folds and the bookmarks back on `doc`.
+    ///
+    /// A block that is no longer foldable is left alone rather than forced: the
+    /// file may have been edited by another program since, and a fold on a line
+    /// that cannot hold one would hide nothing or, worse, the wrong lines.
+    pub fn apply(&self, doc: &mut nn_core::Document) {
+        for &line in &self.folded {
+            doc.fold(line);
+        }
+        for &line in &self.bookmarks {
+            if line < doc.len_lines() && !doc.is_bookmarked(line) {
+                doc.toggle_bookmark(line);
+            }
+        }
+    }
 }
 
 /// What survives a restart.
@@ -229,6 +293,7 @@ impl Session {
                         pinned: false,
                         colour: TabColour::None,
                         language: None,
+                        view: TabView::default(),
                     });
                 }
                 "tab2" => {
@@ -252,6 +317,7 @@ impl Session {
                         pinned: pinned == "1",
                         colour: TabColour::from_key(colour).unwrap_or(TabColour::None),
                         language: None,
+                        view: TabView::default(),
                     });
                 }
                 // `tab2` plus the language the tab was highlighted with. The
@@ -287,6 +353,39 @@ impl Session {
                         pinned: pinned == "1",
                         colour: TabColour::from_key(colour).unwrap_or(TabColour::None),
                         language: unescape(language),
+                        view: TabView::default(),
+                    });
+                }
+                // `tab3` plus where the view was left: the line at the top and
+                // the first column, then the folded lines and the bookmarked
+                // ones. Both lists are comma-separated, `-` for empty, because
+                // the path after them is the field that may hold spaces.
+                "tab4" => {
+                    let mut parts = rest.splitn(10, ' ');
+                    let fields: Vec<&str> = parts.by_ref().take(9).collect();
+                    let Some(path) = parts.next() else {
+                        continue;
+                    };
+                    let [line, column, pinned, colour, language, top, left, folded, bookmarks] =
+                        fields[..] else {
+                            continue;
+                        };
+                    let (Ok(line), Ok(column)) = (line.parse(), column.parse()) else {
+                        continue;
+                    };
+                    session.tabs.push(SessionTab {
+                        path: PathBuf::from(path),
+                        line,
+                        column,
+                        pinned: pinned == "1",
+                        colour: TabColour::from_key(colour).unwrap_or(TabColour::None),
+                        language: unescape(language),
+                        view: TabView {
+                            folded: numbers(folded),
+                            bookmarks: numbers(bookmarks),
+                            top: top.parse().unwrap_or(0),
+                            left: left.parse().unwrap_or(0),
+                        },
                     });
                 }
                 "active" => {
@@ -321,12 +420,16 @@ impl Session {
         }
         for tab in &self.tabs {
             out.push_str(&format!(
-                "tab3 {} {} {} {} {} {}\n",
+                "tab4 {} {} {} {} {} {} {} {} {} {}\n",
                 tab.line,
                 tab.column,
                 u8::from(tab.pinned),
                 tab.colour.key(),
                 escape(tab.language.as_deref()),
+                tab.view.top,
+                tab.view.left,
+                list(&tab.view.folded),
+                list(&tab.view.bookmarks),
                 tab.path.to_string_lossy()
             ));
         }
@@ -336,6 +439,29 @@ impl Session {
         out.push_str(&format!("active {}\n", self.active));
         out
     }
+}
+
+/// A list of line numbers as one field: comma-separated, `-` when empty.
+fn list(lines: &[usize]) -> String {
+    if lines.is_empty() {
+        return "-".to_string();
+    }
+    lines
+        .iter()
+        .map(usize::to_string)
+        .collect::<Vec<String>>()
+        .join(",")
+}
+
+/// The numbers in such a field, dropping any that are not numbers.
+///
+/// A field this cannot read costs the folds, not the tab: the path after it is
+/// the one thing on the line that cannot be reconstructed anywhere else.
+fn numbers(field: &str) -> Vec<usize> {
+    field
+        .split(',')
+        .filter_map(|number| number.parse().ok())
+        .collect()
 }
 
 /// The session's spelling of a language name: no spaces, and `-` for none.
@@ -376,6 +502,7 @@ mod tests {
                     pinned: false,
                     colour: TabColour::None,
                     language: None,
+                    view: TabView::default(),
                 },
                 SessionTab {
                     path: PathBuf::from("/tmp/two.rs"),
@@ -384,6 +511,7 @@ mod tests {
                     pinned: false,
                     colour: TabColour::None,
                     language: None,
+                    view: TabView::default(),
                 },
             ],
             active: 1,
@@ -425,6 +553,7 @@ mod tests {
             pinned: false,
             colour: TabColour::None,
             language: None,
+            view: TabView::default(),
         });
         assert_eq!(local.launch_paths(Some(Path::new("notes.txt"))).len(), 1);
     }
@@ -460,6 +589,7 @@ mod tests {
                     pinned: true,
                     colour: TabColour::Yellow,
                     language: Some("Rust".to_string()),
+                    view: TabView::default(),
                 },
                 SessionTab {
                     path: PathBuf::from("/tmp/b.rs"),
@@ -468,6 +598,7 @@ mod tests {
                     pinned: false,
                     colour: TabColour::None,
                     language: None,
+                    view: TabView::default(),
                 },
             ],
             active: 1,
@@ -487,18 +618,117 @@ mod tests {
                 pinned: true,
                 colour: TabColour::Purple,
                 language: Some("Plain Text".to_string()),
+                view: TabView::default(),
             }],
             active: 0,
             last_directory: None,
+        };
+        // The folds, the bookmarks and the scroll are on the line too.
+        let mut session = session;
+        session.tabs[0].view = TabView {
+            folded: vec![2, 9],
+            bookmarks: vec![5],
+            top: 3,
+            left: 7,
         };
         let text = session.render();
         // `Plain Text` has a space in it, so the name is escaped and the path
         // after it needs no quoting of its own.
         assert!(
-            text.contains("\ntab3 1 2 1 purple Plain%20Text /tmp/a.rs\n"),
+            text.contains("\ntab4 1 2 1 purple Plain%20Text 3 7 2,9 5 /tmp/a.rs\n"),
             "{text}"
         );
         assert_eq!(Session::parse(&text), session);
+        // An empty view is two dashes rather than a pair of empty fields, which
+        // the reader would have to tell apart from a click on nothing.
+        session.tabs[0].view = TabView::default();
+        assert!(
+            session
+                .render()
+                .contains("\ntab4 1 2 1 purple Plain%20Text 0 0 - - /tmp/a.rs\n"),
+            "{}",
+            session.render()
+        );
+    }
+
+    #[test]
+    fn the_view_of_a_document_survives_the_trip_through_the_file() {
+        // A folded block and a bookmark, on a file whose folds the brace folder
+        // computes the way both front-ends do.
+        let text = "fn main() {\n    one();\n    two();\n}\n";
+        let mut doc = nn_core::Document::from_text(text);
+        nn_core::fold::BraceFolder.apply(&mut doc);
+        assert!(doc.is_foldable(0), "the brace folder found no block");
+        doc.fold(0);
+        doc.toggle_bookmark(1);
+        let view = TabView::capture(&doc, 2, 4);
+        assert_eq!(view.folded, vec![0]);
+        assert_eq!(view.bookmarks, vec![1]);
+        assert_eq!((view.top, view.left), (2, 4));
+        // Read back from the file on a document that has no view of its own.
+        let session = Session::parse(&Session {
+            tabs: vec![SessionTab {
+                path: PathBuf::from("/tmp/a.rs"),
+                line: 0,
+                column: 0,
+                pinned: false,
+                colour: TabColour::None,
+                language: None,
+                view: view.clone(),
+            }],
+            ..Session::default()
+        }
+        .render());
+        assert_eq!(session.tabs[0].view, view);
+        let mut restored = nn_core::Document::from_text(text);
+        nn_core::fold::BraceFolder.apply(&mut restored);
+        session.tabs[0].view.apply(&mut restored);
+        assert!(restored.is_folded(0));
+        assert!(restored.is_bookmarked(1));
+        assert_eq!(TabView::capture(&restored, 2, 4), view);
+        // A fold the document cannot hold is dropped rather than forced: the
+        // file that came back is not the one the session was written from.
+        let mut shorter = nn_core::Document::from_text("one\ntwo\n");
+        nn_core::fold::BraceFolder.apply(&mut shorter);
+        view.apply(&mut shorter);
+        assert!(!shorter.is_folded(0), "a plain file has no block to fold");
+        assert!(shorter.is_bookmarked(1), "a bookmark needs no fold");
+    }
+
+    #[test]
+    fn a_tab4_line_carries_the_view_and_a_bad_list_costs_only_the_folds() {
+        let session = Session::parse("tab4 0 0 0 none - 4 2 1,3 7 /tmp/a.rs\n");
+        assert_eq!(session.tabs.len(), 1);
+        assert_eq!(
+            session.tabs[0].view,
+            TabView {
+                folded: vec![1, 3],
+                bookmarks: vec![7],
+                top: 4,
+                left: 2,
+            }
+        );
+        // A line whose lists are words keeps the tab: the path cannot be
+        // reconstructed anywhere else, so the view is what is lost.
+        let session = Session::parse("tab4 0 0 0 none - 1 1 x,y z /tmp/a.rs\n");
+        assert_eq!(session.tabs[0].path, PathBuf::from("/tmp/a.rs"));
+        assert!(session.tabs[0].view.folded.is_empty());
+        assert!(session.tabs[0].view.bookmarks.is_empty());
+        // A short `tab4` line is skipped like the others.
+        assert!(Session::parse("tab4 0 0 0 none - 1 1 2,3\n").tabs.is_empty());
+    }
+
+    #[test]
+    fn the_older_tab_lines_leave_the_view_at_the_top() {
+        for line in [
+            "tab 5 3 /tmp/old.rs\n",
+            "tab2 0 0 1 purple /tmp/a.rs\n",
+            "tab3 0 0 0 none - /tmp/a.rs\n",
+        ] {
+            let session = Session::parse(line);
+            assert_eq!(session.tabs.len(), 1, "{line}");
+            assert_eq!(session.tabs[0].view, TabView::default(), "{line}");
+        }
     }
 
     #[test]
@@ -554,6 +784,7 @@ mod tests {
                 pinned: false,
                 colour: TabColour::None,
                 language: Some("My Language".to_string()),
+                view: TabView::default(),
             }],
             active: 0,
             last_directory: None,
@@ -694,6 +925,7 @@ mod tests {
                 pinned: true,
                 colour: TabColour::Blue,
                 language: Some("It's 100%".to_string()),
+                view: TabView::default(),
             }],
             active: 0,
             last_directory: None,

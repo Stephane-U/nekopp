@@ -53,7 +53,7 @@ use nn_shared::i18n::Catalog;
 use nn_shared::keymap::{Chord, KeyName, Keymap};
 use nn_shared::results::{files_noun, hits_noun};
 use nn_shared::saveas::with_extension;
-use nn_shared::session::{Session, SessionTab};
+use nn_shared::session::{Session, SessionTab, TabView};
 use nn_shared::settings::{CurrentLine, FileStatus, LargeFeature, Settings};
 use nn_shared::tabcolour::TabColour;
 use unicode_width::UnicodeWidthChar;
@@ -1263,6 +1263,12 @@ impl App {
                         tab.set_language(&self.langs, language);
                     }
                 }
+                // The folds, the bookmarks and what was on screen. Best-effort
+                // by design: the file may have changed since, and a fold on a
+                // line that can no longer hold one is dropped by `apply`.
+                saved.view.apply(&mut tab.editor.doc);
+                tab.scroll_line = saved.view.top;
+                tab.scroll_col = saved.view.left;
             }
             tabs.push(tab);
         }
@@ -2350,6 +2356,7 @@ impl App {
                 pinned: tab.pinned,
                 colour: tab.colour,
                 language: Some(tab.language.name(&self.langs)),
+                view: TabView::capture(&tab.editor.doc, tab.scroll_line, tab.scroll_col),
             });
         }
         session.active = active.min(session.tabs.len().saturating_sub(1));
@@ -10078,6 +10085,72 @@ mod tests {
     }
 
     #[test]
+    fn a_session_brings_the_folds_the_bookmarks_and_the_scroll_back() {
+        // The three things a session did not carry until now: a collapsed
+        // block, a bookmark and where the text was scrolled to. Written by one
+        // run, read by the next, and taken from the tab rather than from the
+        // file so a second save says the same thing.
+        let path = temp("session-view.rs");
+        std::fs::write(&path, "fn main() {\n    one();\n    two();\n}\n").expect("write");
+        let view = TabView {
+            folded: vec![0],
+            bookmarks: vec![2],
+            top: 1,
+            left: 3,
+        };
+        let mut shell = app("");
+        shell.session = Session {
+            tabs: vec![SessionTab {
+                path: path.clone(),
+                line: 1,
+                column: 4,
+                pinned: false,
+                colour: TabColour::None,
+                language: None,
+                view: view.clone(),
+            }],
+            active: 0,
+            last_directory: None,
+            ..Session::default()
+        };
+        shell.launch_tabs(None).expect("open");
+        assert!(shell.tab().editor.doc.is_folded(0), "the block is open");
+        assert!(shell.tab().editor.doc.is_bookmarked(2), "no bookmark");
+        assert_eq!(shell.tab().scroll_line, 1);
+        assert_eq!(shell.tab().scroll_col, 3);
+        // And the tab writes the same view back, which is what makes a second
+        // restart the same window.
+        let saved = shell.session_now();
+        assert_eq!(saved.tabs[0].view.folded, vec![0]);
+        assert_eq!(saved.tabs[0].view.bookmarks, vec![2]);
+        // The caret's line is what the screen follows, so a restored top that
+        // the caret is above is the next frame's business: what the file says
+        // is what the tab's own counters are.
+        assert_eq!(saved.tabs[0].view.left, 3);
+        // A session written before the view was carried opens at the top, with
+        // no folds and no bookmarks, rather than refusing the tab.
+        let mut plain = app("");
+        plain.session = Session {
+            tabs: vec![SessionTab {
+                path: path.clone(),
+                line: 0,
+                column: 0,
+                pinned: false,
+                colour: TabColour::None,
+                language: None,
+                view: TabView::default(),
+            }],
+            active: 0,
+            last_directory: None,
+            ..Session::default()
+        };
+        plain.launch_tabs(None).expect("open");
+        assert!(!plain.tab().editor.doc.is_folded(0));
+        assert_eq!(plain.tab().scroll_line, 0);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
     fn a_saved_run_command_is_a_row_in_the_run_menu() {
         // The row a user saves is the row they press next: the menu is rebuilt
         // when the list changes, and the label is the command line, which is
@@ -15397,6 +15470,7 @@ mod tests {
                 pinned: false,
                 colour: TabColour::None,
                 language: Some("Klingon".to_string()),
+                view: TabView::default(),
             }],
             active: 0,
             last_directory: None,
@@ -15419,6 +15493,7 @@ mod tests {
                 pinned: false,
                 colour: TabColour::None,
                 language: None,
+                view: TabView::default(),
             }],
             active: 0,
             last_directory: None,
@@ -15467,6 +15542,7 @@ mod tests {
                     pinned: true,
                     colour: TabColour::Yellow,
                     language: None,
+                    view: TabView::default(),
                 },
                 // A file that is gone is skipped, and the tabs after it still
                 // open: a stale entry is a convenience lost, not an error.
@@ -15477,6 +15553,7 @@ mod tests {
                     pinned: false,
                     colour: TabColour::None,
                     language: None,
+                    view: TabView::default(),
                 },
                 SessionTab {
                     path: second.clone(),
@@ -15485,6 +15562,7 @@ mod tests {
                     pinned: false,
                     colour: TabColour::None,
                     language: None,
+                    view: TabView::default(),
                 },
             ],
             active: 2,
@@ -15511,6 +15589,7 @@ mod tests {
                 pinned: false,
                 colour: TabColour::None,
                 language: None,
+                view: TabView::default(),
             }],
             active: 0,
             last_directory: None,
@@ -15542,6 +15621,7 @@ mod tests {
                     pinned: true,
                     colour: TabColour::None,
                     language: None,
+                    view: TabView::default(),
                 },
                 SessionTab {
                     path: second.clone(),
@@ -15550,6 +15630,7 @@ mod tests {
                     pinned: false,
                     colour: TabColour::None,
                     language: None,
+                    view: TabView::default(),
                 },
             ],
             active: 1,
@@ -15575,6 +15656,7 @@ mod tests {
                 pinned: false,
                 colour: TabColour::None,
                 language: None,
+                view: TabView::default(),
             }],
             active: 0,
             last_directory: None,
@@ -16905,6 +16987,7 @@ mod tests {
                 pinned: false,
                 colour: TabColour::None,
                 language: None,
+                view: TabView::default(),
             }],
             active: 0,
             last_directory: None,

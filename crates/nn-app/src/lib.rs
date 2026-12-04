@@ -138,7 +138,7 @@ pub use prompt::{PromptBar, PromptKind};
 pub use quad::QuadRenderer;
 pub use renderer::{PaneRef, Renderer};
 pub use results::ResultsPanel;
-pub use session::{Session, SessionTab};
+pub use session::{Session, SessionTab, TabView};
 pub use settings::{FileDialog, Settings, ThemeChoice};
 pub use shortcuts::Shortcuts;
 #[cfg(target_os = "linux")]
