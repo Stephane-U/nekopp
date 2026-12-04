@@ -152,4 +152,4 @@ pub use themes::Palette as ThemePalette;
 pub use tooltip::Tooltip;
 pub use toolbarlist::ToolbarList;
 pub use toolbar::Toolbar;
-pub use view::EditorView;
+pub use view::{EditorView, TextDirection};

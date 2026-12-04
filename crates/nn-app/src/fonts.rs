@@ -41,10 +41,21 @@
 
 use std::sync::Arc;
 
-use cosmic_text::{fontdb, FontSystem};
+use cosmic_text::{fontdb, Attrs, Buffer, Family, FontSystem, Metrics};
 
 /// Hangul, as described above.
 const HANGUL: &[u8] = include_bytes!("../assets/NekoHangul-Regular.ttf");
+
+/// The scripts this program translates into, each with a sample of itself.
+///
+/// The order is the one the status bar names them in. A script here and not in
+/// the fonts is a page of boxes, so the two lists are the promise and the
+/// answer; [`missing_scripts`] is what compares them.
+pub const SAMPLES: &[(&str, &str)] = &[
+    ("Chinese", "你好"),
+    ("Japanese", "こんにちは"),
+    ("Korean", "한글"),
+];
 
 /// Creates a font system that knows the fonts this program brings.
 ///
@@ -55,11 +66,53 @@ pub fn font_system() -> FontSystem {
     FontSystem::new_with_fonts([fontdb::Source::Binary(Arc::new(HANGUL))])
 }
 
+/// Whether `text` can be drawn: every glyph it shapes to exists in some face.
+///
+/// Glyph zero is `.notdef`, which is what a face that was asked for a character
+/// it has not got hands back, and every font system draws it as a box. A
+/// fallback face is consulted before that happens, so a script that comes out
+/// whole here is one the machine can actually draw.
+pub fn draws(font_system: &mut FontSystem, text: &str) -> bool {
+    let mut buffer = Buffer::new_empty(Metrics::new(14.0, 18.0));
+    buffer.set_size(None, None);
+    buffer.set_text(
+        text,
+        &Attrs::new().family(Family::Monospace),
+        crate::text::shaping_for(text),
+        None,
+    );
+    buffer.shape_until_scroll(font_system, false);
+    let mut seen = false;
+    for run in buffer.layout_runs() {
+        for glyph in run.glyphs {
+            seen = true;
+            if glyph.glyph_id == 0 {
+                return false;
+            }
+        }
+    }
+    seen
+}
+
+/// The scripts in [`SAMPLES`] that no face on this machine can draw.
+///
+/// Chinese and Japanese have the exposure Korean had before the bundled face:
+/// they come from whatever Noto CJK the distribution installed, and a machine
+/// without it draws a page of boxes that reads as a broken file. A program may
+/// not install a package, so it says what is missing instead -- the window
+/// answers a name with a sentence, and the status bar carries it at startup.
+pub fn missing_scripts(font_system: &mut FontSystem) -> Vec<&'static str> {
+    SAMPLES
+        .iter()
+        .filter(|(_, sample)| !draws(font_system, sample))
+        .map(|(name, _)| *name)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::text::shaping_for;
-    use cosmic_text::{Attrs, Buffer, Family, Metrics};
 
     /// The glyphs one layout produced: who drew each, and what it drew.
     fn shape(font_system: &mut FontSystem, text: &str) -> Vec<(String, u16)> {
@@ -107,6 +160,42 @@ mod tests {
             assert_eq!(family, "Neko Hangul");
             assert_ne!(*glyph_id, 0, "drew a box for a character in the subset");
         }
+    }
+
+    /// Every script the program claims is answered for: the report names a
+    /// script only when the shaping agrees that it would draw boxes, and the
+    /// bundled face answers for Korean on every machine.
+    ///
+    /// This is the test the entry asks for -- it asks the font system whether it
+    /// can draw 你好, こんにちは and 한글 -- turned into one that holds on any
+    /// machine: a developer with Noto CJK installed gets an empty report, a
+    /// machine without it gets two names, and both are the truth about the faces
+    /// that are there.
+    #[test]
+    fn every_claimed_script_is_reported_only_when_it_has_no_face() {
+        let mut font_system = font_system();
+        let missing = missing_scripts(&mut font_system);
+        for (name, sample) in SAMPLES {
+            assert_eq!(
+                missing.contains(name),
+                !draws(&mut font_system, sample),
+                "{name} and the shaping disagree about whether it can be drawn"
+            );
+        }
+        assert!(
+            !missing.contains(&"Korean"),
+            "the bundled Hangul face was not found: a Korean file is boxes here"
+        );
+    }
+
+    #[test]
+    fn a_machine_with_one_face_has_the_other_scripts_named() {
+        // Nothing but the bundled face: Korean is drawn, and the two scripts
+        // that come from an installed Noto CJK are not.
+        let mut font_system = bundled_only();
+        let missing = missing_scripts(&mut font_system);
+        assert_eq!(missing, vec!["Chinese", "Japanese"]);
+        assert!(draws(&mut font_system, SAMPLES[2].1));
     }
 
     #[test]

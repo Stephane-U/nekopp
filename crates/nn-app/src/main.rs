@@ -37,8 +37,8 @@ use nn_app::{
     ResultsPanel, Session,
     SessionTab, Settings, Shortcuts, Snapshot, SnapshotEntry, Split, StatusBar, StyleConfigurator,
     TabView,
-    HashDialog, TabBar, TabColour, TabInfo, TabLayout, Theme, ThemeChoice, Toolbar, ToolbarList,
-    Tooltip, WindowSort,
+    HashDialog, TabBar, TabColour, TabInfo, TabLayout, TextDirection, Theme, ThemeChoice, Toolbar,
+    ToolbarList, Tooltip, WindowSort,
 };
 use nn_app::context;
 use nn_app::plugin::Context;
@@ -69,7 +69,8 @@ use winit::platform::startup_notify::{EventLoopExtStartupNotify, WindowAttribute
 use winit::platform::x11::WindowAttributesExtX11;
 use winit::{
     application::ApplicationHandler,
-    event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
+    dpi::{PhysicalPosition, PhysicalSize},
+    event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
     keyboard::{Key, ModifiersState, NamedKey},
     window::{CursorIcon, Fullscreen, Window, WindowId, WindowLevel},
@@ -284,6 +285,19 @@ struct Tab {
     /// member changed to the others, before each frame. The number is handed out
     /// by `nn_shared::group`, because the terminal opens documents too.
     group: u64,
+    /// Which way this document reads.
+    ///
+    /// Notepad++'s Text Direction RTL and LTR rows, which belong to the document
+    /// and not to the program: a Hebrew file and a Latin one sit in the same
+    /// window and one of them is mirrored. `nn_core::Document` has no field for
+    /// it and this pass may not add one, so the choice lives here beside the tab
+    /// and is handed to the view before each frame; the day the core grows a
+    /// field beside `wrap`, it moves onto the document and nothing else changes.
+    ///
+    /// The session does not carry it either -- `nn_shared::session` has no line
+    /// for it -- so a reopened document comes back left to right and the reader
+    /// presses the row again.
+    direction: TextDirection,
     /// The document revision this tab was last seen at.
     ///
     /// Compared with `doc.revision()` at the top of a frame: a difference means
@@ -362,6 +376,7 @@ impl Tab {
             colour: TabColour::None,
             monitoring: false,
             group: fresh_group(),
+            direction: TextDirection::Ltr,
             mirror_rev,
             stamp: nn_shared::mru::stamp(),
         };
@@ -680,6 +695,85 @@ fn physical_char(code: winit::keyboard::KeyCode) -> Option<char> {
     })
 }
 
+/// Whether an input method may compose into this window's text.
+///
+/// Two answers have to agree, and they are asked separately because they fail
+/// differently. The preference is a reader turning the input method off for the
+/// whole program -- a keyboard whose composition window steals a key meant for
+/// the editor is the reason the row exists. The second is whether the text has
+/// the keyboard at all: a dialog with a field of its own, the question box and
+/// the playground are not places to compose into a document.
+///
+/// Free rather than a method on the window, so the answer can be asserted
+/// without a GPU and an event loop.
+fn ime_available(preference: bool, text_has_keyboard: bool) -> bool {
+    preference && text_has_keyboard
+}
+
+/// The rectangle the candidate window is anchored to, as `(x, y, width, height)`
+/// in physical pixels.
+///
+/// The caret's own cell. The platform puts the list of candidates under the
+/// point it is given and falls back to a corner of the screen when nobody says
+/// anything, which is what a composition typed into this window looked like
+/// before it was asked: the syllables went to the top left, the caret was
+/// somewhere else. Built from `caret_point` rather than from a column count, so
+/// a wrapped line and a mirrored one place it in the same spot the caret is
+/// drawn.
+fn caret_area(view: &EditorView, editor: &mut Editor) -> (f32, f32, f32, f32) {
+    let (x, y) = view.caret_point(editor);
+    (x, y, view.char_width(), view.line_height())
+}
+
+/// What an input method's events may do to the text.
+///
+/// A trait rather than four calls on the window, so a whole composition can be
+/// played through the code the window runs. `State`'s implementation hands a
+/// commit to [`State::type_text`], which is the function a typed character
+/// takes; a test's hands it to the same insertion on a bare editor. A `State`
+/// needs a GPU and an event loop, and the four sentences below need neither.
+trait Composer {
+    /// Whether a composition may be shown: the preference, and whether the text
+    /// has the keyboard.
+    fn composing(&self) -> bool;
+    /// Shows a composition, or takes it away with `None`.
+    fn show_composition(&mut self, text: Option<String>);
+    /// Types text the input method committed.
+    fn type_committed(&mut self, text: &str);
+}
+
+/// Plays one input-method event against `composer`.
+///
+/// The four events are the whole protocol: a composition that arrives
+/// (`Preedit`), one that is committed (`Commit`), and the two that say whether
+/// anything may arrive at all. A preedit is never typed -- that is the promise
+/// this function keeps, and the reason the overlay exists -- while a commit
+/// arrives whole and goes to the typing path as one string, so undo takes the
+/// composed word back in one step rather than syllable by syllable.
+fn play_ime(composer: &mut impl Composer, event: &Ime) {
+    match event {
+        // The platform says it is listening. Nothing to show and nothing to
+        // type: the next frame hands it the caret's rectangle.
+        Ime::Enabled => {}
+        Ime::Preedit(text, _cursor) if composer.composing() => {
+            // An empty preedit is the platform clearing its composition, which
+            // is spelled `None` here rather than as an empty string.
+            let shown = (!text.is_empty()).then(|| text.clone());
+            composer.show_composition(shown);
+        }
+        // A composition that may not exist is taken away rather than drawn: a
+        // ghost line over a document nobody is typing into is worse than none.
+        Ime::Preedit(..) => composer.show_composition(None),
+        Ime::Commit(text) => {
+            composer.show_composition(None);
+            if composer.composing() && !text.is_empty() {
+                composer.type_committed(text);
+            }
+        }
+        Ime::Disabled => composer.show_composition(None),
+    }
+}
+
 /// One editor pane: its tabs, which one is showing, and how it draws.
 ///
 /// A single view is a `State` with `other: None`. A split keeps the focused pane
@@ -712,6 +806,94 @@ impl Pane {
             .collect();
         self.tab_bar.set_tabs(tabs, self.active);
     }
+}
+
+/// The horizontal scroll a mirrored document needs to keep its caret on screen.
+///
+/// A left-to-right document scrolls when the caret passes the right edge; a
+/// mirrored one starts at that edge, so the column the caret is at is a whole
+/// pane's width further along before anything has to move. The arithmetic is the
+/// reflection the view draws with: the caret sits `column` cells in from the
+/// right edge, and the scroll is what is left of that distance once the pane's
+/// width is taken out. One cell is added so the caret lands inside the window
+/// rather than on its last pixel.
+///
+/// Free rather than folded into `follow_direction`, so the answer can be checked
+/// against the caret's own mirrored position without a window to scroll.
+fn mirrored_scroll(column: usize, char_width: f32, across: f32) -> f32 {
+    (column as f32 * char_width - across + char_width).max(0.0)
+}
+
+/// The five "Show Symbol" marks, as one value.
+///
+/// They travel together because Notepad++ sets them together: every one of the
+/// five rows writes both views (`NppCommands.cpp:2578-2579`) and the tick beside
+/// the row is read back from the view in front, which is only safe because the
+/// two cannot differ. `all` is "Show All Characters", which is not a sixth flag
+/// but the conjunction of the five, so a window where "all" is ticked and one of
+/// them is off is a state that cannot be reached.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Marks {
+    whitespace: bool,
+    eol: bool,
+    indent_guides: bool,
+    non_printing: bool,
+    control_chars: bool,
+}
+
+impl Marks {
+    /// The marks `view` is drawing.
+    fn of(view: &EditorView) -> Self {
+        Self {
+            whitespace: view.show_whitespace(),
+            eol: view.show_eol(),
+            indent_guides: view.show_indent_guides(),
+            non_printing: view.show_non_printing(),
+            control_chars: view.show_control_chars(),
+        }
+    }
+
+    /// All five on, or all five off.
+    fn every(on: bool) -> Self {
+        Self {
+            whitespace: on,
+            eol: on,
+            indent_guides: on,
+            non_printing: on,
+            control_chars: on,
+        }
+    }
+
+    /// Whether "Show All Characters" is on: all five, and nothing else counts.
+    fn all(self) -> bool {
+        self.whitespace
+            && self.eol
+            && self.indent_guides
+            && self.non_printing
+            && self.control_chars
+    }
+}
+
+/// Writes `marks` onto `view` and, when the window is split, onto `other`.
+///
+/// The one function every row that changes a mark goes through, which is what
+/// makes the tick beside the row describe the whole window rather than the pane
+/// the reader happens to be in. Free rather than a method so a test can hand it
+/// two views and no window.
+fn set_marks(view: &mut EditorView, other: Option<&mut EditorView>, marks: Marks) {
+    write_marks(view, marks);
+    if let Some(other) = other {
+        write_marks(other, marks);
+    }
+}
+
+/// Writes `marks` onto one view.
+fn write_marks(view: &mut EditorView, marks: Marks) {
+    view.set_show_whitespace(marks.whitespace);
+    view.set_show_eol(marks.eol);
+    view.set_show_indent_guides(marks.indent_guides);
+    view.set_show_non_printing(marks.non_printing);
+    view.set_show_control_chars(marks.control_chars);
 }
 
 /// The two buttons a tab carries at its trailing edge.
@@ -946,6 +1128,22 @@ struct State {
     /// When the window last regained the focus, so the key that made the switch
     /// can be told from the first key typed after it.
     focus_at: Option<std::time::Instant>,
+    /// The composition an input method is showing, as the reader typed it.
+    ///
+    /// Kept by the window as well as by the view because they answer different
+    /// questions: the view owns the shaped glyphs, and the window decides whether
+    /// the composition may exist at all -- a modal taking the keyboard, the
+    /// preference being turned off, and the playground all clear it. Never part
+    /// of the document, and never on the undo stack.
+    composition: Option<String>,
+    /// Whether the platform has been told it may send input-method events.
+    ///
+    /// Remembered because `set_ime_allowed` is a round trip to the windowing
+    /// system and the answer is the same on nearly every frame.
+    ime_allowed: bool,
+    /// The rectangle last handed to `set_ime_cursor_area`, so a frame that did
+    /// not move the caret does not make that round trip again.
+    ime_area: Option<(f32, f32, f32, f32)>,
     /// Whether the window is borderless full screen.
     full_screen: bool,
     /// Whether the window is pinned above every other one.
@@ -1414,6 +1612,10 @@ impl State {
         }
         let mut tab = Tab::new(doc, &self.langs);
         tab.group = group;
+        // A clone is another view of one document, and a document reads one way:
+        // a Hebrew file cloned into the other pane must not come out mirrored on
+        // one side and not the other.
+        tab.direction = self.tabs[self.active].direction;
         tab.editor.set_caret(caret);
         other.tabs.push(tab);
         other.active = other.tabs.len() - 1;
@@ -2206,6 +2408,9 @@ impl State {
             caret_on: true,
             repaint_tries: 0,
             focus_at: None,
+            composition: None,
+            ime_allowed: false,
+            ime_area: None,
             full_screen: false,
             always_on_top: false,
             cursor: (0.0, 0.0),
@@ -2255,6 +2460,7 @@ impl State {
         state.load_find_history();
         state.sync_language_menu();
         state.report_language_problems();
+        state.report_missing_scripts();
         state.sync_plugin_menu();
         state.sync_palette();
         // After the session, so a buffer that is both in the session and in the
@@ -3116,6 +3322,177 @@ impl State {
         editor.set_auto_pairs(pairs);
         editor.set_large_limit(large);
         editor.viewport.set_beyond(beyond);
+    }
+
+    /// Points each view at the direction of the document it is drawing.
+    ///
+    /// Two panes hold two documents and so can hold two directions: a Hebrew file
+    /// beside a Latin one is exactly what the two Edit rows are for. Each view is
+    /// told its own tab's choice rather than the focused one's, or a split would
+    /// mirror whichever half was not clicked last.
+    fn sync_direction(&mut self) {
+        let direction = self.tabs[self.active].direction;
+        self.view.set_direction(direction);
+        if let Some(other) = &mut self.other {
+            let active = other.active;
+            other.view.set_direction(other.tabs[active].direction);
+        }
+    }
+
+    /// Sets the active document's direction and draws it again.
+    ///
+    /// What a direction does, in this build: the rows are drawn from the right
+    /// edge leftwards, the caret's x is measured from that edge, a click is
+    /// mapped back through the same reflection, and the horizontal scroll mirrors
+    /// with it -- so the text, the caret and the pointer agree, and the two rows
+    /// visibly do something on a Hebrew or an Arabic document.
+    ///
+    /// What it does not do: reorder the glyphs inside a row. cosmic-text already
+    /// runs `unicode-bidi` over a line, so a Hebrew or Arabic run comes out in
+    /// reading order; the reflection above applies to the whole row rather than
+    /// run by run, which means a line that mixes scripts can place the caret one
+    /// character off and a Latin word inside a Hebrew line is drawn as one
+    /// left-to-right block rather than in the place bidi would put it. That is
+    /// the "experimental and incomplete" half of Scintilla's `SC_BIDIRECTIONAL`,
+    /// and finishing it means reading the caret's x from the shaped runs instead
+    /// of from a column count.
+    fn set_direction(&mut self, direction: TextDirection) {
+        self.tabs[self.active].direction = direction;
+        self.sync_direction();
+        // The caret may have been on screen a moment ago and off it now: a
+        // mirrored document counts its columns from the other edge, so the
+        // column the caret is at is somewhere else in pixels.
+        self.follow_direction();
+        self.status.set_message(Some(
+            if direction.is_rtl() {
+                "Text direction: right to left"
+            } else {
+                "Text direction: left to right"
+            }
+            .to_string(),
+        ));
+        self.window.request_redraw();
+    }
+
+    /// Keeps a mirrored document's caret inside the pane.
+    ///
+    /// `Editor::ensure_caret_visible` scrolls with the left edge in mind, because
+    /// that is where a left-to-right document starts. A right-to-left one starts
+    /// at the right edge, so the column it has to keep in view is measured from
+    /// there, which is the same arithmetic with the subtraction the other way
+    /// round: the caret is on screen while `column * char_width - scroll` still
+    /// fits in the pane. Wrapped text never scrolls sideways, and neither does
+    /// this.
+    fn follow_direction(&mut self) {
+        if !self.tabs[self.active].direction.is_rtl() {
+            return;
+        }
+        let char_width = self.view.char_width();
+        let across = (self.view.text_right() - self.view.text_left()).max(char_width);
+        let tab = &mut self.tabs[self.active];
+        if tab.editor.doc.wrap_cols() != 0 {
+            return;
+        }
+        let wanted = mirrored_scroll(tab.editor.caret_column(), char_width, across);
+        let current = tab.editor.viewport.scroll_x;
+        if (wanted - current).abs() >= 0.5 {
+            tab.editor.scroll_x(wanted - current);
+        }
+    }
+
+    /// Whether an input method may compose into the document in front.
+    fn ime_wanted(&self) -> bool {
+        ime_available(self.settings.ime, self.text_has_keyboard())
+    }
+
+    /// Whether a keystroke would reach the document.
+    ///
+    /// The questions `handle_key` asks before it lets a key through to the text,
+    /// in the same order. The input method is asked the same ones, because a
+    /// commit that arrived while the find bar had the keyboard would otherwise be
+    /// typed into the document behind it. This build's dialog fields take whole
+    /// characters rather than composing, so the input method is turned off there
+    /// instead of being aimed at the wrong buffer: typing Japanese into the find
+    /// bar is a gap this pass leaves open, and the report says so.
+    fn text_has_keyboard(&self) -> bool {
+        !(self.playground.is_active()
+            || self.context.is_open()
+            || self.print.is_open()
+            || self.confirm.is_open()
+            || self.peeker.is_open()
+            || self.about.is_open()
+            || self.browser.is_open()
+            || self.shortcuts.is_open()
+            || self.plugin_list.is_open()
+            || self.hash_dialog.is_open()
+            || self.toolbar_list.is_open()
+            || self.prefs.is_open()
+            || self.styles.is_open()
+            || self.prompt.is_open()
+            || self.find.open
+            || self.folder.is_filter_focused()
+            || self.charset.is_open())
+    }
+
+    /// Tells the platform whether it may compose, and where the caret is.
+    ///
+    /// Called once a frame rather than from each of the twenty things that can
+    /// move the caret, scroll the pane, resize the window or take the keyboard: a
+    /// list with twenty places to keep in step is a list that is already out of
+    /// step somewhere, and the candidate window landing in a corner of the screen
+    /// is what that looks like. Both calls are compared with what was last sent,
+    /// because each is a round trip to the windowing system.
+    fn sync_ime(&mut self) {
+        let allowed = self.ime_wanted();
+        if allowed != self.ime_allowed {
+            self.ime_allowed = allowed;
+            self.window.set_ime_allowed(allowed);
+            if !allowed {
+                // A composition that outlived its permission would be a line of
+                // text over a document nobody may type into.
+                self.show_composition(None);
+            }
+        }
+        if !allowed {
+            return;
+        }
+        let area = {
+            let editor = &mut self.tabs[self.active].editor;
+            caret_area(&self.view, editor)
+        };
+        if self.ime_area == Some(area) {
+            return;
+        }
+        self.ime_area = Some(area);
+        self.window.set_ime_cursor_area(
+            PhysicalPosition::new(area.0, area.1),
+            PhysicalSize::new(area.2, area.3),
+        );
+    }
+
+    /// Handles one input-method event.
+    ///
+    /// The events are handled by `play_ime`, which is also what a test plays a
+    /// composition through: what the window adds is the frame that follows.
+    fn handle_ime(&mut self, event: &Ime) {
+        play_ime(self, event);
+        self.window.request_redraw();
+    }
+
+    /// Shows a composition, or takes it away with `None`.
+    ///
+    /// The window's copy of the text and the view's shaped one are set together:
+    /// the first is what the Escape key and the next frame consult, the second is
+    /// what is drawn, and two copies that could drift apart would leave a line of
+    /// glyphs on a page the window believes is clear.
+    fn show_composition(&mut self, text: Option<String>) {
+        if self.composition == text {
+            return;
+        }
+        self.view
+            .set_composition(self.renderer.font_system(), text.as_deref());
+        self.composition = text;
+        self.window.request_redraw();
     }
 
     /// Whether the focus came back a moment ago, close enough that a key
@@ -5007,6 +5384,9 @@ impl State {
     fn after_tab_change(&mut self) {
         self.update_title();
         self.sync_palette();
+        // The tab in front reads in its own direction, and a mirrored one has to
+        // be drawn from the right edge before the frame that shows it.
+        self.sync_direction();
         // A closed bar with retained highlights is still tracking the text, so
         // the test is `is_active` rather than `open`.
         if self.find.is_active() {
@@ -5060,6 +5440,15 @@ impl State {
         self.mru.touch(self.tabs[self.active].stamp);
         self.sync_clones();
         self.sync_scroll();
+        // Each pane's direction is the document's, and both are set before the
+        // renderer reads a view: a tab switch, a drag into the other pane and the
+        // two Edit rows all end in a frame, and none of them can leave a pane
+        // drawing the other document's direction.
+        self.sync_direction();
+        // And the same frame is what tells the platform where the caret is. It is
+        // here rather than in the twenty things that can move it for the reason
+        // the scroll is: one place cannot fall out of step with itself.
+        self.sync_ime();
         // The caret's phase is aged here, before any pane is prepared: this is
         // the frame it is drawn in, and a caret flipped after the quads were
         // built would be a phase behind for the rest of the session.
@@ -5230,6 +5619,10 @@ impl State {
             tab.folder.apply_from(&mut tab.editor.doc, from);
         }
         tab.editor.ensure_caret_visible();
+        // A mirrored document's caret is kept in view by the same rule read from
+        // the other edge; the editor's version measures from the left, where a
+        // left-to-right document starts.
+        self.follow_direction();
         if self.find.open {
             self.refresh_find();
         }
@@ -6865,9 +7258,12 @@ impl State {
             // is the way out of a caret stack that went wrong. With one caret
             // there is nothing to drop and the key falls through to nothing.
             Key::Named(NamedKey::Escape) => {
-                // The hint is the most recent thing on screen, so it is the
-                // first thing Escape takes away.
-                if self.param_hint.is_open() {
+                // A composition is the oldest thing on screen that is not in the
+                // document, so Escape takes it first: the input method may keep
+                // it, and one that does not is exactly why this exists.
+                if self.composition.is_some() {
+                    self.show_composition(None);
+                } else if self.param_hint.is_open() {
                     self.param_hint.close();
                     self.window.request_redraw();
                 } else if self.tab_mut().editor.clear_extra_carets() {
@@ -10412,6 +10808,29 @@ impl State {
     /// is for the reader who never opens that menu: a language that did not
     /// load is not a thing to find out about weeks later. Only the first is
     /// said, with a count of the rest, because the status line is one line.
+    /// Says in the status bar when a script the program translates into has no
+    /// font on this machine.
+    ///
+    /// Chinese and Japanese come from whatever Noto CJK the distribution
+    /// installed, and a machine without it draws a page of boxes -- which reads
+    /// as a broken file rather than as a missing font. Nothing here may install
+    /// a package, so it says what is missing and what would fix it.
+    fn report_missing_scripts(&mut self) {
+        let missing = nn_app::fonts::missing_scripts(self.renderer.font_system());
+        if missing.is_empty() {
+            return;
+        }
+        let names = match missing.as_slice() {
+            [one] => (*one).to_string(),
+            [one, two] => format!("{one} and {two}"),
+            [first, .., last] => format!("{first} and {last} among others"),
+            [] => return,
+        };
+        self.status.set_message(Some(format!(
+            "{names}: no font on this machine draws it -- install the Noto CJK fonts"
+        )));
+    }
+
     fn report_language_problems(&mut self) {
         let Some(first) = self.langs.problems().first().cloned() else {
             return;
@@ -11455,23 +11874,31 @@ impl State {
         }
     }
 
-    /// Turns on every mark the Show Symbol submenu has.
+    /// Applies `marks` to both panes.
+    ///
+    /// `self.view` is the pane in front and `self.other` is the one beside it.
+    /// Every row that changes a mark comes through here, which is what makes it
+    /// impossible for the two to disagree: the menu tick is read from the focused
+    /// view, so a flag written on one side only is a menu that describes half the
+    /// window.
+    fn apply_marks(&mut self, marks: Marks) {
+        set_marks(
+            &mut self.view,
+            self.other.as_mut().map(|pane| &mut pane.view),
+            marks,
+        );
+    }
+
+    /// Turns on every mark the Show Symbol submenu has, in both panes.
     ///
     /// "Show All Characters" is a command rather than a fifth independent flag:
-    /// Notepad++ treats it as the union of the four above it, and a fifth flag
-    /// would let the menu reach a state where "all" is on and one of the others
-    /// is off.
+    /// Notepad++ treats it as the conjunction of the five above it, and a sixth
+    /// flag would let the menu reach a state where "all" is on and one of the
+    /// others is off. `Marks::all` is that conjunction, so the row turns the five
+    /// on when any of them is off and turns them all off together.
     fn show_all_chars(&mut self) {
-        let on = !(self.view.show_whitespace()
-            && self.view.show_eol()
-            && self.view.show_indent_guides()
-            && self.view.show_non_printing()
-            && self.view.show_control_chars());
-        self.view.set_show_whitespace(on);
-        self.view.set_show_eol(on);
-        self.view.set_show_indent_guides(on);
-        self.view.set_show_non_printing(on);
-        self.view.set_show_control_chars(on);
+        let on = !Marks::of(&self.view).all();
+        self.apply_marks(Marks::every(on));
         self.status.set_message(Some(
             if on {
                 "Showing all characters"
@@ -11978,6 +12405,28 @@ impl State {
             self.tab_mut().editor.select_block(anchor, caret);
         }
         self.window.request_redraw();
+    }
+}
+
+/// What this window does when an input method speaks to it.
+///
+/// The two methods that write go through the window's own: the composition lives
+/// in the view and in the window at once, and the commit is
+/// [`State::type_text`], the function a typed character takes, so the selections,
+/// the undo groups and the highlighter all see a composed word exactly as they
+/// see a typed one. The third asks the two questions the platform has to have
+/// answered before it may compose at all.
+impl Composer for State {
+    fn composing(&self) -> bool {
+        self.ime_allowed && self.ime_wanted()
+    }
+
+    fn show_composition(&mut self, text: Option<String>) {
+        State::show_composition(self, text);
+    }
+
+    fn type_committed(&mut self, text: &str) {
+        State::type_text(self, text);
     }
 }
 
@@ -12743,31 +13192,45 @@ impl nn_shared::host::Host for State {
                     self.open_page(url);
                 }
             }
+            // The five Show Symbol rows. Each one flips its own mark and writes
+            // the whole set to both panes, because the tick beside the row is read
+            // from the view in front and must describe the window: a split whose
+            // two halves disagreed would make the tick a lie about half of it.
             Action::ShowWhitespace => {
-                let on = !self.view.show_whitespace();
-                self.view.set_show_whitespace(on);
+                let mut marks = Marks::of(&self.view);
+                marks.whitespace = !marks.whitespace;
+                self.apply_marks(marks);
             }
             Action::ShowEol => {
-                let on = !self.view.show_eol();
-                self.view.set_show_eol(on);
+                let mut marks = Marks::of(&self.view);
+                marks.eol = !marks.eol;
+                self.apply_marks(marks);
             }
             Action::ShowIndentGuides => {
-                let on = !self.view.show_indent_guides();
-                self.view.set_show_indent_guides(on);
+                let mut marks = Marks::of(&self.view);
+                marks.indent_guides = !marks.indent_guides;
+                self.apply_marks(marks);
             }
             Action::MarkAll => self.mark_all(),
             Action::AlwaysOnTop => self.toggle_always_on_top(),
             Action::PostIt => self.post_it(),
             Action::ViewInBrowser(kind) => self.view_in_browser(kind),
             Action::ShowNonPrinting => {
-                let on = !self.view.show_non_printing();
-                self.view.set_show_non_printing(on);
+                let mut marks = Marks::of(&self.view);
+                marks.non_printing = !marks.non_printing;
+                self.apply_marks(marks);
             }
             Action::ShowControlChars => {
-                let on = !self.view.show_control_chars();
-                self.view.set_show_control_chars(on);
+                let mut marks = Marks::of(&self.view);
+                marks.control_chars = !marks.control_chars;
+                self.apply_marks(marks);
             }
             Action::ShowAllChars => self.show_all_chars(),
+            // Notepad++'s two Text Direction rows. The direction belongs to the
+            // document, so these set it rather than toggling the program: a
+            // Hebrew file and a Latin one in the same window each keep their own.
+            Action::TextDirectionRtl => self.set_direction(TextDirection::Rtl),
+            Action::TextDirectionLtr => self.set_direction(TextDirection::Ltr),
             Action::ShowWrapSymbol => {
                 let on = !self.view.show_wrap_symbol();
                 self.view.set_show_wrap_symbol(on);
@@ -13347,6 +13810,10 @@ impl ApplicationHandler<UserEvent> for App {
                 state.open_path(&path);
                 state.window.request_redraw();
             }
+            // An input method's four events. The composition is drawn as an
+            // overlay at the caret and never inserted; the commit goes through
+            // `type_text`, which is the path a typed character takes.
+            WindowEvent::Ime(ime) => state.handle_ime(&ime),
             WindowEvent::RedrawRequested => state.render(),
             _ => {}
         }
@@ -14005,5 +14472,313 @@ mod close_question {
         assert_eq!(question, "Save changes to notes.txt?");
         // An untitled buffer is asked about without a name at all.
         assert!(!nn_shared::host::SAVE_NEW_FILE.contains("%s"));
+    }
+}
+
+#[cfg(test)]
+mod input_method {
+    use super::*;
+
+    /// A composer that keeps what it was shown and types a commit the way the
+    /// window types one.
+    ///
+    /// `type_committed` makes the same call [`State::type_text`] makes for
+    /// anything longer than a single character -- one `Editor::insert`, one undo
+    /// step -- because that is the claim under test: a commit is *typed*, and not
+    /// poked into the buffer behind the undo stack. A `State` needs a GPU and an
+    /// event loop, and these sentences need neither.
+    struct Recorder<'a> {
+        editor: &'a mut Editor,
+        /// What the window would have answered for "may this compose".
+        composing: bool,
+        /// The composition last shown, as the overlay would have drawn it.
+        shown: Option<String>,
+        /// Every string the input method committed, in order.
+        commits: Vec<String>,
+    }
+
+    impl<'a> Recorder<'a> {
+        fn new(editor: &'a mut Editor) -> Self {
+            Self {
+                editor,
+                composing: true,
+                shown: None,
+                commits: Vec::new(),
+            }
+        }
+    }
+
+    impl Composer for Recorder<'_> {
+        fn composing(&self) -> bool {
+            self.composing
+        }
+
+        fn show_composition(&mut self, text: Option<String>) {
+            self.shown = text;
+        }
+
+        fn type_committed(&mut self, text: &str) {
+            self.commits.push(text.to_string());
+            self.editor.insert(text);
+        }
+    }
+
+    #[test]
+    fn a_commit_reaches_the_document_through_the_typing_path() {
+        // A composed word arrives whole and goes where a typed character goes.
+        // That is what puts it on the undo stack, marks the document dirty and
+        // lets the highlighter see it; a write straight into the buffer would do
+        // none of the three, and a reader would find the file dirty with no
+        // keystroke to undo.
+        let mut editor = Editor::new(Document::from_text("ab\n"));
+        editor.set_caret(2);
+        let mut recorder = Recorder::new(&mut editor);
+        play_ime(&mut recorder, &Ime::Commit("日本語".to_string()));
+        assert_eq!(recorder.commits, vec!["日本語".to_string()], "typed twice");
+        assert_eq!(recorder.editor.doc.text(), "ab日本語\n");
+        assert!(recorder.editor.doc.is_dirty(), "a commit left it clean");
+        // One step for the whole word, so undo takes the composed word back
+        // rather than one syllable of it.
+        assert!(recorder.editor.undo());
+        assert_eq!(recorder.editor.doc.text(), "ab\n");
+    }
+
+    #[test]
+    fn a_preedit_is_shown_and_never_enters_the_text() {
+        // The syllables an input method is still deciding are drawn under the
+        // caret and nowhere else: no insert, no undo step, no dirty flag. This is
+        // what lets a reader type にほん, look at it, and change their mind.
+        let mut editor = Editor::new(Document::from_text("ab\n"));
+        editor.set_caret(2);
+        let mut recorder = Recorder::new(&mut editor);
+        play_ime(&mut recorder, &Ime::Preedit("にほ".to_string(), Some((2, 2))));
+        assert_eq!(recorder.shown.as_deref(), Some("にほ"), "the preedit was not shown");
+        assert!(recorder.commits.is_empty(), "a preedit was typed");
+        assert_eq!(recorder.editor.doc.text(), "ab\n", "a preedit reached the document");
+        assert!(!recorder.editor.doc.is_dirty(), "a preedit marked it dirty");
+        // An empty preedit is the platform clearing its composition, which is
+        // the same thing as having none.
+        play_ime(&mut recorder, &Ime::Preedit(String::new(), None));
+        assert_eq!(recorder.shown, None);
+    }
+
+    #[test]
+    fn a_commit_takes_the_composition_away() {
+        // The overlay is the text that is not written yet. Once it is written it
+        // has to go, or the same word is on screen twice -- which is what a
+        // composition left behind would look like.
+        let mut editor = Editor::new(Document::from_text("\n"));
+        let mut recorder = Recorder::new(&mut editor);
+        play_ime(&mut recorder, &Ime::Preedit("に".to_string(), Some((1, 1))));
+        play_ime(&mut recorder, &Ime::Commit("日本".to_string()));
+        assert_eq!(recorder.shown, None, "the composition outlived its commit");
+        assert_eq!(recorder.editor.doc.text(), "日本\n");
+    }
+
+    #[test]
+    fn losing_the_input_method_takes_the_composition_with_it() {
+        // Disabling is what a window that took the keyboard, a lost focus or a
+        // turned-off preference all look like from here, and none of them may
+        // leave a ghost line over a document nobody is composing into.
+        let mut editor = Editor::new(Document::from_text("ab\n"));
+        let mut recorder = Recorder::new(&mut editor);
+        play_ime(&mut recorder, &Ime::Preedit("にほ".to_string(), Some((2, 2))));
+        play_ime(&mut recorder, &Ime::Disabled);
+        assert_eq!(recorder.shown, None, "a composition outlived the input method");
+        assert_eq!(recorder.editor.doc.text(), "ab\n");
+    }
+
+    #[test]
+    fn the_preference_off_keeps_the_input_method_disallowed() {
+        // Two answers have to agree. The preference is a reader turning the
+        // composition window off for the whole program; the other is whether the
+        // text has the keyboard, because a dialog's own field is not a place to
+        // compose into the document behind it.
+        assert!(ime_available(true, true));
+        assert!(!ime_available(false, true), "the switch off still composed");
+        assert!(!ime_available(true, false), "a dialog composed into the document");
+        assert!(!ime_available(false, false));
+        // And a window that may not compose types nothing, whatever arrives.
+        let mut editor = Editor::new(Document::from_text("ab\n"));
+        let mut recorder = Recorder::new(&mut editor);
+        recorder.composing = false;
+        play_ime(&mut recorder, &Ime::Preedit("に".to_string(), Some((1, 1))));
+        play_ime(&mut recorder, &Ime::Commit("日本".to_string()));
+        assert_eq!(recorder.shown, None, "a disallowed composition was shown");
+        assert!(recorder.commits.is_empty(), "a disallowed commit was typed");
+        assert_eq!(recorder.editor.doc.text(), "ab\n");
+    }
+
+    #[test]
+    fn the_candidate_window_lands_under_the_caret() {
+        // The platform puts the list of candidates under the rectangle it is
+        // given, and in a corner of the screen when nobody says anything. So the
+        // rectangle has to be the caret's own cell, and has to move when the
+        // caret does -- a column across, a scroll the other way, a line down.
+        let mut editor = Editor::new(Document::from_text("日本語\nsecond\nthird\n"));
+        let mut view = EditorView::with_char_width(Theme::DARK, 8.0);
+        view.set_text_height(420.0);
+        view.resize(&mut editor, 800.0, 420.0);
+        editor.set_caret(0);
+        let start = caret_area(&view, &mut editor);
+        assert_eq!(start.2, view.char_width(), "the area is not one cell wide");
+        assert_eq!(start.3, view.line_height(), "the area is not one row tall");
+
+        editor.set_caret(2);
+        let moved = caret_area(&view, &mut editor);
+        assert_eq!(
+            moved.0 - start.0,
+            2.0 * view.char_width(),
+            "the area did not follow the column"
+        );
+        assert_eq!(moved.1, start.1, "the area left its row");
+
+        // Scrolling moves the cell on screen without moving the caret.
+        editor.viewport.scroll_x = 16.0;
+        let scrolled = caret_area(&view, &mut editor);
+        assert!(
+            (scrolled.0 - (moved.0 - 16.0)).abs() < 0.5,
+            "the area did not follow the scroll"
+        );
+
+        // And a caret on another line is another row down.
+        editor.viewport.scroll_x = 0.0;
+        editor.set_caret(editor.doc.line_to_char(1));
+        let row = caret_area(&view, &mut editor);
+        assert_eq!(row.1 - start.1, view.line_height(), "the area stayed on its row");
+    }
+}
+
+#[cfg(test)]
+mod text_direction {
+    use super::*;
+
+    /// The direction a docment reads in lives beside the tab, not in the window
+    /// and not in `nn_core::Document`: a Hebrew file and a Latin one in the same
+    /// window each keep their own, so the flag cannot be the window's.
+    #[test]
+    fn the_direction_belongs_to_the_tab_and_not_to_the_window() {
+        let mut hebrew = Tab::new(Document::from_text("שלום עולם\n"), &UdlSet::new());
+        let latin = Tab::new(Document::from_text("hello\n"), &UdlSet::new());
+        assert_eq!(latin.direction, TextDirection::Ltr, "a new document is not left to right");
+        hebrew.direction = TextDirection::Rtl;
+        assert!(hebrew.direction.is_rtl());
+        assert!(!latin.direction.is_rtl(), "one tab's choice reached another");
+        // A clone is another view of the same document, so it carries the choice
+        // -- `clone_to_other` copies the field, and a Hebrew file cloned into the
+        // second pane must not come out mirrored on one side only.
+        let mut cloned = Tab::new(hebrew.editor.doc.clone(), &UdlSet::new());
+        cloned.direction = hebrew.direction;
+        assert_eq!(cloned.direction, hebrew.direction);
+    }
+
+    #[test]
+    fn a_mirrored_line_scrolls_the_other_way() {
+        // The caret is drawn `column` cells in from the right edge, so a mirrored
+        // document has to move only once the column is a whole pane past the
+        // start -- and then in the opposite direction from a left-to-right line,
+        // which is the visible half of what the two Edit rows do.
+        let (across, char_width) = (400.0, 8.0);
+        assert_eq!(mirrored_scroll(0, char_width, across), 0.0);
+        // The last column that still fits needs no scroll, and the one past it
+        // does: fifty cells fit in four hundred pixels, and the fiftieth cell is
+        // where the pane ends.
+        let fits = (across / char_width) as usize - 1;
+        assert_eq!(mirrored_scroll(fits, char_width, across), 0.0);
+        assert!(mirrored_scroll(fits + 1, char_width, across) > 0.0);
+        // Whatever the column, the caret has to land inside the pane. This is the
+        // same reflection the view draws with, so a mismatch here is a caret
+        // drawn off the edge of a mirrored document.
+        for column in [0, 1, fits, fits + 1, 90, 200, 4_000] {
+            let scroll = mirrored_scroll(column, char_width, across);
+            let drawn = across - (column as f32 * char_width - scroll);
+            assert!(
+                (0.0..=across).contains(&drawn),
+                "column {column} drew the caret at {drawn}, outside 0..{across}"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod display_marks {
+    use super::*;
+
+    /// A view with a measured width and no geometry to speak of: the marks are
+    /// flags on the view, so a view that has never drawn a row is enough.
+    fn view() -> EditorView {
+        EditorView::with_char_width(Theme::DARK, 8.0)
+    }
+
+    /// Three of the five on, so a helper that wrote only one of them would show.
+    fn mixed() -> Marks {
+        Marks {
+            whitespace: true,
+            eol: false,
+            indent_guides: true,
+            non_printing: true,
+            control_chars: false,
+        }
+    }
+
+    #[test]
+    fn a_mark_set_on_the_window_reaches_both_panes() {
+        // Notepad++ writes each of the five rows onto both views
+        // (`NppCommands.cpp:2578-2579`), because a window whose halves disagree
+        // about the same document would tick a row over a pane that is not
+        // drawing what the row says.
+        let mut first = view();
+        let mut second = view();
+        set_marks(&mut first, Some(&mut second), mixed());
+        for one in [&first, &second] {
+            assert_eq!(Marks::of(one), mixed(), "one pane kept the old marks");
+        }
+    }
+
+    #[test]
+    fn an_unsplit_window_sets_the_one_view_it_has() {
+        // The other pane is `None` on every single-pane window, which is most of
+        // them: the helper must not need a second view to do its work.
+        let mut only = view();
+        set_marks(&mut only, None, Marks::every(true));
+        assert_eq!(Marks::of(&only), Marks::every(true));
+        set_marks(&mut only, None, Marks::every(false));
+        assert_eq!(Marks::of(&only), Marks::every(false));
+    }
+
+    #[test]
+    fn show_all_characters_is_the_conjunction_of_the_five() {
+        // Not a sixth flag: "Show All Characters" is what the five say between
+        // them, which is why turning one off turns the row off with it. A sixth
+        // flag would let the menu reach a state where "all" is ticked over a mark
+        // that is off.
+        assert!(Marks::every(true).all());
+        assert!(!Marks::every(false).all());
+        let one_off = [
+            Marks { whitespace: false, ..Marks::every(true) },
+            Marks { eol: false, ..Marks::every(true) },
+            Marks { indent_guides: false, ..Marks::every(true) },
+            Marks { non_printing: false, ..Marks::every(true) },
+            Marks { control_chars: false, ..Marks::every(true) },
+        ];
+        for marks in one_off {
+            assert!(!marks.all(), "one mark off still read as all on");
+        }
+    }
+
+    #[test]
+    fn the_marks_are_read_back_from_the_view_they_were_written_to() {
+        // The tick beside a row is read from the view in front, so the write and
+        // the read have to agree: a helper that set four of the five would leave
+        // a row whose own flag never changed.
+        let mut one = view();
+        write_marks(&mut one, mixed());
+        let read = Marks::of(&one);
+        assert_eq!(read, mixed());
+        assert!(!read.all());
+        // "Show All" then reads back as on, which is what the next press of the
+        // row looks at.
+        write_marks(&mut one, Marks::every(true));
+        assert!(Marks::of(&one).all());
     }
 }

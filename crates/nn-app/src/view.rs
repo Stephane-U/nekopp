@@ -48,6 +48,46 @@ use crate::quad::QuadRenderer;
 use crate::palette::Palette;
 use crate::theme::{Theme, ToGpu};
 
+/// Which way a document reads.
+///
+/// Notepad++ keeps this on the document (`SCI_SETBIDIRECTIONAL`, whose two values
+/// are its Text Direction RTL and LTR rows) and so does this build, but not in
+/// the same place: `nn_core::Document` has no field for it and this pass cannot
+/// add one, so the choice lives beside the tab in `nn-app` and is handed to the
+/// view before each frame.
+///
+/// What is implemented is the paragraph direction, not the bidi algorithm. A
+/// right-to-left document draws its rows from the right edge leftwards, its
+/// caret's x is measured from that edge, a click is mapped back through the same
+/// reflection, and the horizontal scroll mirrors with it -- so the pointer, the
+/// caret and the text agree. The *order of the glyphs inside a row* is
+/// cosmic-text's, which already reorders a Hebrew or Arabic run through
+/// `unicode-bidi`; because the reflection here is applied to the whole row rather
+/// than to each run, a line that mixes scripts can still put the caret one
+/// character off where the shaped runs would. That is the half Scintilla calls
+/// "experimental and incomplete", and finishing it means reading the caret's x
+/// from the shaped runs instead of from a column count.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum TextDirection {
+    /// Left to right, which every document is until one says otherwise.
+    #[default]
+    Ltr,
+    /// Right to left: the first character of a row is at its right edge.
+    Rtl,
+}
+
+impl TextDirection {
+    /// Whether this is the right-to-left one.
+    ///
+    /// A method rather than `matches!` at each of the dozen places that ask: the
+    /// question is "does this document mirror", and one spelling of it is what
+    /// keeps a stray `!=` from mirroring a click back into the text it came
+    /// from.
+    pub fn is_rtl(self) -> bool {
+        matches!(self, Self::Rtl)
+    }
+}
+
 /// A shaped line, kept until its text or its styling changes.
 struct CachedLine {
     buffer: Buffer,
@@ -285,6 +325,29 @@ impl LineCache {
     }
 }
 
+/// The input method's composition, shaped once so a frame does not reshape it.
+///
+/// The text is kept beside the buffer because a shaped line cannot be asked what
+/// it was made of, and a composition that grew by a syllable has to be shaped
+/// again from the start: there is no way to add a glyph to a shaped buffer.
+struct Composition {
+    text: String,
+    buffer: Buffer,
+}
+
+impl Composition {
+    /// How wide the shaped composition is, in pixels.
+    ///
+    /// Read from the shape rather than counted in characters: pinyin and mozc
+    /// both draw syllables wider than a monospace cell.
+    fn width(&self) -> f32 {
+        self.buffer
+            .layout_runs()
+            .next()
+            .map_or(0.0, |run| run.line_w)
+    }
+}
+
 /// Everything needed to draw the editor.
 pub struct EditorView {
     cache: LineCache,
@@ -339,6 +402,27 @@ pub struct EditorView {
     /// this is only read for one that has none -- a new tab, and a session line
     /// written before documents could choose.
     wrap_default: bool,
+    /// Which way the document in front reads.
+    ///
+    /// Set from the tab before a frame, never by the view itself: the direction
+    /// belongs to the document, and a view that chose it would forget it every
+    /// time a split swapped the two panes.
+    direction: TextDirection,
+    /// Where the primary caret stood in the last prepared frame, in window
+    /// pixels.
+    ///
+    /// Kept because `text_areas` is handed the editor immutably while the caret's
+    /// row is asked for through `row_of_line`, which takes the document mutably:
+    /// the frame that laid the rows out already knows where the caret is, and one
+    /// number is cheaper than a second path to it.
+    caret_at: (f32, f32),
+    /// The input method's composition, shaped and waiting to be drawn.
+    ///
+    /// Not part of the document and never inserted into it: a composition is
+    /// text the reader has not committed to, so it is drawn over the line at the
+    /// caret and taken away by Escape, by a commit, or by the input method going
+    /// away. `None` is the ordinary state of an editor nobody is composing in.
+    composition: Option<Composition>,
     /// How many whole rows the last prepared frame had room for.
     ///
     /// Kept so the next one can tell a window that shrank from one that did not:
@@ -445,6 +529,9 @@ impl EditorView {
             smart: Vec::new(),
             rows: Vec::new(),
             wrap_default: false,
+            direction: TextDirection::Ltr,
+            caret_at: (0.0, 0.0),
+            composition: None,
             last_rows: 0,
             tab_width: 4,
             minimap: Minimap::new(),
@@ -517,8 +604,19 @@ impl EditorView {
     /// come back the same way before the editor can turn it into a line and a
     /// column, or the caret lands wherever raw window pixels happen to fall --
     /// with the menu bar, the toolbar and the tab strip all counted as text.
+    ///
+    /// A right-to-left document counts its columns from the other edge, so the
+    /// measured distance is the one from [`text_right`](Self::text_right). That
+    /// is the same reflection the caret is drawn through, which is what makes a
+    /// click and the caret land on the same character without a second table to
+    /// keep in step.
     pub fn text_point(&self, x: f32, y: f32) -> (f32, f32) {
-        (x - self.text_left(), y - self.top())
+        let x = if self.direction.is_rtl() {
+            self.text_right() - x
+        } else {
+            x - self.text_left()
+        };
+        (x, y - self.top())
     }
 
     /// Moves this pane's top-left corner in the window.
@@ -646,9 +744,11 @@ impl EditorView {
 
     /// The caret's position in window pixels, as `(x, y)`.
     ///
-    /// Used to anchor the completion popup under the caret. Wrapping is handled
-    /// the same way `push_caret` handles it, so the popup lands under the glyph
-    /// the caret is actually drawn at.
+    /// Used to anchor the completion popup under the caret and the input
+    /// method's candidate list. Wrapping is handled the same way `push_caret`
+    /// handles it, so the popup lands under the glyph the caret is actually
+    /// drawn at. The editor is taken mutably because the row table is rebuilt
+    /// on demand; nothing here moves the caret.
     pub fn caret_point(&self, editor: &mut Editor) -> (f32, f32) {
         let line = editor.caret_line();
         let column = editor.caret_column();
@@ -659,7 +759,31 @@ impl EditorView {
         let row = first + column.checked_div(wrap).unwrap_or(0);
         let col = if wrap == 0 { column } else { column % wrap };
         let x = self.text_left() + col as f32 * self.char_width - editor.viewport.scroll_x;
-        (x, self.y(editor.viewport.line_y(row)))
+        (self.mirror_x(x), self.y(editor.viewport.line_y(row)))
+    }
+
+    /// Where the composition is drawn, as `(x, y, width, height)` in window
+    /// pixels, from the caret's own position.
+    ///
+    /// The point is the caret's, so a scroll moves the overlay with the line it
+    /// sits on -- which is what a column count could not promise. The width is
+    /// the shaped composition's own, so a syllable of wide glyphs is as wide as
+    /// what is drawn rather than as many columns as it has characters, and it
+    /// grows away from the caret in the direction the committed text will take:
+    /// rightwards in a left-to-right document, leftwards in a mirrored one.
+    ///
+    /// The caret is handed in rather than read here because the row table is
+    /// rebuilt on demand, so asking where the caret is takes the editor
+    /// mutably -- and `text_areas` is given it immutably.
+    pub fn composition_area(&self, caret: (f32, f32)) -> Option<(f32, f32, f32, f32)> {
+        let shown = self.composition.as_ref()?;
+        let width = shown.width();
+        if width <= 0.0 {
+            return None;
+        }
+        let (x, y) = caret;
+        let x = if self.direction.is_rtl() { x - width } else { x };
+        Some((x, y, width, self.line_height()))
     }
 
     /// The x pixel where text begins, right of the gutter and fold margin.
@@ -671,6 +795,102 @@ impl EditorView {
     /// function list.
     pub fn text_right(&self) -> f32 {
         self.origin_x + self.width - self.minimap.width() - self.right_dock
+    }
+
+    /// Which way the document in front reads.
+    pub fn direction(&self) -> TextDirection {
+        self.direction
+    }
+
+    /// Points the view at a document that reads `direction`.
+    ///
+    /// Nothing is reshaped: the direction changes where a row is drawn, not how
+    /// it is shaped, so the shaped lines are still correct and the cache is left
+    /// alone. That is also why the direction can be set between a resize and a
+    /// frame without costing a reshape of the whole screenful.
+    pub fn set_direction(&mut self, direction: TextDirection) {
+        self.direction = direction;
+    }
+
+    /// The window x for a point measured from the text area's left edge in the
+    /// document's own order, and the width of what stands there.
+    ///
+    /// Every horizontal coordinate this view computes is written left to right,
+    /// because that is how the arithmetic of a monospace row reads: `x` pixels
+    /// from [`text_left`](Self::text_left), `width` pixels wide. A right-to-left
+    /// document is drawn by reflecting that rectangle about the centre of the
+    /// text area, which puts its first character at the right edge, its caret on
+    /// the glyph the reader sees, and the horizontal scroll on the mirrored side
+    /// -- one reflection rather than a second copy of the arithmetic in the
+    /// fifteen places that draw a row.
+    fn mirrored(&self, x: f32, width: f32) -> (f32, f32) {
+        if self.direction.is_rtl() {
+            (self.text_left() + self.text_right() - (x + width), width)
+        } else {
+            (x, width)
+        }
+    }
+
+    /// The reflection of a single window x, for the caret and the pointer.
+    ///
+    /// Its own function rather than `mirrored` with a zero width, because that
+    /// one reflects a *left edge*: a caret is a point, and the two answers differ
+    /// by the width of the thing being drawn.
+    fn mirror_x(&self, x: f32) -> f32 {
+        if self.direction.is_rtl() {
+            self.text_left() + self.text_right() - x
+        } else {
+            x
+        }
+    }
+
+    /// Queues a rectangle whose horizontal geometry is in the document's order.
+    fn push(
+        &self,
+        quads: &mut QuadRenderer,
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+        color: [f32; 4],
+    ) {
+        let (x, width) = self.mirrored(x, width);
+        quads.push(x, y, width, height, color);
+    }
+
+    /// Shows `text` as the input method's composition, or takes it away with
+    /// `None`.
+    ///
+    /// The text is shaped here, once, rather than in a frame: a composition
+    /// changes when a syllable arrives, and the caret and the row under it are
+    /// already shaped and cached. Nothing is written into the document, which is
+    /// the whole point -- a composition is not text yet.
+    pub fn set_composition(&mut self, font_system: &mut FontSystem, text: Option<&str>) {
+        let Some(text) = text.filter(|text| !text.is_empty()) else {
+            self.composition = None;
+            return;
+        };
+        if self.composition.as_ref().is_some_and(|shown| shown.text == text) {
+            return;
+        }
+        let mut buffer = Buffer::new_empty(self.metrics);
+        buffer.set_size(None, None);
+        buffer.set_text(
+            text,
+            &Attrs::new().family(self.family),
+            shaping_for(text),
+            None,
+        );
+        buffer.shape_until_scroll(font_system, false);
+        self.composition = Some(Composition {
+            text: text.to_string(),
+            buffer,
+        });
+    }
+
+    /// The composition on screen, as the reader typed it.
+    pub fn composition(&self) -> Option<&str> {
+        self.composition.as_ref().map(|shown| shown.text.as_str())
     }
 
     /// Whether a document that has never chosen wraps.
@@ -1055,6 +1275,24 @@ impl EditorView {
         self.push_folds(editor, quads);
         self.push_marks(editor, quads);
 
+        // The input method's composition, drawn over the line at the caret. It
+        // is not in the document and not on the undo stack, so this overlay is
+        // the only thing that shows the reader the syllables they have typed but
+        // not committed -- and a keyboard whose composition is invisible is a
+        // keyboard that looks broken. A band behind it, because the glyphs are
+        // drawn on top of whatever the row already holds.
+        let caret_at = self.caret_point(editor);
+        self.caret_at = caret_at;
+        if let Some((x, y, width, height)) = self.composition_area(caret_at) {
+            quads.push(
+                x,
+                y,
+                width,
+                height,
+                self.theme.current_line.to_linear(),
+            );
+        }
+
         // One caret per selection, so a column block shows a caret on every line
         // it covers. The shape and the blink are the reader's: a bar of one to
         // three pixels, a filled cell, or nothing at all, and a caret that is
@@ -1083,13 +1321,15 @@ impl EditorView {
                     // whole view measures with. Over the character before the
                     // caret, except at the start of a line, where there is no
                     // character to its left and the cell in front is the one
-                    // being typed over.
+                    // being typed over. In a right-to-left document both of
+                    // those mirror with the row, so the block still covers the
+                    // character the reader is about to type over.
                     None if caret == CaretStyle::Block && column > 0 => {
                         (x - self.char_width, self.char_width)
                     }
                     None => (x, self.char_width),
                 };
-                quads.push(left, top, width, height, caret_color);
+                self.push(quads, left, top, width, height, caret_color);
             }
         }
 
@@ -1178,9 +1418,9 @@ impl EditorView {
                 continue;
             }
             if self.edge_background {
-                quads.push(x, top, right - x, height, colour);
+                self.push(quads, x, top, right - x, height, colour);
             } else {
-                quads.push(x, top, thin, height, colour);
+                self.push(quads, x, top, thin, height, colour);
             }
         }
     }
@@ -1247,7 +1487,8 @@ impl EditorView {
                 match c {
                     ' ' => {
                         if self.show_whitespace {
-                            quads.push(
+                            self.push(
+                                quads,
                                 left + col as f32 * cw + cw * 0.5 - 1.0,
                                 y + mid - 1.0,
                                 2.0,
@@ -1264,7 +1505,8 @@ impl EditorView {
                         let next = (col / tab + 1) * tab;
                         if self.show_whitespace {
                             let width = (next - col) as f32 * cw;
-                            quads.push(
+                            self.push(
+                                quads,
                                 left + col as f32 * cw + 2.0,
                                 y + mid - 1.0,
                                 (width - 4.0).max(2.0),
@@ -1282,7 +1524,8 @@ impl EditorView {
                         // same baseline the whitespace dots use, so a run of
                         // control characters reads as a row of boxes rather than
                         // as a dashed line.
-                        quads.push(
+                        self.push(
+                            quads,
                             left + col as f32 * cw + 1.0,
                             y + mid - 4.0,
                             (cw - 2.0).max(2.0),
@@ -1301,7 +1544,7 @@ impl EditorView {
             if self.show_indent_guides && indent >= tab {
                 let mut at = tab;
                 while at <= indent {
-                    quads.push(left + at as f32 * cw, y, 1.0, self.line_height(), guide);
+                    self.push(quads, left + at as f32 * cw, y, 1.0, self.line_height(), guide);
                     at += tab;
                 }
             }
@@ -1316,14 +1559,15 @@ impl EditorView {
             // hard one without reading the gutter.
             if self.show_wrap_symbol && wrap != 0 && segment + 1 < segments {
                 let x = left + wrap as f32 * cw - 6.0;
-                quads.push(x, y + mid - 1.0, 4.0, 2.0, mark);
-                quads.push(x + 2.0, y + mid - 3.0, 2.0, 2.0, mark);
-                quads.push(x + 2.0, y + mid + 1.0, 2.0, 2.0, mark);
+                self.push(quads, x, y + mid - 1.0, 4.0, 2.0, mark);
+                self.push(quads, x + 2.0, y + mid - 3.0, 2.0, 2.0, mark);
+                self.push(quads, x + 2.0, y + mid + 1.0, 2.0, 2.0, mark);
             }
             // The end-of-line mark sits one column past the last character, so it
             // only exists while the walk reached the line's end.
             if self.show_eol && segment + 1 == segments && !clipped {
-                quads.push(
+                self.push(
+                    quads,
                     left + col as f32 * cw + 2.0,
                     y + mid - 3.0,
                     2.0,
@@ -1396,7 +1640,14 @@ impl EditorView {
                     continue;
                 }
                 let x = self.text_left() + (pos - seg_start) as f32 * self.char_width - vp.scroll_x;
-                quads.push(x, self.y(vp.line_y(row)), self.char_width, self.line_height(), color);
+                self.push(
+                    quads,
+                    x,
+                    self.y(vp.line_y(row)),
+                    self.char_width,
+                    self.line_height(),
+                    color,
+                );
             }
         }
     }
@@ -1428,7 +1679,7 @@ impl EditorView {
                 let x1 = (self.text_left() + (end - seg_start) as f32 * self.char_width
                     - vp.scroll_x)
                     .min(self.text_right());
-                quads.push(x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
+                self.push(quads, x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
             }
         }
     }
@@ -1461,7 +1712,7 @@ impl EditorView {
                     let x1 = (self.text_left() + (end - seg_start) as f32 * self.char_width
                         - vp.scroll_x)
                         .min(self.text_right());
-                    quads.push(x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
+                    self.push(quads, x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
                 }
             }
         }
@@ -1495,7 +1746,7 @@ impl EditorView {
                 } else {
                     all
                 };
-                quads.push(x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
+                self.push(quads, x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
             }
         }
     }
@@ -1532,7 +1783,7 @@ impl EditorView {
                 } else {
                     self.text_left() + (end - seg_start) as f32 * self.char_width - vp.scroll_x
                 };
-                quads.push(x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
+                self.push(quads, x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
             }
         }
     }
@@ -1614,12 +1865,41 @@ impl EditorView {
             let Some(cached) = self.cache.get(line, segment) else {
                 continue;
             };
+            // An unwrapped line is shaped from the column its window starts at,
+            // so the buffer's first glyph belongs that far into the line. A
+            // right-to-left document reflects that block about the centre of the
+            // text area, which is what puts the shaped row against the right
+            // edge. The width reflected with it is the shaped one rather than a
+            // column count, because a wide glyph is two columns and the
+            // reflection has to follow the pixels the reader can see.
+            let logical = self.text_left() - vp.scroll_x + cached.window as f32 * self.char_width;
+            let width = cached
+                .buffer
+                .layout_runs()
+                .next()
+                .map_or(0.0, |run| run.line_w);
+            let (left, _) = self.mirrored(logical, width);
             areas.push(TextArea {
                 buffer: &cached.buffer,
-                // An unwrapped line is shaped from the column its window starts
-                // at, so the buffer's first glyph belongs that far into the line.
-                left: self.text_left() - vp.scroll_x + cached.window as f32 * self.char_width,
+                left,
                 top: self.y(vp.line_y(row)),
+                scale: 1.0,
+                bounds: text_bounds,
+                default_color: self.theme.foreground.to_cosmic(),
+                custom_glyphs: &[],
+            });
+        }
+
+        // The composition has no row of its own, because it is not in the
+        // document: it is drawn where the caret stands, in the direction the
+        // text will take when it is committed.
+        if let (Some(shown), Some((left, top, _, _))) =
+            (&self.composition, self.composition_area(self.caret_at))
+        {
+            areas.push(TextArea {
+                buffer: &shown.buffer,
+                left,
+                top,
                 scale: 1.0,
                 bounds: text_bounds,
                 default_color: self.theme.foreground.to_cosmic(),
@@ -1938,5 +2218,98 @@ mod tests {
         let cached = cache.get(0, 0).expect("the line was not shaped");
         assert_eq!(cached.window, 640);
         assert_eq!(cached.text.chars().count(), 164);
+    }
+
+    /// A view with a known text area and one caret, for the horizontal
+    /// arithmetic the two directions share.
+    ///
+    /// The width is chosen so the numbers are whole pixels: a text area 800
+    /// pixels wide with eight pixels a cell is a hundred columns, and a caret
+    /// moved one column is eight pixels somewhere.
+    fn mirrored(width: f32) -> (Editor, EditorView) {
+        let mut editor = Editor::new(document(20, 40));
+        let view = view(&mut editor, width, 420.0);
+        editor.set_caret(editor.doc.line_to_char(3) + 5);
+        (editor, view)
+    }
+
+    #[test]
+    fn a_mirrored_document_draws_the_caret_from_the_other_edge() {
+        // The caret is drawn at the same column, reflected about the text area.
+        // Its row does not move: a direction changes where a line starts, not
+        // which line it is.
+        let (mut editor, mut view) = mirrored(800.0);
+        let from_the_left = view.caret_point(&mut editor);
+        view.set_direction(TextDirection::Rtl);
+        let from_the_right = view.caret_point(&mut editor);
+        assert_eq!(
+            from_the_right.0,
+            view.text_left() + view.text_right() - from_the_left.0,
+            "the caret was not reflected"
+        );
+        assert_eq!(from_the_right.1, from_the_left.1, "the row moved");
+        // The reflection is not a no-op, which is what a direction that only
+        // set a flag would look like.
+        assert_ne!(from_the_right.0, from_the_left.0);
+    }
+
+    #[test]
+    fn a_click_lands_on_the_column_the_caret_is_drawn_at() {
+        // The pointer is measured from the edge the document starts at, so the
+        // two directions have to answer the same distance for the two mirrored
+        // positions. Without this the caret would sit on one character and a
+        // click on that same character would place it on another.
+        let (mut editor, mut view) = mirrored(800.0);
+        let y = 100.0;
+        let from_the_left = view.caret_point(&mut editor);
+        let measured_left = view.text_point(from_the_left.0, y).0;
+        view.set_direction(TextDirection::Rtl);
+        let from_the_right = view.caret_point(&mut editor);
+        let measured_right = view.text_point(from_the_right.0, y).0;
+        assert_eq!(measured_left, measured_right, "a click and the caret disagree");
+        // Five columns into the line is five cells from whichever edge the
+        // document reads from, and the scroll is the only other term.
+        let cells = 5.0 * view.char_width() - editor.viewport.scroll_x;
+        assert!((measured_left - cells).abs() < 0.5, "the column was not 5");
+    }
+
+    #[test]
+    fn a_composition_is_shaped_and_never_written_into_the_document() {
+        // A preedit is what the input method is still deciding: it is drawn
+        // under the caret and it is not text. Nothing here may reach the
+        // document, the undo stack or the dirty flag -- the commit does that,
+        // once, when the reader has chosen.
+        let mut font_system = crate::fonts::font_system();
+        let mut editor = Editor::new(Document::from_text("x\n"));
+        let mut view = view(&mut editor, 800.0, 420.0);
+        view.set_composition(&mut font_system, Some("にほん"));
+        assert_eq!(view.composition(), Some("にほん"));
+        assert_eq!(editor.doc.text(), "x\n", "the preedit reached the document");
+        assert!(!editor.doc.is_dirty(), "the preedit marked it dirty");
+        // An empty preedit is the platform clearing its composition, and is
+        // spelled `None` rather than as an empty string.
+        view.set_composition(&mut font_system, Some(""));
+        assert_eq!(view.composition(), None);
+    }
+
+    #[test]
+    fn the_composition_grows_away_from_the_caret() {
+        // The overlay starts where the caret is and takes the shaped width of
+        // what was typed -- pinyin and mozc both draw a syllable wider than a
+        // cell. In a mirrored document it grows leftwards, which is the
+        // direction the committed text will take.
+        let mut font_system = crate::fonts::font_system();
+        let mut editor = Editor::new(Document::from_text("x\n"));
+        let mut view = view(&mut editor, 800.0, 420.0);
+        assert_eq!(view.composition_area((100.0, 40.0)), None, "an empty overlay was drawn");
+        view.set_composition(&mut font_system, Some("日"));
+        let area = view.composition_area((100.0, 40.0)).expect("no overlay");
+        assert_eq!(area.0, 100.0, "a left-to-right overlay did not start at the caret");
+        assert!(area.2 > 0.0, "the overlay has no width");
+        assert_eq!(area.3, view.line_height());
+        view.set_direction(TextDirection::Rtl);
+        let area = view.composition_area((100.0, 40.0)).expect("no overlay");
+        let right = area.0 + area.2;
+        assert!((right - 100.0).abs() < 0.5, "a mirrored overlay did not end at the caret");
     }
 }
