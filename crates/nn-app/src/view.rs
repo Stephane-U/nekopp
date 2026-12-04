@@ -56,17 +56,17 @@ use crate::theme::{Theme, ToGpu};
 /// add one, so the choice lives beside the tab in `nn-app` and is handed to the
 /// view before each frame.
 ///
-/// What is implemented is the paragraph direction, not the bidi algorithm. A
-/// right-to-left document draws its rows from the right edge leftwards, its
-/// caret's x is measured from that edge, a click is mapped back through the same
-/// reflection, and the horizontal scroll mirrors with it -- so the pointer, the
-/// caret and the text agree. The *order of the glyphs inside a row* is
-/// cosmic-text's, which already reorders a Hebrew or Arabic run through
-/// `unicode-bidi`; because the reflection here is applied to the whole row rather
-/// than to each run, a line that mixes scripts can still put the caret one
-/// character off where the shaped runs would. That is the half Scintilla calls
-/// "experimental and incomplete", and finishing it means reading the caret's x
-/// from the shaped runs instead of from a column count.
+/// What is implemented is the paragraph direction, not a second bidi algorithm.
+/// A right-to-left document draws its rows from the right edge leftwards, the
+/// horizontal scroll mirrors with it, and its caret and its clicks are read from
+/// the shaped runs -- so within a line the glyphs keep the order cosmic-text gave
+/// them, and the pointer and the caret both land on the glyph the reader sees. A
+/// line that mixes scripts therefore needs no special case: the mapping is per
+/// glyph rather than per row.
+///
+/// What it does not do is right-align a left-to-right paragraph's rows, or
+/// left-align a right-to-left one: the direction belongs to the document, which is
+/// how Notepad++'s two rows behave.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum TextDirection {
     /// Left to right, which every document is until one says otherwise.
@@ -86,6 +86,31 @@ impl TextDirection {
     pub fn is_rtl(self) -> bool {
         matches!(self, Self::Rtl)
     }
+
+    /// The direction a document reads in, from its own first line.
+    ///
+    /// `unicode-bidi`'s paragraph level rather than a table of scripts: the
+    /// shaped run carries the level cosmic-text computed from the first strong
+    /// character, so a Hebrew line, an Arabic one and a line that opens with
+    /// digits before a Hebrew word all answer right to left, and no second
+    /// implementation has to be kept in step with the shaper. A line with no
+    /// strong character at all is left to right, which is the algorithm's own
+    /// default.
+    pub fn of_line(font_system: &mut FontSystem, line: &str) -> Self {
+        let mut buffer = Buffer::new_empty(Metrics::new(15.0, 20.0));
+        buffer.set_size(None, None);
+        buffer.set_text(
+            line,
+            &Attrs::new().family(Family::Monospace),
+            shaping_for(line),
+            None,
+        );
+        buffer.shape_until_scroll(font_system, false);
+        match buffer.layout_runs().next() {
+            Some(run) if run.rtl => Self::Rtl,
+            _ => Self::Ltr,
+        }
+    }
 }
 
 /// A shaped line, kept until its text or its styling changes.
@@ -97,6 +122,112 @@ struct CachedLine {
     /// The column an unwrapped line's window starts at. Zero for a wrapped
     /// segment, which is already as short as the pane.
     window: usize,
+}
+
+impl CachedLine {
+    /// The shaped width of the row, in pixels.
+    ///
+    /// The shaped one rather than a column count: a right-to-left row is
+    /// reflected about the centre of the text area with this number, and a wide
+    /// glyph has no column count that says how wide it is drawn.
+    fn width(&self) -> f32 {
+        self.buffer
+            .layout_runs()
+            .next()
+            .map_or(0.0, |run| run.line_w)
+    }
+
+    /// How many characters of the shaped text come before `byte`.
+    ///
+    /// Glyph offsets are bytes into the shaped text; the editor counts columns in
+    /// characters. Clamped to the text, so a cluster boundary the shaper reported
+    /// past the end of the string cannot panic the frame.
+    fn chars_before(&self, byte: usize) -> usize {
+        let mut end = byte.min(self.text.len());
+        while !self.text.is_char_boundary(end) {
+            end -= 1;
+        }
+        self.text[..end].chars().count()
+    }
+
+    /// The x of a character boundary in the shaped row, in the row's own pixels.
+    ///
+    /// Each glyph carries the byte range of the characters it was shaped from and
+    /// the direction level they were reordered at, so the start of a Hebrew
+    /// cluster sits on the right of its glyph and the start of a Latin one on its
+    /// left -- which is the whole reason to read the caret here instead of
+    /// multiplying a column by the character width. A wide glyph, a combining
+    /// mark and a proportional face all move the boundary, and a column does not
+    /// know about any of them.
+    ///
+    /// `offset` counts characters into `text`, the shaped slice of the line. The
+    /// nearest boundary answers an offset that falls inside a cluster, and `None`
+    /// is a row with no glyphs to ask.
+    fn boundary(&self, offset: usize) -> Option<f32> {
+        let byte = self
+            .text
+            .char_indices()
+            .nth(offset)
+            .map_or(self.text.len(), |(at, _)| at);
+        let mut nearest: Option<(usize, f32)> = None;
+        for run in self.buffer.layout_runs() {
+            for glyph in run.glyphs {
+                for (at, x) in self.edges(glyph) {
+                    if at == byte {
+                        return Some(x);
+                    }
+                    let away = at.abs_diff(byte);
+                    if nearest.is_none_or(|(seen, _)| away < seen) {
+                        nearest = Some((away, x));
+                    }
+                }
+            }
+        }
+        nearest.map(|(_, x)| x)
+    }
+
+    /// The character boundary in the row nearest a point, in the row's own pixels.
+    ///
+    /// The inverse of [`boundary`](Self::boundary), and the reason a click agrees
+    /// with the caret rather than merely being near it: one set of glyphs answers
+    /// both. Inside a glyph the nearer half wins, mapped through the glyph's own
+    /// level, because the start of a right-to-left cluster is on its right.
+    fn offset_at(&self, x: f32) -> Option<usize> {
+        let mut nearest: Option<(f32, usize)> = None;
+        for run in self.buffer.layout_runs() {
+            for glyph in run.glyphs {
+                if x >= glyph.x && x < glyph.x + glyph.w {
+                    let mid = glyph.x + glyph.w / 2.0;
+                    let at_start = if glyph.level.is_rtl() {
+                        x >= mid
+                    } else {
+                        x < mid
+                    };
+                    let byte = if at_start { glyph.start } else { glyph.end };
+                    return Some(self.chars_before(byte));
+                }
+                for (at, edge) in self.edges(glyph) {
+                    let away = (x - edge).abs();
+                    if nearest.is_none_or(|(seen, _)| away < seen) {
+                        nearest = Some((away, at));
+                    }
+                }
+            }
+        }
+        nearest.map(|(_, byte)| self.chars_before(byte))
+    }
+
+    /// The two ends of a glyph, as `(byte offset, x)`, in reading order.
+    ///
+    /// A right-to-left glyph starts at its right edge: the pair is the one piece
+    /// of direction knowledge the three lookups above share.
+    fn edges(&self, glyph: &cosmic_text::LayoutGlyph) -> [(usize, f32); 2] {
+        if glyph.level.is_rtl() {
+            [(glyph.start, glyph.x + glyph.w), (glyph.end, glyph.x)]
+        } else {
+            [(glyph.start, glyph.x), (glyph.end, glyph.x + glyph.w)]
+        }
+    }
 }
 
 /// Collapses a line's per-character styles into runs of equal style.
@@ -605,11 +736,15 @@ impl EditorView {
     /// column, or the caret lands wherever raw window pixels happen to fall --
     /// with the menu bar, the toolbar and the tab strip all counted as text.
     ///
-    /// A right-to-left document counts its columns from the other edge, so the
-    /// measured distance is the one from [`text_right`](Self::text_right). That
-    /// is the same reflection the caret is drawn through, which is what makes a
-    /// click and the caret land on the same character without a second table to
-    /// keep in step.
+    /// A right-to-left document measures from the other edge, which is the
+    /// reflection the caret is drawn through.
+    ///
+    /// What answers a click is [`char_at`](Self::char_at), which reads the shaped
+    /// row: this measures from an edge and lets the editor divide by the
+    /// character width, and that is only the same answer in a monospace row that
+    /// reads left to right. Kept for the case which has no shaped row -- one
+    /// scrolled out of view -- and for the tests that ask about the measurement
+    /// itself.
     pub fn text_point(&self, x: f32, y: f32) -> (f32, f32) {
         let x = if self.direction.is_rtl() {
             self.text_right() - x
@@ -744,11 +879,18 @@ impl EditorView {
 
     /// The caret's position in window pixels, as `(x, y)`.
     ///
-    /// Used to anchor the completion popup under the caret and the input
-    /// method's candidate list. Wrapping is handled the same way `push_caret`
-    /// handles it, so the popup lands under the glyph the caret is actually
-    /// drawn at. The editor is taken mutably because the row table is rebuilt
-    /// on demand; nothing here moves the caret.
+    /// Used to draw the caret, to anchor the completion popup under it and to
+    /// place the input method's candidate list. Read from the shaped row: the
+    /// glyph under the caret carries the bytes it was shaped from and the level
+    /// it was reordered at, so a mirrored line, a proportional face and a
+    /// combining mark all put the caret against the glyph rather than at a
+    /// column's guessed distance. The row is taken mutably because the table
+    /// that says which row a line starts on is rebuilt on demand; nothing here
+    /// moves the caret.
+    ///
+    /// A row that has not been shaped -- the caret scrolled out of view -- falls
+    /// back to the column arithmetic, which is where this started and is close
+    /// enough for a row nobody can see.
     pub fn caret_point(&self, editor: &mut Editor) -> (f32, f32) {
         let line = editor.caret_line();
         let column = editor.caret_column();
@@ -756,10 +898,140 @@ impl EditorView {
         let Some(first) = editor.doc.row_of_line(line) else {
             return (self.text_left(), self.top());
         };
-        let row = first + column.checked_div(wrap).unwrap_or(0);
-        let col = if wrap == 0 { column } else { column % wrap };
-        let x = self.text_left() + col as f32 * self.char_width - editor.viewport.scroll_x;
-        (self.mirror_x(x), self.y(editor.viewport.line_y(row)))
+        let segment = if wrap == 0 { 0 } else { (column / wrap) as u16 };
+        let within = if wrap == 0 { column } else { column % wrap };
+        let row = first + segment as usize;
+        let y = self.y(editor.viewport.line_y(row));
+        if let Some(x) = self.glyph_x(editor, line, segment, row, within) {
+            return (x, y);
+        }
+        let x = self.text_left() + within as f32 * self.char_width - editor.viewport.scroll_x;
+        (self.mirror_x(x), y)
+    }
+
+    /// Where the shaped row for `(line, segment)` is drawn, as `(left, top)`.
+    ///
+    /// One function for the frame, the caret and the pointer. The row is shaped
+    /// from a window of the line, so it is drawn that many columns in and a
+    /// wrapped segment is as short as the pane; a mirrored document reflects the
+    /// shaped *width* about the centre of the text area rather than a column
+    /// count, because a wide glyph is two columns and the reflection has to
+    /// follow the pixels that are drawn.
+    ///
+    /// `None` is a row the cache has not shaped, which is a row off screen.
+    fn row_origin(
+        &self,
+        editor: &Editor,
+        line: usize,
+        segment: u16,
+        row: usize,
+    ) -> Option<(f32, f32)> {
+        let cached = self.cache.get(line, segment)?;
+        let logical =
+            self.text_left() - editor.viewport.scroll_x + cached.window as f32 * self.char_width;
+        let (left, _) = self.mirrored(logical, cached.width());
+        Some((left, self.y(editor.viewport.line_y(row))))
+    }
+
+    /// The window x of `within`, a character offset into a row's segment.
+    ///
+    /// `None` when the row is unshaped, when the caret stands before the window
+    /// the row was shaped from, or when the offset is past what was shaped: each
+    /// of those is a case for the column arithmetic and none of them is a caret
+    /// that can be read from a glyph.
+    fn glyph_x(
+        &self,
+        editor: &Editor,
+        line: usize,
+        segment: u16,
+        row: usize,
+        within: usize,
+    ) -> Option<f32> {
+        let cached = self.cache.get(line, segment)?;
+        let offset = within.checked_sub(cached.window)?;
+        if offset > cached.text.chars().count() {
+            return None;
+        }
+        let (left, _) = self.row_origin(editor, line, segment, row)?;
+        Some(left + cached.boundary(offset)?)
+    }
+
+    /// The document character under a point in the window.
+    ///
+    /// A click, a double click and a drag all come through here, and they read
+    /// the same glyphs the caret is drawn from -- so the two agree by
+    /// construction rather than by two implementations staying in step. A row
+    /// that is not shaped is answered by the editor's own column arithmetic.
+    pub fn char_at(&self, x: f32, y: f32, editor: &mut Editor) -> usize {
+        let total = editor.doc.visible_line_count();
+        let row = editor.viewport.y_to_line(y - self.top(), total);
+        let line = editor.doc.line_of_row(row);
+        let segment = editor.doc.segment_of_row(row);
+        if let Some(column) = self.column_at(editor, line, segment, row, x) {
+            return editor.doc.line_to_char(line) + column;
+        }
+        let (text_x, text_y) = self.text_point(x, y);
+        editor.char_at_point(text_x, text_y)
+    }
+
+    /// The column a window x lands on, read through the shaped row.
+    fn column_at(
+        &self,
+        editor: &Editor,
+        line: usize,
+        segment: u16,
+        row: usize,
+        x: f32,
+    ) -> Option<usize> {
+        let cached = self.cache.get(line, segment)?;
+        let (left, _) = self.row_origin(editor, line, segment, row)?;
+        let offset = cached.offset_at(x - left)?;
+        let wrap = editor.doc.wrap_cols();
+        let base = if wrap == 0 {
+            cached.window
+        } else {
+            segment as usize * wrap
+        };
+        Some((base + offset).min(editor.doc.line_len(line)))
+    }
+
+    /// The x span of a character range on a row, in window pixels.
+    ///
+    /// Read from the shaped row where it has one, so a selection or a match is
+    /// painted over the glyphs it actually covers instead of over the cells a
+    /// column count would have put them on. A range that runs across the
+    /// reordering is painted as one band from the first boundary to the last,
+    /// which is the same band the previous arithmetic drew and is an answer
+    /// rather than several: a mixed line would need one quad per visual run,
+    /// which is a change to what is drawn rather than to where.
+    fn row_span(
+        &self,
+        editor: &Editor,
+        line: usize,
+        segment: u16,
+        row: usize,
+        start: usize,
+        end: usize,
+    ) -> (f32, f32) {
+        let seg_start = segment_bounds(&editor.doc, line, segment, editor.doc.wrap_cols()).0;
+        if let (Some(cached), Some((left, _))) = (
+            self.cache.get(line, segment),
+            self.row_origin(editor, line, segment, row),
+        ) {
+            let from = (start.saturating_sub(seg_start)).saturating_sub(cached.window);
+            let to = (end.saturating_sub(seg_start)).saturating_sub(cached.window);
+            if let (Some(a), Some(b)) = (cached.boundary(from), cached.boundary(to)) {
+                let (a, b) = (left + a, left + b);
+                return (a.min(b), a.max(b));
+            }
+        }
+        let vp = &editor.viewport;
+        let x0 = self.text_left() + (start.saturating_sub(seg_start)) as f32 * self.char_width
+            - vp.scroll_x;
+        let x1 = self.text_left() + (end.saturating_sub(seg_start)) as f32 * self.char_width
+            - vp.scroll_x;
+        let (x0, x1) = (self.mirror_x(x0), self.mirror_x(x1));
+        (x0.min(x1), x0.max(x1))
     }
 
     /// Where the composition is drawn, as `(x, y, width, height)` in window
@@ -1300,36 +1572,50 @@ impl EditorView {
         let caret_color = self.theme.caret.to_linear();
         let caret = if self.caret_shown { self.caret } else { CaretStyle::None };
         if caret != CaretStyle::None {
-            for sel in editor.selections.iter() {
-                let line = editor.doc.char_to_line(sel.caret);
-                let column = sel.caret - editor.doc.line_to_char(line);
+            // The positions first, because a caret read from the shaped row needs
+            // the document to answer which row a line starts on, and the list is
+            // borrowed while it is walked.
+            let positions: Vec<usize> = editor.selections.iter().map(|sel| sel.caret).collect();
+            for pos in positions {
+                let line = editor.doc.char_to_line(pos);
+                let column = pos - editor.doc.line_to_char(line);
                 let Some(first) = editor.doc.row_of_line(line) else {
                     continue;
                 };
-                let row = first + column.checked_div(wrap).unwrap_or(0);
+                let segment = if wrap == 0 { 0 } else { (column / wrap) as u16 };
+                let within = if wrap == 0 { column } else { column % wrap };
+                let row = first + segment as usize;
                 if !visible.contains(&row) {
                     continue;
                 }
                 let top = self.y(editor.viewport.line_y(row));
                 let height = self.line_height();
-                let col = if wrap == 0 { column } else { column % wrap };
-                let x = self.text_left() + col as f32 * self.char_width
-                    - editor.viewport.scroll_x;
+                // From the glyph the caret stands at, which is where it is drawn:
+                // a caret placed by a click and a caret placed by a keystroke are
+                // one number, in a mirrored row and in a proportional font alike.
+                // The column arithmetic is for a row that was never shaped.
+                let shaped = self.glyph_x(editor, line, segment, row, within);
+                let x = shaped.unwrap_or_else(|| {
+                    self.text_left() + within as f32 * self.char_width - editor.viewport.scroll_x
+                });
                 let (left, width) = match caret.bar_width() {
                     Some(width) => (x, width * self.scale),
                     // A block is one cell of the font, which is the width the
                     // whole view measures with. Over the character before the
                     // caret, except at the start of a line, where there is no
                     // character to its left and the cell in front is the one
-                    // being typed over. In a right-to-left document both of
-                    // those mirror with the row, so the block still covers the
-                    // character the reader is about to type over.
-                    None if caret == CaretStyle::Block && column > 0 => {
-                        (x - self.char_width, self.char_width)
+                    // being typed over. Both are read from the glyph the
+                    // character was shaped to, so a wide or a right-to-left
+                    // cluster is covered where it is drawn.
+                    None if caret == CaretStyle::Block && within > 0 => {
+                        match self.glyph_x(editor, line, segment, row, within - 1) {
+                            Some(prev) => (prev.min(x), (prev - x).abs()),
+                            None => (x - self.char_width, self.char_width),
+                        }
                     }
                     None => (x, self.char_width),
                 };
-                self.push(quads, left, top, width, height, caret_color);
+                quads.push(left, top, width, height, caret_color);
             }
         }
 
@@ -1674,12 +1960,15 @@ impl EditorView {
                 if start >= end {
                     continue;
                 }
-                let x0 = self.text_left() + (start - seg_start) as f32 * self.char_width
-                    - vp.scroll_x;
-                let x1 = (self.text_left() + (end - seg_start) as f32 * self.char_width
-                    - vp.scroll_x)
-                    .min(self.text_right());
-                self.push(quads, x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
+                let (x0, x1) = self.row_span(editor, line, segment, row, start, end);
+                let x1 = x1.min(self.text_right());
+                quads.push(
+                    x0,
+                    self.y(vp.line_y(row)),
+                    x1 - x0,
+                    self.line_height(),
+                    color,
+                );
             }
         }
     }
@@ -1707,12 +1996,15 @@ impl EditorView {
                     if start >= end {
                         continue;
                     }
-                    let x0 = self.text_left() + (start - seg_start) as f32 * self.char_width
-                        - vp.scroll_x;
-                    let x1 = (self.text_left() + (end - seg_start) as f32 * self.char_width
-                        - vp.scroll_x)
-                        .min(self.text_right());
-                    self.push(quads, x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
+                    let (x0, x1) = self.row_span(editor, line, segment, row, start, end);
+                    let x1 = x1.min(self.text_right());
+                    quads.push(
+                        x0,
+                        self.y(vp.line_y(row)),
+                        x1 - x0,
+                        self.line_height(),
+                        color,
+                    );
                 }
             }
         }
@@ -1736,17 +2028,20 @@ impl EditorView {
                 if start >= end {
                     continue;
                 }
-                let x0 = self.text_left() + (start - seg_start) as f32 * self.char_width
-                    - vp.scroll_x;
-                let x1 = (self.text_left() + (end - seg_start) as f32 * self.char_width
-                    - vp.scroll_x)
-                    .min(self.text_right());
+                let (x0, x1) = self.row_span(editor, line, segment, row, start, end);
+                let x1 = x1.min(self.text_right());
                 let color = if self.current_match.as_ref() == Some(m) {
                     current
                 } else {
                     all
                 };
-                self.push(quads, x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
+                quads.push(
+                    x0,
+                    self.y(vp.line_y(row)),
+                    x1 - x0,
+                    self.line_height(),
+                    color,
+                );
             }
         }
     }
@@ -1776,14 +2071,15 @@ impl EditorView {
                     continue;
                 }
 
-                let x0 = self.text_left() + (start - seg_start) as f32 * self.char_width
-                    - vp.scroll_x;
-                let x1 = if covers_break {
-                    self.text_right()
-                } else {
-                    self.text_left() + (end - seg_start) as f32 * self.char_width - vp.scroll_x
-                };
-                self.push(quads, x0, self.y(vp.line_y(row)), x1 - x0, self.line_height(), color);
+                let (x0, x1) = self.row_span(editor, line, segment, row, start, end);
+                let x1 = if covers_break { self.text_right() } else { x1 };
+                quads.push(
+                    x0,
+                    self.y(vp.line_y(row)),
+                    x1 - x0,
+                    self.line_height(),
+                    color,
+                );
             }
         }
     }
@@ -1872,13 +2168,9 @@ impl EditorView {
             // edge. The width reflected with it is the shaped one rather than a
             // column count, because a wide glyph is two columns and the
             // reflection has to follow the pixels the reader can see.
-            let logical = self.text_left() - vp.scroll_x + cached.window as f32 * self.char_width;
-            let width = cached
-                .buffer
-                .layout_runs()
-                .next()
-                .map_or(0.0, |run| run.line_w);
-            let (left, _) = self.mirrored(logical, width);
+            let Some((left, _)) = self.row_origin(editor, line, segment, row) else {
+                continue;
+            };
             areas.push(TextArea {
                 buffer: &cached.buffer,
                 left,
@@ -2220,57 +2512,196 @@ mod tests {
         assert_eq!(cached.text.chars().count(), 164);
     }
 
-    /// A view with a known text area and one caret, for the horizontal
-    /// arithmetic the two directions share.
-    ///
-    /// The width is chosen so the numbers are whole pixels: a text area 800
-    /// pixels wide with eight pixels a cell is a hundred columns, and a caret
-    /// moved one column is eight pixels somewhere.
-    fn mirrored(width: f32) -> (Editor, EditorView) {
-        let mut editor = Editor::new(document(20, 40));
-        let view = view(&mut editor, width, 420.0);
-        editor.set_caret(editor.doc.line_to_char(3) + 5);
-        (editor, view)
-    }
-
-    #[test]
-    fn a_mirrored_document_draws_the_caret_from_the_other_edge() {
-        // The caret is drawn at the same column, reflected about the text area.
-        // Its row does not move: a direction changes where a line starts, not
-        // which line it is.
-        let (mut editor, mut view) = mirrored(800.0);
-        let from_the_left = view.caret_point(&mut editor);
-        view.set_direction(TextDirection::Rtl);
-        let from_the_right = view.caret_point(&mut editor);
-        assert_eq!(
-            from_the_right.0,
-            view.text_left() + view.text_right() - from_the_left.0,
-            "the caret was not reflected"
+    /// Shapes the first line of `editor` the way a frame would, without a
+    /// window: the frame's own call is a cache fill once the rows are known.
+    fn shape_row(view: &mut EditorView, editor: &mut Editor) {
+        let mut font_system = crate::fonts::font_system();
+        let wrap = editor.doc.wrap_cols();
+        view.cache.ensure(
+            &editor.doc,
+            0,
+            0,
+            wrap,
+            (0, 200),
+            &mut font_system,
+            &view.palette,
+            true,
         );
-        assert_eq!(from_the_right.1, from_the_left.1, "the row moved");
-        // The reflection is not a no-op, which is what a direction that only
-        // set a flag would look like.
-        assert_ne!(from_the_right.0, from_the_left.0);
+    }
+
+    /// How many characters of the first line were shaped.
+    fn shaped(view: &EditorView) -> usize {
+        view.cache
+            .get(0, 0)
+            .expect("the row was not shaped")
+            .text
+            .chars()
+            .count()
+    }
+
+    /// Every offset of the shaped row: the caret is drawn at one x and a click
+    /// at that x comes back to the same x.
+    ///
+    /// The property that matters. It holds for a combining mark by landing on the
+    /// glyph the mark belongs to, which is why the round trip is asserted on the
+    /// pixel rather than on the offset: two offsets inside one cluster are one
+    /// place on screen, and a caret placed at either is drawn in the same spot.
+    fn round_trip(view: &mut EditorView, editor: &mut Editor) {
+        let line_start = editor.doc.line_to_char(0);
+        for offset in 0..=shaped(view) {
+            editor.set_caret(line_start + offset);
+            let (x, y) = view.caret_point(editor);
+            let pos = view.char_at(x, y, editor);
+            editor.set_caret(pos);
+            let (back, _) = view.caret_point(editor);
+            assert!(
+                (back - x).abs() < 0.5,
+                "offset {offset} was drawn at {x} and clicked back to {back}"
+            );
+        }
+    }
+
+    /// The x of the caret at each offset of the first line.
+    fn caret_xs(view: &mut EditorView, editor: &mut Editor) -> Vec<f32> {
+        let line_start = editor.doc.line_to_char(0);
+        (0..=shaped(view))
+            .map(|offset| {
+                editor.set_caret(line_start + offset);
+                view.caret_point(editor).0
+            })
+            .collect()
     }
 
     #[test]
-    fn a_click_lands_on_the_column_the_caret_is_drawn_at() {
-        // The pointer is measured from the edge the document starts at, so the
-        // two directions have to answer the same distance for the two mirrored
-        // positions. Without this the caret would sit on one character and a
-        // click on that same character would place it on another.
-        let (mut editor, mut view) = mirrored(800.0);
-        let y = 100.0;
-        let from_the_left = view.caret_point(&mut editor);
-        let measured_left = view.text_point(from_the_left.0, y).0;
+    fn a_hebrew_word_draws_its_caret_on_the_glyph_before_the_one_the_column_names() {
+        // A Hebrew line shaped by cosmic-text comes out in reading order, so the
+        // first character's boundary is the rightmost one and each character
+        // after it is drawn to the left. A caret read from `column * char_width`
+        // would move rightwards through this word and land on the wrong letter,
+        // which is the whole of the bug the entry describes.
+        let mut editor = Editor::new(Document::from_text("שלום\n"));
+        let mut view = view(&mut editor, 800.0, 420.0);
+        shape_row(&mut view, &mut editor);
+
+        let xs = caret_xs(&mut view, &mut editor);
+        assert_eq!(xs.len(), 5, "the word was not shaped whole");
+        for (offset, pair) in xs.windows(2).enumerate() {
+            assert!(
+                pair[1] < pair[0],
+                "offset {} was drawn right of offset {offset}: {xs:?}",
+                offset + 1
+            );
+        }
+        round_trip(&mut view, &mut editor);
+    }
+
+    #[test]
+    fn a_mixed_hebrew_and_latin_line_keeps_both_runs_where_they_are_drawn() {
+        // Two directions in one row is the case no whole-row reflection can
+        // answer: the caret follows the Latin run rightwards and the Hebrew run
+        // leftwards, in the order the shaper put them on screen.
+        let mut editor = Editor::new(Document::from_text("abc שלום def\n"));
+        let mut view = view(&mut editor, 800.0, 420.0);
+        shape_row(&mut view, &mut editor);
+
+        let xs = caret_xs(&mut view, &mut editor);
+        // The Latin word at the start grows to the right...
+        for pair in xs[..4].windows(2) {
+            assert!(pair[1] > pair[0], "the latin run was not left to right: {xs:?}");
+        }
+        // ...and the Hebrew one is drawn across it, its boundaries descending.
+        for pair in xs[5..9].windows(2) {
+            assert!(pair[1] < pair[0], "the hebrew run was not right to left: {xs:?}");
+        }
+        assert!(xs.iter().all(|x| (view.text_left()..=view.text_right()).contains(x)));
+        round_trip(&mut view, &mut editor);
+    }
+
+    #[test]
+    fn a_pointed_hebrew_word_keeps_the_niqqud_with_its_letter() {
+        // A combining mark is not a cell: it shares the cluster of the letter it
+        // sits under, so its offset and the letter's are one place on screen.
+        let mut editor = Editor::new(Document::from_text("שָׁלוֹם\n"));
+        let mut view = view(&mut editor, 800.0, 420.0);
+        shape_row(&mut view, &mut editor);
+
+        let xs = caret_xs(&mut view, &mut editor);
+        assert!(xs.len() > 4, "the points were not in the line");
+        assert!(
+            xs.windows(2).any(|pair| (pair[1] - pair[0]).abs() < 0.5),
+            "every offset took a whole cell: {xs:?}"
+        );
+        round_trip(&mut view, &mut editor);
+    }
+
+    #[test]
+    fn a_mirrored_row_is_drawn_from_its_right_edge() {
+        // The paragraph direction puts the row against the right edge of the text
+        // area, and the caret at the row's first boundary is at that edge too --
+        // read from the glyph, not from a reflection of a column.
+        let mut editor = Editor::new(Document::from_text("שלום\n"));
+        let mut view = view(&mut editor, 800.0, 420.0);
+        shape_row(&mut view, &mut editor);
+
+        let line_start = editor.doc.line_to_char(0);
+        editor.set_caret(line_start);
+        let width = view
+            .cache
+            .get(0, 0)
+            .expect("the row was not shaped")
+            .width();
+        // Left to right, the row starts at the text area's left edge, so the
+        // boundary of its first character is the row's width in.
+        let (ltr, y) = view.caret_point(&mut editor);
+        assert!(
+            (ltr - (view.text_left() + width)).abs() < 0.5,
+            "the row did not start at the left edge: {ltr} for a width of {width}"
+        );
+        // Mirrored, the same row ends at the right edge, and the same boundary is
+        // there -- a whole row's width away from where it was.
         view.set_direction(TextDirection::Rtl);
-        let from_the_right = view.caret_point(&mut editor);
-        let measured_right = view.text_point(from_the_right.0, y).0;
-        assert_eq!(measured_left, measured_right, "a click and the caret disagree");
-        // Five columns into the line is five cells from whichever edge the
-        // document reads from, and the scroll is the only other term.
-        let cells = 5.0 * view.char_width() - editor.viewport.scroll_x;
-        assert!((measured_left - cells).abs() < 0.5, "the column was not 5");
+        let (rtl, _) = view.caret_point(&mut editor);
+        assert!(
+            (rtl - view.text_right()).abs() < 0.5,
+            "the mirrored row did not end at the right edge: {rtl}"
+        );
+        assert_eq!(y, view.top(), "the row moved down the page");
+        round_trip(&mut view, &mut editor);
+    }
+
+    #[test]
+    fn a_documents_direction_is_read_from_its_own_first_line() {
+        // `unicode-bidi`'s paragraph level, not a table of scripts: the run
+        // cosmic-text shaped says which way the line reads, digits and spaces
+        // before the first strong character included.
+        let mut font_system = crate::fonts::font_system();
+        assert_eq!(
+            TextDirection::of_line(&mut font_system, "שלום עולם"),
+            TextDirection::Rtl
+        );
+        assert_eq!(
+            TextDirection::of_line(&mut font_system, "مرحبا بالعالم"),
+            TextDirection::Rtl
+        );
+        assert_eq!(
+            TextDirection::of_line(&mut font_system, "hello world"),
+            TextDirection::Ltr
+        );
+        // A line that opens with digits and spaces reads with its first strong
+        // character, which is the Hebrew one.
+        assert_eq!(
+            TextDirection::of_line(&mut font_system, " 123 שלום"),
+            TextDirection::Rtl
+        );
+        // Nothing strong at all is the algorithm's own default.
+        assert_eq!(
+            TextDirection::of_line(&mut font_system, "123 + 456"),
+            TextDirection::Ltr
+        );
+        assert_eq!(
+            TextDirection::of_line(&mut font_system, ""),
+            TextDirection::Ltr
+        );
     }
 
     #[test]

@@ -295,9 +295,18 @@ struct Tab {
     /// field beside `wrap`, it moves onto the document and nothing else changes.
     ///
     /// The session does not carry it either -- `nn_shared::session` has no line
-    /// for it -- so a reopened document comes back left to right and the reader
-    /// presses the row again.
+    /// for it -- so a reopened document comes back with the direction its own
+    /// first line reads in, and a reader who wants the other one presses the row
+    /// again.
     direction: TextDirection,
+    /// Whether the reader has chosen the direction above.
+    ///
+    /// Until they have, the tab follows its own text: the paragraph level of its
+    /// first line, read when the tab comes to the front. A folder of Hebrew files
+    /// then opens the right way up without pressing a menu row twice per file,
+    /// and a document whose text is not what its reader wants still has the two
+    /// rows.
+    direction_chosen: bool,
     /// The document revision this tab was last seen at.
     ///
     /// Compared with `doc.revision()` at the top of a frame: a difference means
@@ -377,6 +386,7 @@ impl Tab {
             monitoring: false,
             group: fresh_group(),
             direction: TextDirection::Ltr,
+            direction_chosen: false,
             mirror_rev,
             stamp: nn_shared::mru::stamp(),
         };
@@ -1616,6 +1626,7 @@ impl State {
         // a Hebrew file cloned into the other pane must not come out mirrored on
         // one side and not the other.
         tab.direction = self.tabs[self.active].direction;
+        tab.direction_chosen = self.tabs[self.active].direction_chosen;
         tab.editor.set_caret(caret);
         other.tabs.push(tab);
         other.active = other.tabs.len() - 1;
@@ -3358,6 +3369,7 @@ impl State {
     /// of from a column count.
     fn set_direction(&mut self, direction: TextDirection) {
         self.tabs[self.active].direction = direction;
+        self.tabs[self.active].direction_chosen = true;
         self.sync_direction();
         // The caret may have been on screen a moment ago and off it now: a
         // mirrored document counts its columns from the other edge, so the
@@ -3398,6 +3410,27 @@ impl State {
         if (wanted - current).abs() >= 0.5 {
             tab.editor.scroll_x(wanted - current);
         }
+    }
+
+    /// Takes the active document's direction from its own first line, unless the
+    /// reader has chosen one.
+    ///
+    /// `unicode-bidi`'s paragraph level, read from the shaped run by
+    /// [`TextDirection::of_line`]: a file whose first strong character is Hebrew
+    /// or Arabic opens mirrored, without a menu row being pressed, and a Latin
+    /// file opens left to right. The line is shaped once per change of tab, which
+    /// is one short line of one document at the moment it comes to the front --
+    /// not on any path a keystroke takes.
+    fn adopt_direction(&mut self) {
+        let head = {
+            let tab = &self.tabs[self.active];
+            if tab.direction_chosen {
+                return;
+            }
+            tab.editor.doc.line(0)
+        };
+        let wanted = TextDirection::of_line(self.renderer.font_system(), &head);
+        self.tabs[self.active].direction = wanted;
     }
 
     /// Whether an input method may compose into the document in front.
@@ -5384,8 +5417,11 @@ impl State {
     fn after_tab_change(&mut self) {
         self.update_title();
         self.sync_palette();
-        // The tab in front reads in its own direction, and a mirrored one has to
-        // be drawn from the right edge before the frame that shows it.
+        // A document nobody has pressed a direction row on takes the direction
+        // its own first line reads in, and then the view is pointed at it: the
+        // tab in front has to be drawn from the right edge before the frame that
+        // shows it.
+        self.adopt_direction();
         self.sync_direction();
         // A closed bar with retained highlights is still tracking the text, so
         // the test is `is_active` rather than `open`.
@@ -8116,8 +8152,9 @@ impl State {
         }
         // The pane's chrome comes off before the editor sees the point: a window
         // y counts the menu bar, the toolbar and the tab strip as if they were
-        // text, and the caret would land that far down the document.
-        let (text_x, text_y) = self.view.text_point(x as f32, y as f32);
+        // text, and the caret would land that far down the document. The x is
+        // kept in window pixels because the conversion to a column is the view's:
+        // it is read through the shaped row, which is where the glyphs are.
         let shift = self.modifiers.shift_key();
         let alt = self.modifiers.alt_key();
         // The second press takes the unit under the pointer and the third takes
@@ -8131,7 +8168,7 @@ impl State {
             } else {
                 ClickUnit::Word
             };
-            let pos = self.tab_mut().editor.char_at_point(text_x, text_y);
+            let pos = self.char_at_window(x as f32, y as f32);
             let range = match unit {
                 ClickUnit::Word => self.tab().editor.word_range_at(pos),
                 ClickUnit::Line => Some(self.tab().editor.line_range_at(pos)),
@@ -8155,16 +8192,14 @@ impl State {
         // without dropping all of them. It is also the only way to place carets
         // on lines that are not adjacent.
         if self.modifiers.control_key() {
-            let pos = self.tab_mut().editor.char_at_point(text_x, text_y);
+            let pos = self.char_at_window(x as f32, y as f32);
             self.tab_mut().editor.toggle_caret_at(pos);
             self.block_anchor = None;
             self.refresh_brace();
             self.window.request_redraw();
             return;
         }
-        self.tab_mut()
-            .editor
-            .set_caret_from_point(text_x, text_y, shift);
+        self.caret_from_window(x as f32, y as f32, shift);
         // Alt+drag is the one-off rectangle; column mode makes every drag one.
         // Both end up in the same anchor, so the drag code needs no second path.
         self.block_anchor = if alt || self.column_mode {
@@ -12375,13 +12410,12 @@ impl State {
         //
         // Same conversion as the press, so the selection follows the pointer
         // rather than trailing it by the height of the bar.
-        let (text_x, text_y) = self.view.text_point(x as f32, y as f32);
         // A drag that began as a double or triple click pulls the selection out
         // by the unit it picked. The anchor keeps the end it started from, so
         // dragging back over it shrinks the same selection rather than starting
         // a second one.
         if let Some((unit, (anchor_start, anchor_end))) = self.unit_drag {
-            let pos = self.tab_mut().editor.char_at_point(text_x, text_y);
+            let pos = self.char_at_window(x as f32, y as f32);
             let under = match unit {
                 ClickUnit::Word => self.tab().editor.word_range_at(pos),
                 ClickUnit::Line => Some(self.tab().editor.line_range_at(pos)),
@@ -12397,14 +12431,45 @@ impl State {
             self.window.request_redraw();
             return;
         }
-        self.tab_mut()
-            .editor
-            .set_caret_from_point(text_x, text_y, true);
+        self.caret_from_window(x as f32, y as f32, true);
         if let Some(anchor) = self.block_anchor {
             let caret = self.tab().editor.caret_point();
             self.tab_mut().editor.select_block(anchor, caret);
         }
         self.window.request_redraw();
+    }
+
+    /// The document position under a point in the window.
+    ///
+    /// One conversion for the press, the drag, the double click and the caret a
+    /// Ctrl+click drops, and it goes through the view because that is where the
+    /// shaped rows are. `text_point` used to do this by measuring the distance
+    /// from an edge and dividing by the character width, which is the same
+    /// answer in a monospace left-to-right row and a wrong one everywhere else.
+    ///
+    /// The two fields are borrowed separately: the view reads the row it shaped
+    /// while the editor is asked which row a line starts on.
+    fn char_at_window(&mut self, x: f32, y: f32) -> usize {
+        let view = &self.view;
+        let tab = &mut self.tabs[self.active];
+        view.char_at(x, y, &mut tab.editor)
+    }
+
+    /// Moves the caret to a point in the window, or extends the selection to it.
+    ///
+    /// The point is read through the shaped row by [`State::char_at_window`], so
+    /// the caret lands on the glyph the pointer is over. Extending keeps the
+    /// anchor the selection already had, which is what Shift+click means: the
+    /// number that moves is the caret's end.
+    fn caret_from_window(&mut self, x: f32, y: f32, extend: bool) {
+        let pos = self.char_at_window(x, y);
+        let tab = &mut self.tabs[self.active];
+        if extend {
+            let anchor = tab.editor.selections.primary().anchor;
+            tab.editor.select_range(anchor.min(pos)..anchor.max(pos));
+        } else {
+            tab.editor.set_caret(pos);
+        }
     }
 }
 
