@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="Автодополнение: из файла API"/>
                 <Item id="Auto-Complete: Learned Words" name="Автодополнение: выученные слова"/>
                 <Item id="Word Wrap: New Documents" name="Перенос строк: новые документы"/>
+                <Item id="Forget Learned Words" name="Забыть выученные слова"/>
                 <Item id="IME Input" name="Ввод через IME"/>
                 <Item id="Caret Width" name="Ширина курсора"/>
                 <Item id="Blink Rate" name="Частота мигания"/>

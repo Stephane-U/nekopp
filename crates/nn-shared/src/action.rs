@@ -331,6 +331,12 @@ pub enum Action {
     ParamHint,
     Preferences,
     StyleConfigurator,
+    /// Empties the learned vocabulary, the words word completion remembers.
+    ///
+    /// Under Settings rather than in a dialog of its own: it is one decision --
+    /// forget what this machine has been taught -- and a reader who is
+    /// surprised by a suggestion needs somewhere to remove the store.
+    ForgetLearnedWords,
     ToggleWrap,
     /// Lays the document out right to left.
     ///
@@ -762,6 +768,7 @@ impl Action {
             Action::ParamHint => "param_hint",
             Action::Preferences => "preferences",
             Action::StyleConfigurator => "style_configurator",
+            Action::ForgetLearnedWords => "forget_learned_words",
             Action::ToggleWrap => "toggle_wrap",
             Action::TextDirectionRtl => "text_direction_rtl",
             Action::TextDirectionLtr => "text_direction_ltr",
@@ -1113,6 +1120,7 @@ impl Action {
             "param_hint" => Action::ParamHint,
             "preferences" => Action::Preferences,
             "style_configurator" => Action::StyleConfigurator,
+            "forget_learned_words" => Action::ForgetLearnedWords,
             "toggle_wrap" => Action::ToggleWrap,
             "text_direction_rtl" => Action::TextDirectionRtl,
             "text_direction_ltr" => Action::TextDirectionLtr,

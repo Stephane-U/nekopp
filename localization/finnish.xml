@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="Automaattinen täydennys: API-tiedostosta"/>
                 <Item id="Auto-Complete: Learned Words" name="Automaattinen täydennys: opitut sanat"/>
                 <Item id="Word Wrap: New Documents" name="Rivinvieritys: uudet asiakirjat"/>
+                <Item id="Forget Learned Words" name="Unohda opitut sanat"/>
                 <Item id="IME Input" name="IME-syöte"/>
                 <Item id="Caret Width" name="Kohdistimen leveys"/>
                 <Item id="Blink Rate" name="Vilkuntanopeus"/>

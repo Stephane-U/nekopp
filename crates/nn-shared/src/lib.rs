@@ -148,6 +148,7 @@ pub mod nppshortcuts;
 pub mod paths;
 pub mod runlog;
 pub mod tabcolour;
+pub mod vocabulary;
 pub mod tabs;
 pub mod theme;
 pub mod themes;

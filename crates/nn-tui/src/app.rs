@@ -40,7 +40,7 @@ use nn_core::{
 };
 use nn_shared::action::{Action, WindowSort};
 use nn_shared::completion::{
-    function_items, path_items, pooled_items, word_items, CompletionMode,
+    function_items, path_items, pooled_items, vocabulary_items, word_items, CompletionMode,
 };
 use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
@@ -623,6 +623,13 @@ pub struct App {
     /// the status was on. The way back is the key that got here, because a mode
     /// that hides its own menu has to be leavable without it.
     distraction_free: bool,
+    /// The words this machine has been taught, read at start and written when
+    /// a save or the Forget row changes it.
+    ///
+    /// Shared with the window by `nn_shared::vocabulary`: one store, one file,
+    /// so a word learned in the terminal is offered in the window and the other
+    /// way round.
+    vocabulary: nn_shared::vocabulary::Vocabulary,
     /// The last ten things this program copied, newest first.
     ///
     /// The terminal's clipboard cannot be read back, so the list is what the shell
@@ -1567,6 +1574,7 @@ impl App {
             },
             strip_menu: StripMenu::default(),
             distraction_free: false,
+            vocabulary: nn_shared::vocabulary::Vocabulary::load(),
             history: nn_shared::clipboard::History::new(),
             picker: Picker::new(),
             browser: Browser::new(),
@@ -3805,10 +3813,47 @@ impl App {
                 if languages {
                     self.reload_langs();
                 }
+                // Saving is when a document's words are worth keeping: the
+                // buffer that is about to change is the file the reader meant,
+                // and learning on every keystroke would fill the store with
+                // half-typed words.
+                self.learn_words();
                 self.say("saved", false);
             }
             Err(error) => self.say(&format!("save failed: {error}"), true),
         }
+    }
+
+    /// Counts the words of the document in front into the learned store.
+    ///
+    /// Written after the save rather than before: a save that failed is a file
+    /// that is not on disk, and learning from a buffer the reader is about to
+    /// throw away would put words in the store that nothing can be completed
+    /// from.
+    fn learn_words(&mut self) {
+        if !self.settings.vocabulary {
+            return;
+        }
+        let text = self.editor().doc.text();
+        self.vocabulary.learn(&text, nn_core::now_secs().max(0) as u64);
+        self.vocabulary.save();
+    }
+
+    /// Empties the learned store, and says so.
+    ///
+    /// The file goes too, so the next start does not read back what this
+    /// command just forgot: the store is written whole, and an empty one is an
+    /// empty file.
+    fn forget_words(&mut self) {
+        let held = self.vocabulary.len();
+        self.vocabulary.forget();
+        self.vocabulary.save();
+        let said = match held {
+            0 => "no learned words to forget".to_string(),
+            1 => "forgot 1 learned word".to_string(),
+            count => format!("forgot {count} learned words"),
+        };
+        self.say(&said, false);
     }
 
     /// Stores the backup directory a prompt was given.
@@ -6415,7 +6460,16 @@ impl App {
         };
         let words = self.settings.words();
         let items = match mode {
-            CompletionMode::Word => word_items(&text, caret, &words, MAX_CANDIDATES),
+            CompletionMode::Word => {
+                // The learned words ride beside the document's own when the
+                // preference row is on, which is the shape Notepad++ gives a
+                // word list that survives a restart.
+                if self.settings.vocabulary {
+                    vocabulary_items(&text, caret, &words, &self.vocabulary, MAX_CANDIDATES)
+                } else {
+                    word_items(&text, caret, &words, MAX_CANDIDATES)
+                }
+            }
             CompletionMode::Document => {
                 // Every open document, large ones skipped and the pool capped:
                 // document completion is a convenience, and copying a hundred
@@ -9299,6 +9353,7 @@ impl nn_shared::host::Host for App {
             Action::ProjectPanel(index) => self.toggle_project_panel(index),
             Action::AddProjectRoot => self.add_project_root(),
             Action::RefreshFolder => self.refresh_workspace(),
+            Action::ForgetLearnedWords => self.forget_words(),
             Action::SaveMacro => self.save_macro(),
             Action::DeleteMacro => self.ask_macro_delete(),
             Action::DeleteRunCommand => self.ask_run_delete(),
@@ -13715,6 +13770,84 @@ mod tests {
         std::fs::create_dir_all(&home).expect("a folder");
         std::env::set_var("XDG_CONFIG_HOME", &home);
         home
+    }
+
+    #[test]
+    fn saving_teaches_the_words_the_document_holds_and_the_forget_row_empties_them() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let home = own_config("learned-words");
+        let dir = temp("learned-words-doc");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let path = dir.join("notes.txt");
+        std::fs::write(&path, "quicksilver and the quicksilver again\n").expect("write");
+        let mut app = no_bar(
+            App::open_from(Some(&path), Session::default(), true).expect("open"),
+        );
+        // Nothing has been saved in this folder yet, so nothing is known.
+        assert!(app.vocabulary.is_empty());
+        app.run(Action::Save);
+        // `and` and `the` are three letters, so they are learned too: the store
+        // is about the words a reader types, not about the ones a dictionary
+        // would keep.
+        let held = app.vocabulary.words("quick", 5);
+        assert_eq!(held, ["quicksilver"], "the save taught nothing");
+        let file = home.join("npp").join("words.txt");
+        let text = std::fs::read_to_string(&file).expect("the words file");
+        assert!(text.contains("quicksilver 2 "), "{text}");
+
+        // The row under Settings drops them, and the file with them, so the
+        // next start does not read back what was just forgotten.
+        app.run(Action::ForgetLearnedWords);
+        assert!(app.vocabulary.is_empty());
+        let text = std::fs::read_to_string(&file).expect("the words file");
+        assert!(text.is_empty(), "{text}");
+        // And it says what it did rather than doing it in silence.
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("forgot"), "{said}");
+
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+    }
+
+    #[test]
+    fn a_word_learned_in_one_run_completes_in_the_next() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let home = own_config("vocabulary-restart");
+        std::fs::create_dir_all(home.join("npp")).expect("mkdir");
+        std::fs::write(
+            home.join("npp").join("words.txt"),
+            "quicksilver 9 1000000\n",
+        )
+        .expect("write");
+        let dir = temp("vocabulary-restart-doc");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let path = dir.join("blank.txt");
+        std::fs::write(&path, "quic\n").expect("write");
+        let mut app = no_bar(
+            App::open_from(Some(&path), Session::default(), true).expect("open"),
+        );
+        // The word is not in the document, so nothing but the store can offer
+        // it. `End` puts the caret after `quic`, which is the position word
+        // completion asks about: it replaces the run that ends at the caret.
+        app.handle(Key::LineEnd);
+        app.run(Action::CompleteWord);
+        let labels: Vec<&str> = app.complete.items().iter().map(|i| i.label.as_str()).collect();
+        assert!(labels.contains(&"quicksilver"), "{labels:?}");
+
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]

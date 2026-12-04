@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="Otomatik tamamlama: API dosyasından"/>
                 <Item id="Auto-Complete: Learned Words" name="Otomatik tamamlama: öğrenilen sözcükler"/>
                 <Item id="Word Wrap: New Documents" name="Sözcük kaydırma: yeni belgeler"/>
+                <Item id="Forget Learned Words" name="Öğrenilen sözcükleri unut"/>
                 <Item id="IME Input" name="IME girişi"/>
                 <Item id="Caret Width" name="İmleç genişliği"/>
                 <Item id="Blink Rate" name="Yanıp sönme hızı"/>

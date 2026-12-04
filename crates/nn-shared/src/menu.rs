@@ -1376,6 +1376,9 @@ pub fn settings_items(themes: &[&str]) -> Vec<Item> {
             ],
         ),
         Item::separator(),
+        // Where a store the editor fills by itself is emptied. Notepad++ has no
+        // such row because it has no such store.
+        Item::new("Forget Learned Words", Action::ForgetLearnedWords),
         Item::new("Edit Popup ContextMenu", Action::EditContextMenu),
     ]
 }

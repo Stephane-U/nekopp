@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="Autofuldførelse: fra API-fil"/>
                 <Item id="Auto-Complete: Learned Words" name="Autofuldførelse: indlærte ord"/>
                 <Item id="Word Wrap: New Documents" name="Ordombrydning: nye dokumenter"/>
+                <Item id="Forget Learned Words" name="Glem indlærte ord"/>
                 <Item id="IME Input" name="IME-input"/>
                 <Item id="Caret Width" name="Markørbredde"/>
                 <Item id="Blink Rate" name="Blinkhastighed"/>

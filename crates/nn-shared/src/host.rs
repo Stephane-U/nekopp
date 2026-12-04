@@ -1127,6 +1127,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::FindAllOpened
             | Action::FindCharInRange
             | Action::FindInProjects
+            | Action::ForgetLearnedWords
             | Action::Forum
             | Action::FullScreen
             | Action::HashFromFile(..)

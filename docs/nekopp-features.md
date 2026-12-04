@@ -2409,6 +2409,22 @@ not exist stays as written, and a `$` that names nothing is the dollar it was.
 "Replace All" performs one edit, so a user who replaces two hundred occurrences
 can undo it in one step.
 
+Three more things are true of the matcher and were documented nowhere. The
+newline chip (`\n`, beside `Aa` and `W`) turns on `dot_matches_new_line`, which
+is the one thing `.` does not do by default: with the chip lit, `a.b` matches
+`a` and `b` with a line ending between them, and without it the pattern is
+confined to one line. `^` and `$` are the ends of a *line*, which is what a
+line-oriented editor wants; the ends of the whole document are `\A` and `\z`.
+And a literal pattern -- Normal or Extended mode, not regex -- may cross a line
+break, because the search reads the document's text rather than a line at a
+time: a pattern pasted with a newline in it finds the text that newline came
+from.
+
+A replacement expands `$1` through `$9` for the groups of a regex match, which
+is how `(\w+) = (\d+)` replaced with `$2 = $1` turns `let x = 1;` into
+`1 = x`. The named form, `${name}`, and the three escape families above are read
+the same way; the whole list is in the paragraph before this one.
+
 ### The find bar
 
 Docked along the bottom of the pane, above the status bar. The pattern comes
@@ -2938,6 +2954,23 @@ first thing people turn off in the other editor, and this build has only ever
 opened it on a chord. The rule is `nn_shared::completion::AutoOptions::opens`, so
 both front-ends open their lists on the same letter. A large file says no, as it
 does for the chord, and says it without a message per keystroke.
+
+Word completion knows a second source: the words this machine has been taught.
+`words.txt` sits in the configuration directory beside `history.txt` and holds one
+line per word -- the word, how often it was seen and when it was last seen --
+written each time a document is saved. A word has to be three characters or more,
+because `if` and `to` are noise in a list of suggestions, and a word counts once
+however it is capitalised: `The` and `the` are one entry, spelled the way it was
+first written. The file stops at 50,000 words, past which the entry that matters
+least -- the smallest count, then the oldest -- is dropped to make room, and the
+order offered is count first and last-seen second, so the word typed every day
+comes up before the one typed once last month. The document's own words are
+always offered ahead of the learned ones, because those are the ones in front of
+the reader. `Auto-Complete: Learned Words` turns the store off in both front-ends
+and `Forget Learned Words`, under Settings, empties it; the file is plain text and
+can be read or pruned in the editor itself. A line this build cannot understand
+costs one suggestion and never a refusal, because a cache that can break is worse
+than no cache.
 
 Function completion (`Ctrl+Shift+Space`) lists the function declarations the
 symbol scan found, filtered by the same prefix. Parameter hints
@@ -3477,6 +3510,10 @@ Notepad++ page this build implements.
 | Allow Auto-completion | On or off: whether a document past that size still completes words | Off |
 | Allow Smart Highlighting | On or off: whether it still lights every occurrence of the word under the caret | Off |
 | Allow Brace Match | On or off: whether it still points at the brace that matches the caret's | On |
+| Auto-Complete: List Offers | What a list that opens by itself holds: words, functions, or both | Words |
+| Auto-Complete: From API File | On or off: whether function completion also reads the language's `.api` file | On |
+| Auto-Complete: Learned Words | On or off: whether the words in `words.txt` are offered | On |
+| IME Input | On or off: whether the caret tells the input method where the composition is being typed | On |
 | Tab Bar | Single Row, Multi-line or Vertical | Single Row |
 | Tab Double Click Closes | On or off; the window only, as the terminal has no mouse | Off |
 | Tab Exit On Last | On or off: closing the last document closes the editor | Off |
@@ -4929,6 +4966,11 @@ before tabs could be pinned or painted, `tab2` with the pin and the colour, and
 `tab3` with the language. Each leaves the view at the top with nothing folded
 and nothing bookmarked, which is exactly what those sessions said.
 
+A `tab5` line adds one field in front of the path: `1` when the document was
+wrapped and `0` when it was not. A document switched by hand then comes back the
+way it was left rather than the way the `Word Wrap: New Documents` preference
+says, and a line that omits the field is a document the preference decides for.
+
 ### projects.txt
 
 Three project slots, each with a name and a list of roots. Written with the
@@ -5016,9 +5058,16 @@ bar and leaves the judgement to you.
 An editor that silently lacks a row is harder to trust than one that says why.
 These are Notepad++ features this build does not have, and the reason.
 
+Two rows here had drifted from the tree by the time anyone read them again: the
+matcher had learned to cross a line break and the replacement had learned to
+expand a group, and the table still denied both. Nothing failed, because prose
+does not compile. So an absence claimed below is worth checking against the code
+whenever this chapter is touched: `git grep` for the row's own words is enough,
+and a row that surprises the reader with its own confidence is the one to check
+first.
+
 | Not there | Why |
 |---|---|
-| Text Direction RTL / LTR | The caret is placed as `column * char_width`, which is wrong for a right-to-left run. The text renders; the caret does not. |
 | A Shortcut Mapper *dialog* with Import and Export buttons | There is no such dialog. The two operations are rows under Settings > Shortcut Mapper, one level down, and they are the same two operations in the same place. |
 | Plugin Admin | There is no plugin repository. Plugins are files a user copies in, and "Manage Plugins..." lists what was found and switches each one on or off. |
 | A macro editor | A macro is recorded, replayed and saved as a command. Editing one by hand is editing a settings file. |
@@ -5027,7 +5076,6 @@ These are Notepad++ features this build does not have, and the reason.
 | Scintilla's C plugin ABI | Plugins are WebAssembly. The reason is in "Plugins": a DLL has the run of the address space, and a bad one takes the editor down with it. |
 | Session *sets* with named workspaces | One session file plus "Save Session..." covers the same ground without a second list to maintain. |
 | A conditional replacement, `(?1yes:no)` | Every group and escape the Find dialog offers is read: `$1..$9`, `\1..\9`, `${name}`, `\n \t \r \\`, `\U \L \E \u \l`. The conditional is the one that is missing, because it needs a syntax for asking a question about a group and then two answers to it. |
-| Multi-line regex over a document | The regex matcher runs per line, because a match spanning lines cannot be highlighted by a line-oriented renderer. |
 
 Everything else in Notepad++'s menu tree that this document lists is
 implemented. If a row is in the menu and this document describes it, it does

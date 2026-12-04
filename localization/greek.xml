@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="Αυτόματη συμπλήρωση: από αρχείο API"/>
                 <Item id="Auto-Complete: Learned Words" name="Αυτόματη συμπλήρωση: λέξεις που έμαθε"/>
                 <Item id="Word Wrap: New Documents" name="Αναδίπλωση λέξεων: νέα έγγραφα"/>
+                <Item id="Forget Learned Words" name="Λήθη των λέξεων που έμαθε"/>
                 <Item id="IME Input" name="Είσοδος IME"/>
                 <Item id="Caret Width" name="Πλάτος κέρσορα"/>
                 <Item id="Blink Rate" name="Ρυθμός αναβοσβησίματος"/>

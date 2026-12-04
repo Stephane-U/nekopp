@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="自動補完: API ファイルから"/>
                 <Item id="Auto-Complete: Learned Words" name="自動補完: 学習した単語"/>
                 <Item id="Word Wrap: New Documents" name="折り返し: 新規文書"/>
+                <Item id="Forget Learned Words" name="学習した単語を忘れる"/>
                 <Item id="IME Input" name="IME 入力"/>
                 <Item id="Caret Width" name="カーソル幅"/>
                 <Item id="Blink Rate" name="点滅速度"/>

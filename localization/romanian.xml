@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="Completare automată: din fișier API"/>
                 <Item id="Auto-Complete: Learned Words" name="Completare automată: cuvinte învățate"/>
                 <Item id="Word Wrap: New Documents" name="Trecere la rând: documente noi"/>
+                <Item id="Forget Learned Words" name="Uită cuvintele învățate"/>
                 <Item id="IME Input" name="Introducere prin IME"/>
                 <Item id="Caret Width" name="Lățimea cursorului"/>
                 <Item id="Blink Rate" name="Viteza clipirii"/>

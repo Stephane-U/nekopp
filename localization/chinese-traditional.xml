@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="自動完成: 來自 API 檔案"/>
                 <Item id="Auto-Complete: Learned Words" name="自動完成: 已學單字"/>
                 <Item id="Word Wrap: New Documents" name="自動換行: 新文件"/>
+                <Item id="Forget Learned Words" name="忘卻已學單字"/>
                 <Item id="IME Input" name="輸入法輸入"/>
                 <Item id="Caret Width" name="游標寬度"/>
                 <Item id="Blink Rate" name="閃爍頻率"/>

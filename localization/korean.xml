@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="자동 완성: API 파일에서"/>
                 <Item id="Auto-Complete: Learned Words" name="자동 완성: 학습한 단어"/>
                 <Item id="Word Wrap: New Documents" name="줄 바꿈: 새 문서"/>
+                <Item id="Forget Learned Words" name="학습한 단어 잊기"/>
                 <Item id="IME Input" name="IME 입력"/>
                 <Item id="Caret Width" name="커서 너비"/>
                 <Item id="Blink Rate" name="깜박임 속도"/>

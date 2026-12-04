@@ -303,6 +303,44 @@ pub fn word_items(
     matching_items(prefix, &words, limit)
 }
 
+/// The rows word completion offers, with the words this machine has learned
+/// beside the document's own.
+///
+/// The document comes first and the vocabulary fills what is left, because the
+/// word on screen is the one the reader can see: a mistake in the buffer is
+/// visible, a stale suggestion is not. Inside the vocabulary the order is the
+/// store's -- count, then recency -- so a project word typed fifty times sits
+/// above a word that was read once. A word already offered from the document is
+/// not offered twice, and the comparison is case-insensitive, because the list
+/// is about words rather than about spelling.
+pub fn vocabulary_items(
+    text: &str,
+    caret: usize,
+    words: &WordChars,
+    vocabulary: &crate::vocabulary::Vocabulary,
+    limit: usize,
+) -> Vec<Item> {
+    let mut items = word_items(text, caret, words, limit);
+    if vocabulary.is_empty() || items.len() >= limit {
+        return items;
+    }
+    let Some(range) = prefix_range(text, caret, words) else {
+        return items;
+    };
+    let prefix = &text[range];
+    for word in vocabulary.words(prefix, limit) {
+        if word == prefix || items.len() >= limit {
+            break;
+        }
+        let lower = word.to_lowercase();
+        if items.iter().any(|item| item.label.to_lowercase() == lower) {
+            continue;
+        }
+        items.push(Item::word(word));
+    }
+    items
+}
+
 /// The rows document completion offers: the same words, from every open
 /// document.
 ///
@@ -386,6 +424,36 @@ fn matching_items(prefix: &str, words: &[String], limit: usize) -> Vec<Item> {
         .map(Item::word)
         .collect()
 }
+
+    #[test]
+    fn a_learned_word_is_offered_after_the_documents_own() {
+        use crate::vocabulary::Vocabulary;
+        let mut vocabulary = Vocabulary::new();
+        vocabulary.learn("alphabet alphabet alphabet alphabetic alphanumeric", 10);
+        let words = WordChars::default();
+        // `alpha` is in the document and comes first, because it is the word the
+        // reader can see; the store fills what is left, best first.
+        let text = "alpha and alph";
+        let items = vocabulary_items(text, text.len(), &words, &vocabulary, 10);
+        let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
+        assert_eq!(
+            labels,
+            ["alpha", "alphabet", "alphabetic", "alphanumeric"],
+            "{labels:?}"
+        );
+        // An empty store leaves the document's own list alone.
+        let plain = vocabulary_items(text, text.len(), &words, &Vocabulary::new(), 10);
+        assert_eq!(plain.len(), 1);
+        // A word already offered is not offered twice, whatever its case.
+        let mut doubled = Vocabulary::new();
+        doubled.learn("Alpha", 10);
+        let items = vocabulary_items(text, text.len(), &words, &doubled, 10);
+        let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
+        assert_eq!(labels, ["alpha"], "{labels:?}");
+        // And the limit is the list's limit, not one source's.
+        let one = vocabulary_items(text, text.len(), &words, &vocabulary, 1);
+        assert_eq!(one.len(), 1);
+    }
 
     #[test]
     fn the_list_opens_on_its_own_only_when_the_page_says_so() {

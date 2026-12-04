@@ -598,6 +598,7 @@
                 <Item id="Auto-Complete: From API File" name="השלמה אוטומטית: מקובץ API"/>
                 <Item id="Auto-Complete: Learned Words" name="השלמה אוטומטית: מילים שנלמדו"/>
                 <Item id="Word Wrap: New Documents" name="גלישת שורות: מסמכים חדשים"/>
+                <Item id="Forget Learned Words" name="שכח מילים שנלמדו"/>
                 <Item id="IME Input" name="קלט IME"/>
                 <Item id="Caret Width" name="רוחב הסמן"/>
                 <Item id="Blink Rate" name="קצב הבהוב"/>

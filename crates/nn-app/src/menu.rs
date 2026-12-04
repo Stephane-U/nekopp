@@ -2451,6 +2451,7 @@ mod tests {
                 "",
                 "Import",
                 "",
+                "Forget Learned Words",
                 "Edit Popup ContextMenu",
             ]
         );
@@ -2458,7 +2459,8 @@ mod tests {
         assert_eq!(items[1].action, Action::StyleConfigurator);
         assert!(items[4].separator);
         assert!(items[6].separator);
-        assert_eq!(items[7].action, Action::EditContextMenu);
+        assert_eq!(items[7].action, Action::ForgetLearnedWords);
+        assert_eq!(items[8].action, Action::EditContextMenu);
     }
 
     #[test]

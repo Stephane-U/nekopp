@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="Automatické dokončování: ze souboru API"/>
                 <Item id="Auto-Complete: Learned Words" name="Automatické dokončování: naučená slova"/>
                 <Item id="Word Wrap: New Documents" name="Zalamování slov: nové dokumenty"/>
+                <Item id="Forget Learned Words" name="Zapomenout naučená slova"/>
                 <Item id="IME Input" name="Vstup přes IME"/>
                 <Item id="Caret Width" name="Šířka kurzoru"/>
                 <Item id="Blink Rate" name="Rychlost blikání"/>

@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="Auto-complétion : depuis un fichier API"/>
                 <Item id="Auto-Complete: Learned Words" name="Auto-complétion : mots appris"/>
                 <Item id="Word Wrap: New Documents" name="Retour à la ligne : nouveaux documents"/>
+                <Item id="Forget Learned Words" name="Oublier les mots appris"/>
                 <Item id="IME Input" name="Saisie IME"/>
                 <Item id="Caret Width" name="Largeur du curseur"/>
                 <Item id="Blink Rate" name="Fréquence de clignotement"/>

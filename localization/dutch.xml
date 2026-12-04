@@ -595,6 +595,7 @@
                 <Item id="Auto-Complete: From API File" name="Automatisch aanvullen: uit API-bestand"/>
                 <Item id="Auto-Complete: Learned Words" name="Automatisch aanvullen: geleerde woorden"/>
                 <Item id="Word Wrap: New Documents" name="Woordafbreking: nieuwe documenten"/>
+                <Item id="Forget Learned Words" name="Geleerde woorden vergeten"/>
                 <Item id="IME Input" name="IME-invoer"/>
                 <Item id="Caret Width" name="Cursorbreedte"/>
                 <Item id="Blink Rate" name="Knippersnelheid"/>
