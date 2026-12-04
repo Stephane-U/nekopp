@@ -108,6 +108,24 @@ const DISK_POLL: std::time::Duration = std::time::Duration::from_millis(1000);
 /// timer: the work in between is a `try_recv` and one sentence.
 const LOAD_POLL: std::time::Duration = std::time::Duration::from_millis(50);
 
+/// A number that changes between presses, for the quote `random` lands on.
+///
+/// A clock rather than a counter because two launches a second apart should not
+/// land on the same quote, and a `u64` because that is what `ghost::pick` takes.
+fn ghost_seed() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|since| since.subsec_nanos() as u64 ^ since.as_secs())
+        .unwrap_or(0)
+}
+
+/// How often the loop draws another frame of ghost typing.
+///
+/// The fastest switch is a hundred characters a frame at sixty frames a second,
+/// so sixteen milliseconds is what it means; `Fast` spends most of a frame owed a
+/// fraction of a character and types two or three.
+const GHOST_POLL: std::time::Duration = std::time::Duration::from_millis(16);
+
 /// How often the loop looks for a command that has finished.
 ///
 /// The same fifty milliseconds, for the same reason: an answer on a channel is
@@ -1317,6 +1335,19 @@ struct State {
     /// `nn_shared::closeall`'s, so both front-ends ask the same questions in the
     /// same order and a `Yes to All` means the same thing in each.
     close_all_pending: Option<nn_shared::closeall::Pending>,
+    /// The ghost typing this launch asked for, until the last character arrives.
+    ///
+    /// The typist is `nn_shared::ghost`'s, so the terminal types at the same rate
+    /// and this side only owns the frame clock.
+    ghost: Option<nn_shared::ghost::Typist>,
+    /// When the last frame of it was drawn, for the step the next one takes.
+    ghost_at: std::time::Instant,
+    /// Whether the About box's Easter egg is allowed, read once.
+    ///
+    /// The manual's `noEasterEggs.xml`. Read at start-up rather than on the
+    /// press: a configuration directory does not appear and vanish while the
+    /// window is up, and one answer per run is one `stat`.
+    eggs: bool,
     /// The program's own update: the release feed, the download and the swap.
     ///
     /// One for the process rather than one per document: there is one program
@@ -2555,6 +2586,11 @@ impl State {
             pending_reloads: std::collections::VecDeque::new(),
             reload_pending: None,
             close_all_pending: None,
+            ghost: None,
+            ghost_at: std::time::Instant::now(),
+            eggs: nn_shared::ghost::eggs_enabled(
+                nn_core::paths::config_app_dir().as_deref(),
+            ),
             updates,
             pending_update: false,
             update_box: false,
@@ -3303,6 +3339,9 @@ impl State {
         // not an event: without this timer the output would appear on the next
         // keypress instead.
         let run = self.running.busy().then_some(RUN_POLL);
+        // A script still arriving is a timer of its own: a launch that types does
+        // it whether or not anyone touches the window.
+        let ghost = self.ghost.is_some().then_some(GHOST_POLL);
         // A tooltip waiting out its half second is a third timer. Without it the
         // label would appear on the next unrelated event, which on an idle
         // window is never -- the loop would sleep through the deadline.
@@ -3317,7 +3356,10 @@ impl State {
         // The idle timeout is the fifth: a screensaver that the loop sleeps
         // through is a screensaver that never starts.
         nn_app::soonest(
-            nn_app::soonest(disk, nn_app::soonest(load, nn_app::soonest(run, self.autosave_in()))),
+            nn_app::soonest(
+                disk,
+                nn_app::soonest(load, nn_app::soonest(run, nn_app::soonest(ghost, self.autosave_in()))),
+            ),
             nn_app::soonest(
                 repaint,
                 nn_app::soonest(tip, nn_app::soonest(blink, self.screensaver_in(now))),
@@ -3898,6 +3940,10 @@ impl State {
                 self.after_tab_change();
             }
         }
+        // Ghost typing writes into a document of its own rather than into a file
+        // the line named, so the tab is made here -- before the loop below, which
+        // is where `-L` and `-udl` reach a document this launch opened.
+        let ghost_tab = self.start_ghost_tab(args);
         // The two switches that describe the documents rather than the window:
         // the files this launch named, and the pipe. A tab the session brought
         // back is not one of them, whatever it holds.
@@ -3929,7 +3975,7 @@ impl State {
         for index in 0..self.tabs.len() {
             let opened = match self.tabs[index].editor.doc.path() {
                 Some(path) => named.iter().any(|one| one == path),
-                None => args.stdin,
+                None => args.stdin || Some(index) == ghost_tab,
             };
             if !opened {
                 continue;
@@ -4792,6 +4838,93 @@ impl State {
         }
         let _ = discard;
         self.close_all_now();
+    }
+
+    /// The document a ghost-type launch writes into, if it asked for one.
+    ///
+    /// The text is resolved here rather than on the first frame, so a name that
+    /// matches no quote -- or a file that cannot be read -- is said on the bar
+    /// before anything is typed, and no empty tab is left for it.
+    fn start_ghost_tab(&mut self, args: &nn_app::cli::Args) -> Option<usize> {
+        let request = args.ghost.as_ref()?;
+        let script = match nn_shared::ghost::script(request, args.ghost_speed, ghost_seed()) {
+            Ok(script) => script,
+            Err(said) => {
+                self.status.set_message(Some(said));
+                return None;
+            }
+        };
+        let tab = blank_tab(&self.settings, &self.langs);
+        self.tabs.push(tab);
+        self.active = self.tabs.len() - 1;
+        self.after_tab_change();
+        self.ghost = Some(nn_shared::ghost::Typist::new(script));
+        self.ghost_at = std::time::Instant::now();
+        Some(self.active)
+    }
+
+    /// Types a quote in a tab of its own, which is the About box's Easter egg.
+    fn type_quote(&mut self, request: &nn_shared::ghost::Request) {
+        match nn_shared::ghost::script(request, nn_shared::ghost::Speed::Fast, ghost_seed()) {
+            Ok(script) => {
+                let tab = blank_tab(&self.settings, &self.langs);
+                self.tabs.push(tab);
+                self.active = self.tabs.len() - 1;
+                self.after_tab_change();
+                self.ghost = Some(nn_shared::ghost::Typist::new(script));
+                self.ghost_at = std::time::Instant::now();
+            }
+            Err(said) => self.status.set_message(Some(said)),
+        }
+    }
+
+    /// The quote a selection names, when the Easter eggs are allowed.
+    ///
+    /// One line and nothing else: a selection that wraps a line is a paragraph
+    /// being read, not a name being typed.
+    fn selected_quote(&mut self) -> Option<nn_shared::ghost::Request> {
+        if !self.eggs {
+            return None;
+        }
+        let name = self.tabs.get(self.active)?.editor.selected_text();
+        let name = name.trim().to_string();
+        if name.is_empty() || name.contains('\n') {
+            return None;
+        }
+        nn_shared::ghost::named(&name)?;
+        Some(nn_shared::ghost::Request::Quote(name))
+    }
+
+    /// Appends the next stretch of the ghost typing, if one is running.
+    ///
+    /// The text goes in through the editor rather than through the paste path: a
+    /// paste is a macro step and a clipboard event, and a launch that types for
+    /// the reader is neither.
+    fn type_ghost(&mut self) {
+        let Some(mut typist) = self.ghost.take() else {
+            return;
+        };
+        let now = std::time::Instant::now();
+        let dt = now
+            .saturating_duration_since(self.ghost_at)
+            .as_secs_f32()
+            .clamp(0.0, 0.25);
+        self.ghost_at = now;
+        let chunk = typist.advance(dt).to_string();
+        let done = typist.done();
+        if !chunk.is_empty() {
+            // The window's own edit path, which re-lexes from the line the caret
+            // was on and refreshes everything an edit can move. Not `edit`: a
+            // macro has no business recording what a launch typed.
+            self.after_edit(|editor| {
+                editor.insert(&chunk);
+            });
+        }
+        if !done {
+            self.ghost = Some(typist);
+        } else {
+            self.window.request_redraw();
+        }
     }
 
     /// The close itself, once no question is left.
@@ -13395,12 +13528,20 @@ impl nn_shared::host::Host for State {
     }
 
     fn about(&mut self) {
+        // The manual's Easter egg: a selection naming one of the quotes types it
+        // in a new tab instead of opening the box. `noEasterEggs.xml` turns this
+        // half off, and the switches on the command line stay on either way.
+        if let Some(request) = self.selected_quote() {
+            self.type_quote(&request);
+            return;
+        }
         self.about.open();
     }
 
     fn check_for_updates(&mut self) {
         self.start_update_check();
     }
+
 
     fn text_command(&mut self, action: Action) {
         self.run_text_command(action);
@@ -14104,6 +14245,11 @@ impl ApplicationHandler<UserEvent> for App {
         }
         // The room's own frame timer, and the idle one that opens it.
         state.tick_playground();
+        // Ghost typing's frame, on the same clock and only while a script is
+        // still arriving.
+        if state.ghost.is_some() {
+            state.type_ghost();
+        }
         state.repaint_due();
         match state.next_wake() {
             Some(wait) => event_loop.set_control_flow(ControlFlow::WaitUntil(

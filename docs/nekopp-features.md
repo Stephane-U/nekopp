@@ -223,17 +223,24 @@ single-dash spellings:
       -pluginMessage   the Notepad++ spelling of --plugin-message (-pluginMessage=STRING)
       -quickPrint      print the document in front and exit
       -notepadStyleCmdline  read /p, the shell's print word, as -quickPrint
+      -qn              type one of this build's quotes (-qn=NAME, or -qn=random)
+      -qt              ghost type this text (-qt="Text")
+      -qf              ghost type the content of this file (-qf="ContentFilePath")
+      -qSpeed1         ghost type slowly
+      -qSpeed2         ghost type fast (the default)
+      -qSpeed3         ghost type at the fastest speed
 ```
 
 `npp-tui` reads the same switches from the same parser, so a command line works
 in either program and `-ro` cannot come to mean two things.
 
-The ten single-dash words are spelled the way Notepad++ spells them, and a
+The sixteen single-dash words are spelled the way Notepad++ spells them, and a
 word after one dash is a switch rather than a cluster of letters: `-ro` is
-read-only, not `-r -o`. Two of them take a value: `-udl=My UDL Name`, with the
+read-only, not `-r -o`. Five of them take a value: `-udl=My UDL Name`, with the
 quotes the shell needs for the spaces and none for a name without any, which is
-what the manual says, and `-pluginMessage=NAME_ARG=VALUE`, which is quoted as a
-whole because a semicolon ends a shell command.
+what the manual says, `-pluginMessage=NAME_ARG=VALUE`, which is quoted as a
+whole because a semicolon ends a shell command, and the three ghost typing words
+below.
 
 `--language` takes a name from the language table, so `-L Python` and
 `--language=Rust` do what they say. It is spelled `-L` rather than Notepad++'s
@@ -305,6 +312,29 @@ arguments mean -- so a malformed pair is the plugin's to ignore. A launch that
 carries one opens a window of its own, for the same reason `-noPlugin` does:
 the window that is already up read its plugins at start-up, and handing it the
 string over the single-instance bus would drop it silently.
+
+**Ghost typing.** `-qt="Text"`, `-qf="ContentFilePath"` and `-qn="Name"` launch
+the editor to type for you: the text arrives in an untitled buffer a frame at a
+time, which is the Easter egg the manual describes and the only feature here
+whose whole effect is watching it happen. The three name one text between them
+and a line that carries two is refused rather than resolved. `-qSpeed1`, `-qSpeed2`
+and `-qSpeed3` are the speed -- twenty, a hundred and sixty and sixteen hundred
+characters a second -- and the middle one is the default, because a launch that
+named no speed still types. `-qn` ignores the speed it was given, which is the
+manual's own caveat, and takes one of the quotes this build carries (`plain
+text`, `caret`, `cell`, `test`, `undo`, `gpl`) or `random` for one of them by
+clock. A name nothing carries is refused by name, and with the list of the ones
+that are there. `-qf` reads the file through the document reader rather than as
+bytes, so a UTF-16 or declared-code-page file types as it would open. The
+manual's `-lLang` is this build's `-L`, and it highlights the document the run
+writes.
+
+The same Easter egg has a second door: select a name in a document and press `F1`
+(`? > About Neko++`) and, instead of the About box, the editor opens a tab and
+types that quote. A selection that wraps a line, or names nothing, opens the box.
+A zero-byte `noEasterEggs.xml` in the configuration directory turns this half off
+-- the switches stay on either way, because a command line is an explicit request
+and a selection under `F1` is a word somebody happened to highlight.
 
 `--call` is the one switch that opens nothing while the editor runs: it hands a
 JSON request to the window that is already running and prints the answer.
@@ -5213,3 +5243,9 @@ warranty, in the box rather than in a terminal a window does not have. It also
 names the version. Its one interactive element is the LinkedIn address, drawn in
 the theme's link colour and opened with the desktop's handler; the licence itself
 is a row in the Help menu, one click away from the paragraph that explains it.
+
+The box has one other way in, which is an Easter egg rather than a feature: with a
+selection that names one of the quotes this build carries, `F1` opens a document
+and types it instead. "Ghost typing", under the command line, lists the names. A
+zero-byte `noEasterEggs.xml` in the configuration directory closes that door and
+leaves the box as an ordinary box.

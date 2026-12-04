@@ -32,6 +32,8 @@
 
 use std::path::PathBuf;
 
+use crate::ghost;
+
 /// What the command line asked for.
 ///
 /// `files` is ordered: the first file is the one that gets focus, the rest open
@@ -137,6 +139,19 @@ pub struct Args {
     /// named. That difference is the whole reason the reference has two
     /// switches for one watcher.
     pub monitor_all: bool,
+    /// The text this launch types into a document of its own.
+    ///
+    /// Notepad++'s ghost typing, and an Easter egg rather than a feature to work
+    /// in: `-qt="Text"` types the text, `-qf="ContentFilePath"` types a file's
+    /// content and `-qn="Name"` types one of the quotes this build carries. The
+    /// document is not opened -- it is written, a frame at a time, in a buffer
+    /// with no name, which is what the manual describes.
+    pub ghost: Option<ghost::Request>,
+    /// How fast the ghost typing arrives, from `-qSpeed1|2|3`.
+    ///
+    /// Ignored by `-qn`, which is the manual's own caveat: a quote is a fixed
+    /// thing and its speed is part of it.
+    pub ghost_speed: ghost::Speed,
     /// A string handed to every plugin once, at startup.
     ///
     /// Notepad++'s `-pluginMessage="..."`. The whole string goes to every
@@ -175,6 +190,10 @@ impl Args {
             || self.monitor
             || self.monitor_all
             || self.plugin_message.is_some()
+            // A ghost-type run is a document being written in front of the
+            // reader, so it is a window of its own rather than a path handed to
+            // the one that is up.
+            || self.ghost.is_some()
     }
 
     /// The caret position as zero-based `(line, column)`, when one was asked
@@ -264,6 +283,18 @@ enum Word {
     PluginMessage,
     /// `-notepadStyleCmdline`.
     NotepadStyle,
+    /// `-qn=NAME`, the ghost typing quote.
+    Quote,
+    /// `-qt=TEXT`, the ghost typing text.
+    GhostText,
+    /// `-qf=PATH`, the ghost typing file.
+    GhostFile,
+    /// `-qSpeed1`.
+    Slowest,
+    /// `-qSpeed2`.
+    Middle,
+    /// `-qSpeed3`.
+    Quickest,
 }
 
 /// The single-dash spellings Notepad++ uses for switches that are not one
@@ -312,6 +343,24 @@ const DASHED: &[(&str, Word, &str)] = &[
         Word::NotepadStyle,
         "read /p, the shell's print word, as -quickPrint",
     ),
+    (
+        "qn",
+        Word::Quote,
+        "type one of this build's quotes (-qn=NAME, or -qn=random)",
+    ),
+    (
+        "qt",
+        Word::GhostText,
+        "ghost type this text (-qt=\"Text\")",
+    ),
+    (
+        "qf",
+        Word::GhostFile,
+        "ghost type the content of this file (-qf=\"ContentFilePath\")",
+    ),
+    ("qSpeed1", Word::Slowest, "ghost type slowly"),
+    ("qSpeed2", Word::Middle, "ghost type fast (the default)"),
+    ("qSpeed3", Word::Quickest, "ghost type at the fastest speed"),
 ];
 
 /// The usage text, built from [`SWITCHES`].
@@ -478,6 +527,28 @@ where
                     });
                     continue;
                 }
+                // The three ghost typing words, each naming one text. Two of them
+                // on one line is refused rather than resolved: a launch can type
+                // one thing, and keeping the last would be a silence.
+                if matches!(*switch, Word::Quote | Word::GhostText | Word::GhostFile) {
+                    let value = match tail {
+                        Some(value) => value.to_string(),
+                        None => rest
+                            .next()
+                            .ok_or_else(|| format!("-{canonical} needs a value"))?,
+                    };
+                    if out.ghost.is_some() {
+                        return Err(
+                            "-qn, -qt and -qf name one text between them, not three".to_string()
+                        );
+                    }
+                    out.ghost = Some(match switch {
+                        Word::Quote => ghost::Request::Quote(value),
+                        Word::GhostText => ghost::Request::Text(value),
+                        _ => ghost::Request::File(PathBuf::from(value)),
+                    });
+                    continue;
+                }
                 if tail.is_some() {
                     return Err(format!("-{canonical} takes no value"));
                 }
@@ -491,8 +562,15 @@ where
                     Word::Monitor => out.monitor = true,
                     Word::MonitorAll => out.monitor_all = true,
                     Word::NotepadStyle => notepad_style = true,
+                    Word::Slowest => out.ghost_speed = ghost::Speed::Slow,
+                    Word::Middle => out.ghost_speed = ghost::Speed::Fast,
+                    Word::Quickest => out.ghost_speed = ghost::Speed::Fastest,
                     // Read above, where the value was taken.
-                    Word::Udl | Word::PluginMessage => {}
+                    Word::Udl
+                    | Word::PluginMessage
+                    | Word::Quote
+                    | Word::GhostText
+                    | Word::GhostFile => {}
                 }
                 continue;
             }
@@ -945,6 +1023,47 @@ mod tests {
         // it the string over the bus would drop it silently.
         let a = args(&["-pluginMessage=A.x=1"]);
         assert!(a.opens_its_own_window());
+    }
+
+    #[test]
+    fn ghost_typing_is_read_from_the_three_words_and_the_speeds() {
+        // `-qn`, `-qt` and `-qf` name one text between them, in the manual's own
+        // spellings.
+        assert_eq!(
+            args(&["-qn=caret"]).ghost,
+            Some(ghost::Request::Quote("caret".to_string()))
+        );
+        assert_eq!(
+            args(&["-qt", "Hello there"]).ghost,
+            Some(ghost::Request::Text("Hello there".to_string()))
+        );
+        assert_eq!(
+            args(&["-qf=/tmp/poem.txt"]).ghost,
+            Some(ghost::Request::File(PathBuf::from("/tmp/poem.txt")))
+        );
+        assert_eq!(args(&["x.txt"]).ghost, None);
+        // The speed is a switch of its own and defaults to the middle one: the
+        // manual's speed switches are optional, and a launch that named none
+        // still types.
+        assert_eq!(args(&[]).ghost_speed, ghost::Speed::Fast);
+        assert_eq!(args(&["-qSpeed1"]).ghost_speed, ghost::Speed::Slow);
+        assert_eq!(args(&["-qSpeed2"]).ghost_speed, ghost::Speed::Fast);
+        assert_eq!(args(&["-qSpeed3"]).ghost_speed, ghost::Speed::Fastest);
+        // `-lLang` is the language the manual pairs with these, and it stays the
+        // switch it always was: the two are separate fields because a ghost-type
+        // run can ask for a highlighter and a plain launch can name one.
+        let both = args(&["-qt=hi", "-LRust"]);
+        assert_eq!(both.language.as_deref(), Some("Rust"));
+        assert!(both.ghost.is_some());
+        // Two texts on one line is refused rather than the last one winning.
+        let error = parse(["-qn=caret", "-qt=hi"]).unwrap_err();
+        assert!(error.contains("-qn"), "{error}");
+        // A word with no value says which one wanted one.
+        let error = parse(["-qt"]).unwrap_err();
+        assert!(error.contains("-qt"), "{error}");
+        // A ghost-type run is a window of its own: the window that is up has
+        // already typed whatever it was typing.
+        assert!(args(&["-qt=hi"]).opens_its_own_window());
     }
 
     #[test]
