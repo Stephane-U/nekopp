@@ -13,6 +13,12 @@ regex = "1.13"
 # line-breaking classes and their pair table, which is the part of word wrap
 # that a language with no spaces in it needs.
 unicode-linebreak = "0.1"
+# The five multi-byte legacy sets: Shift-JIS, Big5, GB2312, Windows-949 and
+# EUC-KR. Each is a state machine and a table too large to write out by hand,
+# so they come from the crate the Encoding Standard is implemented in: pure
+# Rust, no build script, and a malformed sequence is reported rather than
+# guessed at.
+encoding_rs = "0.8"
 
 [features]
 # The fixture plugin in `plugin::fixture`. Off by default: the editor and the

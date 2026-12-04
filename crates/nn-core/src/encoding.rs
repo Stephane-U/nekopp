@@ -15,16 +15,28 @@
 
 //! Text encodings.
 //!
-//! Two families. The Unicode ones -- UTF-8 with and without a BOM, UTF-16 in
+//! Three families. The Unicode ones -- UTF-8 with and without a BOM, UTF-16 in
 //! both byte orders -- are variable-width and carry their own byte-order mark.
-//! The legacy ones are single-byte code pages, and there are forty-one of them
-//! because that is how many Notepad++ lists under Encoding > Character sets.
+//! The single-byte legacy ones are the forty-one code pages Notepad++ lists
+//! under Encoding > Character sets. The multi-byte legacy ones are the five
+//! Chinese, Japanese and Korean rows, which are four sets because two of the
+//! rows name the older half of a set that already contains them: GBK holds
+//! every GB2312 character, and one Korean decoder reads both Windows-949 and
+//! EUC-KR.
 //!
 //! ISO 8859-1 is not a special case here: it is one of the forty-one, and it is
 //! also the fallback `detect` reaches for, because every byte maps to a character
 //! and so no file is ever unreadable.
+//!
+//! The multi-byte sets are not written out here. Each is a state machine and a
+//! table an order of magnitude larger than a single-byte page, and
+//! [`encoding_rs`] has all four, tested against the Encoding Standard and pure
+//! Rust with no build script. What this module keeps is the part that is a
+//! decision rather than a table: which set a file is in.
 
 use std::borrow::Cow;
+
+use encoding_rs::{BIG5, EUC_KR, GBK, SHIFT_JIS};
 
 use crate::codepage::CodePage;
 
@@ -40,6 +52,23 @@ pub enum Encoding {
     Utf16Le,
     /// UTF-16 big-endian, preceded by `FE FF`.
     Utf16Be,
+    /// Shift-JIS, read as Windows-31J: the Japanese set.
+    ShiftJis,
+    /// Big5, read as Windows-950: the traditional Chinese set.
+    Big5,
+    /// GB2312, read as GBK, which holds every GB2312 character.
+    ///
+    /// The menu row says GB2312 because that is the set the file was written
+    /// in; the decoder is the wider one, so a file that strays outside the
+    /// older repertoire still opens instead of filling with `U+FFFD`.
+    Gb2312,
+    /// EUC-KR, read as Windows-949, which is KS X 1001 plus the syllables it
+    /// leaves out.
+    ///
+    /// One decoder for both Korean rows on the menu, because they are one set
+    /// read by two names: EUC-KR is the older half of Windows-949, and a file
+    /// written in either decodes correctly through the wider table.
+    EucKr,
     /// A single-byte code page.
     ///
     /// One variant rather than forty-one because they differ only in their
@@ -56,7 +85,13 @@ impl Encoding {
             Encoding::Utf8Bom => &[0xEF, 0xBB, 0xBF],
             Encoding::Utf16Le => &[0xFF, 0xFE],
             Encoding::Utf16Be => &[0xFE, 0xFF],
-            Encoding::CodePage(_) => &[],
+            // The multi-byte sets are never marked: a byte-order mark is a
+            // Unicode idea, and a file in one of them has no bytes to spare.
+            Encoding::ShiftJis
+            | Encoding::Big5
+            | Encoding::Gb2312
+            | Encoding::EucKr
+            | Encoding::CodePage(_) => &[],
         }
     }
 
@@ -67,6 +102,10 @@ impl Encoding {
             Encoding::Utf8Bom => "UTF-8 BOM",
             Encoding::Utf16Le => "UTF-16 LE",
             Encoding::Utf16Be => "UTF-16 BE",
+            Encoding::ShiftJis => "Shift-JIS",
+            Encoding::Big5 => "Big5",
+            Encoding::Gb2312 => "GB2312",
+            Encoding::EucKr => "EUC-KR",
             Encoding::CodePage(page) => page.name(),
         }
     }
@@ -83,6 +122,13 @@ impl Encoding {
             Encoding::Utf8Bom => "utf-8-bom".to_string(),
             Encoding::Utf16Le => "utf-16-le".to_string(),
             Encoding::Utf16Be => "utf-16-be".to_string(),
+            // A multi-byte set is stored under its own name normalised, like a
+            // code page: `Shift-JIS` is `shiftjis`, which is the word the menu
+            // row and the settings line share.
+            Encoding::ShiftJis
+            | Encoding::Big5
+            | Encoding::Gb2312
+            | Encoding::EucKr => normalise_name(self.name()),
             Encoding::CodePage(page) => normalise_name(page.name()),
         }
     }
@@ -100,8 +146,13 @@ impl Encoding {
 
     /// Identifies the encoding of `bytes`.
     ///
-    /// A BOM is authoritative. Without one we accept UTF-8 if it validates and
-    /// fall back to Latin-1, which can represent any byte sequence without loss.
+    /// A BOM is authoritative. Without one we accept UTF-8 if it validates,
+    /// then take a declaration the file makes about itself, then look for the
+    /// shape of one of the four multi-byte sets, and fall back to Latin-1, which
+    /// can represent any byte sequence without loss. The order is the order of
+    /// how much the evidence is worth: a mark and a valid UTF-8 sequence are
+    /// proofs, a declaration is a statement, and the multi-byte layouts are the
+    /// best guess available for a file that says nothing.
     pub fn detect(bytes: &[u8]) -> Self {
         if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
             return Encoding::Utf8Bom;
@@ -122,6 +173,14 @@ impl Encoding {
         if let Some(declared) = Encoding::declared(bytes) {
             return declared;
         }
+        // Then the multi-byte sets, whose byte layouts are structured enough to
+        // recognise, and before the single-byte guesses below: a Shift-JIS file
+        // read as ISO 8859-1 is the mojibake this entry was written about, and
+        // the menu is not a route out of it unless the reader already suspects
+        // the answer.
+        if let Some(multi) = Encoding::detected_multibyte(bytes) {
+            return multi;
+        }
         // Windows-1252 and ISO 8859-1 agree on every byte but eleven of them, and
         // those eleven are the reason a file from a Windows editor opens with
         // punctuation that reads as line noise: a curly apostrophe, an em dash, a
@@ -133,6 +192,62 @@ impl Encoding {
             return Encoding::CodePage(CodePage::Windows1252);
         }
         Encoding::CodePage(CodePage::Iso8859_1)
+    }
+
+    /// The multi-byte set `bytes` are written in, when the shape of the bytes
+    /// says so.
+    ///
+    /// Every candidate has to decode the whole buffer with no replacement
+    /// character in it -- one broken pair anywhere and this is not that set's
+    /// file. Past that the three answers are asked for in the order of how much
+    /// their evidence is worth:
+    ///
+    /// - Japanese, because kana appear in Japanese and in nothing else. Two of
+    ///   them in a file are as near to a proof as a guess about bytes gets, and
+    ///   the rest of the file may be kanji this build cannot place.
+    /// - Korean, because Hangul text is Hangul *and nothing else*: read the same
+    ///   bytes as Korean and a Chinese sentence comes back as a mixture of
+    ///   syllables, jamo and symbols, while a Korean sentence comes back as
+    ///   syllables, spaces and full stops. So the test is that every non-ASCII
+    ///   character of the Korean reading is a syllable, which no Chinese file
+    ///   passes and an ordinary Korean one does.
+    /// - Chinese, which is the pair validation cannot separate: the common
+    ///   characters of both sets are two bytes with a lead in `0xA1..=0xF9`, and
+    ///   most such pairs are defined in both tables. It is settled on the one
+    ///   pattern that differs: GB2312 keeps every pair inside `0xA1..=0xFE`, and
+    ///   Big5 spends the trailers `0x40..=0x7E` on the characters it uses most.
+    ///
+    /// This is a guess about which of four byte layouts a file was written in,
+    /// meant to be right for the ordinary file rather than for every file: a
+    /// Japanese page of nothing but kanji reads as Chinese, a mainline file that
+    /// uses a GBK trailer below `0xA1` reads as Big5. The Encoding menu is the
+    /// correction, which is why this only ever runs on a file that no
+    /// declaration and no byte-order mark has already named.
+    fn detected_multibyte(bytes: &[u8]) -> Option<Encoding> {
+        if script_evidence(bytes, Encoding::ShiftJis, is_kana) >= CJK_ENOUGH {
+            return Some(Encoding::ShiftJis);
+        }
+        if pure_script_evidence(bytes, Encoding::EucKr, is_hangul) >= CJK_ENOUGH {
+            return Some(Encoding::EucKr);
+        }
+        chinese_set(bytes)
+    }
+
+    /// The decoder a multi-byte set reads and writes through, and `None` for
+    /// every set this build maps itself.
+    const fn multibyte(self) -> Option<&'static encoding_rs::Encoding> {
+        match self {
+            Encoding::ShiftJis => Some(SHIFT_JIS),
+            Encoding::Big5 => Some(BIG5),
+            // GB2312 is a subset of GBK, and the decoder for the wider set reads
+            // every file the narrower one can be written in.
+            Encoding::Gb2312 => Some(GBK),
+            // Encoding-rs's EUC-KR *is* the Windows-949 table -- the Encoding
+            // Standard's `euc-kr` label points at it -- so the two Korean rows
+            // on the menu are one decoder.
+            Encoding::EucKr => Some(EUC_KR),
+            _ => None,
+        }
     }
 
     /// Whether `bytes` hold a byte Windows-1252 gives a character and ISO 8859-1
@@ -221,6 +336,18 @@ fn has_windows1252_byte(bytes: &[u8]) -> bool {
                     .collect();
                 Cow::Owned(decoded)
             }
+            Encoding::ShiftJis | Encoding::Big5 | Encoding::Gb2312 | Encoding::EucKr => {
+                // A sequence the set does not define becomes `U+FFFD` here too,
+                // which is the promise every other arm makes: an editor opens
+                // the file and shows the page, and the reader can see that
+                // something in it is not text. No BOM handling, because these
+                // sets have no mark to handle.
+                let (text, _) = self
+                    .multibyte()
+                    .expect("a multi-byte set has a decoder")
+                    .decode_without_bom_handling(body);
+                text
+            }
         }
     }
 
@@ -260,9 +387,165 @@ fn has_windows1252_byte(bytes: &[u8]) -> bool {
                     });
                 }
             }
+            Encoding::ShiftJis | Encoding::Big5 | Encoding::Gb2312 | Encoding::EucKr => {
+                out.extend_from_slice(&encode_multibyte(self, text));
+            }
         }
         out
     }
+}
+
+/// How many characters of one script make a file that script's set.
+///
+/// Two, not one. A pair of adjacent high bytes is one character of some
+/// multi-byte set whatever they were meant to be -- `0xE9 0xE9` is `éé` in
+/// ISO 8859-1 and one Hangul syllable in EUC-KR -- and one accented French word
+/// must not open as Korean. Two are two pairs in a row and one word of prose,
+/// which is the point where the coincidence runs out.
+const CJK_ENOUGH: usize = 2;
+
+/// How many characters of `script` the bytes hold once decoded as `encoding`.
+///
+/// Zero when the set cannot read the bytes at all, which is what makes the
+/// answer evidence rather than a guess: a byte sequence that leaves a
+/// replacement character behind is not this set's file.
+fn script_evidence(bytes: &[u8], encoding: Encoding, script: fn(char) -> bool) -> usize {
+    decode_clean(bytes, encoding).map_or(0, |text| {
+        text.chars().filter(|&ch| script(ch)).count()
+    })
+}
+
+/// `bytes` decoded as `encoding`, or `None` when the set cannot read all of it.
+fn decode_clean(bytes: &[u8], encoding: Encoding) -> Option<Cow<'_, str>> {
+    encoding
+        .multibyte()?
+        .decode_without_bom_handling_and_without_replacement(bytes)
+}
+
+/// How many characters of `script` the bytes hold, when it holds nothing else.
+///
+/// The test that separates Korean from the two Chinese sets: read Chinese bytes
+/// as Korean and the answer is a mixture -- a syllable out of the Windows-949
+/// extension, a jamo, a symbol, an ideograph that came through whole -- while
+/// read Korean bytes as Korean and every character above ASCII is a syllable.
+/// So a reading with anything else in it is not Korean, whatever else it holds,
+/// and counts for nothing here.
+fn pure_script_evidence(bytes: &[u8], encoding: Encoding, script: fn(char) -> bool) -> usize {
+    decode_clean(bytes, encoding).map_or(0, |text| {
+        let mut count = 0;
+        for ch in text.chars() {
+            if ch.is_ascii() {
+                continue;
+            }
+            if !script(ch) {
+                return 0;
+            }
+            count += 1;
+        }
+        count
+    })
+}
+
+/// Which of the two Chinese sets the bytes belong to, when either reads them.
+///
+/// The pair is the one place where validation cannot decide: the common
+/// characters of both sets are two bytes with a lead in `0xA1..=0xF9`, and most
+/// such pairs are defined in both tables, so a Big5 sentence and a GB2312
+/// sentence of the same length both decode cleanly either way. What does not
+/// overlap is the trailers: GB2312 keeps every pair inside `0xA1..=0xFE`, and
+/// Big5 spends `0x40..=0x7E` on the characters it uses most, which is a byte
+/// range a GB2312 file never holds. So a file with one short trailer is Big5,
+/// and everything else that reads as both is the mainland set -- the more
+/// common of the two, and the one whose decoder is a superset.
+fn chinese_set(bytes: &[u8]) -> Option<Encoding> {
+    let simplified = script_evidence(bytes, Encoding::Gb2312, is_ideograph);
+    let traditional = script_evidence(bytes, Encoding::Big5, is_ideograph);
+    if traditional >= CJK_ENOUGH && has_short_trail(bytes) {
+        return Some(Encoding::Big5);
+    }
+    if simplified >= CJK_ENOUGH {
+        return Some(Encoding::Gb2312);
+    }
+    (traditional >= CJK_ENOUGH).then_some(Encoding::Big5)
+}
+
+/// Whether any two-byte pair in `bytes` has a trailer in `0x40..=0x7E`.
+///
+/// Only asked of bytes that a set has already decoded without replacement, so
+/// every high byte starts a pair: a pair cannot be broken, and a lone high byte
+/// cannot be read as one.
+fn has_short_trail(bytes: &[u8]) -> bool {
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] < 0x80 {
+            index += 1;
+            continue;
+        }
+        match bytes.get(index + 1) {
+            Some(&trail) if (0x40..=0x7E).contains(&trail) => return true,
+            Some(_) => index += 2,
+            None => return false,
+        }
+    }
+    false
+}
+
+/// Whether `ch` is kana: the script that says a file is Japanese.
+///
+/// The halfwidth forms are left out on purpose. Single bytes in `0xA1..=0xDF`
+/// are all halfwidth katakana to Shift-JIS, and they are also the accented
+/// letters and guillemets of Western Europe to ISO 8859-1: a French file that
+/// quotes a word would otherwise open as Japanese. A file of nothing but
+/// halfwidth kana opens as Latin-1 and the menu's row corrects it, which is the
+/// trade for not opening every quoted French sentence upside down.
+fn is_kana(ch: char) -> bool {
+    matches!(ch, '\u{3040}'..='\u{30FF}')
+}
+
+/// Whether `ch` is a Hangul syllable or a jamo: the script that says Korean.
+fn is_hangul(ch: char) -> bool {
+    matches!(ch, '\u{AC00}'..='\u{D7A3}' | '\u{1100}'..='\u{11FF}')
+}
+
+/// Whether `ch` is a CJK ideograph, in the unified block or the extension the
+/// rarer characters live in. What the two Chinese sets have in common, which is
+/// why it can only say "one of them" on its own.
+fn is_ideograph(ch: char) -> bool {
+    matches!(ch, '\u{4E00}'..='\u{9FFF}' | '\u{3400}'..='\u{4DBF}')
+}
+
+/// `text` in a multi-byte set, with `?` wherever the set has no character.
+///
+/// [`encoding_rs`] writes a character it cannot map as an HTML numeric reference
+/// -- `&#29483;` for a cat in Big5 -- because the Encoding Standard is about web
+/// forms and a form has to carry the value somewhere. A file is not a form: the
+/// reference would be text the reader never typed, and it would read back as
+/// seven characters the next time the file opened. So the fallback here is the
+/// one the single-byte arm uses, a `?` per character, and the rest of the file is
+/// written unchanged.
+///
+/// The per-character pass only runs on a file that has one of them. A save of a
+/// file with nothing unmappable in it -- which is nearly every save -- pays one
+/// call and no correction.
+fn encode_multibyte(encoding: Encoding, text: &str) -> Vec<u8> {
+    let codec = encoding
+        .multibyte()
+        .expect("a multi-byte set has a decoder");
+    let (bytes, _, unmappable) = codec.encode(text);
+    if !unmappable {
+        return bytes.into_owned();
+    }
+    let mut out = Vec::with_capacity(bytes.len());
+    for ch in text.chars() {
+        let mut buffer = [0u8; 4];
+        let (bytes, _, unmappable) = codec.encode(ch.encode_utf8(&mut buffer));
+        if unmappable {
+            out.push(b'?');
+        } else {
+            out.extend_from_slice(&bytes);
+        }
+    }
+    out
 }
 
 /// The `encoding` of an XML declaration at the start of `text`.
@@ -331,6 +614,19 @@ fn encoding_by_name(name: &str) -> Option<Encoding> {
         "latin9" => "iso885915".to_string(),
         other => other.to_string(),
     };
+    // The five multi-byte rows, under the names a document or a settings line
+    // writes them as. The Korean pair is deliberately one answer: the two rows
+    // are one decoder, so `euc-kr` and `windows-949` cannot disagree.
+    match wanted.as_str() {
+        "shiftjis" | "sjis" | "mskanji" | "windows31j" | "cp932" => {
+            return Some(Encoding::ShiftJis)
+        }
+        "big5" | "csbig5" | "windows950" | "cp950" => return Some(Encoding::Big5),
+        "gb2312" | "gbk" | "csgb2312" | "cp936" => return Some(Encoding::Gb2312),
+        "euckr" | "cseuckr" | "ksc56011987" | "ksc5601" | "windows949" | "cp949"
+        | "korean" => return Some(Encoding::EucKr),
+        _ => {}
+    }
     if let Some(page) = page_named(&wanted) {
         return Some(Encoding::CodePage(page));
     }
@@ -516,10 +812,22 @@ mod tests {
 
     #[test]
     fn a_declaration_this_build_cannot_read_falls_back_to_latin1() {
-        let unknown = b"<meta charset=\"shift_jis\">\xFF";
+        // A set this build has no table for -- the five multi-byte ones have
+        // one now, which is why the example is EUC-JP rather than Shift-JIS.
+        let unknown = b"<meta charset=\"euc-jp\">\xFF";
         assert_eq!(
             Encoding::detect(unknown),
             Encoding::CodePage(CodePage::Iso8859_1)
+        );
+        // A declaration naming one of the five is read, and read early: the
+        // statement in the file beats anything the bytes look like.
+        assert_eq!(
+            Encoding::declared(b"<meta charset=\"shift_jis\">"),
+            Some(Encoding::ShiftJis)
+        );
+        assert_eq!(
+            Encoding::declared(b"<meta charset=\"euc-kr\">"),
+            Some(Encoding::EucKr)
         );
         // And a declared set is found under the spellings editors write.
         for name in ["iso-8859-1", "ISO_8859-1", "latin1", "cp819"] {
@@ -541,12 +849,192 @@ mod tests {
     }
 
     #[test]
+    fn four_variants_answer_for_the_five_menu_rows() {
+        // The Chinese, Japanese and Korean rows of Notepad++'s Encoding menu
+        // select four sets, because two of the rows name the older half of a set
+        // that already contains them: GB2312 of GBK, and EUC-KR of Windows-949.
+        assert_eq!(Encoding::ShiftJis.name(), "Shift-JIS");
+        assert_eq!(Encoding::Big5.name(), "Big5");
+        assert_eq!(Encoding::Gb2312.name(), "GB2312");
+        assert_eq!(Encoding::EucKr.name(), "EUC-KR");
+        // The words a settings file stores, which is the name normalised.
+        assert_eq!(Encoding::ShiftJis.key(), "shiftjis");
+        assert_eq!(Encoding::Big5.key(), "big5");
+        assert_eq!(Encoding::Gb2312.key(), "gb2312");
+        assert_eq!(Encoding::EucKr.key(), "euckr");
+        // A document or an imported configuration names them every way there is.
+        for (name, encoding) in [
+            ("Shift_JIS", Encoding::ShiftJis),
+            ("shift-jis", Encoding::ShiftJis),
+            ("sjis", Encoding::ShiftJis),
+            ("MS_Kanji", Encoding::ShiftJis),
+            ("cp932", Encoding::ShiftJis),
+            ("big5", Encoding::Big5),
+            ("csBig5", Encoding::Big5),
+            ("cp950", Encoding::Big5),
+            ("gb2312", Encoding::Gb2312),
+            ("GBK", Encoding::Gb2312),
+            ("csGB2312", Encoding::Gb2312),
+            ("cp936", Encoding::Gb2312),
+            ("euc-kr", Encoding::EucKr),
+            ("csEUCKR", Encoding::EucKr),
+            ("windows-949", Encoding::EucKr),
+            ("ks_c_5601-1987", Encoding::EucKr),
+        ] {
+            assert_eq!(Encoding::by_name(name), Some(encoding), "{name}");
+        }
+        // The two Korean rows cannot disagree about a file, because they are one
+        // decoder: whichever the reader picks, the bytes read the same way.
+        assert_eq!(
+            Encoding::by_name("Windows 949"),
+            Some(Encoding::EucKr),
+            "the menu row's own spelling"
+        );
+        assert_eq!(Encoding::by_name("EUC-KR"), Encoding::by_name("Windows 949"));
+    }
+
+    #[test]
+    fn each_set_round_trips_its_own_text() {
+        for (encoding, text) in [
+            (Encoding::ShiftJis, "日本語のテキストです。"),
+            (Encoding::Big5, "繁體中文測試"),
+            (Encoding::Gb2312, "简体中文测试"),
+            (Encoding::EucKr, "한국어 텍스트입니다."),
+        ] {
+            let bytes = encoding.encode(text);
+            assert_eq!(encoding.decode(&bytes), text, "{encoding:?}");
+            // Nothing is marked, and ASCII passes through untouched.
+            assert!(encoding.bom().is_empty(), "{encoding:?}");
+            assert_eq!(encoding.encode("hello"), b"hello".to_vec(), "{encoding:?}");
+            assert_eq!(encoding.decode(b"hello"), "hello", "{encoding:?}");
+        }
+        // The bytes are the set's own and not UTF-8's: two bytes for one
+        // character, which is what makes these a state machine rather than a
+        // table of 128 entries.
+        assert_eq!(Encoding::ShiftJis.encode("日"), vec![0x93, 0xFA]);
+        assert_eq!(Encoding::Big5.encode("中"), vec![0xA4, 0xA4]);
+        assert_eq!(Encoding::Gb2312.encode("中"), vec![0xD6, 0xD0]);
+        assert_eq!(Encoding::EucKr.encode("한"), vec![0xC7, 0xD1]);
+        // The Korean variant is reading the Windows-949 table, so a syllable KS
+        // X 1001 never had still reads: 0x81 0x41 is 갂, which EUC-KR proper
+        // cannot write at all.
+        assert_eq!(Encoding::EucKr.decode(&[0x81, 0x41]), "갂");
+        // GB2312 is read through GBK, so a character outside the older
+        // repertoire opens as itself rather than as U+FFFD: 镕 is GBK-only.
+        let wide = Encoding::Gb2312.encode("镕");
+        assert_eq!(Encoding::Gb2312.decode(&wide), "镕");
+    }
+
+    #[test]
+    fn a_truncated_trail_byte_is_reported_rather_than_swallowed() {
+        // The case that decides whether the error is reported or guessed at: a
+        // lead byte whose trail is missing. The set may not invent the
+        // character, and it may not lose the ones before it either.
+        for (encoding, text) in [
+            (Encoding::ShiftJis, "日本語"),
+            (Encoding::Big5, "繁體中文"),
+            (Encoding::Gb2312, "简体中文"),
+            (Encoding::EucKr, "한국어"),
+        ] {
+            let bytes = encoding.encode(text);
+            let cut = &bytes[..bytes.len() - 1];
+            let decoded = encoding.decode(cut);
+            assert!(decoded.ends_with('\u{FFFD}'), "{encoding:?}: {decoded:?}");
+            let whole = encoding.decode(&bytes);
+            let head: String = whole.chars().take(whole.chars().count() - 1).collect();
+            assert_eq!(decoded, format!("{head}\u{FFFD}"), "{encoding:?}");
+        }
+        // A trail byte that cannot be one ends the sequence right there, and the
+        // ASCII after it is still ASCII: a newline is not a Shift-JIS trail.
+        assert_eq!(Encoding::ShiftJis.decode(&[0x93, b'\n']), "\u{FFFD}\n");
+    }
+
+    #[test]
+    fn a_file_in_one_of_the_five_opens_as_its_own_set() {
+        for (encoding, text) in [
+            (Encoding::ShiftJis, "日本語のテキストです。"),
+            (Encoding::Big5, "繁體中文測試，好不好？"),
+            (Encoding::Gb2312, "简体中文测试，好不好？"),
+            (Encoding::EucKr, "한국어 텍스트입니다."),
+        ] {
+            let bytes = encoding.encode(text);
+            assert_eq!(Encoding::detect(&bytes), encoding, "{text}");
+            assert_eq!(Encoding::detect(&bytes).decode(&bytes), text, "{text}");
+        }
+        // A declaration still beats the look of the bytes: the file says which
+        // set it is, and a file that says so is not guessed at.
+        let mut declared = b"<meta charset=\"gb2312\">".to_vec();
+        declared.extend(Encoding::Big5.encode("繁體中文測試"));
+        assert_eq!(Encoding::detect(&declared), Encoding::Gb2312);
+        // And a file that is valid UTF-8 is still UTF-8.
+        assert_eq!(Encoding::detect("日本語".as_bytes()), Encoding::Utf8);
+    }
+
+    #[test]
+    fn western_text_is_not_mistaken_for_a_cjk_set() {
+        // Two adjacent high bytes are one character of some multi-byte set by
+        // accident: `éé` is one Hangul syllable in EUC-KR. One is below the bar
+        // a file has to clear.
+        assert_eq!(
+            Encoding::detect(b"caf\xe9\xe9\n"),
+            Encoding::CodePage(CodePage::Iso8859_1)
+        );
+        // A French sentence that quotes a word: 0xAB and 0xBB are halfwidth
+        // katakana to Shift-JIS, which is why halfwidth kana is not evidence.
+        assert_eq!(
+            Encoding::detect(b"il a dit \xabmot\xbb\n"),
+            Encoding::CodePage(CodePage::Iso8859_1)
+        );
+        // The ordinary case, one accented letter in a line of Latin: no pair at
+        // all, so no multi-byte set has anything to say about it.
+        assert_eq!(
+            Encoding::detect(b"caf\xe9\n"),
+            Encoding::CodePage(CodePage::Iso8859_1)
+        );
+        // A file of Latin letters and punctuation is untouched either way.
+        assert_eq!(Encoding::detect(b"plain ascii\n"), Encoding::Utf8);
+    }
+
+    #[test]
+    fn a_character_the_set_has_not_got_is_one_question_mark() {
+        // encoding_rs writes an unmappable character as an HTML numeric
+        // reference -- `&#29483;` -- because the Encoding Standard is about web
+        // forms and a form has to carry the value. A file is not a form, so this
+        // is the `?` the single-byte arm writes instead, and the characters the
+        // set does have are still written exactly.
+        // A character outside the Basic Multilingual Plane is in none of the
+        // four sets: 猫 is not a counter-example, because Big5's Hong Kong
+        // extension does carry it.
+        assert_eq!(Encoding::Big5.encode("a\u{2000B}b"), b"a?b".to_vec());
+        let mut expected = b"a".to_vec();
+        expected.extend(Encoding::Big5.encode("中"));
+        expected.push(b'b');
+        assert_eq!(Encoding::Big5.encode("a中b"), expected);
+        for encoding in [
+            Encoding::ShiftJis,
+            Encoding::Big5,
+            Encoding::Gb2312,
+            Encoding::EucKr,
+        ] {
+            assert_eq!(
+                encoding.encode("a\u{1F389}b"),
+                b"a?b".to_vec(),
+                "{encoding:?}"
+            );
+        }
+    }
+
+    #[test]
     fn every_set_round_trips_through_its_settings_key() {
         let mut all = vec![
             Encoding::Utf8,
             Encoding::Utf8Bom,
             Encoding::Utf16Le,
             Encoding::Utf16Be,
+            Encoding::ShiftJis,
+            Encoding::Big5,
+            Encoding::Gb2312,
+            Encoding::EucKr,
         ];
         all.extend(CodePage::ALL.into_iter().map(Encoding::CodePage));
         for encoding in all {
