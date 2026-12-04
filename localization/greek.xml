@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="Να επιτρέπεται η αυτόματη συμπλήρωση"/>
                 <Item id="Allow Smart Highlighting" name="Να επιτρέπεται η έξυπνη επισήμανση"/>
                 <Item id="Allow Brace Match" name="Να επιτρέπεται η αντιστοίχιση αγκυλών"/>
+                <Item id="Auto-Complete" name="Αυτόματη συμπλήρωση"/>
+                <Item id="Auto-Complete: Characters" name="Αυτόματη συμπλήρωση: χαρακτήρες"/>
+                <Item id="Auto-Complete: Inside Words" name="Αυτόματη συμπλήρωση: στη μέση λέξης"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Αυτόματη συμπλήρωση: παράβλεψη αριθμών"/>
+                <Item id="Auto-Complete: Insert One" name="Αυτόματη συμπλήρωση: εισαγωγή μοναδικού"/>
                 <Item id="Caret Width" name="Πλάτος κέρσορα"/>
                 <Item id="Blink Rate" name="Ρυθμός αναβοσβησίματος"/>
                 <Item id="Frame Width" name="Πλάτος πλαισίου"/>

@@ -2882,6 +2882,19 @@ convenience, and copying a hundred megabytes per keystroke would make it a
 liability. Completion is disabled for documents the editor considers large, and
 the status bar says so rather than showing an empty popup.
 
+The list can also open on its own, the way the manual's Auto-Completion page
+describes: four boxes and a number, the `Auto-Complete` rows of the Preferences list
+front-ends. The number is how many characters have to be typed first -- three by
+default -- and the boxes are whether it happens at all, whether it happens with
+the caret in the middle of a word rather than at its end, whether a word starting
+with a digit is left alone, and whether a list holding one candidate is written
+without being shown. Off is the default for the first box, which is not what
+Notepad++ does and is deliberate: a list on the third letter of every word is the
+first thing people turn off in the other editor, and this build has only ever
+opened it on a chord. The rule is `nn_shared::completion::AutoOptions::opens`, so
+both front-ends open their lists on the same letter. A large file says no, as it
+does for the chord, and says it without a message per keystroke.
+
 Function completion (`Ctrl+Shift+Space`) lists the function declarations the
 symbol scan found, filtered by the same prefix. Parameter hints
 (`Ctrl+Shift+Alt+Space`) show a one-line signature of the call the caret sits

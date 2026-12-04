@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="Permitir autocompletado"/>
                 <Item id="Allow Smart Highlighting" name="Permitir resaltado inteligente"/>
                 <Item id="Allow Brace Match" name="Permitir coincidencia de delimitadores"/>
+                <Item id="Auto-Complete" name="Autocompletado"/>
+                <Item id="Auto-Complete: Characters" name="Autocompletado: caracteres"/>
+                <Item id="Auto-Complete: Inside Words" name="Autocompletado: en medio de una palabra"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Autocompletado: ignorar números"/>
+                <Item id="Auto-Complete: Insert One" name="Autocompletado: insertar único"/>
                 <Item id="Caret Width" name="Ancho del cursor"/>
                 <Item id="Blink Rate" name="Frecuencia del parpadeo"/>
                 <Item id="Frame Width" name="Ancho del marco"/>

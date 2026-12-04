@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="Automatisch aanvullen toestaan"/>
                 <Item id="Allow Smart Highlighting" name="Slimme markering toestaan"/>
                 <Item id="Allow Brace Match" name="Haakjes koppelen toestaan"/>
+                <Item id="Auto-Complete" name="Automatisch aanvullen"/>
+                <Item id="Auto-Complete: Characters" name="Automatisch aanvullen: tekens"/>
+                <Item id="Auto-Complete: Inside Words" name="Automatisch aanvullen: midden in een woord"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Automatisch aanvullen: nummers negeren"/>
+                <Item id="Auto-Complete: Insert One" name="Automatisch aanvullen: enkele invoegen"/>
                 <Item id="Caret Width" name="Cursorbreedte"/>
                 <Item id="Blink Rate" name="Knippersnelheid"/>
                 <Item id="Frame Width" name="Kaderbreedte"/>

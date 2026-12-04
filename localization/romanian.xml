@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="Permite completarea automată"/>
                 <Item id="Allow Smart Highlighting" name="Permite evidențierea inteligentă"/>
                 <Item id="Allow Brace Match" name="Permite potrivirea acoladelor"/>
+                <Item id="Auto-Complete" name="Completarea automată"/>
+                <Item id="Auto-Complete: Characters" name="Completarea automată: caractere"/>
+                <Item id="Auto-Complete: Inside Words" name="Completarea automată: la mijlocul unui cuvânt"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Completarea automată: ignoră numerele"/>
+                <Item id="Auto-Complete: Insert One" name="Completarea automată: inserează unicul"/>
                 <Item id="Caret Width" name="Lățimea cursorului"/>
                 <Item id="Blink Rate" name="Viteza clipirii"/>
                 <Item id="Frame Width" name="Lățimea ramei"/>

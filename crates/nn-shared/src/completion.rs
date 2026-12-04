@@ -35,6 +35,52 @@ use nn_core::{
     WordChars,
 };
 
+/// When the list opens on its own, which is the manual's Auto-Completion page.
+///
+/// The four numbers and switches are one struct rather than five settings read
+/// one at a time, because the answer they give is a single answer: whether the
+/// list should appear under the caret now. Both front-ends ask
+/// [`AutoOptions::opens`] and nothing else, so a box ticked in one shell means
+/// the same keystroke in the other.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct AutoOptions {
+    /// Whether it opens by itself at all.
+    pub enabled: bool,
+    /// How many characters of the word have to be typed first.
+    pub chars: usize,
+    /// Whether it opens with the caret inside a word rather than at its end.
+    pub middle: bool,
+    /// Whether a word that starts with a digit is left alone.
+    pub ignore_numbers: bool,
+    /// Whether a list with one candidate is taken without being shown.
+    pub single: bool,
+}
+
+impl AutoOptions {
+    /// Whether the list should open for `prefix`, typed up to the caret.
+    ///
+    /// `ends_word` is whether the caret stands at the end of the word it is in
+    /// rather than inside it, which is what the manual's "in the middle of a
+    /// word" box decides. A prefix of fewer characters than the page asks for
+    /// never opens anything, and neither does one beginning with a digit when
+    /// the page says to ignore numbers.
+    pub fn opens(&self, prefix: &str, ends_word: bool) -> bool {
+        if !self.enabled {
+            return false;
+        }
+        if prefix.chars().count() < self.chars.max(1) {
+            return false;
+        }
+        if !self.middle && !ends_word {
+            return false;
+        }
+        if self.ignore_numbers && prefix.chars().next().is_some_and(|ch| ch.is_ascii_digit()) {
+            return false;
+        }
+        true
+    }
+}
+
 /// The most rows the list shows at once.
 ///
 /// Ten, in both front-ends: a prefix that matches two hundred words still has to
@@ -340,6 +386,38 @@ fn matching_items(prefix: &str, words: &[String], limit: usize) -> Vec<Item> {
         .map(Item::word)
         .collect()
 }
+
+    #[test]
+    fn the_list_opens_on_its_own_only_when_the_page_says_so() {
+        let on = AutoOptions {
+            enabled: true,
+            chars: 3,
+            middle: false,
+            ignore_numbers: true,
+            single: false,
+        };
+        // Off is off, whatever the word is.
+        assert!(!AutoOptions::default().opens("abcdef", true));
+        // Two letters are too few, three are enough.
+        assert!(!on.opens("ab", true), "two letters opened the list");
+        assert!(on.opens("abc", true));
+        // Inside a word it stays shut, unless the page says otherwise -- and
+        // then it is the same word that opens it.
+        assert!(!on.opens("abcd", false));
+        assert!(AutoOptions { middle: true, ..on }.opens("abcd", false));
+        // A word that starts with a digit is a number.
+        assert!(!on.opens("123", true));
+        assert!(AutoOptions {
+            ignore_numbers: false,
+            ..on
+        }
+        .opens("123", true));
+        // A page that asks for nothing still asks for one character: the list is
+        // not meant to open on an empty word.
+        let none = AutoOptions { chars: 0, ..on };
+        assert!(!none.opens("", true));
+        assert!(none.opens("a", true));
+    }
 
 #[cfg(test)]
 mod tests {

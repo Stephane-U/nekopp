@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="자동 완성 허용"/>
                 <Item id="Allow Smart Highlighting" name="스마트 강조 허용"/>
                 <Item id="Allow Brace Match" name="괄호 일치 허용"/>
+                <Item id="Auto-Complete" name="자동 완성"/>
+                <Item id="Auto-Complete: Characters" name="자동 완성: 문자"/>
+                <Item id="Auto-Complete: Inside Words" name="자동 완성: 단어 중간"/>
+                <Item id="Auto-Complete: Skip Numbers" name="자동 완성: 숫자 무시"/>
+                <Item id="Auto-Complete: Insert One" name="자동 완성: 단일 항목 삽입"/>
                 <Item id="Caret Width" name="커서 너비"/>
                 <Item id="Blink Rate" name="깜박임 속도"/>
                 <Item id="Frame Width" name="테두리 너비"/>

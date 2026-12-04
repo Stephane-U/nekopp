@@ -104,8 +104,10 @@ impl Completion {
         self.list.items()
     }
 
-    /// The number of candidates, which only the tests ask for.
-    #[cfg(test)]
+    /// The number of candidates.
+    ///
+    /// The page's `insert the single candidate` asks it on every keystroke, so
+    /// it is not a test-only question any more.
     pub fn len(&self) -> usize {
         self.list.len()
     }

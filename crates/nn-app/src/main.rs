@@ -5323,6 +5323,47 @@ impl State {
         }
     }
 
+    /// Opens the list by itself, when the Auto-Completion page says the moment
+    /// has come.
+    ///
+    /// The decision is `nn_shared::completion::AutoOptions::opens`, so the
+    /// terminal opens its list on the same letter as this one. What is here is
+    /// the three facts the rule needs -- the word typed so far, whether the
+    /// caret is at the end of it, and whether a large file has said no -- and the
+    /// answers the page's other two boxes ask for.
+    fn auto_complete(&mut self) {
+        let options = self.settings.auto_complete();
+        if !options.enabled {
+            return;
+        }
+        // The same refusal the chord gets, without the sentence: this runs on a
+        // keystroke, and a message per letter is not a message.
+        if self.tab().editor.is_large()
+            && !self.settings.allows_in_large(LargeFeature::Complete)
+        {
+            return;
+        }
+        let words = self.settings.words();
+        let (text, caret) = {
+            let editor = &self.tab().editor;
+            (editor.doc.text(), editor.caret())
+        };
+        let Some(range) = prefix_range(&text, caret, &words) else {
+            return;
+        };
+        let ends_word = text
+            .get(caret..)
+            .and_then(|rest| rest.chars().next())
+            .is_none_or(|ch| !words.is_word(ch));
+        if !options.opens(text.get(range.clone()).unwrap_or_default(), ends_word) {
+            return;
+        }
+        self.open_completion_in(CompletionMode::Word);
+        if options.single && self.complete.len() == 1 {
+            self.accept_completion();
+        }
+    }
+
     /// Replaces the word before the caret with the highlighted candidate.
     ///
     /// The insertion is not the label: a function row shows its signature but
@@ -6819,6 +6860,13 @@ impl State {
         }
         if was_completing && self.completion_mode.refilters_on(c, &self.settings.words()) {
             self.refilter_completion();
+        }
+        // The list opens by itself, when the Auto-Completion page says so. Only
+        // from a shut list: one that was up has just been refiltered, and a
+        // candidate list that lost its last row on this letter should not be
+        // reopened on the same letter.
+        if !was_completing {
+            self.auto_complete();
         }
         // Typing the opening parenthesis of a call is the moment the signature
         // becomes useful, and it is the only moment the hint appears unasked.

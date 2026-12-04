@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="Дозволити автодоповнення"/>
                 <Item id="Allow Smart Highlighting" name="Дозволити розумне підсвічування"/>
                 <Item id="Allow Brace Match" name="Дозволити зіставлення дужок"/>
+                <Item id="Auto-Complete" name="Автодоповнення"/>
+                <Item id="Auto-Complete: Characters" name="Автодоповнення: символів"/>
+                <Item id="Auto-Complete: Inside Words" name="Автодоповнення: усередині слова"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Автодоповнення: ігнорувати числа"/>
+                <Item id="Auto-Complete: Insert One" name="Автодоповнення: вставити єдиний"/>
                 <Item id="Caret Width" name="Ширина курсора"/>
                 <Item id="Blink Rate" name="Частота блимання"/>
                 <Item id="Frame Width" name="Ширина рамки"/>

@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="自動補完を許可"/>
                 <Item id="Allow Smart Highlighting" name="スマートハイライトを許可"/>
                 <Item id="Allow Brace Match" name="括弧の対応を許可"/>
+                <Item id="Auto-Complete" name="自動補完"/>
+                <Item id="Auto-Complete: Characters" name="自動補完: 文字数"/>
+                <Item id="Auto-Complete: Inside Words" name="自動補完: 単語の途中"/>
+                <Item id="Auto-Complete: Skip Numbers" name="自動補完: 数字を無視"/>
+                <Item id="Auto-Complete: Insert One" name="自動補完: 単一候補を挿入"/>
                 <Item id="Caret Width" name="カーソル幅"/>
                 <Item id="Blink Rate" name="点滅速度"/>
                 <Item id="Frame Width" name="枠の幅"/>

@@ -3235,6 +3235,10 @@ impl App {
                     }
                 }
                 self.refresh_from(line);
+                // The list opens by itself when the Auto-Completion page says so,
+                // on the same letter the window opens it on: the rule is shared,
+                // and only the drawing differs.
+                self.auto_complete();
             }
             Key::Enter => {
                 // The indent is part of what was typed, because that is what
@@ -6322,6 +6326,46 @@ impl App {
         }
     }
 
+    /// Opens the list by itself, when the Auto-Completion page says the moment
+    /// has come.
+    ///
+    /// The decision is `nn_shared::completion::AutoOptions::opens`, which is the
+    /// same one the window asks, so the two shells open their lists on the same
+    /// letter. What is here is the three facts the rule needs and the answers the
+    /// page's other two boxes ask for.
+    fn auto_complete(&mut self) {
+        let options = self.settings.auto_complete();
+        if !options.enabled {
+            return;
+        }
+        // The same refusal the chord gets, without the sentence: this runs on a
+        // keystroke, and a message per letter is not a message.
+        if self.editor().is_large()
+            && !self.settings.allows_in_large(LargeFeature::Complete)
+        {
+            return;
+        }
+        let words = self.settings.words();
+        let (text, caret) = {
+            let editor = &self.tabs[self.active].editor;
+            (editor.doc.text(), editor.caret())
+        };
+        let Some(range) = prefix_range(&text, caret, &words) else {
+            return;
+        };
+        let ends_word = text
+            .get(caret..)
+            .and_then(|rest| rest.chars().next())
+            .is_none_or(|ch| !words.is_word(ch));
+        if !options.opens(text.get(range.clone()).unwrap_or_default(), ends_word) {
+            return;
+        }
+        self.open_completion(CompletionMode::Word);
+        if options.single && self.complete.len() == 1 {
+            self.accept_completion();
+        }
+    }
+
     /// Fills the completion list for `mode`, and keeps it closed when there is
     /// nothing to offer.
     ///
@@ -9383,6 +9427,43 @@ mod tests {
         assert!(!app.complete.is_open());
         assert_eq!(app.tab().editor.doc.text(), "alpha beta\nalpha\n");
         assert_eq!(caret(&app), (1, 5));
+    }
+
+    #[test]
+    fn the_list_opens_by_itself_only_when_the_page_says_so() {
+        let mut app = app("alpha beta\n\n");
+        app.tabs[0].editor.goto_position(1, 0);
+        // Off by default: the letters open nothing, which is what this build did
+        // before the page had a row for it.
+        for ch in "al".chars() {
+            app.handle(Key::Char(ch));
+        }
+        assert!(!app.complete.is_open(), "the list opened with the page off");
+        // On, and the third letter is enough -- no chord was typed.
+        app.settings.auto_complete = true;
+        app.settings.auto_complete_chars = 3;
+        app.handle(Key::Char('p'));
+        assert!(app.complete.is_open(), "the page was on and nothing opened");
+        assert_eq!(
+            app.complete.selected().map(|item| item.label.as_str()),
+            Some("alpha")
+        );
+    }
+
+    #[test]
+    fn a_single_candidate_is_taken_without_the_list_when_the_page_says_so() {
+        let mut app = app("alpha beta\n\n");
+        app.settings.auto_complete = true;
+        app.settings.auto_complete_chars = 3;
+        app.settings.auto_complete_single = true;
+        app.tabs[0].editor.goto_position(1, 0);
+        for ch in "alp".chars() {
+            app.handle(Key::Char(ch));
+        }
+        // `alpha` is the only word `alph` can become, so the page's fourth box
+        // writes it rather than asking: the list was never on screen.
+        assert!(!app.complete.is_open(), "the single candidate was shown");
+        assert_eq!(app.tab().editor.doc.text(), "alpha beta\nalpha\n");
     }
 
     #[test]

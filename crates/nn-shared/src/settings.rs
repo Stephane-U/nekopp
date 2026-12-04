@@ -43,6 +43,7 @@ use nn_core::{AutoPairs, Encoding, EolMode, WordChars};
 use nn_core::search::SearchMode;
 
 use crate::color::Rgb;
+use crate::completion::AutoOptions;
 use crate::keymap::Keymap;
 use crate::theme::Slot;
 
@@ -353,6 +354,16 @@ pub const MIN_LARGE_MB: u32 = 1;
 /// Past it the number stops describing a file a person opens in an editor, and
 /// a ceiling nobody can reach is the switch turned off with extra steps.
 pub const MAX_LARGE_MB: u32 = 4096;
+
+/// The fewest characters the Auto-Completion page lets a word be before the list
+/// opens by itself.
+///
+/// One, because zero would mean the list opens on an empty word -- which is the
+/// switch turned off said the other way round, and the field is a number.
+pub const MIN_AUTO_COMPLETE: usize = 1;
+
+/// The most: a list that waits for a word this long never opens.
+pub const MAX_AUTO_COMPLETE: usize = 32;
 
 /// How the line the caret stands on is marked.
 ///
@@ -715,6 +726,27 @@ pub struct Settings {
     /// On by default, and the manual's `Allow Brace Match`. The scan runs from
     /// the caret to its partner, so it is short unless the partner is far away.
     pub large_allow_brace: bool,
+    /// Whether the completion list opens by itself while a word is typed.
+    ///
+    /// The manual's `Enable auto-completion`, and off by default. That is not
+    /// what Notepad++ does, and it is deliberate: a list that appears on the
+    /// third letter of every word is the first thing people turn off in the
+    /// other editor, and this build has only ever opened it on a command. A
+    /// reader who wants the other behaviour has the page.
+    pub auto_complete: bool,
+    /// How many characters of the word have to be typed before it opens.
+    ///
+    /// Three by default: two letters match half a document, and the list that
+    /// arrives then is noise rather than a choice.
+    pub auto_complete_chars: usize,
+    /// Whether it opens with the caret inside a word rather than at its end.
+    pub auto_complete_middle: bool,
+    /// Whether a word that starts with a digit is left alone.
+    ///
+    /// On by default, which is the manual's setting: `123` is a number.
+    pub auto_complete_ignore_numbers: bool,
+    /// Whether a list with one candidate is taken without being shown.
+    pub auto_complete_single: bool,
     /// Whether typing `>` in an HTML or an XML document writes the closing tag.
     ///
     /// On, which is the manual's default for the two markup languages and the
@@ -1095,6 +1127,18 @@ impl Settings {
         }
     }
 
+    /// When the completion list opens on its own, as the Auto-Completion page
+    /// answers it.
+    pub fn auto_complete(&self) -> AutoOptions {
+        AutoOptions {
+            enabled: self.auto_complete,
+            chars: self.auto_complete_chars,
+            middle: self.auto_complete_middle,
+            ignore_numbers: self.auto_complete_ignore_numbers,
+            single: self.auto_complete_single,
+        }
+    }
+
     /// How long the caret is drawn before it is hidden again, or `None` for a
     /// caret that never blinks.
     ///
@@ -1218,6 +1262,11 @@ impl Default for Settings {
             large_allow_complete: false,
             large_allow_smart: false,
             large_allow_brace: true,
+            auto_complete: false,
+            auto_complete_chars: 3,
+            auto_complete_middle: false,
+            auto_complete_ignore_numbers: true,
+            auto_complete_single: false,
             auto_close_tags: true,
             scroll_after_reload: false,
             minimap: true,
@@ -1408,6 +1457,18 @@ impl Settings {
                 }
                 "large_allow_smart" => settings.large_allow_smart = value == "on",
                 "large_allow_brace" => settings.large_allow_brace = value == "on",
+                "auto_complete" => settings.auto_complete = value == "on",
+                "auto_complete_middle" => settings.auto_complete_middle = value == "on",
+                "auto_complete_single" => settings.auto_complete_single = value == "on",
+                "auto_complete_ignore_numbers" => {
+                    settings.auto_complete_ignore_numbers = value == "on";
+                }
+                "auto_complete_chars" => {
+                    if let Ok(count) = value.parse::<usize>() {
+                        settings.auto_complete_chars =
+                            count.clamp(MIN_AUTO_COMPLETE, MAX_AUTO_COMPLETE);
+                    }
+                }
                 "large_mb" => {
                     if let Ok(megabytes) = value.parse::<u32>() {
                         settings.large_mb = megabytes.clamp(MIN_LARGE_MB, MAX_LARGE_MB);
@@ -1642,6 +1703,23 @@ impl Settings {
         out.push_str(&format!(
             "large_allow_brace {}\n",
             on_off(self.large_allow_brace)
+        ));
+        out.push_str(&format!("auto_complete {}\n", on_off(self.auto_complete)));
+        out.push_str(&format!(
+            "auto_complete_chars {}\n",
+            self.auto_complete_chars
+        ));
+        out.push_str(&format!(
+            "auto_complete_middle {}\n",
+            on_off(self.auto_complete_middle)
+        ));
+        out.push_str(&format!(
+            "auto_complete_ignore_numbers {}\n",
+            on_off(self.auto_complete_ignore_numbers)
+        ));
+        out.push_str(&format!(
+            "auto_complete_single {}\n",
+            on_off(self.auto_complete_single)
         ));
         out.push_str(&format!(
             "auto_close_tags {}\n",
@@ -2207,6 +2285,58 @@ mod tests {
         // the expansion is the resolver's business.
         let tilde = Settings::parse("backup_dir ~/bk\n");
         assert_eq!(tilde.backup_dir, "~/bk");
+    }
+
+    #[test]
+    fn the_auto_completion_page_round_trips() {
+        let defaults = Settings::default().auto_complete();
+        assert_eq!(
+            defaults,
+            AutoOptions {
+                enabled: false,
+                chars: 3,
+                middle: false,
+                ignore_numbers: true,
+                single: false,
+            }
+        );
+        let read = Settings::parse(concat!(
+            "auto_complete on\n",
+            "auto_complete_chars 5\n",
+            "auto_complete_middle on\n",
+            "auto_complete_ignore_numbers off\n",
+            "auto_complete_single on\n",
+        ));
+        let options = read.auto_complete();
+        assert_eq!(
+            options,
+            AutoOptions {
+                enabled: true,
+                chars: 5,
+                middle: true,
+                ignore_numbers: false,
+                single: true,
+            }
+        );
+        // A number outside the range is brought back into it rather than taken,
+        // and a line that is not a number leaves the default alone.
+        assert_eq!(
+            Settings::parse("auto_complete_chars 0\n").auto_complete_chars,
+            MIN_AUTO_COMPLETE
+        );
+        assert_eq!(
+            Settings::parse("auto_complete_chars 999\n").auto_complete_chars,
+            MAX_AUTO_COMPLETE
+        );
+        assert_eq!(
+            Settings::parse("auto_complete_chars nine\n").auto_complete_chars,
+            3
+        );
+        // And what is written reads back as the same five answers.
+        let text = read.render();
+        assert!(text.contains("\nauto_complete on\n"), "{text}");
+        assert!(text.contains("\nauto_complete_chars 5\n"), "{text}");
+        assert_eq!(Settings::parse(&text).auto_complete(), options);
     }
 
     #[test]

@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="Povolit automatické doplňování"/>
                 <Item id="Allow Smart Highlighting" name="Povolit inteligentní zvýrazňování"/>
                 <Item id="Allow Brace Match" name="Povolit párování závorek"/>
+                <Item id="Auto-Complete" name="Automatické doplňování"/>
+                <Item id="Auto-Complete: Characters" name="Automatické doplňování: znaků"/>
+                <Item id="Auto-Complete: Inside Words" name="Automatické doplňování: uprostřed slova"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Automatické doplňování: ignorovat čísla"/>
+                <Item id="Auto-Complete: Insert One" name="Automatické doplňování: vložit jedinou"/>
                 <Item id="Caret Width" name="Šířka kurzoru"/>
                 <Item id="Blink Rate" name="Rychlost blikání"/>
                 <Item id="Frame Width" name="Šířka rámečku"/>

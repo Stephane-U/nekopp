@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="Salli automaattinen täydennys"/>
                 <Item id="Allow Smart Highlighting" name="Salli älykäs korostus"/>
                 <Item id="Allow Brace Match" name="Salli sulkujen sovitus"/>
+                <Item id="Auto-Complete" name="Automaattinen täydennys"/>
+                <Item id="Auto-Complete: Characters" name="Automaattinen täydennys: merkkiä"/>
+                <Item id="Auto-Complete: Inside Words" name="Automaattinen täydennys: sanan keskellä"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Automaattinen täydennys: ohita numerot"/>
+                <Item id="Auto-Complete: Insert One" name="Automaattinen täydennys: lisää ainoa"/>
                 <Item id="Caret Width" name="Kohdistimen leveys"/>
                 <Item id="Blink Rate" name="Vilkuntanopeus"/>
                 <Item id="Frame Width" name="Kehyksen leveys"/>

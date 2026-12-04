@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="Otomatik tamamlamaya izin ver"/>
                 <Item id="Allow Smart Highlighting" name="Akıllı vurgulamaya izin ver"/>
                 <Item id="Allow Brace Match" name="Ayraç eşleşmesine izin ver"/>
+                <Item id="Auto-Complete" name="Otomatik tamamlama"/>
+                <Item id="Auto-Complete: Characters" name="Otomatik tamamlama: karakter"/>
+                <Item id="Auto-Complete: Inside Words" name="Otomatik tamamlama: sözcüğün ortasında"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Otomatik tamamlama: sayıları yoksay"/>
+                <Item id="Auto-Complete: Insert One" name="Otomatik tamamlama: tek adayı ekle"/>
                 <Item id="Caret Width" name="İmleç genişliği"/>
                 <Item id="Blink Rate" name="Yanıp sönme hızı"/>
                 <Item id="Frame Width" name="Çerçeve genişliği"/>

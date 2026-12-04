@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 68;
+pub const ROWS: usize = 73;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -146,6 +146,16 @@ pub enum Row {
     AllowSmart,
     /// Whether it still pairs the brace at the caret.
     AllowBrace,
+    /// Whether the completion list opens by itself while a word is typed.
+    AutoComplete,
+    /// How many characters of the word have to be typed first.
+    AutoCompleteChars,
+    /// Whether it opens with the caret inside a word.
+    AutoCompleteMiddle,
+    /// Whether a word that starts with a digit is left alone.
+    AutoCompleteNumbers,
+    /// Whether a list with one candidate is taken without being shown.
+    AutoCompleteSingle,
     /// What a new document is written with, and in.
     NewEol,
     NewEncoding,
@@ -220,6 +230,11 @@ impl Row {
         Row::AllowComplete,
         Row::AllowSmart,
         Row::AllowBrace,
+        Row::AutoComplete,
+        Row::AutoCompleteChars,
+        Row::AutoCompleteMiddle,
+        Row::AutoCompleteNumbers,
+        Row::AutoCompleteSingle,
         Row::NewEol,
         Row::NewEncoding,
         Row::NewLanguage,
@@ -354,6 +369,14 @@ impl Row {
             Row::AllowComplete => "Allow Auto-completion",
             Row::AllowSmart => "Allow Smart Highlighting",
             Row::AllowBrace => "Allow Brace Match",
+            // The manual's Auto-Completion page, under its own names. Prefixed
+            // like the three `New Document` rows below, since this list has no
+            // headings to put them under.
+            Row::AutoComplete => "Auto-Complete",
+            Row::AutoCompleteChars => "Auto-Complete: Characters",
+            Row::AutoCompleteMiddle => "Auto-Complete: Inside Words",
+            Row::AutoCompleteNumbers => "Auto-Complete: Skip Numbers",
+            Row::AutoCompleteSingle => "Auto-Complete: Insert One",
             // Prefixed rather than given a page of their own: this dialog is one
             // list, and three rows that belong together say so in their labels
             // instead of in a heading the list does not have.
@@ -405,6 +428,10 @@ impl Row {
                 | Row::AllowComplete
                 | Row::AllowSmart
                 | Row::AllowBrace
+                | Row::AutoComplete
+                | Row::AutoCompleteMiddle
+                | Row::AutoCompleteNumbers
+                | Row::AutoCompleteSingle
                 | Row::ScrollBeyond
                 | Row::EdgeBackground
         )
@@ -650,6 +677,11 @@ pub fn value_of_for(
         Row::AllowComplete => on_off(settings.large_allow_complete),
         Row::AllowSmart => on_off(settings.large_allow_smart),
         Row::AllowBrace => on_off(settings.large_allow_brace),
+        Row::AutoComplete => on_off(settings.auto_complete),
+        Row::AutoCompleteChars => format!("{}", settings.auto_complete_chars),
+        Row::AutoCompleteMiddle => on_off(settings.auto_complete_middle),
+        Row::AutoCompleteNumbers => on_off(settings.auto_complete_ignore_numbers),
+        Row::AutoCompleteSingle => on_off(settings.auto_complete_single),
         Row::NewEol => tr(settings.new_eol.label()).to_string(),
         Row::NewEncoding => settings.new_encoding.name().to_string(),
         Row::NewLanguage => match settings.new_language.as_deref() {
@@ -945,6 +977,23 @@ pub fn adjust_for(
         }
         Row::AllowSmart => settings.large_allow_smart = !settings.large_allow_smart,
         Row::AllowBrace => settings.large_allow_brace = !settings.large_allow_brace,
+        // The manual's Auto-Completion page: four boxes and one number, stepped
+        // the way every other switch and number in this list is.
+        Row::AutoComplete => settings.auto_complete = !settings.auto_complete,
+        Row::AutoCompleteChars => {
+            let count = settings.auto_complete_chars as i32 + delta;
+            settings.auto_complete_chars =
+                count.clamp(MIN_AUTO_COMPLETE as i32, MAX_AUTO_COMPLETE as i32) as usize;
+        }
+        Row::AutoCompleteMiddle => {
+            settings.auto_complete_middle = !settings.auto_complete_middle
+        }
+        Row::AutoCompleteNumbers => {
+            settings.auto_complete_ignore_numbers = !settings.auto_complete_ignore_numbers
+        }
+        Row::AutoCompleteSingle => {
+            settings.auto_complete_single = !settings.auto_complete_single
+        }
         Row::Language => {
             // Clamped, not wrapped: a language list is short and a wrap
             // from the last entry back to English reads as a mistake.
@@ -1181,10 +1230,10 @@ use nn_core::codepage::CodePage;
 use nn_core::{Document, Encoding, EolMode};
 
 use crate::settings::{FileDialog, Settings, UiScale, BLINK_STEP_MS, MAX_AUTOSAVE,
-    MAX_BLINK_MS, MAX_FONT_SIZE, MAX_FRAME_WIDTH, MAX_LARGE_MB, MAX_PLAYGROUND_MINUTES,
-    MAX_SEARCH_DEPTH, MAX_TAB_LABEL, MAX_TAB_WIDTH, MIN_AUTOSAVE, MIN_BLINK_MS,
-    MIN_FONT_SIZE, MIN_FRAME_WIDTH, MIN_LARGE_MB, MIN_PLAYGROUND_MINUTES,
-    MIN_SEARCH_DEPTH, MIN_TAB_WIDTH};
+    MAX_AUTO_COMPLETE, MAX_BLINK_MS, MAX_FONT_SIZE, MAX_FRAME_WIDTH, MAX_LARGE_MB,
+    MAX_PLAYGROUND_MINUTES, MAX_SEARCH_DEPTH, MAX_TAB_LABEL, MAX_TAB_WIDTH, MIN_AUTOSAVE,
+    MIN_AUTO_COMPLETE, MIN_BLINK_MS, MIN_FONT_SIZE, MIN_FRAME_WIDTH, MIN_LARGE_MB,
+    MIN_PLAYGROUND_MINUTES, MIN_SEARCH_DEPTH, MIN_TAB_WIDTH};
 
 #[cfg(test)]
 mod tests {
@@ -1583,6 +1632,41 @@ mod tests {
         assert!(!settings.large_allow_brace);
         assert_eq!(
             value_of(&settings, Row::AllowComplete, &languages, &identity),
+            "On"
+        );
+    }
+
+    #[test]
+    fn the_auto_completion_rows_are_four_switches_and_a_number() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // The manual's page, in its order: the switch, then the number, then the
+        // three boxes under it.
+        for row in [
+            Row::AutoComplete,
+            Row::AutoCompleteMiddle,
+            Row::AutoCompleteNumbers,
+            Row::AutoCompleteSingle,
+        ] {
+            assert!(row.is_switch(), "{row:?} is not a switch");
+        }
+        assert!(!Row::AutoCompleteChars.is_switch());
+        assert!(adjust(&mut settings, Row::AutoComplete, 1, &languages));
+        assert!(settings.auto_complete);
+        // The number has a floor of one and a ceiling nothing can pass, and it
+        // steps rather than wraps.
+        assert!(adjust(&mut settings, Row::AutoCompleteChars, -9, &languages));
+        assert_eq!(settings.auto_complete_chars, MIN_AUTO_COMPLETE);
+        assert!(adjust(&mut settings, Row::AutoCompleteChars, 999, &languages));
+        assert_eq!(settings.auto_complete_chars, MAX_AUTO_COMPLETE);
+        assert!(adjust(&mut settings, Row::AutoCompleteSingle, 1, &languages));
+        assert!(settings.auto_complete_single);
+        assert_eq!(
+            value_of(&settings, Row::AutoComplete, &languages, &identity),
+            "On"
+        );
+        assert_eq!(
+            value_of(&settings, Row::AutoCompleteSingle, &languages, &identity),
             "On"
         );
     }

@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="允許自動完成"/>
                 <Item id="Allow Smart Highlighting" name="允許智慧醒目提示"/>
                 <Item id="Allow Brace Match" name="允許括號比對"/>
+                <Item id="Auto-Complete" name="自動完成"/>
+                <Item id="Auto-Complete: Characters" name="自動完成: 字元數"/>
+                <Item id="Auto-Complete: Inside Words" name="自動完成: 詞中間"/>
+                <Item id="Auto-Complete: Skip Numbers" name="自動完成: 忽略數字"/>
+                <Item id="Auto-Complete: Insert One" name="自動完成: 插入唯一候選"/>
                 <Item id="Caret Width" name="游標寬度"/>
                 <Item id="Blink Rate" name="閃爍頻率"/>
                 <Item id="Frame Width" name="邊框寬度"/>

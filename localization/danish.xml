@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="Tillad autofuldførelse"/>
                 <Item id="Allow Smart Highlighting" name="Tillad intelligent fremhævning"/>
                 <Item id="Allow Brace Match" name="Tillad parentesmatch"/>
+                <Item id="Auto-Complete" name="Autofuldførelse"/>
+                <Item id="Auto-Complete: Characters" name="Autofuldførelse: tegn"/>
+                <Item id="Auto-Complete: Inside Words" name="Autofuldførelse: midt i et ord"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Autofuldførelse: ignorer tal"/>
+                <Item id="Auto-Complete: Insert One" name="Autofuldførelse: indsæt enkelt"/>
                 <Item id="Caret Width" name="Markørbredde"/>
                 <Item id="Blink Rate" name="Blinkhastighed"/>
                 <Item id="Frame Width" name="Rammebredde"/>

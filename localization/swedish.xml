@@ -586,6 +586,11 @@
                 <Item id="Allow Auto-completion" name="Tillåt autokomplettering"/>
                 <Item id="Allow Smart Highlighting" name="Tillåt smart markering"/>
                 <Item id="Allow Brace Match" name="Tillåt klammernmatchning"/>
+                <Item id="Auto-Complete" name="Autokomplettering"/>
+                <Item id="Auto-Complete: Characters" name="Autokomplettering: tecken"/>
+                <Item id="Auto-Complete: Inside Words" name="Autokomplettering: mitt i ett ord"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Autokomplettering: ignorera siffror"/>
+                <Item id="Auto-Complete: Insert One" name="Autokomplettering: infoga ensam"/>
                 <Item id="Caret Width" name="Markörbredd"/>
                 <Item id="Blink Rate" name="Blinkhastighet"/>
                 <Item id="Frame Width" name="Rambredde"/>
