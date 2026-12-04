@@ -3461,28 +3461,30 @@ impl State {
 
     /// Sets the active document's direction and draws it again.
     ///
-    /// What a direction does, in this build: the rows are drawn from the right
-    /// edge leftwards, the caret's x is measured from that edge, a click is
-    /// mapped back through the same reflection, and the horizontal scroll mirrors
-    /// with it -- so the text, the caret and the pointer agree, and the two rows
-    /// visibly do something on a Hebrew or an Arabic document.
+    /// What a direction does, in this build: the rows are placed against the text
+    /// area's right edge, the caret's x and the pointer's are read from the shaped
+    /// runs and reflected with them, and the horizontal scroll mirrors too -- so
+    /// the text, the caret and the pointer agree, and the two rows visibly do
+    /// something on a Hebrew or an Arabic document.
     ///
-    /// What it does not do: reorder the glyphs inside a row. cosmic-text already
-    /// runs `unicode-bidi` over a line, so a Hebrew or Arabic run comes out in
-    /// reading order; the reflection above applies to the whole row rather than
-    /// run by run, which means a line that mixes scripts can place the caret one
-    /// character off and a Latin word inside a Hebrew line is drawn as one
-    /// left-to-right block rather than in the place bidi would put it. That is
-    /// the "experimental and incomplete" half of Scintilla's `SC_BIDIRECTIONAL`,
-    /// and finishing it means reading the caret's x from the shaped runs instead
-    /// of from a column count.
+    /// What it does not do: order the letters. cosmic-text runs `unicode-bidi` over
+    /// every line it shapes, with the paragraph level taken from that line's own
+    /// first strong character, so a Hebrew or Arabic run comes out in reading order
+    /// and a Latin word beside it in its own -- and the mapping above is per glyph,
+    /// so a mixed line puts the caret on the letter the reader sees. The choice is
+    /// what places the row and which edge it is measured from: pressing RTL on a
+    /// Latin file right-aligns it and leaves its letters left to right, because
+    /// there is no way to hand cosmic-text a paragraph level of its own and the
+    /// choice therefore cannot do what Scintilla's `SC_BIDIRECTIONAL_R2L` asks its
+    /// platform's text engine for.
     fn set_direction(&mut self, direction: TextDirection) {
         self.tabs[self.active].direction = direction;
         self.tabs[self.active].direction_chosen = true;
         self.sync_direction();
         // The caret may have been on screen a moment ago and off it now: a
-        // mirrored document counts its columns from the other edge, so the
-        // column the caret is at is somewhere else in pixels.
+        // mirrored document measures its columns from the other edge, so where the
+        // caret is in the document and where it is in pixels are two different
+        // questions and the scroll has to answer the second.
         self.follow_direction();
         self.status.set_message(Some(
             if direction.is_rtl() {

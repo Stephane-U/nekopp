@@ -56,17 +56,24 @@ use crate::theme::{Theme, ToGpu};
 /// add one, so the choice lives beside the tab in `nn-app` and is handed to the
 /// view before each frame.
 ///
-/// What is implemented is the paragraph direction, not a second bidi algorithm.
-/// A right-to-left document draws its rows from the right edge leftwards, the
+/// What is implemented is where a document's rows are placed and which edge its
+/// caret and its pointer are measured from, not a second bidi algorithm.
+/// A right-to-left document draws its rows against the right edge, the
 /// horizontal scroll mirrors with it, and its caret and its clicks are read from
 /// the shaped runs -- so within a line the glyphs keep the order cosmic-text gave
 /// them, and the pointer and the caret both land on the glyph the reader sees. A
 /// line that mixes scripts therefore needs no special case: the mapping is per
 /// glyph rather than per row.
 ///
-/// What it does not do is right-align a left-to-right paragraph's rows, or
-/// left-align a right-to-left one: the direction belongs to the document, which is
-/// how Notepad++'s two rows behave.
+/// What it does not do is decide the order inside a row, or give one paragraph of
+/// a document a direction of its own: the choice belongs to the document, which is
+/// how Notepad++'s two rows behave. cosmic-text runs `unicode-bidi` over every
+/// line it shapes and takes the paragraph level from that line's own first strong
+/// character, so a Hebrew or Arabic line is already ordered right to left inside
+/// the shaped row and a Latin one left to right, whichever way the document as a
+/// whole is set. What the choice changes is where the row is placed and which edge
+/// the caret and the pointer are measured from -- so pressing RTL on a Latin file
+/// right-aligns it and does not reverse its letters.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum TextDirection {
     /// Left to right, which every document is until one says otherwise.
@@ -1791,13 +1798,14 @@ impl EditorView {
         }
     }
 
-    /// Queues the `+`/`-` boxes of the fold margin.
     /// Queues the whitespace, end-of-line, and indent-guide marks.
     ///
-    /// All three are quads rather than substituted glyphs. The shaped text is
-    /// cached and the caret's x is `column * char_width`, so drawing a middle dot
-    /// in place of a space would shift every column after it and put the caret in
-    /// the wrong place. A quad costs eight floats and no reshaping.
+    /// All three are quads rather than substituted glyphs. The row is shaped once
+    /// and cached, and the caret and the pointer are read out of those same glyphs:
+    /// a space drawn as a middle dot is another glyph with another advance, so
+    /// every boundary after it would answer for the dot rather than for the
+    /// document -- besides reshaping each row that carries one. A quad costs eight
+    /// floats and no reshaping.
     fn push_marks(&self, editor: &Editor, quads: &mut QuadRenderer) {
         if !(self.show_whitespace
             || self.show_eol
@@ -2777,6 +2785,54 @@ mod tests {
             "the mirrored row did not end at the right edge: {rtl}"
         );
         assert_eq!(y, view.top(), "the row moved down the page");
+        round_trip(&mut view, &mut editor);
+    }
+
+    #[test]
+    fn a_latin_row_told_to_read_right_to_left_is_placed_and_not_reversed() {
+        // The two rows place a document; they do not order it. cosmic-text takes
+        // the paragraph level from each line's own first strong character, so a
+        // Latin line is left to right inside the shaped row whichever way the
+        // document is set, and choosing RTL moves that row to the right edge and
+        // stops there. The property is worth a test of its own because the
+        // opposite would look like a working feature: a reader pressing the row on
+        // a Latin file and finding their line drawn backwards would have no way to
+        // tell a second bidi pass from a first one.
+        let mut editor = Editor::new(Document::from_text("abc\n"));
+        let mut view = view(&mut editor, 800.0, 420.0);
+        shape_row(&mut view, &mut editor);
+        let cw = view.char_width();
+
+        let ltr = caret_xs(&mut view, &mut editor);
+        view.set_direction(TextDirection::Rtl);
+        let rtl = caret_xs(&mut view, &mut editor);
+        assert_eq!(ltr.len(), 4, "the sample is three characters and an end");
+
+        // Every boundary moved right by the same amount, which is what placing
+        // the row there means: the reflection is a translation of the picture.
+        let moved = rtl[0] - ltr[0];
+        assert!(moved > cw, "the row was not moved to the right edge: {moved}");
+        for (a, b) in ltr.iter().zip(&rtl) {
+            assert!(
+                (b - a - moved).abs() < 0.5,
+                "a boundary moved by something else: {ltr:?} against {rtl:?}"
+            );
+        }
+        // Its letters keep their order: the boundaries step rightwards by one
+        // glyph's advance, whatever that advance is, and the row ends at the text
+        // area's right edge rather than at its left one.
+        let advance = rtl[1] - rtl[0];
+        assert!(advance > 0.0, "the row reads rightwards: {rtl:?}");
+        for pair in rtl.windows(2) {
+            assert!(
+                (pair[1] - pair[0] - advance).abs() < 0.5,
+                "a latin row was reordered: {rtl:?}"
+            );
+        }
+        assert!(
+            (rtl[3] - view.text_right()).abs() < 0.5,
+            "the row did not end at the right edge: {rtl:?}"
+        );
         round_trip(&mut view, &mut editor);
     }
 
