@@ -739,6 +739,14 @@ pub struct Settings {
     /// so a reader who follows the desktop gets the tint in the evening and the
     /// plain page at noon.
     pub tone: Tone,
+    /// Which `stylers.xml` the per-language style tables come from.
+    ///
+    /// A stem, not a path: `stylers` is `<config>/npp/stylers.xml`, which is
+    /// where Notepad++ keeps the set it calls by the same name, and where the
+    /// Style Configurator saves the one in force. The colours themselves are the
+    /// file's -- changing one is editing it, not writing a line here -- and this
+    /// line only says which file the two front-ends read.
+    pub style_set: String,
     /// The editor font size in pixels.
     pub font_size: f32,
     /// How big the window furniture is drawn: the menu bar, the toolbar, the tab
@@ -1444,6 +1452,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: ThemeChoice::System,
+            style_set: crate::styles::DEFAULT_STEM.to_string(),
             doc_list_columns: vec![Column::Name],
             doc_list_sort: Sort::default(),
             tone: Tone::Black,
@@ -1591,6 +1600,11 @@ impl Settings {
                     settings.theme = ThemeChoice::from_key(value).unwrap_or_default()
                 }
                 "tone" => settings.tone = Tone::from_key(value).unwrap_or_default(),
+                "style_set" => {
+                    // A blank line is a typo rather than a wish for a nameless
+                    // file: the default is what a file with no `.xml` reads as.
+                    settings.style_set = crate::styles::stem_or_default(value).to_string();
+                }
                 "doc_list_columns" => {
                     // Read as a list of keywords, in the order written; a word
                     // that is not one of ours is skipped rather than dropping
@@ -1907,6 +1921,10 @@ impl Settings {
         let on_off = |value: bool| if value { "on" } else { "off" };
         let mut out = String::from("# Neko++ settings\n");
         out.push_str(&format!("theme {}\n", self.theme.key()));
+        out.push_str(&format!(
+            "style_set {}\n",
+            crate::styles::stem_or_default(&self.style_set)
+        ));
         out.push_str(&format!("tone {}\n", self.tone.key()));
         let columns: Vec<&str> = self
             .doc_list_columns
@@ -3306,6 +3324,26 @@ mod tests {
         let settings = Settings::parse(text);
         assert_eq!(settings.theme, ThemeChoice::Light);
         assert_eq!(settings.font_size, Settings::default().font_size);
+    }
+
+    #[test]
+    fn the_style_set_is_one_stem_that_round_trips() {
+        let mut settings = Settings::default();
+        assert_eq!(settings.style_set, crate::styles::DEFAULT_STEM);
+        settings.style_set = "stylers_dark".to_string();
+        let text = settings.render();
+        assert!(text.contains("style_set stylers_dark\n"), "{text}");
+        assert_eq!(Settings::parse(&text).style_set, "stylers_dark");
+        // A line with nothing on it is the default rather than a nameless file,
+        // and an old file with no line at all reads the same way.
+        assert_eq!(
+            Settings::parse("style_set \n").style_set,
+            crate::styles::DEFAULT_STEM
+        );
+        assert_eq!(
+            Settings::parse("theme light\n").style_set,
+            crate::styles::DEFAULT_STEM
+        );
     }
 
     #[test]

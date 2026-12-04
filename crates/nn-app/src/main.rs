@@ -1140,6 +1140,14 @@ struct State {
     /// Loaded once at startup from `userDefineLang.xml` beside the settings,
     /// and replaced wholesale when a Notepad++ configuration is imported.
     langs: UdlSet,
+    /// The per-language style tables, read from the `stylers.xml` the settings
+    /// name.
+    ///
+    /// Loaded once at startup from `<config>/npp/<stem>.xml` and read again
+    /// after the Style Configurator saves it or a `stylers.xml` is imported.
+    /// A set that names nothing is every document's palette being the theme's,
+    /// which is what a fresh install has.
+    stylers: nn_core::stylers::Stylers,
     /// The WebAssembly plugins this installation has.
     ///
     /// Loaded once at startup from `plugins/` beside the settings. A plugin
@@ -2261,6 +2269,9 @@ impl State {
             Session::load()
         };
         let langs = load_langs();
+        // The style tables come from the settings' own stem, so they are read
+        // after the file the settings are in, not before it.
+        let stylers = nn_shared::styles::load_settings(&Settings::load());
         // `-noPlugin` is read here rather than after the folder was scanned: a
         // module that ran its `init` and was then dropped would be the switch
         // doing nothing, and `init` is the part of a plugin that has effects.
@@ -2596,6 +2607,7 @@ impl State {
             projects: Projects::new(),
             workspace: None,
             langs,
+            stylers,
             plugins,
             no_plugins: launch.no_plugin,
             a11y,
@@ -2791,7 +2803,20 @@ impl State {
         // is what "disabled until enabled" means at startup.
         self.plugins.enable_saved(&self.settings.enabled_plugins);
         self.sync_plugin_menu();
+        self.reload_styles();
         self.resize_view();
+    }
+
+    /// Reads the per-language style tables again and repaints both panes.
+    ///
+    /// Called wherever the set can have changed: at startup, after the Style
+    /// Configurator saves, after a `stylers.xml` is imported, and when the
+    /// preferences dialog closes -- the last one because the dialog has a field
+    /// for the stem. Reading a file at human speed is the cheap half of this;
+    /// the palette itself is rebuilt per pane, not per frame.
+    fn reload_styles(&mut self) {
+        self.stylers = nn_shared::styles::load_settings(&self.settings);
+        self.sync_palette();
     }
 
     /// The page setup the settings describe.
@@ -10546,6 +10571,14 @@ impl State {
         };
         self.settings.theme_path = Some(path.display().to_string());
         self.settings.save();
+        // The same file is the per-language set as well as the chrome's theme:
+        // Notepad++ keeps one `stylers.xml` for both, so importing it installs
+        // the tables the Style Configurator edits and not only the flattened
+        // nine colours the window is drawn with.
+        match nn_shared::styles::install(path, &self.settings.style_set) {
+            Ok(set) => self.stylers = set,
+            Err(said) => self.status.set_message(Some(said)),
+        }
         self.apply_theme(nn_shared::tone::toned(theme, self.settings.tone));
         self.status
             .set_message(Some(nn_shared::theme::imported(path)));
@@ -11890,21 +11923,16 @@ impl State {
 
     /// Points each view's palette at the language of the document it shows.
     ///
-    /// The theme colours the chrome and the nine built-in styles; a
-    /// user-defined language brings colours for the keyword and delimiter
-    /// slots, and those are per document. Two panes can show two languages, so
-    /// this walks both rather than assuming the focused one speaks for the
-    /// window.
+    /// The theme colours the chrome and the nine built-in styles, and the style
+    /// set overrides the nine per language: a table for Python changes a Python
+    /// document's keyword colour and leaves a C++ one alone. A user-defined
+    /// language brings colours for its own keyword and delimiter slots on top of
+    /// that. Two panes can show two languages, so this walks both rather than
+    /// assuming the focused one speaks for the window.
     fn sync_palette(&mut self) {
         let theme = self.view.theme();
-        let focused = match self.tab().language {
-            Language::Udl(index) => match self.langs.get(index) {
-                Some(udl) => Palette::with_udl(theme, udl),
-                None => Palette::new(theme),
-            },
-            Language::Plain | Language::BuiltIn | Language::Spec(_) => Palette::new(theme),
-        };
-        self.view.set_palette(focused);
+        let palette = self.palette_for(self.tab().language);
+        self.view.set_palette(palette);
 
         let langs = &self.langs;
         if let Some(pane) = &mut self.other {
@@ -11913,14 +11941,35 @@ impl State {
                 .get(pane.active)
                 .map(|tab| tab.language)
                 .unwrap_or(Language::BuiltIn);
-            let palette = match language {
-                Language::Udl(index) => match langs.get(index) {
-                    Some(udl) => Palette::with_udl(theme, udl),
-                    None => Palette::new(theme),
-                },
-                Language::Plain | Language::BuiltIn | Language::Spec(_) => Palette::new(theme),
+            let palette = match (language, language.name(langs)) {
+                (Language::Udl(index), label) => {
+                    let base = Palette::styled(theme, &self.stylers, &label);
+                    match langs.get(index) {
+                        Some(udl) => base.with_udl(udl),
+                        None => base,
+                    }
+                }
+                (_, label) => Palette::styled(theme, &self.stylers, &label),
             };
             pane.view.set_palette(palette);
+        }
+    }
+
+    /// The palette one language is drawn in, in this window's theme.
+    ///
+    /// Split out because the focused pane and the second one ask the same
+    /// question, and because a test can ask it of a language the window is not
+    /// showing.
+    fn palette_for(&self, language: Language) -> Palette {
+        let theme = self.view.theme();
+        let label = language.name(&self.langs);
+        let base = Palette::styled(theme, &self.stylers, &label);
+        match language {
+            Language::Udl(index) => match self.langs.get(index) {
+                Some(udl) => base.with_udl(udl),
+                None => base,
+            },
+            Language::Plain | Language::BuiltIn | Language::Spec(_) => base,
         }
     }
 

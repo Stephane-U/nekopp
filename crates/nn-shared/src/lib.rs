@@ -53,6 +53,8 @@
 //! * [`theme`] -- the themes: the fifty choices with their labels and keys, the
 //!   forty-nine colours each resolves to, and the sixteen of those a user may
 //!   override by hand.
+//! * [`styles`] -- the per-language style tables: where the set's file lives,
+//!   how it is read, and what installing a chosen `stylers.xml` does.
 //! * [`prefs`] -- the twenty-five rows of the preferences dialog, in order, with
 //!   what each is called and whether it switches, steps or opens a dialog.
 //! * [`settings`] -- the settings file: the struct, its defaults, the parser and
@@ -167,6 +169,7 @@ pub mod settings;
 pub mod smart;
 pub mod shortcuts;
 pub mod stamp;
+pub mod styles;
 pub mod summary;
 pub mod symbols;
 pub mod menu;

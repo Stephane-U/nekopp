@@ -1288,7 +1288,7 @@ fn main() {
                 if let Some(udl) = set.get(0) {
                     let mut hl = Highlighter::new(Box::new(udl.lexer()));
                     hl.highlight_all(&mut editor.doc);
-                    view.set_palette(nn_app::Palette::with_udl(Theme::DARK, udl));
+                    view.set_palette(nn_app::Palette::new(Theme::DARK).with_udl(udl));
                     println!(
                         "udl: {} ext={:?} keywords1={} delimiters={}",
                         udl.name,

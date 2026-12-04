@@ -976,6 +976,20 @@ pub struct App {
     /// The escapes the screen is painted with, built from the theme the settings
     /// name.
     palette: Palette,
+    /// The language the escapes were built for.
+    ///
+    /// Kept so that a frame drawn for a document in another language rebuilds
+    /// them once rather than never: the palette is what the screen reads per
+    /// cell, and rebuilding it per frame would format eighteen colour strings
+    /// sixty times a second.
+    palette_language: String,
+    /// The per-language style tables, read from the `stylers.xml` the settings
+    /// name.
+    ///
+    /// Read in [`App::apply_theme`] -- the funnel every appearance setting goes
+    /// through -- and again when a language changes, so a file saved by the
+    /// Style Configurator reaches the grid without a restart.
+    stylers: nn_core::stylers::Stylers,
     /// The theme those escapes were built from.
     ///
     /// Kept beside the palette rather than resolved again when the Style
@@ -1638,6 +1652,9 @@ impl App {
         // change the user had just made.
         let settings = Settings::load();
         let autosave = settings.autosave_seconds;
+        // The style tables come from the stem the same file names, so they are
+        // read here rather than from a second read of the file.
+        let stylers = nn_shared::styles::load_settings(&settings);
         // Empty here rather than read here: `open_from` loads the languages once
         // for a launch, and a test built through `with_document` must not pick up
         // the definitions of whoever runs the suite. A document with no path
@@ -1744,6 +1761,8 @@ impl App {
             // once the tty is open -- before anything is drawn.
             erase: Erase::CtrlH,
             palette: Palette::of(&nn_shared::theme::Theme::DARK),
+            palette_language: String::new(),
+            stylers,
             theme: nn_shared::theme::Theme::DARK,
             show_whitespace: false,
             show_eol: false,
@@ -2001,8 +2020,29 @@ impl App {
             ),
             &self.settings.styles,
         );
-        self.palette = Palette::of(&theme);
         self.theme = theme;
+        // The set is read again here rather than only at startup: this is the
+        // function every appearance setting goes through, so a `stylers.xml`
+        // saved by the Style Configurator or dropped into the folder is picked
+        // up on the next settings change instead of at the next launch.
+        self.stylers = nn_shared::styles::load_settings(&self.settings);
+        self.palette_language.clear();
+        self.sync_palette();
+    }
+
+    /// Rebuilds the escapes when the document in front draws in another language.
+    ///
+    /// The grid shows one document at a time, so the palette is one document's:
+    /// a frame whose language differs from the one the escapes were built for
+    /// rebuilds them once and then draws. `set_language` and a tab switch both
+    /// end in a frame, which is why neither has to remember this.
+    fn sync_palette(&mut self) {
+        let language = self.tab().language.name(&self.langs);
+        if language == self.palette_language {
+            return;
+        }
+        self.palette = Palette::of_language(&self.theme, &self.stylers, &language);
+        self.palette_language = language;
     }
 
     /// Loads the localization the settings name, and the list the dialog offers.
@@ -4421,11 +4461,20 @@ impl App {
         };
         self.settings.theme_path = Some(path.display().to_string());
         self.settings.save();
+        // The same file is the per-language set as well as the chrome's theme:
+        // Notepad++ keeps one `stylers.xml` for both, so importing it installs
+        // the tables the Style Configurator edits and not only the flattened
+        // nine colours the grid is drawn with.
+        match nn_shared::styles::install(path, &self.settings.style_set) {
+            Ok(set) => self.stylers = set,
+            Err(said) => self.say(&said, true),
+        }
         // Straight onto the screen rather than at the next settings change: the
         // file is the whole answer, and a box that closed on an unchanged page
         // would look like a refusal.
-        self.palette = Palette::of(&theme);
         self.theme = theme;
+        self.palette_language.clear();
+        self.sync_palette();
         let said = nn_shared::theme::imported(path);
         self.say(&said, false);
     }
@@ -7341,6 +7390,12 @@ impl App {
         // switches tabs -- a chord, a row of the list, a close, the session
         // coming back -- ends in a frame, and none of them has to remember this.
         self.mru.touch(self.tabs[self.active].stamp);
+        // The colours the document in front is drawn in: rebuilt here when the
+        // tab's language differs from the one the escapes were built for, so a
+        // language picked from the menu, a tab switched, or a document opened
+        // reaches the grid without the four paths that do those things each
+        // remembering to say so.
+        self.sync_palette();
         // Before anything is read out of a tab: a twin's text is brought up to
         // date here, so no frame ever shows a clone that is a keystroke behind.
         self.sync_clones();

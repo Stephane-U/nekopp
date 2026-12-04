@@ -33,6 +33,7 @@
 //! for that role, and everything else is honoured.
 
 use nn_core::style;
+use nn_core::stylers::Stylers;
 use nn_core::{Rgb8, Style, Udl};
 
 use crate::theme::{Rgb, Theme};
@@ -68,14 +69,34 @@ impl Palette {
         Palette { theme, syntax }
     }
 
+    /// The palette for a document in `language`, whose table comes from `set`.
+    ///
+    /// The nine built-in styles are the language's own when the set names them,
+    /// then the set's named default, and the theme's slot when neither does --
+    /// which is the whole chain in `Stylers::resolve`, asked once per slot. A
+    /// set read from a file that names nothing is therefore the palette
+    /// [`Palette::new`] builds, which is what keeps a fresh install's colours
+    /// exactly what they were.
+    ///
+    /// `language` may be a label (`C++`), a key (`cplusplus`) or the name
+    /// Notepad++ writes: the model reads all three.
+    pub fn styled(theme: Theme, set: &Stylers, language: &str) -> Palette {
+        let mut palette = Palette::new(theme);
+        for (slot, fallback) in theme.syntax.iter().enumerate() {
+            let fallback = Rgb8::new(fallback.0, fallback.1, fallback.2);
+            let colour = set.resolve(language, slot as Style, fallback);
+            palette.syntax[slot] = Rgb::new(colour.r, colour.g, colour.b);
+        }
+        palette
+    }
+
     /// The palette for a document highlighted by `udl`.
     ///
     /// A colour the language names is used unless it is too close to the
-    /// background to read, in which case the theme's colour for that role
-    /// stands.
-    pub fn with_udl(theme: Theme, udl: &Udl) -> Palette {
-        let mut palette = Palette::new(theme);
-        let background = theme.background.luminance() as i32;
+    /// background to read, in which case the palette's colour for that role
+    /// stands -- which is the theme's, or the one the set gave the slot.
+    pub fn with_udl(mut self, udl: &Udl) -> Palette {
+        let background = self.theme.background.luminance() as i32;
         for (slot, colour) in udl.colours.iter().enumerate() {
             let Some(colour) = colour else {
                 continue;
@@ -86,9 +107,9 @@ impl Palette {
             if (colour.luminance() as i32 - background).abs() < MIN_CONTRAST {
                 continue;
             }
-            palette.syntax[index as usize] = Rgb::new(colour.r, colour.g, colour.b);
+            self.syntax[index as usize] = Rgb::new(colour.r, colour.g, colour.b);
         }
-        palette
+        self
     }
 
     /// The colour for a style index.
@@ -151,6 +172,71 @@ mod tests {
         }
     }
 
+    /// A set with one table for `language` that names one slot.
+    fn set_with(language: &str, label: &str, slot: Style, colour: Rgb8) -> Stylers {
+        let mut set = Stylers::new("stylers");
+        let mut table = nn_core::stylers::LangStyles::new(language, label);
+        table.set(
+            slot,
+            Some(nn_core::stylers::Category::new(Some(colour), None).with_font_style(1)),
+        );
+        set.tables.push(table);
+        set
+    }
+
+    #[test]
+    fn a_language_s_table_reaches_its_own_document_only() {
+        let set = set_with("python", "Python", style::KEYWORD, Rgb8::new(0x11, 0x22, 0x33));
+        let python = Palette::styled(Theme::DARK, &set, "Python");
+        assert_eq!(python.color(style::KEYWORD), Rgb::new(0x11, 0x22, 0x33));
+        // A C++ document, whose table the set does not name, keeps the theme's.
+        let cpp = Palette::styled(Theme::DARK, &set, "C++");
+        assert_eq!(
+            cpp.color(style::KEYWORD),
+            Theme::DARK.syntax[style::KEYWORD as usize]
+        );
+        // And so does every other slot of the Python one.
+        assert_eq!(
+            python.color(style::STRING),
+            Theme::DARK.syntax[style::STRING as usize]
+        );
+    }
+
+    #[test]
+    fn an_empty_set_is_exactly_the_plain_palette() {
+        let set = Stylers::new("stylers");
+        assert_eq!(
+            Palette::styled(Theme::DARK, &set, "Rust"),
+            Palette::new(Theme::DARK),
+            "a fresh install draws the colours it always drew"
+        );
+    }
+
+    #[test]
+    fn the_sets_named_default_stands_in_for_a_language_it_does_not_name() {
+        let mut set = Stylers::new("stylers");
+        set.default.set(
+            style::COMMENT,
+            Some(nn_core::stylers::Category::new(
+                Some(Rgb8::new(0x40, 0x50, 0x60)),
+                None,
+            )),
+        );
+        let palette = Palette::styled(Theme::DARK, &set, "Makefile");
+        assert_eq!(palette.color(style::COMMENT), Rgb::new(0x40, 0x50, 0x60));
+    }
+
+    #[test]
+    fn a_language_colour_and_a_udl_colour_can_be_both_in_force() {
+        // The set colours the nine; a user-defined language colours its own
+        // slots. Both land in one palette, neither overwriting the other.
+        let set = set_with("python", "Python", style::KEYWORD, Rgb8::new(0x11, 0x22, 0x33));
+        let udl = udl_with(&[(nn_core::udl::slot::KEYWORD1, Rgb8::new(0x4e, 0xc9, 0x4e))]);
+        let palette = Palette::styled(Theme::DARK, &set, "Python").with_udl(&udl);
+        assert_eq!(palette.color(style::KEYWORD), Rgb::new(0x11, 0x22, 0x33));
+        assert_eq!(palette.color(style::UDL_KEYWORD1), Rgb::new(0x4e, 0xc9, 0x4e));
+    }
+
     #[test]
     fn a_plain_palette_colours_the_udl_slots_from_the_theme() {
         let palette = Palette::new(Theme::DARK);
@@ -174,7 +260,7 @@ mod tests {
     fn a_legible_language_colour_is_used_as_written() {
         // A bright green on the dark theme's near-black background.
         let udl = udl_with(&[(nn_core::udl::slot::KEYWORD1, Rgb8::new(0x4e, 0xc9, 0x4e))]);
-        let palette = Palette::with_udl(Theme::DARK, &udl);
+        let palette = Palette::new(Theme::DARK).with_udl(&udl);
         assert_eq!(palette.color(style::UDL_KEYWORD1), Rgb::new(0x4e, 0xc9, 0x4e));
     }
 
@@ -182,7 +268,7 @@ mod tests {
     fn a_colour_too_close_to_the_background_is_refused() {
         // Notepad++'s default black text on this editor's dark background.
         let udl = udl_with(&[(nn_core::udl::slot::KEYWORD1, Rgb8::new(0, 0, 0))]);
-        let palette = Palette::with_udl(Theme::DARK, &udl);
+        let palette = Palette::new(Theme::DARK).with_udl(&udl);
         assert_eq!(
             palette.color(style::UDL_KEYWORD1),
             Theme::DARK.syntax[style::KEYWORD as usize]
@@ -192,7 +278,7 @@ mod tests {
     #[test]
     fn the_same_colour_is_accepted_on_the_light_theme() {
         let udl = udl_with(&[(nn_core::udl::slot::KEYWORD1, Rgb8::new(0, 0, 0))]);
-        let palette = Palette::with_udl(Theme::LIGHT, &udl);
+        let palette = Palette::new(Theme::LIGHT).with_udl(&udl);
         assert_eq!(palette.color(style::UDL_KEYWORD1), Rgb::new(0, 0, 0));
     }
 
@@ -225,7 +311,7 @@ mod tests {
             udl.colours[nn_core::udl::slot::KEYWORD1 + group] =
                 Some(Rgb8::new(shade, shade, shade));
         }
-        let palette = Palette::with_udl(Theme::DARK, &udl);
+        let palette = Palette::new(Theme::DARK).with_udl(&udl);
         let mut seen = Vec::new();
         for group in 0..8 {
             let colour = palette.color(style::UDL_KEYWORD1 + group as Style);
@@ -236,7 +322,7 @@ mod tests {
 
     #[test]
     fn a_language_with_no_colours_leaves_the_theme_alone() {
-        let palette = Palette::with_udl(Theme::DARK, &Udl::default());
+        let palette = Palette::new(Theme::DARK).with_udl(&Udl::default());
         assert_eq!(palette, Palette::new(Theme::DARK));
     }
 }

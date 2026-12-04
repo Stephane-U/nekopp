@@ -731,16 +731,6 @@ impl Theme {
     }
 }
 
-/// Reads a `#RRGGBB` or `RRGGBB` colour.
-fn parse_hex(text: &str) -> Option<Rgb> {
-    let text = text.trim().trim_start_matches('#');
-    if text.len() != 6 || !text.is_ascii() {
-        return None;
-    }
-    let byte = |at: usize| u8::from_str_radix(&text[at..at + 2], 16).ok();
-    Some(Rgb::new(byte(0)?, byte(2)?, byte(4)?))
-}
-
 /// `c` moved `amount` of the way towards white (positive) or black (negative).
 fn shade(c: Rgb, amount: f32) -> Rgb {
     if amount >= 0.0 {
@@ -750,39 +740,55 @@ fn shade(c: Rgb, amount: f32) -> Rgb {
     }
 }
 
+/// The chrome colour a style file's colour stands for.
+///
+/// The model carries the bytes a file holds; a theme carries the same three
+/// bytes in its own type, and this is the one place the two meet.
+fn rgb_of(colour: nn_core::udl::Rgb8) -> Rgb {
+    Rgb::new(colour.r, colour.g, colour.b)
+}
+
 /// Builds a theme from a Notepad++ `stylers.xml`.
 ///
 /// Notepad++'s theme file names the colours of its own widgets and of each
-/// lexer's token classes. Only the parts this editor draws are read: the global
-/// styles, and the `c` lexer's nine token classes, which are the nine styles
-/// every built-in language here emits. A theme that colours `python` differently
-/// from `c` is not honoured, because this editor has one palette per document
-/// rather than one per language.
+/// lexer's token classes. Only the parts this editor draws are read here: the
+/// chrome's own rows, and the `c` lexer's nine token classes, which are the nine
+/// styles a document with no table of its own emits. A file that colours
+/// `python` differently from `c` is honoured by the Style Configurator's tables
+/// -- [`crate::styles`], one set per file -- and not by this function, which is
+/// the flattening an imported theme's chrome needs.
+///
+/// The reading goes through [`nn_core::stylers::Stylers::parse`] rather than
+/// walking the XML here: the model already knows the widget rows, the lexer
+/// keys and the names Notepad++ gives a category, and a second reader of the
+/// same file is a second thing to keep in step.
 ///
 /// Anything the file does not name keeps the value from the base theme, which is
 /// chosen by the background's brightness. A theme file is usually complete, but
 /// a hand-edited one is not, and a missing colour should leave a readable editor
 /// rather than a black rectangle.
 ///
-/// The chrome -- menus, tabs, toolbar -- has no counterpart in the file, so it is
-/// derived from the two colours that do: the background and the foreground. That
-/// is what makes an imported theme look like one theme rather than a text area
-/// dropped into someone else's window.
+/// The chrome -- menus, tabs, toolbar -- has no counterpart in this editor's own
+/// theme struct, so it is derived from the two colours that do: the background
+/// and the foreground. That is what makes an imported theme look like one theme
+/// rather than a text area dropped into someone else's window.
 pub fn from_stylers(xml: &str) -> Option<Theme> {
     // The global styles first, because the background decides which base theme
     // the rest of the file is filled in against.
-    let mut widgets: Vec<(&str, Option<Rgb>, Option<Rgb>)> = Vec::new();
-    for element in nn_core::xml::elements(xml, "WidgetStyle") {
-        let Some(name) = nn_core::xml::attribute(&element, "name") else {
-            continue;
-        };
-        let fg = nn_core::xml::attribute(&element, "fgColor").and_then(parse_hex);
-        let bg = nn_core::xml::attribute(&element, "bgColor").and_then(parse_hex);
-        widgets.push((name, fg, bg));
-    }
-    let find = |name: &str| widgets.iter().find(|(n, _, _)| *n == name).copied();
+    let set = nn_core::stylers::Stylers::parse(xml, "");
+    let find = |name: &str| {
+        set.widgets
+            .iter()
+            .find(|widget| widget.name == name)
+            .map(|widget| {
+                (
+                    widget.foreground.map(rgb_of),
+                    widget.background.map(rgb_of),
+                )
+            })
+    };
 
-    let (_, global_fg, global_bg) = find("GlobalStyles")?;
+    let (global_fg, global_bg) = find("GlobalStyles")?;
     let background = global_bg?;
     let foreground = global_fg?;
 
@@ -795,36 +801,36 @@ pub fn from_stylers(xml: &str) -> Option<Theme> {
     theme.foreground = foreground;
 
     // The widgets the file names, in the order they are read.
-    if let Some((_, fg, bg)) = find("Current line background colour") {
+    if let Some((fg, bg)) = find("Current line background colour") {
         theme.current_line = bg.or(fg).unwrap_or(theme.current_line);
     }
-    if let Some((_, fg, bg)) = find("Selected text colour") {
+    if let Some((fg, bg)) = find("Selected text colour") {
         theme.selection = bg.or(fg).unwrap_or(theme.selection);
     }
-    if let Some((_, fg, _)) = find("Caret colour") {
+    if let Some((fg, _)) = find("Caret colour") {
         theme.caret = fg.unwrap_or(theme.caret);
     }
-    if let Some((_, fg, bg)) = find("Line number margin") {
+    if let Some((fg, bg)) = find("Line number margin") {
         theme.gutter_background = bg.unwrap_or(theme.gutter_background);
         theme.gutter_foreground = fg.unwrap_or(theme.gutter_foreground);
     }
-    if let Some((_, fg, bg)) = find("Fold").or_else(|| find("Fold margin")) {
+    if let Some((fg, bg)) = find("Fold").or_else(|| find("Fold margin")) {
         theme.fold_background = bg.unwrap_or(theme.fold_background);
         theme.fold_marker = fg.unwrap_or(theme.fold_marker);
     }
-    if let Some((_, fg, _)) = find("Bookmark margin") {
+    if let Some((fg, _)) = find("Bookmark margin") {
         theme.bookmark = fg.unwrap_or(theme.bookmark);
     }
-    if let Some((_, fg, _)) = find("Indent guideline style") {
+    if let Some((fg, _)) = find("Indent guideline style") {
         theme.indent_guide = fg.unwrap_or(theme.indent_guide);
     }
-    if let Some((_, fg, _)) = find("White space symbol") {
+    if let Some((fg, _)) = find("White space symbol") {
         theme.whitespace = fg.unwrap_or(theme.whitespace);
     }
-    if let Some((_, _, bg)) = find("Smart HighLighting") {
+    if let Some((_, bg)) = find("Smart HighLighting") {
         theme.smart_highlight = bg.unwrap_or(theme.smart_highlight);
     }
-    if let Some((_, _, bg)) = find("Tags match highlighting") {
+    if let Some((_, bg)) = find("Tags match highlighting") {
         theme.match_highlight = bg.unwrap_or(theme.match_highlight);
     }
     for (index, name) in [
@@ -837,37 +843,22 @@ pub fn from_stylers(xml: &str) -> Option<Theme> {
     .iter()
     .enumerate()
     {
-        if let Some((_, _, bg)) = find(name) {
+        if let Some((_, bg)) = find(name) {
             theme.mark_styles[index] = bg.unwrap_or(theme.mark_styles[index]);
         }
     }
 
-    // The token classes, from the `c` lexer. Notepad++ names them in capitals;
-    // the mapping to this editor's nine styles is one-to-one.
-    let lexer = nn_core::xml::elements(xml, "LexerType")
-        .into_iter()
-        .find(|element| nn_core::xml::attribute(element, "name") == Some("c"));
-    if let Some(lexer) = lexer {
-        for element in nn_core::xml::elements(lexer.body, "WordsStyle") {
-            let Some(name) = nn_core::xml::attribute(&element, "name") else {
-                continue;
-            };
-            let Some(fg) = nn_core::xml::attribute(&element, "fgColor").and_then(parse_hex) else {
-                continue;
-            };
-            let slot = match name {
-                "DEFAULT" => 0,
-                "INSTRUCTION WORD" => 1,
-                "TYPE WORD" => 2,
-                "STRING" => 3,
-                "COMMENT" => 4,
-                "NUMBER" => 5,
-                "FUNCTION" => 6,
-                "OPERATOR" => 7,
-                "PREPROCESSOR" => 8,
-                _ => continue,
-            };
-            theme.syntax[slot] = fg;
+    // The token classes, from the `c` lexer: Notepad++ files the nine colours a
+    // C-like document is drawn with there, and every built-in language here
+    // paints the same nine. A language with a table of its own is the Style
+    // Configurator's business, not this function's.
+    if let Some(table) = set.own("c") {
+        for (slot, colour) in (0..theme.syntax.len()).filter_map(|slot| {
+            table
+                .colour(slot as nn_core::Style)
+                .map(|colour| (slot, rgb_of(colour)))
+        }) {
+            theme.syntax[slot] = colour;
         }
     }
 
@@ -1075,6 +1066,17 @@ mod theme_tests {
     }
 
     #[test]
+    fn the_model_s_own_aliases_are_what_a_file_may_write() {
+        // Notepad++ names one class differently from lexer to lexer, and the
+        // model reads the aliases. A file that says `KEYWORDS` in its `c` block
+        // -- the spelling its own `python` block uses -- colours the keyword
+        // class here, which the hand-written reader this replaced did not do.
+        let text = STYLERS.replace("name=\"INSTRUCTION WORD\"", "name=\"KEYWORDS\"");
+        let theme = from_stylers(&text).unwrap();
+        assert_eq!(theme.syntax[1], Rgb::new(0x56, 0x9C, 0xD6));
+    }
+
+    #[test]
     fn a_colour_the_file_does_not_name_keeps_the_base_theme() {
         let theme = from_stylers(STYLERS).unwrap();
         // `NUMBER` is not in the file, so it keeps the dark theme's value.
@@ -1111,14 +1113,6 @@ mod theme_tests {
         assert!(theme.menu_text_disabled.luminance() > 40);
     }
 
-    #[test]
-    fn a_hex_colour_is_read_with_or_without_its_hash() {
-        assert_eq!(parse_hex("#FF8000"), Some(Rgb::new(255, 128, 0)));
-        assert_eq!(parse_hex("ff8000"), Some(Rgb::new(255, 128, 0)));
-        assert_eq!(parse_hex("FF80"), None);
-        assert_eq!(parse_hex("GGGGGG"), None);
-        assert_eq!(parse_hex(""), None);
-    }
 }
 
 /// One colour the configurator can change.

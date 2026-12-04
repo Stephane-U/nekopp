@@ -30,6 +30,7 @@
 //! keyword differs from a string and that the furniture differs from the text.
 
 use nn_core::lexer::style;
+use nn_core::stylers::Stylers;
 use nn_shared::changelog;
 use nn_shared::color::Rgb;
 use nn_shared::theme::Theme;
@@ -270,14 +271,38 @@ pub struct Palette {
 
 impl Palette {
     /// The escapes a theme's colours make.
+    ///
+    /// No language table is in force: every one of the nine is the theme's own
+    /// slot. [`Palette::of_language`] is the one that reads a set, and a caller
+    /// drawing a document should use it.
     pub fn of(theme: &Theme) -> Self {
+        Palette::of_language(theme, &Stylers::new("stylers"), "")
+    }
+
+    /// The escapes a theme's colours make, with `set`'s table for `language`
+    /// over the nine syntax colours.
+    ///
+    /// The chain is `Stylers::resolve`'s: the language's own table, then the
+    /// set's named default, then the theme's slot. A set that names nothing --
+    /// which is what a fresh install reads -- builds exactly the escapes
+    /// [`Palette::of`] does, so no cell changes colour because a file is absent.
+    ///
+    /// Attributes are not honoured here: a cell carries one foreground and one
+    /// background, and bold or italic would need one tone per combination. That
+    /// is named in the reference rather than left to be discovered.
+    pub fn of_language(theme: &Theme, set: &Stylers, language: &str) -> Self {
         let syntax = |index: u8| -> (Rgb, Rgb) {
-            let colour = theme
+            let fallback = theme
                 .syntax
                 .get(usize::from(index))
                 .copied()
                 .unwrap_or(theme.foreground);
-            (colour, theme.background)
+            let colour = set.resolve(
+                language,
+                nn_core::Style::from(index),
+                nn_core::Rgb8::new(fallback.0, fallback.1, fallback.2),
+            );
+            (Rgb::new(colour.r, colour.g, colour.b), theme.background)
         };
         // The nine tones the document's own text is drawn in, named once because
         // they come back at the end of the list as the smart-highlight twins.
@@ -437,6 +462,52 @@ pub fn tone(style: u8) -> Tone {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A set with one table for `language` that names one slot.
+    fn set_with(language: &str, label: &str, slot: u8, colour: nn_core::Rgb8) -> Stylers {
+        let mut set = Stylers::new("stylers");
+        let mut table = nn_core::stylers::LangStyles::new(language, label);
+        table.set(
+            slot,
+            Some(nn_core::stylers::Category::new(Some(colour), None)),
+        );
+        set.tables.push(table);
+        set
+    }
+
+    #[test]
+    fn a_language_table_reaches_the_grid_only_for_its_own_language() {
+        let set = set_with("python", "Python", style::KEYWORD, nn_core::Rgb8::new(1, 2, 3));
+        let python = Palette::of_language(&Theme::DARK, &set, "Python");
+        let muted = python.background(Tone::Keyword);
+        assert_eq!(muted, Theme::DARK.background);
+        // The escape carries the colour the table names, and the theme's
+        // background with it.
+        assert!(
+            python.sgr(Tone::Keyword).contains("38;2;1;2;3"),
+            "{}",
+            python.sgr(Tone::Keyword)
+        );
+        // A document in another language is the theme's keyword colour.
+        let other = Palette::of_language(&Theme::DARK, &set, "C++");
+        let keyword = Theme::DARK.syntax[usize::from(style::KEYWORD)];
+        assert!(other
+            .sgr(Tone::Keyword)
+            .contains(&format!("38;2;{};{};{}", keyword.0, keyword.1, keyword.2)));
+    }
+
+    #[test]
+    fn an_empty_set_builds_exactly_the_plain_escapes() {
+        let set = Stylers::new("stylers");
+        assert_eq!(
+            Palette::of_language(&Theme::DARK, &set, "Rust").sgr(Tone::Text),
+            Palette::of(&Theme::DARK).sgr(Tone::Text)
+        );
+        assert_eq!(
+            Palette::of_language(&Theme::DARK, &set, "Rust").sgr(Tone::String),
+            Palette::of(&Theme::DARK).sgr(Tone::String)
+        );
+    }
 
     #[test]
     fn every_syntax_style_has_a_tone_that_is_not_the_plain_one() {

@@ -884,6 +884,15 @@ refusals are shared too -- a file that cannot be read says why, and one with no
 `GlobalStyles` element says what it was missing -- so the two shells cannot
 disagree about what is wrong with a theme file.
 
+The file is also the per-language set the window's Style Configurator edits, so a
+terminal honours a table for Python the same way: the colour of a category comes
+from the language's table, then the set's named default, then the theme, and a
+cell changes ink when the tab in front changes language. What a cell cannot carry
+is the three attributes: bold, italic and underline are one flag per style in the
+file and one tone per style in the grid, and a second tone per combination would
+be sixty tones rather than eighteen. The colour is the half that reads at a
+glance, so it is the half the terminal keeps.
+
 **Import from** takes a whole Notepad++ configuration directory, or any of the
 three files inside it, and keeps what a cell grid can use: the colours named by
 `config.xml`'s dark-mode flag, the tab width, the shortcuts, and the Run menu --
@@ -3369,6 +3378,35 @@ of the Style Configurator, which are already applied on top of the theme.
 The tone is written to the settings file as one word, so it survives a restart
 and so the terminal and the window agree about it.
 
+### Per-language colour tables
+
+A theme's nine syntax colours are one set for every language. A `stylers.xml` in
+the configuration directory is the finer answer: one table per language, each
+table a colour per category, so Python's keyword colour and C++'s are separate
+decisions. The settings file names the file by its stem -- `style_set stylers`
+means `<config>/npp/stylers.xml`, the name Notepad++ gives its own -- and the
+file is read at start-up and again whenever the appearance settings change, so
+dropping one in is picked up without a restart.
+
+A document's colour for a category is resolved down a chain: the language's own
+table, then the table's named default (`Normal Text`, which is what a language
+with no table of its own is drawn with), then the theme's slot for that class. A
+file that names nothing -- which is what a missing file reads as -- leaves every
+colour exactly where the theme put it. A table is taken whole rather than field
+by field, so a row that sets bold and no colour means bold in whatever the caller
+draws with.
+
+Reading is forgiving in the ways a Notepad++ file needs: `c` and `cpp` are the same
+table, `KEYWORD`, `KEYWORDS` and `INSTRUCTION WORD` fill the same category, and a
+name this editor has no class for is dropped rather than guessed at. Importing a
+`stylers.xml` from `Settings > Import` puts the file in place as this set as well
+as flattening its chrome colours into the theme, which is what makes one import
+supply both halves.
+
+The nineteen rows a table can hold are not in a dialog yet: the Style Configurator
+still edits the sixteen theme slots, and the per-language rows are edited in the
+file until the dialog grows a language list.
+
 ### The Style Configurator
 
 Sixteen slots: the nine syntax classes (default, keyword, type, string, comment,
@@ -5335,6 +5373,7 @@ able to fix in an editor when it goes wrong.
 | `sync_scroll_v` | `on`, `off` | `off` |
 | `sync_scroll_h` | `on`, `off` | `off` |
 | `theme_path` | path to an imported `stylers.xml`, or to one picked from the themes folder | none |
+| `style_set` | stem of the per-language `stylers.xml` in the configuration directory | `stylers` |
 | `rest` | `on`, `off`: start the REST listener with the window | `off` |
 | `rest_port` | the port `--rest` takes when it names none | `8085` |
 | `file_dialog` | `portal`, `builtin` | `portal` |
