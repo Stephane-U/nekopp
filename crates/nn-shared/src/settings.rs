@@ -571,6 +571,68 @@ impl FileStatus {
     }
 }
 
+/// What the list that opens by itself offers, Notepad++'s `_autocStatus`.
+///
+/// Three values rather than its four: it also has a "none", and here that is
+/// the [`Settings::auto_complete`] switch, which says whether the list opens at
+/// all. Two settings for one answer is a settings file that can contradict
+/// itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AutoStatus {
+    /// Words from the document and from the learned vocabulary.
+    ///
+    /// The default, because that is what this build offered before the choice
+    /// existed: a list of the words already in the buffer.
+    #[default]
+    Word,
+    /// Function names, from the document's declarations and the `.api` file.
+    Function,
+    /// Both, functions first: a call is usually what is being typed.
+    Both,
+}
+
+impl AutoStatus {
+    /// Every value, in the order the dialog steps through them.
+    pub const ALL: [AutoStatus; 3] = [
+        AutoStatus::Word,
+        AutoStatus::Function,
+        AutoStatus::Both,
+    ];
+
+    /// The word the settings file holds.
+    pub fn key(self) -> &'static str {
+        match self {
+            AutoStatus::Word => "word",
+            AutoStatus::Function => "function",
+            AutoStatus::Both => "both",
+        }
+    }
+
+    /// Reads a keyword back, or `None` when it is not one of ours.
+    pub fn from_key(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|status| status.key() == text)
+    }
+
+    /// The label the preferences dialog shows.
+    pub fn label(self) -> &'static str {
+        match self {
+            AutoStatus::Word => "Words",
+            AutoStatus::Function => "Functions",
+            AutoStatus::Both => "Words and functions",
+        }
+    }
+
+    /// Whether words are offered.
+    pub fn offers_words(self) -> bool {
+        matches!(self, AutoStatus::Word | AutoStatus::Both)
+    }
+
+    /// Whether functions are offered.
+    pub fn offers_functions(self) -> bool {
+        matches!(self, AutoStatus::Function | AutoStatus::Both)
+    }
+}
+
 /// The indentation one language asks for, where it differs from the default.
 ///
 /// The two settings that differ by language are the two Notepad++ keeps per
@@ -747,6 +809,26 @@ pub struct Settings {
     pub auto_complete_ignore_numbers: bool,
     /// Whether a list with one candidate is taken without being shown.
     pub auto_complete_single: bool,
+    /// What the list that opens by itself offers.
+    pub auto_complete_status: AutoStatus,
+    /// Whether function completion reads the `.api` file for the language.
+    ///
+    /// On, which is what Notepad++ does and the reason the files ship: a name
+    /// the buffer has never held is the whole value of the file. Off, the list
+    /// is the document's own declarations, as before.
+    pub api_file: bool,
+    /// Whether word completion also offers the words learned from this
+    /// machine's saved documents.
+    ///
+    /// On. The store is local to the machine and never leaves it, and a
+    /// vocabulary a writer cannot see is the thing nobody turns on.
+    pub vocabulary: bool,
+    /// Whether the desktop's input method may compose text in the document.
+    ///
+    /// On, because a Japanese, Chinese or Korean keyboard that cannot compose
+    /// in the window types nothing at all. Off is for a reader whose input
+    /// method grabs a key they meant for the editor.
+    pub ime: bool,
     /// Whether typing `>` in an HTML or an XML document writes the closing tag.
     ///
     /// On, which is the manual's default for the two markup languages and the
@@ -1267,6 +1349,10 @@ impl Default for Settings {
             auto_complete_middle: false,
             auto_complete_ignore_numbers: true,
             auto_complete_single: false,
+            auto_complete_status: AutoStatus::Word,
+            api_file: true,
+            vocabulary: true,
+            ime: true,
             auto_close_tags: true,
             scroll_after_reload: false,
             minimap: true,
@@ -1460,6 +1546,13 @@ impl Settings {
                 "auto_complete" => settings.auto_complete = value == "on",
                 "auto_complete_middle" => settings.auto_complete_middle = value == "on",
                 "auto_complete_single" => settings.auto_complete_single = value == "on",
+                "auto_complete_status" => {
+                    settings.auto_complete_status =
+                        AutoStatus::from_key(value).unwrap_or_default()
+                }
+                "api_file" => settings.api_file = value == "on",
+                "vocabulary" => settings.vocabulary = value == "on",
+                "ime" => settings.ime = value == "on",
                 "auto_complete_ignore_numbers" => {
                     settings.auto_complete_ignore_numbers = value == "on";
                 }
@@ -1721,6 +1814,13 @@ impl Settings {
             "auto_complete_single {}\n",
             on_off(self.auto_complete_single)
         ));
+        out.push_str(&format!(
+            "auto_complete_status {}\n",
+            self.auto_complete_status.key()
+        ));
+        out.push_str(&format!("api_file {}\n", on_off(self.api_file)));
+        out.push_str(&format!("vocabulary {}\n", on_off(self.vocabulary)));
+        out.push_str(&format!("ime {}\n", on_off(self.ime)));
         out.push_str(&format!(
             "auto_close_tags {}\n",
             on_off(self.auto_close_tags)
@@ -2080,9 +2180,46 @@ mod tests {
             tab_double_click_closes: true,
             tab_exit_on_last: true,
             tab_label_length: 12,
+            auto_complete_status: AutoStatus::Both,
+            api_file: false,
+            vocabulary: false,
+            ime: false,
             ..Settings::default()
         };
         assert_eq!(Settings::parse(&settings.render()), settings);
+    }
+
+    #[test]
+    fn the_popup_status_is_written_as_a_keyword_and_read_back() {
+        // Three values and no switch reads them, so the file carries the word
+        // rather than an index: `both` survives a build that adds a fourth.
+        let mut settings = Settings::default();
+        assert_eq!(settings.auto_complete_status, AutoStatus::Word);
+        for status in AutoStatus::ALL {
+            settings.auto_complete_status = status;
+            let text = settings.render();
+            assert!(
+                text.contains(&format!("\nauto_complete_status {}\n", status.key())),
+                "{text}"
+            );
+            assert_eq!(Settings::parse(&text).auto_complete_status, status);
+        }
+        // A word from another build, or a typo, is the list this build already
+        // showed: words.
+        let odd = Settings::parse("auto_complete_status sideways\n");
+        assert_eq!(odd.auto_complete_status, AutoStatus::Word);
+        // And the two booleans beside it are written as switches.
+        let off = Settings {
+            api_file: false,
+            vocabulary: false,
+            ime: false,
+            ..Settings::default()
+        };
+        let text = off.render();
+        assert!(text.contains("\napi_file off\n"), "{text}");
+        assert!(text.contains("\nvocabulary off\n"), "{text}");
+        assert!(text.contains("\nime off\n"), "{text}");
+        assert!(!Settings::parse(&text).api_file);
     }
 
     #[test]

@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Automaattinen täydennys: sanan keskellä"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Automaattinen täydennys: ohita numerot"/>
                 <Item id="Auto-Complete: Insert One" name="Automaattinen täydennys: lisää ainoa"/>
+                <Item id="Auto-Complete: List Offers" name="Automaattinen täydennys: luettelon sisältö"/>
+                <Item id="Auto-Complete: From API File" name="Automaattinen täydennys: API-tiedostosta"/>
+                <Item id="Auto-Complete: Learned Words" name="Automaattinen täydennys: opitut sanat"/>
+                <Item id="Word Wrap: New Documents" name="Rivinvieritys: uudet asiakirjat"/>
+                <Item id="IME Input" name="IME-syöte"/>
                 <Item id="Caret Width" name="Kohdistimen leveys"/>
                 <Item id="Blink Rate" name="Vilkuntanopeus"/>
                 <Item id="Frame Width" name="Kehyksen leveys"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Poista makron numero:"/>
                 <Item id="Delete Run Command..." name="Poista komento..."/>
                 <Item id="Delete run command number:" name="Poista komennon numero:"/>
+                <Item id="Paste Special" name="Liitä määrämuodossa"/>
+                <Item id="Paste HTML Content" name="Liitä HTML-sisältö"/>
+                <Item id="Copy Binary Content" name="Kopioi binaarinen sisältö"/>
+                <Item id="Cut Binary Content" name="Leikkaa binaarinen sisältö"/>
+                <Item id="Paste Binary Content" name="Liitä binaarinen sisältö"/>
+                <Item id="Text Direction RTL" name="Tekstin suunta oikealta vasemmalle"/>
+                <Item id="Text Direction LTR" name="Tekstin suunta vasemmalta oikealle"/>
+                <Item id="Function Completion from File" name="Funktioiden täydennys tiedostosta"/>
             </Main>
         </Menu>
     </Native-Langue>

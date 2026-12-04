@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Автодополнение: в середине слова"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Автодополнение: игнорировать числа"/>
                 <Item id="Auto-Complete: Insert One" name="Автодополнение: вставить единственный"/>
+                <Item id="Auto-Complete: List Offers" name="Автодополнение: что в списке"/>
+                <Item id="Auto-Complete: From API File" name="Автодополнение: из файла API"/>
+                <Item id="Auto-Complete: Learned Words" name="Автодополнение: выученные слова"/>
+                <Item id="Word Wrap: New Documents" name="Перенос строк: новые документы"/>
+                <Item id="IME Input" name="Ввод через IME"/>
                 <Item id="Caret Width" name="Ширина курсора"/>
                 <Item id="Blink Rate" name="Частота мигания"/>
                 <Item id="Frame Width" name="Ширина рамки"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Номер удаляемого макроса:"/>
                 <Item id="Delete Run Command..." name="Удалить команду..."/>
                 <Item id="Delete run command number:" name="Номер удаляемой команды:"/>
+                <Item id="Paste Special" name="Специальная вставка"/>
+                <Item id="Paste HTML Content" name="Вставить содержимое HTML"/>
+                <Item id="Copy Binary Content" name="Копировать двоичное содержимое"/>
+                <Item id="Cut Binary Content" name="Вырезать двоичное содержимое"/>
+                <Item id="Paste Binary Content" name="Вставить двоичное содержимое"/>
+                <Item id="Text Direction RTL" name="Направление текста справа налево"/>
+                <Item id="Text Direction LTR" name="Направление текста слева направо"/>
+                <Item id="Function Completion from File" name="Дополнение функций из файла"/>
             </Main>
         </Menu>
     </Native-Langue>

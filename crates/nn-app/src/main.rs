@@ -578,6 +578,108 @@ fn chord_of(
     })
 }
 
+/// The chords a press is looked up by, in the order they are tried.
+///
+/// The key the layout typed comes first, which is what keeps a Dvorak reader's
+/// `Ctrl+O` on the O they can see. The position on the board comes second, and
+/// only while a modifier is held: on a Hebrew, Greek or Russian layout the key
+/// where `S` sits arrives as that layout's letter, so `Ctrl+S` would be `Ctrl+ד`
+/// and bind nothing. The key cap still says S, and a shortcut on such a keyboard
+/// means the cap -- which is what Notepad++ gets for free from virtual-key codes.
+///
+/// A plain press never falls back. Without a modifier the press inserts the
+/// letter the layout types, and a Hebrew keyboard that inserted Latin letters
+/// into a Hebrew document would be a worse bug than the one this fixes.
+fn chords_to_try(
+    logical: &winit::keyboard::Key,
+    physical: &winit::keyboard::PhysicalKey,
+    ctrl: bool,
+    shift: bool,
+    alt: bool,
+    other: bool,
+) -> [Option<Chord>; 2] {
+    let typed = chord_of(logical, ctrl, shift, alt);
+    let placed = if ctrl || alt || other {
+        physical_chord(physical, ctrl, shift, alt)
+    } else {
+        None
+    };
+    [typed, placed]
+}
+
+/// The chord the key at a position on the board stands for, if it has one.
+fn physical_chord(
+    physical: &winit::keyboard::PhysicalKey,
+    ctrl: bool,
+    shift: bool,
+    alt: bool,
+) -> Option<Chord> {
+    let winit::keyboard::PhysicalKey::Code(code) = physical else {
+        return None;
+    };
+    let ch = physical_char(*code)?;
+    Some(Chord::from_char(ch, ctrl, shift, alt))
+}
+
+/// The character on the key at `code`, on the layout the board was designed for.
+///
+/// Only the keys a chord can be written with: the letters, the digits, and the
+/// punctuation `Chord::parse` names. Everything else -- an arrow, a function
+/// key, a dead key -- is left to the logical key, which already answers for it.
+fn physical_char(code: winit::keyboard::KeyCode) -> Option<char> {
+    use winit::keyboard::KeyCode as Code;
+    Some(match code {
+        Code::KeyA => 'a',
+        Code::KeyB => 'b',
+        Code::KeyC => 'c',
+        Code::KeyD => 'd',
+        Code::KeyE => 'e',
+        Code::KeyF => 'f',
+        Code::KeyG => 'g',
+        Code::KeyH => 'h',
+        Code::KeyI => 'i',
+        Code::KeyJ => 'j',
+        Code::KeyK => 'k',
+        Code::KeyL => 'l',
+        Code::KeyM => 'm',
+        Code::KeyN => 'n',
+        Code::KeyO => 'o',
+        Code::KeyP => 'p',
+        Code::KeyQ => 'q',
+        Code::KeyR => 'r',
+        Code::KeyS => 's',
+        Code::KeyT => 't',
+        Code::KeyU => 'u',
+        Code::KeyV => 'v',
+        Code::KeyW => 'w',
+        Code::KeyX => 'x',
+        Code::KeyY => 'y',
+        Code::KeyZ => 'z',
+        Code::Digit0 => '0',
+        Code::Digit1 => '1',
+        Code::Digit2 => '2',
+        Code::Digit3 => '3',
+        Code::Digit4 => '4',
+        Code::Digit5 => '5',
+        Code::Digit6 => '6',
+        Code::Digit7 => '7',
+        Code::Digit8 => '8',
+        Code::Digit9 => '9',
+        Code::Semicolon => ';',
+        Code::Equal => '=',
+        Code::Comma => ',',
+        Code::Minus => '-',
+        Code::Period => '.',
+        Code::Slash => '/',
+        Code::Backquote => '`',
+        Code::BracketLeft => '[',
+        Code::Backslash => '\\',
+        Code::BracketRight => ']',
+        Code::Quote => '\'',
+        _ => return None,
+    })
+}
+
 /// One editor pane: its tabs, which one is showing, and how it draws.
 ///
 /// A single view is a `State` with `other: None`. A split keeps the focused pane
@@ -1038,7 +1140,7 @@ impl State {
         // the number the dialog still shows.
         view.set_font_size(font_system, (settings.font_size * scale).round());
         view.set_tab_width(settings.tab_width);
-        view.set_wrap(settings.wrap);
+        view.set_wrap_default(settings.wrap);
         view.set_current_line(settings.current_line);
         view.set_edges(settings.edges(), settings.edge_background);
         view.set_frame_width(f32::from(settings.frame_width));
@@ -1800,6 +1902,10 @@ impl State {
             // and a fold on a line that can no longer hold one is dropped rather
             // than hiding the wrong text.
             saved.view.apply(&mut tab.editor.doc);
+            // The wrapping this tab was left with, when the session wrote it
+            // down: `None` is a line from before a document could choose, and
+            // that one follows the preferences.
+            tab.editor.doc.set_wrap_choice(saved.wrap);
             tab.editor.viewport.first_line = saved.view.top;
             tab.editor.viewport.top_offset = 0.0;
             tab.editor.viewport.scroll_x = tab.editor.viewport.column_x(saved.view.left);
@@ -3585,6 +3691,7 @@ impl State {
                 pinned: tab.pinned,
                 colour: tab.colour,
                 language: Some(tab.language.name(&self.langs)),
+                wrap: tab.editor.doc.wrap(),
                 view: TabView::capture(
                     &tab.editor.doc,
                     tab.editor.viewport.first_line,
@@ -3604,6 +3711,7 @@ impl State {
                     pinned: tab.pinned,
                     colour: tab.colour,
                     language: Some(tab.language.name(&self.langs)),
+                    wrap: tab.editor.doc.wrap(),
                     view: TabView::capture(
                         &tab.editor.doc,
                         tab.editor.viewport.first_line,
@@ -6677,7 +6785,12 @@ impl State {
         // Every command the menu can invoke is looked up here rather than
         // matched arm by arm, so a rebinding in the settings file reaches the
         // keyboard and the menu at once.
-        if let Some(chord) = chord_of(&event.logical_key, ctrl, shift, alt) {
+        let super_held = self.modifiers.super_key();
+        for chord in
+            chords_to_try(&event.logical_key, &event.physical_key, ctrl, shift, alt, super_held)
+                .into_iter()
+                .flatten()
+        {
             if let Some(action) = self.settings.keymap.lookup(&chord) {
                 self.run(action);
                 return;
@@ -10427,9 +10540,17 @@ impl State {
         self.window.request_redraw();
     }
 
-    /// Turns word wrap on or off and reflows the text column.
+    /// Turns word wrap on or off for the document in front, and reflows it.
+    ///
+    /// The document keeps the choice, so the tab beside it is untouched: prose
+    /// wrapped and code not, in one window, which is what Notepad++ does. A
+    /// document that has never chosen follows the preferences row, and the
+    /// first press records the opposite of what that gives it.
     fn toggle_wrap(&mut self) {
-        self.view.set_wrap(!self.view.wrap());
+        let default = self.settings.wrap;
+        let doc = &mut self.tabs[self.active].editor.doc;
+        let now = !doc.wrap().unwrap_or(default);
+        doc.set_wrap_choice(Some(now));
         let width = self.gpu.config.width as f32;
         let height = self.gpu.config.height as f32;
         self.view
@@ -13767,6 +13888,86 @@ mod key_audit {
         let upper = chord_of(&Key::Character("S".into()), true, true, false);
         assert_eq!(lower, upper, "the case of the character changed the chord");
         assert!(lower.is_some(), "`Ctrl+Shift+S` was read as nothing");
+    }
+
+    /// A Hebrew layout types `ד` where the cap says S, and the shortcut still
+    /// has to be `Ctrl+S`: the board's position is the second thing tried.
+    #[test]
+    fn a_hebrew_keyboard_still_reaches_the_latin_shortcut() {
+        let chosen = chords_to_try(
+            &Key::Character("ד".into()),
+            &winit::keyboard::PhysicalKey::Code(winit::keyboard::KeyCode::KeyS),
+            true,
+            false,
+            false,
+            false,
+        );
+        // The layout's own chord first, which binds nothing on this keymap...
+        let typed = chosen[0].expect("the typed character is a chord of its own");
+        assert_eq!(typed.key, KeyName::Char('ד'));
+        assert!(Keymap::default().lookup(&typed).is_none(), "the keymap binds ד");
+        // ...and then the cap: `Ctrl+S`, which does.
+        let placed = chosen[1].expect("the position on the board was not read");
+        assert_eq!(
+            placed,
+            Chord::from_char('s', true, false, false),
+            "the fallback was not Ctrl+S"
+        );
+        assert_eq!(
+            Keymap::default().lookup(&placed),
+            Some(Action::Save),
+            "Ctrl+S at that position does not save"
+        );
+    }
+
+    /// Dvorak puts `o` where QWERTY puts `s`, and the O the reader sees wins:
+    /// the logical key is asked first, so the fallback never overrides it.
+    #[test]
+    fn a_dvorak_o_keeps_the_binding_it_has() {
+        let chosen = chords_to_try(
+            &Key::Character("o".into()),
+            &winit::keyboard::PhysicalKey::Code(winit::keyboard::KeyCode::KeyS),
+            true,
+            false,
+            false,
+            false,
+        );
+        let typed = chosen[0].expect("the typed character is a chord of its own");
+        assert_eq!(typed, Chord::from_char('o', true, false, false));
+        assert_eq!(
+            Keymap::default().lookup(&typed),
+            Some(Action::Open),
+            "Ctrl+O at that position does not open"
+        );
+        // The position is only a second guess, and a guess never wins.
+        let placed = chosen[1].expect("the position is still read");
+        assert_ne!(placed, typed, "the fallback repeated the logical chord");
+    }
+
+    /// Without a modifier there is no fallback at all, or a Hebrew keyboard
+    /// would type Latin letters into a Hebrew document.
+    #[test]
+    fn a_plain_press_never_falls_back_to_the_board() {
+        let chosen = chords_to_try(
+            &Key::Character("ד".into()),
+            &winit::keyboard::PhysicalKey::Code(winit::keyboard::KeyCode::KeyS),
+            false,
+            false,
+            false,
+            false,
+        );
+        assert_eq!(chosen[0], Some(Chord::from_char('ד', false, false, false)));
+        assert_eq!(chosen[1], None, "a plain press fell back to the board");
+        // Super is a modifier like the others: a chord on it may fall back.
+        let with_super = chords_to_try(
+            &Key::Character("ד".into()),
+            &winit::keyboard::PhysicalKey::Code(winit::keyboard::KeyCode::KeyS),
+            false,
+            false,
+            false,
+            true,
+        );
+        assert!(with_super[1].is_some(), "Super was not counted as a modifier");
     }
 }
 

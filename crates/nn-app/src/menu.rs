@@ -2335,13 +2335,50 @@ mod tests {
     }
 
     #[test]
-    fn the_view_menu_has_no_text_direction_rows() {
-        // The renderer has no bidi layout, so the two rows Notepad++ has would be
-        // switches nothing reads. Their absence is a decision, not an oversight.
-        let items = view_items();
-        assert!(find(&items, Action::AlwaysOnTop).is_some());
+    fn the_two_text_direction_rows_sit_at_the_end_of_edit_where_notepad_has_them() {
+        // Not a layout row: Notepad++'s menu resource puts the pair in Edit,
+        // between Clipboard History and the read-only submenu, so a reader who
+        // knows where it is in that editor finds it here.
+        let items = edit_items();
         let labels: Vec<&str> = flatten(&items).iter().map(|i| i.label.as_str()).collect();
-        assert!(!labels.iter().any(|label| label.starts_with("Text Direction")));
+        let rtl = labels
+            .iter()
+            .position(|label| *label == "Text Direction RTL")
+            .expect("a Text Direction RTL row");
+        assert_eq!(labels[rtl + 1], "Text Direction LTR");
+        assert_eq!(labels[rtl - 1], "Clipboard History");
+        // And View is a layout menu, which is not where they are.
+        let view_items = view_items();
+        let view: Vec<&str> = flatten(&view_items).iter().map(|i| i.label.as_str()).collect();
+        assert!(!view.iter().any(|label| label.starts_with("Text Direction")));
+    }
+
+    #[test]
+    fn the_paste_special_submenu_is_the_four_formats() {
+        // Five rows in Notepad++ and four here: `Paste RTF Content` is left out
+        // on purpose, and the manual says why.
+        let items = edit_items();
+        let special = items
+            .iter()
+            .find(|item| item.label == "Paste Special")
+            .expect("a Paste Special row");
+        // The separator is a row with an empty label, which is how the tree
+        // spells `Item::separator`.
+        let rows: Vec<&str> = special
+            .children
+            .iter()
+            .map(|row| row.label.as_str())
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                "Paste HTML Content",
+                "",
+                "Copy Binary Content",
+                "Cut Binary Content",
+                "Paste Binary Content",
+            ]
+        );
     }
 
     #[test]

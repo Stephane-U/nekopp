@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Autofullføring: midt i et ord"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Autofullføring: ignorer tall"/>
                 <Item id="Auto-Complete: Insert One" name="Autofullføring: sett inn enkel"/>
+                <Item id="Auto-Complete: List Offers" name="Autofulføring: listeinnhold"/>
+                <Item id="Auto-Complete: From API File" name="Autofulføring: fra API-fil"/>
+                <Item id="Auto-Complete: Learned Words" name="Autofulføring: lærte ord"/>
+                <Item id="Word Wrap: New Documents" name="Ordbryting: nye dokumenter"/>
+                <Item id="IME Input" name="IME-inndata"/>
                 <Item id="Caret Width" name="Markørbredde"/>
                 <Item id="Blink Rate" name="Blinkehastighet"/>
                 <Item id="Frame Width" name="Rammebredde"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Slett makro nummer:"/>
                 <Item id="Delete Run Command..." name="Slett kommando..."/>
                 <Item id="Delete run command number:" name="Slett kommando nummer:"/>
+                <Item id="Paste Special" name="Lim inn spesielt"/>
+                <Item id="Paste HTML Content" name="Lim inn HTML-innhold"/>
+                <Item id="Copy Binary Content" name="Kopier binært innhold"/>
+                <Item id="Cut Binary Content" name="Klipp ut binært innhold"/>
+                <Item id="Paste Binary Content" name="Lim inn binært innhold"/>
+                <Item id="Text Direction RTL" name="Tekstretning høyre mot venstre"/>
+                <Item id="Text Direction LTR" name="Tekstretning venstre mot høyre"/>
+                <Item id="Function Completion from File" name="Funksjonsfullføring fra fil"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -1098,10 +1098,12 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ClearStyle(..)
             | Action::ClipboardHistory
             | Action::ColumnEditor
+            | Action::CompletionFromFile
             | Action::InsertNumber
             | Action::ColumnMode
             | Action::CommandLineArgs
             | Action::Copy
+            | Action::CopyBinary
             | Action::CopyAllFilePaths
             | Action::CopyAllFilenames
             | Action::CopyDirPath
@@ -1109,6 +1111,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::CopyPath
             | Action::CopyStyled(..)
             | Action::Cut
+            | Action::CutBinary
             | Action::DebugInfo
             | Action::DefineLanguage
             | Action::Delete
@@ -1168,7 +1171,9 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::OpenSelectedFolder
             | Action::OpenUdlFolder
             | Action::Paste
+            | Action::PasteBinary
             | Action::PasteClipboard(..)
+            | Action::PasteHtml
             | Action::PostIt
             | Action::Print
             | Action::PrintNow
@@ -1202,6 +1207,8 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::SyncScrollV
             | Action::TabColour
             | Action::TabLayout
+            | Action::TextDirectionLtr
+            | Action::TextDirectionRtl
             | Action::Theme(..)
             | Action::ToggleMinimap
             | Action::ToggleTheme
@@ -2041,6 +2048,28 @@ mod tests {
             Action::DocumentMap,
             Action::Theme(0),
             Action::ZoomIn,
+        ] {
+            let mut host = Recorder::default();
+            run(action, &mut host);
+            assert_eq!(host.calls, [format!("own {}", action.name())], "{action:?}");
+        }
+    }
+
+    #[test]
+    fn the_ten_scaffolded_rows_reach_their_own_operation() {
+        // The rows Pass 0 adds before any of them does anything: four cut,
+        // copy and paste formats, two text directions, the completion that
+        // reads an `.api` file. Each is a shell's to answer, so the only thing
+        // this table can get wrong is a row that reaches the wrong place or
+        // none at all -- which is what a `run` arm returning early would be.
+        for action in [
+            Action::CopyBinary,
+            Action::CutBinary,
+            Action::PasteBinary,
+            Action::PasteHtml,
+            Action::TextDirectionRtl,
+            Action::TextDirectionLtr,
+            Action::CompletionFromFile,
         ] {
             let mut host = Recorder::default();
             run(action, &mut host);

@@ -237,6 +237,22 @@ pub enum Action {
     Cut,
     Copy,
     Paste,
+    /// Copies the selection's bytes, in the document's own encoding.
+    ///
+    /// Not a name for [`Action::Copy`]: the text clipboard holds characters,
+    /// and a file in a legacy code page loses them on the way there. This one
+    /// carries what the encoder would have written to disk.
+    CopyBinary,
+    /// [`Action::CopyBinary`] followed by the deletion, as `Cut` is to `Copy`.
+    CutBinary,
+    /// Pastes clipboard bytes, decoded with the document's encoding.
+    PasteBinary,
+    /// Pastes the `text/html` flavour of the clipboard as source text.
+    ///
+    /// The manual's `Paste HTML Content`, and source text rather than rich text
+    /// because the editor has no formatting to paste into -- Notepad++ inserts
+    /// the same thing. There is no `PasteRtf`: see the manual's note.
+    PasteHtml,
     Delete,
     SelectAll,
     Find,
@@ -309,11 +325,20 @@ pub enum Action {
     CompleteDocument,
     /// Path completion: filesystem entries.
     CompletePath,
+    /// Completion of the words an `.api` file lists, beside the document's own.
+    CompletionFromFile,
     /// The signature of the call the caret is inside.
     ParamHint,
     Preferences,
     StyleConfigurator,
     ToggleWrap,
+    /// Lays the document out right to left.
+    ///
+    /// The manual's `Text Direction RTL`, the row that makes a right-to-left
+    /// script readable: the caret, the scroll bar and the alignment all mirror.
+    TextDirectionRtl,
+    /// Back to left to right, the manual's other row of the pair.
+    TextDirectionLtr,
     ToggleTheme,
     /// Switch to the `n`th entry of [`ThemeChoice::ALL`].
     ///
@@ -687,6 +712,10 @@ impl Action {
             Action::Cut => "cut",
             Action::Copy => "copy",
             Action::Paste => "paste",
+            Action::CopyBinary => "copy_binary",
+            Action::CutBinary => "cut_binary",
+            Action::PasteBinary => "paste_binary",
+            Action::PasteHtml => "paste_html",
             Action::Delete => "delete",
             Action::SelectAll => "select_all",
             Action::Find => "find",
@@ -729,10 +758,13 @@ impl Action {
             Action::CompleteFunction => "complete_function",
             Action::CompleteDocument => "complete_document",
             Action::CompletePath => "complete_path",
+            Action::CompletionFromFile => "completion_from_file",
             Action::ParamHint => "param_hint",
             Action::Preferences => "preferences",
             Action::StyleConfigurator => "style_configurator",
             Action::ToggleWrap => "toggle_wrap",
+            Action::TextDirectionRtl => "text_direction_rtl",
+            Action::TextDirectionLtr => "text_direction_ltr",
             Action::ToggleTheme => "toggle_theme",
             Action::Theme(_) => "theme",
             Action::GotoLine => "goto_line",
@@ -1045,6 +1077,10 @@ impl Action {
             "cut" => Action::Cut,
             "copy" => Action::Copy,
             "paste" => Action::Paste,
+            "copy_binary" => Action::CopyBinary,
+            "cut_binary" => Action::CutBinary,
+            "paste_binary" => Action::PasteBinary,
+            "paste_html" => Action::PasteHtml,
             "delete" => Action::Delete,
             "select_all" => Action::SelectAll,
             "find" => Action::Find,
@@ -1073,10 +1109,13 @@ impl Action {
             "complete_function" => Action::CompleteFunction,
             "complete_document" => Action::CompleteDocument,
             "complete_path" => Action::CompletePath,
+            "completion_from_file" => Action::CompletionFromFile,
             "param_hint" => Action::ParamHint,
             "preferences" => Action::Preferences,
             "style_configurator" => Action::StyleConfigurator,
             "toggle_wrap" => Action::ToggleWrap,
+            "text_direction_rtl" => Action::TextDirectionRtl,
+            "text_direction_ltr" => Action::TextDirectionLtr,
             "toggle_theme" => Action::ToggleTheme,
             "goto_line" => Action::GotoLine,
             "toggle_bookmark" => Action::ToggleBookmark,

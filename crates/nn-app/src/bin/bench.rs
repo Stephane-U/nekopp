@@ -808,7 +808,7 @@ fn main() {
         editor.transform_lines(|text| nn_core::lines::sort(text, Default::default()));
     }
     if flags.wrap {
-        view.set_wrap(true);
+        view.set_wrap_default(true);
     }
     if flags.bookmarks {
         for line in (0..editor.doc.len_lines()).step_by(7) {

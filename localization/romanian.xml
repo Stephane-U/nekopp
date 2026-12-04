@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Completarea automată: la mijlocul unui cuvânt"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Completarea automată: ignoră numerele"/>
                 <Item id="Auto-Complete: Insert One" name="Completarea automată: inserează unicul"/>
+                <Item id="Auto-Complete: List Offers" name="Completare automată: conținutul listei"/>
+                <Item id="Auto-Complete: From API File" name="Completare automată: din fișier API"/>
+                <Item id="Auto-Complete: Learned Words" name="Completare automată: cuvinte învățate"/>
+                <Item id="Word Wrap: New Documents" name="Trecere la rând: documente noi"/>
+                <Item id="IME Input" name="Introducere prin IME"/>
                 <Item id="Caret Width" name="Lățimea cursorului"/>
                 <Item id="Blink Rate" name="Viteza clipirii"/>
                 <Item id="Frame Width" name="Lățimea ramei"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Șterge macro numărul:"/>
                 <Item id="Delete Run Command..." name="Șterge comanda..."/>
                 <Item id="Delete run command number:" name="Șterge comanda numărul:"/>
+                <Item id="Paste Special" name="Lipire specială"/>
+                <Item id="Paste HTML Content" name="Lipire conținut HTML"/>
+                <Item id="Copy Binary Content" name="Copiază conținutul binar"/>
+                <Item id="Cut Binary Content" name="Taie conținutul binar"/>
+                <Item id="Paste Binary Content" name="Lipire conținut binar"/>
+                <Item id="Text Direction RTL" name="Direcția textului de la dreapta la stânga"/>
+                <Item id="Text Direction LTR" name="Direcția textului de la stânga la dreapta"/>
+                <Item id="Function Completion from File" name="Completare funcții din fișier"/>
             </Main>
         </Menu>
     </Native-Langue>

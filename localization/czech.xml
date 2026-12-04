@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Automatické doplňování: uprostřed slova"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Automatické doplňování: ignorovat čísla"/>
                 <Item id="Auto-Complete: Insert One" name="Automatické doplňování: vložit jedinou"/>
+                <Item id="Auto-Complete: List Offers" name="Automatické dokončování: nabídka"/>
+                <Item id="Auto-Complete: From API File" name="Automatické dokončování: ze souboru API"/>
+                <Item id="Auto-Complete: Learned Words" name="Automatické dokončování: naučená slova"/>
+                <Item id="Word Wrap: New Documents" name="Zalamování slov: nové dokumenty"/>
+                <Item id="IME Input" name="Vstup přes IME"/>
                 <Item id="Caret Width" name="Šířka kurzoru"/>
                 <Item id="Blink Rate" name="Rychlost blikání"/>
                 <Item id="Frame Width" name="Šířka rámečku"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Smazat makro číslo:"/>
                 <Item id="Delete Run Command..." name="Smazat příkaz..."/>
                 <Item id="Delete run command number:" name="Smazat příkaz číslo:"/>
+                <Item id="Paste Special" name="Vložit jinak"/>
+                <Item id="Paste HTML Content" name="Vložit obsah HTML"/>
+                <Item id="Copy Binary Content" name="Kopírovat binární obsah"/>
+                <Item id="Cut Binary Content" name="Vyjmout binární obsah"/>
+                <Item id="Paste Binary Content" name="Vložit binární obsah"/>
+                <Item id="Text Direction RTL" name="Směr textu zprava doleva"/>
+                <Item id="Text Direction LTR" name="Směr textu zleva doprava"/>
+                <Item id="Function Completion from File" name="Dokončování funkcí ze souboru"/>
             </Main>
         </Menu>
     </Native-Langue>

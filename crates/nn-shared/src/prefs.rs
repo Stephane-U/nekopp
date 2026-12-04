@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 73;
+pub const ROWS: usize = 77;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,6 +156,18 @@ pub enum Row {
     AutoCompleteNumbers,
     /// Whether a list with one candidate is taken without being shown.
     AutoCompleteSingle,
+    /// What the list that opens by itself offers: words, functions, or both.
+    ///
+    /// Notepad++'s `_autocStatus`, less its fourth value: it also has a "none",
+    /// which is what this dialog's [`Row::AutoComplete`] switch says here, and
+    /// two rows for one answer would be a row that contradicts another.
+    AutoCompleteStatus,
+    /// Whether function completion also reads the `.api` file for the language.
+    ApiFile,
+    /// Whether the words this machine has been taught are offered too.
+    Vocabulary,
+    /// Whether the input method of the desktop may compose text in the document.
+    Ime,
     /// What a new document is written with, and in.
     NewEol,
     NewEncoding,
@@ -235,6 +247,10 @@ impl Row {
         Row::AutoCompleteMiddle,
         Row::AutoCompleteNumbers,
         Row::AutoCompleteSingle,
+        Row::AutoCompleteStatus,
+        Row::ApiFile,
+        Row::Vocabulary,
+        Row::Ime,
         Row::NewEol,
         Row::NewEncoding,
         Row::NewLanguage,
@@ -278,7 +294,9 @@ impl Row {
             Row::EdgeColumns => "Vertical Edges",
             // The page's Background mode box, beside it.
             Row::EdgeBackground => "Edge Background",
-            Row::Wrap => "Word Wrap",
+            // The default, not the state: each document keeps its own answer,
+            // so the row says what it decides rather than what is on screen.
+            Row::Wrap => "Word Wrap: New Documents",
             // The manual's name for the pair, kept short enough for the dialog:
             // the label says what is checked, and the values say how much.
             Row::FileStatus => "File Status Check",
@@ -377,6 +395,16 @@ impl Row {
             Row::AutoCompleteMiddle => "Auto-Complete: Inside Words",
             Row::AutoCompleteNumbers => "Auto-Complete: Skip Numbers",
             Row::AutoCompleteSingle => "Auto-Complete: Insert One",
+            // The fourth `Auto-Complete` row, and the two that say where its
+            // answers come from: a language's `.api` file, and the words this
+            // machine has learned. All three keep the prefix.
+            Row::AutoCompleteStatus => "Auto-Complete: List Offers",
+            Row::ApiFile => "Auto-Complete: From API File",
+            Row::Vocabulary => "Auto-Complete: Learned Words",
+            // Not prefixed, because it is not about completion: it is how a
+            // keyboard that composes a character out of several keystrokes --
+            // Japanese, Chinese, Korean -- gets its text into the document.
+            Row::Ime => "IME Input",
             // Prefixed rather than given a page of their own: this dialog is one
             // list, and three rows that belong together say so in their labels
             // instead of in a heading the list does not have.
@@ -432,6 +460,9 @@ impl Row {
                 | Row::AutoCompleteMiddle
                 | Row::AutoCompleteNumbers
                 | Row::AutoCompleteSingle
+                | Row::ApiFile
+                | Row::Vocabulary
+                | Row::Ime
                 | Row::ScrollBeyond
                 | Row::EdgeBackground
         )
@@ -682,6 +713,13 @@ pub fn value_of_for(
         Row::AutoCompleteMiddle => on_off(settings.auto_complete_middle),
         Row::AutoCompleteNumbers => on_off(settings.auto_complete_ignore_numbers),
         Row::AutoCompleteSingle => on_off(settings.auto_complete_single),
+        Row::AutoCompleteStatus => {
+            let label = settings.auto_complete_status.label();
+            tr(label).to_string()
+        }
+        Row::ApiFile => on_off(settings.api_file),
+        Row::Vocabulary => on_off(settings.vocabulary),
+        Row::Ime => on_off(settings.ime),
         Row::NewEol => tr(settings.new_eol.label()).to_string(),
         Row::NewEncoding => settings.new_encoding.name().to_string(),
         Row::NewLanguage => match settings.new_language.as_deref() {
@@ -994,6 +1032,20 @@ pub fn adjust_for(
         Row::AutoCompleteSingle => {
             settings.auto_complete_single = !settings.auto_complete_single
         }
+        // Three values, so it steps: the switch above says whether the list
+        // opens at all, and this one says what is in it when it does.
+        Row::AutoCompleteStatus => {
+            let all = crate::settings::AutoStatus::ALL;
+            let at = all
+                .iter()
+                .position(|status| *status == settings.auto_complete_status)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+            settings.auto_complete_status = all[next];
+        }
+        Row::ApiFile => settings.api_file = !settings.api_file,
+        Row::Vocabulary => settings.vocabulary = !settings.vocabulary,
+        Row::Ime => settings.ime = !settings.ime,
         Row::Language => {
             // Clamped, not wrapped: a language list is short and a wrap
             // from the last entry back to English reads as a mistake.

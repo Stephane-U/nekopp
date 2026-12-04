@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="自動補完: 単語の途中"/>
                 <Item id="Auto-Complete: Skip Numbers" name="自動補完: 数字を無視"/>
                 <Item id="Auto-Complete: Insert One" name="自動補完: 単一候補を挿入"/>
+                <Item id="Auto-Complete: List Offers" name="自動補完: 候補の種類"/>
+                <Item id="Auto-Complete: From API File" name="自動補完: API ファイルから"/>
+                <Item id="Auto-Complete: Learned Words" name="自動補完: 学習した単語"/>
+                <Item id="Word Wrap: New Documents" name="折り返し: 新規文書"/>
+                <Item id="IME Input" name="IME 入力"/>
                 <Item id="Caret Width" name="カーソル幅"/>
                 <Item id="Blink Rate" name="点滅速度"/>
                 <Item id="Frame Width" name="枠の幅"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="削除するマクロ番号:"/>
                 <Item id="Delete Run Command..." name="コマンドの削除..."/>
                 <Item id="Delete run command number:" name="削除するコマンド番号:"/>
+                <Item id="Paste Special" name="形式を選択して貼り付け"/>
+                <Item id="Paste HTML Content" name="HTML 内容を貼り付け"/>
+                <Item id="Copy Binary Content" name="バイナリ内容をコピー"/>
+                <Item id="Cut Binary Content" name="バイナリ内容を切り取り"/>
+                <Item id="Paste Binary Content" name="バイナリ内容を貼り付け"/>
+                <Item id="Text Direction RTL" name="テキスト方向を右から左に"/>
+                <Item id="Text Direction LTR" name="テキスト方向を左から右に"/>
+                <Item id="Function Completion from File" name="ファイルから関数を補完"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -333,8 +333,12 @@ pub struct EditorView {
     /// diverge, so the three are carried together rather than recomputed per draw
     /// call.
     rows: Vec<(usize, usize, u16)>,
-    /// Whether long lines wrap instead of scrolling sideways.
-    wrap: bool,
+    /// Whether a document that has never chosen wraps.
+    ///
+    /// The preference, not the state: each document keeps its own answer, so
+    /// this is only read for one that has none -- a new tab, and a session line
+    /// written before documents could choose.
+    wrap_default: bool,
     /// How many whole rows the last prepared frame had room for.
     ///
     /// Kept so the next one can tell a window that shrank from one that did not:
@@ -440,7 +444,7 @@ impl EditorView {
             brace: None,
             smart: Vec::new(),
             rows: Vec::new(),
-            wrap: false,
+            wrap_default: false,
             last_rows: 0,
             tab_width: 4,
             minimap: Minimap::new(),
@@ -669,9 +673,9 @@ impl EditorView {
         self.origin_x + self.width - self.minimap.width() - self.right_dock
     }
 
-    /// Whether long lines wrap.
-    pub fn wrap(&self) -> bool {
-        self.wrap
+    /// Whether a document that has never chosen wraps.
+    pub fn wrap_default(&self) -> bool {
+        self.wrap_default
     }
 
     /// Turns wrapping on or off.
@@ -735,8 +739,9 @@ impl EditorView {
         self.show_wrap_symbol = on;
     }
 
-    pub fn set_wrap(&mut self, wrap: bool) {
-        self.wrap = wrap;
+    /// Sets what a document that has never chosen wraps to.
+    pub fn set_wrap_default(&mut self, wrap: bool) {
+        self.wrap_default = wrap;
     }
 
     /// Picks how the line under the caret is marked.
@@ -816,9 +821,6 @@ impl EditorView {
 
     /// The wrap width in columns for the current font and window.
     fn wrap_cols(&self) -> usize {
-        if !self.wrap {
-            return 0;
-        }
         let width = (self.text_right() - self.text_left()).max(self.char_width);
         (width / self.char_width).floor().max(1.0) as usize
     }
@@ -885,7 +887,11 @@ impl EditorView {
     /// showing, so the text under the top edge does not move. Returns whether
     /// anything was reflowed.
     fn sync_wrap(&mut self, editor: &mut Editor) -> bool {
-        let wrap = self.wrap_cols();
+        // The width is the pane's; whether to use it is the document's. A
+        // document that has never chosen follows the preference, which is what
+        // a new tab and an older session line both are.
+        let wraps = editor.doc.wrap().unwrap_or(self.wrap_default);
+        let wrap = if wraps { self.wrap_cols() } else { 0 };
         if wrap == editor.doc.wrap_cols() {
             return false;
         }
@@ -1753,7 +1759,7 @@ mod tests {
         assert_eq!(editor.doc.wrap_cols(), 0);
         assert_eq!(editor.doc.line_of_row(40), 40);
 
-        view.set_wrap(true);
+        editor.doc.set_wrap_choice(Some(true));
         let reflowed = view.sync_wrap(&mut editor);
 
         assert!(reflowed, "the wrap width did not change");
@@ -1769,16 +1775,89 @@ mod tests {
     fn a_wider_window_that_unwraps_keeps_the_line_too() {
         let mut editor = Editor::new(document(300, 200));
         let mut view = view(&mut editor, 900.0, 420.0);
-        view.set_wrap(true);
+        editor.doc.set_wrap_choice(Some(true));
         view.sync_wrap(&mut editor);
         editor.viewport.first_line = editor.doc.row_of_line(40).unwrap();
 
-        view.set_wrap(false);
+        editor.doc.set_wrap_choice(Some(false));
         let reflowed = view.sync_wrap(&mut editor);
 
         assert!(reflowed);
         assert_eq!(editor.doc.wrap_cols(), 0);
         assert_eq!(editor.doc.line_of_row(editor.viewport.first_line), 40);
+    }
+
+    #[test]
+    fn a_document_that_has_not_chosen_follows_the_preference() {
+        // Three answers, and `None` is the one a new tab and an older session
+        // line both give: the preferences row decides until the document does.
+        let mut editor = Editor::new(document(300, 200));
+        let mut view = view(&mut editor, 900.0, 420.0);
+        assert_eq!(editor.doc.wrap(), None);
+        assert_eq!(editor.doc.wrap_cols(), 0);
+
+        view.set_wrap_default(true);
+        assert!(view.sync_wrap(&mut editor), "the preference did not reflow");
+        let wrapped = editor.doc.wrap_cols();
+        assert!(wrapped > 0, "a document on the default did not wrap");
+
+        // The choice is still nobody's, so the preference can still change it.
+        view.set_wrap_default(false);
+        assert!(view.sync_wrap(&mut editor));
+        assert_eq!(editor.doc.wrap_cols(), 0);
+        assert_eq!(editor.doc.wrap(), None);
+    }
+
+    #[test]
+    fn two_documents_keep_their_own_wrap_choice() {
+        // One window, prose wrapped and code not, which is what a per-document
+        // choice buys: the second document's reflow must not touch the first.
+        let mut prose = Editor::new(document(300, 200));
+        let mut first = view(&mut prose, 900.0, 420.0);
+        prose.doc.set_wrap_choice(Some(true));
+        first.sync_wrap(&mut prose);
+        let width = prose.doc.wrap_cols();
+        assert!(width > 0);
+
+        let mut code = Editor::new(document(300, 200));
+        code.doc.set_wrap_choice(Some(false));
+        let mut second = view(&mut code, 900.0, 420.0);
+        // Nothing to reflow: an unwrapped document has no width of its own.
+        assert!(!second.sync_wrap(&mut code));
+        assert_eq!(code.doc.wrap_cols(), 0, "the second document wrapped");
+        assert_eq!(
+            prose.doc.wrap_cols(),
+            width,
+            "the first document was reflowed by the second"
+        );
+        // And the preference is not consulted for either of them.
+        second.set_wrap_default(true);
+        second.sync_wrap(&mut code);
+        assert_eq!(code.doc.wrap_cols(), 0, "a choice was overruled");
+    }
+
+    #[test]
+    fn a_narrower_window_reflows_only_the_wrapped_document() {
+        let mut editor = Editor::new(document(300, 200));
+        let mut wrapped = view(&mut editor, 900.0, 420.0);
+        editor.doc.set_wrap_choice(Some(true));
+        wrapped.sync_wrap(&mut editor);
+        let wide = editor.doc.wrap_cols();
+        wrapped.resize(&mut editor, 500.0, 420.0);
+        wrapped.sync_wrap(&mut editor);
+        assert!(
+            editor.doc.wrap_cols() < wide,
+            "a narrower pane did not wrap sooner"
+        );
+
+        // The unwrapped one has no width to change, however the pane is sized.
+        let mut plain = Editor::new(document(300, 200));
+        let mut other = view(&mut plain, 900.0, 420.0);
+        plain.doc.set_wrap_choice(Some(false));
+        other.sync_wrap(&mut plain);
+        other.resize(&mut plain, 500.0, 420.0);
+        other.sync_wrap(&mut plain);
+        assert_eq!(plain.doc.wrap_cols(), 0);
     }
 
     #[test]

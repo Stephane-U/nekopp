@@ -1546,8 +1546,12 @@ four reordering rows and the five colours plus "Remove Color". The numbered
 rows are a Notepad++ habit that survives because it is faster than counting.
 
 "Word wrap" wraps long lines at the pane's width; the wrap is soft, so nothing
-is written to the file. "Focus on Another View" moves the keyboard to the other
-pane. "Hide Lines" hides exactly the lines the selection covers, whether or not
+is written to the file. The choice belongs to the document rather than to the
+program, as it does in Notepad++, so one tab can be wrapped prose and the tab
+beside it unwrapped code, in a single window. A document that has never been
+told follows the Preferences row, and the first press of the command records
+the opposite of what that row gives it. The session remembers the answer per
+tab. "Focus on Another View" moves the keyboard to the other pane. "Hide Lines" hides exactly the lines the selection covers, whether or not
 anything there is foldable -- nothing is deleted, and "Unfold All" brings it
 back.
 
@@ -3430,7 +3434,7 @@ Notepad++ page this build implements.
 | Scroll Beyond Last Line | On or off: whether the view scrolls a page past the end of the text | Off |
 | Vertical Edges | Character columns to rule a line down, spaced (`80 120`); empty is `Off` | Off |
 | Edge Background | On or off: whether each edge shades the text to its right instead of ruling it | Off |
-| Word Wrap | On or off | Off |
+| Word Wrap: New Documents | On or off: the wrapping a document starts with, before it is switched itself | Off |
 | File Status Check | Disable, This document, All documents | All documents |
 | Update Silently | On or off: whether a change on disk is adopted without asking | On |
 | Scroll After Reload | On or off: whether a reload follows the end of the file | Off |

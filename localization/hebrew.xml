@@ -594,6 +594,11 @@
                 <Item id="Auto-Complete: Inside Words" name="השלמה אוטומטית: באמצע מילה"/>
                 <Item id="Auto-Complete: Skip Numbers" name="השלמה אוטומטית: התעלם ממספרים"/>
                 <Item id="Auto-Complete: Insert One" name="השלמה אוטומטית: הוסף יחיד"/>
+                <Item id="Auto-Complete: List Offers" name="השלמה אוטומטית: תוכן הרשימה"/>
+                <Item id="Auto-Complete: From API File" name="השלמה אוטומטית: מקובץ API"/>
+                <Item id="Auto-Complete: Learned Words" name="השלמה אוטומטית: מילים שנלמדו"/>
+                <Item id="Word Wrap: New Documents" name="גלישת שורות: מסמכים חדשים"/>
+                <Item id="IME Input" name="קלט IME"/>
                 <Item id="Caret Width" name="רוחב הסמן"/>
                 <Item id="Blink Rate" name="קצב הבהוב"/>
                 <Item id="Frame Width" name="רוחב המסגרת"/>
@@ -623,6 +628,14 @@
                 <Item id="Delete macro number:" name="מספר מאקרו למחיקה:"/>
                 <Item id="Delete Run Command..." name="מחיקת פקודה..."/>
                 <Item id="Delete run command number:" name="מספר פקודה למחיקה:"/>
+                <Item id="Paste Special" name="הדבקה מיוחדת"/>
+                <Item id="Paste HTML Content" name="הדבקת תוכן HTML"/>
+                <Item id="Copy Binary Content" name="העתקת תוכן בינארי"/>
+                <Item id="Cut Binary Content" name="גזירת תוכן בינארי"/>
+                <Item id="Paste Binary Content" name="הדבקת תוכן בינארי"/>
+                <Item id="Text Direction RTL" name="כיוון טקסט מימין לשמאל"/>
+                <Item id="Text Direction LTR" name="כיוון טקסט משמאל לימין"/>
+                <Item id="Function Completion from File" name="השלמת פונקציות מקובץ"/>
             </Main>
         </Menu>
     </Native-Langue>

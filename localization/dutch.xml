@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Automatisch aanvullen: midden in een woord"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Automatisch aanvullen: nummers negeren"/>
                 <Item id="Auto-Complete: Insert One" name="Automatisch aanvullen: enkele invoegen"/>
+                <Item id="Auto-Complete: List Offers" name="Automatisch aanvullen: lijstinhoud"/>
+                <Item id="Auto-Complete: From API File" name="Automatisch aanvullen: uit API-bestand"/>
+                <Item id="Auto-Complete: Learned Words" name="Automatisch aanvullen: geleerde woorden"/>
+                <Item id="Word Wrap: New Documents" name="Woordafbreking: nieuwe documenten"/>
+                <Item id="IME Input" name="IME-invoer"/>
                 <Item id="Caret Width" name="Cursorbreedte"/>
                 <Item id="Blink Rate" name="Knippersnelheid"/>
                 <Item id="Frame Width" name="Kaderbreedte"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Macronummer verwijderen:"/>
                 <Item id="Delete Run Command..." name="Opdracht verwijderen..."/>
                 <Item id="Delete run command number:" name="Opdrachtnummer verwijderen:"/>
+                <Item id="Paste Special" name="Plakken speciaal"/>
+                <Item id="Paste HTML Content" name="HTML-inhoud plakken"/>
+                <Item id="Copy Binary Content" name="Binaire inhoud kopiëren"/>
+                <Item id="Cut Binary Content" name="Binaire inhoud knippen"/>
+                <Item id="Paste Binary Content" name="Binaire inhoud plakken"/>
+                <Item id="Text Direction RTL" name="Tekstrichting rechts naar links"/>
+                <Item id="Text Direction LTR" name="Tekstrichting links naar rechts"/>
+                <Item id="Function Completion from File" name="Functieaanvulling uit bestand"/>
             </Main>
         </Menu>
     </Native-Langue>

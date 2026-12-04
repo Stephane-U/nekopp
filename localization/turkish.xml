@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Otomatik tamamlama: sözcüğün ortasında"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Otomatik tamamlama: sayıları yoksay"/>
                 <Item id="Auto-Complete: Insert One" name="Otomatik tamamlama: tek adayı ekle"/>
+                <Item id="Auto-Complete: List Offers" name="Otomatik tamamlama: liste içeriği"/>
+                <Item id="Auto-Complete: From API File" name="Otomatik tamamlama: API dosyasından"/>
+                <Item id="Auto-Complete: Learned Words" name="Otomatik tamamlama: öğrenilen sözcükler"/>
+                <Item id="Word Wrap: New Documents" name="Sözcük kaydırma: yeni belgeler"/>
+                <Item id="IME Input" name="IME girişi"/>
                 <Item id="Caret Width" name="İmleç genişliği"/>
                 <Item id="Blink Rate" name="Yanıp sönme hızı"/>
                 <Item id="Frame Width" name="Çerçeve genişliği"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Silinecek makro numarası:"/>
                 <Item id="Delete Run Command..." name="Komutu sil..."/>
                 <Item id="Delete run command number:" name="Silinecek komut numarası:"/>
+                <Item id="Paste Special" name="Özel yapıştır"/>
+                <Item id="Paste HTML Content" name="HTML içeriğini yapıştır"/>
+                <Item id="Copy Binary Content" name="İkili içeriği kopyala"/>
+                <Item id="Cut Binary Content" name="İkili içeriği kes"/>
+                <Item id="Paste Binary Content" name="İkili içeriği yapıştır"/>
+                <Item id="Text Direction RTL" name="Metin yönü sağdan sola"/>
+                <Item id="Text Direction LTR" name="Metin yönü soldan sağa"/>
+                <Item id="Function Completion from File" name="Dosyadan işlev tamamlama"/>
             </Main>
         </Menu>
     </Native-Langue>

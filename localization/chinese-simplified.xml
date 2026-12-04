@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="自动完成: 词中间"/>
                 <Item id="Auto-Complete: Skip Numbers" name="自动完成: 忽略数字"/>
                 <Item id="Auto-Complete: Insert One" name="自动完成: 插入唯一候选"/>
+                <Item id="Auto-Complete: List Offers" name="自动完成: 列表内容"/>
+                <Item id="Auto-Complete: From API File" name="自动完成: 来自 API 文件"/>
+                <Item id="Auto-Complete: Learned Words" name="自动完成: 已学单词"/>
+                <Item id="Word Wrap: New Documents" name="自动换行: 新文档"/>
+                <Item id="IME Input" name="输入法输入"/>
                 <Item id="Caret Width" name="光标宽度"/>
                 <Item id="Blink Rate" name="闪烁频率"/>
                 <Item id="Frame Width" name="边框宽度"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="删除宏编号:"/>
                 <Item id="Delete Run Command..." name="删除运行命令..."/>
                 <Item id="Delete run command number:" name="删除运行命令编号:"/>
+                <Item id="Paste Special" name="选择性粘贴"/>
+                <Item id="Paste HTML Content" name="粘贴 HTML 内容"/>
+                <Item id="Copy Binary Content" name="复制二进制内容"/>
+                <Item id="Cut Binary Content" name="剪切二进制内容"/>
+                <Item id="Paste Binary Content" name="粘贴二进制内容"/>
+                <Item id="Text Direction RTL" name="文本方向从右到左"/>
+                <Item id="Text Direction LTR" name="文本方向从左到右"/>
+                <Item id="Function Completion from File" name="从文件补全函数"/>
             </Main>
         </Menu>
     </Native-Langue>

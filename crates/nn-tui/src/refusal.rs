@@ -82,6 +82,20 @@ pub fn why(action: Action) -> Option<&'static str> {
         // A page is a rectangle of paper with margins, and a terminal has a
         // screen of cells with none.
         Action::Print | Action::PrintNow => Some("printing is the window's"),
+        // A terminal's clipboard is a string: OSC 52 carries characters, so
+        // the rows that ask for the file's own bytes have nothing to carry
+        // them with. The one that asks for a second flavour of markup is the
+        // same fact from the other side.
+        Action::CopyBinary | Action::CutBinary | Action::PasteBinary => {
+            Some("a terminal's clipboard carries text, not bytes")
+        }
+        Action::PasteHtml => Some("a terminal's clipboard carries text, not markup"),
+        // A cell grid has one direction. Where a right-to-left run starts is
+        // the shaping of the terminal's own font, not a decision this program
+        // can make for it.
+        Action::TextDirectionRtl | Action::TextDirectionLtr => {
+            Some("a cell grid draws one direction")
+        }
         _ => None,
     }
 }
@@ -117,13 +131,26 @@ mod tests {
             (Action::CopyStyled(None), "one tone"),
             (Action::Print, "printing"),
             (Action::PrintNow, "printing"),
+            (Action::CopyBinary, "not bytes"),
+            (Action::CutBinary, "not bytes"),
+            (Action::PasteBinary, "not bytes"),
+            (Action::PasteHtml, "not markup"),
+            (Action::TextDirectionRtl, "one direction"),
+            (Action::TextDirectionLtr, "one direction"),
         ];
         for (action, fragment) in cases {
             let why = why(action).unwrap_or_else(|| panic!("{action:?} has no sentence"));
             assert!(why.contains(fragment), "{action:?}: {why}");
         }
         // And a row that is merely waiting keeps saying so.
-        for action in [Action::ClipboardHistory, Action::ColumnEditor, Action::UdlCollection] {
+        for action in [
+            Action::ClipboardHistory,
+            Action::ColumnEditor,
+            Action::UdlCollection,
+            // The `.api` reader is a debt, not a refusal: a terminal can list
+            // candidates as well as a window can.
+            Action::CompletionFromFile,
+        ] {
             assert_eq!(why(action), None, "{action:?}");
         }
     }

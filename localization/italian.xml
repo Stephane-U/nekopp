@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Completamento automatico: in mezzo a una parola"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Completamento automatico: ignora i numeri"/>
                 <Item id="Auto-Complete: Insert One" name="Completamento automatico: inserisci l'unico"/>
+                <Item id="Auto-Complete: List Offers" name="Completamento automatico: contenuto elenco"/>
+                <Item id="Auto-Complete: From API File" name="Completamento automatico: da file API"/>
+                <Item id="Auto-Complete: Learned Words" name="Completamento automatico: parole apprese"/>
+                <Item id="Word Wrap: New Documents" name="A capo automatico: nuovi documenti"/>
+                <Item id="IME Input" name="Input IME"/>
                 <Item id="Caret Width" name="Larghezza cursore"/>
                 <Item id="Blink Rate" name="Frequenza lampeggio"/>
                 <Item id="Frame Width" name="Larghezza cornice"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Elimina macro numero:"/>
                 <Item id="Delete Run Command..." name="Elimina comando..."/>
                 <Item id="Delete run command number:" name="Elimina comando numero:"/>
+                <Item id="Paste Special" name="Incolla speciale"/>
+                <Item id="Paste HTML Content" name="Incolla contenuto HTML"/>
+                <Item id="Copy Binary Content" name="Copia contenuto binario"/>
+                <Item id="Cut Binary Content" name="Taglia contenuto binario"/>
+                <Item id="Paste Binary Content" name="Incolla contenuto binario"/>
+                <Item id="Text Direction RTL" name="Direzione testo da destra a sinistra"/>
+                <Item id="Text Direction LTR" name="Direzione testo da sinistra a destra"/>
+                <Item id="Function Completion from File" name="Completamento funzioni da file"/>
             </Main>
         </Menu>
     </Native-Langue>

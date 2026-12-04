@@ -60,6 +60,14 @@ pub struct SessionTab {
     pub language: Option<String>,
     /// The folds, the bookmarks and what was on screen.
     pub view: TabView,
+    /// Whether this tab was wrapped, or `None` when the session was written
+    /// before a document could choose.
+    ///
+    /// Three states rather than two, because "not written down" and "wrapped
+    /// off" are different answers: a `tab4` line has to take the settings
+    /// default, and a `tab5` line that says `0` has to stay unwrapped even
+    /// when that default says otherwise.
+    pub wrap: Option<bool>,
 }
 
 /// Where a tab's view was left: which blocks were collapsed, which lines were
@@ -294,6 +302,7 @@ impl Session {
                         colour: TabColour::None,
                         language: None,
                         view: TabView::default(),
+                        wrap: None,
                     });
                 }
                 "tab2" => {
@@ -318,6 +327,7 @@ impl Session {
                         colour: TabColour::from_key(colour).unwrap_or(TabColour::None),
                         language: None,
                         view: TabView::default(),
+                        wrap: None,
                     });
                 }
                 // `tab2` plus the language the tab was highlighted with. The
@@ -354,6 +364,7 @@ impl Session {
                         colour: TabColour::from_key(colour).unwrap_or(TabColour::None),
                         language: unescape(language),
                         view: TabView::default(),
+                        wrap: None,
                     });
                 }
                 // `tab3` plus where the view was left: the line at the top and
@@ -386,6 +397,57 @@ impl Session {
                             top: top.parse().unwrap_or(0),
                             left: left.parse().unwrap_or(0),
                         },
+                        // A `tab4` line predates the choice, so the tab takes
+                        // the default until the reader says otherwise.
+                        wrap: None,
+                    });
+                }
+                // `tab4` plus the one bit that belongs to the document rather
+                // than to the program: whether it was wrapped. The flag is a
+                // `1` or a `0` and sits before the path, which is the field
+                // that may hold spaces.
+                "tab5" => {
+                    let mut parts = rest.splitn(11, ' ');
+                    let fields: Vec<&str> = parts.by_ref().take(10).collect();
+                    let Some(path) = parts.next() else {
+                        continue;
+                    };
+                    let [
+                        line,
+                        column,
+                        pinned,
+                        colour,
+                        language,
+                        top,
+                        left,
+                        folded,
+                        bookmarks,
+                        wrap,
+                    ] = fields[..]
+                    else {
+                        continue;
+                    };
+                    let (Ok(line), Ok(column)) = (line.parse(), column.parse()) else {
+                        continue;
+                    };
+                    session.tabs.push(SessionTab {
+                        path: PathBuf::from(path),
+                        line,
+                        column,
+                        pinned: pinned == "1",
+                        colour: TabColour::from_key(colour).unwrap_or(TabColour::None),
+                        language: unescape(language),
+                        view: TabView {
+                            folded: numbers(folded),
+                            bookmarks: numbers(bookmarks),
+                            top: top.parse().unwrap_or(0),
+                            left: left.parse().unwrap_or(0),
+                        },
+                        // A `tab5` line always says, so a field this cannot
+                        // read is the default rather than an error: the path
+                        // after it is the one thing on the line that cannot be
+                        // reconstructed.
+                        wrap: Some(wrap == "1"),
                     });
                 }
                 "active" => {
@@ -419,8 +481,27 @@ impl Session {
             out.push('\n');
         }
         for tab in &self.tabs {
+            // A tab that never chose is written as `tab4`, so a session that
+            // only ever held unwrapped documents is a session this build and
+            // the one before it read the same way.
+            let Some(wrap) = tab.wrap else {
+                out.push_str(&format!(
+                    "tab4 {} {} {} {} {} {} {} {} {} {}\n",
+                    tab.line,
+                    tab.column,
+                    u8::from(tab.pinned),
+                    tab.colour.key(),
+                    escape(tab.language.as_deref()),
+                    tab.view.top,
+                    tab.view.left,
+                    list(&tab.view.folded),
+                    list(&tab.view.bookmarks),
+                    tab.path.to_string_lossy()
+                ));
+                continue;
+            };
             out.push_str(&format!(
-                "tab4 {} {} {} {} {} {} {} {} {} {}\n",
+                "tab5 {} {} {} {} {} {} {} {} {} {} {}\n",
                 tab.line,
                 tab.column,
                 u8::from(tab.pinned),
@@ -430,6 +511,7 @@ impl Session {
                 tab.view.left,
                 list(&tab.view.folded),
                 list(&tab.view.bookmarks),
+                u8::from(wrap),
                 tab.path.to_string_lossy()
             ));
         }
@@ -502,6 +584,7 @@ mod tests {
                     pinned: false,
                     colour: TabColour::None,
                     language: None,
+                    wrap: None,
                     view: TabView::default(),
                 },
                 SessionTab {
@@ -511,6 +594,7 @@ mod tests {
                     pinned: false,
                     colour: TabColour::None,
                     language: None,
+                    wrap: None,
                     view: TabView::default(),
                 },
             ],
@@ -553,6 +637,7 @@ mod tests {
             pinned: false,
             colour: TabColour::None,
             language: None,
+            wrap: None,
             view: TabView::default(),
         });
         assert_eq!(local.launch_paths(Some(Path::new("notes.txt"))).len(), 1);
@@ -589,6 +674,7 @@ mod tests {
                     pinned: true,
                     colour: TabColour::Yellow,
                     language: Some("Rust".to_string()),
+                    wrap: None,
                     view: TabView::default(),
                 },
                 SessionTab {
@@ -598,6 +684,7 @@ mod tests {
                     pinned: false,
                     colour: TabColour::None,
                     language: None,
+                    wrap: None,
                     view: TabView::default(),
                 },
             ],
@@ -618,6 +705,7 @@ mod tests {
                 pinned: true,
                 colour: TabColour::Purple,
                 language: Some("Plain Text".to_string()),
+                wrap: None,
                 view: TabView::default(),
             }],
             active: 0,
@@ -674,6 +762,7 @@ mod tests {
                 pinned: false,
                 colour: TabColour::None,
                 language: None,
+                wrap: None,
                 view: view.clone(),
             }],
             ..Session::default()
@@ -716,6 +805,47 @@ mod tests {
         assert!(session.tabs[0].view.bookmarks.is_empty());
         // A short `tab4` line is skipped like the others.
         assert!(Session::parse("tab4 0 0 0 none - 1 1 2,3\n").tabs.is_empty());
+    }
+
+    #[test]
+    fn a_tab5_line_carries_the_choice_and_a_tab4_line_leaves_it_unmade() {
+        // The flag is the only thing `tab5` adds, and it sits before the path
+        // so the field that may hold spaces stays last.
+        let session = Session::parse(
+            "tab5 0 0 0 none - 4 2 1,3 7 1 /tmp/wrapped.rs\n\
+             tab5 1 2 1 red Rust - 0 0 - - 0 /tmp/plain.rs\n",
+        );
+        assert_eq!(session.tabs.len(), 2);
+        assert_eq!(session.tabs[0].wrap, Some(true));
+        assert_eq!(session.tabs[0].view.top, 4);
+        assert_eq!(session.tabs[0].path, PathBuf::from("/tmp/wrapped.rs"));
+        assert_eq!(session.tabs[1].wrap, Some(false));
+        assert_eq!(session.tabs[1].language.as_deref(), Some("Rust"));
+        // A `tab4` line was written before a document could choose, so it
+        // leaves the answer unrecorded rather than claiming "off".
+        let older = Session::parse("tab4 0 0 0 none - 1 1 - - /tmp/a.rs\n");
+        assert_eq!(older.tabs[0].wrap, None);
+        // A short line is skipped like the others, and its neighbours stay.
+        let short = Session::parse("tab5 0 0 0 none - 1 1 - - 1\n");
+        assert!(short.tabs.is_empty());
+    }
+
+    #[test]
+    fn a_wrapped_tab_is_written_as_tab5_and_an_unmade_choice_as_tab4() {
+        let mut session = Session::parse("tab4 0 0 0 none - 1 1 - - /tmp/a.rs\n");
+        // Nothing was chosen, so the line keeps the older spelling that says
+        // nothing: a session written by this build still opens in the one
+        // before it.
+        assert!(session.render().contains("tab4 0 0 0 none - 1 1 - - /tmp/a.rs"));
+        session.tabs[0].wrap = Some(true);
+        let text = session.render();
+        assert!(text.contains("tab5 0 0 0 none - 1 1 - - 1 /tmp/a.rs"), "{text}");
+        // And it reads back as it was written.
+        assert_eq!(Session::parse(&text).tabs[0].wrap, Some(true));
+        session.tabs[0].wrap = Some(false);
+        let text = session.render();
+        assert!(text.contains("tab5 0 0 0 none - 1 1 - - 0 /tmp/a.rs"), "{text}");
+        assert_eq!(Session::parse(&text).tabs[0].wrap, Some(false));
     }
 
     #[test]
@@ -784,6 +914,7 @@ mod tests {
                 pinned: false,
                 colour: TabColour::None,
                 language: Some("My Language".to_string()),
+                wrap: None,
                 view: TabView::default(),
             }],
             active: 0,
@@ -925,6 +1056,7 @@ mod tests {
                 pinned: true,
                 colour: TabColour::Blue,
                 language: Some("It's 100%".to_string()),
+                wrap: None,
                 view: TabView::default(),
             }],
             active: 0,

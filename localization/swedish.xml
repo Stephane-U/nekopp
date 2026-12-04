@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Autokomplettering: mitt i ett ord"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Autokomplettering: ignorera siffror"/>
                 <Item id="Auto-Complete: Insert One" name="Autokomplettering: infoga ensam"/>
+                <Item id="Auto-Complete: List Offers" name="Autokomplettering: listinnehåll"/>
+                <Item id="Auto-Complete: From API File" name="Autokomplettering: från API-fil"/>
+                <Item id="Auto-Complete: Learned Words" name="Autokomplettering: inlärda ord"/>
+                <Item id="Word Wrap: New Documents" name="Radbrytning: nya dokument"/>
+                <Item id="IME Input" name="IME-inmatning"/>
                 <Item id="Caret Width" name="Markörbredd"/>
                 <Item id="Blink Rate" name="Blinkhastighet"/>
                 <Item id="Frame Width" name="Rambredde"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Ta bort makronummer:"/>
                 <Item id="Delete Run Command..." name="Ta bort kommando..."/>
                 <Item id="Delete run command number:" name="Ta bort kommandonummer:"/>
+                <Item id="Paste Special" name="Klistra in special"/>
+                <Item id="Paste HTML Content" name="Klistra in HTML-innehåll"/>
+                <Item id="Copy Binary Content" name="Kopiera binärt innehåll"/>
+                <Item id="Cut Binary Content" name="Klipp ut binärt innehåll"/>
+                <Item id="Paste Binary Content" name="Klistra in binärt innehåll"/>
+                <Item id="Text Direction RTL" name="Textriktning höger till vänster"/>
+                <Item id="Text Direction LTR" name="Textriktning vänster till höger"/>
+                <Item id="Function Completion from File" name="Funktionskomplettering från fil"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Αυτόματη συμπλήρωση: στη μέση λέξης"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Αυτόματη συμπλήρωση: παράβλεψη αριθμών"/>
                 <Item id="Auto-Complete: Insert One" name="Αυτόματη συμπλήρωση: εισαγωγή μοναδικού"/>
+                <Item id="Auto-Complete: List Offers" name="Αυτόματη συμπλήρωση: περιεχόμενο λίστας"/>
+                <Item id="Auto-Complete: From API File" name="Αυτόματη συμπλήρωση: από αρχείο API"/>
+                <Item id="Auto-Complete: Learned Words" name="Αυτόματη συμπλήρωση: λέξεις που έμαθε"/>
+                <Item id="Word Wrap: New Documents" name="Αναδίπλωση λέξεων: νέα έγγραφα"/>
+                <Item id="IME Input" name="Είσοδος IME"/>
                 <Item id="Caret Width" name="Πλάτος κέρσορα"/>
                 <Item id="Blink Rate" name="Ρυθμός αναβοσβησίματος"/>
                 <Item id="Frame Width" name="Πλάτος πλαισίου"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Διαγραφή μακροεντολής αριθμός:"/>
                 <Item id="Delete Run Command..." name="Διαγραφή εντολής..."/>
                 <Item id="Delete run command number:" name="Διαγραφή εντολής αριθμός:"/>
+                <Item id="Paste Special" name="Ειδική επικόλληση"/>
+                <Item id="Paste HTML Content" name="Επικόλληση περιεχομένου HTML"/>
+                <Item id="Copy Binary Content" name="Αντιγραφή δυαδικού περιεχομένου"/>
+                <Item id="Cut Binary Content" name="Αποκοπή δυαδικού περιεχομένου"/>
+                <Item id="Paste Binary Content" name="Επικόλληση δυαδικού περιεχομένου"/>
+                <Item id="Text Direction RTL" name="Κατεύθυνση κειμένου από δεξιά προς αριστερά"/>
+                <Item id="Text Direction LTR" name="Κατεύθυνση κειμένου από αριστερά προς δεξιά"/>
+                <Item id="Function Completion from File" name="Συμπλήρωση συναρτήσεων από αρχείο"/>
             </Main>
         </Menu>
     </Native-Langue>

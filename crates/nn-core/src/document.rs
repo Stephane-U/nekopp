@@ -158,7 +158,19 @@ pub struct Document {
     /// each one is a tree descent.
     line_lens: Vec<u32>,
     /// Columns to wrap at, or 0 for no wrapping.
+    ///
+    /// The width is the pane's to decide -- it is how many columns the pane has
+    /// -- while [`Document::wrap`] is the reader's, so the two are separate
+    /// fields: a document that has chosen not to wrap is one whose width is
+    /// still there when the choice comes back.
     wrap_cols: usize,
+    /// Whether this document wraps, or `None` when it has never chosen.
+    ///
+    /// Per document rather than per program, which is what makes a wrapped
+    /// prose tab and an unwrapped code tab sit in one window. `None` means
+    /// "whatever the settings say", which is what a new tab and a session line
+    /// written before the choice existed both are.
+    wrap: Option<bool>,
     rows_dirty: bool,
     eol: EolMode,
     encoding: Encoding,
@@ -237,6 +249,7 @@ impl Document {
             row_count: Vec::new(),
             line_lens,
             wrap_cols: 0,
+            wrap: None,
             rows_dirty: false,
             eol,
             encoding,
@@ -1117,6 +1130,29 @@ impl Document {
         self.wrap_cols
     }
 
+    /// Whether this document wraps, or `None` when it has never chosen.
+    ///
+    /// Three answers, because "nobody said" is not "off": a document that has
+    /// never chosen follows the preferences, and one that was switched off
+    /// stays off when those change.
+    pub fn wrap(&self) -> Option<bool> {
+        self.wrap
+    }
+
+    /// Records this document's choice, returning whether it changed.
+    ///
+    /// The width is left alone: the pane stamps it on the next frame through
+    /// [`Document::set_wrap`], and clearing it here would renumber every row
+    /// twice for one keystroke.
+    pub fn set_wrap_choice(&mut self, wrap: Option<bool>) -> bool {
+        if self.wrap == wrap {
+            return false;
+        }
+        self.wrap = wrap;
+        self.rows_dirty = true;
+        true
+    }
+
     /// Sets the wrap width in columns, or 0 to turn wrapping off.
     ///
     /// Returns whether anything changed, so the caller can skip a redraw.
@@ -1879,6 +1915,33 @@ mod tests {
         let mut doc = Document::from_text("abcdef");
         doc.set_style_range(1..4, 3);
         assert_eq!(doc.styles(), &[0, 3, 3, 3, 0, 0]);
+    }
+
+    #[test]
+    fn the_wrap_choice_belongs_to_the_document_and_starts_unmade() {
+        // Three states, because "nobody said" is not "off": a document that has
+        // never chosen follows the preferences, and one switched off stays off
+        // when those change. The width is the pane's, so it is a second field.
+        let mut doc = Document::from_text("abcdefghij\nxy");
+        assert_eq!(doc.wrap(), None, "a new document chose for itself");
+        assert_eq!(doc.wrap_cols(), 0);
+        assert!(doc.set_wrap_choice(Some(true)));
+        assert_eq!(doc.wrap(), Some(true));
+        // The choice alone reflows nothing: the pane stamps the width.
+        assert_eq!(doc.wrap_cols(), 0);
+        assert!(doc.set_wrap(4));
+        assert_eq!(doc.segments_of_line(0), 3);
+        // A second document is untouched by the first's choice.
+        let mut other = Document::from_text("abcdefghij\nxy");
+        assert_eq!(other.wrap(), None);
+        other.set_wrap_choice(Some(false));
+        assert_eq!(other.wrap(), Some(false));
+        // Saying the same thing twice is not a change, and neither is saying
+        // nothing about a document that has already said nothing.
+        assert!(!other.set_wrap_choice(Some(false)));
+        // Back to "nobody said" is a change from a made one.
+        assert!(other.set_wrap_choice(None));
+        assert_eq!(other.wrap(), None);
     }
 
     #[test]

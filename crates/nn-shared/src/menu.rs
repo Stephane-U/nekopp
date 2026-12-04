@@ -580,11 +580,8 @@ pub fn encoding_items() -> Vec<Item> {
 /// The longest menu in the bar, and the one with the most submenus: five of them
 /// before the first flat row after "Hide Lines". The order is Notepad++'s.
 ///
-/// Two rows are absent on purpose. "Text Direction RTL" and "Text Direction LTR"
-/// would set a flag the renderer cannot honour: lines are shaped by cosmic-text
-/// and the caret's x is `column * char_width`, so a right-to-left run would put
-/// the caret on the wrong side of the text. A row that appears to work and does
-/// not is worse than a row that is not there.
+/// The text-direction pair is not here. Notepad++ keeps it at the end of Edit,
+/// so this menu has nothing to say about it.
 pub fn view_items() -> Vec<Item> {
     let tabs = ["1st Tab", "2nd Tab", "3rd Tab", "4th Tab", "5th Tab", "6th Tab", "7th Tab",
         "8th Tab", "9th Tab"];
@@ -1020,6 +1017,14 @@ pub fn edit_items() -> Vec<Item> {
             "Auto-Completion",
             vec![
                 Item::new("Function Completion", Action::CompleteFunction),
+                // The manual's `Function completion from file`, the row that
+                // reads the `.api` file named for the language. Beside the
+                // document's own declarations rather than instead of them,
+                // because a project's own function is not in the file.
+                Item::new(
+                    "Function Completion from File",
+                    Action::CompletionFromFile,
+                ),
                 Item::new("Word Completion", Action::CompleteWord),
                 Item::new("Function Parameters Hint", Action::ParamHint),
                 Item::new(
@@ -1050,6 +1055,20 @@ pub fn edit_items() -> Vec<Item> {
                 Item::new("TAB to Space", Action::TabsToSpaces),
                 Item::new("Space to TAB (All)", Action::SpacesToTabsAll),
                 Item::new("Space to TAB (Leading)", Action::SpacesToTabsLeading),
+            ],
+        ),
+        // Notepad++'s `Paste Special`: the flavours of the clipboard that are
+        // not plain text. `Paste RTF Content` is the one row missing, and the
+        // manual says why -- nothing on Linux puts RTF on the clipboard, and
+        // the library behind the other four cannot read it.
+        Item::submenu(
+            "Paste Special",
+            vec![
+                Item::new("Paste HTML Content", Action::PasteHtml),
+                Item::separator(),
+                Item::new("Copy Binary Content", Action::CopyBinary),
+                Item::new("Cut Binary Content", Action::CutBinary),
+                Item::new("Paste Binary Content", Action::PasteBinary),
             ],
         ),
         Item::submenu(
@@ -1093,6 +1112,11 @@ pub fn edit_items() -> Vec<Item> {
         Item::new("Column Editor: Insert Number...", Action::InsertNumber),
         Item::new("Character Panel", Action::CharPanel),
         Item::new("Clipboard History", Action::ClipboardHistory),
+        // Notepad++'s own pair, and in its own menu: the resource puts them at
+        // the end of Edit, between the macro and read-only rows, not in View
+        // where a layout row would be expected.
+        Item::new("Text Direction RTL", Action::TextDirectionRtl),
+        Item::new("Text Direction LTR", Action::TextDirectionLtr),
         Item::separator(),
         Item::submenu(
             "Read-Only in Neko++",

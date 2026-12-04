@@ -591,6 +591,11 @@
                 <Item id="Auto-Complete: Inside Words" name="Autovervollständigung: mitten im Wort"/>
                 <Item id="Auto-Complete: Skip Numbers" name="Autovervollständigung: Zahlen ignorieren"/>
                 <Item id="Auto-Complete: Insert One" name="Autovervollständigung: einzelnen einfügen"/>
+                <Item id="Auto-Complete: List Offers" name="Autovervollständigung: Listeninhalt"/>
+                <Item id="Auto-Complete: From API File" name="Autovervollständigung: aus API-Datei"/>
+                <Item id="Auto-Complete: Learned Words" name="Autovervollständigung: gelernte Wörter"/>
+                <Item id="Word Wrap: New Documents" name="Zeilenumbruch: neue Dokumente"/>
+                <Item id="IME Input" name="IME-Eingabe"/>
                 <Item id="Caret Width" name="Cursorbreite"/>
                 <Item id="Blink Rate" name="Blinkrate"/>
                 <Item id="Frame Width" name="Rahmenbreite"/>
@@ -620,6 +625,14 @@
                 <Item id="Delete macro number:" name="Makronummer löschen:"/>
                 <Item id="Delete Run Command..." name="Befehl löschen..."/>
                 <Item id="Delete run command number:" name="Befehlsnummer löschen:"/>
+                <Item id="Paste Special" name="Inhalte einfügen"/>
+                <Item id="Paste HTML Content" name="HTML-Inhalt einfügen"/>
+                <Item id="Copy Binary Content" name="Binären Inhalt kopieren"/>
+                <Item id="Cut Binary Content" name="Binären Inhalt ausschneiden"/>
+                <Item id="Paste Binary Content" name="Binären Inhalt einfügen"/>
+                <Item id="Text Direction RTL" name="Textrichtung rechts nach links"/>
+                <Item id="Text Direction LTR" name="Textrichtung links nach rechts"/>
+                <Item id="Function Completion from File" name="Funktionsvervollständigung aus Datei"/>
             </Main>
         </Menu>
     </Native-Langue>
