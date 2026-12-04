@@ -35,3 +35,11 @@
 /debian/tmp/
 /debian/*.debhelper.log
 /debian/*.substvars
+
+# The 34 Scintilla API files Notepad++ ships, copied from its installer on
+# 2026-12-04 so the reader can be built against real data. They carry no
+# licence header of their own, and Notepad++'s GPL-3 covers the installer they
+# came from rather than the files: what ships waits for that answer. Until then
+# they stay out of the tree, and a test that reads them skips when the
+# directory is absent.
+/data/api/
