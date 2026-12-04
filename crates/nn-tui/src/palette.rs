@@ -30,6 +30,7 @@
 //! keyword differs from a string and that the furniture differs from the text.
 
 use nn_core::lexer::style;
+use nn_shared::changelog;
 use nn_shared::color::Rgb;
 use nn_shared::theme::Theme;
 
@@ -137,6 +138,17 @@ pub enum Tone {
     BandFunction,
     BandOperator,
     BandPreprocessor,
+
+    /// The four colours of the change-history margin.
+    ///
+    /// Last again, for the reason the bookmark and the menu's dim colour are:
+    /// a tone added in the middle would repaint every tone after it. The colours
+    /// are `nn_shared::changelog`'s, so the bar a cell draws is the bar the
+    /// window draws in the same state.
+    ChangeModified,
+    ChangeSaved,
+    ChangeRevertedModified,
+    ChangeRevertedOriginal,
 }
 
 impl Tone {
@@ -188,7 +200,7 @@ impl Tone {
 
     /// Every tone, in the order the escapes are built.
     #[cfg(test)]
-    const ALL: [Tone; 41] = [
+    const ALL: [Tone; 45] = [
         Tone::Text,
         Tone::Keyword,
         Tone::Type,
@@ -230,6 +242,10 @@ impl Tone {
         Tone::BandFunction,
         Tone::BandOperator,
         Tone::BandPreprocessor,
+        Tone::ChangeModified,
+        Tone::ChangeSaved,
+        Tone::ChangeRevertedModified,
+        Tone::ChangeRevertedOriginal,
     ];
 }
 
@@ -319,6 +335,15 @@ impl Palette {
             ink.iter()
                 .map(|(foreground, _)| (*foreground, theme.current_line)),
         );
+        // The change-history margin: four inks from the shared vocabulary, on the
+        // gutter's own background, because the bar stands in the margin beside the
+        // line number.
+        pairs.extend([
+            (changelog::MODIFIED, theme.gutter_background),
+            (changelog::SAVED, theme.gutter_background),
+            (changelog::REVERTED_MODIFIED, theme.gutter_background),
+            (changelog::REVERTED_ORIGINAL, theme.gutter_background),
+        ]);
         Palette {
             backgrounds: pairs.iter().map(|(_, background)| *background).collect(),
             escapes: pairs
@@ -465,7 +490,7 @@ mod tests {
     #[test]
     fn every_tone_gets_an_escape_that_sets_both_colours() {
         let palette = Palette::of(&Theme::DARK);
-        assert_eq!(palette.len(), 41);
+        assert_eq!(palette.len(), Tone::ALL.len());
         for one in Tone::ALL {
             let sgr = palette.sgr(one);
             assert!(sgr.starts_with("\x1b["), "{one:?} is not an escape");

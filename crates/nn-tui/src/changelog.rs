@@ -29,6 +29,13 @@
 
 use nn_shared::changelog::{header, row_text, truncate, Row, VISIBLE_ROWS};
 
+/// The margin's rows and states, re-exported beside the list's.
+///
+/// The panel and the column are one feature in Notepad++ and are one module
+/// here: the same undo stack, read two ways. What the shell keeps is where to
+/// draw it.
+pub use nn_shared::changelog::{Margin, Status};
+
 use crate::keys::Key;
 use crate::palette::Tone;
 use crate::screen::Grid;

@@ -39,6 +39,7 @@ use std::ops::Range;
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
 use nn_core::{Document, Editor, Style};
+use nn_shared::changelog::Margin;
 use nn_shared::settings::{CaretStyle, CurrentLine};
 
 use crate::text::shaping_for;
@@ -297,6 +298,13 @@ fn spans<'a>(
 /// does not reshape the line.
 const WINDOW_MARGIN: usize = 64;
 
+/// The width of the change-history strip, in pixels at scale 1.
+///
+/// Notepad++'s change-history margin is four pixels at 96 dpi, which is enough
+/// for a bar the eye catches beside the text and little enough that the text does
+/// not move when the column is turned on and off.
+const HISTORY_WIDTH: f32 = 4.0;
+
 /// The window of an unwrapped line to shape, as `(first column, columns)`.
 ///
 /// The window always covers the columns on screen: it starts at a multiple of
@@ -541,6 +549,11 @@ pub struct EditorView {
     bookmark_width: f32,
     /// Width of the fold margin, between the bookmarks and the text.
     fold_width: f32,
+    /// Whether the change-history strip is drawn, between the folds and the text.
+    show_change_history: bool,
+    /// What the strip says about each line, read once per frame from the tab's
+    /// undo stack rather than remembered here.
+    change_margin: Margin,
     padding: f32,
     /// The height available to the text, set by the renderer.
     ///
@@ -688,6 +701,8 @@ impl EditorView {
             gutter_width: 48.0,
             bookmark_width: 12.0,
             fold_width: 14.0,
+            show_change_history: true,
+            change_margin: Margin::default(),
             padding: 8.0,
             text_height: 0.0,
             content_top: 0.0,
@@ -1107,9 +1122,50 @@ impl EditorView {
         Some((x, y, width, self.line_height()))
     }
 
-    /// The x pixel where text begins, right of the gutter and fold margin.
+    /// The x pixel where text begins, right of the gutter and margins.
     pub fn text_left(&self) -> f32 {
+        self.origin_x
+            + self.gutter_width
+            + self.bookmark_width
+            + self.fold_width
+            + self.history_width()
+    }
+
+    /// The x pixel where the change-history strip begins.
+    ///
+    /// Last of the margins, against the text, which is where Notepad++ puts it:
+    /// its change history is margin 2 and its line numbers margin 0, so the
+    /// column sits after the folds and before the first character.
+    pub fn history_left(&self) -> f32 {
         self.origin_x + self.gutter_width + self.bookmark_width + self.fold_width
+    }
+
+    /// The width of the change-history strip: none when it is switched off.
+    pub fn history_width(&self) -> f32 {
+        if self.show_change_history {
+            (HISTORY_WIDTH * self.scale).max(2.0)
+        } else {
+            0.0
+        }
+    }
+
+    /// Whether the change-history strip is drawn at all.
+    pub fn show_change_history(&self) -> bool {
+        self.show_change_history
+    }
+
+    /// Turns the change-history strip on or off.
+    pub fn set_show_change_history(&mut self, on: bool) {
+        self.show_change_history = on;
+    }
+
+    /// Hands the view this frame's change-history bars.
+    ///
+    /// Read from the tab rather than kept here: the strip is a function of that
+    /// tab's undo stack and save point, and a view that cached it would be a
+    /// second answer to the same question.
+    pub fn set_change_margin(&mut self, margin: Margin) {
+        self.change_margin = margin;
     }
 
     /// The x pixel where the text column ends, left of the minimap and the
@@ -1538,6 +1594,19 @@ impl EditorView {
             self.text_height(),
             self.theme.fold_background.to_linear(),
         );
+        // The change-history strip's backdrop, which is the gutter's own grey:
+        // the manual's "Change History margin" style defaults to the colour of
+        // the line-number margin, so a document with nothing changed looks like
+        // one with the column switched off.
+        if self.show_change_history {
+            quads.push(
+                self.history_left(),
+                self.top(),
+                self.history_width(),
+                self.text_height(),
+                self.theme.gutter_background.to_linear(),
+            );
+        }
 
         self.minimap.push_quads(
             &mut editor.doc,
@@ -1597,6 +1666,7 @@ impl EditorView {
             }
         }
 
+        self.push_change_history(editor, quads);
         self.push_bookmarks(editor, quads);
         self.push_braces(editor, quads);
         self.push_smart(editor, quads);
@@ -1779,6 +1849,37 @@ impl EditorView {
             } else {
                 self.push(quads, x, top, thin, height, colour);
             }
+        }
+    }
+
+    /// Queues a bar in the change-history strip for every visible line whose
+    /// text is not the file's own.
+    ///
+    /// One bar per line, the height of the row and as wide as the strip, so a run
+    /// of changed lines reads as one unbroken bar and a change on a single line
+    /// reads as a tick. A wrapped line is several rows; the bar goes on the
+    /// first, because it says what the *line* is, not what the row is.
+    fn push_change_history(&self, editor: &Editor, quads: &mut QuadRenderer) {
+        if !self.show_change_history || self.change_margin.is_empty() {
+            return;
+        }
+        let vp = &editor.viewport;
+        let left = self.history_left();
+        let width = self.history_width();
+        for row in &self.rows {
+            if row.segment != 0 {
+                continue;
+            }
+            let Some(colour) = self.change_margin.status(row.line + 1).swatch() else {
+                continue;
+            };
+            quads.push(
+                left,
+                self.y(vp.line_y(row.row)),
+                width,
+                self.line_height(),
+                colour.to_linear(),
+            );
         }
     }
 
@@ -2328,6 +2429,50 @@ mod tests {
         let reflowed = view.sync_wrap(editor);
         view.keep_the_caret_in_view(editor, reflowed);
         reflowed
+    }
+
+    #[test]
+    fn the_change_history_strip_stands_between_the_folds_and_the_text() {
+        let mut editor = Editor::new(document(3, 10));
+        let mut view = view(&mut editor, 900.0, 120.0);
+        // On by default, as the manual's box is, and four pixels wide at scale 1.
+        assert!(view.show_change_history());
+        assert!((view.history_width() - 4.0).abs() < 0.01);
+        assert!((view.history_left() - view.fold_left() - view.fold_width()).abs() < 0.01);
+        assert!((view.text_left() - view.history_left() - view.history_width()).abs() < 0.01);
+        // Off is no column at all: the text takes the strip's pixels back, and
+        // nothing else in the layout moves.
+        let before = view.text_left();
+        view.set_show_change_history(false);
+        assert_eq!(view.history_width(), 0.0);
+        assert!((before - view.text_left() - 4.0).abs() < 0.01);
+        // And it doubles with the display, as every other pixel does.
+        view.set_show_change_history(true);
+        view.set_scale(2.0);
+        assert!((view.history_width() - 8.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_view_starts_with_no_bars_and_takes_the_ones_the_frame_reads() {
+        let mut editor = Editor::new(document(4, 10));
+        let mut view = view(&mut editor, 900.0, 200.0);
+        // Nothing has been typed, so the strip is there and says nothing.
+        assert!(view.change_margin.is_empty());
+        assert_eq!(
+            view.change_margin.status(1),
+            nn_shared::changelog::Status::Untouched
+        );
+        // The frame hands over the margin its tab's stack makes; the view does
+        // not keep a stack of its own.
+        editor.insert("x");
+        let margin = Margin::of(editor.history(), editor.redo_history(), 0);
+        assert_eq!(margin.status(1), nn_shared::changelog::Status::Modified);
+        view.set_change_margin(margin);
+        assert!(!view.change_margin.is_empty());
+        assert_eq!(
+            view.change_margin.status(1),
+            nn_shared::changelog::Status::Modified
+        );
     }
 
     #[test]

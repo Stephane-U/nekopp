@@ -75,7 +75,7 @@ use crate::playground::Playground;
 use crate::plugins::Plugins;
 use crate::prefs::Prefs;
 use crate::prompt::{Kind as PromptKind, Prompt};
-use crate::changelog::{ChangeHistory, Step as HistoryStep};
+use crate::changelog::{ChangeHistory, Margin, Status, Step as HistoryStep};
 use crate::results::{Results, Step};
 use crate::screen::Grid;
 use crate::split::{self, Rect, Split};
@@ -198,10 +198,28 @@ fn boxed_mark(ch: char, non_printing: bool, control_chars: bool) -> bool {
     non_printing && ch.is_control()
 }
 
+/// The tone a change-history bar is drawn in.
+///
+/// The colours are `nn_shared::changelog`'s; this is only where a cell grid keeps
+/// them, which is the palette's list of tones.
+fn status_tone(status: Status) -> Tone {
+    match status {
+        Status::Modified => Tone::ChangeModified,
+        Status::Saved => Tone::ChangeSaved,
+        Status::RevertedToModified => Tone::ChangeRevertedModified,
+        Status::RevertedToOriginal => Tone::ChangeRevertedOriginal,
+        Status::Untouched => Tone::Gutter,
+    }
+}
+
 /// The columns a line number takes: the digits of the longest, then the two
-/// margin cells a bookmark and a fold are drawn in.
-fn gutter_width(doc: &Document) -> usize {
-    doc.len_lines().to_string().len() + 2
+/// margin cells a bookmark and a fold are drawn in, and the change-history cell
+/// last when that column is switched on.
+///
+/// The order is the window's, and Notepad++'s: the number, the bookmarks, the
+/// folds, then the change history against the text.
+fn gutter_width(doc: &Document, history: bool) -> usize {
+    doc.len_lines().to_string().len() + 2 + usize::from(history)
 }
 
 impl Viewport {
@@ -212,8 +230,8 @@ impl Viewport {
     /// line count of the document the pane shows, so two panes on different
     /// documents start their text at different columns. That is why the gutter
     /// belongs to the viewport rather than to the frame.
-    fn of(tab: &Tab, rect: Rect) -> Viewport {
-        let gutter = gutter_width(&tab.editor.doc);
+    fn of(tab: &Tab, rect: Rect, history: bool) -> Viewport {
+        let gutter = gutter_width(&tab.editor.doc, history);
         Viewport {
             top: rect.top,
             bottom: rect.top + rect.rows,
@@ -367,6 +385,12 @@ pub struct Tab {
     /// never chose. `nn_shared::mru` hands it out, so the window's stamps and
     /// the terminal's come from one counter and mean one thing.
     stamp: u64,
+    /// How deep the undo stack was when this tab's file was last written.
+    ///
+    /// The save point the change-history margin reads: the steps below it are the
+    /// ones the file holds, and the ones above it are changes made since. Zero
+    /// for a document nobody has saved, which is the file's own text.
+    saved_depth: usize,
 }
 
 impl Tab {
@@ -395,6 +419,7 @@ impl Tab {
             mirror_rev,
             desired_row: None,
             stamp: nn_shared::mru::stamp(),
+            saved_depth: 0,
         };
         // The page, not the file. A frame colours the lines it is about to show,
         // which is the same work for a screenful of a 19.6 MB document as for a
@@ -2225,6 +2250,12 @@ impl App {
         if tab.editor.doc.reload().is_err() {
             return false;
         }
+        // A reload is the file's own text again: every step the stack holds
+        // describes a document that no longer exists, and the save point goes
+        // back to the top. This is the manual's note that a reload settles the
+        // margin back to no colour.
+        tab.editor.clear_history();
+        tab.saved_depth = 0;
         tab.relex();
         // The caret may now be past the end of a shorter file.
         let caret = tab.editor.caret();
@@ -3830,15 +3861,20 @@ impl App {
     /// of the group differs from the file any more. A save that cleared one pencil
     /// and left the other would say the file differs from itself.
     fn clear_group_dirty(&mut self, group: u64) {
+        // The save point moves with the pencil: the steps the stack holds now are
+        // the ones the file holds, which is what turns a bar from orange to green
+        // and what a later undo reads as a revert.
         for tab in &mut self.tabs {
             if tab.group == group {
                 tab.editor.doc.set_dirty(false);
+                tab.saved_depth = tab.editor.history().len();
             }
         }
         if let Some(other) = &mut self.other {
             for tab in &mut other.tabs {
                 if tab.group == group {
                     tab.editor.doc.set_dirty(false);
+                    tab.saved_depth = tab.editor.history().len();
                 }
             }
         }
@@ -7339,7 +7375,7 @@ impl App {
                 tab.scroll_seg = segment;
             }
         }
-        let mut view = Viewport::of(self.tab(), front);
+        let mut view = Viewport::of(self.tab(), front, self.settings.change_history);
         let text_rows = view.rows();
 
         // The core moves by a screenful on Page Up and Page Down, and it takes
@@ -7397,7 +7433,7 @@ impl App {
         self.style_page(view.scroll_line, text_rows, false);
         if let Some(rect) = behind {
             if let Some(other) = self.other.as_ref() {
-                let behind_view = Viewport::of(other.tab(), rect);
+                let behind_view = Viewport::of(other.tab(), rect, self.settings.change_history);
                 self.style_page(behind_view.scroll_line, behind_view.rows(), true);
             }
         }
@@ -7406,7 +7442,7 @@ impl App {
         // only the pane in front follows the caret, because only it has one.
         if let Some(rect) = behind {
             if let Some(other) = self.other.as_ref() {
-                let behind = Viewport::of(other.tab(), rect);
+                let behind = Viewport::of(other.tab(), rect, self.settings.change_history);
                 // The pane behind has no caret, so there is no word for it to
                 // light up: its own tab's occurrences are the window's business
                 // only once the reader is in it.
@@ -7692,8 +7728,8 @@ impl App {
         }
     }
 
-    /// Puts the line number, right-aligned, at the left of `row`, then the two
-    /// margin cells: the bookmark's, then the fold's.
+    /// Puts the line number, right-aligned, at the left of `row`, then the
+    /// margin cells: the bookmark's, the fold's, and the change history's.
     #[allow(clippy::too_many_arguments)]
     fn draw_gutter(
         &self,
@@ -7704,8 +7740,12 @@ impl App {
         left: usize,
         gutter: usize,
         caret: usize,
+        margin: &Margin,
     ) {
-        if gutter <= left + 2 {
+        // The change-history cell is last, against the text, so everything after
+        // the number moves one column left when the column is off.
+        let history = usize::from(self.settings.change_history);
+        if gutter <= left + 2 + history {
             return;
         }
         // The lit number is the one indicator a cell grid always has, so it is
@@ -7719,17 +7759,18 @@ impl App {
         } else {
             Tone::Gutter
         };
-        let number = format!("{:>width$}", line + 1, width = gutter - left - 2);
+        let number = format!("{:>width$}", line + 1, width = gutter - left - 2 - history);
         grid.text(row, left, &number, tone);
         // The two cells between the number and the text are the margins, as they
         // are in the window: a dot on the lines that carry a bookmark, then the
         // fold -- a triangle pointing right on a collapsed block, down on one that
         // can be collapsed, and the gutter's own blank everywhere else, so the
         // numbers never shift.
+        let bookmark = gutter - 2 - history;
         if tab.editor.doc.is_bookmarked(line) {
-            grid.put(row, gutter - 2, '\u{2022}', Tone::Bookmark);
+            grid.put(row, bookmark, '\u{2022}', Tone::Bookmark);
         } else {
-            grid.put(row, gutter - 2, ' ', tone);
+            grid.put(row, bookmark, ' ', tone);
         }
         let fold = if tab.editor.doc.is_folded(line) {
             '\u{25b8}'
@@ -7738,7 +7779,20 @@ impl App {
         } else {
             ' '
         };
-        grid.put(row, gutter - 1, fold, tone);
+        grid.put(row, gutter - 1 - history, fold, tone);
+        // The change-history bar: a full block in the state's colour, or the
+        // gutter's own blank. The window draws the same four colours in a strip
+        // four pixels wide; a cell is what a cell grid has to say it with.
+        if history == 1 {
+            let status = margin.status(line + 1);
+            let bar = if status.is_marked() { '\u{2588}' } else { ' ' };
+            let bar_tone = if status.is_marked() {
+                status_tone(status)
+            } else {
+                tone
+            };
+            grid.put(row, gutter - 1, bar, bar_tone);
+        }
     }
 
     /// Where the caret has to be for the view to hold it, while wrapping is on.
@@ -7880,6 +7934,13 @@ impl App {
         // The lines, one after another, each taking as many rows as it needs:
         // one while wrapping is off, a screenful or more for a long line while
         // it is on.
+        // The change-history bars, read once for the pane: a margin rebuilt per
+        // line would walk the whole undo stack for every row on the screen.
+        let margin = Margin::of(
+            tab.editor.history(),
+            tab.editor.redo_history(),
+            tab.saved_depth,
+        );
         let mut row = view.top;
         let mut line = view.scroll_line;
         let mut skip = if wrap { view.scroll_seg } else { 0 };
@@ -7898,7 +7959,7 @@ impl App {
                 // row has none: the strip reads as one line rather than as
                 // several with the same number.
                 let (start, text) = (view.gutter, view.left);
-                self.draw_gutter(grid, tab, row, line, start, text, caret_line);
+                self.draw_gutter(grid, tab, row, line, start, text, caret_line, &margin);
             }
             let drawn = self.draw_line(
                 grid,
@@ -10046,6 +10107,15 @@ mod tests {
         app
     }
 
+    /// The gutter's width for this app, as the frame draws it.
+    ///
+    /// A function rather than a constant because the change-history column is a
+    /// setting: a test that computed the text's first column from the number of
+    /// digits alone would be a column out whenever the column is on.
+    fn gutter_of(app: &App) -> usize {
+        gutter_width(&app.tab().editor.doc, app.settings.change_history)
+    }
+
     /// The same app with the settings every launch has: the bar on screen.
     fn bare(text: &str) -> App {
         let mut app = App::with_document(Document::from_text(text));
@@ -10324,21 +10394,22 @@ mod tests {
 
     #[test]
     fn a_long_line_wraps_onto_the_row_below() {
-        // Twelve columns and a gutter of three leave nine of text, so the
-        // sixteen characters of the first line take two rows -- and the second of
-        // them carries no line number, because it is not a line.
+        // Thirteen columns and a gutter of four -- the digits, the bookmark, the
+        // fold and the change history -- leave nine of text, so the sixteen
+        // characters of the first line take two rows; and the second of them
+        // carries no line number, because it is not a line.
         let mut app = app("0123456789ABCDEF\nab\n");
         app.settings_mut().wrap = true;
-        let rows = drawn(&mut app, 12, 5);
-        assert_eq!(rows[0], "1  012345678", "{:?}", rows);
-        assert_eq!(rows[1], "   9ABCDEF  ", "{:?}", rows);
-        assert_eq!(rows[2], "2  ab       ", "{:?}", rows);
+        let rows = drawn(&mut app, 13, 5);
+        assert_eq!(rows[0], "1   012345678", "{:?}", rows);
+        assert_eq!(rows[1], "    9ABCDEF  ", "{:?}", rows);
+        assert_eq!(rows[2], "2   ab       ", "{:?}", rows);
         // With wrapping off the same line is cut at the edge instead, and the
         // second line of the document starts one row higher.
         app.settings_mut().wrap = false;
-        let rows = drawn(&mut app, 12, 5);
-        assert_eq!(rows[0], "1  012345678", "{:?}", rows);
-        assert_eq!(rows[1], "2  ab       ", "{:?}", rows);
+        let rows = drawn(&mut app, 13, 5);
+        assert_eq!(rows[0], "1   012345678", "{:?}", rows);
+        assert_eq!(rows[1], "2   ab       ", "{:?}", rows);
     }
 
     #[test]
@@ -10346,20 +10417,20 @@ mod tests {
         let mut app = app("fn main() { let value = 1; }\n");
         app.settings_mut().wrap = true;
         app.editor().goto_position(0, 14);
-        let mut grid = Grid::new(12, 4);
+        let mut grid = Grid::new(13, 4);
         app.draw(&mut grid);
         // The caret is at display column fourteen, which is the sixth cell of
-        // the second row: three of gutter and five more.
-        assert_eq!(grid.get(0, 3).ch, 'f', "{:?}", (0, 3));
-        assert_eq!(ink(grid.get(0, 3).tone), Tone::Keyword);
-        assert_eq!(grid.get(1, 8).ch, 't', "{:?}", (1, 8));
-        assert_eq!(grid.get(1, 8).tone, Tone::Caret);
+        // the second row: four of gutter and five more.
+        assert_eq!(grid.get(0, 4).ch, 'f', "{:?}", (0, 4));
+        assert_eq!(ink(grid.get(0, 4).tone), Tone::Keyword);
+        assert_eq!(grid.get(1, 9).ch, 't', "{:?}", (1, 9));
+        assert_eq!(grid.get(1, 9).tone, Tone::Caret);
         // The row a line continues on is text, not gutter: it starts with the
         // character the previous row ran out of room for, and the cells past the
         // end of it keep the text background.
-        assert_eq!(grid.get(1, 4).ch, '{', "{:?}", (1, 4));
-        assert_eq!(ink(grid.get(1, 4).tone), Tone::Operator);
-        assert_eq!(ink(grid.get(1, 11).tone), Tone::Text);
+        assert_eq!(grid.get(1, 5).ch, '{', "{:?}", (1, 5));
+        assert_eq!(ink(grid.get(1, 5).tone), Tone::Operator);
+        assert_eq!(ink(grid.get(1, 12).tone), Tone::Text);
     }
 
     #[test]
@@ -10371,23 +10442,23 @@ mod tests {
         let mut app = app(&format!("{line}\n"));
         app.settings_mut().wrap = true;
         app.editor().goto_position(0, line.chars().count());
-        let rows = drawn(&mut app, 12, 3);
+        let rows = drawn(&mut app, 13, 3);
         // Segments four and five: the last ten characters, then the caret on the
         // blank cell after them.
-        assert_eq!(rows[0], "   ghijabcde", "{:?}", rows);
-        assert_eq!(&rows[1][..3], "   ", "{:?}", rows);
-        let mut grid = Grid::new(12, 3);
+        assert_eq!(rows[0], "    ghijabcde", "{:?}", rows);
+        assert_eq!(&rows[1][..4], "    ", "{:?}", rows);
+        let mut grid = Grid::new(13, 3);
         app.draw(&mut grid);
-        assert_eq!(grid.get(1, 8).tone, Tone::Caret, "{:?}", rows);
+        assert_eq!(grid.get(1, 9).tone, Tone::Caret, "{:?}", rows);
     }
 
     #[test]
     fn down_walks_the_rows_of_one_wrapped_line() {
-        // Twelve columns and a one-line document: a gutter of three, nine
+        // Thirteen columns and a one-line document: a gutter of four, nine
         // columns of text, and twenty-five characters in three rows.
         let mut app = app("0123456789ABCDEFGHIJKLMNO");
         app.settings_mut().wrap = true;
-        let mut grid = Grid::new(12, 4);
+        let mut grid = Grid::new(13, 4);
         app.draw(&mut grid);
         app.handle(Key::Down);
         assert_eq!(app.tab().editor.caret_column(), 9);
@@ -10414,7 +10485,8 @@ mod tests {
         let text = "0123456789ABCDEFGHIJKLMNO\nab\n0123456789ABCDEFGHIJKLMNO\n";
         let mut app = app(text);
         app.settings_mut().wrap = true;
-        let mut grid = Grid::new(12, 4);
+        // Thirteen columns and a gutter of four leave the nine of a row.
+        let mut grid = Grid::new(13, 4);
         app.draw(&mut grid);
         app.editor().goto_position(0, 3);
         app.draw(&mut grid);
@@ -10436,7 +10508,7 @@ mod tests {
     fn up_from_the_first_row_arrives_on_the_last_row_of_the_line_above() {
         let mut app = app("0123456789ABCDEF\nabcdefghij\n");
         app.settings_mut().wrap = true;
-        let mut grid = Grid::new(12, 4);
+        let mut grid = Grid::new(13, 4);
         app.draw(&mut grid);
         app.editor().goto_position(1, 2);
         app.draw(&mut grid);
@@ -10520,8 +10592,8 @@ mod tests {
         }
         let rows = drawn(&mut app, 60, 6);
         // Five rows of text and the bar; the caret's line is the last of them.
-        assert!(rows[4].trim_start().starts_with("51  line 50"), "{:?}", rows);
-        assert!(rows[0].trim_start().starts_with("47  line 46"), "{:?}", rows);
+        assert!(rows[4].trim_start().starts_with("51   line 50"), "{:?}", rows);
+        assert!(rows[0].trim_start().starts_with("47   line 46"), "{:?}", rows);
         assert!(rows[5].contains("Ln 51"), "{:?}", rows);
     }
 
@@ -10531,14 +10603,14 @@ mod tests {
         let mut grid = Grid::new(20, 3);
         app.draw(&mut grid);
         let row: Vec<char> = (0..20).map(|column| grid.get(0, column).ch).collect();
-        // The gutter is three columns, the tab reaches the fourth stop, so `x`
-        // is the seventh character of the row.
-        assert_eq!(row[..7].iter().collect::<String>(), "1      ", "{row:?}");
-        assert_eq!(row[7], 'x', "{row:?}");
+        // The gutter is four columns, the tab reaches the fourth stop, so `x`
+        // is the eighth character of the row.
+        assert_eq!(row[..8].iter().collect::<String>(), "1       ", "{row:?}");
+        assert_eq!(row[8], 'x', "{row:?}");
         // A wide character covers two cells: the glyph and its marker.
-        assert_eq!(row[8], '中', "{row:?}");
-        assert_eq!(row[9], '\0', "{row:?}");
-        assert_eq!(row[10], 'y', "{row:?}");
+        assert_eq!(row[9], '中', "{row:?}");
+        assert_eq!(row[10], '\0', "{row:?}");
+        assert_eq!(row[11], 'y', "{row:?}");
     }
 
     #[test]
@@ -10589,13 +10661,13 @@ mod tests {
         let mut grid = Grid::new(20, 3);
         app.draw(&mut grid);
         let row: Vec<char> = (0..20).map(|column| grid.get(0, column).ch).collect();
-        // The gutter is `1  ` -- three columns -- and the tab jumps from there
-        // to the eighth stop, so `x` stands at index eleven.
+        // The gutter is `1   ` -- four columns -- and the tab jumps from there
+        // to the eighth stop, so `x` stands at index twelve.
         let expected: String = std::iter::once('1')
-            .chain(std::iter::repeat_n(' ', 10))
+            .chain(std::iter::repeat_n(' ', 11))
             .collect();
-        assert_eq!(row[..11].iter().collect::<String>(), expected, "{row:?}");
-        assert_eq!(row[11], 'x', "{row:?}");
+        assert_eq!(row[..12].iter().collect::<String>(), expected, "{row:?}");
+        assert_eq!(row[12], 'x', "{row:?}");
     }
 
     #[test]
@@ -12265,7 +12337,7 @@ mod tests {
         assert!(rows[1].contains("Find: one"), "{:?}", rows);
         assert!(rows[1].contains("0/3"), "{:?}", rows);
         // And the text behind it is still there on the left of the box.
-        assert!(rows[0].starts_with("1  one two one"), "{:?}", rows);
+        assert!(rows[0].starts_with("1   one two one"), "{:?}", rows);
         // Turning it off puts the band back and gives the box up.
         app.settings.find_floating = false;
         app.apply_settings();
@@ -12508,7 +12580,7 @@ mod tests {
         // Sixty columns, one of them the divider: thirty either side of it, the
         // first pane numbered from the left edge and the second from its own.
         assert_eq!(rows[0].chars().nth(29), Some('│'), "{:?}", rows);
-        assert!(rows[0].starts_with("1  one"), "{:?}", rows);
+        assert!(rows[0].starts_with("1   one"), "{:?}", rows);
         let right: String = rows[0].chars().skip(30).collect();
         assert!(right.starts_with("1"), "the second pane drew {right:?}");
         assert!(right.trim_start_matches('1').trim().is_empty(), "{right:?}");
@@ -12538,7 +12610,10 @@ mod tests {
         let rows = drawn(&mut app, 60, 6);
         // The left pane still shows the file it had, untouched by the letter the
         // other pane just took.
-        assert!(rows[0].starts_with("1  xone"), "{:?}", rows);
+        // The typed line carries the change-history bar in the gutter's last
+        // cell, so the row reads: the number, the bookmark's blank, the fold's
+        // blank, the bar.
+        assert!(rows[0].starts_with("1  \u{2588}xone"), "{:?}", rows);
         // The right pane holds one empty line and nothing under it, so the row
         // below its number is the pane's own blank.
         assert!(
@@ -12557,7 +12632,7 @@ mod tests {
         app.run(Action::SplitHorizontal);
         let rows = drawn(&mut app, 40, 8);
         // Seven rows of text, one of them the divider: three above, three below.
-        assert!(rows[0].starts_with("1  one"), "{:?}", rows);
+        assert!(rows[0].starts_with("1   one"), "{:?}", rows);
         assert!(rows[3].trim_end().chars().all(|ch| ch == '─'), "{:?}", rows[3]);
         assert_eq!(rows[3].chars().count(), 40, "{:?}", rows);
         // The lower pane numbers its own document from one again.
@@ -14506,7 +14581,7 @@ mod tests {
             .unwrap_or_else(|| panic!("no text: {rows:?}"));
         assert_eq!(
             column_of(&rows[text], "the document"),
-            Some(dock + 3),
+            Some(dock + 4),
             "{rows:?}"
         );
         let _ = std::fs::remove_dir_all(&dir);
@@ -15252,8 +15327,8 @@ mod tests {
         app.handle(Key::Down);
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
-        // Column 3 is the first cell of the text: the first three are the gutter.
-        assert_eq!(grid.get(0, 3).tone, Tone::Comment);
+        // Column 4 is the first cell of the text: the first four are the gutter.
+        assert_eq!(grid.get(0, 4).tone, Tone::Comment);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -15269,7 +15344,7 @@ mod tests {
         app.handle(Key::LineEnd);
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
-        assert_eq!(ink(grid.get(1, 3).tone), Tone::Comment);
+        assert_eq!(ink(grid.get(1, 4).tone), Tone::Comment);
         let _ = std::fs::remove_file(&path);
     }
 
@@ -15284,12 +15359,12 @@ mod tests {
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
         // The document has no name, so it is drawn as code, and `fn` is a keyword.
-        assert_eq!(ink(grid.get(0, 3).tone), Tone::Keyword);
+        assert_eq!(ink(grid.get(0, 4).tone), Tone::Keyword);
         prompt(&mut app, Action::SaveAs, &path.display().to_string());
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
         assert_ne!(
-            grid.get(0, 3).tone,
+            grid.get(0, 4).tone,
             Tone::Keyword,
             "the buffer kept the lexer of the name it used to have"
         );
@@ -15347,7 +15422,7 @@ mod tests {
         let rows = drawn(&mut app, 100, 4);
         assert!(rows[0].contains("tab-first.txt"), "{:?}", rows);
         assert!(rows[0].contains("tab-second.txt"), "{:?}", rows);
-        assert!(rows[1].starts_with("1  Xone"), "{:?}", rows);
+        assert!(rows[1].starts_with("1  \u{2588}Xone"), "{:?}", rows);
         let _ = std::fs::remove_file(&first);
         let _ = std::fs::remove_file(&second);
     }
@@ -15477,7 +15552,7 @@ mod tests {
         let mut app = no_bar(App::open_from(Some(&first), Session::default(), true).expect("open"));
         // One document is no strip at all, so its first line is on row nought.
         let rows = drawn(&mut app, 40, 4);
-        assert!(rows[0].starts_with("1  one"), "{:?}", rows);
+        assert!(rows[0].starts_with("1   one"), "{:?}", rows);
         prompt(&mut app, Action::Open, &second.display().to_string());
         // Wide enough for both names: the two temporary files carry the process
         // id in their names, and the strip drops what does not fit.
@@ -16117,10 +16192,10 @@ mod tests {
         assert_eq!(app.tab().editor.caret_count(), 2);
         let mut grid = Grid::new(12, 4);
         app.draw(&mut grid);
-        // Both carets take a cell, each on its own line: three cells of gutter
+        // Both carets take a cell, each on its own line: four cells of gutter
         // and then the first character.
-        assert_eq!(grid.get(0, 3).tone, Tone::Caret);
-        assert_eq!(grid.get(1, 3).tone, Tone::Caret);
+        assert_eq!(grid.get(0, 4).tone, Tone::Caret);
+        assert_eq!(grid.get(1, 4).tone, Tone::Caret);
         // One keystroke lands at every caret.
         app.handle(Key::Char('x'));
         assert_eq!(app.tab().editor.doc.text(), "xaaa\nxbbb\n");
@@ -16131,8 +16206,8 @@ mod tests {
         end.run(Action::AddCaretBelow);
         let mut grid = Grid::new(12, 4);
         end.draw(&mut grid);
-        assert_eq!(grid.get(0, 4).tone, Tone::Caret);
-        assert_eq!(grid.get(1, 4).tone, Tone::Caret);
+        assert_eq!(grid.get(0, 5).tone, Tone::Caret);
+        assert_eq!(grid.get(1, 5).tone, Tone::Caret);
     }
 
     #[test]
@@ -16262,9 +16337,9 @@ mod tests {
         // Every occurrence is lit, not only the primary one.
         let mut grid = Grid::new(12, 3);
         app.draw(&mut grid);
-        assert_eq!(grid.get(0, 3).tone, Tone::Selection);
-        assert_eq!(grid.get(0, 6).tone, Tone::Selection);
-        assert_eq!(grid.get(0, 9).tone, Tone::Selection);
+        assert_eq!(grid.get(0, 4).tone, Tone::Selection);
+        assert_eq!(grid.get(0, 7).tone, Tone::Selection);
+        assert_eq!(grid.get(0, 10).tone, Tone::Selection);
         // One back at a time, and the last one cannot go: a document with no
         // caret has nowhere to type.
         app.run(Action::MultiSelectUndo);
@@ -17743,7 +17818,7 @@ mod tests {
     #[test]
     fn the_whitespace_marks_are_drawn_only_while_they_are_asked_for() {
         let mut app = app("a b\n\tc\n");
-        let width = gutter_width(&app.tab().editor.doc);
+        let width = gutter_of(&app);
         let rows = drawn(&mut app, 40, 4);
         assert!(!rows.iter().any(|row| row.contains('\u{b7}')), "{rows:?}");
         assert!(!rows.iter().any(|row| row.contains('\u{2192}')), "{rows:?}");
@@ -17767,7 +17842,7 @@ mod tests {
     #[test]
     fn a_mark_never_covers_the_caret() {
         let mut app = app("a b\n");
-        let width = gutter_width(&app.tab().editor.doc);
+        let width = gutter_of(&app);
         app.run(Action::ShowWhitespace);
         // The caret opens on the `a`, so the space beside it is a mark.
         let rows = drawn(&mut app, 40, 3);
@@ -17785,7 +17860,7 @@ mod tests {
     #[test]
     fn a_mark_under_a_selection_keeps_the_selection_colour() {
         let mut app = app("a b\n");
-        let width = gutter_width(&app.tab().editor.doc);
+        let width = gutter_of(&app);
         app.run(Action::ShowWhitespace);
         app.run(Action::SelectAll);
         let mut grid = Grid::new(40, 3);
@@ -17799,7 +17874,7 @@ mod tests {
     #[test]
     fn the_end_of_a_line_carries_a_mark_one_cell_past_its_last_character() {
         let mut app = app("ab\ncd\n");
-        let width = gutter_width(&app.tab().editor.doc);
+        let width = gutter_of(&app);
         let rows = drawn(&mut app, 40, 4);
         assert!(!rows.iter().any(|row| row.contains('\u{b6}')), "{rows:?}");
         app.run(Action::ShowEol);
@@ -17819,7 +17894,7 @@ mod tests {
     fn an_indent_guide_stands_on_the_last_cell_of_each_level() {
         // One level per four spaces, which is the tab width the settings start at.
         let mut app = app("<a>\n    <b>\n        <c>\n    </b>\n</a>\n");
-        let width = gutter_width(&app.tab().editor.doc);
+        let width = gutter_of(&app);
         let rows = drawn(&mut app, 40, 8);
         assert!(!rows.iter().any(|row| row.contains('\u{2502}')), "{rows:?}");
         app.run(Action::ShowIndentGuides);
@@ -17848,7 +17923,7 @@ mod tests {
         // A bell and a delete: neither has a glyph, and writing either to the
         // terminal would move the cursor, change a colour or ring it.
         let mut app = app("a\u{1}b\u{7f}c\n");
-        let width = gutter_width(&app.tab().editor.doc);
+        let width = gutter_of(&app);
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
         for row in 0..3 {
@@ -17876,7 +17951,7 @@ mod tests {
         // it alone and this one boxes it -- which is the difference the window
         // draws between the two settings.
         let mut app = app("a\u{2028}b\n");
-        let width = gutter_width(&app.tab().editor.doc);
+        let width = gutter_of(&app);
         app.run(Action::ShowNonPrinting);
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
@@ -17932,7 +18007,7 @@ mod tests {
         assert!(rows[1].contains('\u{21a9}'), "{rows:?}");
         assert!(rows[2].contains('\u{21a9}'), "{rows:?}");
         // In the margin, never over a character: the text starts one cell after.
-        let width = gutter_width(&app.tab().editor.doc);
+        let width = gutter_of(&app);
         assert_eq!(rows[1].chars().nth(width - 1), Some('\u{21a9}'));
         assert_ne!(rows[1].chars().nth(width), Some(' '), "{rows:?}");
     }
@@ -17979,17 +18054,75 @@ mod tests {
         app.handle(Key::LineEnd);
         let mut grid = Grid::new(40, 3);
         app.draw(&mut grid);
-        // `fn` starts after the gutter, which is three columns for two lines.
-        assert_eq!(grid.get(0, 3).ch, 'f');
-        assert_eq!(ink(grid.get(0, 3).tone), Tone::Keyword);
+        // `fn` starts after the gutter, which is four columns for two lines: the
+        // number, the bookmark, the fold and the change history.
+        assert_eq!(grid.get(0, 4).ch, 'f');
         assert_eq!(ink(grid.get(0, 4).tone), Tone::Keyword);
+        assert_eq!(ink(grid.get(0, 5).tone), Tone::Keyword);
         // The space after the word, then the name of the function, then a
         // bracket: three tones in seven columns, which is what a line of code
         // costs to draw.
-        assert_eq!(ink(grid.get(0, 5).tone), Tone::Text);
-        assert_eq!(ink(grid.get(0, 6).tone), Tone::Function);
-        assert_eq!(ink(grid.get(0, 10).tone), Tone::Operator);
+        assert_eq!(ink(grid.get(0, 6).tone), Tone::Text);
+        assert_eq!(ink(grid.get(0, 7).tone), Tone::Function);
+        assert_eq!(ink(grid.get(0, 11).tone), Tone::Operator);
     }
+    #[test]
+    fn the_change_history_column_marks_a_line_and_can_be_turned_off() {
+        let mut app = app("one\ntwo\n");
+        // Nothing has been changed, so the column is there and empty: the digits,
+        // then the bookmark, the fold and the history cells.
+        let width = gutter_of(&app);
+        assert_eq!(width, 4, "the digits, two margins and the history column");
+        let mut grid = Grid::new(20, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, width - 1).ch, ' ');
+        assert_eq!(grid.get(0, width).ch, 'o', "the text starts after the column");
+        // Typing makes the line's text the buffer's rather than the file's.
+        app.handle(Key::Char('x'));
+        let mut grid = Grid::new(20, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, width - 1).ch, '\u{2588}');
+        assert_eq!(grid.get(0, width - 1).tone, Tone::ChangeModified);
+        assert_eq!(grid.get(0, width).ch, 'x');
+        // Undo takes the line back to the file's own text, and with nothing
+        // saved there is nothing left to say about it.
+        app.run(Action::Undo);
+        let mut grid = Grid::new(20, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, width - 1).ch, ' ');
+        // Switched off, the column is not there at all and the text moves left:
+        // the same document, one cell narrower of gutter.
+        app.settings_mut().change_history = false;
+        let mut grid = Grid::new(20, 3);
+        app.draw(&mut grid);
+        assert_eq!(gutter_of(&app), 3);
+        assert_eq!(grid.get(0, 3).ch, 'o');
+    }
+
+    #[test]
+    fn a_saved_line_reads_green_and_an_undo_of_it_reads_pale_blue() {
+        let path = temp("change-history.txt");
+        std::fs::write(&path, "one\ntwo\n").expect("write");
+        let mut app = no_bar(App::open_from(Some(&path), Session::default(), true).expect("open"));
+        let width = gutter_of(&app);
+        app.handle(Key::Char('x'));
+        let mut grid = Grid::new(20, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, width - 1).tone, Tone::ChangeModified);
+        // The save writes the line, so the bar becomes the manual's green.
+        app.run(Action::Save);
+        let mut grid = Grid::new(20, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, width - 1).tone, Tone::ChangeSaved);
+        // Undoing it now takes the line back to the text the file was loaded
+        // with, which is the pale blue the manual calls revert to origin.
+        app.run(Action::Undo);
+        let mut grid = Grid::new(20, 3);
+        app.draw(&mut grid);
+        assert_eq!(grid.get(0, width - 1).tone, Tone::ChangeRevertedOriginal);
+        let _ = std::fs::remove_file(&path);
+    }
+
     /// A snapshot directory for one test, with the buffers a run would write in
     /// it.
     ///
@@ -18397,22 +18530,22 @@ mod tests {
         // number in the margin is lit.
         let cells = row(&mut app, "total");
         assert_eq!(cells[0], ('1', Tone::GutterActive), "the number is lit");
-        assert_eq!(cells[3], ('t', Tone::Caret), "{cells:?}");
+        assert_eq!(cells[4], ('t', Tone::Caret), "{cells:?}");
         // The space after the word is the band and nothing else: the word itself
         // is lit by smart highlighting, which is a background of its own.
-        assert_eq!(cells[8], (' ', Tone::BandText));
+        assert_eq!(cells[9], (' ', Tone::BandText));
         // None: the line is drawn like every other line, and even the number goes
         // back to the gutter's own tone.
         app.settings.current_line = CurrentLine::None;
         let cells = row(&mut app, "total");
         assert_eq!(cells[0].1, Tone::Gutter);
-        assert_eq!(cells[8], (' ', Tone::Text));
+        assert_eq!(cells[9], (' ', Tone::Text));
         // Frame: no band, because a cell grid has no pixel between two rows to
         // draw a rectangle in, and the lit number is what says which line it is.
         app.settings.current_line = CurrentLine::Frame;
         let cells = row(&mut app, "total");
         assert_eq!(cells[0].1, Tone::GutterActive);
-        assert_eq!(cells[8], (' ', Tone::Text));
+        assert_eq!(cells[9], (' ', Tone::Text));
         // The line the caret is not on is banded in no mode, which is what makes
         // the mark mean anything.
         let second = row(&mut app, "second");

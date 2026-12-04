@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 81;
+pub const ROWS: usize = 82;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +66,9 @@ pub enum Row {
     EdgeColumns,
     /// Whether an edge shades the text beside it instead of ruling it.
     EdgeBackground,
+    /// Whether a line that differs from the file as it was loaded is marked in a
+    /// column beside the text.
+    ChangeHistory,
     Wrap,
     /// Which open documents are checked for a change on disk.
     FileStatus,
@@ -206,6 +209,7 @@ impl Row {
         Row::ScrollBeyond,
         Row::EdgeColumns,
         Row::EdgeBackground,
+        Row::ChangeHistory,
         Row::Wrap,
         Row::FileStatus,
         Row::UpdateSilently,
@@ -312,6 +316,9 @@ impl Row {
             Row::EdgeColumns => "Vertical Edges",
             // The page's Background mode box, beside it.
             Row::EdgeBackground => "Edge Background",
+            // The page's Change History box, which Notepad++ added in 8.4.6
+            // beside the other two rather than on a page of its own.
+            Row::ChangeHistory => "Change History",
             // The default, not the state: each document keeps its own answer,
             // so the row says what it decides rather than what is on screen.
             Row::Wrap => "Word Wrap: New Documents",
@@ -490,6 +497,7 @@ impl Row {
                 | Row::Ime
                 | Row::ScrollBeyond
                 | Row::EdgeBackground
+                | Row::ChangeHistory
         )
     }
 
@@ -623,6 +631,7 @@ pub fn value_of_for(
             }
         }
         Row::EdgeBackground => on_off(settings.edge_background),
+        Row::ChangeHistory => on_off(settings.change_history),
         Row::Wrap => on_off(settings.wrap),
         Row::FileStatus => tr(settings.file_status.label()).to_string(),
         Row::UpdateSilently => on_off(settings.update_silently),
@@ -940,6 +949,7 @@ pub fn adjust_for(
         // A list of columns, opened as a field like the other three.
         Row::EdgeColumns => {}
         Row::EdgeBackground => settings.edge_background = !settings.edge_background,
+        Row::ChangeHistory => settings.change_history = !settings.change_history,
         Row::Wrap => settings.wrap = !settings.wrap,
         // Three values, and none of them is an off position of the others, so
         // it steps rather than toggles -- `Disable` on a switch would read as
