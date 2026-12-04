@@ -618,6 +618,9 @@
                 <Item id="Session File Extension" name="セッションファイルの拡張子"/>
                 <Item id="Session file extension:" name="セッションファイルの拡張子:"/>
                 <Item id="Workspace File Extension" name="ワークスペースファイルの拡張子"/>
+                <Item id="Multi-Instance" name="複数インスタンス"/>
+                <Item id="Reverse Date Time Order" name="日付と時刻の順序を反転"/>
+                <Item id="Custom Date Time Format" name="日付と時刻のカスタム形式"/>
                 <Item id="Workspace file extension:" name="ワークスペースファイルの拡張子:"/>
                 <Item id="Import a Language File..." name="言語ファイルのインポート..."/>
                 <Item id="Export the Language in Front..." name="前面の言語のエクスポート..."/>

@@ -618,6 +618,9 @@
                 <Item id="Session File Extension" name="Extensia fișierului de sesiune"/>
                 <Item id="Session file extension:" name="Extensia fișierului de sesiune:"/>
                 <Item id="Workspace File Extension" name="Extensia fișierului de spațiu de lucru"/>
+                <Item id="Multi-Instance" name="Instanțe multiple"/>
+                <Item id="Reverse Date Time Order" name="Inversați ordinea datei și a orei"/>
+                <Item id="Custom Date Time Format" name="Format personalizat de dată și oră"/>
                 <Item id="Workspace file extension:" name="Extensia fișierului de spațiu de lucru:"/>
                 <Item id="Import a Language File..." name="Importă un fișier de limbă..."/>
                 <Item id="Export the Language in Front..." name="Exportă limba din față..."/>

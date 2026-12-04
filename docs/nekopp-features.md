@@ -390,7 +390,10 @@ is read a moment later, where it always was.
 The bus is optional. A bare TTY, a container or a CI run with no session bus gets
 a standalone editor rather than an error. `--new-instance` skips the handoff and
 starts a second full editor, which is what a user wants when comparing two files
-side by side on two monitors.
+side by side on two monitors. The `Multi-Instance` row in Preferences decides the
+same question for every launch -- hand over, always a new window, or a new
+window only for a session -- and `--new-instance` is what overrules it for one
+run.
 
 ### Files the editor writes
 
@@ -3605,6 +3608,9 @@ Notepad++ page this build implements.
 | Blank Page At Startup | On or off: whether every launch adds an untitled buffer to the tabs it restores | Off |
 | Session File Extension | An extension without the dot: a file named with it opens as a session, not as text. Empty is off | Off |
 | Workspace File Extension | An extension without the dot: a file named with it fills the three project slots, not as text. Empty is off | Off |
+| Multi-Instance | Mono-Instance, Always or Session: whether a launch hands its files over, opens its own window, or opens its own only when it carries a session | Mono-Instance |
+| Reverse Date Time Order | On or off: whether the two fixed stamps put the date before the time | Off |
+| Custom Date Time Format | The `strftime` pattern `Date Time (customized)` inserts; empty is the default in the same column | `%Y-%m-%d %H:%M:%S` |
 | Large File Restriction | On or off: whether a document past the size below stops being highlighted and folded | On |
 | Large File Size | The size that triggers it, in megabytes, 1 to 4096 | 16 MB |
 | Allow Auto-completion | On or off: whether a document past that size still completes words | Off |
@@ -3828,6 +3834,34 @@ here, and it is worth saying: there, one slot is backed by the file's path and
 reads and writes that file; here there is no per-slot file, so a workspace file
 loads as the whole list of slots. A file that names no project is refused with
 the reason in the bar rather than emptying the slots a reader had.
+
+Multi-Instance is the manual's page of that name, as one row rather than three
+radio buttons. `Mono-Instance` is the default and what this build did before the
+row existed: a second launch hands its files to the window that is up and exits.
+`Always` gives every launch a window of its own. `Session` does that only for a
+launch that carries a session file, since a session is a whole sitting rather
+than a file. `-n`/`--new-instance` overrules all three, because a switch on the
+command line is one launch's instruction while the row is every launch's
+default. The terminal stores the row and honours the two answers a cell grid can
+express: it has no bus to hand anything over on, so every terminal launch is
+already a process of its own, and `Session` asks for nothing the terminal's own
+launch does not already do. What the manual's page also holds -- the eight Panel
+State boxes that let a panel remember whether it was open even with `-nosession`
+-- is not here: this build does not carry panel state in the session at all, so
+there is nothing for those boxes to make an exception of.
+
+The two rows under it are that page's Customize insert Date Time group.
+Reverse Date Time Order swaps the halves of both fixed stamps: forward, the
+short one is `HH:MM:SS` and the long one is `HH:MM:SS  YYYY-MM-DD`, with the two
+spaces between them; reversed, they are `YYYY-MM-DD HH:MM:SS` and
+`YYYY-MM-DD  HH:MM:SS`. Custom Date Time Format is the `strftime` pattern
+`Edit > Insert > Date Time (customized)` writes -- a field here, which is what
+the manual describes, rather than a question asked at the moment of insertion as
+it was before this row -- and an empty field falls back to
+`%Y-%m-%d %H:%M:%S` rather than writing nothing. The two fixed patterns are
+`nn_shared::stamp`'s so that both front-ends write the same strings, and how
+many processes a launch may share is `nn_shared::instance`'s answer for the same
+reason: one rule, asked by both.
 
 The Word Characters row is the manual's Delimiter page, and the second row here
 that opens a field rather than stepping a value. Notepad++ puts two boxes on

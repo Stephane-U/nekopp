@@ -2883,6 +2883,12 @@ impl App {
                         self.prompt
                             .open_with(PromptKind::WorkspaceExtension, &start);
                     }
+                    // The pattern the customized stamp inserts, seeded with the
+                    // one in force: the row is an edit, not a retype.
+                    nn_shared::prefs::Row::DateFormat => {
+                        let start = self.settings.datetime_format.clone();
+                        self.prompt.open_with(PromptKind::DateTimeFormat, &start);
+                    }
                     _ => {}
                 }
             }
@@ -4025,6 +4031,20 @@ impl App {
     }
 
     /// Stores what the Word Characters row was answered with.
+    /// Stores what the Custom Date Time Format row was answered with.
+    ///
+    /// The rule is `nn-shared`'s, so the window writes the same line and an
+    /// empty field puts the same default back.
+    fn set_datetime_format(&mut self, typed: &str) {
+        if nn_shared::prefs::set_datetime_format(&mut self.settings, typed) {
+            self.settings.save();
+            let pattern = self.settings.datetime_pattern().to_string();
+            let said = format!("date time format: {pattern}");
+            self.say(&said, false);
+            self.apply_settings();
+        }
+    }
+
     fn set_word_chars(&mut self, typed: &str) {
         match nn_shared::prefs::set_word_chars(&mut self.settings, typed) {
             Ok(true) => {
@@ -4150,13 +4170,9 @@ impl App {
                     }
                 }
             }
-            PromptKind::DateTimeFormat => {
-                if !text.is_empty() {
-                    self.settings.datetime_format = text.clone();
-                    self.settings.save();
-                    self.insert_stamp(&text);
-                }
-            }
+            // The row edits the pattern; the menu command inserts it. Nothing
+            // is written into the document on the way out of a dialog.
+            PromptKind::DateTimeFormat => self.set_datetime_format(&text),
             PromptKind::SearchEngine => {
                 if !text.trim().is_empty() {
                     self.settings.search_engine = text.trim().to_string();
@@ -9326,13 +9342,20 @@ impl nn_shared::host::Host for App {
                     .unwrap_or_default();
                 self.prompt.open_with(PromptKind::Rename, &initial);
             }
-            // The three stamp rows: two fixed patterns and the one the reader
-            // wrote last, which is also the one the preference holds.
-            Action::InsertDateTimeShort => self.insert_stamp("%H:%M:%S"),
-            Action::InsertDateTimeLong => self.insert_stamp("%H:%M:%S  %Y-%m-%d"),
+            // The three stamp rows: the two fixed patterns the order box decides
+            // and the one the Custom Date Time Format row holds, all read from
+            // `nn-shared` so the window writes the same strings.
+            Action::InsertDateTimeShort => {
+                let pattern = nn_shared::stamp::short(self.settings.datetime_reverse);
+                self.insert_stamp(pattern);
+            }
+            Action::InsertDateTimeLong => {
+                let pattern = nn_shared::stamp::long(self.settings.datetime_reverse);
+                self.insert_stamp(pattern);
+            }
             Action::InsertDateTimeCustom => {
-                let pattern = self.settings.datetime_format.clone();
-                self.prompt.open_with(PromptKind::DateTimeFormat, &pattern);
+                let pattern = self.settings.datetime_pattern().to_string();
+                self.insert_stamp(&pattern);
             }
             Action::InsertBlankAbove => self.insert_blank_line(true),
             Action::InsertBlankBelow => self.insert_blank_line(false),
@@ -18587,14 +18610,97 @@ mod tests {
         long.run(Action::InsertDateTimeLong);
         // `HH:MM:SS  YYYY-MM-DD`, with the window's two spaces between them.
         assert_eq!(long.tab().editor.doc.text().len(), 20);
-        // The custom row opens on the pattern the preference holds, and that
-        // pattern is what a second press would use.
+        // The custom row inserts the pattern the preference holds rather than
+        // asking for one: the row in the preferences dialog is what edits it.
         let mut custom = app("");
         custom.settings_mut().datetime_format = "%Y".to_string();
         custom.run(Action::InsertDateTimeCustom);
-        let rows = drawn(&mut custom, 60, 10).join("\n");
-        assert!(rows.contains("Date time format:"), "{rows}");
-        assert!(rows.contains("%Y"), "{rows}");
+        assert!(
+            !custom.prompt.is_open(),
+            "the menu row asked for a pattern it already has"
+        );
+        assert_eq!(custom.tab().editor.doc.text().len(), 4);
+    }
+
+    #[test]
+    fn the_order_box_turns_both_fixed_stamps_round() {
+        let mut forward_first = app("");
+        forward_first.settings_mut().datetime_reverse = true;
+        // The date first: ten characters, a space, the clock's eight.
+        forward_first.run(Action::InsertDateTimeShort);
+        assert_eq!(forward_first.tab().editor.doc.text().len(), 19);
+        let reversed = forward_first.tab().editor.doc.text().to_string();
+        assert_eq!(reversed.chars().nth(4), Some('-'), "{reversed:?}");
+        assert_eq!(reversed.chars().nth(10), Some(' '), "{reversed:?}");
+        // And the long one is the same two halves in the other order.
+        let mut long = app("");
+        long.settings_mut().datetime_reverse = true;
+        long.run(Action::InsertDateTimeLong);
+        let text = long.tab().editor.doc.text().to_string();
+        assert_eq!(text.len(), 20, "{text:?}");
+        assert_eq!(text.chars().nth(4), Some('-'), "{text:?}");
+        // The two spaces sit between the date and the clock, at the same
+        // columns the forward stamp puts them.
+        assert_eq!(text.chars().nth(10), Some(' '), "{text:?}");
+        assert_eq!(text.chars().nth(11), Some(' '), "{text:?}");
+    }
+
+    #[test]
+    fn the_format_row_asks_for_the_pattern_and_writes_nothing_in_the_document() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        own_config("date-format-row");
+        let mut shell = app("keep this\n");
+        shell.prefs.open();
+        let row = nn_shared::prefs::Row::ALL
+            .iter()
+            .position(|row| *row == nn_shared::prefs::Row::DateFormat)
+            .expect("the row");
+        shell.prefs.set_selected(row);
+        // Enter opens the field rather than stepping the row.
+        shell.handle(Key::Enter);
+        assert!(shell.prompt.is_open(), "the row opened nothing");
+        // Taken as it stands, the answer changes nothing and writes nothing:
+        // the row edits a setting, and no text arrives in the document behind
+        // the dialog.
+        shell.handle(Key::Enter);
+        assert_eq!(
+            shell.settings.datetime_format,
+            nn_shared::settings::DEFAULT_DATETIME_FORMAT
+        );
+        assert_eq!(shell.tab().editor.doc.text(), "keep this\n");
+        // The field opens on the pattern in force, so three backspaces are a
+        // trim rather than a retype: the answer is the seed without its tail.
+        shell.prefs.set_selected(row);
+        shell.handle(Key::Enter);
+        for _ in 0..3 {
+            shell.handle(Key::Backspace);
+        }
+        shell.handle(Key::Enter);
+        assert_eq!(shell.settings.datetime_format, "%Y-%m-%d %H:%M");
+        assert_eq!(
+            shell.message().unwrap_or_default(),
+            "date time format: %Y-%m-%d %H:%M"
+        );
+        // And an empty answer puts the default back rather than inserting
+        // nothing, since a command that writes no text looks broken.
+        shell.prefs.set_selected(row);
+        shell.handle(Key::Enter);
+        for _ in 0.."%Y-%m-%d %H:%M".chars().count() {
+            shell.handle(Key::Backspace);
+        }
+        shell.handle(Key::Enter);
+        assert_eq!(
+            shell.settings.datetime_format,
+            nn_shared::settings::DEFAULT_DATETIME_FORMAT
+        );
+        assert_eq!(shell.tab().editor.doc.text(), "keep this\n");
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]

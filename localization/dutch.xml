@@ -618,6 +618,9 @@
                 <Item id="Session File Extension" name="Bestandsextensie voor sessie"/>
                 <Item id="Session file extension:" name="Bestandsextensie voor sessie:"/>
                 <Item id="Workspace File Extension" name="Bestandsextensie voor werkruimte"/>
+                <Item id="Multi-Instance" name="Meerdere exemplaren"/>
+                <Item id="Reverse Date Time Order" name="Volgorde van datum en tijd omkeren"/>
+                <Item id="Custom Date Time Format" name="Aangepast datum- en tijdformaat"/>
                 <Item id="Workspace file extension:" name="Bestandsextensie voor werkruimte:"/>
                 <Item id="Import a Language File..." name="Een taalbestand importeren..."/>
                 <Item id="Export the Language in Front..." name="De taal vooraan exporteren..."/>

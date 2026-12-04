@@ -107,6 +107,11 @@
 //! * [`smart`] -- what smart highlighting lights up: the word under the caret
 //!   (or the selection), the two matching rules the preferences rows set, and
 //!   the cap that keeps a one-letter word from painting the document.
+//! * [`instance`] -- whether a launch hands its files to a window that is up:
+//!   the `Multi-Instance` row's three answers, `-n` overruling all of them, and
+//!   the launch that opens a session counting as a sitting of its own.
+//! * [`stamp`] -- the two fixed stamps `Edit > Insert > Date Time` writes, in
+//!   whichever order the `Reverse Date Time Order` row asks for.
 //! * [`update`] -- the program's own update: the release feed read into a
 //!   version and a digest, the comparison with the running build, the bytes
 //!   checked against the digest, and the swap that puts them in place of the
@@ -138,6 +143,7 @@ pub mod hint;
 pub mod history;
 pub mod host;
 pub mod i18n;
+pub mod instance;
 pub mod keymap;
 pub mod language;
 pub mod links;
@@ -149,6 +155,7 @@ pub mod snapshot;
 pub mod settings;
 pub mod smart;
 pub mod shortcuts;
+pub mod stamp;
 pub mod summary;
 pub mod symbols;
 pub mod menu;

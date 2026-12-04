@@ -618,6 +618,9 @@
                 <Item id="Session File Extension" name="会话文件扩展名"/>
                 <Item id="Session file extension:" name="会话文件扩展名："/>
                 <Item id="Workspace File Extension" name="工作区文件扩展名"/>
+                <Item id="Multi-Instance" name="多实例"/>
+                <Item id="Reverse Date Time Order" name="反转日期时间顺序"/>
+                <Item id="Custom Date Time Format" name="自定义日期时间格式"/>
                 <Item id="Workspace file extension:" name="工作区文件扩展名："/>
                 <Item id="Import a Language File..." name="导入语言文件..."/>
                 <Item id="Export the Language in Front..." name="导出当前语言..."/>

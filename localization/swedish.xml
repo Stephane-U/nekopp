@@ -618,6 +618,9 @@
                 <Item id="Session File Extension" name="Filändelse för session"/>
                 <Item id="Session file extension:" name="Filändelse för session:"/>
                 <Item id="Workspace File Extension" name="Filändelse för arbetsyta"/>
+                <Item id="Multi-Instance" name="Flera instanser"/>
+                <Item id="Reverse Date Time Order" name="Omvänd ordning för datum och tid"/>
+                <Item id="Custom Date Time Format" name="Anpassat datum- och tidsformat"/>
                 <Item id="Workspace file extension:" name="Filändelse för arbetsyta:"/>
                 <Item id="Import a Language File..." name="Importera en språkfil..."/>
                 <Item id="Export the Language in Front..." name="Exportera språket i förgrunden..."/>
