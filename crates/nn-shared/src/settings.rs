@@ -525,6 +525,66 @@ impl CaretStyle {
 
 }
 
+/// How many editors a launch may share.
+///
+/// The manual's Multi-Instance page, less its Panel State boxes: this build does
+/// not carry panel state in the session at all, so there is nothing for those
+/// boxes to make an exception of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MultiInstance {
+    /// One editor: a second launch hands its files over and exits.
+    ///
+    /// The default, and what this build did before the row existed.
+    #[default]
+    Mono,
+    /// Every launch opens a window of its own, whatever is already running.
+    Always,
+    /// A launch that opens a session opens a window of its own; anything else
+    /// hands over.
+    ///
+    /// The manual's `Open session in a new instance`, whose point is that a
+    /// session is a whole sitting rather than a file, so adopting it into
+    /// whatever is on screen would mix two sittings.
+    Session,
+}
+
+impl MultiInstance {
+    /// Every value, in the order the dialog steps through them.
+    pub const ALL: [MultiInstance; 3] = [
+        MultiInstance::Mono,
+        MultiInstance::Always,
+        MultiInstance::Session,
+    ];
+
+    /// The word the settings file holds.
+    pub fn key(self) -> &'static str {
+        match self {
+            MultiInstance::Mono => "mono",
+            MultiInstance::Always => "always",
+            MultiInstance::Session => "session",
+        }
+    }
+
+    /// Reads a keyword back, or `None` when it is not one of ours.
+    pub fn from_key(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.key() == text)
+    }
+
+    /// The label the preferences dialog shows.
+    ///
+    /// The manual's first radio button is `Default (mono-instance)`, and the
+    /// bracket stays: it is the part that says what the value means. The other
+    /// two are shortened from the manual's sentences to what fits beside the
+    /// label column.
+    pub fn label(self) -> &'static str {
+        match self {
+            MultiInstance::Mono => "Mono-Instance",
+            MultiInstance::Always => "Always",
+            MultiInstance::Session => "Session",
+        }
+    }
+}
+
 /// Which open documents are watched for a change on disk.
 ///
 /// A poll, not a watch: one `stat` per document per second costs microseconds
@@ -1103,6 +1163,16 @@ pub struct Settings {
     /// bytes -- the manual's `Workspace file ext.`. Compared through
     /// [`crate::filekind::is_workspace_file`], never by hand.
     pub workspace_ext: String,
+    /// How many editors a launch may share.
+    ///
+    /// [`MultiInstance::Mono`] by default, which is Notepad++'s own default and
+    /// what this build did before the row existed: the second launch hands its
+    /// files to the window that is up and exits. The two other values are the
+    /// manual's, and the decision they make is
+    /// [`crate::instance::decide`]'s rather than either shell's, because the
+    /// question -- hand these files over, or open a window of my own -- is the
+    /// same one in both.
+    pub multi_instance: MultiInstance,
     /// Whether the recent files stand in a submenu of their own.
     ///
     /// Off by default, which is what this build did before: the rows sit
@@ -1129,9 +1199,17 @@ pub struct Settings {
     /// The `strftime` pattern "Date Time (customized)" inserts.
     ///
     /// Remembered because the whole point of the customized variant is that the
-    /// user has a shape they keep wanting; asking again every time would make it
-    /// no better than the two fixed ones.
+    /// user has a shape they keep wanting, and the preferences row that edits it
+    /// is the manual's `Customize insert Date Time` field. Empty is the pattern
+    /// below it, so a file written before the row existed still inserts a date.
     pub datetime_format: String,
+    /// Whether the two fixed stamps put the date before the time.
+    ///
+    /// Off by default, which is what this build always did: the short stamp is
+    /// the clock and the long one is the clock and then the date. On, both are
+    /// the manual's `Reverse default date time order` -- date first, then the
+    /// time -- and [`crate::stamp`] is the one place that decides which.
+    pub datetime_reverse: bool,
     /// The URL template "Search on Internet" opens, with `$(CURRENT_WORD)` in it.
     ///
     /// A template rather than a fixed engine because Notepad++ lets the user pick
@@ -1270,6 +1348,19 @@ impl Settings {
         parse_edges(&self.edge_columns)
     }
 
+    /// The pattern the customized stamp inserts, with the default standing in
+    /// for an empty field.
+    ///
+    /// A borrow rather than a copy: the caller hands it straight to
+    /// `nn_core::datetime::format_local`, which reads it.
+    pub fn datetime_pattern(&self) -> &str {
+        if self.datetime_format.is_empty() {
+            DEFAULT_DATETIME_FORMAT
+        } else {
+            &self.datetime_format
+        }
+    }
+
     /// The indentation `language` asks for, and the default when it asks for
     /// nothing.
     ///
@@ -1392,7 +1483,8 @@ impl Default for Settings {
             auto_pairs: AutoPairs::default().describe(),
             autosave_seconds: 7,
             remember_inaccessible: false,
-            datetime_format: "%Y-%m-%d %H:%M:%S".to_string(),
+            datetime_format: DEFAULT_DATETIME_FORMAT.to_string(),
+            datetime_reverse: false,
             search_engine: DEFAULT_SEARCH_ENGINE.to_string(),
             zoom_sync: false,
             sync_scroll_v: false,
@@ -1409,6 +1501,7 @@ impl Default for Settings {
             new_document_at_startup: false,
             session_ext: String::new(),
             workspace_ext: String::new(),
+            multi_instance: MultiInstance::Mono,
             recent_submenu: false,
             print_paper: "a4".to_string(),
             print_margins: "normal".to_string(),
@@ -1682,7 +1775,11 @@ impl Settings {
                         }
                     }
                 }
+                "multi_instance" => {
+                    settings.multi_instance = MultiInstance::from_key(value).unwrap_or_default()
+                }
                 "datetime_format" => settings.datetime_format = value.to_string(),
+                "datetime_reverse" => settings.datetime_reverse = value == "on",
                 "search_engine" => settings.search_engine = value.to_string(),
                 "zoom_sync" => settings.zoom_sync = value == "on",
                 "sync_scroll_v" => settings.sync_scroll_v = value == "on",
@@ -1974,7 +2071,15 @@ impl Settings {
         for name in &self.enabled_plugins {
             out.push_str(&format!("plugin {name}\n"));
         }
+        out.push_str(&format!(
+            "multi_instance {}\n",
+            self.multi_instance.key()
+        ));
         out.push_str(&format!("datetime_format {}\n", self.datetime_format));
+        out.push_str(&format!(
+            "datetime_reverse {}\n",
+            on_off(self.datetime_reverse)
+        ));
         out.push_str(&format!("search_engine {}\n", self.search_engine));
         out.push_str(&format!(
             "zoom_sync {}\n",
@@ -2006,6 +2111,13 @@ impl Settings {
 /// DuckDuckGo rather than Google: it answers a plain GET with no cookie wall and
 /// no consent interstitial, so the browser lands on results instead of a dialog.
 pub const DEFAULT_SEARCH_ENGINE: &str = "https://duckduckgo.com/?q=$(CURRENT_WORD)";
+
+/// The pattern "Date Time (customized)" inserts when the row holds nothing.
+///
+/// The date, a space, the clock: what this build inserted before the pattern was
+/// a preference at all. An empty field falls back here rather than inserting
+/// nothing, because a command that puts no text in a document looks broken.
+pub const DEFAULT_DATETIME_FORMAT: &str = "%Y-%m-%d %H:%M:%S";
 
 /// Writes a tab as the two characters `\t`.
 ///
@@ -2181,12 +2293,57 @@ mod tests {
             tab_exit_on_last: true,
             tab_label_length: 12,
             auto_complete_status: AutoStatus::Both,
+            multi_instance: MultiInstance::Session,
+            datetime_reverse: true,
             api_file: false,
             vocabulary: false,
             ime: false,
             ..Settings::default()
         };
         assert_eq!(Settings::parse(&settings.render()), settings);
+    }
+
+    #[test]
+    fn the_multi_instance_row_is_written_as_a_keyword_and_read_back() {
+        // Three values and no switch reads them, so the file carries the word:
+        // `session` survives a build that adds a fourth.
+        let mut settings = Settings::default();
+        assert_eq!(settings.multi_instance, MultiInstance::Mono);
+        for mode in MultiInstance::ALL {
+            settings.multi_instance = mode;
+            let text = settings.render();
+            assert!(
+                text.contains(&format!("\nmulti_instance {}\n", mode.key())),
+                "{text}"
+            );
+            assert_eq!(Settings::parse(&text).multi_instance, mode);
+        }
+        // A word from another build, or a typo, is the answer this build gave
+        // before the row existed: hand the files to the window that is up.
+        let odd = Settings::parse("multi_instance sideways\n");
+        assert_eq!(odd.multi_instance, MultiInstance::Mono);
+    }
+
+    #[test]
+    fn the_two_date_rows_survive_the_file() {
+        let mut settings = Settings::default();
+        // The date after the clock unless the row says otherwise, and the
+        // pattern this build has always inserted when the cached one is empty.
+        assert!(!settings.datetime_reverse);
+        assert_eq!(settings.datetime_format, "%Y-%m-%d %H:%M:%S");
+        settings.datetime_reverse = true;
+        settings.datetime_format = "%A %e %b".to_string();
+        let text = settings.render();
+        assert!(text.contains("\ndatetime_reverse on\n"), "{text}");
+        assert!(
+            text.contains("\ndatetime_format %A %e %b\n"),
+            "{text}"
+        );
+        let read = Settings::parse(&text);
+        assert!(read.datetime_reverse);
+        assert_eq!(read.datetime_format, "%A %e %b");
+        // The box unticked is a word too, so a file written by hand can say so.
+        assert!(!Settings::parse("datetime_reverse off\n").datetime_reverse);
     }
 
     #[test]

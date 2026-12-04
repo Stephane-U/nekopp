@@ -618,6 +618,9 @@
                 <Item id="Session File Extension" name="Επέκταση αρχείου συνεδρίας"/>
                 <Item id="Session file extension:" name="Επέκταση αρχείου συνεδρίας:"/>
                 <Item id="Workspace File Extension" name="Επέκταση αρχείου χώρου εργασίας"/>
+                <Item id="Multi-Instance" name="Πολλαπλές παρουσίες"/>
+                <Item id="Reverse Date Time Order" name="Αντίστροφη σειρά ημερομηνίας και ώρας"/>
+                <Item id="Custom Date Time Format" name="Προσαρμοσμένη μορφή ημερομηνίας και ώρας"/>
                 <Item id="Workspace file extension:" name="Επέκταση αρχείου χώρου εργασίας:"/>
                 <Item id="Import a Language File..." name="Εισαγωγή αρχείου γλώσσας..."/>
                 <Item id="Export the Language in Front..." name="Εξαγωγή της γλώσσας σε πρώτο πλάνο..."/>

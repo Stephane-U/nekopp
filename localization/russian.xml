@@ -618,6 +618,9 @@
                 <Item id="Session File Extension" name="Расширение файла сеанса"/>
                 <Item id="Session file extension:" name="Расширение файла сеанса:"/>
                 <Item id="Workspace File Extension" name="Расширение файла рабочей области"/>
+                <Item id="Multi-Instance" name="Несколько экземпляров"/>
+                <Item id="Reverse Date Time Order" name="Обратный порядок даты и времени"/>
+                <Item id="Custom Date Time Format" name="Собственный формат даты и времени"/>
                 <Item id="Workspace file extension:" name="Расширение файла рабочей области:"/>
                 <Item id="Import a Language File..." name="Импорт файла языка..."/>
                 <Item id="Export the Language in Front..." name="Экспорт языка на переднем плане..."/>

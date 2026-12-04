@@ -618,6 +618,9 @@
                 <Item id="Session File Extension" name="Istunnon tiedostopääte"/>
                 <Item id="Session file extension:" name="Istunnon tiedostopääte:"/>
                 <Item id="Workspace File Extension" name="Työtilan tiedostopääte"/>
+                <Item id="Multi-Instance" name="Useita esiintymiä"/>
+                <Item id="Reverse Date Time Order" name="Käänteinen päivämäärän ja ajan järjestys"/>
+                <Item id="Custom Date Time Format" name="Mukautettu päivämäärän ja ajan muoto"/>
                 <Item id="Workspace file extension:" name="Työtilan tiedostopääte:"/>
                 <Item id="Import a Language File..." name="Tuo kielitiedosto..."/>
                 <Item id="Export the Language in Front..." name="Vie edessä oleva kieli..."/>

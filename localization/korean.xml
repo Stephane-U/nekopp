@@ -618,6 +618,9 @@
                 <Item id="Session File Extension" name="세션 파일 확장자"/>
                 <Item id="Session file extension:" name="세션 파일 확장자:"/>
                 <Item id="Workspace File Extension" name="작업 공간 파일 확장자"/>
+                <Item id="Multi-Instance" name="다중 인스턴스"/>
+                <Item id="Reverse Date Time Order" name="날짜와 시간 순서 반전"/>
+                <Item id="Custom Date Time Format" name="사용자 지정 날짜 및 시간 형식"/>
                 <Item id="Workspace file extension:" name="작업 공간 파일 확장자:"/>
                 <Item id="Import a Language File..." name="언어 파일 가져오기..."/>
                 <Item id="Export the Language in Front..." name="앞에 있는 언어 내보내기..."/>

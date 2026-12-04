@@ -4575,6 +4575,18 @@ impl State {
         }
     }
 
+    /// Stores what the Custom Date Time Format row was answered with.
+    ///
+    /// The rule is the shared one, so the terminal writes the same line for the
+    /// same answer and an empty field puts the same default back.
+    fn set_datetime_format(&mut self, typed: &str) {
+        let mut settings = self.prefs.settings().clone();
+        if nn_shared::prefs::set_datetime_format(&mut settings, typed) {
+            self.prefs.set_settings(settings);
+            self.apply_settings();
+        }
+    }
+
     /// Stores what the Session File Extension row was answered with.
     ///
     /// The rule and the refusal are the shared ones, so both front-ends write
@@ -6655,6 +6667,12 @@ impl State {
             nn_shared::prefs::Row::WorkspaceExt => {
                 let start = self.prefs.settings().workspace_ext.clone();
                 self.prompt.open(PromptKind::WorkspaceExtension, &start);
+            }
+            // The pattern the customized stamp inserts, seeded with the one in
+            // force: the row is an edit, not a retype.
+            nn_shared::prefs::Row::DateFormat => {
+                let start = self.prefs.settings().datetime_format.clone();
+                self.prompt.open(PromptKind::DateTimeFormat, &start);
             }
             // The list is seeded from the settings being edited rather than from
             // the bar, so what it shows is the file the panel would write.
@@ -11974,11 +11992,11 @@ impl State {
         // The two text prompts answer with a pattern rather than a path, so they
         // are handled before the path is built.
         if kind == PromptKind::DateTimeFormat {
-            if !typed.is_empty() {
-                self.settings.datetime_format = typed.clone();
-                self.settings.save();
-                self.insert_datetime(&typed);
-            }
+            // The row edits the pattern; the menu command inserts it. Answering
+            // this prompt used to insert as well, which was the only way to set
+            // the pattern -- now that the preference holds it, text arriving in
+            // the document on the way out of a settings dialog is a surprise.
+            self.set_datetime_format(&typed);
             return;
         }
         if kind == PromptKind::SearchEngine {
@@ -13745,11 +13763,20 @@ impl nn_shared::host::Host for State {
             Action::ChangeHistory => self.toggle_change_history(),
             Action::TabLayout => self.cycle_tab_layout(),
             Action::BeginEndSelectColumn => self.begin_end_select_column(),
-            Action::InsertDateTimeShort => self.insert_datetime("%H:%M:%S"),
-            Action::InsertDateTimeLong => self.insert_datetime("%H:%M:%S  %Y-%m-%d"),
+            // The two fixed stamps and the reader's own, from the rows that
+            // decide them: the order box is read here rather than in the
+            // pattern, because the terminal writes the same two strings.
+            Action::InsertDateTimeShort => {
+                let pattern = nn_shared::stamp::short(self.settings.datetime_reverse);
+                self.insert_datetime(pattern);
+            }
+            Action::InsertDateTimeLong => {
+                let pattern = nn_shared::stamp::long(self.settings.datetime_reverse);
+                self.insert_datetime(pattern);
+            }
             Action::InsertDateTimeCustom => {
-                let pattern = self.settings.datetime_format.clone();
-                self.prompt.open(PromptKind::DateTimeFormat, &pattern);
+                let pattern = self.settings.datetime_pattern().to_string();
+                self.insert_datetime(&pattern);
             }
             Action::CopyFilename => self.copy_path_part(false),
             Action::CopyDirPath => self.copy_path_part(true),
@@ -14507,10 +14534,25 @@ fn main() {
     if let Some(json) = args.call.as_deref() {
         std::process::exit(call_and_print(json));
     }
+    // The `Multi-Instance` row is read here rather than when the window is
+    // built, because the answer decides whether a window is built at all. It is
+    // a file read and a parse of a few hundred lines, which is cheaper than the
+    // bus call it stands in front of.
+    let launch_settings = nn_shared::settings::Settings::load();
+    let launch = nn_shared::instance::Launch {
+        force_new: args.opens_its_own_window(),
+        // By extension rather than by content: this is the same comparison the
+        // opener makes when it decides a file is a session, so the two cannot
+        // disagree about the file the reader named.
+        opens_session: args.files.iter().any(|path| {
+            nn_shared::filekind::is_session_file(&launch_settings.session_ext, path)
+        }),
+    };
+    let multi = launch_settings.multi_instance;
     // Hand the files to a running editor and exit. The waiter is registered
     // before the request is sent, so a document that closes immediately cannot
     // slip past a `--wait` caller.
-    if nn_app::single::should_hand_off(args.opens_its_own_window()) {
+    if nn_shared::instance::decide(multi, launch) == nn_shared::instance::Decision::HandOver {
         if let Some(client) = nn_app::single::Client::connect() {
             if client.is_running() {
                 let mut waiter = if args.wait { client.waiter().ok() } else { None };

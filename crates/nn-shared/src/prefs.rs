@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 77;
+pub const ROWS: usize = 80;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,6 +136,12 @@ pub enum Row {
     SessionExt,
     /// The extension whose files are loaded as workspaces rather than shown.
     WorkspaceExt,
+    /// How many editors a launch may share.
+    MultiInstance,
+    /// Whether the two fixed stamps put the date before the time.
+    DateReverse,
+    /// The pattern the customized stamp inserts.
+    DateFormat,
     /// Whether a large document stops being highlighted and folded.
     LargeFile,
     /// The size above which that happens, in megabytes.
@@ -237,6 +243,9 @@ impl Row {
         Row::NewDocumentAtStartup,
         Row::SessionExt,
         Row::WorkspaceExt,
+        Row::MultiInstance,
+        Row::DateReverse,
+        Row::DateFormat,
         Row::LargeFile,
         Row::LargeFileSize,
         Row::AllowComplete,
@@ -378,6 +387,12 @@ impl Row {
             Row::SessionExt => "Session File Extension",
             // The manual's next field, spelled out for the same reason.
             Row::WorkspaceExt => "Workspace File Extension",
+            // The Multi-Instance and Date page's two halves, prefixed the way
+            // the New Document rows are: this list has no headings, so the three
+            // rows that belong to one page say so in their labels.
+            Row::MultiInstance => "Multi-Instance",
+            Row::DateReverse => "Reverse Date Time Order",
+            Row::DateFormat => "Custom Date Time Format",
             // The manual's Performance page, whose two controls are the switch
             // and the size that triggers it. Prefixed rather than given a page
             // heading, for the reason the New Document rows give: this list has
@@ -452,6 +467,7 @@ impl Row {
                 | Row::SaveAllConfirm
                 | Row::FollowSymlinks
                 | Row::NewDocumentAtStartup
+                | Row::DateReverse
                 | Row::LargeFile
                 | Row::AllowComplete
                 | Row::AllowSmart
@@ -483,6 +499,7 @@ impl Row {
                 | Row::ToolbarButtons
                 | Row::SessionExt
                 | Row::WorkspaceExt
+                | Row::DateFormat
         )
     }
 
@@ -701,6 +718,18 @@ pub fn value_of_for(
                 tr("Off")
             } else {
                 settings.workspace_ext.clone()
+            }
+        }
+        Row::MultiInstance => tr(settings.multi_instance.label()).to_string(),
+        Row::DateReverse => on_off(settings.datetime_reverse),
+        // The pattern as typed rather than as formatted: `%Y-%m-%d` is what the
+        // row holds, and an empty one falls back to the pattern this build
+        // started with rather than to nothing.
+        Row::DateFormat => {
+            if settings.datetime_format.is_empty() {
+                tr("Default")
+            } else {
+                settings.datetime_format.clone()
             }
         }
         Row::LargeFile => on_off(settings.large_file),
@@ -998,6 +1027,22 @@ pub fn adjust_for(
         // An extension, not a value to step: the row opens a field instead.
         Row::SessionExt => {}
         Row::WorkspaceExt => {}
+        // Three values and none of them is the off position of another, so it
+        // steps rather than toggles -- `Never` on a switch would read as the off
+        // state of a choice whose first value is the default.
+        Row::MultiInstance => {
+            let all = crate::settings::MultiInstance::ALL;
+            let at = all
+                .iter()
+                .position(|mode| *mode == settings.multi_instance)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+            settings.multi_instance = all[next];
+        }
+        Row::DateReverse => settings.datetime_reverse = !settings.datetime_reverse,
+        // A pattern is typed rather than stepped, so the row opens the prompt
+        // and has nothing of its own to change.
+        Row::DateFormat => {}
         Row::LargeFile => settings.large_file = !settings.large_file,
         // One megabyte a press, clamped at both ends: the field is a size a
         // reader knows roughly, and a step of ten would jump past the file they
@@ -1155,6 +1200,26 @@ pub fn set_workspace_ext(settings: &mut Settings, typed: &str) -> Result<bool, &
     set_extension(&mut settings.workspace_ext, typed)
 }
 
+/// Stores what was typed into the Custom Date Time Format row.
+///
+/// Nothing is refused: a `strftime` reader copies what it does not know through
+/// unchanged, so a typo shows up in the stamp the reader is about to insert,
+/// where they can see it, rather than in a refusal they cannot act on. The text
+/// is trimmed -- a pattern is a pattern, and a trailing space is invisible in the
+/// field -- and an empty one goes back to
+/// [`crate::settings::DEFAULT_DATETIME_FORMAT`], which is the shape
+/// [`crate::settings::Settings::datetime_pattern`] inserts for it.
+pub fn set_datetime_format(settings: &mut Settings, typed: &str) -> bool {
+    let typed = typed.trim();
+    let before = settings.datetime_format.clone();
+    settings.datetime_format = if typed.is_empty() {
+        crate::settings::DEFAULT_DATETIME_FORMAT.to_string()
+    } else {
+        typed.to_string()
+    };
+    settings.datetime_format != before
+}
+
 /// The one rule both extension rows are answered with.
 fn set_extension(field: &mut String, typed: &str) -> Result<bool, &'static str> {
     let typed = typed.trim();
@@ -1300,6 +1365,78 @@ mod tests {
                 "{row:?} is in the list twice",
             );
         }
+    }
+
+    #[test]
+    fn the_multi_instance_row_steps_through_the_manual_s_three_modes() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        assert!(
+            !Row::MultiInstance.is_switch(),
+            "a switch would say `Always` is the off state of the default"
+        );
+        assert_eq!(
+            value_of(&settings, Row::MultiInstance, &languages, &identity),
+            "Mono-Instance"
+        );
+        assert!(adjust(&mut settings, Row::MultiInstance, 1, &[]));
+        assert_eq!(settings.multi_instance, crate::settings::MultiInstance::Always);
+        assert!(adjust(&mut settings, Row::MultiInstance, 1, &[]));
+        assert_eq!(
+            settings.multi_instance,
+            crate::settings::MultiInstance::Session
+        );
+        assert!(!adjust(&mut settings, Row::MultiInstance, 1, &[]));
+        assert_eq!(
+            value_of(&settings, Row::MultiInstance, &languages, &identity),
+            "Session"
+        );
+        // Back up, clamped at the top this time.
+        for _ in 0..2 {
+            assert!(adjust(&mut settings, Row::MultiInstance, -1, &[]));
+        }
+        assert_eq!(settings.multi_instance, crate::settings::MultiInstance::Mono);
+        assert!(!adjust(&mut settings, Row::MultiInstance, -1, &[]));
+    }
+
+    #[test]
+    fn the_two_date_rows_are_a_switch_and_a_field() {
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        // The order box flips, and each press changes the file.
+        assert!(Row::DateReverse.is_switch());
+        assert_eq!(
+            value_of(&settings, Row::DateReverse, &languages, &identity),
+            "Off"
+        );
+        assert!(adjust(&mut settings, Row::DateReverse, 1, &[]));
+        assert!(settings.datetime_reverse);
+        assert_eq!(
+            value_of(&settings, Row::DateReverse, &languages, &identity),
+            "On"
+        );
+        assert!(adjust(&mut settings, Row::DateReverse, -1, &[]));
+        assert!(!settings.datetime_reverse);
+
+        // The pattern is typed, not stepped: the row opens the prompt, so it is
+        // an action and an arrow changes nothing.
+        assert!(Row::DateFormat.is_action());
+        assert!(!Row::DateFormat.is_switch());
+        let before = settings.datetime_format.clone();
+        assert!(!adjust(&mut settings, Row::DateFormat, 1, &[]));
+        assert!(!adjust(&mut settings, Row::DateFormat, -1, &[]));
+        assert_eq!(settings.datetime_format, before);
+        assert_eq!(
+            value_of(&settings, Row::DateFormat, &languages, &identity),
+            "%Y-%m-%d %H:%M:%S",
+            "the pattern in force is the value"
+        );
+        settings.datetime_format = String::new();
+        assert_eq!(
+            value_of(&settings, Row::DateFormat, &languages, &identity),
+            "Default",
+            "an empty field says what the build inserts instead of nothing"
+        );
     }
 
     #[test]
@@ -1924,7 +2061,13 @@ mod tests {
             .expect("the blank-page row");
         assert_eq!(rows[at + 1], Row::SessionExt);
         assert_eq!(rows[at + 2], Row::WorkspaceExt);
-        assert_eq!(rows[at + 3], Row::LargeFile);
+        // The Multi-Instance and Date page's three rows stand between the two
+        // extensions and the Performance page, which is where the manual puts
+        // them: the multi-instance choice, the order box and the format field.
+        assert_eq!(rows[at + 3], Row::MultiInstance);
+        assert_eq!(rows[at + 4], Row::DateReverse);
+        assert_eq!(rows[at + 5], Row::DateFormat);
+        assert_eq!(rows[at + 6], Row::LargeFile);
     }
 
     #[test]
@@ -2150,7 +2293,8 @@ mod tests {
         assert_eq!(rows[at - 1], Row::FollowSymlinks);
         assert_eq!(rows[at + 1], Row::SessionExt);
         assert_eq!(rows[at + 2], Row::WorkspaceExt);
-        assert_eq!(rows[at + 3], Row::LargeFile);
+        assert_eq!(rows[at + 3], Row::MultiInstance);
+        assert_eq!(rows[at + 6], Row::LargeFile);
         assert!(Row::NewDocumentAtStartup.is_switch());
         assert_eq!(Row::NewDocumentAtStartup.label(), "Blank Page At Startup");
         assert_eq!(

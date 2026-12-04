@@ -1687,11 +1687,12 @@ mod tests {
     }
 
     #[test]
-    fn the_eight_action_rows_open_something_and_the_rest_step() {
-        // Eight now: the Shortcut Mapper and the toolbar customizer, which are
-        // dialogs of their own, and six fields -- the backup directory, the
-        // word-character list, the pair list, the vertical edges and the two
-        // extensions. None of them holds a value Left and Right can step.
+    fn the_nine_action_rows_open_something_and_the_rest_step() {
+        // Nine now: the Shortcut Mapper and the toolbar customizer, which are
+        // dialogs of their own, and seven fields -- the backup directory, the
+        // word-character list, the pair list, the vertical edges, the two
+        // extensions and the date-time pattern. None of them holds a value Left
+        // and Right can step.
         for row in Row::ALL {
             assert_eq!(
                 row.is_action(),
@@ -1705,10 +1706,53 @@ mod tests {
                         | Row::ToolbarButtons
                         | Row::SessionExt
                         | Row::WorkspaceExt
+                        | Row::DateFormat
                 ),
                 "{row:?}"
             );
         }
+    }
+
+    #[test]
+    fn the_multi_instance_row_steps_and_the_order_box_flips() {
+        let mut prefs = dialog();
+        prefs.open(&Settings::default());
+        let at = Row::ALL
+            .iter()
+            .position(|r| *r == Row::MultiInstance)
+            .expect("the row");
+        prefs.set_selected(at);
+        assert_eq!(prefs.value(Row::MultiInstance), "Mono-Instance");
+        assert!(prefs.adjust(1));
+        assert_eq!(
+            prefs.settings().multi_instance,
+            nn_shared::settings::MultiInstance::Always
+        );
+        assert!(prefs.adjust(1));
+        assert_eq!(
+            prefs.settings().multi_instance,
+            nn_shared::settings::MultiInstance::Session
+        );
+        // Three values and no wrap: the last is the last.
+        assert!(!prefs.adjust(1));
+        // The order box is a switch, and the pattern row has nothing to step.
+        let order = Row::ALL
+            .iter()
+            .position(|r| *r == Row::DateReverse)
+            .expect("the row");
+        prefs.set_selected(order);
+        assert_eq!(prefs.value(Row::DateReverse), "Off");
+        assert!(prefs.adjust(1));
+        assert!(prefs.settings().datetime_reverse);
+        assert_eq!(prefs.value(Row::DateReverse), "On");
+        let pattern = Row::ALL
+            .iter()
+            .position(|r| *r == Row::DateFormat)
+            .expect("the row");
+        prefs.set_selected(pattern);
+        assert_eq!(prefs.value(Row::DateFormat), "%Y-%m-%d %H:%M:%S");
+        assert!(!prefs.adjust(1));
+        assert!(!prefs.adjust(-1));
     }
 
     #[test]
