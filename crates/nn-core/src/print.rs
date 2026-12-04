@@ -531,38 +531,29 @@ pub fn expand_tabs(text: &str, tab_width: usize) -> String {
 
 /// Breaks one logical line into rows of at most `columns` characters.
 ///
-/// Word wrap, with a character break for a word that cannot fit on a line of
-/// its own. The returned rows never include the trailing space that the break
-/// consumed, so a wrapped line does not end in whitespace.
+/// The same breaks the screen uses, because the two are one answer: the row map
+/// in [`Document`](crate::document::Document) and this function both read
+/// [`wrap_offsets`](crate::document::wrap_offsets), so a page and a pane of the
+/// same width break the same line in the same places. Word wrap, with a
+/// character break for a word that cannot fit on a line of its own.
+///
+/// The returned rows never include the trailing space that the break consumed,
+/// so a printed row does not end in whitespace: the offsets keep it because a
+/// row that began with the space the last one ended at would have a blank first
+/// column, and a page has no column to lose.
 pub fn wrap_line(text: &str, columns: usize) -> Vec<String> {
-    let columns = columns.max(1);
-    if text.chars().count() <= columns {
-        return vec![text.to_string()];
+    let chars: Vec<char> = text.chars().collect();
+    let starts = crate::document::wrap_offsets(text, columns.max(1));
+    let mut rows = Vec::with_capacity(starts.len());
+    for (index, &start) in starts.iter().enumerate() {
+        let end = starts
+            .get(index + 1)
+            .map_or(chars.len(), |&at| at as usize);
+        let row: String = chars[start as usize..end].iter().collect();
+        // Spaces and tabs, not every kind of whitespace: a no-break space is
+        // text the writer typed and a break never falls after one.
+        rows.push(row.trim_end_matches([' ', '\t']).to_string());
     }
-    let mut rows = Vec::new();
-    let mut rest: Vec<char> = text.chars().collect();
-    while rest.len() > columns {
-        // The last space at or before the limit is the break, if there is one.
-        let window = &rest[..columns];
-        let break_at = window.iter().rposition(|ch| *ch == ' ');
-        match break_at {
-            Some(index) if index > 0 => {
-                rows.push(rest[..index].iter().collect());
-                // Skip the space itself and any run of them, so the next row
-                // does not start with the indentation of the previous one.
-                let mut next = index;
-                while next < rest.len() && rest[next] == ' ' {
-                    next += 1;
-                }
-                rest = rest[next..].to_vec();
-            }
-            _ => {
-                rows.push(rest[..columns].iter().collect());
-                rest = rest[columns..].to_vec();
-            }
-        }
-    }
-    rows.push(rest.iter().collect());
     rows
 }
 

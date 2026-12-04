@@ -157,7 +157,7 @@ fn vertical_target(
 /// throwaway `desired` per caret, and borrowing `self` mutably once per caret
 /// would not allow that.
 fn target_of(
-    doc: &Document,
+    doc: &mut Document,
     words: &WordChars,
     desired: &mut Option<usize>,
     page: isize,
@@ -173,11 +173,43 @@ fn target_of(
         Motion::PageDown => vertical_target(doc, desired, caret, page),
         Motion::WordLeft => word_left(doc, caret, words),
         Motion::WordRight => word_right(doc, caret, words),
-        Motion::LineStart => doc.line_to_char(doc.char_to_line(caret)),
-        Motion::LineEnd => doc.line_range(doc.char_to_line(caret)).end,
+        Motion::LineStart => {
+            let (line, segment) = row_of(doc, caret);
+            doc.line_to_char(line) + doc.segment_range(line, segment).start
+        }
+        Motion::LineEnd => {
+            let (line, segment) = row_of(doc, caret);
+            let range = doc.segment_range(line, segment);
+            let base = doc.line_to_char(line);
+            // End stops before the whitespace the break consumed. That
+            // whitespace belongs to the row it ends, but a caret just past it
+            // is drawn at the start of the next row, which is not the row End
+            // was pressed on. The last row of a line has no break after it, so
+            // there End is the line's end, trailing spaces and all.
+            let mut end = range.end;
+            if segment + 1 < doc.segments_of_line(line) {
+                while end > range.start
+                    && doc.char_at(base + end - 1).is_some_and(char::is_whitespace)
+                {
+                    end -= 1;
+                }
+            }
+            base + end
+        }
         Motion::DocStart => 0,
         Motion::DocEnd => doc.len_chars(),
     }
+}
+
+/// The line the caret is on and the wrapped segment its column falls in.
+///
+/// Home and End mean the visual row, as they do in Notepad++, so both need the
+/// row map rather than the line: on a line wrapped into four rows, Home four
+/// rows down belongs at the fourth row's start and not at the line's.
+fn row_of(doc: &mut Document, caret: usize) -> (usize, u16) {
+    let line = doc.char_to_line(caret);
+    let column = caret - doc.line_to_char(line);
+    (line, doc.segment_at(line, column))
 }
 
 /// What the Enter key puts at the start of the next line.
@@ -441,14 +473,15 @@ impl Editor {
         let total = self.doc.visible_line_count();
         let row = self.viewport.y_to_line(y, total);
         let line = self.doc.line_of_row(row);
-        let segment = self.doc.segment_of_row(row) as usize;
-        let wrap = self.doc.wrap_cols();
-        let column = if wrap == 0 {
-            self.viewport.x_to_column(x).min(self.doc.line_len(line))
-        } else {
-            let within = self.viewport.x_to_column(x);
-            (segment * wrap + within).min(self.doc.line_len(line))
-        };
+        let segment = self.doc.segment_of_row(row);
+        // The segment's own range decides where inside the line the click lands.
+        // A wrapped row is as wide as its text and no wider, so multiplying the
+        // segment by the wrap width would put a click past a short row's end in
+        // the middle of the next one; clamping to the range instead puts it at
+        // the end of the row that was clicked.
+        let range = self.doc.segment_range(line, segment);
+        let within = self.viewport.x_to_column(x);
+        let column = (range.start + within).min(range.end);
         self.doc.line_to_char(line) + column
     }
 
@@ -743,7 +776,7 @@ impl Editor {
                 }
             }
             let mut desired = None;
-            let target = target_of(&self.doc, &self.words, &mut desired, page, motion, sel.caret);
+            let target = target_of(&mut self.doc, &self.words, &mut desired, page, motion, sel.caret);
             let mut next = sel;
             if extend {
                 next.extend_to(target);
@@ -761,7 +794,7 @@ impl Editor {
     /// Where `motion` takes the caret from `caret`.
     fn compute_target(&mut self, motion: Motion, caret: usize) -> usize {
         let page = self.viewport.full_line_count() as isize;
-        target_of(&self.doc, &self.words, &mut self.desired_col, page, motion, caret)
+        target_of(&mut self.doc, &self.words, &mut self.desired_col, page, motion, caret)
     }
 
     // ---- editing --------------------------------------------------------
@@ -2093,12 +2126,10 @@ impl Editor {
         let line = self.doc.char_to_line(caret);
         let first = self.doc.row_of_line(line)?;
         let column = caret - self.doc.line_to_char(line);
-        // A wrapped line occupies several rows, so the caret's row is its first
-        // row plus the segment its column falls in. `checked_div` is the honest
-        // spelling: with no wrapping there is no segment to divide by, and the
-        // row is the line's first.
-        let wrap = self.doc.wrap_cols();
-        Some(first + column.checked_div(wrap).unwrap_or(0))
+        // The segment the caret's column falls in, read from the same break
+        // offsets the drawer draws by. With no wrapping every column is in
+        // segment 0, which is the row the line already has.
+        Some(first + self.doc.segment_at(line, column) as usize)
     }
 
     /// Scrolls the minimum amount needed to show the caret.
@@ -3003,6 +3034,63 @@ mod tests {
         assert_eq!(ed.caret(), 4);
         ed.move_caret(Motion::LineEnd, false);
         assert_eq!(ed.caret(), 8);
+    }
+
+    #[test]
+    fn the_caret_row_follows_the_wrap_breaks_and_not_a_division() {
+        // Eleven columns, broken at spaces: the rows are 0..10, 10..20 and
+        // 20..25. Dividing by the width instead would put column 10 in row 0 and
+        // column 19 in row 1 only by luck; here row 1 is ten characters wide and
+        // the row after it starts at twenty.
+        let mut ed = editor("the quick brown fox jumps");
+        ed.doc.set_wrap(11);
+        let line = ed.doc.line_to_char(0);
+        ed.set_caret(line + 9);
+        assert_eq!(ed.caret_row(), Some(0));
+        ed.set_caret(line + 10);
+        assert_eq!(ed.caret_row(), Some(1), "the first character of row 1");
+        ed.set_caret(line + 19);
+        assert_eq!(ed.caret_row(), Some(1), "row 1 is ten wide, not eleven");
+        ed.set_caret(line + 20);
+        assert_eq!(ed.caret_row(), Some(2));
+        ed.set_caret(line + 25);
+        assert_eq!(ed.caret_row(), Some(2), "the end of the line");
+    }
+
+    #[test]
+    fn a_click_lands_on_the_row_it_was_made_in() {
+        let mut ed = editor("the quick brown fox jumps");
+        ed.doc.set_wrap(11);
+        // Row 1 starts at column 10 of the line, so a click two characters into
+        // that row is column 12 -- which is neither 11 nor 13, the answers a
+        // division by the width gives for the column and the row.
+        assert_eq!(ed.char_at_point(2.0 * 8.0, 20.0), 12);
+        // A click past the end of a short row stops at that row's end rather
+        // than reaching into the text of the next one.
+        assert_eq!(ed.char_at_point(40.0 * 8.0, 20.0), 20);
+        // The first row is unchanged: a click and the caret still agree.
+        assert_eq!(ed.char_at_point(4.0 * 8.0, 0.0), 4);
+    }
+
+    #[test]
+    fn home_and_end_mean_the_visual_row() {
+        let mut ed = editor("the quick brown fox jumps");
+        ed.doc.set_wrap(11);
+        let line = ed.doc.line_to_char(0);
+        ed.set_caret(line + 15);
+        ed.move_caret(Motion::LineStart, false);
+        assert_eq!(ed.caret(), line + 10, "the start of the row, not of the line");
+        ed.set_caret(line + 15);
+        ed.move_caret(Motion::LineEnd, false);
+        assert_eq!(ed.caret(), line + 19, "the end of the row, before its space");
+        // The first row still starts where the line does, and ends before the
+        // space its break consumed.
+        ed.set_caret(line + 4);
+        ed.move_caret(Motion::LineStart, false);
+        assert_eq!(ed.caret(), line);
+        ed.set_caret(line + 4);
+        ed.move_caret(Motion::LineEnd, false);
+        assert_eq!(ed.caret(), line + 9);
     }
 
     #[test]

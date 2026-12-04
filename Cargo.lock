@@ -1513,6 +1513,7 @@ dependencies = [
  "memchr",
  "regex",
  "ropey",
+ "unicode-linebreak",
 ]
 
 [[package]]

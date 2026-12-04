@@ -9,6 +9,10 @@ license.workspace = true
 ropey.workspace = true
 memchr.workspace = true
 regex = "1.13"
+# UAX #14 break opportunities: where a wrapped row may end. A table of the
+# line-breaking classes and their pair table, which is the part of word wrap
+# that a language with no spaces in it needs.
+unicode-linebreak = "0.1"
 
 [features]
 # The fixture plugin in `plugin::fixture`. Off by default: the editor and the

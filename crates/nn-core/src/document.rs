@@ -29,6 +29,7 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use ropey::{Rope, RopeBuilder};
+use unicode_linebreak::linebreaks;
 
 use crate::encoding::Encoding;
 use crate::eol::EolMode;
@@ -143,11 +144,19 @@ pub struct Document {
     /// and never overlapping. Not a fold: nothing has to be foldable for a run
     /// to hide, which is the whole difference between this and `folded`.
     hidden: Vec<(usize, usize)>,
-    /// Row (visible line) to `(document line, wrapped segment)`. Rebuilt lazily
-    /// after a fold change, an edit, or a change of wrap width, and empty when
-    /// there is nothing to say: with no wrapping and no collapsed block, row `n`
-    /// is line `n`, and the three vectors here would only spell that out.
-    rows: Vec<(usize, u16)>,
+    /// Row (visible line) to `(document line, character offset, wrapped
+    /// segment)`. Rebuilt lazily after a fold change, an edit, or a change of
+    /// wrap width, and empty when there is nothing to say: with no wrapping and
+    /// no collapsed block, row `n` is line `n`, and the vectors here would only
+    /// spell that out.
+    ///
+    /// The offset is where the segment starts within its line, and it is what a
+    /// drawer draws from and what a caret's row is found by. It rides in the
+    /// tuple's padding -- `(usize, u32, u16)` is sixteen bytes, the same as
+    /// `(usize, u16)` -- so storing the breaks costs nothing over dividing each
+    /// line into equal pieces, which is what this used to do and what cut words
+    /// in half.
+    rows: Vec<(usize, u32, u16)>,
     /// Document line to its first row, or `HIDDEN` when the line is inside a
     /// collapsed block. Empty means every line is on its own row.
     row_of: Vec<usize>,
@@ -1073,16 +1082,12 @@ impl Document {
                 line = end + 1;
                 continue;
             }
-            let len = self.line_lens.get(line).copied().unwrap_or(0) as usize;
-            let segments = if wrap == 0 {
-                1
-            } else {
-                len.div_ceil(wrap).max(1).min(u16::MAX as usize)
-            };
+            let breaks = self.wrap_breaks(line, wrap);
+            let segments = breaks.len().min(u16::MAX as usize);
             self.row_of[line] = self.rows.len();
             self.row_count[line] = segments as u16;
-            for segment in 0..segments {
-                self.rows.push((line, segment as u16));
+            for (segment, offset) in breaks.into_iter().take(segments).enumerate() {
+                self.rows.push((line, offset, segment as u16));
             }
             if self.folded.get(line).copied().unwrap_or(false) {
                 line = self.fold_end(line) + 1;
@@ -1090,6 +1095,89 @@ impl Document {
                 line += 1;
             }
         }
+    }
+
+    /// Where the rows of `line` start, as character offsets within the line.
+    ///
+    /// Only a line longer than the width is read out of the rope, because only
+    /// such a line has a break to find. A wrapped document therefore pays one
+    /// pass over its long lines each time the row table is rebuilt, and a line
+    /// that fits costs nothing.
+    fn wrap_breaks(&self, line: usize, wrap: usize) -> Vec<u32> {
+        let len = self.line_len(line);
+        if wrap == 0 || len <= wrap {
+            return vec![0];
+        }
+        let last = self.rope.len_lines().saturating_sub(1);
+        let text: String = self.rope.line(line.min(last)).chars().take(len).collect();
+        wrap_offsets(&text, wrap)
+    }
+
+    /// The character range of `segment` within `line`, once wrapped.
+    ///
+    /// This is the row map read forwards: the very offsets the rows were built
+    /// from, so a drawer, a click and Home and End all agree about where a
+    /// segment begins and ends instead of each multiplying a column by the wrap
+    /// width. The last segment of a line ends where the line does; a line with
+    /// no row of its own -- nothing is wrapped, or the line is hidden -- is one
+    /// segment covering all of it; a segment the line does not have is empty, at
+    /// the line's end.
+    pub fn segment_range(&mut self, line: usize, segment: u16) -> Range<usize> {
+        self.sync_rows();
+        let len = self.line_len(line);
+        let count = self.segments_of_line(line);
+        if segment >= count {
+            return len..len;
+        }
+        let start = self
+            .segment_offset(line, segment)
+            .map_or(0, |at| at as usize)
+            .min(len);
+        let end = if segment + 1 < count {
+            self.segment_offset(line, segment + 1)
+                .map_or(len, |at| at as usize)
+        } else {
+            len
+        };
+        start..end.min(len).max(start)
+    }
+
+    /// The segment of `line` that `column` falls in, once wrapped.
+    ///
+    /// The inverse of [`Self::segment_range`], and the one place a column becomes
+    /// a row: the caret's row, a click and Home and End read it rather than
+    /// dividing the column by the wrap width, which is what keeps them on the
+    /// character the drawer drew. Every column is in segment 0 when nothing is
+    /// wrapped.
+    pub fn segment_at(&mut self, line: usize, column: usize) -> u16 {
+        self.sync_rows();
+        let count = self.segments_of_line(line);
+        let mut segment = 0u16;
+        while segment + 1 < count {
+            match self.segment_offset(line, segment + 1) {
+                Some(offset) if (offset as usize) <= column => segment += 1,
+                _ => break,
+            }
+        }
+        segment
+    }
+
+    /// Where `segment` of `line` starts, or `None` when there is no such row.
+    ///
+    /// Reads the table [`Self::sync_rows`] built and nothing else, so the two
+    /// readers above cannot disagree with the rows a drawer walks.
+    fn segment_offset(&self, line: usize, segment: u16) -> Option<u32> {
+        if self.rows.is_empty() {
+            return (segment == 0).then_some(0);
+        }
+        let first = match self.row_of.get(line).copied()? {
+            HIDDEN => return None,
+            first => first,
+        };
+        let row = self.rows.get(first + segment as usize)?;
+        // Past a line's last segment the next row belongs to the next line, so
+        // the line and the segment are read back rather than trusted.
+        (row.0 == line && row.2 == segment).then_some(row.1)
     }
 
     /// How many lines are visible, i.e. not inside a collapsed block.
@@ -1116,7 +1204,7 @@ impl Document {
     /// The wrapped segment of the line drawn at `row`.
     pub fn segment_of_row(&mut self, row: usize) -> u16 {
         self.sync_rows();
-        self.rows.get(row).map_or(0, |r| r.1)
+        self.rows.get(row).map_or(0, |r| r.2)
     }
 
     /// How many rows `line` occupies once wrapped.
@@ -1505,6 +1593,78 @@ impl Document {
         self.read_only = read_only;
     }
 }
+
+// ---- wrapping --------------------------------------------------------------
+
+/// Where the rows of `text` start, as character offsets, once wrapped to
+/// `width` columns.
+///
+/// Greedy, and at a break opportunity rather than at a column: a row ends at
+/// the last place the Unicode line-breaking algorithm allows a break at or
+/// before the width (UAX #14, through `unicode-linebreak`). That is what keeps
+/// a Latin word whole across a break, what offers the hyphen of a compound as
+/// a place to break, and what lets a Chinese or Japanese line -- written
+/// without spaces -- break between characters rather than mid-glyph. A no-break
+/// space is a place the algorithm refuses, which is the promise the character
+/// makes to the writer who typed it.
+///
+/// Two rules on top of the algorithm, both about a row that would otherwise be
+/// wrong:
+///
+/// - A run with no opportunity in it is cut exactly at the width. A single word
+///   longer than the pane, a URL in a comment: there is no break to find, and a
+///   row that overflowed the pane would hide its own text.
+/// - The whitespace a break consumes stays on the row it ends, so a row may
+///   hold a trailing space. The alternative is a row that begins with the space
+///   the last one ended at, which is a row whose first column is blank for no
+///   reason the reader can see. The caret's Home and End subtract it.
+///
+/// Offsets are characters, not bytes, because a column in this editor is one
+/// character. The first is always 0 and they strictly increase, so consecutive
+/// pairs can be read as ranges.
+pub fn wrap_offsets(text: &str, width: usize) -> Vec<u32> {
+    let width = width.max(1);
+    let len = text.chars().count();
+    let mut starts = vec![0u32];
+    if len <= width {
+        return starts;
+    }
+    // The opportunities, once, as character offsets. UAX #14 reports the byte
+    // offset of the character after the break, and the sum of the steps is one
+    // pass over the line rather than a count from the start for each one.
+    let mut opportunities: Vec<u32> = Vec::new();
+    let (mut byte, mut chars) = (0usize, 0usize);
+    for (at, _) in linebreaks(text) {
+        chars += text[byte..at].chars().count();
+        byte = at;
+        // A break before the first character or after the last one is not a
+        // row start: the first is where the line already begins and the second
+        // is where it ends.
+        if chars > 0 && chars < len {
+            opportunities.push(chars as u32);
+        }
+    }
+    let (mut start, mut next) = (0usize, 0usize);
+    while start + width < len {
+        let limit = start + width;
+        // The opportunities before this row's start were consumed by an earlier
+        // row, and both lists ascend, so the cursor only ever moves forward.
+        while next < opportunities.len() && opportunities[next] as usize <= start {
+            next += 1;
+        }
+        // The furthest opportunity at or before the limit; the width itself
+        // when the row holds no opportunity at all.
+        let mut end = limit;
+        while next < opportunities.len() && opportunities[next] as usize <= limit {
+            end = opportunities[next] as usize;
+            next += 1;
+        }
+        starts.push(end as u32);
+        start = end;
+    }
+    starts
+}
+
 
 // ---- loading ---------------------------------------------------------------
 
@@ -1969,6 +2129,175 @@ mod tests {
         doc.set_wrap(4);
         assert_eq!(doc.segments_of_line(0), 1);
         assert_eq!(doc.visible_line_count(), 3);
+    }
+
+    #[test]
+    fn a_sentence_breaks_at_a_space_rather_than_at_the_limit() {
+        // The whole entry: at eleven columns this line is cut mid-word if the
+        // break is a division. It is not -- the last space before the limit ends
+        // the row, and that space stays on the row it ends so the next one
+        // starts with a word.
+        let mut doc = Document::from_text("the quick brown fox jumps");
+        assert!(doc.set_wrap(11));
+        assert_eq!(doc.segments_of_line(0), 3);
+        assert_eq!(doc.segment_range(0, 0), 0..10, "\"the quick \"");
+        assert_eq!(doc.segment_range(0, 1), 10..20, "\"brown fox \"");
+        assert_eq!(doc.segment_range(0, 2), 20..25, "\"jumps\"");
+        let first = doc.line(0)[doc.segment_range(0, 0)].to_string();
+        assert_eq!(first, "the quick ");
+        assert!(first.ends_with(' '), "the break consumed a space, not a letter");
+    }
+
+    #[test]
+    fn a_word_longer_than_the_width_is_cut_at_the_width() {
+        // Thirty characters and not one space: there is no break to find, so
+        // every row is as wide as the pane. A row that overflowed would hide its
+        // own text, and a word that fits nowhere has to be cut somewhere.
+        let mut doc = Document::from_text("abcdefghijklmnopqrstuvwxyz0123");
+        assert!(doc.set_wrap(10));
+        assert_eq!(doc.segments_of_line(0), 3);
+        assert_eq!(doc.segment_range(0, 0), 0..10);
+        assert_eq!(doc.segment_range(0, 2), 20..30);
+        let mut doc = Document::from_text("abcdefghijklmnopqrstuvwxyz0123");
+        doc.set_wrap(8);
+        assert_eq!(doc.segments_of_line(0), 4);
+        assert_eq!(doc.segment_range(0, 3), 24..30, "the remainder is short");
+        // A segment the line does not have is empty rather than the whole line.
+        assert_eq!(doc.segment_range(0, 4), 30..30);
+    }
+
+    #[test]
+    fn a_cjk_line_breaks_between_characters() {
+        // Chinese and Japanese are written without spaces, so the fallback is
+        // the rule: a row is as wide as the pane, and every character is on one
+        // row and no character twice. The second row is one shorter than the
+        // width because it may not begin with the closing mark: UAX #14 forbids
+        // a break before a full stop, which is the rule a Japanese typesetter
+        // keeps and the reason a column count is not an answer.
+        let text = "\u{65e5}\u{672c}\u{8a9e}\u{306e}\u{30c6}\u{30ad}\u{30b9}\u{30c8}\u{3067}\u{3059}\u{3002}";
+        let mut doc = Document::from_text(text);
+        assert!(doc.set_wrap(5));
+        assert_eq!(doc.segments_of_line(0), 3);
+        assert_eq!(doc.segment_range(0, 0), 0..5);
+        assert_eq!(doc.segment_range(0, 1), 5..9, "a closing mark may not start a row");
+        assert_eq!(doc.segment_range(0, 2), 9..11, "the last row is the remainder");
+        let mut text_doc = Document::from_text("\u{4e2d}\u{6587}\u{6d4b}\u{8bd5}\u{6587}\u{4ef6}");
+        text_doc.set_wrap(2);
+        assert_eq!(text_doc.segments_of_line(0), 3);
+        assert_eq!(text_doc.segment_range(0, 0), 0..2);
+        assert_eq!(text_doc.segment_range(0, 2), 4..6);
+    }
+
+    #[test]
+    fn a_hyphen_is_a_place_to_break_at() {
+        // A compound is two words joined by a hyphen, and the hyphen is where a
+        // typesetter breaks it. The space-only rule this replaced looked for a
+        // blank and found none, so it either pushed the whole compound onto the
+        // next row or cut it between two letters.
+        let text = "the self-contained example";
+        assert_eq!(wrap_offsets(text, 14), vec![0, 9, 19]);
+        let mut doc = Document::from_text(text);
+        assert!(doc.set_wrap(14));
+        assert_eq!(doc.segment_range(0, 0), 0..9, "\"the self-\"");
+        assert_eq!(doc.segment_range(0, 1), 9..19, "\"contained \"");
+        assert_eq!(doc.segment_range(0, 2), 19..26);
+    }
+
+    #[test]
+    fn the_row_map_and_the_print_path_break_in_the_same_places() {
+        // One break finder for both, which is the point of the entry: the screen
+        // and the printed page disagreeing about where a line ends was the
+        // symptom. A printed row drops the space a break consumed and a row of
+        // the map keeps it, so the comparison is on the text with its trailing
+        // spaces removed.
+        let text = "the self-contained example of a paragraph that wraps";
+        let width = 14;
+        let mut doc = Document::from_text(text);
+        assert!(doc.set_wrap(width));
+        let mut from_the_map = String::new();
+        for segment in 0..doc.segments_of_line(0) {
+            let range = doc.segment_range(0, segment);
+            let row: String = doc
+                .line(0)
+                .chars()
+                .skip(range.start)
+                .take(range.end - range.start)
+                .collect();
+            assert!(row.chars().count() <= width, "{row:?}");
+            from_the_map.push_str(row.trim_end());
+        }
+        let from_the_page: String = crate::print::wrap_line(text, width).concat();
+        assert_eq!(from_the_map, from_the_page);
+        // Nothing lost and nothing counted twice on either path: the only
+        // characters the rows do not carry are the spaces the breaks consumed.
+        let visible = |text: &str| -> String {
+            text.chars().filter(|ch| !ch.is_whitespace()).collect()
+        };
+        assert_eq!(visible(&from_the_page), visible(text));
+    }
+
+    #[test]
+    fn a_line_shorter_than_the_width_is_one_segment() {
+        let mut doc = Document::from_text("short\nand this one wraps");
+        assert!(doc.set_wrap(6));
+        assert_eq!(doc.segments_of_line(0), 1);
+        assert_eq!(doc.segment_range(0, 0), 0..5);
+        assert!(doc.segments_of_line(1) > 1, "the long line still wraps");
+        // A line of exactly the width is one row too: the limit is where a row
+        // stops, not where it breaks.
+        let mut doc = Document::from_text("abcd");
+        doc.set_wrap(4);
+        assert_eq!(doc.segments_of_line(0), 1);
+        assert_eq!(doc.segment_range(0, 0), 0..4);
+    }
+
+    #[test]
+    fn a_non_breaking_space_is_not_a_place_to_break() {
+        // What a writer types to keep two words together, kept together: the
+        // break passes over it and falls at an ordinary space instead.
+        let mut doc = Document::from_text("one two\u{a0}three four");
+        assert!(doc.set_wrap(10));
+        assert_eq!(doc.segments_of_line(0), 3);
+        assert_eq!(doc.segment_range(0, 1), 4..14);
+        let second = doc.line(0)[doc.segment_range(0, 1)].to_string();
+        assert!(second.contains('\u{a0}'), "{second:?}");
+        assert_eq!(doc.segment_at(0, 7), 1, "the no-break space is inside a row");
+    }
+
+    #[test]
+    fn the_row_map_and_the_segment_ranges_agree() {
+        // Three views of one table: the row map says which segment of which
+        // line a row is, the ranges say where that segment starts, and
+        // `segment_at` goes the other way. Walking every row through all three
+        // is what catches a table that says one thing and a drawer that reads
+        // another.
+        let mut doc = Document::from_text("alpha beta gamma delta\nsecond line here\nx");
+        assert!(doc.set_wrap(7));
+        let rows = doc.visible_line_count();
+        let mut rebuilt: Vec<String> = vec![String::new(); doc.len_lines()];
+        for row in 0..rows {
+            let line = doc.line_of_row(row);
+            let segment = doc.segment_of_row(row);
+            let range = doc.segment_range(line, segment);
+            assert_eq!(doc.segment_at(line, range.start), segment, "row {row}");
+            // Every row of a line starts where the row before it ended, and the
+            // column before that start belongs to the row before.
+            if range.start > 0 {
+                assert_eq!(doc.segment_at(line, range.start - 1), segment - 1, "row {row}");
+            }
+            let text: String = doc
+                .line(line)
+                .chars()
+                .skip(range.start)
+                .take(range.end - range.start)
+                .collect();
+            rebuilt[line].push_str(&text);
+        }
+        // Every character of every line is on exactly one row, in order.
+        for (line, text) in rebuilt.iter().enumerate() {
+            assert_eq!(*text, doc.line(line), "line {line}");
+        }
+        assert_eq!(doc.row_of_line(1), Some(doc.segments_of_line(0) as usize));
     }
 
     #[test]
