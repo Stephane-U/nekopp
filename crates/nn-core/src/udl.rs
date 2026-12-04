@@ -26,11 +26,17 @@
 //! language for their log format should not have to define it again. The point
 //! of writing it is that the definition survives a reinstall.
 //!
-//! What is deliberately not implemented: the code-folding keywords and the
-//! nesting levels. Folding is driven by brackets here rather than by the
-//! language's own open, middle and close words, and nesting is a Scintilla
-//! feature this editor's lexer does not have. Each is a real gap and each is
-//! named rather than approximated.
+//! The folding keywords and the nesting mask are read. [`Folding`] holds the
+//! three sets -- code 1, code 2 and comment -- each in three lists, and
+//! [`crate::fold::UdlFolder`] is the folder driven by them. [`nesting`] holds
+//! the bits of a `WordsStyle`'s `nesting` attribute, which say what may keep its
+//! own colour inside a comment or a delimiter pair; [`UdlLexer`] honours them
+//! inside a span.
+//!
+//! What is still not implemented: a nested span that runs past the end of a line
+//! stops there. A line's state byte names one construct, so the outer one is
+//! what the next line resumes; the nested span's colour is not carried over the
+//! line break. The section of this module on [`UdlLexer`] says so at the code.
 //!
 //! A multi-part keyword is recognised while its parts stand on one line. The
 //! reference goes further and lets them be split by a line break, which this
@@ -115,6 +121,42 @@ pub mod slot {
     pub const DELIMITER1: usize = 13;
     /// One past the last slot.
     pub const COUNT: usize = 21;
+}
+
+/// The bits of a `WordsStyle`'s `nesting` attribute.
+///
+/// A style says what may keep its own colour inside its span: the attribute is
+/// the sum of a bit per style that nests, and the values are Notepad++'s own
+/// (`SCE_USER_MASK_NESTING_*` in its `LexUser`): a delimiter pair is one bit in
+/// slot order, then the two comment styles, then the eight keyword groups, then
+/// -- after the folding and operator bits, which are kept and not acted on --
+/// the numbers.
+///
+/// Only the four groups this lexer can paint inside a span are named: a
+/// delimiter, a comment, a keyword group and a number. A bit that is set for a
+/// category outside those is read and written back, and changes nothing, since
+/// a category the lexer never paints inside a span has nothing to keep.
+pub mod nesting {
+    /// Delimiter pair 1. Pair `n` is one bit further on, up to pair 8.
+    pub const DELIMITER1: u32 = 0x01;
+    /// A comment that spans lines.
+    pub const COMMENT: u32 = 0x100;
+    /// A comment that runs to the end of the line.
+    pub const COMMENT_LINE: u32 = 0x200;
+    /// Keyword group 1. Group `n` is one bit further on, up to group 8.
+    pub const KEYWORD1: u32 = 0x400;
+    /// Numbers.
+    pub const NUMBERS: u32 = 0x400_0000;
+
+    /// The bit for delimiter `pair`, counted from zero.
+    pub const fn delimiter(pair: usize) -> u32 {
+        DELIMITER1 << if pair > 7 { 7 } else { pair }
+    }
+
+    /// The bit for keyword group `group`, counted from zero.
+    pub const fn keyword(group: usize) -> u32 {
+        KEYWORD1 << if group > 7 { 7 } else { group }
+    }
 }
 
 /// One of the eight delimiter pairs a language can open.
@@ -294,6 +336,144 @@ impl Keyword {
     }
 }
 
+/// One folding set: the words that open a block, the ones that close it and open
+/// the next in its place, and the ones that close it.
+///
+/// Notepad++ 2.1 replaced the single `Folder+`/`Folder-` pair of 1.0 with three
+/// of these -- two in code and one in a comment -- and each of them has a middle,
+/// which is what an `else` is: the end of one block and the start of the next at
+/// the same level. Every side is a list of [`Keyword`], so `"end if"` and
+/// `'end if'` are one folding word of two parts, as they are for a keyword group.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FoldWords {
+    /// The words that start a block.
+    pub open: Vec<Keyword>,
+    /// The words that end a block and start the next at the same level.
+    pub middle: Vec<Keyword>,
+    /// The words that end a block.
+    pub close: Vec<Keyword>,
+}
+
+impl FoldWords {
+    /// Whether the definition names no word at all in this set.
+    pub fn is_empty(&self) -> bool {
+        self.open.is_empty() && self.middle.is_empty() && self.close.is_empty()
+    }
+
+    /// One of the three sides.
+    pub fn side(&self, side: FoldSide) -> &[Keyword] {
+        match side {
+            FoldSide::Open => &self.open,
+            FoldSide::Middle => &self.middle,
+            FoldSide::Close => &self.close,
+        }
+    }
+
+    /// One of the three sides, to be written.
+    pub fn side_mut(&mut self, side: FoldSide) -> &mut Vec<Keyword> {
+        match side {
+            FoldSide::Open => &mut self.open,
+            FoldSide::Middle => &mut self.middle,
+            FoldSide::Close => &mut self.close,
+        }
+    }
+}
+
+/// The three folding sets of a language, and the two switches that go with them.
+///
+/// Code 1 is the reference's *forward* search and code 2 its *backward* one: a
+/// code 1 word is found wherever it stands, even glued to the character before or
+/// after it (`{` right after a `)`), while a code 2 word has to stand with space
+/// on both sides. The comment set is read only inside a comment, and its words
+/// take the backward rule too. [`crate::fold::UdlFolder`] is the folder that
+/// reads this.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Folding {
+    /// The set read anywhere in the code.
+    pub code1: FoldWords,
+    /// The set read only where whitespace stands on both sides of it.
+    pub code2: FoldWords,
+    /// The set read only inside a comment.
+    pub comment: FoldWords,
+}
+
+impl Folding {
+    /// Whether the definition names no folding word anywhere.
+    pub fn is_empty(&self) -> bool {
+        self.code1.is_empty() && self.code2.is_empty() && self.comment.is_empty()
+    }
+
+    /// One of the three sets.
+    pub fn words(&self, set: FoldSet) -> &FoldWords {
+        match set {
+            FoldSet::Code1 => &self.code1,
+            FoldSet::Code2 => &self.code2,
+            FoldSet::Comment => &self.comment,
+        }
+    }
+
+    /// One of the three sets, to be written.
+    pub fn words_mut(&mut self, set: FoldSet) -> &mut FoldWords {
+        match set {
+            FoldSet::Code1 => &mut self.code1,
+            FoldSet::Code2 => &mut self.code2,
+            FoldSet::Comment => &mut self.comment,
+        }
+    }
+}
+
+/// Which of a language's three folding sets a list belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FoldSet {
+    /// Read anywhere in the code, glued to its neighbours if it sits so.
+    Code1,
+    /// Read in the code only where whitespace stands on both sides.
+    Code2,
+    /// Read only inside a comment.
+    Comment,
+}
+
+/// Which side of a block one folding word stands on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FoldSide {
+    /// Starts a block.
+    Open,
+    /// Ends one block and starts the next at the same level.
+    Middle,
+    /// Ends a block.
+    Close,
+}
+
+/// The set and side a `Keywords` list names, if it names a folding one.
+///
+/// Notepad++ writes nine lists: `Folders in code1, open`, `..., middle`,
+/// `..., close`, then the same for `code2`, then for `comment`. A file from
+/// version 1 carries the older single pair instead -- `Folder+` and `Folder-` --
+/// and that pair is code 1's open and close, which is where the reference's
+/// mapping puts it.
+fn fold_list(name: &str) -> Option<(FoldSet, FoldSide)> {
+    let name = name.trim().to_ascii_lowercase();
+    match name.as_str() {
+        "folder+" => return Some((FoldSet::Code1, FoldSide::Open)),
+        "folder-" => return Some((FoldSet::Code1, FoldSide::Close)),
+        _ => {}
+    }
+    let (set, side) = name.strip_prefix("folders in ")?.split_once(',')?;
+    let set = match set.trim() {
+        "code1" => FoldSet::Code1,
+        "code2" => FoldSet::Code2,
+        "comment" => FoldSet::Comment,
+        _ => return None,
+    };
+    let side = match side.trim() {
+        "open" => FoldSide::Open,
+        "middle" => FoldSide::Middle,
+        "close" => FoldSide::Close,
+        _ => return None,
+    };
+    Some((set, side))
+}
+
 /// A language defined by data.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Udl {
@@ -320,8 +500,20 @@ pub struct Udl {
     pub keyword_prefix: [bool; 8],
     /// What a number looks like in this language.
     pub numbers: Numbers,
+    /// The folding sets, and which side of the line each word is read from.
+    pub folding: Folding,
+    /// The `allowFoldOfComments` switch: whether a comment that spans lines is a
+    /// foldable block of its own.
+    pub fold_comments: bool,
+    /// The `foldCompact` switch: whether the blank lines just above a block's
+    /// closing word are folded with the block.
+    pub fold_compact: bool,
     /// One colour per [`slot`], `None` where the file named none.
     pub colours: [Option<Rgb8>; slot::COUNT],
+    /// What each slot's style lets keep its own colour inside it, as the sum of
+    /// [`nesting`] bits. Zero is the ordinary answer: the span is one colour from
+    /// its opening marker to its closing one.
+    pub nesting: [u32; slot::COUNT],
 }
 
 impl Udl {
@@ -348,6 +540,10 @@ impl Udl {
             // Notepad++'s own default is to respect case, and a language that
             // wants otherwise says so.
             case_sensitive: true,
+            // A definition that says nothing about blank lines folds them with
+            // the block above, which is what a walk that only counts depth does
+            // whether it is asked or not.
+            fold_compact: true,
             ..Udl::default()
         };
 
@@ -363,6 +559,12 @@ impl Udl {
                 attribute(&global, "decimalSeparator").and_then(Decimal::from_code)
             {
                 udl.numbers.separator = separator;
+            }
+            if let Some(word) = attribute(&global, "allowFoldOfComments") {
+                udl.fold_comments = word.eq_ignore_ascii_case("yes");
+            }
+            if let Some(word) = attribute(&global, "foldCompact") {
+                udl.fold_compact = word.eq_ignore_ascii_case("yes");
             }
         }
 
@@ -394,6 +596,9 @@ impl Udl {
                 _ => {
                     if let Some(rest) = name.strip_prefix("Numbers,") {
                         read_numbers(&mut udl.numbers, rest.trim(), &body);
+                    } else if let Some((set, side)) = fold_list(name) {
+                        let words = udl.folding.words_mut(set);
+                        *words.side_mut(side) = read_keywords(&body);
                     } else if let Some(group) = keyword_group(name) {
                         udl.keywords[group] = read_keywords(&body);
                     }
@@ -410,6 +615,11 @@ impl Udl {
             };
             if let Some(colour) = attribute(&words_style, "fgColor").and_then(Rgb8::from_hex) {
                 udl.colours[slot] = Some(colour);
+            }
+            if let Some(mask) = attribute(&words_style, "nesting")
+                .and_then(|mask| mask.trim().parse::<u32>().ok())
+            {
+                udl.nesting[slot] = mask;
             }
         }
 
@@ -485,6 +695,41 @@ impl Udl {
     /// The colour for a slot, if the file named one.
     pub fn colour(&self, slot: usize) -> Option<Rgb8> {
         self.colours.get(slot).copied().flatten()
+    }
+
+    /// What may keep its own colour inside the span painted by `slot`.
+    ///
+    /// A zero mask -- the usual one -- means the span is one colour from its
+    /// opening marker to its closing one. The bits are the ones in [`nesting`].
+    pub fn nesting_of(&self, slot: usize) -> u32 {
+        self.nesting.get(slot).copied().unwrap_or(0)
+    }
+
+    /// What may keep its own colour inside the span a construct paints.
+    pub fn nesting_of_style(&self, style: Style) -> u32 {
+        Udl::slot_of_style(style).map_or(0, |slot| self.nesting_of(slot))
+    }
+
+    /// The colour slot a painted style answers with.
+    ///
+    /// The two families whose slot follows the style number -- the eight keyword
+    /// groups and the eight delimiter pairs -- and the two single styles a span
+    /// can be painted with. A style that has no slot of its own answers `None`,
+    /// which is every style this lexer paints but those.
+    pub fn slot_of_style(style: Style) -> Option<usize> {
+        if style == style::COMMENT {
+            return Some(slot::COMMENT);
+        }
+        if style == style::NUMBER {
+            return Some(slot::NUMBER);
+        }
+        if (style::UDL_KEYWORD1..=style::UDL_KEYWORD8).contains(&style) {
+            return Some(slot::KEYWORD1 + (style - style::UDL_KEYWORD1) as usize);
+        }
+        if (style::UDL_DELIMITER1..=style::UDL_DELIMITER8).contains(&style) {
+            return Some(slot::DELIMITER1 + (style - style::UDL_DELIMITER1) as usize);
+        }
+        None
     }
 
     /// Whether `extension` (without the dot) is one of this language's.
@@ -698,6 +943,12 @@ pub struct Construct {
     pub escapes: Vec<Vec<char>>,
     pub closes: Vec<Vec<char>>,
     pub style: Style,
+    /// What may keep its own colour inside this span, as the sum of [`nesting`]
+    /// bits. Zero means the span is one colour, which is the ordinary answer.
+    pub nests: u32,
+    /// This construct's own bit in a nesting mask, so a span can ask its parent
+    /// whether it is allowed inside.
+    pub bit: u32,
 }
 
 impl Construct {
@@ -774,12 +1025,31 @@ impl LineMarkers {
     }
 }
 
+/// What a span's walk paints into, and the nested spans it still has to paint.
+///
+/// A struct rather than three parameters because a span's walk hands the same
+/// pair down at every step, and a nested construct is answered by pushing its
+/// range here instead of recursing into it: a page of `((( ` cannot then run the
+/// stack out.
+struct Nest<'a> {
+    /// The style byte per character of the line.
+    styles: &'a mut [Style],
+    /// The spans still to paint, as the construct's index and its range.
+    pending: Vec<(usize, usize, usize)>,
+}
+
 /// A lexer driven by a [`Udl`].
 ///
 /// The language is owned rather than borrowed because a [`crate::Highlighter`]
 /// holds a boxed lexer with no lifetime, and a language is a few hundred words:
 /// cloning it once when the language is chosen is cheaper than threading a
 /// lifetime through the highlighter, the editor, and every document.
+///
+/// A span -- a block comment or a delimiter pair -- is painted in one fill unless
+/// its style's [`nesting`] mask ticks a category that may keep its own colour
+/// inside it, in which case the span is walked a second time for those. A nested
+/// span with no close before the end of the line stops there, because the state
+/// byte the next line resumes from names the outer construct.
 pub struct UdlLexer {
     udl: Udl,
     /// Block comments first, then delimiter pairs. The index is the number the
@@ -823,14 +1093,20 @@ impl UdlLexer {
                 escapes: Vec::new(),
                 closes: marker_chars(std::slice::from_ref(close)),
                 style: style::COMMENT,
+                nests: udl.nesting_of(slot::COMMENT),
+                bit: nesting::COMMENT,
             });
         }
         for delimiter in &udl.delimiters {
+            let pair = delimiter.pair.min(7);
+            let style = style::UDL_DELIMITER1 + pair as Style;
             constructs.push(Construct {
                 opens: marker_chars(&delimiter.opens),
                 escapes: marker_chars(&delimiter.escapes),
                 closes: marker_chars(&delimiter.closes),
-                style: style::UDL_DELIMITER1 + delimiter.pair.min(7) as Style,
+                style,
+                nests: udl.nesting_of(slot::DELIMITER1 + pair),
+                bit: nesting::delimiter(pair),
             });
         }
         let mut order: Vec<usize> = (0..constructs.len()).collect();
@@ -912,6 +1188,154 @@ impl UdlLexer {
             }
         }
         None
+    }
+
+    /// Paints `from..to` as span `index`, letting whatever the span nests keep
+    /// its own colour.
+    ///
+    /// The span is filled with its own style first, then walked again for the
+    /// categories its `nesting` mask ticks: a number, a keyword of a group the
+    /// mask names, a comment, or another delimiter pair. A nested construct is
+    /// pushed as a span of its own rather than recursed into, so a page of
+    /// `((( ` cannot run the stack out.
+    ///
+    /// A nested span with no close inside the range stops at the end of it. The
+    /// line after starts in the outer construct, because a line's state byte
+    /// names one construct and the outer one is what it holds; that is the one
+    /// thing nesting does not carry over a line break.
+    fn paint_span(
+        &self,
+        chars: &[char],
+        from: usize,
+        to: usize,
+        index: usize,
+        styles: &mut [Style],
+    ) {
+        // The ordinary span nests nothing, and is painted in one fill.
+        if let Some(construct) = self.constructs.get(index) {
+            if construct.nests == 0 {
+                let to = to.min(chars.len()).min(styles.len());
+                styles[from.min(to)..to].fill(construct.style);
+                return;
+            }
+        }
+        let mut paint = Nest {
+            styles,
+            pending: vec![(index, from, to)],
+        };
+        while let Some((index, from, to)) = paint.pending.pop() {
+            let Some(construct) = self.constructs.get(index) else {
+                continue;
+            };
+            let style = construct.style;
+            let mask = construct.nests;
+            let to = to.min(chars.len()).min(paint.styles.len());
+            let from = from.min(to);
+            paint.styles[from..to].fill(style);
+            if mask == 0 {
+                continue;
+            }
+            let mut at = from;
+            while at < to {
+                match self.nest_at(chars, at, to, mask, index, &mut paint) {
+                    Some(end) => at = end.max(at + 1),
+                    None => at += 1,
+                }
+            }
+        }
+    }
+
+    /// Whatever the mask lets keep its own colour, standing at `at`.
+    ///
+    /// Answers the index just past it. A nested construct goes on `pending` for
+    /// the caller to paint and to step over; a line comment, a number and a
+    /// keyword are painted here, and the rest of the range is left to the span's
+    /// own colour.
+    fn nest_at(
+        &self,
+        chars: &[char],
+        at: usize,
+        to: usize,
+        mask: u32,
+        outer: usize,
+        paint: &mut Nest,
+    ) -> Option<usize> {
+        // A construct before a word: a delimiter's opening marker can be several
+        // characters where a keyword is made of letters.
+        for &index in &self.order {
+            if index == outer {
+                continue;
+            }
+            let construct = &self.constructs[index];
+            if mask & construct.bit == 0 {
+                continue;
+            }
+            for open in &construct.opens {
+                if open.is_empty() || !chars[at..to].starts_with(open) {
+                    continue;
+                }
+                let end = find_close(chars, at + open.len(), &construct.closes, &construct.escapes)
+                    .unwrap_or(to)
+                    .min(to);
+                paint.pending.push((index, at, end));
+                return Some(end.max(at + open.len()));
+            }
+        }
+        if mask & nesting::COMMENT_LINE != 0 {
+            if let Some(open) = self.line_comment_len(chars, at) {
+                let end = self.line_comment.close_at(chars, at + open).unwrap_or(to).min(to);
+                paint.styles[at..end].fill(style::COMMENT);
+                return Some(end.max(at + open));
+            }
+        }
+        if mask & nesting::NUMBERS != 0 {
+            if let Some(length) = self.number_len(chars, at) {
+                let end = (at + length).min(to).max(at + 1);
+                paint.styles[at..end].fill(style::NUMBER);
+                return Some(end);
+            }
+        }
+        let ch = chars[at];
+        if !(ch.is_alphabetic() || ch == '_') {
+            return None;
+        }
+        // A word, whatever it turns out to be: the walk steps over the whole of
+        // it either way, so half of `iffy` is never read as the keyword `if`.
+        let mut j = at;
+        while j < to && is_word_char(chars[j]) {
+            j += 1;
+        }
+        if let Some((end, style)) = self.phrase_at(chars, at) {
+            let end = end.min(to);
+            if self.nests_keyword(mask, style) {
+                paint.styles[at..end].fill(style);
+            }
+            return Some(end);
+        }
+        let word: String = chars[at..j].iter().collect();
+        if let Some(style) = self.keyword_style(&word) {
+            if self.nests_keyword(mask, style) {
+                paint.styles[at..j].fill(style);
+            }
+            return Some(j);
+        }
+        if let Some((length, style)) = self.prefix_style(&word) {
+            let end = (at + length).min(to);
+            if self.nests_keyword(mask, style) {
+                paint.styles[at..end].fill(style);
+            }
+            return Some(end);
+        }
+        Some(j)
+    }
+
+    /// Whether the mask lets a keyword group keep its own colour.
+    fn nests_keyword(&self, mask: u32, style: Style) -> bool {
+        if !(style::UDL_KEYWORD1..=style::UDL_KEYWORD8).contains(&style) {
+            return false;
+        }
+        let group = (style - style::UDL_KEYWORD1) as usize;
+        mask & nesting::keyword(group) != 0
     }
 
     /// The length of the line-comment marker starting at `at`, or `None`.
@@ -1306,14 +1730,13 @@ impl Lexer for UdlLexer {
         // Finish whatever the previous line left open.
         if let LexState::Udl(number) = state {
             if let Some(construct) = self.constructs.get(number as usize) {
-                let style = construct.style;
                 match find_close(&chars, 0, &construct.closes, &construct.escapes) {
                     Some(end) => {
-                        styles[..end].fill(style);
+                        self.paint_span(&chars, 0, end, number as usize, &mut styles);
                         i = end;
                     }
                     None => {
-                        styles.fill(style);
+                        self.paint_span(&chars, 0, chars.len(), number as usize, &mut styles);
                         return (styles, LexState::Udl(number));
                     }
                 }
@@ -1323,21 +1746,20 @@ impl Lexer for UdlLexer {
         while i < chars.len() {
             if let Some((index, open_len)) = self.construct_at(&chars, i) {
                 let construct = &self.constructs[index];
-                let style = construct.style;
                 // A construct with no close marker runs to the end of the line,
                 // which is what Notepad++ means by an empty close.
                 if construct.closes.is_empty() {
-                    styles[i..].fill(style);
+                    self.paint_span(&chars, i, chars.len(), index, &mut styles);
                     return (styles, LexState::Normal);
                 }
                 match find_close(&chars, i + open_len, &construct.closes, &construct.escapes)
                 {
                     Some(end) => {
-                        styles[i..end].fill(style);
+                        self.paint_span(&chars, i, end, index, &mut styles);
                         i = end;
                     }
                     None => {
-                        styles[i..].fill(style);
+                        self.paint_span(&chars, i, chars.len(), index, &mut styles);
                         // A close list that holds a line ending ends the span
                         // here: the span cannot run past the line it is on.
                         let next = if construct.closes_at_line_end() {
@@ -1439,8 +1861,9 @@ fn is_space_char(ch: char) -> bool {
 ///
 /// The same test the lexer's own word run makes, in one place: a keyword's part
 /// has to end where a word ends, and two answers to that would highlight half a
-/// word at one end of a line and the whole of it at the other.
-fn is_word_char(ch: char) -> bool {
+/// word at one end of a line and the whole of it at the other. The folder of
+/// [`crate::fold::UdlFolder`] reads it for the same reason.
+pub(crate) fn is_word_char(ch: char) -> bool {
     ch.is_alphanumeric() || ch == '_'
 }
 
@@ -1665,8 +2088,10 @@ fn render_lang(udl: &Udl) -> String {
     ));
     out.push_str("        <Settings>\n");
     out.push_str(&format!(
-        "            <Global caseIgnored=\"{}\" forcePureLC=\"{}\" decimalSeparator=\"{}\" />\n",
+        "            <Global caseIgnored=\"{}\" allowFoldOfComments=\"{}\" foldCompact=\"{}\" forcePureLC=\"{}\" decimalSeparator=\"{}\" />\n",
         if udl.case_sensitive { "no" } else { "yes" },
+        yes_no(udl.fold_comments),
+        yes_no(udl.fold_compact),
         udl.line_comment_at.code(),
         udl.numbers.separator.code()
     ));
@@ -1755,6 +2180,26 @@ fn render_lang(udl: &Udl) -> String {
         crate::xml::escape(delimiters.trim_end())
     ));
 
+    // The nine folding lists, always written, the way Notepad++ writes them: a
+    // definition that names no folding word has nine empty rows in its dialog.
+    for set in [FoldSet::Code1, FoldSet::Code2, FoldSet::Comment] {
+        for side in [FoldSide::Open, FoldSide::Middle, FoldSide::Close] {
+            let definitions: Vec<String> = udl
+                .folding
+                .words(set)
+                .side(side)
+                .iter()
+                .map(Keyword::definition)
+                .collect();
+            out.push_str(&format!(
+                "            <Keywords name=\"Folders in {}, {}\">{}</Keywords>\n",
+                set_prefix(set),
+                side_name(side),
+                crate::xml::escape(&definitions.join(" "))
+            ));
+        }
+    }
+
     for (group, words) in udl.keywords.iter().enumerate() {
         if words.is_empty() {
             continue;
@@ -1769,16 +2214,26 @@ fn render_lang(udl: &Udl) -> String {
     out.push_str("        </KeywordLists>\n");
 
     out.push_str("        <Styles>\n");
-    for (index, colour) in udl.colours.iter().enumerate() {
-        let Some(colour) = colour else {
+    for index in 0..slot::COUNT {
+        let mask = udl.nesting[index];
+        let colour = udl.colours[index];
+        if mask == 0 && colour.is_none() {
             continue;
-        };
+        }
+        let mut attributes = String::new();
+        if let Some(colour) = colour {
+            attributes.push_str(&format!(
+                " fgColor=\"{:02X}{:02X}{:02X}\"",
+                colour.r, colour.g, colour.b
+            ));
+        }
+        if mask != 0 {
+            attributes.push_str(&format!(" nesting=\"{mask}\""));
+        }
         out.push_str(&format!(
-            "            <WordsStyle name=\"{}\" fgColor=\"{:02X}{:02X}{:02X}\" />\n",
+            "            <WordsStyle name=\"{}\"{} />\n",
             slot_name(index),
-            colour.r,
-            colour.g,
-            colour.b,
+            attributes
         ));
     }
     out.push_str("        </Styles>\n");
@@ -1821,6 +2276,33 @@ fn slot_markers(markers: &[String]) -> String {
 }
 
 /// The `WordsStyle` name for a slot, the inverse of [`style_slot`].
+/// The word Notepad++ writes in a `<Global>` attribute for a switch.
+fn yes_no(yes: bool) -> &'static str {
+    if yes {
+        "yes"
+    } else {
+        "no"
+    }
+}
+
+/// The middle word of a folding list's name.
+fn set_prefix(set: FoldSet) -> &'static str {
+    match set {
+        FoldSet::Code1 => "code1",
+        FoldSet::Code2 => "code2",
+        FoldSet::Comment => "comment",
+    }
+}
+
+/// The last word of a folding list's name.
+fn side_name(side: FoldSide) -> &'static str {
+    match side {
+        FoldSide::Open => "open",
+        FoldSide::Middle => "middle",
+        FoldSide::Close => "close",
+    }
+}
+
 fn slot_name(slot: usize) -> String {
     match slot {
         slot::DEFAULT => "DEFAULT".into(),
@@ -2889,7 +3371,7 @@ mod tests {
         assert!(text.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n"));
         assert!(text.contains(r#"<UserLang name="Logfile" ext="log txt" udlVersion="2.1">"#));
         assert!(text.contains(
-            r#"<Global caseIgnored="yes" forcePureLC="0" decimalSeparator="0" />"#
+            r#"<Global caseIgnored="yes" allowFoldOfComments="no" foldCompact="yes" forcePureLC="0" decimalSeparator="0" />"#
         ));
         // The seven number lists are written even when empty, which is what a
         // definition Notepad++ itself saved looks like.
@@ -2970,4 +3452,235 @@ mod tests {
         let udl = Udl::parse(text).remove(0);
         assert!(udl.keywords.iter().all(|group| group.is_empty()));
     }
+    /// A language with a folding word on every side of every set.
+    const FOLDS: &str = r#"<UserLang name="Blocks" ext="blk">
+        <Settings>
+            <Global caseIgnored="yes" allowFoldOfComments="no" foldCompact="yes" forcePureLC="0" decimalSeparator="0" />
+        </Settings>
+        <KeywordLists>
+            <Keywords name="Comments">00# 01 02((EOL)) 03/* 04*/</Keywords>
+            <Keywords name="Folders in code1, open">{ [</Keywords>
+            <Keywords name="Folders in code1, middle">|</Keywords>
+            <Keywords name="Folders in code1, close">} ]</Keywords>
+            <Keywords name="Folders in code2, open">begin "if then"</Keywords>
+            <Keywords name="Folders in code2, middle">elsif</Keywords>
+            <Keywords name="Folders in code2, close">end "end if"</Keywords>
+            <Keywords name="Folders in comment, open">@region</Keywords>
+            <Keywords name="Folders in comment, middle">@next</Keywords>
+            <Keywords name="Folders in comment, close">@end</Keywords>
+        </KeywordLists>
+        <Styles>
+            <WordsStyle name="DELIMITERS1" fgColor="CE9178" nesting="67109120" />
+            <WordsStyle name="COMMENTS" nesting="67108864" />
+        </Styles>
+    </UserLang>"#;
+
+    #[test]
+    fn the_nine_folding_lists_split_into_three_sets_of_three() {
+        let udl = Udl::parse(FOLDS).remove(0);
+        // Both spellings land in the same place: a bare word is a keyword, and a
+        // quoted one is a phrase.
+        assert_eq!(
+            udl.folding.code1.open,
+            vec![Keyword::word("{"), Keyword::word("[")]
+        );
+        assert_eq!(udl.folding.code1.middle, vec![Keyword::word("|")]);
+        assert_eq!(
+            udl.folding.code1.close,
+            vec![Keyword::word("}"), Keyword::word("]")]
+        );
+        assert_eq!(
+            udl.folding.code2.open,
+            vec![
+                Keyword::word("begin"),
+                Keyword {
+                    parts: vec!["if".into(), "then".into()],
+                    across_lines: true,
+                },
+            ]
+        );
+        assert_eq!(udl.folding.code2.middle, vec![Keyword::word("elsif")]);
+        assert_eq!(udl.folding.comment.open, vec![Keyword::word("@region")]);
+        assert_eq!(udl.folding.comment.middle, vec![Keyword::word("@next")]);
+        assert_eq!(udl.folding.comment.close, vec![Keyword::word("@end")]);
+        // Neither switch was written "yes", and the file says so.
+        assert!(!udl.fold_comments);
+        assert!(udl.fold_compact);
+    }
+
+    #[test]
+    fn an_older_definition_names_one_folder_pair() {
+        // A 1.0 file has `Folder+` and `Folder-` and no middle, and the two sit
+        // where the reference's mapping puts them: code 1's open and close.
+        let text = r#"<UserLang name="Old" ext="old"><KeywordLists>
+            <Keywords name="Folder+">{</Keywords>
+            <Keywords name="Folder-">}</Keywords>
+        </KeywordLists></UserLang>"#;
+        let udl = Udl::parse(text).remove(0);
+        assert_eq!(udl.folding.code1.open, vec![Keyword::word("{")]);
+        assert_eq!(udl.folding.code1.close, vec![Keyword::word("}")]);
+        assert!(udl.folding.code2.is_empty());
+    }
+
+    #[test]
+    fn a_folding_definition_survives_a_read_and_a_write() {
+        let udl = Udl::parse(FOLDS).remove(0);
+        let text = UdlSet::parse(FOLDS).render();
+        assert!(
+            text.contains(r#"<Keywords name="Folders in code2, open">begin &quot;if then&quot;</Keywords>"#),
+            "{text}"
+        );
+        assert!(text.contains(
+            r#"<Global caseIgnored="yes" allowFoldOfComments="no" foldCompact="yes""#
+        ));
+        assert_eq!(UdlSet::parse(&text).langs()[0], udl);
+    }
+
+    #[test]
+    fn a_nesting_mask_is_read_per_slot_and_written_back() {
+        let udl = Udl::parse(FOLDS).remove(0);
+        // 0x0400_0100 is the two comment styles plus the numbers; 0x0400_0001 is
+        // the first delimiter pair plus the numbers. Notepad++'s own bits.
+        assert_eq!(udl.nesting_of(slot::DELIMITER1), 0x0400_0100);
+        assert_eq!(udl.nesting_of(slot::COMMENT), 0x0400_0000);
+        assert_eq!(udl.nesting_of(slot::DELIMITER1 + 1), 0);
+        assert!(udl.nesting_of(slot::DELIMITER1) & nesting::NUMBERS != 0);
+        assert!(udl.nesting_of(slot::DELIMITER1) & nesting::COMMENT != 0);
+        // A painted style answers with its own slot, and with what nests in it.
+        assert_eq!(Udl::slot_of_style(style::UDL_DELIMITER1), Some(slot::DELIMITER1));
+        assert_eq!(Udl::slot_of_style(style::COMMENT), Some(slot::COMMENT));
+        assert_eq!(Udl::slot_of_style(style::TYPE), None);
+        assert_eq!(udl.nesting_of_style(style::UDL_DELIMITER1), 0x0400_0100);
+        let text = UdlSet::parse(FOLDS).render();
+        assert!(
+            text.contains(
+                r#"<WordsStyle name="DELIMITERS1" fgColor="CE9178" nesting="67109120" />"#
+            ),
+            "{text}"
+        );
+        assert!(text.contains(r#"<WordsStyle name="COMMENTS" nesting="67108864" />"#));
+    }
+
+    /// A language whose first delimiter pair nests numbers and keywords 1.
+    fn nesting_sample(mask: u32) -> Udl {
+        let text = format!(
+            r#"<UserLang name="Nest" ext="nst"><Settings>
+                <Global caseIgnored="yes" />
+            </Settings>
+            <KeywordLists>
+                <Keywords name="Delimiters">00( 01 02)</Keywords>
+                <Keywords name="Numbers, prefix1">%</Keywords>
+                <Keywords name="Keywords1">red</Keywords>
+                <Keywords name="Keywords2">blue</Keywords>
+            </KeywordLists>
+            <Styles>
+                <WordsStyle name="DELIMITERS1" nesting="{mask}" />
+            </Styles></UserLang>"#
+        );
+        Udl::parse(&text).remove(0)
+    }
+
+    #[test]
+    fn a_span_with_no_nesting_is_one_colour_to_its_close() {
+        let udl = nesting_sample(0);
+        let styles = lex(&udl, "x (red 12 %34 ) y");
+        // Every character of the pair carries the pair's style, keywords or not.
+        assert!(styles[2..11].iter().all(|&s| s == style::UDL_DELIMITER1));
+    }
+
+    #[test]
+    fn a_nested_number_keeps_its_own_colour() {
+        let udl = nesting_sample(nesting::NUMBERS);
+        let styles = lex(&udl, "x (red 12 %34 ) y");
+        assert_eq!(styles[2], style::UDL_DELIMITER1);
+        assert_eq!(styles[5], style::UDL_DELIMITER1);
+        // `12` and `%34` are numbers inside the pair now.
+        assert_eq!(styles[7], style::NUMBER);
+        assert_eq!(styles[8], style::NUMBER);
+        assert_eq!(styles[9], style::UDL_DELIMITER1);
+        assert_eq!(styles[10], style::NUMBER);
+        assert_eq!(styles[12], style::NUMBER);
+        // The closing marker keeps the pair's colour, as it does with no nesting.
+        assert_eq!(styles[14], style::UDL_DELIMITER1);
+    }
+
+    #[test]
+    fn a_nested_keyword_group_keeps_its_own_colour_one_group_at_a_time() {
+        let udl = nesting_sample(nesting::KEYWORD1);
+        let styles = lex(&udl, "x (red blue) y");
+        assert_eq!(styles[3], style::UDL_KEYWORD1);
+        // The second group was not ticked, so its word stays the pair's colour.
+        assert_eq!(styles[8], style::UDL_DELIMITER1);
+        let both = nesting_sample(nesting::KEYWORD1 | nesting::keyword(1));
+        let styles = lex(&both, "x (red blue) y");
+        assert_eq!(styles[3], style::UDL_KEYWORD1);
+        assert_eq!(styles[8], style::UDL_KEYWORD2);
+    }
+
+    #[test]
+    fn a_nested_comment_keeps_its_own_colour() {
+        let text = format!(
+            r#"<UserLang name="Nest" ext="nst"><KeywordLists>
+                <Keywords name="Comments">00# 01 02 03/* 04*/</Keywords>
+                <Keywords name="Delimiters">00( 01 02)</Keywords>
+            </KeywordLists>
+            <Styles>
+                <WordsStyle name="DELIMITERS1" nesting="{}" />
+            </Styles></UserLang>"#,
+            nesting::COMMENT | nesting::COMMENT_LINE
+        );
+        let udl = Udl::parse(&text).remove(0);
+        let styles = lex(&udl, "x (# a) y");
+        assert_eq!(styles[3], style::COMMENT);
+        let styles = lex(&udl, "x (/* a */) y");
+        assert_eq!(styles[3], style::COMMENT);
+        // With neither bit the same text is the pair's colour to its close.
+        let bare = nesting_sample(0);
+        let styles = lex(&bare, "x (# a) y");
+        assert!(styles[2..6].iter().all(|&s| s == style::UDL_DELIMITER1));
+    }
+
+    #[test]
+    fn a_nested_pair_keeps_its_own_colour() {
+        let text = format!(
+            r#"<UserLang name="Nest" ext="nst"><KeywordLists>
+                <Keywords name="Delimiters">00( 01 02) 03[ 04 05]</Keywords>
+            </KeywordLists>
+            <Styles>
+                <WordsStyle name="DELIMITERS1" nesting="{}" />
+            </Styles></UserLang>"#,
+            nesting::delimiter(1)
+        );
+        let udl = Udl::parse(&text).remove(0);
+        let styles = lex(&udl, "x ([a]) y");
+        assert_eq!(styles[2], style::UDL_DELIMITER1);
+        assert_eq!(styles[3], style::UDL_DELIMITER2);
+        assert_eq!(styles[5], style::UDL_DELIMITER2);
+        assert_eq!(styles[6], style::UDL_DELIMITER1);
+    }
+
+    #[test]
+    fn a_nested_span_that_runs_past_the_line_stops_there() {
+        // A line's state byte names the outer construct, so the next line starts
+        // in the pair and not in the comment that was open inside it.
+        let text = format!(
+            r#"<UserLang name="Nest" ext="nst"><KeywordLists>
+                <Keywords name="Comments">00# 01 02 03/* 04*/</Keywords>
+                <Keywords name="Delimiters">00( 01 02)</Keywords>
+            </KeywordLists>
+            <Styles>
+                <WordsStyle name="DELIMITERS1" nesting="{}" />
+            </Styles></UserLang>"#,
+            nesting::COMMENT
+        );
+        let udl = Udl::parse(&text).remove(0);
+        let mut lexer = udl.lexer();
+        let (styles, state) = lexer.lex_line("x (/* a", LexState::Normal);
+        assert_eq!(styles[3], style::COMMENT);
+        assert_eq!(state, LexState::Udl(1));
+        // The pair is what resumes, and the comment's colour is not carried.
+        let (styles, _) = lexer.lex_line("b) y", state);
+        assert_eq!(styles[0], style::UDL_DELIMITER1);
+    }
+
 }

@@ -23,11 +23,17 @@
 //! The brace folder reads the style array the highlighter already produced, so a
 //! `{` inside a string or a comment does not open a block. That is the whole
 //! reason folding runs after highlighting rather than during lexing.
+//!
+//! A user-defined language has words of its own instead of braces, and
+//! [`UdlFolder`] is the folder driven by them. It reads the same style array for
+//! the same reason, and it reads a document's own comment styles to tell a word
+//! in the code from a word in a comment.
 
 use crate::document::{
     fold_number, Document, FoldLevel, FOLD_LEVEL_BASE, FOLD_LEVEL_HEADERFLAG, FOLD_LEVEL_WHITEFLAG,
 };
 use crate::lexer::style;
+use crate::udl::{is_word_char, FoldSide, FoldWords, Udl};
 
 /// Computes fold levels for brace-delimited languages.
 #[derive(Debug, Default, Clone, Copy)]
@@ -173,12 +179,431 @@ pub fn depth_of(level: FoldLevel) -> FoldLevel {
     fold_number(level).saturating_sub(FOLD_LEVEL_BASE)
 }
 
+/// One folding word, ready to compare against a line.
+#[derive(Debug, Clone)]
+struct FoldWord {
+    parts: Vec<Vec<char>>,
+    side: FoldSide,
+}
+
+/// A folder driven by a user-defined language's own folding words.
+///
+/// Notepad++ 2.1 gives a language three sets of them, and this reads all three:
+/// two in the code and one in a comment. Each set has a word that opens a block,
+/// one that closes it and opens the next in its place -- a middle, which is what
+/// an `else` is -- and one that closes it. The two code sets differ in where a
+/// word is read from: a code 1 word is found wherever it stands, even glued to
+/// the character before or after it (`{` right after a `)`), while a code 2 word
+/// has to stand with whitespace on both sides, which is the reference's
+/// `#ifdef UNICODE` example. The comment set is read only inside a comment and
+/// takes the code 2 rule.
+///
+/// Folding is derived from a walk of the document and the styles the highlighter
+/// has already written, exactly as [`BraceFolder`] is: a word inside a comment is
+/// not a code word and a word in the code is not a comment word, so the styles
+/// are what decides which set may answer. A word never matches half of a longer
+/// word: a word made of letters needs an edge before it and after it, which is
+/// the one place this is stricter than a plain search for the text.
+///
+/// A middle word closes the block above it and starts the next at the same level,
+/// so the line carrying it sits where a closing word would -- at the outer level
+/// -- with the header flag on. That is what a `} else {` does in a brace
+/// language, and it means an `if` folds down to the line before its `elsif`
+/// rather than to the line before its `end if`.
+///
+/// A line that opens a block and closes it again is a header and nothing else:
+/// the reference's middle point on one line, with nothing under it to hide, so
+/// the fold margin draws no marker.
+///
+/// Two switches are read from the definition. `allowFoldOfComments` makes a
+/// comment that spans lines a foldable block of its own: the line it opens on is
+/// a header, and the line it closes on sits at the outer level.
+/// `foldCompact` -- on when the definition is silent -- decides whether the blank
+/// lines just above a closing word are folded with the block; with it off they
+/// stay on screen.
+#[derive(Debug, Clone, Default)]
+pub struct UdlFolder {
+    code1: Vec<FoldWord>,
+    code2: Vec<FoldWord>,
+    comment: Vec<FoldWord>,
+    /// Whether the language reads its words without regard to case.
+    folds_case: bool,
+    fold_comments: bool,
+    fold_compact: bool,
+}
+
+impl UdlFolder {
+    /// The folder a language's definition asks for.
+    pub fn new(udl: &Udl) -> Self {
+        let words = |set: &FoldWords| -> Vec<FoldWord> {
+            let mut words = Vec::new();
+            for side in [FoldSide::Open, FoldSide::Middle, FoldSide::Close] {
+                for keyword in set.side(side) {
+                    let parts: Vec<Vec<char>> = keyword
+                        .parts
+                        .iter()
+                        .map(|part| part.chars().collect::<Vec<char>>())
+                        .filter(|part| !part.is_empty())
+                        .collect();
+                    if !parts.is_empty() {
+                        words.push(FoldWord { parts, side });
+                    }
+                }
+            }
+            // The longest word first, so `end if` wins over `end` where both
+            // stand at the same place.
+            words.sort_by_key(|word| {
+                std::cmp::Reverse(word.parts.iter().map(Vec::len).sum::<usize>())
+            });
+            words
+        };
+        UdlFolder {
+            code1: words(&udl.folding.code1),
+            code2: words(&udl.folding.code2),
+            comment: words(&udl.folding.comment),
+            folds_case: !udl.case_sensitive,
+            fold_comments: udl.fold_comments,
+            fold_compact: udl.fold_compact,
+        }
+    }
+
+    /// Whether the language names no folding word and folds no comment.
+    pub fn is_empty(&self) -> bool {
+        self.code1.is_empty()
+            && self.code2.is_empty()
+            && self.comment.is_empty()
+            && !self.fold_comments
+    }
+
+    /// Rewrites every fold level in `doc`.
+    ///
+    /// Styles must already be up to date; run the highlighter first.
+    pub fn apply(&self, doc: &mut Document) {
+        self.run(doc, 0, false);
+    }
+
+    /// Rewrites fold levels from `start` down, stopping once the levels converge
+    /// with what is already stored.
+    pub fn apply_from(&self, doc: &mut Document, start: usize) {
+        self.run(doc, start, true);
+    }
+
+    /// Rewrites the fold levels of `count` lines from `start`, and stops there.
+    pub fn apply_lines(&self, doc: &mut Document, start: usize, count: usize) {
+        let lines = doc.len_lines();
+        if lines == 0 || count == 0 {
+            return;
+        }
+        let mut line = start.min(lines - 1);
+        let end = line.saturating_add(count).min(lines);
+        let mut depth = doc.fold_depth(line);
+        let mut in_comment = self.comment_open_before(doc, line);
+        while line < end {
+            let folded = self.scan_line(doc, line, depth, in_comment);
+            doc.set_fold_level(line, folded.level);
+            doc.set_fold_depth(line, depth);
+            if folded.closes && !self.fold_compact {
+                self.keep_blanks_out(doc, line, folded.level);
+            }
+            depth = folded.depth;
+            in_comment = folded.in_comment;
+            line += 1;
+        }
+        // The depth this walk ended at belongs to the line after the range, so
+        // the page that follows starts where this one stopped.
+        if line < lines {
+            doc.set_fold_depth(line, depth);
+        }
+    }
+
+    /// The shared walk, with the converge trick [`BraceFolder`] uses.
+    ///
+    /// The depth is the whole of the state a line needs: an opening word adds
+    /// one, a closing word takes one away and a middle word does neither, so a
+    /// walk resumed from a stored depth continues exactly as one that started at
+    /// the top would.
+    fn run(&self, doc: &mut Document, start: usize, converge: bool) {
+        let lines = doc.len_lines();
+        if lines == 0 {
+            return;
+        }
+        let mut line = start.min(lines - 1);
+        let mut depth = doc.fold_depth(line);
+        let mut in_comment = self.comment_open_before(doc, line);
+        while line < lines {
+            let folded = self.scan_line(doc, line, depth, in_comment);
+            let converged = converge
+                && line > start
+                && doc.fold_depth(line) == depth
+                && doc.fold_level(line) == folded.level;
+            doc.set_fold_level(line, folded.level);
+            doc.set_fold_depth(line, depth);
+            if folded.closes && !self.fold_compact {
+                self.keep_blanks_out(doc, line, folded.level);
+            }
+            depth = folded.depth;
+            in_comment = folded.in_comment;
+            if converged {
+                break;
+            }
+            line += 1;
+        }
+    }
+
+    /// The fold level of `line`, the depth the next line starts at, and whether
+    /// the line closes a block.
+    fn scan_line(
+        &self,
+        doc: &Document,
+        line: usize,
+        start_depth: FoldLevel,
+        in_comment: bool,
+    ) -> Folded {
+        let styles = doc.line_styles(line);
+        let chars: Vec<char> = doc.line_chars(line).collect();
+        let blank = chars.iter().all(|ch| ch.is_whitespace());
+        let mut depth = start_depth;
+        let mut level = start_depth;
+        let mut settled = false;
+        let mut opens = false;
+        let mut closes = false;
+
+        // A comment that spans lines, when the definition folds them: the line it
+        // opens on is a header, and the line it closes on sits outside.
+        let still_inside = ends_in_comment(doc, line, in_comment);
+        if self.fold_comments {
+            let was_inside = in_comment;
+            if !was_inside && still_inside {
+                opens = true;
+                level = depth;
+                settled = true;
+                depth = depth.saturating_add(1);
+            } else if was_inside && !still_inside {
+                closes = true;
+                level = depth.saturating_sub(1);
+                settled = true;
+                depth = depth.saturating_sub(1);
+            }
+        }
+
+        let mut at = 0;
+        while at < chars.len() {
+            let in_comment = styles.get(at).copied().unwrap_or(style::DEFAULT) == style::COMMENT;
+            let found = if in_comment {
+                self.word_at(&chars, at, &self.comment, true)
+            } else {
+                // The code 1 set first, then the whitespace-anchored code 2 one:
+                // a word that both name is read from code 1, which is where the
+                // looser rule belongs.
+                self.word_at(&chars, at, &self.code1, false)
+                    .or_else(|| self.word_at(&chars, at, &self.code2, true))
+            };
+            let Some((end, side)) = found else {
+                at += 1;
+                continue;
+            };
+            match side {
+                FoldSide::Open => {
+                    if !settled {
+                        level = depth;
+                        settled = true;
+                    }
+                    opens = true;
+                    depth = depth.saturating_add(1);
+                }
+                FoldSide::Middle => {
+                    if !settled {
+                        level = depth.saturating_sub(1);
+                        settled = true;
+                    }
+                    opens = true;
+                }
+                FoldSide::Close => {
+                    closes = true;
+                    if !settled {
+                        level = depth.saturating_sub(1);
+                        settled = true;
+                    }
+                    depth = depth.saturating_sub(1);
+                }
+            }
+            at = end;
+        }
+
+        let mut level = FOLD_LEVEL_BASE + level;
+        if opens {
+            level |= FOLD_LEVEL_HEADERFLAG;
+        }
+        if blank {
+            level |= FOLD_LEVEL_WHITEFLAG;
+        }
+        Folded {
+            level,
+            depth,
+            closes,
+            in_comment: still_inside,
+        }
+    }
+
+    /// The folding word at `at`, with the index just past it and its side.
+    ///
+    /// `spaced` is the code 2 rule: the word has to stand with whitespace on both
+    /// sides. Both rules require a word of letters to stand as a word, which is
+    /// what keeps `endless` from closing a block.
+    fn word_at(
+        &self,
+        chars: &[char],
+        at: usize,
+        words: &[FoldWord],
+        spaced: bool,
+    ) -> Option<(usize, FoldSide)> {
+        for word in words {
+            let Some(end) = match_parts(chars, at, &word.parts, self.folds_case) else {
+                continue;
+            };
+            if !stands_alone(chars, at, end, &word.parts) {
+                continue;
+            }
+            if spaced {
+                let after_space = at == 0 || chars[at - 1].is_whitespace();
+                let before_space = end >= chars.len() || chars[end].is_whitespace();
+                if !(after_space && before_space) {
+                    continue;
+                }
+            }
+            return Some((end, word.side));
+        }
+        None
+    }
+
+    /// Moves the blank lines just above `line` out of the block it closes.
+    ///
+    /// The definition asked for it: with `foldCompact` off, folding a block hides
+    /// its text and leaves the blank lines above the closing word on screen.
+    fn keep_blanks_out(&self, doc: &mut Document, line: usize, level: FoldLevel) {
+        let outer = fold_number(level) | FOLD_LEVEL_WHITEFLAG;
+        let mut above = line;
+        while above > 0 {
+            above -= 1;
+            let text: Vec<char> = doc.line_chars(above).collect();
+            if !text.iter().all(|ch| ch.is_whitespace()) {
+                break;
+            }
+            doc.set_fold_level(above, outer);
+        }
+    }
+}
+
+impl UdlFolder {
+    /// Whether a comment is open when `line` starts.
+    ///
+    /// The first line of a page has no line above it in the walk, so the answer
+    /// is read from the styles the highlighter wrote. A run of empty lines says
+    /// nothing, and the first line above with any text answers for all of them.
+    fn comment_open_before(&self, doc: &Document, line: usize) -> bool {
+        if !self.fold_comments || line == 0 {
+            return false;
+        }
+        comment_open_at(doc, line - 1)
+    }
+}
+
+/// What one line came to.
+struct Folded {
+    /// The level to write.
+    level: FoldLevel,
+    /// The depth the next line starts at.
+    depth: FoldLevel,
+    /// Whether the line closes a block or a comment.
+    closes: bool,
+    /// Whether a comment is still open at the end of it.
+    in_comment: bool,
+}
+
+/// Whether the word at `start..end` stands as a word of its own.
+///
+/// A part made of letters has to end where a word ends, and to begin where one
+/// begins: `endif` is not the word `end` followed by `if`. A part made of
+/// punctuation -- `{`, `#ifdef`'s `#` -- is matched as it stands, which is what
+/// lets a code 1 word sit glued to the character beside it.
+fn stands_alone(chars: &[char], start: usize, end: usize, parts: &[Vec<char>]) -> bool {
+    let left = parts
+        .first()
+        .and_then(|part| part.first())
+        .is_some_and(|ch| is_word_char(*ch));
+    if left && start > 0 && is_word_char(chars[start - 1]) {
+        return false;
+    }
+    let right = parts
+        .last()
+        .and_then(|part| part.last())
+        .is_some_and(|ch| is_word_char(*ch));
+    !(right && end < chars.len() && is_word_char(chars[end]))
+}
+
+/// The index just past `parts` when every part stands at `at`, separated by
+/// whitespace the way a multi-part keyword is written.
+fn match_parts(chars: &[char], at: usize, parts: &[Vec<char>], folds_case: bool) -> Option<usize> {
+    let mut end = at;
+    for (index, part) in parts.iter().enumerate() {
+        if index > 0 {
+            let gap = end;
+            while chars.get(end).is_some_and(|ch| ch.is_whitespace()) {
+                end += 1;
+            }
+            if end == gap {
+                return None;
+            }
+        }
+        let run = chars.get(end..end + part.len())?;
+        let same = run.iter().zip(part).all(|(&a, &b)| {
+            if folds_case {
+                a.eq_ignore_ascii_case(&b)
+            } else {
+                a == b
+            }
+        });
+        if !same {
+            return None;
+        }
+        end += part.len();
+    }
+    Some(end)
+}
+
+/// Whether a comment is still open at the end of `line`.
+///
+/// A block comment's style runs to the end of every line it covers, so the last
+/// style byte is the answer. An empty line carries no style byte at all, and
+/// neither opens nor closes a comment, so the answer is what the line before it
+/// left.
+fn ends_in_comment(doc: &Document, line: usize, in_comment: bool) -> bool {
+    match doc.line_styles(line).last() {
+        Some(&last) => last == style::COMMENT,
+        None => in_comment,
+    }
+}
+
+/// Whether a comment is open after `line`, found by walking back over the empty
+/// lines that say nothing themselves.
+fn comment_open_at(doc: &Document, line: usize) -> bool {
+    let mut line = line;
+    loop {
+        match doc.line_styles(line).last() {
+            Some(&last) => return last == style::COMMENT,
+            None if line == 0 => return false,
+            None => line -= 1,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::document::is_fold_header;
     use crate::highlighter::Highlighter;
     use crate::lexer::CLikeLexer;
+    use crate::udl::Udl;
 
     fn folded(text: &str) -> Document {
         let mut doc = Document::from_text(text);
@@ -316,4 +741,198 @@ mod tests {
         NoFolder.apply(&mut doc);
         assert!(!is_fold_header(doc.fold_level(0)));
     }
+    /// The manual's C++ shape: braces in code 1, preprocessor words and an
+    /// `if`/`elsif` block in code 2, and `@region`/`@end` in a comment.
+    const BLOCKS: &str = r#"<UserLang name="Blocks" ext="blk">
+        <Settings>
+            <Global caseIgnored="no" allowFoldOfComments="no" foldCompact="yes" forcePureLC="0" decimalSeparator="0" />
+        </Settings>
+        <KeywordLists>
+            <Keywords name="Comments">00// 01 02 03/* 04*/</Keywords>
+            <Keywords name="Folders in code1, open">{</Keywords>
+            <Keywords name="Folders in code1, close">}</Keywords>
+            <Keywords name="Folders in code2, open">#ifdef if begin</Keywords>
+            <Keywords name="Folders in code2, middle">#else elsif</Keywords>
+            <Keywords name="Folders in code2, close">#endif "end if" end</Keywords>
+            <Keywords name="Folders in comment, open">@region</Keywords>
+            <Keywords name="Folders in comment, close">@end</Keywords>
+        </KeywordLists>
+    </UserLang>"#;
+
+    fn blocks() -> Udl {
+        Udl::parse(BLOCKS).remove(0)
+    }
+
+    /// A document highlighted and folded by a definition.
+    fn udl_folded(udl: &Udl, text: &str) -> Document {
+        let mut doc = Document::from_text(text);
+        let mut hl = Highlighter::new(Box::new(udl.lexer()));
+        hl.highlight_all(&mut doc);
+        UdlFolder::new(udl).apply(&mut doc);
+        doc
+    }
+
+    #[test]
+    fn a_code1_word_opens_a_block_wherever_it_stands() {
+        // The brace is glued to the `)` and the word still counts: that is what
+        // the reference calls a forward search.
+        let doc = udl_folded(&blocks(), "fn a() {\nbody\n}\n");
+        assert!(is_fold_header(doc.fold_level(0)), "{:?}", doc.fold_levels());
+        assert_eq!(depth_of(doc.fold_level(1)), 1);
+        assert_eq!(depth_of(doc.fold_level(2)), 0);
+        assert_eq!(doc.fold_end(0), 1);
+    }
+
+    #[test]
+    fn a_code2_word_has_to_stand_between_spaces() {
+        let udl = blocks();
+        let doc = udl_folded(&udl, "#ifdef X\nbody\n#endif\n");
+        assert!(is_fold_header(doc.fold_level(0)));
+        assert_eq!(doc.fold_end(0), 1);
+        // The same word glued to what stands beside it is not a folding word:
+        // the reference's own `#ifdef UNICODE` example.
+        for text in ["x#ifdef X\nbody\n#endif\n", "#ifdefX\nbody\n#endif\n"] {
+            let doc = udl_folded(&udl, text);
+            assert!(
+                doc.fold_levels().iter().all(|&level| !is_fold_header(level)),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_middle_closes_one_block_and_opens_the_next() {
+        let doc = udl_folded(&blocks(), "if a\nb\nelsif c\nd\nend if\ne\n");
+        let levels = doc.fold_levels();
+        // The `if`, the `elsif` and the `end if` all sit at the outer level, and
+        // each of the two bodies is one deeper.
+        assert!(is_fold_header(levels[0]));
+        assert_eq!(depth_of(levels[1]), 1);
+        assert!(is_fold_header(levels[2]), "the middle is a header");
+        assert_eq!(depth_of(levels[2]), 0);
+        assert_eq!(depth_of(levels[3]), 1);
+        assert!(!is_fold_header(levels[4]));
+        assert_eq!(depth_of(levels[4]), 0);
+        assert_eq!(depth_of(levels[5]), 0);
+        assert_eq!(doc.fold_end(0), 1);
+        assert_eq!(doc.fold_end(2), 3);
+    }
+
+    #[test]
+    fn a_folding_word_never_matches_half_a_longer_word() {
+        let doc = udl_folded(&blocks(), "if a\nendless\nend if\n");
+        // `endless` is not `end`, so the body runs over it.
+        assert_eq!(depth_of(doc.fold_level(1)), 1);
+        assert_eq!(depth_of(doc.fold_level(2)), 0);
+    }
+
+    #[test]
+    fn a_comment_word_folds_only_inside_a_comment() {
+        let udl = blocks();
+        let doc = udl_folded(&udl, "// @region a\nx\n// @end\ny\n");
+        assert!(is_fold_header(doc.fold_level(0)));
+        assert_eq!(depth_of(doc.fold_level(1)), 1);
+        assert_eq!(depth_of(doc.fold_level(2)), 0);
+        // The same words in the code are not folding words at all.
+        let doc = udl_folded(&udl, "@region a\nx\n@end\ny\n");
+        assert!(doc
+            .fold_levels()
+            .iter()
+            .all(|&level| !is_fold_header(level)));
+    }
+
+    #[test]
+    fn a_multiline_comment_folds_when_the_definition_allows_it() {
+        let text = "/* a\nb\nc */ x\ny\n";
+        let allowed = BLOCKS.replace(r#"allowFoldOfComments="no""#, r#"allowFoldOfComments="yes""#);
+        let doc = udl_folded(&Udl::parse(&allowed).remove(0), text);
+        assert!(is_fold_header(doc.fold_level(0)), "{:?}", doc.fold_levels());
+        assert_eq!(depth_of(doc.fold_level(1)), 1);
+        assert_eq!(depth_of(doc.fold_level(2)), 0);
+        assert_eq!(doc.fold_end(0), 1);
+        // With the switch off the comment is not a block of its own.
+        let doc = udl_folded(&blocks(), text);
+        assert!(doc
+            .fold_levels()
+            .iter()
+            .all(|&level| !is_fold_header(level)));
+    }
+
+    #[test]
+    fn a_blank_line_inside_a_comment_does_not_close_it() {
+        let allowed = BLOCKS.replace(r#"allowFoldOfComments="no""#, r#"allowFoldOfComments="yes""#);
+        let doc = udl_folded(&Udl::parse(&allowed).remove(0), "/* a\n\nb\nc */ x\ny\n");
+        assert!(is_fold_header(doc.fold_level(0)), "{:?}", doc.fold_levels());
+        assert_eq!(depth_of(doc.fold_level(1)), 1, "the blank line is inside");
+        assert_eq!(depth_of(doc.fold_level(2)), 1);
+        assert_eq!(depth_of(doc.fold_level(3)), 0);
+        assert_eq!(doc.fold_end(0), 2);
+    }
+
+    #[test]
+    fn folding_a_block_hides_its_body() {
+        let mut doc = udl_folded(&blocks(), "if a\nb\nc\nend if\nd\n");
+        assert_eq!(doc.visible_line_count(), 6);
+        doc.fold(0);
+        // The body of the block is hidden and its closing word stays on screen,
+        // as a brace language's closing brace does.
+        assert_eq!(doc.visible_line_count(), 4);
+        assert_eq!(doc.line_of_row(0), 0);
+        assert_eq!(doc.line_of_row(1), 3);
+        doc.unfold_all();
+        assert_eq!(doc.visible_line_count(), 6);
+    }
+
+    #[test]
+    fn a_definition_that_does_not_fold_blanks_leaves_them_visible() {
+        let text = "if a\nb\n\nend if\n";
+        let compact = udl_folded(&blocks(), text);
+        assert_eq!(compact.fold_end(0), 2);
+        let loose = BLOCKS.replace(r#"foldCompact="yes""#, r#"foldCompact="no""#);
+        let loose = udl_folded(&Udl::parse(&loose).remove(0), text);
+        assert_eq!(loose.fold_end(0), 1, "{:?}", loose.fold_levels());
+        assert!(crate::document::is_fold_white(loose.fold_level(2)));
+    }
+
+    #[test]
+    fn a_definition_with_no_words_folds_nothing() {
+        let udl = Udl::parse(r#"<UserLang name="Plain" ext="txt" />"#).remove(0);
+        let folder = UdlFolder::new(&udl);
+        assert!(folder.is_empty());
+        let doc = udl_folded(&udl, "a {\nb\n}\n");
+        assert!(doc
+            .fold_levels()
+            .iter()
+            .all(|&level| fold_number(level) == FOLD_LEVEL_BASE));
+    }
+
+    #[test]
+    fn an_incremental_page_matches_a_full_pass() {
+        let udl = blocks();
+        let mut doc = udl_folded(&udl, "if a\nb\nend if\nif c\nd\nend if\n");
+        let at = doc.line_to_char(2);
+        doc.insert(at, "if x\ny\nend if\n");
+        let mut hl = Highlighter::new(Box::new(udl.lexer()));
+        hl.highlight_from(&mut doc, 2);
+        UdlFolder::new(&udl).apply_from(&mut doc, 2);
+
+        let mut reference = doc.clone();
+        UdlFolder::new(&udl).apply(&mut reference);
+        assert_eq!(doc.fold_levels(), reference.fold_levels());
+        assert!(is_fold_header(doc.fold_level(2)));
+    }
+
+    #[test]
+    fn a_page_of_a_udl_file_is_written_without_walking_the_rest() {
+        let udl = blocks();
+        let mut doc = Document::from_text("zero\nif a\nbody\nbody\nend if\nafter\n");
+        let mut hl = Highlighter::new(Box::new(udl.lexer()));
+        hl.highlight_lines(&mut doc, 1, 2);
+        UdlFolder::new(&udl).apply_lines(&mut doc, 1, 2);
+        assert!(doc.is_foldable(1), "{:?}", doc.fold_levels());
+        assert_eq!(doc.fold_depth(3), doc.fold_depth(1) + 1);
+        // A line past the page was not written at all.
+        assert_eq!(doc.fold_level(5), FOLD_LEVEL_BASE);
+    }
+
 }
