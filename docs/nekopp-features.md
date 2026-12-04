@@ -1503,6 +1503,10 @@ window's wording, because the character has no printable form to show.
 - Search Results Window
 - Next Search Result
 - Previous Search Result
+- Copy Result Row
+- Copy All Results
+- Find in These Results
+- Replace in This Result
 - Go to... (`Ctrl+G`)
 - Go to Matching Brace (`Ctrl+B`)
 - Select All In-between {} [] or ()
@@ -2659,12 +2663,30 @@ the navigation.
 
 ### Search results
 
-Find-in-files writes one row per matching line into a docked panel: the file, the
-line number, and the line's text with the match marked. Clicking a row opens the
-file and puts the caret on the match. The panel has its own height, grows with
-the results, and is capped so it cannot take the whole window. "Search Results
-Window" toggles it, and "Next Search Result" / "Previous Search Result" walk it
-from the keyboard.
+Find-in-files fills a docked panel with a tree: one row per file, and one row per
+matching line indented under it, numbered from one and carrying the line's text.
+Clicking a file's row closes the rows under it and clicking again brings them
+back, so a search over a tree is read file by file; a triangle on the row says
+which of the two it is. Clicking a line opens the file and puts the caret on the
+match. The panel has its own height, grows with the results, and is capped so it
+cannot take the whole window. "Search Results Window" toggles it, and "Next
+Search Result" / "Previous Search Result" walk it from the keyboard -- landing on
+a line inside a closed file opens that file's rows first, because a step that
+went somewhere the list cannot show would be a step nobody can follow.
+
+Right-clicking a row opens the four commands Notepad++'s own Find result window
+has: "Copy" takes the row under the pointer, "Copy All" the whole list as it
+stands (a file's name on its own line, its lines indented under it), "Find in
+These Results" asks for a second pattern and keeps only the rows whose line
+matches it too -- the count left is said on the bar -- and "Replace in This
+Result" opens the row's file with that match selected and the replace bar in
+reach, so one Enter replaces it. The last of those replaces the match the row came
+from rather than the first match of its line: the row knows its column, and a
+line with two matches has two rows.
+
+A cell grid has no pointer, so the four rows are also rows of the Search menu,
+and the tree is walked from the keyboard: `Enter` on a file's row closes it and
+`Enter` on a line opens it.
 
 ### Searching a directory tree
 

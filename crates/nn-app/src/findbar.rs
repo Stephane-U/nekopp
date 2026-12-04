@@ -1068,6 +1068,15 @@ impl FindBar {
         self.compiled.as_ref()
     }
 
+    /// A matcher for a pattern typed somewhere else, with this bar's options.
+    ///
+    /// "Find in these results" asks for a pattern of its own, and it is read
+    /// with the same options as the search that filled the list: a reader who
+    /// ticked Match case once did not mean it for one search only.
+    pub fn matcher_for(&self, pattern: &str) -> Option<Search> {
+        Search::new(pattern, self.options).ok()
+    }
+
     /// Puts remembered history in place, from the file the app keeps it in.
     pub fn set_history(&mut self, patterns: Vec<String>, replacements: Vec<String>) {
         self.history = patterns;

@@ -313,6 +313,11 @@
                 <Item id="Path Z to A" name="路径 Z 到 A"/>
                 <Item id="Post-It" name="便签"/>
                 <Item id="Previous Search Result" name="上一个搜索结果"/>
+                <Item id="Copy Result Row" name="复制结果行"/>
+                <Item id="Copy All Results" name="复制全部结果"/>
+                <Item id="Find in These Results" name="在这些结果中查找"/>
+                <Item id="Replace in This Result" name="替换此结果"/>
+                <Item id="Find in these results:" name="在这些结果中查找："/>
                 <Item id="Project Panel 1" name="项目面板 1"/>
                 <Item id="Project Panel 2" name="项目面板 2"/>
                 <Item id="Project Panel 3" name="项目面板 3"/>

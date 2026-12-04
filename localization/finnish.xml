@@ -313,6 +313,11 @@
                 <Item id="Path Z to A" name="Polku Z:sta A:han"/>
                 <Item id="Post-It" name="Post-It"/>
                 <Item id="Previous Search Result" name="Edellinen hakutulos"/>
+                <Item id="Copy Result Row" name="Kopioi tulosrivi"/>
+                <Item id="Copy All Results" name="Kopioi kaikki tulokset"/>
+                <Item id="Find in These Results" name="Etsi näistä tuloksista"/>
+                <Item id="Replace in This Result" name="Korvaa tässä tuloksessa"/>
+                <Item id="Find in these results:" name="Etsi näistä tuloksista:"/>
                 <Item id="Project Panel 1" name="Projektipaneeli 1"/>
                 <Item id="Project Panel 2" name="Projektipaneeli 2"/>
                 <Item id="Project Panel 3" name="Projektipaneeli 3"/>

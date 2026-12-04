@@ -313,6 +313,11 @@
                 <Item id="Path Z to A" name="Sökväg Ö till A"/>
                 <Item id="Post-It" name="Komihåglapp"/>
                 <Item id="Previous Search Result" name="Föregående sökresultat"/>
+                <Item id="Copy Result Row" name="Kopiera resultatraden"/>
+                <Item id="Copy All Results" name="Kopiera alla resultat"/>
+                <Item id="Find in These Results" name="Sök i dessa resultat"/>
+                <Item id="Replace in This Result" name="Ersätt i detta resultat"/>
+                <Item id="Find in these results:" name="Sök i dessa resultat:"/>
                 <Item id="Project Panel 1" name="Projektpanel 1"/>
                 <Item id="Project Panel 2" name="Projektpanel 2"/>
                 <Item id="Project Panel 3" name="Projektpanel 3"/>

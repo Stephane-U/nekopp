@@ -23,14 +23,27 @@
 //! is a whole interaction to build and test, and eight rows is enough to see
 //! whether the search found the right thing. `PageUp`/`PageDown` scroll it.
 //!
+//! The rows are a tree, `nn_shared::results::tree`'s: a file's own row, then the
+//! lines it matched, indented under it. A click on a file's row folds the lines
+//! under it away and a click again brings them back; a click on a line opens the
+//! file at that line, which is what a click always did. The four rows
+//! Notepad++'s Find result window offers on a right click are the panel's own:
+//! [`ResultsPanel::copy_row`], [`ResultsPanel::copy_all`],
+//! [`ResultsPanel::narrow`] and the `Replace in This Result` command, which the
+//! shell runs because it needs a document.
+//!
 //! Shaping is the expensive part, so the row buffers are rebuilt only when the
 //! hit list, the scroll offset, or the panel width changes. A frame where
 //! nothing moved costs one rectangle and no text work.
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
 use nn_core::Hit;
-use nn_shared::results::{row, summary};
+use nn_core::Search;
+use nn_shared::results::{copy_all, copy_text, narrow, node_text, summary, tree, Node};
 
 use crate::quad::QuadRenderer;
 use crate::theme::{Theme, ToGpu};
@@ -41,6 +54,13 @@ const VISIBLE_ROWS: usize = 8;
 /// The docked results list.
 pub struct ResultsPanel {
     hits: Vec<Hit>,
+    /// The files whose rows are closed up, by path.
+    folded: BTreeSet<PathBuf>,
+    /// The rows the tree makes of `hits` and `folded`.
+    nodes: Vec<Node>,
+    /// The row the last click landed on, which is what the four context rows act
+    /// on: a right click names the row it was opened over.
+    current: Option<usize>,
     /// Index of the first visible hit.
     scroll: usize,
     open: bool,
@@ -67,6 +87,9 @@ impl ResultsPanel {
         header.set_text("", &Attrs::new().family(family), Shaping::Basic, None);
         Self {
             hits: Vec::new(),
+            folded: BTreeSet::new(),
+            nodes: Vec::new(),
+            current: None,
             scroll: 0,
             open: false,
             rows: Vec::new(),
@@ -121,15 +144,85 @@ impl ResultsPanel {
             header
         };
         self.hits = hits;
+        // A new search is a new tree: the folds of the last one name files this
+        // search may not have found, and a fold nobody can see the reason for is
+        // a row that will not open.
+        self.folded.clear();
+        self.rebuild();
+        self.current = None;
         self.scroll = 0;
         self.open = true;
         self.shaped_key = (usize::MAX, usize::MAX, usize::MAX);
+    }
+
+    /// Rebuilds the rows over the hits and the folds.
+    fn rebuild(&mut self) {
+        self.nodes = tree(&self.hits, &self.folded);
+    }
+
+    /// The row at `index`, for a caller that has one from a click.
+    pub fn node(&self, index: usize) -> Option<&Node> {
+        self.nodes.get(index)
+    }
+
+    /// The row the last click stood on.
+    pub fn current(&self) -> Option<usize> {
+        self.current
+    }
+
+    /// Remembers which row a click landed on, which is what the context rows act
+    /// on.
+    pub fn set_current(&mut self, index: usize) {
+        self.current = Some(index);
+    }
+
+    /// Folds the rows of file `path` away, or brings them back.
+    pub fn toggle_fold(&mut self, path: &std::path::Path) {
+        if !self.folded.remove(path) {
+            self.folded.insert(path.to_path_buf());
+        }
+        self.rebuild();
+        let most = self.nodes.len().saturating_sub(VISIBLE_ROWS);
+        self.scroll = self.scroll.min(most);
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX);
+    }
+
+    /// What "Copy Result Row" puts on the clipboard.
+    pub fn copy_row(&self) -> Option<String> {
+        let index = self.current?;
+        self.nodes
+            .get(index)
+            .map(|node| copy_text(node, &self.hits))
+    }
+
+    /// What "Copy All Results" puts on the clipboard.
+    pub fn copy_all(&self) -> String {
+        copy_all(&self.nodes, &self.hits)
+    }
+
+    /// Keeps only the rows whose line `search` also matches, and says how many
+    /// are left.
+    pub fn narrow(&mut self, search: &Search) -> usize {
+        self.hits = narrow(&self.hits, search);
+        // The header counts what is under it, and a filter is exactly the
+        // moment that count stops being true: a named header written by the
+        // command that filled the list is replaced by the plain count, which is
+        // the one number the reader is checking.
+        self.header_text = summary(&self.hits);
+        self.rebuild();
+        self.current = None;
+        self.scroll = 0;
+        self.shaped_key = (usize::MAX, usize::MAX, usize::MAX);
+        self.hits.len()
     }
 
     /// Closes the panel and drops the results.
     pub fn close(&mut self) {
         self.open = false;
         self.hits.clear();
+        self.folded.clear();
+        self.nodes.clear();
+        self.current = None;
         self.scroll = 0;
         self.rows.clear();
         self.shaped.clear();
@@ -151,19 +244,19 @@ impl ResultsPanel {
         if !self.open {
             return 0.0;
         }
-        let rows = self.hits.len().min(VISIBLE_ROWS) as f32;
+        let rows = self.nodes.len().min(VISIBLE_ROWS) as f32;
         line_height * (rows + 1.0) + 6.0
     }
 
     /// Scrolls the list by `delta` rows.
     pub fn scroll_by(&mut self, delta: isize) {
-        let max = self.hits.len().saturating_sub(VISIBLE_ROWS);
+        let max = self.nodes.len().saturating_sub(VISIBLE_ROWS);
         let next = (self.scroll as isize + delta).clamp(0, max as isize);
         self.scroll = next as usize;
     }
 
     /// The hit index under `y`, where `top` is the panel's top edge.
-    pub fn hit_at(&self, y: f32, top: f32, line_height: f32) -> Option<usize> {
+    pub fn node_at(&self, y: f32, top: f32, line_height: f32) -> Option<usize> {
         if !self.open {
             return None;
         }
@@ -176,7 +269,7 @@ impl ResultsPanel {
             return None;
         }
         let index = self.scroll + row;
-        (index < self.hits.len()).then_some(index)
+        (index < self.nodes.len()).then_some(index)
     }
 
     /// Rebuilds the shaped rows if anything they depend on changed.
@@ -185,7 +278,7 @@ impl ResultsPanel {
             return;
         }
         let columns = ((width - 16.0) / self.char_width).max(8.0) as usize;
-        let key = (self.hits.len(), self.scroll, columns);
+        let key = (self.nodes.len(), self.scroll, columns);
         if key == self.shaped_key {
             return;
         }
@@ -202,7 +295,7 @@ impl ResultsPanel {
             self.header_shaped.clone_from(&self.header_text);
         }
 
-        let visible = self.hits.len().min(VISIBLE_ROWS);
+        let visible = self.nodes.len().min(VISIBLE_ROWS);
         self.rows.resize_with(visible, || {
             let mut buffer = Buffer::new_empty(self.metrics);
             buffer.set_size(None, None);
@@ -225,10 +318,10 @@ impl ResultsPanel {
         }
     }
 
-    /// The display text of hit `index`, cut to `columns`.
+    /// The display text of row `index`, cut to `columns`.
     fn row_text(&self, index: usize, columns: usize) -> String {
-        match self.hits.get(index) {
-            Some(hit) => row(hit, columns),
+        match self.nodes.get(index) {
+            Some(node) => node_text(node, &self.hits, columns),
             None => String::new(),
         }
     }
@@ -324,6 +417,14 @@ mod tests {
         }
     }
 
+    /// The same line, in another file, so a tree of two branches can be built.
+    fn other(line: usize) -> Hit {
+        Hit {
+            path: PathBuf::from("/tmp/b.rs"),
+            ..hit(line)
+        }
+    }
+
     #[test]
     fn a_closed_panel_takes_no_space() {
         assert_eq!(panel().height(20.0), 0.0);
@@ -333,7 +434,8 @@ mod tests {
     fn an_open_panel_is_a_header_plus_rows() {
         let mut p = panel();
         p.set_hits(vec![hit(0), hit(1)]);
-        assert_eq!(p.height(20.0), 20.0 * 3.0 + 6.0);
+        // The header, the file's own row, and the two lines under it.
+        assert_eq!(p.height(20.0), 20.0 * 4.0 + 6.0);
     }
 
     #[test]
@@ -376,31 +478,81 @@ mod tests {
         p.scroll_by(-5);
         assert_eq!(p.scroll, 0);
         p.scroll_by(100);
-        assert_eq!(p.scroll, 20 - VISIBLE_ROWS);
+        // Twenty lines and their file: twenty-one rows, eight of them on screen.
+        assert_eq!(p.scroll, 21 - VISIBLE_ROWS);
     }
 
     #[test]
-    fn hit_at_maps_a_row_to_a_hit() {
+    fn node_at_maps_a_row_to_a_row_of_the_tree() {
         let mut p = panel();
         p.set_hits((0..20).map(hit).collect());
-        assert_eq!(p.hit_at(23.0 + 5.0, 0.0, 20.0), Some(0));
-        assert_eq!(p.hit_at(23.0 + 20.0 * 2.0, 0.0, 20.0), Some(2));
-        assert_eq!(p.hit_at(5.0, 0.0, 20.0), None);
+        assert_eq!(p.node_at(23.0 + 5.0, 0.0, 20.0), Some(0));
+        assert_eq!(p.node_at(23.0 + 20.0 * 2.0, 0.0, 20.0), Some(2));
+        assert_eq!(p.node_at(5.0, 0.0, 20.0), None);
+        // The first row is the file and the second its first line.
+        assert!(matches!(
+            p.node(0),
+            Some(nn_shared::results::Node::File { .. })
+        ));
+        assert!(matches!(
+            p.node(1),
+            Some(nn_shared::results::Node::Hit { hit: 0 })
+        ));
     }
 
     #[test]
-    fn hit_at_follows_the_scroll() {
+    fn node_at_follows_the_scroll() {
         let mut p = panel();
         p.set_hits((0..20).map(hit).collect());
         p.scroll_by(4);
-        assert_eq!(p.hit_at(23.0, 0.0, 20.0), Some(4));
+        assert_eq!(p.node_at(23.0, 0.0, 20.0), Some(4));
     }
 
     #[test]
-    fn hit_at_past_the_end_is_none() {
+    fn node_at_past_the_end_is_none() {
         let mut p = panel();
         p.set_hits(vec![hit(0)]);
-        assert_eq!(p.hit_at(23.0 + 20.0 * 3.0, 0.0, 20.0), None);
+        assert_eq!(p.node_at(23.0 + 20.0 * 3.0, 0.0, 20.0), None);
+    }
+
+    #[test]
+    fn a_click_on_a_file_row_folds_the_lines_under_it() {
+        let mut p = panel();
+        p.set_hits(vec![hit(0), other(1)]);
+        // The header is drawn above the rows rather than into them, so row zero
+        // is the first file: a.rs, its line, b.rs, its line.
+        assert_eq!(p.row_text(0, 80), "▾ a.rs (1 line)");
+        p.toggle_fold(std::path::Path::new("/tmp/a.rs"));
+        assert_eq!(p.row_text(0, 80), "▸ a.rs (1 line)");
+        assert_eq!(
+            p.row_text(1, 80),
+            "▾ b.rs (1 line)",
+            "the branch under a fold closes up"
+        );
+        p.toggle_fold(std::path::Path::new("/tmp/a.rs"));
+        assert_eq!(p.row_text(0, 80), "▾ a.rs (1 line)");
+        assert_eq!(p.row_text(1, 80), "  1: line 0");
+    }
+
+    #[test]
+    fn the_three_copy_and_narrow_rows_answer_over_the_tree() {
+        let mut p = panel();
+        p.set_hits(vec![hit(0), hit(1), other(7)]);
+        // Nothing clicked yet, so there is no row to copy.
+        assert_eq!(p.copy_row(), None);
+        p.set_current(1);
+        assert_eq!(p.copy_row().as_deref(), Some("a.rs:1: line 0"));
+        p.set_current(0);
+        assert_eq!(p.copy_row().as_deref(), Some("a.rs"));
+        assert_eq!(
+            p.copy_all(),
+            "a.rs\n  1: line 0\n  2: line 1\nb.rs\n  8: line 7"
+        );
+        let search = Search::new("line 1", nn_core::SearchOptions::default()).expect("pattern");
+        assert_eq!(p.narrow(&search), 1);
+        assert_eq!(p.header_text, "1 result in 1 file");
+        // The row a narrower list no longer has is not the row the menu acts on.
+        assert_eq!(p.copy_row(), None);
     }
 
     #[test]
@@ -414,9 +566,10 @@ mod tests {
     }
 
     #[test]
-    fn a_row_shows_the_file_name_and_line_number() {
+    fn a_file_row_says_its_count_and_a_line_names_the_line_from_one() {
         let mut p = panel();
         p.set_hits(vec![hit(4)]);
-        assert_eq!(p.row_text(0, 80), "a.rs:5: line 4");
+        assert_eq!(p.row_text(0, 80), "▾ a.rs (1 line)");
+        assert_eq!(p.row_text(1, 80), "  5: line 4");
     }
 }

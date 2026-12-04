@@ -3139,7 +3139,7 @@ impl App {
         if self.docs.is_open() {
             match self.docs.handle(key) {
                 Step::No => {}
-                Step::Moved | Step::Closed => return,
+                Step::Folded | Step::Moved | Step::Closed => return,
                 Step::Chosen(index) => {
                     self.docs.close();
                     self.focus_document(index);
@@ -3175,7 +3175,9 @@ impl App {
         if self.results.is_open() {
             match self.results.handle(key) {
                 Step::No => {}
-                Step::Moved => return,
+                // A file's row was folded or unfolded: the list stays up, and
+                // the frame that follows is the whole answer.
+                Step::Folded | Step::Moved => return,
                 Step::Closed => return,
                 Step::Chosen(index) => {
                     self.open_hit(index);
@@ -3191,7 +3193,7 @@ impl App {
         if self.symbols.is_open() {
             match self.symbols.handle(key) {
                 Step::No => {}
-                Step::Moved | Step::Closed => return,
+                Step::Folded | Step::Moved | Step::Closed => return,
                 Step::Chosen(index) => {
                     self.goto_symbol(index);
                     return;
@@ -3213,7 +3215,7 @@ impl App {
         if self.workspace.is_open() {
             match self.workspace.handle(key) {
                 Step::No => {}
-                Step::Moved | Step::Closed => return,
+                Step::Folded | Step::Moved | Step::Closed => return,
                 Step::Chosen(index) => {
                     self.choose_workspace_row(index);
                     return;
@@ -4173,6 +4175,29 @@ impl App {
             // The row edits the pattern; the menu command inserts it. Nothing
             // is written into the document on the way out of a dialog.
             PromptKind::DateTimeFormat => self.set_datetime_format(&text),
+            // The list is narrowed to the rows whose line matches this one too,
+            // and the bar says how many are left: a filter that empties a list
+            // must say so rather than looking like a search that failed.
+            PromptKind::FindInResults => {
+                let typed = text.trim();
+                if typed.is_empty() {
+                    return;
+                }
+                let left = match self.find.matcher_for(typed) {
+                    Some(search) => self.results.narrow(&search),
+                    None => {
+                        let said = format!("{typed:?} is not a pattern");
+                        self.say(&said, true);
+                        return;
+                    }
+                };
+                if left == 0 {
+                    self.say("no result matches that too", true);
+                } else {
+                    let said = nn_shared::results::left_noun(left);
+                    self.say(&said, false);
+                }
+            }
             PromptKind::SearchEngine => {
                 if !text.trim().is_empty() {
                     self.settings.search_engine = text.trim().to_string();
@@ -5525,6 +5550,80 @@ impl App {
             self.results.hits().len()
         );
         self.say(&message, false);
+    }
+
+    /// Copies the row of the results list the cursor is standing on.
+    ///
+    /// The rows are a tree, so what a file's own row copies is the name and what
+    /// a line copies is the row the flat list used to show; both are
+    /// `nn_shared::results`' answers, so the window's `Copy` on the same row
+    /// leaves the same text behind.
+    fn copy_result(&mut self) {
+        match self.results.copy_current() {
+            Some(text) => {
+                self.copy(text);
+                self.say("result row copied", false);
+            }
+            None => self.say("no search results yet", true),
+        }
+    }
+
+    /// Copies the whole results list, grouped by file.
+    fn copy_all_results(&mut self) {
+        let text = self.results.copy_all();
+        if text.is_empty() {
+            self.say("no search results yet", true);
+            return;
+        }
+        let count = self.results.hits().len();
+        self.copy(text);
+        let said = format!("{count} results copied");
+        self.say(&said, false);
+    }
+
+    /// Asks for a pattern and keeps only the rows whose line matches it too.
+    fn find_in_results(&mut self) {
+        if self.results.hits().is_empty() {
+            self.say("no search results yet", true);
+            return;
+        }
+        let start = self.find.query().to_string();
+        self.prompt.open_with(PromptKind::FindInResults, &start);
+    }
+
+    /// Puts the caret on the row's match, with the replace field in reach.
+    ///
+    /// The row is a pointer to a line and a column, and [`nn_shared::results::target`]
+    /// is what turns that back into the match it came from: replacing the first
+    /// match of the line would be replacing the wrong one as soon as a line
+    /// holds two.
+    fn replace_result(&mut self) {
+        let Some(index) = self.results.node().and_then(|node| match node {
+            nn_shared::results::Node::Hit { hit } => Some(*hit),
+            nn_shared::results::Node::File { .. } => None,
+        }) else {
+            self.say("stand on a matched line first", true);
+            return;
+        };
+        let Some(hit) = self.results.hit(index).cloned() else {
+            return;
+        };
+        self.open_hit(index);
+        let Some(search) = self.find.matcher() else {
+            self.say("the pattern does not match there any more", true);
+            return;
+        };
+        let target = nn_shared::results::target(&self.tab().editor.doc, &hit, &search);
+        match target {
+            Some(range) => {
+                self.tab_mut().editor.select_range(range);
+                self.refresh_from(hit.line);
+                let editor = &self.tabs[self.active].editor;
+                self.find.open_replace(editor);
+                self.say("replace: the match is selected", false);
+            }
+            None => self.say("the pattern does not match there any more", true),
+        }
     }
 
     /// Opens the change history, or puts it away.
@@ -8471,6 +8570,22 @@ impl nn_shared::host::Host for App {
         self.step_hit(false);
     }
 
+    fn copy_result(&mut self) {
+        App::copy_result(self);
+    }
+
+    fn copy_all_results(&mut self) {
+        App::copy_all_results(self);
+    }
+
+    fn find_in_results(&mut self) {
+        App::find_in_results(self);
+    }
+
+    fn replace_result(&mut self) {
+        App::replace_result(self);
+    }
+
     fn toggle_function_list(&mut self) {
         App::toggle_function_list(self);
     }
@@ -9059,6 +9174,10 @@ impl nn_shared::host::Host for App {
             // a menu row costs nothing until it is opened.
             Action::FindAll => self.find_all_in_document(),
             Action::FindAllOpened => self.find_all_in_opened_documents(),
+            Action::CopyResult => self.copy_result(),
+            Action::CopyAllResults => self.copy_all_results(),
+            Action::FindInResults => self.find_in_results(),
+            Action::ReplaceResult => self.replace_result(),
             Action::VolatileFindNext => self.volatile_find(true),
             Action::VolatileFindPrev => self.volatile_find(false),
             // The window's `F12`, less the parts a terminal has not got: there is
@@ -13381,10 +13500,12 @@ mod tests {
             .iter()
             .position(|row| row.contains("2 results in 2 files"))
             .unwrap_or_else(|| panic!("no header: {rows:?}"));
-        // Header first, then one row per hit, and the row names the file and
-        // counts the line from one.
-        assert!(rows[header + 1].contains("one.txt:2: needle here"), "{rows:?}");
-        assert!(rows[header + 2].contains("two.txt:1: needle again"), "{rows:?}");
+        // Header first, then a row per file with its matches indented under it,
+        // and a line names the file above it and counts from one.
+        assert!(rows[header + 1].contains("one.txt (1 line)"), "{rows:?}");
+        assert!(rows[header + 2].contains("2: needle here"), "{rows:?}");
+        assert!(rows[header + 3].contains("two.txt (1 line)"), "{rows:?}");
+        assert!(rows[header + 4].contains("1: needle again"), "{rows:?}");
         // The document keeps the rows above the list.
         assert!(rows[0].contains("nothing"), "{rows:?}");
         let _ = std::fs::remove_dir_all(&dir);
@@ -13442,9 +13563,12 @@ mod tests {
         let dir = search_folder("a_hit_is_opened_where_the_match_is_and_puts_the_list_away");
         let mut app = no_bar(App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open"));
         prompt(&mut app, Action::FindInFiles, "needle");
-        // The second row is the match in the other file: Enter opens it in a tab
-        // of its own -- not a second one for a file already open -- and puts the
-        // caret on the match.
+        // The list is a tree: the first row is a file and the next is its line,
+        // so the match in the other file is three rows down. Enter opens it in a
+        // tab of its own -- not a second one for a file already open -- and puts
+        // the caret on the match.
+        app.handle(Key::Down);
+        app.handle(Key::Down);
         app.handle(Key::Down);
         app.handle(Key::Enter);
         assert!(!app.results.is_open(), "the list stayed on screen");

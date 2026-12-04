@@ -313,6 +313,11 @@
                 <Item id="Path Z to A" name="Путь от Я до А"/>
                 <Item id="Post-It" name="Post-It"/>
                 <Item id="Previous Search Result" name="Предыдущий результат поиска"/>
+                <Item id="Copy Result Row" name="Копировать строку результата"/>
+                <Item id="Copy All Results" name="Копировать все результаты"/>
+                <Item id="Find in These Results" name="Искать в этих результатах"/>
+                <Item id="Replace in This Result" name="Заменить в этом результате"/>
+                <Item id="Find in these results:" name="Искать в этих результатах:"/>
                 <Item id="Project Panel 1" name="Панель проекта 1"/>
                 <Item id="Project Panel 2" name="Панель проекта 2"/>
                 <Item id="Project Panel 3" name="Панель проекта 3"/>

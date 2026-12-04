@@ -313,6 +313,11 @@
                 <Item id="Path Z to A" name="Διαδρομή Z έως A"/>
                 <Item id="Post-It" name="Post-It"/>
                 <Item id="Previous Search Result" name="Προηγούμενο αποτέλεσμα αναζήτησης"/>
+                <Item id="Copy Result Row" name="Αντιγραφή γραμμής αποτελέσματος"/>
+                <Item id="Copy All Results" name="Αντιγραφή όλων των αποτελεσμάτων"/>
+                <Item id="Find in These Results" name="Εύρεση σε αυτά τα αποτελέσματα"/>
+                <Item id="Replace in This Result" name="Αντικατάσταση σε αυτό το αποτέλεσμα"/>
+                <Item id="Find in these results:" name="Εύρεση σε αυτά τα αποτελέσματα:"/>
                 <Item id="Project Panel 1" name="Πίνακας έργου 1"/>
                 <Item id="Project Panel 2" name="Πίνακας έργου 2"/>
                 <Item id="Project Panel 3" name="Πίνακας έργου 3"/>

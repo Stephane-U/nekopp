@@ -313,6 +313,11 @@
                 <Item id="Path Z to A" name="Шлях від Z до A"/>
                 <Item id="Post-It" name="Стікер"/>
                 <Item id="Previous Search Result" name="Попередній результат пошуку"/>
+                <Item id="Copy Result Row" name="Копіювати рядок результату"/>
+                <Item id="Copy All Results" name="Копіювати всі результати"/>
+                <Item id="Find in These Results" name="Шукати в цих результатах"/>
+                <Item id="Replace in This Result" name="Замінити в цьому результаті"/>
+                <Item id="Find in these results:" name="Шукати в цих результатах:"/>
                 <Item id="Project Panel 1" name="Панель проєкту 1"/>
                 <Item id="Project Panel 2" name="Панель проєкту 2"/>
                 <Item id="Project Panel 3" name="Панель проєкту 3"/>

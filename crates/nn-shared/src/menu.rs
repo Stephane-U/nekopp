@@ -767,6 +767,13 @@ pub fn search_items() -> Vec<Item> {
         Item::new("Search Results Window", Action::SearchResultsWindow),
         Item::new("Next Search Result", Action::NextSearchResult),
         Item::new("Previous Search Result", Action::PrevSearchResult),
+        // The four rows Notepad++'s Find result window offers on a right click,
+        // given a place in the menu bar too: a terminal has no pointer, and a
+        // menu is where a keyboard reaches everything else.
+        Item::new("Copy Result Row", Action::CopyResult),
+        Item::new("Copy All Results", Action::CopyAllResults),
+        Item::new("Find in These Results", Action::FindInResults),
+        Item::new("Replace in This Result", Action::ReplaceResult),
         Item::new("Go to...", Action::GotoLine),
         Item::new("Go to Matching Brace", Action::GotoBrace),
         Item::new(
