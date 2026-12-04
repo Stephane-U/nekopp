@@ -56,7 +56,10 @@ use nn_core::{
     Find, Projects, Repeat, Step, Tree, Typed, UdlSet, Which,
     MAX_CANDIDATES,
 };
-use nn_shared::completion::{function_items, path_items, pooled_items, word_items};
+use nn_shared::completion::{
+    api_items, function_items_with_api, path_items, pooled_items, vocabulary_items,
+    word_items,
+};
 use nn_shared::group::fresh_group;
 use nn_shared::hint::hint_at;
 use nn_shared::language::Language;
@@ -1333,6 +1336,18 @@ struct State {
     /// worse way to find it than the file it came from. The ring and its rule live
     /// in `nn_shared::clipboard`, because the terminal keeps the same list.
     clipboard_history: nn_shared::clipboard::History,
+    /// The words this machine has been taught, read at startup and written after
+    /// a save. `None` when the configuration directory cannot be found, which is
+    /// the state before there was a store at all.
+    vocabulary: nn_shared::vocabulary::Vocabulary,
+    /// The API files a language's names come from, read once.
+    ///
+    /// Read at startup rather than at the first completion because a folder of
+    /// thirty-four small XML files is a few milliseconds once and a stall in the
+    /// middle of typing otherwise. The shipped folder is `None`: those files are
+    /// Notepad++'s and are not redistributed with this editor, so the reader's
+    /// own `autoCompletion` folder is the only one read.
+    apis: nn_core::api::ApiSet,
     /// The recorded keystrokes, if any.
     recorder: Macro,
     /// The `(tab, revision)` the function list was last scanned at, so a frame
@@ -2537,6 +2552,8 @@ impl State {
             pending_update: false,
             update_box: false,
             clipboard_history: nn_shared::clipboard::History::new(),
+            vocabulary: nn_shared::vocabulary::Vocabulary::load(),
+            apis: nn_core::api::ApiSet::load(None, nn_core::api::ApiSet::user_dir().as_deref()),
             symbols_key: (usize::MAX, u64::MAX),
             smart_key: (usize::MAX, nn_shared::smart::Key::default()),
             recorder: Macro::new(),
@@ -5897,13 +5914,36 @@ impl State {
         let caret = self.tab().editor.caret();
         let words = self.settings.words();
         let items = match mode {
-            CompletionMode::Word => word_items(&text, caret, &words, MAX_CANDIDATES),
+            CompletionMode::Word => {
+                // The learned words ride beside the document's own when the
+                // preference row is on, which is the shape Notepad++ gives a
+                // word list that survives a restart.
+                if self.settings.vocabulary {
+                    vocabulary_items(&text, caret, &words, &self.vocabulary, MAX_CANDIDATES)
+                } else {
+                    word_items(&text, caret, &words, MAX_CANDIDATES)
+                }
+            }
             CompletionMode::Document => {
                 let pool = self.completion_pool();
                 let refs: Vec<&str> = pool.iter().map(String::as_str).collect();
                 pooled_items(&text, caret, &words, &refs, MAX_CANDIDATES)
             }
-            CompletionMode::Function => function_items(&text, caret, &words, MAX_CANDIDATES),
+            CompletionMode::Function => {
+                let names = if self.settings.api_file {
+                    self.api_names()
+                } else {
+                    Vec::new()
+                };
+                function_items_with_api(&text, caret, &words, &names, MAX_CANDIDATES)
+            }
+            // The file's names alone, which is the row Notepad++ gives them: a
+            // declaration in front of the reader is what Function Completion is
+            // for, and this is the language's own vocabulary.
+            CompletionMode::Api => {
+                let names = self.api_names();
+                api_items(&text, caret, &words, &names, MAX_CANDIDATES)
+            }
             CompletionMode::Path => {
                 let base = self
                     .tab()
@@ -5948,6 +5988,41 @@ impl State {
     }
 
     /// Re-filters the open popup after a character was typed.
+    /// Fills the open list with the document's words, behind what is already
+    /// there, for the `Both` setting of the Auto-Completion status.
+    ///
+    /// The popup is appended to rather than rebuilt, because the functions were
+    /// built against the same prefix and a second `fill_completion` would throw
+    /// them away. A word already offered by a declaration is skipped: the same
+    /// name twice in one list is a list that looks broken.
+    fn append_word_completion(&mut self) {
+        let text = self.tab().editor.doc.text();
+        let caret = self.tab().editor.caret();
+        let words = self.settings.words();
+        let mut items = self.complete.items().to_vec();
+        let word_rows = if self.settings.vocabulary {
+            vocabulary_items(&text, caret, &words, &self.vocabulary, MAX_CANDIDATES)
+        } else {
+            word_items(&text, caret, &words, MAX_CANDIDATES)
+        };
+        for item in word_rows {
+            if items.len() >= MAX_CANDIDATES {
+                break;
+            }
+            let lower = item.label.to_lowercase();
+            if items.iter().any(|have| {
+                have.label.to_lowercase() == lower
+                    || have.label.to_lowercase().starts_with(&format!("{lower}("))
+            }) {
+                continue;
+            }
+            items.push(item);
+        }
+        let (x, y) = self.view.caret_point(&mut self.tabs[self.active].editor);
+        let line_height = self.view.line_height();
+        self.complete.show(items, (x, y + line_height));
+    }
+
     fn refilter_completion(&mut self) {
         if !self.complete.is_open() {
             return;
@@ -5993,7 +6068,24 @@ impl State {
         if !options.opens(text.get(range.clone()).unwrap_or_default(), ends_word) {
             return;
         }
-        self.open_completion_in(CompletionMode::Word);
+        // What a list that opens by itself holds: the popup's own row, which
+        // Notepad++ calls the Auto-Completion status. Words and functions in one
+        // list is the third value, and there a declaration written on the line
+        // is worth more than a word repeated from it.
+        match self.settings.auto_complete_status {
+            nn_shared::settings::AutoStatus::Word => {
+                self.open_completion_in(CompletionMode::Word);
+            }
+            nn_shared::settings::AutoStatus::Function => {
+                self.open_completion_in(CompletionMode::Function);
+            }
+            nn_shared::settings::AutoStatus::Both => {
+                self.open_completion_in(CompletionMode::Function);
+                if self.complete.len() < MAX_CANDIDATES {
+                    self.append_word_completion();
+                }
+            }
+        }
         if options.single && self.complete.len() == 1 {
             self.accept_completion();
         }
@@ -6447,6 +6539,120 @@ impl State {
         if let Some(clipboard) = &mut self.clipboard {
             if let Err(err) = clipboard.set_text(text) {
                 eprintln!("npp: clipboard write failed: {err}");
+            }
+        }
+    }
+
+    /// The language the API folder should be asked about.
+    ///
+    /// Only a built-in language has a table entry, and those are the ones the
+    /// files were written for: a user-defined language brings its words in its
+    /// own document, and Plain Text has none by definition.
+    fn api_language(&self) -> Option<nn_core::lang::LangSpec> {
+        match self.tab().language {
+            Language::Spec(index) => nn_core::LANGS.get(index).copied(),
+            _ => None,
+        }
+    }
+
+    /// The names the API file for the document in front carries.
+    fn api_names(&self) -> Vec<&str> {
+        self.api_language()
+            .map(|spec| self.apis.words(&spec))
+            .unwrap_or_default()
+    }
+
+    /// Counts the words of the document in front and writes the store.
+    ///
+    /// Called after a save, never before: a write that failed because the path
+    /// is read-only must not teach the editor words the reader then loses.
+    fn learn_words(&mut self) {
+        let text = self.tab().editor.doc.text();
+        let now = nn_core::now_secs().max(0) as u64;
+        self.vocabulary.learn(&text, now);
+        self.vocabulary.save();
+    }
+
+    /// Answers `Forget Learned Words`.
+    ///
+    /// The count is said rather than a bare confirmation, because the row is the
+    /// one place a reader can see what the store cost them.
+    fn forget_learned_words(&mut self) {
+        let had = self.vocabulary.len();
+        self.vocabulary.forget();
+        self.vocabulary.save();
+        let said = match had {
+            0 => "no learned words to forget".to_string(),
+            1 => "1 learned word forgotten".to_string(),
+            count => format!("{count} learned words forgotten"),
+        };
+        self.status.set_message(Some(said));
+    }
+
+    /// `Copy Binary Content` and `Cut Binary Content`.
+    ///
+    /// The selection goes over in the document's own encoding, which is what
+    /// makes a table taken out of a Shift-JIS page arrive as the bytes that page
+    /// held. The clipboard this window has carries text, so those bytes travel
+    /// only when they are text -- the whole UTF-8 family, and anything ASCII --
+    /// and a set whose bytes are not UTF-8 says so on the status bar instead of
+    /// being mangled into it. The terminal has no such limit: `OSC 52` carries
+    /// bytes, which is why the byte-exact half of this row is documented there.
+    fn copy_binary(&mut self, cut: bool) {
+        let text = self.copy_source();
+        let encoding = self.tab().editor.doc.encoding();
+        let bytes = nn_shared::clipboard::binary_bytes(&text, encoding);
+        let Ok(text) = String::from_utf8(bytes) else {
+            self.status.set_message(Some(
+                "this encoding's bytes are not text: the terminal's copy carries them"
+                    .to_string(),
+            ));
+            return;
+        };
+        self.copy_to_clipboard(text);
+        if cut {
+            self.after_edit(|ed| {
+                ed.delete_all_selections();
+            });
+        }
+    }
+
+    /// `Paste Binary Content`: the clipboard read back through the document's
+    /// encoding.
+    fn paste_binary(&mut self) {
+        let encoded = self
+            .clipboard
+            .as_mut()
+            .and_then(|c| c.get_text().ok())
+            .unwrap_or_default();
+        if encoded.is_empty() {
+            return;
+        }
+        let encoding = self.tab().editor.doc.encoding();
+        let text = nn_shared::clipboard::binary_text(encoded.as_bytes(), encoding);
+        self.after_edit(|ed| ed.insert(&text));
+    }
+
+    /// `Paste HTML Content`: the clipboard's `text/html`, kept as text.
+    ///
+    /// Notepad++'s row inserts the markup's source, and this is the same choice
+    /// for the same reason: there is no rich text here to paste into. A
+    /// clipboard that holds HTML and no text still arrives readable -- a table
+    /// brings its structure rather than one run-together line -- and one that
+    /// holds neither falls back to the plain paste.
+    fn paste_html(&mut self) {
+        let html = self.clipboard.as_mut().and_then(|c| c.get().html().ok());
+        match html {
+            Some(html) if !html.is_empty() => self.after_edit(|ed| ed.insert(&html)),
+            _ => {
+                let text = self
+                    .clipboard
+                    .as_mut()
+                    .and_then(|c| c.get_text().ok())
+                    .unwrap_or_default();
+                if !text.is_empty() {
+                    self.after_edit(|ed| ed.insert(&text));
+                }
             }
         }
     }
@@ -11681,6 +11887,8 @@ impl State {
                 // other would say the file differs from itself.
                 let group = self.tab().group;
                 self.clear_group_dirty(group);
+                // What was just written is what the next run may offer back.
+                self.learn_words();
             }
             Err(err) => eprintln!("npp: save failed: {err}"),
         }
@@ -13419,6 +13627,12 @@ impl nn_shared::host::Host for State {
                     .to_string(),
                 ));
             }
+            Action::ForgetLearnedWords => self.forget_learned_words(),
+            Action::CompletionFromFile => self.open_completion_in(CompletionMode::Api),
+            Action::CopyBinary => self.copy_binary(false),
+            Action::CutBinary => self.copy_binary(true),
+            Action::PasteBinary => self.paste_binary(),
+            Action::PasteHtml => self.paste_html(),
             Action::SyncScrollH => {
                 self.settings.sync_scroll_h = !self.settings.sync_scroll_h;
                 self.settings.save();

@@ -98,8 +98,8 @@ impl Completion {
         self.list.selected()
     }
 
-    /// The candidates, top to bottom, which only the tests ask for.
-    #[cfg(test)]
+    /// The candidates, top to bottom: the tests read them, and the `Both`
+    /// setting of the Auto-Completion status appends words to them.
     pub fn items(&self) -> &[Item] {
         self.list.items()
     }

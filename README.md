@@ -9,7 +9,7 @@ editors has to relearn. The engine underneath is new: a rope document, an
 incremental lexer, a WebAssembly plugin interpreter, and a renderer that draws
 the page with `wgpu`. It shares no code with Notepad++ or Scintilla.
 
-Version 0.7.4. Linux.
+Version 0.8.0. Linux.
 
 ## Screenshots
 
@@ -92,7 +92,7 @@ cargo test
 ## Packaging
 
 ```sh
-packaging/build-deb.sh        # dist/npp_0.7.4-1_amd64.deb
+packaging/build-deb.sh        # dist/npp_0.8.0-1_amd64.deb
 packaging/build-appimage.sh   # dist/npp-x86_64.AppImage (+ .zsync)
 ```
 

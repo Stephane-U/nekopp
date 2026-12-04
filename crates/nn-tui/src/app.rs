@@ -6452,10 +6452,63 @@ impl App {
         if !options.opens(text.get(range.clone()).unwrap_or_default(), ends_word) {
             return;
         }
-        self.open_completion(CompletionMode::Word);
+        // What the list holds when it opens by itself: the popup's own row, the
+        // same three values the window honours.
+        match self.settings.auto_complete_status {
+            nn_shared::settings::AutoStatus::Word => {
+                self.open_completion(CompletionMode::Word);
+            }
+            nn_shared::settings::AutoStatus::Function => {
+                self.open_completion(CompletionMode::Function);
+            }
+            // A declaration on the line is worth more than a word repeated from
+            // it, so the functions come first and the words fill what is left.
+            nn_shared::settings::AutoStatus::Both => {
+                self.open_completion(CompletionMode::Function);
+                if self.complete.len() < MAX_CANDIDATES {
+                    self.append_word_completion();
+                }
+            }
+        }
         if options.single && self.complete.len() == 1 {
             self.accept_completion();
         }
+    }
+
+    /// Adds the document's words behind the rows already on offer, for the
+    /// `Both` setting of the Auto-Completion status.
+    ///
+    /// Appended rather than rebuilt: the functions were built against the same
+    /// prefix, and a second `open_completion` would replace them. A word a
+    /// declaration already spells is skipped, so the same name does not appear
+    /// twice in one list.
+    fn append_word_completion(&mut self) {
+        let (text, caret) = {
+            let editor = &self.tabs[self.active].editor;
+            (editor.doc.text(), editor.caret())
+        };
+        let words = self.settings.words();
+        let extra = if self.settings.vocabulary {
+            vocabulary_items(&text, caret, &words, &self.vocabulary, MAX_CANDIDATES)
+        } else {
+            word_items(&text, caret, &words, MAX_CANDIDATES)
+        };
+        let mut items = self.complete.items().to_vec();
+        for item in extra {
+            if items.len() >= MAX_CANDIDATES {
+                break;
+            }
+            let lower = item.label.to_lowercase();
+            if items.iter().any(|have| {
+                have.label.to_lowercase() == lower
+                    || have.label.to_lowercase().starts_with(&format!("{lower}("))
+            }) {
+                continue;
+            }
+            items.push(item);
+        }
+        let mode = self.complete.mode();
+        self.complete.show(mode, items);
     }
 
     /// Fills the completion list for `mode`, and keeps it closed when there is
@@ -6517,6 +6570,10 @@ impl App {
                 pooled_items(&text, caret, &words, &pool, MAX_CANDIDATES)
             }
             CompletionMode::Function => function_items(&text, caret, &words, MAX_CANDIDATES),
+            // A terminal reads no API folder, so the row that asks for one
+            // offers the document's declarations: the list a reader who pressed
+            // it wanted is the one the line above builds.
+            CompletionMode::Api => function_items(&text, caret, &words, MAX_CANDIDATES),
             CompletionMode::Path => {
                 let base = self
                     .tab()
@@ -9420,6 +9477,10 @@ impl nn_shared::host::Host for App {
             Action::AddProjectRoot => self.add_project_root(),
             Action::RefreshFolder => self.refresh_workspace(),
             Action::ForgetLearnedWords => self.forget_words(),
+            // The row that reads a language's `.api` file. A cell grid has no
+            // `autoCompletion` folder to read, so the list is the document's own
+            // declarations rather than an empty box.
+            Action::CompletionFromFile => self.open_completion(CompletionMode::Api),
             Action::SaveMacro => self.save_macro(),
             Action::DeleteMacro => self.ask_macro_delete(),
             Action::DeleteRunCommand => self.ask_run_delete(),
@@ -9587,6 +9648,44 @@ mod tests {
             app.complete.selected().map(|item| item.label.as_str()),
             Some("alpha")
         );
+    }
+
+    #[test]
+    fn the_status_row_decides_what_a_list_that_opens_by_itself_holds() {
+        use nn_shared::settings::AutoStatus;
+        // A declaration and a word that share the two letters typed, so the row
+        // is the only thing deciding what the list becomes.
+        let mut app = app("fn alpine() {}\nalpha\n\n");
+        app.settings.auto_complete = true;
+        app.settings.auto_complete_chars = 2;
+        app.tabs[0].editor.goto_position(2, 0);
+        for ch in "al".chars() {
+            app.handle(Key::Char(ch));
+        }
+        let labels = |app: &App| -> Vec<String> {
+            app.complete
+                .items()
+                .iter()
+                .map(|item| item.label.clone())
+                .collect()
+        };
+        // The declarations row: the scan's row carries the parameters, and the
+        // plain words are not offered at all.
+        app.settings.auto_complete_status = AutoStatus::Function;
+        app.complete.close();
+        app.auto_complete();
+        assert_eq!(labels(&app), ["alpine()"]);
+        // Both: the declaration first, then the word it does not already spell.
+        // `alpine` is one name whichever source found it, so it is offered once.
+        app.settings.auto_complete_status = AutoStatus::Both;
+        app.complete.close();
+        app.auto_complete();
+        assert_eq!(labels(&app), ["alpine()", "alpha"]);
+        // The file row: a cell grid reads no `autoCompletion` folder, so it
+        // offers the document's declarations rather than an empty box.
+        app.complete.close();
+        app.run(Action::CompletionFromFile);
+        assert_eq!(labels(&app), ["alpine()"]);
     }
 
     #[test]

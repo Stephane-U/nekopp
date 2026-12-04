@@ -96,6 +96,8 @@ pub enum CompletionMode {
     Document,
     /// Function declarations in the active document.
     Function,
+    /// The names the language's API file carries, and nothing else.
+    Api,
     /// Filesystem paths.
     Path,
 }
@@ -107,6 +109,7 @@ impl CompletionMode {
             CompletionMode::Word => "Word completion",
             CompletionMode::Document => "Document completion",
             CompletionMode::Function => "Function completion",
+            CompletionMode::Api => "Function completion from file",
             CompletionMode::Path => "Path completion",
         }
     }
@@ -393,6 +396,81 @@ pub fn function_items(
     items
 }
 
+/// The rows a language's API file offers for the word before `caret`.
+///
+/// The `.api` files are one language's names, written by Notepad++ and read by
+/// `nn_core::api`; they carry no signature this list can show, so a row inserts
+/// the bare name and the caller decides whether to write the brackets. The
+/// document's own declarations are not consulted here: this is the source on its
+/// own, which is what the `Function Completion from File` row asks for.
+pub fn api_items(
+    text: &str,
+    caret: usize,
+    words: &WordChars,
+    names: &[&str],
+    limit: usize,
+) -> Vec<Item> {
+    let Some(range) = prefix_range(text, caret, words) else {
+        return Vec::new();
+    };
+    let prefix = text[range].to_lowercase();
+    let mut seen: Vec<String> = Vec::new();
+    let mut items: Vec<Item> = Vec::new();
+    for name in names {
+        let lower = name.to_lowercase();
+        if lower == prefix || !lower.starts_with(&prefix) || seen.contains(&lower) {
+            continue;
+        }
+        seen.push(lower);
+        items.push(Item::word(*name));
+        if items.len() >= limit {
+            break;
+        }
+    }
+    items
+}
+
+/// Function completion with the API file's names filling what is left.
+///
+/// The document first, the file second: a declaration in front of the reader is
+/// the one they are looking at, and the file is a list of names the language is
+/// known to have. A name both hold is offered once, from the document, because
+/// that row carries the parameters.
+pub fn function_items_with_api(
+    text: &str,
+    caret: usize,
+    words: &WordChars,
+    names: &[&str],
+    limit: usize,
+) -> Vec<Item> {
+    let mut items = function_items(text, caret, words, limit);
+    if names.is_empty() || items.len() >= limit {
+        return items;
+    }
+    let Some(range) = prefix_range(text, caret, words) else {
+        return items;
+    };
+    let prefix = text[range].to_lowercase();
+    for name in names {
+        if items.len() >= limit {
+            break;
+        }
+        let lower = name.to_lowercase();
+        if lower == prefix || !lower.starts_with(&prefix) {
+            continue;
+        }
+        let shown = format!("{name}(").to_lowercase();
+        if items
+            .iter()
+            .any(|item| item.label.to_lowercase().starts_with(&shown))
+        {
+            continue;
+        }
+        items.push(Item::word(*name));
+    }
+    items
+}
+
 /// The rows path completion offers for the fragment before `caret`.
 ///
 /// `base` is the directory a relative fragment is measured from, which only the
@@ -489,6 +567,45 @@ fn matching_items(prefix: &str, words: &[String], limit: usize) -> Vec<Item> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_api_words_fill_what_the_document_leaves() {
+        let words = WordChars::default();
+        let text = "int main() {}\npri";
+        let caret = text.len();
+        let names = ["printf", "puts", "pri"];
+        // The name being typed is not offered back, and the two that start with
+        // the prefix are.
+        let items = api_items(text, caret, &words, &names, 10);
+        let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
+        assert_eq!(labels, ["printf"]);
+        // A row inserts the bare name: the file carries no signature to show.
+        assert_eq!(items[0].insert, "printf");
+
+        // The document's declarations come first and a name both hold is offered
+        // once, from the document, because that row carries the parameters.
+        let text = "int printf_like(int a) {}\npri";
+        let caret = text.len();
+        let items = function_items_with_api(text, caret, &words, &names, 10);
+        let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
+        assert_eq!(labels, ["printf_like(int a)", "printf"]);
+    }
+
+    #[test]
+    fn an_api_name_matches_without_case_and_stops_at_the_limit() {
+        let words = WordChars::default();
+        let text = "int main() {}\nPR";
+        let caret = text.len();
+        // The file spells one name twice, in two cases: the list is about names
+        // rather than about spelling, so `PR` finds it once.
+        let names = ["printf", "PRINTF", "print", "puts"];
+        let items = api_items(text, caret, &words, &names, 2);
+        let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
+        assert_eq!(labels, ["printf", "print"]);
+        // A language with no file is no list, not the document's words under
+        // another row's name.
+        assert!(api_items(text, caret, &words, &[], 10).is_empty());
+    }
+
     use super::*;
 
     fn words(names: &[&str]) -> Vec<Item> {

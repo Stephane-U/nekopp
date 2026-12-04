@@ -2979,12 +2979,24 @@ costs one suggestion and never a refusal, because a cache that can break is wors
 than no cache.
 
 Function completion (`Ctrl+Shift+Space`) lists the function declarations the
-symbol scan found, filtered by the same prefix. Parameter hints
-(`Ctrl+Shift+Alt+Space`) show a one-line signature of the call the caret sits
-inside, with the argument being typed in the accent colour; the previous and next
-hints walk the arguments without moving the caret. It is a label rather than a
-list, because giving it a selection would invite the arrow keys to move a
-highlight that means nothing.
+symbol scan found, filtered by the same prefix. A language with an API file
+completes further: `autoCompletion` beside the settings holds the files
+Notepad++ ships -- one XML document per language, read by file name -- and the
+names in the one that answers for the document in front come after the
+document's own declarations, because a declaration on screen is the one the
+reader is looking at. `Function Completion from File`, in the Auto-Completion
+submenu, asks that file alone. The files are not in this tree: they are
+Notepad++'s data, and reading the reader's own copy is what keeps that licence
+question off this program. `Auto-Complete: From API File` turns the merge off,
+and a folder that is not there is a language with nothing extra to offer. In the
+terminal the same row offers the document's declarations, because a cell grid
+reads no XML folder.
+
+Parameter hints (`Ctrl+Shift+Alt+Space`) show a one-line signature of the call
+the caret sits inside, with the argument being typed in the accent colour; the
+previous and next hints walk the arguments without moving the caret. It is a
+label rather than a list, because giving it a selection would invite the arrow
+keys to move a highlight that means nothing.
 
 A name the document declares more than once shows the first declaration and a
 count after it -- `insert(a: u8)  (1/2)` -- and the rest are one chord away:
@@ -4065,6 +4077,26 @@ set is used a row at a time.
 Ten entries, newest first, one line per row so a multi-line copy cannot push the
 popup off the screen. Choosing a row pastes it. Consecutive duplicates are
 collapsed.
+
+### The clipboard's other formats
+
+`Paste Special` holds the formats the platform clipboard can carry beyond plain
+text. `Paste HTML Content` reads `text/html` and inserts the markup's source as
+text, because there is no rich text here to paste into -- Notepad++'s row makes
+the same choice for the same reason -- so a table copied out of a browser
+arrives with its structure rather than as one run-together line. A clipboard
+holding no HTML falls back to the plain paste.
+
+`Copy Binary Content` and `Cut Binary Content` take the selection in the
+document's own encoding: a row out of a Shift-JIS page goes over as the bytes
+that page held, not as the UTF-8 it was read into, and the byte-order mark stays
+behind because a mark belongs to a file rather than to a selection out of one.
+The window's clipboard carries text, so those bytes travel only when they are
+text -- the UTF-8 family, and anything ASCII -- and a set whose bytes are not
+UTF-8 says so on the status bar instead of mangling them into it. The terminal
+has no such limit, and its chapter says why: `OSC 52`'s payload is base64 over
+bytes. `Paste Binary Content` reads the clipboard back through the document's
+encoding, the same rule from the other side.
 
 ## Printing
 

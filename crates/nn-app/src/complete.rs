@@ -142,6 +142,13 @@ impl CompletionPopup {
         self.list.selected_label()
     }
 
+    /// The rows on offer, so a caller can append to them before showing a
+    /// longer list: the popup draws what it is given and knows nothing of where
+    /// it came from.
+    pub fn items(&self) -> &[Item] {
+        self.list.items()
+    }
+
     /// The number of candidates.
     pub fn len(&self) -> usize {
         self.list.len()

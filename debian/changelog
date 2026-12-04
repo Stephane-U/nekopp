@@ -1,3 +1,47 @@
+npp (0.8.0-1) unstable; urgency=medium
+
+  * Word wrap breaks between words again, at the opportunities UAX #14 names
+    rather than at the column, and a run with none inside it -- a URL, a path --
+    still breaks where it has to.
+  * Five multi-byte code pages join the forty-one single-byte ones: Shift-JIS,
+    Big5, GB2312, Windows-949 and EUC-KR, so a file from Japan, Taiwan, the
+    mainland or Korea opens as text instead of mojibake.
+  * A language with an API file completes further: the names in the file that
+    answers for the document come after its own declarations, `Function
+    Completion from File` asks the file alone, and `Auto-Complete: From API
+    File` turns the merge off. The files are read from your own `autoCompletion`
+    folder, because they are Notepad++'s data rather than this program's.
+  * Word completion learns: saving a document counts its words into `words.txt`
+    beside the settings, offered by count and then recency, capped at fifty
+    thousand and emptied by `Forget Learned Words`. It never leaves the machine.
+  * Chinese, Japanese and Korean can be typed. The input method's composition is
+    drawn under the caret and the candidate window follows it, and the caret is
+    reported in characters rather than bytes.
+  * Right-to-left text can be edited: the two Text Direction rows mirror the
+    editing area so the caret sits where the text does, and a wrapped
+    right-to-left row starts where a reader expects.
+  * The display marks reach both panes: in a split view, whitespace, line
+    endings and control characters are drawn in both, not only the focused one.
+  * `Paste Special` carries the clipboard's other formats: `Paste HTML Content`
+    inserts the markup's source, and `Copy`/`Cut Binary Content` take the
+    selection in the document's own encoding. The terminal's binary copy is
+    byte-exact through `OSC 52`; the window's clipboard carries text, so it
+    travels only when the bytes are text and says so when they are not.
+  * The manual is truer: two rows of its Deliberate Omissions table denied
+    features the code had -- a replacement does expand `$1` groups, and the
+    matcher does cross a line break -- and the Find chapter now documents the
+    newline option and `^`/`$` against `\A`/`\z`.
+  * Word wrap belongs to the document: one tab can wrap while the next does
+    not, the choice travels in a `tab5` session line, and `Word Wrap: New
+    Documents` is what a fresh document starts with.
+  * A shortcut typed on a keyboard layout with no Latin letters still works:
+    with Ctrl, Alt or Super held, the chord is looked up at the key's position
+    on the board as well as at the letter the layout types. A plain press never
+    falls back, so a Hebrew or Dvorak reader types what they see.
+  * Building from source now needs Rust 1.88, because the encoding crate does.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Fri, 04 Dec 2026 16:00:00 +0100
+
 npp (0.7.4-1) unstable; urgency=medium
 
   * The AppImage updates itself. Help > Check for Updates... reads the release
