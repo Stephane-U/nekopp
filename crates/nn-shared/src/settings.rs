@@ -45,6 +45,7 @@ use nn_core::search::SearchMode;
 use crate::color::Rgb;
 use crate::completion::AutoOptions;
 use crate::keymap::Keymap;
+use crate::dock::Dock;
 use crate::doclist::{Column, Sort};
 use crate::theme::Slot;
 use crate::tone::Tone;
@@ -810,6 +811,12 @@ pub struct Settings {
     /// The manual's Background mode box: the text to the right of each edge is
     /// tinted instead of ruled.
     pub edge_background: bool,
+    /// Where each panel is kept: which edge, how thick, and where a floating one
+    /// was left.
+    ///
+    /// Notepad++ moves its panels by dragging their title bars and remembers the
+    /// result; so does this, and the file holds only what was moved.
+    pub dock: Dock,
     /// Whether a line that differs from the file as it was loaded is marked in a
     /// column beside the text.
     ///
@@ -1456,6 +1463,7 @@ impl Default for Settings {
             edge_columns: String::new(),
             edge_background: false,
             change_history: true,
+            dock: Dock::default(),
             file_status: FileStatus::All,
             update_silently: true,
             search_hidden: false,
@@ -1674,6 +1682,8 @@ impl Settings {
                 "edge_columns" => settings.edge_columns = value.to_string(),
                 "edge_background" => settings.edge_background = value == "on",
                 "change_history" => settings.change_history = value == "on",
+                "dock" => settings.dock.read_dock_line(value),
+                "float" => settings.dock.read_float_line(value),
                 "file_status" => {
                     settings.file_status = FileStatus::from_key(value).unwrap_or_default()
                 }
@@ -2075,6 +2085,7 @@ impl Settings {
         if !self.change_history {
             out.push_str("change_history off\n");
         }
+        out.push_str(&self.dock.render());
         out.push_str(&format!(
             "remember_inaccessible {}\n",
             on_off(self.remember_inaccessible)
@@ -2816,6 +2827,22 @@ mod tests {
         // The one number the manual calls the single edge is the same field.
         assert_eq!(crate::settings::parse_edges("100"), vec![100]);
         assert!(crate::settings::parse_edges("   ").is_empty());
+    }
+
+    #[test]
+    fn a_moved_panel_is_written_and_read_back() {
+        let mut settings = Settings::default();
+        // A fresh file says nothing about the panels.
+        assert!(!settings.render().contains("dock "));
+        settings.dock.set_edge(crate::dock::Panel::FunctionList, crate::dock::Edge::Left);
+        settings.dock.set_extent(crate::dock::Panel::FunctionList, 300.0);
+        settings.dock.float(crate::dock::Panel::Results, 90.0, 40.0);
+        let written = settings.render();
+        assert!(written.contains("\ndock function_list left 300\n"), "{written}");
+        assert!(written.contains("\ndock results float 168\n"), "{written}");
+        assert!(written.contains("\nfloat results 90 40\n"), "{written}");
+        let read = Settings::parse(&written);
+        assert_eq!(read.dock, settings.dock);
     }
 
     #[test]
