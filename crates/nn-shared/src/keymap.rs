@@ -449,12 +449,31 @@ const DEFAULTS: &[(Action, &str)] = &[
 #[derive(Debug, Clone, PartialEq)]
 pub struct Keymap {
     bindings: Vec<(Chord, Action)>,
+    /// The chords given to plugin commands, which are not `Action`s.
+    ///
+    /// A plugin's rows are a module name and a command name, and both are the
+    /// plugin's own words: an index would be the position of a row in a list
+    /// that changes when a plugin is installed or disabled, so a binding written
+    /// today would run a different command tomorrow. The names are the stable
+    /// half, and they are what `settings.txt` and `shortcuts.xml` carry.
+    plugins: Vec<PluginChord>,
+}
+
+/// One plugin command and the chord that runs it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PluginChord {
+    /// The plugin's name, as its folder and its menu row name it.
+    pub module: String,
+    /// The command's name inside that plugin.
+    pub command: String,
+    pub chord: Chord,
 }
 
 impl Default for Keymap {
     fn default() -> Self {
         let mut keymap = Keymap {
             bindings: Vec::with_capacity(DEFAULTS.len()),
+            plugins: Vec::new(),
         };
         for (action, text) in DEFAULTS {
             // A malformed default is a bug, not a runtime condition: the test
@@ -477,7 +496,9 @@ impl Keymap {
         if self.bindings.iter().any(|(c, a)| *c == chord && *a == action) {
             return;
         }
-        self.bindings.retain(|(c, _)| *c != chord);
+        // A chord given to a menu row is taken from a plugin's row as well, for
+        // the same reason: one key, one command.
+        self.forget_chord(chord);
         self.bindings.push((chord, action));
     }
 
@@ -520,6 +541,68 @@ impl Keymap {
     /// Every binding, in the order they were made.
     pub fn bindings(&self) -> &[(Chord, Action)] {
         &self.bindings
+    }
+
+    /// Gives `chord` to a plugin's command, taking it from whatever held it.
+    ///
+    /// One key means one command, plugin or not: a chord taken from a menu row
+    /// leaves that row with no chord rather than with a second meaning, which is
+    /// the same rule [`Keymap::set`] follows.
+    pub fn set_plugin(&mut self, module: &str, command: &str, chord: Chord) {
+        self.forget_chord(chord);
+        if let Some(row) = self
+            .plugins
+            .iter_mut()
+            .find(|row| row.module == module && row.command == command)
+        {
+            row.chord = chord;
+            return;
+        }
+        self.plugins.push(PluginChord {
+            module: module.to_string(),
+            command: command.to_string(),
+            chord,
+        });
+    }
+
+    /// Removes the chord on a plugin's command, leaving the command unbound.
+    pub fn unbind_plugin(&mut self, module: &str, command: &str) {
+        self.plugins
+            .retain(|row| !(row.module == module && row.command == command));
+    }
+
+    /// Takes `chord` away from every command, plugin or menu row.
+    fn forget_chord(&mut self, chord: Chord) {
+        self.bindings.retain(|(held, _)| *held != chord);
+        self.plugins.retain(|row| row.chord != chord);
+    }
+
+    /// The plugin command `chord` runs, when one does.
+    ///
+    /// Asked after [`Keymap::lookup`], because a chord is held by one command or
+    /// none: the two lists cannot both answer.
+    pub fn plugin_at(&self, chord: &Chord) -> Option<&PluginChord> {
+        self.plugins.iter().find(|row| row.chord == *chord)
+    }
+
+    /// The chord bound to a plugin's command, when it has one.
+    pub fn plugin_chord(&self, module: &str, command: &str) -> Option<Chord> {
+        self.plugins
+            .iter()
+            .find(|row| row.module == module && row.command == command)
+            .map(|row| row.chord)
+    }
+
+    /// The chord shown beside a plugin's row in its menu, empty when it has none.
+    pub fn plugin_display(&self, module: &str, command: &str) -> String {
+        self.plugin_chord(module, command)
+            .map(Chord::render)
+            .unwrap_or_default()
+    }
+
+    /// Every plugin binding, in the order they were made.
+    pub fn plugin_bindings(&self) -> &[PluginChord] {
+        &self.plugins
     }
 
     /// Applies one `key <action> <chord>` line.
@@ -590,7 +673,28 @@ impl Keymap {
         self.bindings = renumbered;
     }
 
-    /// Renders every binding as a `key` line.
+    /// Applies one `plugin_key <module> <command> <chord>` line.
+    ///
+    /// The two names may hold spaces -- a plugin calls its rows what it likes --
+    /// so each is quoted when it has to be, and the reader is the same quoting
+    /// the writer uses. A line naming a chord that does not parse is skipped, so
+    /// a file written by a newer version still loads the rest.
+    pub fn parse_plugin_line(&mut self, value: &str) -> bool {
+        let Some((module, rest)) = take_quoted(value) else {
+            return false;
+        };
+        let Some((command, rest)) = take_quoted(rest) else {
+            return false;
+        };
+        let Some(chord) = Chord::parse(rest.trim()) else {
+            return false;
+        };
+        self.set_plugin(&module, &command, chord);
+        true
+    }
+
+    /// Renders every binding as a `key` line, and every plugin binding as a
+    /// `plugin_key` line after them.
     pub fn render(&self) -> String {
         let mut out = String::new();
         for (chord, action) in &self.bindings {
@@ -600,8 +704,60 @@ impl Keymap {
             out.push_str(&chord.render());
             out.push('\n');
         }
+        for row in &self.plugins {
+            out.push_str("plugin_key ");
+            out.push_str(&quote(&row.module));
+            out.push(' ');
+            out.push_str(&quote(&row.command));
+            out.push(' ');
+            out.push_str(&row.chord.render());
+            out.push('\n');
+        }
         out
     }
+}
+
+/// `text` in double quotes when a word would not read back as itself.
+///
+/// A name with a space, a quote or nothing in it needs the quotes; one without
+/// does not, which keeps the common line `plugin_key auto-detect tidy Ctrl+Alt+T`.
+fn quote(text: &str) -> String {
+    let awkward =
+        text.is_empty() || text.contains(char::is_whitespace) || text.contains('"') || text.contains('\\');
+    if awkward {
+        let escaped = text.replace('\\', "\\\\").replace('"', "\\\"");
+        format!("\"{escaped}\"")
+    } else {
+        text.to_string()
+    }
+}
+
+/// The first word of `text`, unquoted, and what follows it.
+///
+/// A quoted word may hold spaces and the two escapes [`quote`] writes; a bare
+/// one ends at the first space. `None` when there is no word at all.
+fn take_quoted(text: &str) -> Option<(String, &str)> {
+    let text = text.trim_start();
+    if text.is_empty() {
+        return None;
+    }
+    if let Some(rest) = text.strip_prefix('"') {
+        let mut out = String::new();
+        let mut chars = rest.char_indices();
+        while let Some((index, ch)) = chars.next() {
+            match ch {
+                '"' => return Some((out, &rest[index + 1..])),
+                '\\' => match chars.next() {
+                    Some((_, next)) => out.push(next),
+                    None => return None,
+                },
+                other => out.push(other),
+            }
+        }
+        return None;
+    }
+    let end = text.find(char::is_whitespace).unwrap_or(text.len());
+    Some((text[..end].to_string(), &text[end..]))
 }
 
 #[cfg(test)]
@@ -616,6 +772,83 @@ mod tests {
     fn every_default_chord_parses() {
         let keymap = Keymap::default();
         assert_eq!(keymap.bindings().len(), DEFAULTS.len());
+    }
+
+    #[test]
+    fn a_plugin_binding_round_trips_through_the_file_and_the_names_are_quoted() {
+        let mut keymap = Keymap::default();
+        keymap.set_plugin("auto-detect", "Tidy up", chord("Ctrl+Alt+T"));
+        keymap.set_plugin("a \"quoted\" module", "x", chord("Ctrl+Alt+Y"));
+        let written = keymap.render();
+        // A name with a space is quoted, so the line reads back as the same two
+        // words; a plain one is not, and the common line stays short.
+        assert!(
+            written.contains("plugin_key auto-detect \"Tidy up\" Ctrl+Alt+T"),
+            "{written}"
+        );
+        assert!(written.contains("\"a \\\"quoted\\\" module\""), "{written}");
+        let mut read = Keymap {
+            bindings: Vec::new(),
+            plugins: Vec::new(),
+        };
+        for line in written.lines() {
+            if let Some(rest) = line.strip_prefix("plugin_key ") {
+                assert!(read.parse_plugin_line(rest));
+            }
+        }
+        assert_eq!(read.plugin_bindings(), keymap.plugin_bindings());
+        assert_eq!(
+            read.plugin_chord("auto-detect", "Tidy up"),
+            Some(chord("Ctrl+Alt+T"))
+        );
+        assert_eq!(read.plugin_display("a \"quoted\" module", "x"), "Ctrl+Alt+Y");
+        // A row the file does not name has no chord, and a line that does not
+        // parse is skipped rather than guessed.
+        assert_eq!(read.plugin_chord("auto-detect", "other"), None);
+        assert!(!read.parse_plugin_line("auto-detect"));
+        assert!(!read.parse_plugin_line("\"auto-detect\" \"Tidy\" Ctrl+Banana"));
+    }
+
+    #[test]
+    fn a_plugin_chord_is_taken_from_the_row_that_held_it() {
+        let mut keymap = Keymap::default();
+        let save = keymap.chord_of(Action::Save).expect("Save has a chord");
+        keymap.set_plugin("format", "tidy", save);
+        // One key means one command: Save gave its chord up rather than sharing
+        // it, and the plugin's row is what the key runs now.
+        assert_eq!(keymap.lookup(&save), None);
+        assert_eq!(keymap.chord_of(Action::Save), None);
+        assert_eq!(
+            keymap.plugin_at(&save).map(|row| row.command.as_str()),
+            Some("tidy")
+        );
+        // And a chord given back to a menu row takes it away again.
+        keymap.set(Action::Save, save);
+        assert!(keymap.plugin_at(&save).is_none());
+        // Unbinding a plugin row leaves nothing behind but the other rows.
+        let other = chord("Ctrl+Alt+T");
+        keymap.set_plugin("format", "tidy", other);
+        keymap.unbind_plugin("format", "tidy");
+        assert!(keymap.plugin_at(&other).is_none());
+        assert!(keymap.plugin_bindings().is_empty());
+    }
+
+    #[test]
+    fn a_settings_file_carries_the_plugin_lines_and_its_shape_is_unchanged() {
+        let mut settings = crate::settings::Settings::default();
+        let mut keymap = Keymap::default();
+        keymap.set_plugin("format", "tidy", chord("Ctrl+Alt+T"));
+        settings.keymap = keymap;
+        let written = settings.render();
+        assert!(
+            written.contains("plugin_key format tidy Ctrl+Alt+T"),
+            "{written}"
+        );
+        let read = crate::settings::Settings::parse(&written);
+        assert_eq!(
+            read.keymap.plugin_chord("format", "tidy"),
+            Some(chord("Ctrl+Alt+T"))
+        );
     }
 
     #[test]
@@ -935,6 +1168,7 @@ mod tests {
         let keymap = Keymap::default();
         let mut parsed = Keymap {
             bindings: Vec::new(),
+            plugins: Vec::new(),
         };
         for line in keymap.render().lines() {
             let mut parts = line.split(' ');

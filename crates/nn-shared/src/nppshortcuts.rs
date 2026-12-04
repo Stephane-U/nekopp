@@ -147,7 +147,24 @@ pub fn render_shortcuts(keymap: &Keymap, runs: &RunList) -> Export {
         ));
     }
     text.push_str("    </UserDefinedCommands>\n");
-    text.push_str("    <PluginCommands>\n    </PluginCommands>\n");
+    // A plugin's rows are not menu command numbers, so they cannot go in
+    // `<InternalCommands>`. Notepad++ keeps them here: one `<PluginCmd>` per
+    // binding, the command's own name on the element and `<module>::<command>` as
+    // its text, which is the pair the plugin host knows a row by.
+    text.push_str("    <PluginCommands>\n");
+    for row in keymap.plugin_bindings() {
+        let key = row.chord.key.to_vk().unwrap_or(0);
+        text.push_str(&format!(
+            "        <PluginCmd name=\"{}\" Ctrl=\"{}\" Alt=\"{}\" Shift=\"{}\" Key=\"{key}\">{}::{}</PluginCmd>\n",
+            escape(&row.command),
+            yes_no(row.chord.ctrl),
+            yes_no(row.chord.alt),
+            yes_no(row.chord.shift),
+            escape(&row.module),
+            escape(&row.command),
+        ));
+    }
+    text.push_str("    </PluginCommands>\n");
     text.push_str("</NotepadPlus>\n");
 
     Export {
@@ -334,6 +351,31 @@ pub fn commands_in(text: &str) -> Vec<(RunCommand, Option<Chord>)> {
             continue;
         }
         out.push((RunCommand::new(command), chord_of(&element)));
+    }
+    out
+}
+
+/// The plugin bindings a `shortcuts.xml` names, with the chord each one carries.
+///
+/// The element's text is `module::command`, which is what Notepad++ writes and
+/// what its own reader takes apart again. A row whose text has no `::`, or whose
+/// chord has no virtual-key code, is skipped rather than guessed: a binding put
+/// on the wrong command runs the wrong thing.
+pub fn plugin_commands_in(text: &str) -> Vec<(String, String, Chord)> {
+    let mut out = Vec::new();
+    for element in elements(text, "PluginCmd") {
+        let Some(chord) = chord_of(&element) else {
+            continue;
+        };
+        let body = unescape(element.body);
+        let Some((module, command)) = body.trim().split_once("::") else {
+            continue;
+        };
+        let (module, command) = (module.trim(), command.trim());
+        if module.is_empty() || command.is_empty() {
+            continue;
+        }
+        out.push((module.to_string(), command.to_string(), chord));
     }
     out
 }
@@ -531,6 +573,55 @@ mod tests {
         // comes back as the one that was bound.
         assert_eq!(command.command, runs.commands()[0].command);
         assert_eq!(read_chord, Some(chord("Ctrl+Alt+8")));
+    }
+
+    #[test]
+    fn a_plugin_chord_is_written_into_plugin_commands_and_reads_back() {
+        let mut keymap = Keymap::default();
+        keymap.set_plugin("ConTeXt", "Show outline", chord("Ctrl+Alt+P"));
+        keymap.set_plugin("NppExport", "Copy RTF", chord("Ctrl+Alt+R"));
+        let export = render_shortcuts(&keymap, &RunList::default());
+        // The element's text is `module::command`, which is the pair a plugin
+        // host knows a row by; the name attribute is the row's own label.
+        assert!(export.text.contains(concat!(
+            r#"<PluginCmd name="Show outline" Ctrl="yes" Alt="yes" Shift="no" Key="80">"#,
+            "ConTeXt::Show outline</PluginCmd>",
+        )), "{}", export.text);
+        let read = plugin_commands_in(&export.text);
+        assert_eq!(read.len(), 2);
+        assert_eq!(
+            read[0],
+            (
+                "ConTeXt".to_string(),
+                "Show outline".to_string(),
+                chord("Ctrl+Alt+P")
+            )
+        );
+        assert_eq!(
+            read[1],
+            (
+                "NppExport".to_string(),
+                "Copy RTF".to_string(),
+                chord("Ctrl+Alt+R")
+            )
+        );
+    }
+
+    #[test]
+    fn a_plugin_row_without_a_name_or_a_chord_is_skipped() {
+        let text = concat!(
+            "<NotepadPlus><PluginCommands>\n",
+            r#"<PluginCmd name="A" Ctrl="yes" Alt="no" Shift="no" Key="0">Mod::Cmd</PluginCmd>"#,
+            "\n",
+            r#"<PluginCmd name="B" Ctrl="yes" Alt="no" Shift="no" Key="80">NoSeparator</PluginCmd>"#,
+            "\n",
+            r#"<PluginCmd name="C" Ctrl="yes" Alt="no" Shift="no" Key="81">::Cmd</PluginCmd>"#,
+            "\n",
+            "</PluginCommands></NotepadPlus>",
+        );
+        // No virtual-key code, no `::`, or an empty half: each would put a
+        // binding on the wrong command, so none of them is guessed.
+        assert!(plugin_commands_in(text).is_empty());
     }
 
     #[test]

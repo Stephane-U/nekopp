@@ -2227,6 +2227,11 @@ reads as a bug rather than as an empty list. A folder that holds plugins gets no
 such row -- saying "none installed" about five installed plugins would be worse
 than saying nothing.
 
+A plugin's command shows the chord it was given, in the submenu and beside the
+row, and that chord fires from the document as well: a plugin's key is looked up
+by the plugin's name and the command's name, so it keeps working whatever order
+the manager lists the plugins in.
+
 Plugins are described in "Plugins".
 
 - Manage Plugins...
@@ -5202,6 +5207,14 @@ the previous command, so the keymap cannot contain a chord with two meanings and
 the editor cannot have a command that fires or does not fire depending on the
 order of a linear scan.
 
+A plugin's commands are in the same list, after the fixed rows and the saved
+ones: one row per command of every running plugin, labelled `Minify (JSON)`, so
+two plugins that both offer a `Minify` stay apart. The row holds the plugin's
+name and the command's, not a position in the manager, because a chord is saved
+to a file and the index of a plugin changes when another one is installed. A
+chord given to a plugin's row is taken from any row that held it before, menu or
+plugin, and the plugin's submenu shows it beside the command.
+
 Both front-ends show the same list: the window as a dialog and the terminal as a
 box of cells, with the same commands in the same order and the same rules. The
 terminal offers only the chords it can send -- a control letter, `Ctrl+Space`,
@@ -5220,6 +5233,8 @@ The keymap is stored in `settings.txt` as one line per binding:
 key new Ctrl+N
 key find Ctrl+F
 key move_to_other_view Ctrl+Alt+Shift+Right
+plugin_key JSON Minify Ctrl+Alt+M
+plugin_key "Auto Detect" "Tidy Up" Ctrl+Alt+T
 ```
 
 The left-hand side is the command's stable name -- the same word the settings file
@@ -5227,6 +5242,14 @@ has used since the first version, derived from the enum by hand rather than from
 its `Debug` output, because a user's `key` lines have to keep meaning the same
 thing across versions. A line naming a command this build does not know is
 reported and skipped, so a file written by a newer version still loads the rest.
+
+A plugin's binding is written `plugin_key <plugin> <command> <chord>` rather
+than `key`, because the command it names is not one of this editor's: it belongs
+to a module that may have been removed since. The two names are quoted when they
+hold a space, a quote or a backslash and left bare otherwise, so the common line
+stays one word after another. A line naming a plugin that is not running is kept
+in the file and does nothing until that plugin is there again -- the chord is the
+user's, and deleting it because a folder was empty one afternoon would be a loss.
 
 ### Notepad++ interoperability
 

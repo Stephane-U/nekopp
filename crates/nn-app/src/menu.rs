@@ -265,14 +265,25 @@ fn plugin_items(plugins: &[PluginMenu], catalog: Option<&Catalog>) -> Vec<Item> 
 /// A submenu row has no chord of its own: the arrow is drawn where the shortcut
 /// column would be, and a chord beside it would read as the chord for opening the
 /// submenu.
-fn set_shortcuts(keymap: &Keymap, items: &mut [Item]) {
+///
+/// A plugin's row is the one that cannot ask the keymap about its `Action`: the
+/// binding is keyed by the plugin's name and the command's, so the row is
+/// resolved against the inventory the bar was handed before the keymap is asked.
+fn set_shortcuts(keymap: &Keymap, plugins: &[PluginMenu], items: &mut [Item]) {
     for item in items {
         if item.separator || item.is_submenu() {
             item.shortcut = String::new();
         } else {
-            item.shortcut = keymap.display(item.action);
+            item.shortcut = match item.action {
+                Action::Plugin(module, command) => plugins
+                    .get(module)
+                    .and_then(|plugin| plugin.commands.get(command).map(|row| (plugin, row)))
+                    .map(|(plugin, row)| keymap.plugin_display(&plugin.name, row))
+                    .unwrap_or_default(),
+                action => keymap.display(action),
+            };
         }
-        set_shortcuts(keymap, &mut item.children);
+        set_shortcuts(keymap, plugins, &mut item.children);
     }
 }
 
@@ -459,8 +470,9 @@ impl MenuBar {
     /// Called whenever the rows or the keymap change, so the two cannot drift.
     fn refresh_shortcuts(&mut self) {
         let keymap = &self.keymap;
+        let plugins = &self.plugins;
         for menu in &mut self.menus {
-            set_shortcuts(keymap, &mut menu.items);
+            set_shortcuts(keymap, plugins, &mut menu.items);
         }
         self.shaped = false;
     }
@@ -1433,6 +1445,7 @@ mod tests {
     use super::*;
     use crate::settings::ThemeChoice;
     use nn_core::{CodePage, Encoding};
+    use crate::keymap::Chord;
 
     fn bar() -> MenuBar {
         MenuBar::new(
@@ -2800,6 +2813,45 @@ mod tests {
         assert_eq!(items.len(), 5);
         assert_eq!(items[4].label, "XML");
         assert_eq!(items[4].children[0].action, Action::Plugin(1, 0));
+    }
+
+    #[test]
+    fn a_plugin_command_shows_the_chord_it_was_given() {
+        let mut b = bar();
+        b.set_plugins(&plugins(&[
+            ("JSON", true, &["Pretty Print", "Minify"]),
+            ("XML", true, &["Linearize"]),
+        ]));
+        // The chord is looked up in the plugin's own list, not by the row's
+        // position in the inventory: the second plugin's row must not wear the
+        // first plugin's chord.
+        let mut keymap = Keymap::default();
+        keymap.set_plugin(
+            "XML",
+            "Linearize",
+            Chord::parse("Ctrl+Alt+L").expect("chord"),
+        );
+        keymap.set_plugin(
+            "JSON",
+            "Minify",
+            Chord::parse("Ctrl+Alt+M").expect("chord"),
+        );
+        b.set_keymap(keymap.clone());
+        let shortcuts = |b: &MenuBar| -> Vec<String> {
+            let items = &b.menus[PLUGIN_MENU].items;
+            vec![
+                items[4].shortcut.clone(),
+                items[4].children[0].shortcut.clone(),
+                items[4].children[1].shortcut.clone(),
+                items[5].children[0].shortcut.clone(),
+            ]
+        };
+        assert_eq!(shortcuts(&b), ["", "", "Ctrl+Alt+M", "Ctrl+Alt+L"]);
+        // A plugin that is not in the inventory has no chord to show, and an
+        // empty column is what a row with no key looks like.
+        keymap.set_plugin("Absent", "Nothing", Chord::parse("F9").expect("chord"));
+        b.set_keymap(keymap);
+        assert_eq!(shortcuts(&b), ["", "", "Ctrl+Alt+M", "Ctrl+Alt+L"]);
     }
 
     #[test]

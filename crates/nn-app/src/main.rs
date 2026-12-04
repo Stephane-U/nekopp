@@ -7962,6 +7962,16 @@ impl State {
                 self.run(action);
                 return;
             }
+            // A plugin's rows are not `Action`s until the inventory says which
+            // one they are: the binding is the plugin's name and the command's,
+            // so the pair is resolved here rather than stored as an index that a
+            // reload would move.
+            if let Some(row) = self.settings.keymap.plugin_at(&chord).cloned() {
+                if let Some(action) = self.plugin_action(&row.module, &row.command) {
+                    self.run(action);
+                }
+                return;
+            }
         }
 
         // The hint's overloads, after the keymap so a binding still wins. `Alt`
@@ -12035,6 +12045,23 @@ impl State {
         self.status.set_message(Some(message));
     }
 
+    /// The `Action::Plugin` a plugin's own two names stand for today.
+    ///
+    /// The inventory is asked rather than remembered: a plugin disabled since the
+    /// chord was written is a row that is no longer there, and the answer is
+    /// `None` rather than a stale index into a list that changed shape.
+    fn plugin_action(&self, module: &str, command: &str) -> Option<Action> {
+        let inventory = self.plugins.inventory();
+        let index = inventory
+            .iter()
+            .position(|plugin| plugin.name == module && plugin.enabled)?;
+        let command = inventory[index]
+            .commands
+            .iter()
+            .position(|label| label == command)?;
+        Some(Action::Plugin(index, command))
+    }
+
     /// Rewrites the Plugins menu from the plugins the editor has now.
     ///
     /// The inventory crosses in its own order, because a submenu's position in
@@ -12403,7 +12430,21 @@ impl State {
             self.settings.macros.len(),
             self.settings.runs.len(),
         );
-        self.shortcuts.open_with(&self.settings.keymap, &saved);
+        // The plugin commands come after the saved rows: a plugin's rows are
+        // its own words, and a chord given to one is remembered by name.
+        let inventory: Vec<nn_shared::menu::PluginMenu> = self
+            .plugins
+            .inventory()
+            .into_iter()
+            .map(|plugin| nn_shared::menu::PluginMenu {
+                name: plugin.name,
+                enabled: plugin.enabled,
+                commands: plugin.commands,
+            })
+            .collect();
+        let plugins = nn_shared::menu::running_plugins(&inventory);
+        self.shortcuts
+            .open_with(&self.settings.keymap, &saved, &plugins);
         self.window.request_redraw();
     }
 

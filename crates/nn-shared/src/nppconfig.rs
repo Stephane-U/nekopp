@@ -38,7 +38,7 @@ use nn_core::UdlSet;
 
 use crate::action::Action;
 use crate::keymap::Chord;
-use crate::nppshortcuts::{commands_in, shortcuts_in};
+use crate::nppshortcuts::{commands_in, plugin_commands_in, shortcuts_in};
 use crate::settings::{
     Settings, ThemeChoice, MAX_FONT_SIZE, MAX_TAB_WIDTH, MIN_FONT_SIZE, MIN_TAB_WIDTH,
 };
@@ -90,6 +90,12 @@ pub struct Import {
     /// rows a user typed in Notepad++ arrive here as rows they can press, which
     /// is the half of the import a Linux user switching over would miss most.
     pub commands: Vec<(RunCommand, Option<Chord>)>,
+    /// The plugin bindings the installation had, by name.
+    ///
+    /// A plugin's rows are its own words rather than menu command numbers, so
+    /// they arrive as `(module, command, chord)` and `apply` puts them in the
+    /// keymap: a plugin installed here under the same name gets its chord back.
+    pub plugins: Vec<(String, String, Chord)>,
     /// Shortcut entries naming a command this build does not have.
     pub skipped: usize,
     /// The user-defined languages the installation had.
@@ -166,6 +172,7 @@ impl Import {
         self.keymap.extend(bindings);
         self.skipped += skipped;
         self.commands.extend(commands_in(text));
+        self.plugins.extend(plugin_commands_in(text));
     }
 
     /// Writes the import into `settings`, returning how many settings changed.
@@ -226,6 +233,20 @@ impl Import {
                 settings.keymap.set(*action, *chord);
                 changed += 1;
             }
+        }
+        // The plugin bindings last, so a file that names a chord for both a menu
+        // row and a plugin command leaves it with the plugin: that is the row
+        // only this file can restore.
+        for (module, command, chord) in &self.plugins {
+            if settings
+                .keymap
+                .plugin_chord(module, command)
+                .is_some_and(|held| held == *chord)
+            {
+                continue;
+            }
+            settings.keymap.set_plugin(module, command, *chord);
+            changed += 1;
         }
         changed
     }

@@ -114,10 +114,15 @@ impl Shortcuts {
         self.list.open(keymap);
     }
 
-    /// Opens the dialog with the saved macros and run commands after the fixed
-    /// rows, so a chord can be given to one of them.
-    pub fn open_with(&mut self, keymap: &Keymap, saved: &[Action]) {
-        self.list.open_with(keymap, saved);
+    /// Opens the dialog with the saved macros, the run commands and the plugin
+    /// commands after the fixed rows, so a chord can be given to any of them.
+    pub fn open_with(
+        &mut self,
+        keymap: &Keymap,
+        saved: &[Action],
+        plugins: &[(String, Vec<String>)],
+    ) {
+        self.list.open_with(keymap, saved, plugins);
     }
 
     /// Closes the dialog, discarding nothing: the caller already has the edits.
@@ -141,8 +146,8 @@ impl Shortcuts {
     }
 
     /// The highlighted command.
-    pub fn selected(&self) -> Action {
-        self.list.selected()
+    pub fn selected(&self) -> nn_shared::shortcuts::Row {
+        self.list.selected().clone()
     }
 
     /// The highlighted index.
@@ -207,9 +212,9 @@ impl Shortcuts {
         self.list.unbind_selected()
     }
 
-    /// The chord drawn on the right of `action`, or a dash when it has none.
-    pub fn value(&self, action: Action) -> String {
-        self.list.value(action)
+    /// The chord drawn on the right of `row`, or a dash when it has none.
+    pub fn value(&self, row: &nn_shared::shortcuts::Row) -> String {
+        self.list.value(row)
     }
 
     /// The width the dialog occupies.

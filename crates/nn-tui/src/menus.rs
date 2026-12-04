@@ -109,6 +109,12 @@ pub struct Menus {
     /// translation is a lookup applied where a label is drawn and where it is
     /// measured, which is why this is a field rather than a second tree.
     catalog: Option<Catalog>,
+    /// The plugins the bar was last built for, so a plugin row's chord column
+    /// can be resolved from the plugin's name and its command's.
+    plugins: Vec<nn_shared::menu::PluginMenu>,
+    /// The keymap the column was last filled from, kept so a plugin submenu
+    /// rebuilt later prints the chords it has now rather than none.
+    keymap: Keymap,
 }
 
 impl Menus {
@@ -151,7 +157,7 @@ impl Menus {
             themes: &themes,
         });
         for menu in &mut menus {
-            fill_shortcuts(keymap, &mut menu.items, erase);
+            fill_shortcuts(keymap, &[], &mut menu.items, erase);
         }
         let mut menus = Menus {
             menus,
@@ -161,6 +167,8 @@ impl Menus {
             // reads the same answer from.
             permanent: false,
             catalog: None,
+            plugins: Vec::new(),
+            keymap: keymap.clone(),
         };
         menus.add_split_rows();
         menus.add_rows_for_the_chords_a_terminal_cannot_send();
@@ -170,7 +178,7 @@ impl Menus {
         // that is the rule the audit pins, and it is why the caret pair carries
         // `Ctrl+Alt+Up` and `Down` on the Edit menu's rows.
         for menu in &mut menus.menus {
-            fill_shortcuts(keymap, &mut menu.items, erase);
+            fill_shortcuts(keymap, &[], &mut menu.items, erase);
         }
         menus
     }
@@ -332,6 +340,22 @@ impl Menus {
             }
         }
         menu.items = items;
+        // The rows were just built, so their chord column is empty: a plugin row
+        // that has a chord prints it, which is the same rule the shared tree's
+        // rows follow.
+        self.plugins = plugins
+            .iter()
+            .map(|plugin| nn_shared::menu::PluginMenu {
+                name: plugin.name.clone(),
+                enabled: plugin.enabled,
+                commands: plugin.commands.clone(),
+            })
+            .collect();
+        let keymap = self.keymap.clone();
+        let plugins = self.plugins.clone();
+        for menu in &mut self.menus {
+            fill_shortcuts(&keymap, &plugins, &mut menu.items, crate::keys::Erase::CtrlH);
+        }
     }
 
     /// Swaps in a catalogue, or clears it back to English with `None`.
@@ -940,17 +964,33 @@ fn cells_of(ch: char) -> usize {
 /// cannot keep. `Ctrl+Shift+S` is the clearest of them -- a terminal puts the
 /// same byte on the wire for it as for `Ctrl+S`, so printing it beside Save As
 /// would promise a user that the press saves a copy when it saves.
-fn fill_shortcuts(keymap: &Keymap, items: &mut [Item], erase: Erase) {
+fn fill_shortcuts(
+    keymap: &Keymap,
+    plugins: &[nn_shared::menu::PluginMenu],
+    items: &mut [Item],
+    erase: Erase,
+) {
     for item in items {
         if item.separator || !item.children.is_empty() {
             item.shortcut.clear();
+        } else if let Action::Plugin(module, command) = item.action {
+            // A plugin's chord is keyed by the plugin's name and the command's,
+            // so the row is resolved against the inventory before the keymap is
+            // asked -- the one row whose `Action` carries no name of its own.
+            item.shortcut = plugins
+                .get(module)
+                .and_then(|plugin| plugin.commands.get(command).map(|row| (plugin, row)))
+                .and_then(|(plugin, row)| keymap.plugin_chord(&plugin.name, row))
+                .filter(|chord| deliverable(chord, erase))
+                .map(|chord| chord.render())
+                .unwrap_or_default();
         } else {
             item.shortcut = match chord_for(keymap, item.action) {
                 Some(chord) if deliverable(&chord, erase) => keymap.display(item.action),
                 _ => String::new(),
             };
         }
-        fill_shortcuts(keymap, &mut item.children, erase);
+        fill_shortcuts(keymap, plugins, &mut item.children, erase);
     }
 }
 

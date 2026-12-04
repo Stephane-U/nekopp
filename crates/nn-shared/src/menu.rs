@@ -60,6 +60,21 @@ pub struct PluginMenu {
     pub commands: Vec<String>,
 }
 
+/// The plugin commands a reader can press or bind: one entry per running plugin,
+/// with its commands in the order it lists them.
+///
+/// The shortcut editor needs this list and the menu needs it: a row that exists
+/// in one and not the other is a chord nobody can give and a command nobody can
+/// find. The filter is the menu's own -- running, and with something to offer --
+/// so the two lists cannot drift.
+pub fn running_plugins(plugins: &[PluginMenu]) -> Vec<(String, Vec<String>)> {
+    plugins
+        .iter()
+        .filter(|plugin| plugin.enabled && !plugin.commands.is_empty())
+        .map(|plugin| (plugin.name.clone(), plugin.commands.clone()))
+        .collect()
+}
+
 /// One row of a dropdown.
 ///
 /// Labels are owned strings because the File menu carries the recent file list,

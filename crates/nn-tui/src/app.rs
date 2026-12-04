@@ -3532,7 +3532,27 @@ impl App {
         // chords it captures are exactly the chords that fire: a copy here would
         // let the box bind a key the shell never asks about.
         let chord = chord_of(key)?;
-        self.keymap.lookup(&chord)
+        if let Some(action) = self.keymap.lookup(&chord) {
+            return Some(action);
+        }
+        // A plugin's rows are not `Action`s until the inventory says which one
+        // they are: the binding names the plugin and the command, and the pair is
+        // resolved here so a reload cannot point it at another row.
+        let row = self.keymap.plugin_at(&chord)?;
+        self.plugin_action(&row.module, &row.command)
+    }
+
+    /// The `Action::Plugin` a plugin's own two names stand for today.
+    fn plugin_action(&self, module: &str, command: &str) -> Option<Action> {
+        let inventory = self.plugins.inventory();
+        let index = inventory
+            .iter()
+            .position(|plugin| plugin.name == module && plugin.enabled)?;
+        let command = inventory[index]
+            .commands
+            .iter()
+            .position(|label| label == command)?;
+        Some(Action::Plugin(index, command))
     }
 
     /// Runs a command chosen from a menu.
@@ -9586,7 +9606,21 @@ impl nn_shared::host::Host for App {
                     self.settings.macros.len(),
                     self.settings.runs.len(),
                 );
-                self.shortcuts.open_with(&self.settings.keymap, &saved)
+                // A plugin's rows come last, and a chord given to one is kept by
+                // the plugin's name and the command's, not by an index.
+                let inventory: Vec<nn_shared::menu::PluginMenu> = self
+                    .plugins
+                    .inventory()
+                    .into_iter()
+                    .map(|plugin| nn_shared::menu::PluginMenu {
+                        name: plugin.name,
+                        enabled: plugin.enabled,
+                        commands: plugin.commands,
+                    })
+                    .collect();
+                let plugins = nn_shared::menu::running_plugins(&inventory);
+                self.shortcuts
+                    .open_with(&self.settings.keymap, &saved, &plugins)
             }
             // The two rows that trade the keymap with Notepad++. The file's shape
             // is `nn_shared::nppshortcuts`', so what is here is the prompt and the
@@ -11208,6 +11242,25 @@ mod tests {
             std::env::remove_var("XDG_CONFIG_HOME");
         }
         let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_plugin_chord_does_nothing_when_that_plugin_is_not_installed() {
+        let mut app = app("one\n");
+        let chord = Chord::parse("Ctrl+Alt+P").unwrap();
+        app.settings_mut()
+            .keymap
+            .set_plugin("ConTeXt", "Show outline", chord);
+        app.apply_settings();
+        // The binding names a pair, not a row number, so the chord resolves to a
+        // command only when the plugin is there to name one. A key that is held
+        // by an absent plugin must not fall back to any other command.
+        assert_eq!(app.chord_action(Key::CtrlAlt('p')), None);
+        assert_eq!(app.plugin_action("ConTeXt", "Show outline"), None);
+        assert_eq!(
+            app.keymap.plugin_at(&chord).map(|row| row.command.as_str()),
+            Some("Show outline")
+        );
     }
 
     #[test]

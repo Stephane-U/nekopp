@@ -1889,6 +1889,13 @@ impl Settings {
                         );
                     }
                 }
+                // `plugin_key <module> <command> <chord>`: a plugin command has
+                // no `Action` of its own, so its two names are the binding's
+                // identity and the keymap reads the line itself. Not spelled
+                // `plugin`, which already means "this plugin is enabled".
+                "plugin_key" => {
+                    settings.keymap.parse_plugin_line(value);
+                }
                 _ => {}
             }
         }

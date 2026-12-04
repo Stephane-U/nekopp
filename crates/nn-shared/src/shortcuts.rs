@@ -94,6 +94,35 @@ pub fn row(action: Action, value: &str) -> String {
     format!("{}{}", pad(&action.label(), VALUE_COLUMN), value)
 }
 
+/// One row of the editor: a command of this build's, or one a plugin offers.
+///
+/// A plugin's command has no `Action` -- its identity is the plugin's own two
+/// names -- so the list holds both kinds and asks each for its label and its
+/// chord. Keeping them apart here, rather than as a second list beside the first,
+/// is what makes one cursor walk both.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Row {
+    /// A command of this editor's.
+    Action(Action),
+    /// A command a plugin offers.
+    Plugin {
+        /// The plugin's name, as its menu row names it.
+        module: String,
+        /// The command's name inside it.
+        command: String,
+    },
+}
+
+impl Row {
+    /// The word in the left column.
+    pub fn label(&self) -> String {
+        match self {
+            Row::Action(action) => action.label(),
+            Row::Plugin { module, command } => format!("{command} ({module})"),
+        }
+    }
+}
+
 /// The shortcut editor's state.
 pub struct List {
     open: bool,
@@ -105,8 +134,9 @@ pub struct List {
     capturing: bool,
     /// The keymap being edited. The caller reads this back after a change.
     keymap: Keymap,
-    /// The commands the list offers: the fixed ones, then the saved rows.
-    rows: Vec<Action>,
+    /// The rows the list offers: the fixed commands, the saved ones, then the
+    /// plugin rows.
+    rows: Vec<Row>,
 }
 
 impl List {
@@ -118,7 +148,11 @@ impl List {
             scroll: 0,
             capturing: false,
             keymap: Keymap::default(),
-            rows: Action::BINDABLE.to_vec(),
+            rows: Action::BINDABLE
+                .iter()
+                .copied()
+                .map(Row::Action)
+                .collect(),
         }
     }
 
@@ -128,7 +162,7 @@ impl List {
     /// the settings alone, and the caller compares the two rather than trusting the
     /// dialog to have told it.
     pub fn open(&mut self, keymap: &Keymap) {
-        self.open_with(keymap, &[]);
+        self.open_with(keymap, &[], &[]);
     }
 
     /// Opens the list on a copy of `keymap`, with `saved` after the fixed rows.
@@ -137,12 +171,24 @@ impl List {
     /// because their number is all this list needs and the settings are the
     /// caller's: a macro deleted while the dialog is open is a row that stops
     /// existing, and rebuilding the list is how that is said.
-    pub fn open_with(&mut self, keymap: &Keymap, saved: &[Action]) {
+    pub fn open_with(
+        &mut self,
+        keymap: &Keymap,
+        saved: &[Action],
+        plugins: &[(String, Vec<String>)],
+    ) {
         self.keymap = keymap.clone();
         self.rows = Action::BINDABLE
             .iter()
             .copied()
-            .chain(saved.iter().copied())
+            .map(Row::Action)
+            .chain(saved.iter().copied().map(Row::Action))
+            .chain(plugins.iter().flat_map(|(module, commands)| {
+                commands.iter().map(|command| Row::Plugin {
+                    module: module.clone(),
+                    command: command.clone(),
+                })
+            }))
             .collect();
         self.selected = 0;
         self.scroll = 0;
@@ -150,8 +196,8 @@ impl List {
         self.open = true;
     }
 
-    /// The commands the list offers, in the order it draws them.
-    pub fn rows(&self) -> &[Action] {
+    /// The rows the list offers, in the order it draws them.
+    pub fn rows(&self) -> &[Row] {
         &self.rows
     }
 
@@ -176,9 +222,9 @@ impl List {
         self.capturing
     }
 
-    /// The highlighted command.
-    pub fn selected(&self) -> Action {
-        self.rows[self.selected.min(self.rows.len() - 1)]
+    /// The highlighted row.
+    pub fn selected(&self) -> &Row {
+        &self.rows[self.selected.min(self.rows.len() - 1)]
     }
 
     /// The highlighted index.
@@ -243,11 +289,20 @@ impl List {
     /// no longer use.
     pub fn capture(&mut self, chord: Chord) -> bool {
         self.capturing = false;
-        let action = self.selected();
-        if self.keymap.lookup(&chord) == Some(action) {
-            return false;
+        match self.selected().clone() {
+            Row::Action(action) => {
+                if self.keymap.lookup(&chord) == Some(action) {
+                    return false;
+                }
+                self.keymap.set(action, chord);
+            }
+            Row::Plugin { module, command } => {
+                if self.keymap.plugin_chord(&module, &command) == Some(chord) {
+                    return false;
+                }
+                self.keymap.set_plugin(&module, &command, chord);
+            }
         }
-        self.keymap.set(action, chord);
         true
     }
 
@@ -256,17 +311,29 @@ impl List {
     /// Returns whether the keymap changed, so a command that was already unbound
     /// does not trigger a write.
     pub fn unbind_selected(&mut self) -> bool {
-        let action = self.selected();
-        if self.keymap.display(action).is_empty() {
-            return false;
+        match self.selected().clone() {
+            Row::Action(action) => {
+                if self.keymap.display(action).is_empty() {
+                    return false;
+                }
+                self.keymap.unbind(action);
+            }
+            Row::Plugin { module, command } => {
+                if self.keymap.plugin_chord(&module, &command).is_none() {
+                    return false;
+                }
+                self.keymap.unbind_plugin(&module, &command);
+            }
         }
-        self.keymap.unbind(action);
         true
     }
 
-    /// The chord drawn on the right of `action`, or a dash when it has none.
-    pub fn value(&self, action: Action) -> String {
-        let chord = self.keymap.display(action);
+    /// The chord drawn on the right of `row`, or a dash when it has none.
+    pub fn value(&self, row: &Row) -> String {
+        let chord = match row {
+            Row::Action(action) => self.keymap.display(*action),
+            Row::Plugin { module, command } => self.keymap.plugin_display(module, command),
+        };
         if chord.is_empty() {
             "-".to_string()
         } else {
@@ -282,10 +349,14 @@ impl List {
     pub fn lines(&self) -> Vec<String> {
         let mut out = vec![heading()];
         for index in self.scroll..self.scroll + self.visible_rows() {
-            let Some(action) = self.rows.get(index) else {
+            let Some(one) = self.rows.get(index) else {
                 break;
             };
-            out.push(row(*action, &self.value(*action)));
+            out.push(format!(
+                "{}{}",
+                pad(&one.label(), VALUE_COLUMN),
+                self.value(one)
+            ));
         }
         out
     }
@@ -314,15 +385,22 @@ mod tests {
     #[test]
     fn the_saved_rows_come_after_the_fixed_ones_and_keep_their_numbers() {
         let mut list = List::new();
-        list.open_with(&Keymap::default(), &saved_rows(2, 1));
+        list.open_with(&Keymap::default(), &saved_rows(2, 1), &[]);
         let rows = list.rows();
-        assert_eq!(&rows[..Action::BINDABLE.len()], Action::BINDABLE);
+        assert_eq!(
+            &rows[..Action::BINDABLE.len()],
+            Action::BINDABLE
+                .iter()
+                .copied()
+                .map(Row::Action)
+                .collect::<Vec<Row>>()
+        );
         assert_eq!(
             &rows[Action::BINDABLE.len()..],
             &[
-                Action::PlaySavedMacro(0),
-                Action::PlaySavedMacro(1),
-                Action::RunSaved(0)
+                Row::Action(Action::PlaySavedMacro(0)),
+                Row::Action(Action::PlaySavedMacro(1)),
+                Row::Action(Action::RunSaved(0))
             ]
         );
         // The last row is reachable by keyboard, which is what makes a chord
@@ -330,7 +408,7 @@ mod tests {
         for _ in 0..rows.len() + 4 {
             list.move_selection(1);
         }
-        assert_eq!(list.selected(), Action::RunSaved(0));
+        assert_eq!(list.selected(), &Row::Action(Action::RunSaved(0)));
         // And binding it writes a name that says which run command it was.
         list.begin_capture();
         assert!(list.capture(chord("Ctrl+Alt+9")));
@@ -345,9 +423,70 @@ mod tests {
     }
 
     #[test]
+    fn a_plugin_row_sits_after_the_saved_ones_and_binding_it_writes_a_plugin_line() {
+        let mut list = List::new();
+        let plugins = vec![
+            ("ConTeXt".to_string(), vec!["Show outline".to_string()]),
+            ("NppExport".to_string(), vec!["Copy RTF".to_string()]),
+        ];
+        list.open_with(&Keymap::default(), &saved_rows(1, 0), &plugins);
+        let count = list.rows().len();
+        let tail = list.rows()[count - 2..].to_vec();
+        assert_eq!(
+            tail,
+            &[
+                Row::Plugin {
+                    module: "ConTeXt".to_string(),
+                    command: "Show outline".to_string(),
+                },
+                Row::Plugin {
+                    module: "NppExport".to_string(),
+                    command: "Copy RTF".to_string(),
+                },
+            ]
+        );
+        // The label says which plugin the command belongs to, because two plugins
+        // may well offer a command of the same name.
+        assert_eq!(tail[0].label(), "Show outline (ConTeXt)");
+        // A plugin's row has no chord until one is given to it.
+        assert_eq!(list.value(&tail[0]), "-");
+        list.set_selected(count - 1);
+        list.begin_capture();
+        assert!(list.capture(chord("Ctrl+Alt+P")));
+        assert!(
+            list.keymap()
+                .render()
+                .contains("plugin_key NppExport \"Copy RTF\" Ctrl+Alt+P"),
+            "{}",
+            list.keymap().render()
+        );
+        // The row now draws its chord, and taking it back empties the row again.
+        assert_eq!(list.value(&tail[1]), "Ctrl+Alt+P");
+        assert!(list.unbind_selected());
+        assert_eq!(list.value(&tail[1]), "-");
+        assert!(!list.keymap().render().contains("plugin_key"));
+    }
+
+    #[test]
+    fn a_plugin_row_is_not_drawn_when_no_plugin_offers_commands() {
+        // The common case: nothing installed, or nothing that declares a command.
+        // The list must not grow a heading or a blank row for it.
+        let mut list = List::new();
+        list.open_with(&Keymap::default(), &[], &[("Idle".to_string(), Vec::new())]);
+        assert_eq!(list.rows().len(), Action::BINDABLE.len());
+    }
+
+    #[test]
     fn a_list_opened_without_saved_rows_is_the_fixed_list() {
         let list = open();
-        assert_eq!(list.rows(), Action::BINDABLE);
+        assert_eq!(
+            list.rows(),
+            Action::BINDABLE
+                .iter()
+                .copied()
+                .map(Row::Action)
+                .collect::<Vec<Row>>()
+        );
         assert_eq!(list.visible_rows(), VISIBLE.min(Action::BINDABLE.len()));
     }
 
@@ -368,7 +507,7 @@ mod tests {
     #[test]
     fn the_first_row_is_the_first_bindable_command_and_the_cursor_clamps() {
         let mut list = open();
-        assert_eq!(list.selected(), Action::BINDABLE[0]);
+        assert_eq!(list.selected(), &Row::Action(Action::BINDABLE[0]));
         list.move_selection(-1);
         assert_eq!(list.selected_index(), 0);
         list.move_selection(1000);
@@ -428,7 +567,7 @@ mod tests {
         list.set_selected(0);
         assert!(list.unbind_selected());
         assert_eq!(list.keymap().display(Action::BINDABLE[0]), "");
-        assert_eq!(list.value(Action::BINDABLE[0]), "-");
+        assert_eq!(list.value(&Row::Action(Action::BINDABLE[0])), "-");
         // Unbinding what is already unbound is not a change, so nothing is written.
         assert!(!list.unbind_selected());
     }
