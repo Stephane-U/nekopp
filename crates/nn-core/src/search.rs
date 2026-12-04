@@ -23,9 +23,20 @@
 //!
 //! A [`Search`] is compiled once and reused. Compiling a regex per keystroke
 //! would dominate the cost of searching a small file.
+//!
+//! Two engines read a regular expression. A pattern that spells a lookaround
+//! assertion, an atomic group or a possessive repeat is compiled by
+//! [`crate::backtrack`], which is a backtracking matcher and can therefore be
+//! told how to reach a match as well as which strings it accepts; everything
+//! else is compiled by the `regex` crate, whose linear scan is what makes a
+//! plain search cheap. The choice is made from the text of the pattern, so a
+//! reader can see which engine read theirs, and the row that wanted the three
+//! constructs -- the manual's own worked examples use them -- is what put the
+//! second engine here.
 
 use std::ops::Range;
 
+use crate::backtrack;
 use crate::document::Document;
 use crate::replace;
 use crate::editor::Editor;
@@ -163,6 +174,9 @@ enum Matcher {
         case_sensitive: bool,
     },
     Regex(regex::Regex),
+    /// A pattern read by the other engine, because it spells something the
+    /// `regex` crate cannot express.
+    Backtrack(backtrack::Pattern),
 }
 
 impl Search {
@@ -173,17 +187,31 @@ impl Search {
     pub fn new(pattern: &str, options: SearchOptions) -> Result<Self, SearchError> {
         let matcher = match options.mode {
             SearchMode::Regex if !pattern.is_empty() => {
-                let re = regex::RegexBuilder::new(pattern)
-                    .case_insensitive(!options.case_sensitive)
-                    .dot_matches_new_line(options.dot_matches_newline)
-                    // `^` and `$` are the ends of a *line*, which is what the
-                    // manual's examples assume: `^int` finds a declaration on any
-                    // line, not only the first. `\A` and `\z` are still the ends
-                    // of the whole document for a pattern that wants those.
-                    .multi_line(true)
-                    .build()
-                    .map_err(|e| SearchError(e.to_string()))?;
-                Matcher::Regex(re)
+                if backtrack::needs_backtracking(pattern) {
+                    let program = backtrack::Pattern::new(
+                        pattern,
+                        backtrack::Flags {
+                            case_insensitive: !options.case_sensitive,
+                            dot_matches_newline: options.dot_matches_newline,
+                            multi_line: true,
+                        },
+                    )
+                    .map_err(SearchError)?;
+                    Matcher::Backtrack(program)
+                } else {
+                    let re = regex::RegexBuilder::new(pattern)
+                        .case_insensitive(!options.case_sensitive)
+                        .dot_matches_new_line(options.dot_matches_newline)
+                        // `^` and `$` are the ends of a *line*, which is what the
+                        // manual's examples assume: `^int` finds a declaration on
+                        // any line, not only the first. `\A` and `\z` are still
+                        // the ends of the whole document for a pattern that wants
+                        // those, and the other engine reads them the same way.
+                        .multi_line(true)
+                        .build()
+                        .map_err(|e| SearchError(e.to_string()))?;
+                    Matcher::Regex(re)
+                }
             }
             // An empty pattern compiles to a matcher that never matches, which
             // keeps callers from special-casing the empty find field.
@@ -223,7 +251,7 @@ impl Search {
     pub fn is_empty(&self) -> bool {
         match &self.matcher {
             Matcher::Literal { needle, .. } => needle.is_empty(),
-            Matcher::Regex(_) => false,
+            Matcher::Regex(_) | Matcher::Backtrack(_) => false,
         }
     }
 
@@ -280,6 +308,11 @@ impl Search {
                 case_sensitive,
             } => literal_matches(text, needle, *case_sensitive),
             Matcher::Regex(re) => re.find_iter(text).map(|m| (m.start(), m.end())).collect(),
+            Matcher::Backtrack(program) => program
+                .find_all(text)
+                .into_iter()
+                .map(|range| (range.start, range.end))
+                .collect(),
         }
     }
 
@@ -349,51 +382,84 @@ impl Search {
     /// and `\1` names a group the same way `$1` does. This is only the part that
     /// finds the captures.
     pub fn expand_in_text(&self, text: &str, range: Range<usize>, replacement: &str) -> String {
+        self.expand_at(text, range, replacement)
+    }
+
+    /// The replacement for the match at `range`, from whichever engine found it.
+    ///
+    /// `range` is a byte range, which is what both engines speak and what
+    /// [`Search::find_in_text`] yields. The escapes read even when the groups
+    /// cannot: a `\n` in a replacement is a line ending whether or not the match
+    /// beside it was found.
+    fn expand_at(&self, text: &str, range: Range<usize>, replacement: &str) -> String {
         let escapes = self.mode != SearchMode::Normal;
-        let Matcher::Regex(re) = &self.matcher else {
-            return replace::format(replacement, None, escapes);
-        };
-        // `range` is a byte range, which is the unit the regex engine speaks and
-        // the unit `find_in_text` yields.
-        let Some(caps) = re.captures_at(text, range.start) else {
-            return replace::format(replacement, None, escapes);
-        };
-        // `captures_at` may find a later match; only expand if it is ours, but
-        // the escapes still read: a `\n` in a replacement is a line ending
-        // whether or not the group beside it could be found.
-        if caps.get(0).map(|m| (m.start(), m.end())) != Some((range.start, range.end)) {
-            return replace::format(replacement, None, escapes);
+        match &self.matcher {
+            // Neither literal mode has a group, so there is nothing to read but
+            // the escapes.
+            Matcher::Literal { .. } => replace::format(replacement, None, escapes),
+            Matcher::Regex(re) => {
+                let Some(captures) = re.captures_at(text, range.start) else {
+                    return replace::format(replacement, None, escapes);
+                };
+                // `captures_at` may find a later match; only expand if it is ours.
+                if captures.get(0).map(|m| (m.start(), m.end()))
+                    != Some((range.start, range.end))
+                {
+                    return replace::format(replacement, None, escapes);
+                }
+                let groups = replace::Match {
+                    regex: re,
+                    captures: &captures,
+                };
+                replace::format(replacement, Some(&groups), escapes)
+            }
+            Matcher::Backtrack(program) => {
+                let Some(found) = program.match_at(text, range.start) else {
+                    return replace::format(replacement, None, escapes);
+                };
+                if found.groups[0].as_ref() != Some(&range) {
+                    return replace::format(replacement, None, escapes);
+                }
+                let groups = FoundGroups {
+                    pattern: program,
+                    text,
+                    found,
+                };
+                replace::format(replacement, Some(&groups), escapes)
+            }
         }
-        let matched = replace::Match {
-            regex: re,
-            captures: &caps,
-        };
-        replace::format(replacement, Some(matched), escapes)
     }
 
     /// The same, for a range counted in characters and a document rather than a
     /// string.
     pub fn expand(&self, doc: &Document, range: Range<usize>, replacement: &str) -> String {
-        let escapes = self.mode != SearchMode::Normal;
-        let Matcher::Regex(re) = &self.matcher else {
-            return replace::format(replacement, None, escapes);
-        };
         let text = doc.text();
         let mut mapper = ByteToChar::new(&text);
         let start = mapper.byte_at(range.start);
         let end = mapper.byte_at(range.end);
-        let Some(caps) = re.captures_at(&text, start) else {
-            return replace::format(replacement, None, escapes);
-        };
-        // `captures_at` may find a later match; only expand if it is ours.
-        if caps.get(0).map(|m| (m.start(), m.end())) != Some((start, end)) {
-            return replace::format(replacement, None, escapes);
-        }
-        let matched = replace::Match {
-            regex: re,
-            captures: &caps,
-        };
-        replace::format(replacement, Some(matched), escapes)
+        self.expand_at(&text, start..end, replacement)
+    }
+}
+
+/// The groups of a match the other engine found, as a replacement reads them.
+struct FoundGroups<'a> {
+    pattern: &'a backtrack::Pattern,
+    text: &'a str,
+    found: backtrack::Found,
+}
+
+impl replace::Groups for FoundGroups<'_> {
+    fn text(&self, index: usize) -> Option<String> {
+        let range = self.found.groups.get(index)?.clone()?;
+        Some(self.text[range].to_string())
+    }
+
+    fn index_of(&self, name: &str) -> Option<usize> {
+        self.pattern
+            .names()
+            .iter()
+            .find(|(named, _)| named == name)
+            .map(|(_, index)| *index)
     }
 }
 
@@ -978,6 +1044,120 @@ mod tests {
         let hit = s.find_all(&d)[0].clone();
         assert_eq!(s.expand(&d, hit.clone(), r"\U$1\E $1"), "HELLO hello");
         assert_eq!(s.expand(&d, hit, r"\u$1"), "Hello");
+    }
+
+    fn reading(pattern: &str) -> Search {
+        search(
+            pattern,
+            SearchOptions {
+                mode: SearchMode::Regex,
+                ..Default::default()
+            },
+        )
+    }
+
+    #[test]
+    fn the_three_constructs_are_found_through_a_search() {
+        let d = doc("price: $12\nprice: 34\n");
+        // A look-behind: the number after a dollar sign and not the other one.
+        assert_eq!(reading(r"(?<=\$)\d+").find_all(&d), vec![8..10]);
+        // A look-ahead, negative: the lines that do not start with `price`.
+        let d = doc("price: 12\nother: 34\n");
+        assert_eq!(reading(r"^(?!price)\w+").find_all(&d), vec![10..15]);
+        // A possessive repeat cannot give a digit back, so the digit after it
+        // has nothing to match and only the plain repeat finds the number.
+        let d = doc("123");
+        assert_eq!(reading(r"\d+\d").find_all(&d), vec![0..3]);
+        assert!(reading(r"\d++\d").find_all(&d).is_empty());
+        // An atomic group, which is the same promise written another way.
+        assert!(reading(r"(?>a+)a").find_all(&doc("aaaa")).is_empty());
+    }
+
+    #[test]
+    fn a_replacement_reads_a_group_from_inside_an_assertion() {
+        let d = doc("<b>bold</b>");
+        let s = reading(r"(?<=<b>)(\w+)(?=</b>)");
+        let hit = s.find_all(&d)[0].clone();
+        assert_eq!(hit, 3..7);
+        assert_eq!(s.expand(&d, hit.clone(), "[$1]"), "[bold]");
+        assert_eq!(s.expand(&d, hit, r"[\1]"), "[bold]");
+
+        // A named group in a pattern the other engine reads.
+        let d = doc("x = 1");
+        let s = reading(r"(?<key>\w+) = (?<value>\d+)(?=$)");
+        let hit = s.find_all(&d)[0].clone();
+        assert_eq!(s.expand(&d, hit, "${value} <- ${key}"), "1 <- x");
+        // A name the pattern does not have stays as it was written.
+        let hit = s.find_all(&d)[0].clone();
+        assert_eq!(s.expand(&d, hit, "${nope}"), "${nope}");
+    }
+
+    #[test]
+    fn a_replacement_over_an_assertion_pattern_writes_every_match_at_once() {
+        let d = doc("a: 1\nb: 22\n");
+        let s = reading(r"^(\w): (?=\d)(\d+)$");
+        let (text, count) = s
+            .replace_in_text(&d.text(), "$1=$2")
+            .expect("two matches");
+        assert_eq!(count, 2);
+        assert_eq!(text, "a=1\nb=22\n");
+        // The same through the document, where offsets are characters.
+        let hits = s.find_all(&d);
+        assert_eq!(s.expand_all(&d, &hits, "$2:$1"), vec!["1:a", "22:b"]);
+    }
+
+    #[test]
+    fn a_plain_pattern_is_still_read_by_the_regex_crate() {
+        // `\p{Greek}` is a class only the crate knows, so a search that finds
+        // it proves the routing is by the text of the pattern and that ordinary
+        // patterns did not move to the other engine.
+        let d = doc("abc αβγ");
+        assert_eq!(reading(r"\p{Greek}+").find_all(&d), vec![4..7]);
+        assert!(!backtrack::needs_backtracking(r"\p{Greek}+"));
+        assert!(backtrack::needs_backtracking(r"(?=\p{Greek})"));
+        // And a pattern the crate refuses is refused, as it was before.
+        assert!(Search::new(
+            r"\p{NoSuchClass}",
+            SearchOptions {
+                mode: SearchMode::Regex,
+                ..Default::default()
+            }
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn an_assertion_pattern_keeps_the_switches_a_bar_sets() {
+        // Whole word, case and the assertion in one pattern: the number after
+        // `Total:` and not the one after `subtotal:`, either spelling of the
+        // word.
+        let d = doc("Total: 1\nsubtotal: 2\nTOTAL: 3\n");
+        let s = search(
+            r"(?<=^|\n)(?i:total): (\d+)",
+            SearchOptions {
+                mode: SearchMode::Regex,
+                case_sensitive: false,
+                whole_word: true,
+                ..Default::default()
+            },
+        );
+        assert_eq!(s.find_all(&d), vec![0..8, 21..29]);
+    }
+
+    #[test]
+    fn what_the_other_engine_cannot_read_is_an_error_in_the_bar() {
+        let error = match Search::new(
+            r"(?=a)\q",
+            SearchOptions {
+                mode: SearchMode::Regex,
+                ..Default::default()
+            },
+        ) {
+            Ok(_) => panic!("the engine read a pattern it does not know"),
+            Err(error) => error,
+        };
+        assert!(error.0.contains(r"`\q`"), "{error}");
+        assert!(error.0.contains("not an escape"), "{error}");
     }
 
     #[test]

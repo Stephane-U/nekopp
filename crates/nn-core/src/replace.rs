@@ -51,13 +51,30 @@ use regex::{Captures, Regex};
 /// it waits for a place to stand.
 pub const HELP: &str = "\\n \\t \\r \\\\ \\1..\\9 $1..$9 ${name} \\U \\L \\E \\u \\l";
 
-/// A match a replacement is being written for.
+/// What a replacement asks of the match it is written for.
+///
+/// A trait rather than the regex crate's `Captures`, because two engines find
+/// matches now and a replacement has no business knowing which one did: all it
+/// needs are the two questions below.
+pub trait Groups {
+    /// What group `index` found.
+    ///
+    /// `None` when the pattern has no such group, which is what keeps `$7` on a
+    /// two-group pattern as written. An empty string when the group exists and
+    /// took no part in this match -- `(a)|(b)` with `$2` when the first
+    /// alternative matched -- which is what makes a replacement over an
+    /// alternation predictable.
+    fn text(&self, index: usize) -> Option<String>;
+
+    /// The group `name` names, when the pattern names one.
+    fn index_of(&self, name: &str) -> Option<usize>;
+}
+
+/// A match of a pattern the `regex` crate compiled.
 ///
 /// Both halves are needed. The captures say what each group found, and the regex
-/// says which groups there are: a group that exists and did not take part --
-/// `(a)|(b)` with `$2` when the first alternative matched -- is an empty string,
-/// while `$3` on a two-group pattern is not a group at all and stays as written.
-/// Without the pattern the two cases are the same `None`, and one of them would
+/// says which groups there are: without the pattern, "a group that took no part"
+/// and "a group that does not exist" are the same `None`, and one of them would
 /// have to be guessed at.
 #[derive(Clone, Copy)]
 pub struct Match<'a> {
@@ -65,6 +82,26 @@ pub struct Match<'a> {
     pub regex: &'a Regex,
     /// Its groups, as this match found them.
     pub captures: &'a Captures<'a>,
+}
+
+impl Groups for Match<'_> {
+    fn text(&self, index: usize) -> Option<String> {
+        if index >= self.captures.len() {
+            return None;
+        }
+        Some(
+            self.captures
+                .get(index)
+                .map(|found| found.as_str().to_string())
+                .unwrap_or_default(),
+        )
+    }
+
+    fn index_of(&self, name: &str) -> Option<usize> {
+        self.regex
+            .capture_names()
+            .position(|named| named == Some(name))
+    }
 }
 
 /// `replacement` with its groups and escapes read.
@@ -76,7 +113,7 @@ pub struct Match<'a> {
 ///
 /// `escapes` is whether the mode reads escapes at all. Normal mode is literal
 /// text, and a reader who typed a backslash there meant the backslash.
-pub fn format(replacement: &str, matched: Option<Match<'_>>, escapes: bool) -> String {
+pub fn format(replacement: &str, matched: Option<&dyn Groups>, escapes: bool) -> String {
     let mut out = String::with_capacity(replacement.len());
     let mut casing = Casing::default();
     let mut chars = replacement.char_indices().peekable();
@@ -136,7 +173,7 @@ enum Action {
 }
 
 /// The escape at the start of `rest`, as the bytes it takes and what it does.
-fn escape(rest: &str, matched: Option<Match<'_>>) -> (usize, Action) {
+fn escape(rest: &str, matched: Option<&dyn Groups>) -> (usize, Action) {
     let mut chars = rest.chars();
     let Some(first) = chars.next() else {
         return (0, Action::Literal);
@@ -169,7 +206,7 @@ fn escape(rest: &str, matched: Option<Match<'_>>) -> (usize, Action) {
 /// The group reference at the start of `rest`, as the bytes it takes and what
 /// it stands for. `None` when there is no group reference there, or when it
 /// names a group the pattern does not have.
-fn group(rest: &str, matched: Option<Match<'_>>) -> Option<(usize, String)> {
+fn group(rest: &str, matched: Option<&dyn Groups>) -> Option<(usize, String)> {
     let matched = matched?;
     if let Some(body) = rest.strip_prefix('{') {
         let close = body.find('}')?;
@@ -178,16 +215,8 @@ fn group(rest: &str, matched: Option<Match<'_>>) -> Option<(usize, String)> {
         // own spelling and the one a reader copying its help will type.
         let text = match name.parse::<usize>() {
             Ok(index) => group_of(index, Some(matched))?,
-            Err(_) => {
-                if !matched.regex.capture_names().any(|named| named == Some(name)) {
-                    return None;
-                }
-                matched
-                    .captures
-                    .name(name)
-                    .map(|found| found.as_str().to_string())
-                    .unwrap_or_default()
-            }
+            // A name the pattern does not have leaves the reference as it was.
+            Err(_) => matched.text(matched.index_of(name)?)?,
         };
         return Some((2 + close, text));
     }
@@ -201,21 +230,8 @@ fn group(rest: &str, matched: Option<Match<'_>>) -> Option<(usize, String)> {
 }
 
 /// The text of capture group `index`, when the pattern has such a group.
-///
-/// A group that exists and did not take part in the match is empty, which is
-/// what makes a replacement over an alternation predictable.
-fn group_of(index: usize, matched: Option<Match<'_>>) -> Option<String> {
-    let matched = matched?;
-    if index >= matched.captures.len() {
-        return None;
-    }
-    Some(
-        matched
-            .captures
-            .get(index)
-            .map(|found| found.as_str().to_string())
-            .unwrap_or_default(),
-    )
+fn group_of(index: usize, matched: Option<&dyn Groups>) -> Option<String> {
+    matched?.text(index)
 }
 
 /// The case a stretch of the replacement is written in.
@@ -274,7 +290,7 @@ mod tests {
             regex: &re,
             captures: &caps,
         };
-        format(replacement, Some(matched), true)
+        format(replacement, Some(&matched), true)
     }
 
     #[test]

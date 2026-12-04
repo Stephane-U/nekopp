@@ -20,6 +20,7 @@
 
 pub mod api;
 pub mod backup;
+pub mod backtrack;
 pub mod complete;
 pub mod datetime;
 pub mod document;
