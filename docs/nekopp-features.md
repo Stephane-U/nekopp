@@ -3403,9 +3403,26 @@ name this editor has no class for is dropped rather than guessed at. Importing a
 as flattening its chrome colours into the theme, which is what makes one import
 supply both halves.
 
-The nineteen rows a table can hold are not in a dialog yet: the Style Configurator
-still edits the sixteen theme slots, and the per-language rows are edited in the
-file until the dialog grows a language list.
+The Style Configurator edits them. It is one list with two kinds of pane behind
+it: the first is the sixteen theme colours, and each table the set names is a pane
+of its own -- `Tab` walks them, and the title says which one is in front
+(`Style Configurator -- Python`). A table's pane is its nine categories, named as
+the theme names its first nine, so `Keyword` means the same thing in both. Opening
+the dialog from a Python document opens the Python pane when the file has one.
+
+A category row shows its colour and three letters, `#569CD6 b i U`, and `B`, `I`
+and `U` toggle the lit one: the file's `fontStyle` is those three bits, and this is
+the one place they are edited. A row the file does not name is created with the
+colour the dialog was showing, so setting bold on a category does not lose the
+colour the reader was looking at.
+
+The two panes are written at different moments, deliberately. A theme slot goes
+into `settings.txt` the moment it changes, which is what makes switching between
+light and dark keep the reader's edits. A table is held in the dialog until it
+closes, and written to `<config>/npp/<stem>.xml` then -- and only if something
+changed, because the file is rendered from the model and a `stylers.xml` from
+Notepad++ carries rows this build has no slot for. A dialog opened to look and
+closed again leaves the file exactly as it was.
 
 ### The Style Configurator
 

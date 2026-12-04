@@ -16,21 +16,41 @@
 //! The Style Configurator.
 //!
 //! Notepad++'s version is a two-pane dialog: a language list on the left, a style
-//! list on the right, and a font and colour picker under both. This is the part
-//! that matters — one row per colour the editor draws with, and a way to change
-//! it — without the language dimension, because this editor has one lexer.
+//! list on the right, and a font and colour picker under both. This is one list
+//! with two panes behind it -- `Tab` walks them -- because a flat list is what
+//! this dialog has always been and the second pane is one key away.
+//!
+//! The first pane is the sixteen colours the theme itself holds. The others are
+//! the per-language tables a `stylers.xml` carries: one pane per table the file
+//! names, and the set's own named default as the first of the sixteen -- the
+//! name `Normal Text` is the pane's title, not a row. A table's pane is its nine
+//! categories, which are the theme's first nine slots in the same order, so the
+//! two panes cannot disagree about what a category is called.
+//!
+//! A category has three attributes the theme's slots do not: bold, italic and
+//! underline. They are letters beside the hex value -- `#569CD6 B i u` -- and
+//! `B`, `I` and `U` on the keyboard toggle the lit one of the row in front.
 //!
 //! Colours are chosen from a fixed palette rather than a full picker. A picker
 //! means a hue wheel or three sliders and a hex field, which is a dialog of its
 //! own; a palette is one row of swatches and covers every colour a syntax theme
 //! actually uses. The palette is the one thing here that is a deliberate subset,
 //! and it is written down rather than hidden.
+//!
+//! What the dialog edits and what it writes are two different moments. A theme
+//! slot goes into the settings file the moment it changes, as it always has. A
+//! table is held in the dialog until it closes, and written then, and only if
+//! something changed: `Stylers::save` writes the model back, and a file a reader
+//! only opened to look at has to come out the way it went in.
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
 
+use nn_core::stylers::{Category, Stylers};
+use nn_core::{Style, Rgb8};
+
 use crate::quad::QuadRenderer;
-use crate::theme::{step, Theme, ToGpu};
+use crate::theme::{step, step_colour, Rgb, Theme, ToGpu};
 
 /// The width of the dialog, in pixels.
 const WIDTH: f32 = 460.0;
@@ -54,12 +74,78 @@ const SWATCH_WIDTH: f32 = 34.0;
 // window's alone.
 pub use nn_shared::theme::{effective_theme, record, Slot};
 
+/// One pane of the dialog: the theme's own colours, or one language's table.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pane {
+    /// The sixteen slots the theme holds.
+    Theme,
+    /// A language's nine categories, named by the table's key (`python`).
+    Language(String),
+}
+
+/// One row of the pane in front.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Row {
+    /// A theme colour: read from and written to the theme.
+    Slot(Slot),
+    /// A category of a language's table: read through the set, written to the
+    /// table.
+    Category(Style),
+}
+
+/// The three attributes a category carries, in the order the value shows them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Attribute {
+    Bold,
+    Italic,
+    Underline,
+}
+
+impl Attribute {
+    /// The letter the value column shows, lower case when it is not set.
+    fn letter(self, set: bool) -> char {
+        let letter = match self {
+            Attribute::Bold => 'B',
+            Attribute::Italic => 'I',
+            Attribute::Underline => 'U',
+        };
+        if set {
+            letter
+        } else {
+            letter.to_ascii_lowercase()
+        }
+    }
+
+    /// The font-style bit `Category::with_font_style` reads.
+    fn bit(self) -> u8 {
+        match self {
+            Attribute::Bold => 1,
+            Attribute::Italic => 2,
+            Attribute::Underline => 4,
+        }
+    }
+}
+
 /// The modal style list.
 pub struct StyleConfigurator {
     open: bool,
+    /// Which row of the pane in front is lit.
     selected: usize,
+    /// Which pane is in front.
+    pane: usize,
+    /// The panes: the theme's colours first, then the set's tables.
+    panes: Vec<Pane>,
     /// The theme being edited, so the dialog can show live colours.
     theme: Theme,
+    /// The style tables being edited.
+    ///
+    /// A copy, held from the moment the dialog opens: the window applies it to
+    /// both panes on every change so the text behind the box moves with it, and
+    /// writes it to the file when the box closes.
+    set: Stylers,
+    /// Whether anything in the set has changed, which is what decides whether
+    /// closing the dialog writes the file.
+    dirty: bool,
     title: Buffer,
     title_shaped: String,
     body: Buffer,
@@ -79,7 +165,11 @@ impl StyleConfigurator {
         Self {
             open: false,
             selected: 0,
+            pane: 0,
+            panes: vec![Pane::Theme],
             theme: Theme::DARK,
+            set: Stylers::new(nn_shared::styles::DEFAULT_STEM),
+            dirty: false,
             title: Buffer::new_empty(metrics),
             title_shaped: String::new(),
             body: Buffer::new_empty(metrics),
@@ -115,16 +205,39 @@ impl StyleConfigurator {
         self.metrics.line_height
     }
 
-    /// Opens the dialog on a copy of `theme`.
-    pub fn open(&mut self, theme: Theme) {
+    /// Opens the dialog on a copy of `theme` and `set`.
+    ///
+    /// `language` is the document in front's language, and opening on that
+    /// table when the set has one is what makes the dialog an answer to the
+    /// question a reader came in with. A language the file does not name opens
+    /// on the theme's own colours, because there is nothing of its own to edit.
+    pub fn open(&mut self, theme: Theme, set: Stylers, language: Option<&str>) {
         self.theme = theme;
         self.selected = 0;
+        self.dirty = false;
+        self.panes = vec![Pane::Theme];
+        let mut wanted = 0;
+        for table in &set.tables {
+            self.panes.push(Pane::Language(table.name.clone()));
+            if language.is_some_and(|label| set.own(label).map(|own| own.name.as_str()) == Some(table.name.as_str()))
+            {
+                wanted = self.panes.len() - 1;
+            }
+        }
+        self.pane = wanted;
+        self.set = set;
         self.open = true;
     }
 
-    /// Closes the dialog.
-    pub fn close(&mut self) {
+    /// Closes the dialog, answering whether the set needs writing.
+    ///
+    /// The answer is taken before the flag is cleared so a caller cannot read it
+    /// after: a dialog that closed over an unchanged file has nothing to save,
+    /// and rewriting it would drop the rows a Notepad++ file carries beyond this
+    /// model's nine categories.
+    pub fn close(&mut self) -> bool {
         self.open = false;
+        std::mem::take(&mut self.dirty)
     }
 
     /// Whether the dialog is showing.
@@ -137,9 +250,83 @@ impl StyleConfigurator {
         self.theme
     }
 
+    /// The style tables as edited so far.
+    pub fn set(&self) -> &Stylers {
+        &self.set
+    }
+
+    /// Whether the set has an edit the file does not have yet.
+    pub fn is_dirty(&self) -> bool {
+        self.dirty
+    }
+
+    /// The pane in front.
+    pub fn pane(&self) -> &Pane {
+        self.panes.get(self.pane).unwrap_or(&Pane::Theme)
+    }
+
+    /// The pane's name, as the title shows it.
+    pub fn pane_name(&self) -> String {
+        match self.pane() {
+            Pane::Theme => "Theme colours".to_string(),
+            Pane::Language(key) => self
+                .set
+                .own(key)
+                .map(|table| table.label.clone())
+                .filter(|label| !label.is_empty())
+                .unwrap_or_else(|| key.clone()),
+        }
+    }
+
+    /// How many rows the pane in front has.
+    pub fn row_count(&self) -> usize {
+        match self.pane() {
+            Pane::Theme => Slot::ALL.len(),
+            // The nine categories, which are the theme's first nine slots.
+            Pane::Language(_) => nn_core::stylers::COUNT,
+        }
+    }
+
+    /// The row in front.
+    ///
+    /// `None` for a closed dialog, and for a row past the end of a pane whose
+    /// highlight outlived a `Tab`.
+    pub fn row(&self, index: usize) -> Option<Row> {
+        if !self.open || index >= self.row_count() {
+            return None;
+        }
+        match self.pane() {
+            Pane::Theme => Slot::ALL.get(index).copied().map(Row::Slot),
+            Pane::Language(_) => Some(Row::Category(index as Style)),
+        }
+    }
+
     /// The highlighted row.
-    pub fn selected(&self) -> Slot {
-        Slot::ALL[self.selected.min(Slot::ALL.len() - 1)]
+    pub fn selected_row(&self) -> Option<Row> {
+        self.row(self.selected)
+    }
+
+    /// The highlighted row of the theme pane, for the one command that writes a
+    /// slot straight into the settings file.
+    pub fn selected_slot(&self) -> Option<Slot> {
+        match self.selected_row() {
+            Some(Row::Slot(slot)) => Some(slot),
+            _ => None,
+        }
+    }
+
+    /// The label a row is drawn with.
+    ///
+    /// The two panes share one list of names: a category is one of the theme's
+    /// first nine slots, so `Keyword` means the same thing in both.
+    pub fn label(&self, row: Row) -> &'static str {
+        match row {
+            Row::Slot(slot) => slot.label(),
+            Row::Category(style) => Slot::ALL
+                .get(style as usize)
+                .map(|slot| slot.label())
+                .unwrap_or("Default text"),
+        }
     }
 
     /// Records the window size, so the dialog can centre itself.
@@ -147,40 +334,159 @@ impl StyleConfigurator {
         self.viewport = (width, height);
     }
 
-    /// Moves the highlight by `delta`, clamping at both ends.
+    /// Moves the highlight by `delta`, clamping inside the pane in front.
     pub fn move_selection(&mut self, delta: isize) {
-        let last = Slot::ALL.len() as isize - 1;
-        self.selected = (self.selected as isize + delta).clamp(0, last) as usize;
+        let last = self.row_count() as isize - 1;
+        self.selected = (self.selected as isize + delta).clamp(0, last.max(0)) as usize;
     }
 
-    /// Highlights `index`, for a click.
+    /// Highlights row `index`, for a click.
     pub fn set_selected(&mut self, index: usize) {
-        if index < Slot::ALL.len() {
+        if index < self.row_count() {
             self.selected = index;
         }
     }
 
-    /// Steps the highlighted slot's colour through the palette.
+    /// Steps to the next pane, wrapping at both ends, and lights the row that
+    /// was lit when the dialog opened.
+    pub fn step_pane(&mut self, delta: isize) -> bool {
+        if self.panes.len() < 2 {
+            return false;
+        }
+        let last = self.panes.len() as isize;
+        self.pane = (((self.pane as isize + delta) % last + last) % last) as usize;
+        let rows = self.row_count();
+        if self.selected >= rows {
+            self.selected = rows.saturating_sub(1);
+        }
+        true
+    }
+
+    /// The colour a row is drawn with: the theme's, or the set's for that
+    /// language resolved against the theme.
+    pub fn colour(&self, row: Row) -> Rgb {
+        match row {
+            Row::Slot(slot) => slot.get(&self.theme),
+            Row::Category(style) => {
+                let fallback = Slot::ALL
+                    .get(style as usize)
+                    .map(|slot| slot.get(&self.theme))
+                    .unwrap_or(self.theme.foreground);
+                let colour = self.category(style).and_then(Category::colour);
+                match colour {
+                    Some(colour) => Rgb::new(colour.r, colour.g, colour.b),
+                    None => fallback,
+                }
+            }
+        }
+    }
+
+    /// The attributes a category row carries.
+    pub fn attributes(&self, row: Row) -> [bool; 3] {
+        let Row::Category(style) = row else {
+            return [false; 3];
+        };
+        let code = self.category(style).map(Category::font_style).unwrap_or(0);
+        [
+            code & Attribute::Bold.bit() != 0,
+            code & Attribute::Italic.bit() != 0,
+            code & Attribute::Underline.bit() != 0,
+        ]
+    }
+
+    /// The category a row stands for, from the table in front.
+    fn category(&self, style: Style) -> Option<Category> {
+        let Pane::Language(key) = self.pane() else {
+            return None;
+        };
+        self.set.own(key).and_then(|table| table.category(style))
+    }
+
+    /// The value drawn on the right of a row: the hex, and for a category the
+    /// three attribute letters.
+    pub fn value(&self, row: Row) -> String {
+        let color = self.colour(row);
+        let hex = format!("#{:02X}{:02X}{:02X}", color.0, color.1, color.2);
+        match row {
+            Row::Slot(_) => hex,
+            Row::Category(_) => {
+                let [bold, italic, underline] = self.attributes(row);
+                format!(
+                    "{} {} {} {}",
+                    hex,
+                    Attribute::Bold.letter(bold),
+                    Attribute::Italic.letter(italic),
+                    Attribute::Underline.letter(underline)
+                )
+            }
+        }
+    }
+
+    /// Steps the highlighted row's colour through the palette.
     ///
     /// Returns whether anything changed, so the caller can skip a redraw and a
     /// disk write when the colour is already at the end of the palette.
     pub fn adjust(&mut self, delta: i32) -> bool {
-        let slot = self.selected();
-        match step(slot, &self.theme, delta) {
-            Some(next) => {
-                slot.set(&mut self.theme, next);
+        let Some(row) = self.selected_row() else {
+            return false;
+        };
+        match row {
+            Row::Slot(slot) => match step(slot, &self.theme, delta) {
+                Some(next) => {
+                    slot.set(&mut self.theme, next);
+                    true
+                }
+                // A colour at the end of the palette has nowhere to step, which
+                // is also what `step` says when the answer would be where it
+                // started.
+                None => false,
+            },
+            Row::Category(style) => {
+                let Some(next) = step_colour(self.colour(row), delta) else {
+                    return false;
+                };
+                self.write_category(style, Some(next), None);
                 true
             }
-            // A colour at the end of the palette has nowhere to step, which is
-            // also what `step` says when the answer would be where it started.
-            None => false,
         }
     }
 
-    /// The value drawn on the right of `slot`.
-    pub fn value(&self, slot: Slot) -> String {
-        let color = slot.get(&self.theme);
-        format!("#{:02X}{:02X}{:02X}", color.0, color.1, color.2)
+    /// Flips one attribute of the highlighted row.
+    ///
+    /// Nothing happens on the theme pane: a theme colour has no bold face, and
+    /// the checkboxes belong to the table's own rows.
+    pub fn toggle_attribute(&mut self, attribute: Attribute) -> bool {
+        let Some(Row::Category(style)) = self.selected_row() else {
+            return false;
+        };
+        let code = self.category(style).map(Category::font_style).unwrap_or(0) ^ attribute.bit();
+        self.write_category(style, None, Some(code));
+        true
+    }
+
+    /// Records one category of the table in front.
+    ///
+    /// A row that had no entry is created with the colour the dialog is showing
+    /// for it, so setting bold on an unnamed category does not lose the colour
+    /// the reader was looking at. A colour is written with the attributes that
+    /// were already there, and the other way round.
+    fn write_category(&mut self, style: Style, colour: Option<Rgb>, code: Option<u8>) {
+        let Pane::Language(key) = self.pane().clone() else {
+            return;
+        };
+        let old = self.set.own(&key).and_then(|table| table.category(style));
+        let fallback = self.colour(Row::Category(style));
+        let foreground = Some(match colour {
+            Some(colour) => Rgb8::new(colour.0, colour.1, colour.2),
+            None => match old.and_then(Category::colour) {
+                Some(colour) => colour,
+                None => Rgb8::new(fallback.0, fallback.1, fallback.2),
+            },
+        });
+        let code = code.or_else(|| old.map(Category::font_style)).unwrap_or(0);
+        let table = self.set.table_mut(&key);
+        table.set(style, Some(Category::new(foreground, None).with_font_style(code)));
+        self.dirty = true;
     }
 
     /// The width the dialog occupies.
@@ -194,7 +500,7 @@ impl StyleConfigurator {
 
     /// The height the dialog occupies.
     pub fn height(&self) -> f32 {
-        PADDING * 2.0 + (Slot::ALL.len() as f32 + 4.0) * self.line_height()
+        PADDING * 2.0 + (self.row_count() as f32 + 4.0) * self.line_height()
     }
 
     /// The top-left corner, centred in the window.
@@ -219,7 +525,7 @@ impl StyleConfigurator {
             return None;
         }
         let row = ((y - rows_top) / self.line_height()) as usize;
-        (row < Slot::ALL.len()).then_some(row)
+        (row < self.row_count()).then_some(row)
     }
 
     /// Shapes the title and the body if they changed.
@@ -227,31 +533,35 @@ impl StyleConfigurator {
         if !self.open {
             return;
         }
-        if self.title_shaped != self.title_text() {
+        let title = self.title_text();
+        if self.title_shaped != title {
             self.title.set_text(
-                self.title_text(),
+                &title,
                 &Attrs::new().family(self.family),
                 Shaping::Basic,
                 None,
             );
             self.title.shape_until_scroll(font_system, false);
-            self.title_shaped = self.title_text().to_string();
+            self.title_shaped = title;
         }
 
         let mut text = String::new();
-        for (index, slot) in Slot::ALL.iter().enumerate() {
+        for index in 0..self.row_count() {
             if index > 0 {
                 text.push('\n');
             }
-            let label = slot.label();
+            let Some(row) = self.row(index) else {
+                continue;
+            };
+            let label = self.label(row);
             text.push_str(label);
             for _ in label.chars().count()..VALUE_COLUMN {
                 text.push(' ');
             }
-            text.push_str(&self.value(*slot));
+            text.push_str(&self.value(row));
         }
         text.push_str("\n\n");
-        text.push_str(self.hint());
+        text.push_str(&self.hint());
         if text == self.body_shaped {
             return;
         }
@@ -293,14 +603,17 @@ impl StyleConfigurator {
         // A swatch of the colour itself, left of the hex value. The hex is what
         // you copy; the swatch is what you read.
         let swatch_left = left + PADDING + SWATCH_COLUMN as f32 * self.char_width();
-        for (index, slot) in Slot::ALL.iter().enumerate() {
+        for index in 0..self.row_count() {
+            let Some(row) = self.row(index) else {
+                continue;
+            };
             let y = rows_top + index as f32 * self.line_height() + 3.0;
             quads.push(
                 swatch_left,
                 y,
                 SWATCH_WIDTH,
                 self.line_height() - 6.0,
-                slot.get(&self.theme).to_linear(),
+                self.colour(row).to_linear(),
             );
         }
     }
@@ -340,13 +653,19 @@ impl StyleConfigurator {
     }
 
     /// The title, drawn separately so it can use the label colour.
-    pub fn title_text(&self) -> &'static str {
-        "Style Configurator"
+    ///
+    /// The pane's name is part of it, because the rows under it are a different
+    /// list from one press of `Tab` to the next.
+    pub fn title_text(&self) -> String {
+        format!("Style Configurator -- {}", self.pane_name())
     }
 
     /// The hint line under the rows.
     pub fn hint(&self) -> &'static str {
-        "Up/Down select   Left/Right change   Esc close"
+        match self.pane() {
+            Pane::Theme => "Up/Down select   Left/Right change   Tab tables   Esc save & close",
+            Pane::Language(_) => "Left/Right colour   B I U attributes   Tab tables   Esc save & close",
+        }
     }
 
     /// The character width the dialog was built with.
@@ -359,9 +678,32 @@ impl StyleConfigurator {
 mod tests {
     use super::*;
     use crate::theme::{Rgb, PALETTE};
+    use nn_core::stylers::{Category, LangStyles};
 
     fn dialog() -> StyleConfigurator {
         StyleConfigurator::new(Metrics::new(15.0, 20.0), Family::Monospace, 8.0)
+    }
+
+    /// A set with one table for Python, whose keyword colour is `colour`.
+    fn python(colour: Rgb) -> Stylers {
+        let mut set = Stylers::new("stylers");
+        let mut table = LangStyles::new("python", "Python");
+        table.set(
+            nn_core::style::KEYWORD,
+            Some(Category::new(
+                Some(Rgb8::new(colour.0, colour.1, colour.2)),
+                None,
+            )),
+        );
+        set.tables.push(table);
+        set
+    }
+
+    /// The dialog opened on the theme pane of the dark theme.
+    fn opened() -> StyleConfigurator {
+        let mut d = dialog();
+        d.open(Theme::DARK, Stylers::new("stylers"), None);
+        d
     }
 
     #[test]
@@ -372,32 +714,33 @@ mod tests {
     #[test]
     fn opening_copies_the_theme() {
         let mut d = dialog();
-        d.open(Theme::LIGHT);
+        d.open(Theme::LIGHT, Stylers::new("stylers"), None);
         assert!(d.is_open());
         assert_eq!(d.theme().background, Theme::LIGHT.background);
     }
 
     #[test]
-    fn the_first_row_is_the_default_text_colour() {
-        assert_eq!(dialog().selected(), Slot::Default);
+    fn the_first_row_of_the_theme_pane_is_the_default_text_colour() {
+        assert_eq!(dialog().selected_row(), None, "a closed dialog has no rows");
+        let d = opened();
+        assert_eq!(d.selected_row(), Some(Row::Slot(Slot::Default)));
+        assert_eq!(d.pane(), &Pane::Theme);
+        assert_eq!(d.pane_name(), "Theme colours");
     }
 
     #[test]
     fn selection_clamps_at_both_ends() {
-        let mut d = dialog();
+        let mut d = opened();
         d.move_selection(-1);
-        assert_eq!(d.selected(), Slot::Default);
+        assert_eq!(d.selected_row(), Some(Row::Slot(Slot::Default)));
         d.move_selection(100);
-        assert_eq!(d.selected(), Slot::LineNumber);
+        assert_eq!(d.selected_row(), Some(Row::Slot(Slot::LineNumber)));
     }
 
     #[test]
     fn adjusting_steps_through_the_palette() {
-        let mut d = dialog();
-        d.open(Theme::DARK);
+        let mut d = opened();
         d.set_selected(1); // Keyword
-        // The dark theme's keyword colour is itself a palette entry, so the step
-        // is measured from wherever it sits rather than assumed to be off-palette.
         let start = PALETTE
             .iter()
             .position(|&c| c == Slot::Keyword.get(&Theme::DARK))
@@ -406,12 +749,13 @@ mod tests {
         assert_eq!(Slot::Keyword.get(&d.theme()), PALETTE[start + 1]);
         assert!(d.adjust(1));
         assert_eq!(Slot::Keyword.get(&d.theme()), PALETTE[start + 2]);
+        // A theme slot writes itself at once, so the dialog has nothing to save.
+        assert!(!d.is_dirty());
     }
 
     #[test]
     fn adjusting_clamps_at_the_ends_of_the_palette() {
-        let mut d = dialog();
-        d.open(Theme::DARK);
+        let mut d = opened();
         d.set_selected(1);
         for _ in 0..PALETTE.len() {
             d.adjust(1);
@@ -424,9 +768,8 @@ mod tests {
     fn a_colour_outside_the_palette_steps_to_an_end() {
         let mut d = dialog();
         let mut theme = Theme::DARK;
-        // A colour no palette entry holds.
         Slot::Keyword.set(&mut theme, Rgb::new(1, 1, 1));
-        d.open(theme);
+        d.open(theme, Stylers::new("stylers"), None);
         d.set_selected(1);
         assert!(d.adjust(1));
         assert_eq!(Slot::Keyword.get(&d.theme()), PALETTE[0]);
@@ -437,13 +780,13 @@ mod tests {
         let mut d = dialog();
         let mut theme = Theme::DARK;
         Slot::Keyword.set(&mut theme, Rgb::new(0x56, 0x9C, 0xD6));
-        d.open(theme);
-        assert_eq!(d.value(Slot::Keyword), "#569CD6");
+        d.open(theme, Stylers::new("stylers"), None);
+        assert_eq!(d.value(Row::Slot(Slot::Keyword)), "#569CD6");
     }
 
     #[test]
     fn the_dialog_is_centred_in_the_window() {
-        let mut d = dialog();
+        let mut d = opened();
         d.set_viewport(1000.0, 800.0);
         let (left, top) = d.origin();
         assert_eq!(left, (1000.0 - WIDTH) / 2.0);
@@ -452,8 +795,7 @@ mod tests {
 
     #[test]
     fn row_at_maps_a_click_to_a_row() {
-        let mut d = dialog();
-        d.open(Theme::DARK);
+        let mut d = opened();
         d.set_viewport(1000.0, 800.0);
         let (left, top) = d.origin();
         let rows_top = top + PADDING + d.line_height() * 2.0;
@@ -465,5 +807,157 @@ mod tests {
     #[test]
     fn a_closed_dialog_has_no_rows() {
         assert_eq!(dialog().row_at(10.0, 10.0), None);
+    }
+
+    #[test]
+    fn the_panes_are_the_theme_then_one_per_table() {
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(0x11, 0x22, 0x33)), None);
+        assert_eq!(d.pane(), &Pane::Theme);
+        assert!(d.step_pane(1));
+        assert_eq!(d.pane(), &Pane::Language("python".to_string()));
+        assert_eq!(d.pane_name(), "Python");
+        // Wrapping, both ways, and a set with nothing in it has one pane.
+        assert!(d.step_pane(1));
+        assert_eq!(d.pane(), &Pane::Theme);
+        assert!(d.step_pane(-1));
+        assert_eq!(d.pane(), &Pane::Language("python".to_string()));
+        let mut empty = dialog();
+        empty.open(Theme::DARK, Stylers::new("stylers"), None);
+        assert!(!empty.step_pane(1));
+    }
+
+    #[test]
+    fn the_dialog_opens_on_the_document_s_language_when_the_set_has_it() {
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(1, 2, 3)), Some("Python"));
+        assert_eq!(d.pane(), &Pane::Language("python".to_string()));
+        // A language the file does not name opens on the theme's own colours.
+        let mut other = dialog();
+        other.open(Theme::DARK, python(Rgb::new(1, 2, 3)), Some("Rust"));
+        assert_eq!(other.pane(), &Pane::Theme);
+    }
+
+    #[test]
+    fn a_table_pane_is_the_nine_categories_with_the_theme_s_names() {
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(0x11, 0x22, 0x33)), None);
+        d.step_pane(1);
+        assert_eq!(d.row_count(), nn_core::stylers::COUNT);
+        for index in 0..d.row_count() {
+            let row = d.row(index).expect("a row");
+            assert_eq!(row, Row::Category(index as Style));
+            // The label is the theme slot's, so the two panes agree.
+            assert_eq!(d.label(row), Slot::ALL[index].label());
+        }
+        // And the keyword row shows the colour the file names.
+        let keyword = Row::Category(nn_core::style::KEYWORD);
+        assert_eq!(d.value(keyword), "#112233 b i u");
+        assert_eq!(d.colour(keyword), Rgb::new(0x11, 0x22, 0x33));
+    }
+
+    #[test]
+    fn a_category_with_no_colour_is_drawn_with_the_theme_s_slot() {
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(1, 2, 3)), None);
+        d.step_pane(1);
+        let string = Row::Category(nn_core::style::STRING);
+        assert_eq!(d.colour(string), Slot::String.get(&Theme::DARK));
+    }
+
+    #[test]
+    fn a_language_row_changes_the_set_and_marks_it_dirty() {
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(0x11, 0x22, 0x33)), None);
+        d.step_pane(1);
+        d.set_selected(nn_core::style::KEYWORD as usize);
+        assert!(!d.is_dirty());
+        assert!(d.adjust(1));
+        assert!(d.is_dirty());
+        assert_ne!(
+            d.set().own("python").and_then(|t| t.colour(nn_core::style::KEYWORD)),
+            Some(Rgb8::new(0x11, 0x22, 0x33))
+        );
+        // The theme is untouched: a table's colour is not a theme slot.
+        assert_eq!(d.theme(), Theme::DARK);
+    }
+
+    #[test]
+    fn the_three_letters_toggle_the_attributes_of_a_language_row() {
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(0x11, 0x22, 0x33)), None);
+        d.step_pane(1);
+        d.set_selected(nn_core::style::KEYWORD as usize);
+        let row = Row::Category(nn_core::style::KEYWORD);
+        assert_eq!(d.attributes(row), [false, false, false]);
+        assert!(d.toggle_attribute(Attribute::Bold));
+        assert_eq!(d.attributes(row), [true, false, false]);
+        assert!(d.toggle_attribute(Attribute::Underline));
+        assert_eq!(d.attributes(row), [true, false, true]);
+        assert!(d.toggle_attribute(Attribute::Bold));
+        assert_eq!(d.attributes(row), [false, false, true]);
+        // The value column spells them out, lit and unlit.
+        assert!(d.value(row).ends_with("b i U"));
+        // And the colour the file named survived the toggles.
+        assert_eq!(d.colour(row), Rgb::new(0x11, 0x22, 0x33));
+        // A theme slot has no attributes at all.
+        d.step_pane(1);
+        d.set_selected(1);
+        assert!(!d.toggle_attribute(Attribute::Bold));
+    }
+
+    #[test]
+    fn an_unset_category_gains_the_colour_the_dialog_was_showing() {
+        // Toggling bold on a category the file does not name has to keep the
+        // colour the reader was looking at, or the row would jump to black.
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(0x11, 0x22, 0x33)), None);
+        d.step_pane(1);
+        d.set_selected(nn_core::style::COMMENT as usize);
+        let shown = d.colour(Row::Category(nn_core::style::COMMENT));
+        assert!(d.toggle_attribute(Attribute::Italic));
+        let category = d
+            .set()
+            .own("python")
+            .and_then(|t| t.category(nn_core::style::COMMENT))
+            .expect("a category");
+        assert_eq!(category.foreground, Some(Rgb8::new(shown.0, shown.1, shown.2)));
+        assert_eq!(category.font_style(), Attribute::Italic.bit());
+    }
+
+    #[test]
+    fn closing_answers_whether_the_file_needs_writing() {
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(1, 2, 3)), None);
+        d.step_pane(1);
+        assert!(!d.close(), "an untouched set has nothing to save");
+        let mut changed = dialog();
+        changed.open(Theme::DARK, python(Rgb::new(1, 2, 3)), None);
+        changed.step_pane(1);
+        changed.set_selected(1);
+        assert!(changed.adjust(1));
+        assert!(changed.close());
+        // And the answer is given once: a second close has nothing to save.
+        assert!(!changed.close());
+    }
+
+    #[test]
+    fn a_table_written_back_reads_as_the_rows_the_dialog_showed() {
+        // The whole loop the dialog promises: open, change a category, close,
+        // and the rendered file is a set with that change in it.
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(0x11, 0x22, 0x33)), None);
+        d.step_pane(1);
+        d.set_selected(nn_core::style::KEYWORD as usize);
+        d.toggle_attribute(Attribute::Bold);
+        let rendered = d.set().render();
+        let read_back = Stylers::parse(&rendered, "stylers");
+        let table = read_back.own("Python").expect("the Python table");
+        assert_eq!(table.label, "Python");
+        let keyword = table
+            .category(nn_core::style::KEYWORD)
+            .expect("the keyword row");
+        assert!(keyword.bold);
+        assert_eq!(keyword.foreground, Some(Rgb8::new(0x11, 0x22, 0x33)));
     }
 }

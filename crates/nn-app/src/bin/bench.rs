@@ -956,7 +956,7 @@ fn main() {
         }
     }
     if flags.styles {
-        styles.open(view.theme());
+        styles.open(view.theme(), nn_core::stylers::Stylers::new("stylers"), None);
         styles.set_selected(1);
     }
     if flags.shortcuts {

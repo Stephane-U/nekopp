@@ -1310,7 +1310,16 @@ pub const PALETTE: [Rgb; 24] = [
 /// middle. Stepping past either end stays put, so a held arrow does not wrap a
 /// colour round to the other side of the palette under the user's finger.
 pub fn step(slot: Slot, theme: &Theme, delta: i32) -> Option<Rgb> {
-    let current = slot.get(theme);
+    step_colour(slot.get(theme), delta)
+}
+
+/// `current` moved `delta` places through [`PALETTE`].
+///
+/// The same walk for a colour that belongs to no slot, which is what a
+/// per-language table's categories are: the dialog steps one of them exactly as
+/// it steps a theme slot. A colour that is not in the palette lands on the end
+/// the step is heading for, so stepping from a hand-written hex always moves.
+pub fn step_colour(current: Rgb, delta: i32) -> Option<Rgb> {
     let next = match PALETTE.iter().position(|&color| color == current) {
         Some(at) => {
             let last = PALETTE.len() as isize - 1;

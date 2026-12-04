@@ -6865,7 +6865,12 @@ impl State {
     /// Seeded from the effective theme rather than the base one, so the dialog
     /// shows the colours the editor is actually drawing with, overrides and all.
     fn open_styles(&mut self) {
-        self.styles.open(self.view.theme());
+        // The document in front's language picks the table to open on, when the
+        // set has one: a reader who came in to change Python's keyword colour
+        // should not have to walk the panes to find it.
+        let language = self.tab().language.name(&self.langs);
+        self.styles
+            .open(self.view.theme(), self.stylers.clone(), Some(&language));
         self.window.request_redraw();
     }
 
@@ -6874,25 +6879,66 @@ impl State {
     /// Modal, like the preferences dialog: every key is consumed, because a
     /// dialog that let typing through would be editing a document the user
     /// cannot see.
-    fn handle_styles_key(&mut self, event: &winit::event::KeyEvent) -> bool {
+    fn handle_styles_key(&mut self, event: &winit::event::KeyEvent, shift: bool) -> bool {
         match &event.logical_key {
             Key::Named(NamedKey::ArrowDown) => self.styles.move_selection(1),
             Key::Named(NamedKey::ArrowUp) => self.styles.move_selection(-1),
             Key::Named(NamedKey::ArrowLeft) => {
                 if self.styles.adjust(-1) {
-                    self.commit_style();
+                    self.after_style_change();
                 }
             }
             Key::Named(NamedKey::ArrowRight) => {
                 if self.styles.adjust(1) {
-                    self.commit_style();
+                    self.after_style_change();
                 }
             }
-            Key::Named(NamedKey::Escape) => self.styles.close(),
+            // The panes: the theme's own colours, then the set's tables.
+            Key::Named(NamedKey::Tab) => {
+                self.styles.step_pane(if shift { -1 } else { 1 });
+            }
+            Key::Character(letter) => {
+                let attribute = match letter.as_str() {
+                    "b" | "B" => Some(nn_app::styles::Attribute::Bold),
+                    "i" | "I" => Some(nn_app::styles::Attribute::Italic),
+                    "u" | "U" => Some(nn_app::styles::Attribute::Underline),
+                    _ => None,
+                };
+                if let Some(attribute) = attribute {
+                    if self.styles.toggle_attribute(attribute) {
+                        self.after_style_change();
+                    }
+                } else {
+                    return true;
+                }
+            }
+            Key::Named(NamedKey::Escape) => {
+                let changed = self.styles.close();
+                if changed {
+                    self.save_styles();
+                }
+            }
             _ => return true,
         }
         self.window.request_redraw();
         true
+    }
+
+    /// Applies an edit the dialog just made.
+    ///
+    /// A theme slot goes into the settings file at once, as it always has. A
+    /// language's category is applied to both panes and written to the set's
+    /// file when the dialog closes: a file write per step would rewrite a
+    /// Notepad++ file on every keystroke of a walk through the palette.
+    fn after_style_change(&mut self) {
+        match self.styles.selected_row() {
+            Some(nn_app::styles::Row::Slot(_)) => self.commit_style(),
+            Some(nn_app::styles::Row::Category(_)) => {
+                self.stylers = self.styles.set().clone();
+                self.sync_palette();
+            }
+            None => {}
+        }
     }
 
     /// Writes the highlighted slot's colour into the settings and applies it.
@@ -6900,12 +6946,43 @@ impl State {
     /// Only the slot that changed is recorded, so the file stays a list of
     /// deliberate choices rather than a dump of the whole theme.
     fn commit_style(&mut self) {
-        let slot = self.styles.selected();
+        let Some(slot) = self.styles.selected_slot() else {
+            // A table's row is not a theme slot: it belongs to `stylers.xml`,
+            // and `save_styles` writes that file.
+            self.stylers = self.styles.set().clone();
+            self.sync_palette();
+            return;
+        };
         let color = slot.get(&self.styles.theme());
         let mut settings = self.settings.clone();
         nn_app::styles::record(&mut settings.styles, slot, color);
         self.prefs.set_settings(settings);
         self.apply_settings();
+    }
+
+    /// Writes the style tables the dialog edited back to their file.
+    ///
+    /// The path is the one the settings' stem names, and the write is
+    /// `Stylers::save`, which renders the model: a file a reader opened without
+    /// changing anything has already answered `false` from the dialog and never
+    /// reaches here, which is what keeps a `stylers.xml` carrying rows this build
+    /// has no slot for out of a rewrite it did not ask for.
+    fn save_styles(&mut self) {
+        let Some(path) = nn_shared::styles::path(&self.settings.style_set) else {
+            self.status.set_message(Some(
+                "No configuration directory to save the styles into".to_string(),
+            ));
+            return;
+        };
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let said = match self.styles.set().save(&path) {
+            Ok(()) => format!("Style tables saved to {}", path.display()),
+            Err(said) => said,
+        };
+        self.status.set_message(Some(said));
+        self.reload_styles();
     }
 
     /// Handles a key while the shortcut editor is open.
@@ -7921,7 +7998,7 @@ impl State {
         }
 
         if self.styles.is_open() {
-            self.handle_styles_key(event);
+            self.handle_styles_key(event, shift);
             return;
         }
 
