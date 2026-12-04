@@ -328,6 +328,13 @@ struct Tab {
     /// and a document whose text is not what its reader wants still has the two
     /// rows.
     direction_chosen: bool,
+    /// How deep the undo stack was when this tab's file was last written.
+    ///
+    /// The save point the change-history margin reads: the steps below it are the
+    /// ones the file on disk holds, and the ones above it are changes made since.
+    /// Zero for a document that has not been saved since it was loaded, which is
+    /// the file's own text.
+    saved_depth: usize,
     /// The document revision this tab was last seen at.
     ///
     /// Compared with `doc.revision()` at the top of a frame: a difference means
@@ -409,6 +416,7 @@ impl Tab {
             direction: TextDirection::Ltr,
             direction_chosen: false,
             mirror_rev,
+            saved_depth: 0,
             stamp: nn_shared::mru::stamp(),
         };
         // The page, not the file: a 19.6 MB document used to be coloured and
@@ -1499,6 +1507,7 @@ impl State {
         view.set_wrap_default(settings.wrap);
         view.set_current_line(settings.current_line);
         view.set_edges(settings.edges(), settings.edge_background);
+        view.set_show_change_history(settings.change_history);
         view.set_frame_width(f32::from(settings.frame_width));
         view.set_caret(settings.caret);
         view.set_scale(scale);
@@ -1791,15 +1800,21 @@ impl State {
     /// Called after a save: the twins hold the text that was just written, so
     /// none of them differs from the file any more.
     fn clear_group_dirty(&mut self, group: u64) {
+        // The save point moves with the pencil: the steps the stack holds now are
+        // the ones the file holds, which is what turns a bar from orange to green
+        // and what a later undo reads as a revert. A twin shares the file, so it
+        // takes the same depth even though its own stack is empty.
         for index in 0..self.tabs.len() {
             if self.tabs[index].group == group {
                 self.tabs[index].editor.doc.set_dirty(false);
+                self.tabs[index].saved_depth = self.tabs[index].editor.history().len();
             }
         }
         if let Some(other) = &mut self.other {
             for index in 0..other.tabs.len() {
                 if other.tabs[index].group == group {
                     other.tabs[index].editor.doc.set_dirty(false);
+                    other.tabs[index].saved_depth = other.tabs[index].editor.history().len();
                 }
             }
         }
@@ -3296,6 +3311,12 @@ impl State {
         if tab.editor.doc.reload().is_err() {
             return false;
         }
+        // A reload is the file's own text again: every step the stack holds
+        // describes a document that no longer exists, and the save point goes
+        // back to the top. This is the manual's note that a reload settles the
+        // margin back to no colour.
+        tab.editor.clear_history();
+        tab.saved_depth = 0;
         tab.style_all();
         // The caret may now be past the end of a shorter file.
         let caret = tab.editor.caret();
@@ -5955,6 +5976,25 @@ impl State {
         if let Some(other) = self.other.as_mut() {
             let other_active = other.active;
             style_page(&mut other.tabs[other_active]);
+        }
+        // The change-history bars, read from the undo stacks rather than from the
+        // views: the strip is a function of a tab's steps and its save point, and
+        // a view that kept its own copy would be a second answer to a question
+        // this frame is the only thing that can answer.
+        let margin = nn_shared::changelog::Margin::of(
+            self.tabs[active].editor.history(),
+            self.tabs[active].editor.redo_history(),
+            self.tabs[active].saved_depth,
+        );
+        self.view.set_change_margin(margin);
+        if let Some(other) = self.other.as_mut() {
+            let other_active = other.active;
+            let margin = nn_shared::changelog::Margin::of(
+                other.tabs[other_active].editor.history(),
+                other.tabs[other_active].editor.redo_history(),
+                other.tabs[other_active].saved_depth,
+            );
+            other.view.set_change_margin(margin);
         }
         // One `PaneRef` per pane, built from disjoint field borrows so the
         // renderer can hold both at once. The focused pane is the `State`'s own

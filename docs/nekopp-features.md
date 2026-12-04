@@ -3625,6 +3625,7 @@ Notepad++ page this build implements.
 | Scroll Beyond Last Line | On or off: whether the view scrolls a page past the end of the text | Off |
 | Vertical Edges | Character columns to rule a line down, spaced (`80 120`); empty is `Off` | Off |
 | Edge Background | On or off: whether each edge shades the text to its right instead of ruling it | Off |
+| Change History | On or off: the column beside the text that marks the lines which are not the file's own | On |
 | Word Wrap: New Documents | On or off: the wrapping a document starts with, before it is switched itself | Off |
 | File Status Check | Disable, This document, All documents | All documents |
 | Update Silently | On or off: whether a change on disk is adopted without asking | On |
@@ -4245,17 +4246,37 @@ same code, which is why the row a reader lands on is the document they expect.
 
 ### Change History
 
-A docked list of every change made to the current document, newest at the
-bottom, built from the undo stack. Each row says when the change happened, where
-it was, and what it did; clicking a row reverts the document to the state it was
-in after that change, which is what makes the undo stack navigable rather than
-linear. "Clear Change History" empties it.
+The undo stack, drawn twice. Once as a docked list: every change made to the
+current document, newest at the bottom, each row saying when it happened, where,
+and what it did. Picking a row reverts the document to the state it was in after
+that change, which is what makes the stack navigable rather than linear. "Clear
+Change History" empties it. Both front-ends draw the same rows from the same
+code, `Ctrl+Alt+H` in the window and the same chord in the terminal.
 
-The two step rows and the clearing row are in the terminal, over the same undo
-stack: a step back is `undo`, a step forward is `redo`, and the ends say
-`Already at the oldest change` and `Already at the newest change` in the window's
-words. The docked list itself is still to come, which is why the panel row is one
-of the four the terminal does not answer yet.
+And once as a column, which is the manual's own first mention of the feature: a
+narrow strip between the fold margin and the text, one bar per line, saying which
+lines are not the file's own. Five states, four colours, the ones Notepad++ uses
+since 8.4.6:
+
+| the line | the bar |
+|---|---|
+| no change since the file was loaded | none |
+| changed and not written since | orange, `#FF8000` |
+| changed, and written by the last save | green, `#00A000` |
+| still changed, but holding a text the document had before that save | pale green, `#A0C000` |
+| taken back to the text the file was loaded with | pale blue, `#40A0BF` |
+
+The column is not remembered anywhere: it is read from the undo stack on every
+frame, since every step says which line it started on and how many line breaks it
+wrote or removed. That is what lets a bar move down when a line is inserted above
+it and come back when the insert is undone, and what makes reloading the file
+leave no colour at all rather than a screenful of green. The save point -- how
+deep the stack was when the file was last written -- is the one thing a tab keeps
+for itself, and it moves with every write, save-all and clone alike.
+
+`Settings > Preferences > Change History` turns the column off, on by default as
+it is there; in the terminal that is one cell of gutter either way, and the text
+starts where the column ends.
 
 ### Character panel
 

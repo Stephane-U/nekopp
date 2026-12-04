@@ -810,6 +810,13 @@ pub struct Settings {
     /// The manual's Background mode box: the text to the right of each edge is
     /// tinted instead of ruled.
     pub edge_background: bool,
+    /// Whether a line that differs from the file as it was loaded is marked in a
+    /// column beside the text.
+    ///
+    /// The manual's Change History box on the Margins/Border/Edge page, on by
+    /// default as it is there. The column is four pixels wide and says the one
+    /// thing no other part of the window says: which lines are not the file's.
+    pub change_history: bool,
     /// Which open documents are checked for a change on disk.
     ///
     /// Every open document by default, which is what this build did before the
@@ -1448,6 +1455,7 @@ impl Default for Settings {
             scroll_beyond: false,
             edge_columns: String::new(),
             edge_background: false,
+            change_history: true,
             file_status: FileStatus::All,
             update_silently: true,
             search_hidden: false,
@@ -1665,6 +1673,7 @@ impl Settings {
                 "scroll_beyond" => settings.scroll_beyond = value == "on",
                 "edge_columns" => settings.edge_columns = value.to_string(),
                 "edge_background" => settings.edge_background = value == "on",
+                "change_history" => settings.change_history = value == "on",
                 "file_status" => {
                     settings.file_status = FileStatus::from_key(value).unwrap_or_default()
                 }
@@ -2062,6 +2071,9 @@ impl Settings {
         }
         if self.edge_background {
             out.push_str("edge_background on\n");
+        }
+        if !self.change_history {
+            out.push_str("change_history off\n");
         }
         out.push_str(&format!(
             "remember_inaccessible {}\n",
@@ -2804,6 +2816,27 @@ mod tests {
         // The one number the manual calls the single edge is the same field.
         assert_eq!(crate::settings::parse_edges("100"), vec![100]);
         assert!(crate::settings::parse_edges("   ").is_empty());
+    }
+
+    #[test]
+    fn the_change_history_column_is_on_unless_it_is_turned_off() {
+        // On, as the manual's box is: the column costs four pixels and says
+        // something no other part of the window says.
+        assert!(Settings::default().change_history);
+        // The file already has a `change_history` line of another kind -- the
+        // chord that opens the panel -- so the switch is looked for by its whole
+        // line, not by its name.
+        let rendered = Settings::default().render();
+        assert!(!rendered.contains("\nchange_history "), "{rendered}");
+        let off = Settings::parse("change_history off\n");
+        assert!(!off.change_history);
+        // Written only when it is not the built-in answer, and read back as the
+        // same settings.
+        assert_eq!(off.render().matches("\nchange_history off\n").count(), 1);
+        assert_eq!(Settings::parse(&off.render()), off);
+        assert!(Settings::parse("change_history on\n").change_history);
+        // A word that is not `on` is off, as every switch in this file reads.
+        assert!(!Settings::parse("change_history maybe\n").change_history);
     }
 
     #[test]
