@@ -1380,7 +1380,9 @@ goes back out in its own encoding and with its own line endings, a file that
 cannot be written is named instead of ending the walk, and a tab left open on one
 of the changed files is reloaded, unless it has unsaved changes of its own. A
 regex replacement expands its groups, so `^(\w+): (\w+)$ => $2 ($1)` turns
-`name: Ada` into `Ada (name)`.
+`name: Ada` into `Ada (name)`. The replacement is read by the same code the
+find bar's is, so the escapes and the case folding are there too: a `\n` in it
+puts a line ending into every file rewritten.
 
 In HTML and XML, typing the `>` of an opening tag writes its partner and leaves
 the caret between the two: `<div>` becomes `<div></div>`. A closing tag, a
@@ -2380,10 +2382,17 @@ ASCII. The regex mode compiles with the `regex` crate, is case-insensitive when
 the case toggle is off, and reports an invalid pattern in the find bar instead
 of failing silently: "bad regex" in the status area is the whole error UI.
 
-Replacement text is literal -- `$1` is not a backreference -- because the
-replacement is typed into the same field and a backreference that silently did
-nothing would be worse than one that is not offered. "Replace All" performs one
-edit, so a user who replaces two hundred occurrences can undo it in one step.
+What a replacement means is `nn_core::replace`'s notion, not the regex crate's:
+`$1` and `\1` both name a group, `${name}` names one that runs into a digit of
+the text after it, `\U` and `\L` start a stretch in capitals or in lower case
+until `\E`, `\u` and `\l` fold one character, and `\n`, `\t`, `\r` and `\\`
+are the characters they name. Escapes are read in Extended and Regex mode and
+not in Normal, where a backslash is the backslash the reader typed -- so `\n`
+is a line ending in the one and two characters in the other. A group that took
+no part in the match comes out empty rather than as itself, a group that does
+not exist stays as written, and a `$` that names nothing is the dollar it was.
+"Replace All" performs one edit, so a user who replaces two hundred occurrences
+can undo it in one step.
 
 ### The find bar
 
@@ -4949,7 +4958,7 @@ These are Notepad++ features this build does not have, and the reason.
 | A terminal inside the editor | The editor opens a terminal in the document's directory instead, which is what the row is for. |
 | Scintilla's C plugin ABI | Plugins are WebAssembly. The reason is in "Plugins": a DLL has the run of the address space, and a bad one takes the editor down with it. |
 | Session *sets* with named workspaces | One session file plus "Save Session..." covers the same ground without a second list to maintain. |
-| A full regular-expression replacement syntax | Replacement is literal. `$1` in a replacement field that did nothing would be worse than one that is not offered. |
+| A conditional replacement, `(?1yes:no)` | Every group and escape the Find dialog offers is read: `$1..$9`, `\1..\9`, `${name}`, `\n \t \r \\`, `\U \L \E \u \l`. The conditional is the one that is missing, because it needs a syntax for asking a question about a group and then two answers to it. |
 | Multi-line regex over a document | The regex matcher runs per line, because a match spanning lines cannot be highlighted by a line-oriented renderer. |
 
 Everything else in Notepad++'s menu tree that this document lists is

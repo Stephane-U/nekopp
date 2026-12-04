@@ -27,6 +27,7 @@
 use std::ops::Range;
 
 use crate::document::Document;
+use crate::replace;
 use crate::editor::Editor;
 use crate::word::WordChars;
 
@@ -147,6 +148,13 @@ pub struct Search {
     /// compile: a `Search` that matched a different word boundary than the one
     /// it was built with would be a second, silent search.
     words: WordChars,
+    /// How the pattern was read, which decides how a replacement is too.
+    ///
+    /// Kept because the two literal modes compile to the same matcher: Normal
+    /// and Extended differ only in what escapes mean, and a replacement reads
+    /// escapes in Extended and not in Normal, so `\n` in Replace with inserts a
+    /// line ending in one mode and two characters in the other.
+    mode: SearchMode,
 }
 
 enum Matcher {
@@ -196,6 +204,7 @@ impl Search {
             matcher,
             whole_word: options.whole_word,
             words: WordChars::default(),
+            mode: options.mode,
         })
     }
 
@@ -332,46 +341,59 @@ impl Search {
             .collect()
     }
 
-    /// The replacement text for the match at `range` in `text`, expanding `$1`
-    /// groups when the pattern is a regex.
+    /// The replacement text for the match at `range` in `text`, reading its
+    /// groups and escapes.
+    ///
+    /// What a replacement means is [`crate::replace`]'s, because it is not the
+    /// regex crate's: `\n` is a line ending, `\U` starts a stretch in capitals,
+    /// and `\1` names a group the same way `$1` does. This is only the part that
+    /// finds the captures.
     pub fn expand_in_text(&self, text: &str, range: Range<usize>, replacement: &str) -> String {
+        let escapes = self.mode != SearchMode::Normal;
         let Matcher::Regex(re) = &self.matcher else {
-            return replacement.to_string();
+            return replace::format(replacement, None, escapes);
         };
         // `range` is a byte range, which is the unit the regex engine speaks and
         // the unit `find_in_text` yields.
         let Some(caps) = re.captures_at(text, range.start) else {
-            return replacement.to_string();
+            return replace::format(replacement, None, escapes);
         };
-        // `captures_at` may find a later match; only expand if it is ours.
+        // `captures_at` may find a later match; only expand if it is ours, but
+        // the escapes still read: a `\n` in a replacement is a line ending
+        // whether or not the group beside it could be found.
         if caps.get(0).map(|m| (m.start(), m.end())) != Some((range.start, range.end)) {
-            return replacement.to_string();
+            return replace::format(replacement, None, escapes);
         }
-        let mut out = String::new();
-        caps.expand(replacement, &mut out);
-        out
+        let matched = replace::Match {
+            regex: re,
+            captures: &caps,
+        };
+        replace::format(replacement, Some(matched), escapes)
     }
 
-    /// The replacement text for the match at `range`, expanding `$1` groups when
-    /// the pattern is a regex.
+    /// The same, for a range counted in characters and a document rather than a
+    /// string.
     pub fn expand(&self, doc: &Document, range: Range<usize>, replacement: &str) -> String {
+        let escapes = self.mode != SearchMode::Normal;
         let Matcher::Regex(re) = &self.matcher else {
-            return replacement.to_string();
+            return replace::format(replacement, None, escapes);
         };
         let text = doc.text();
         let mut mapper = ByteToChar::new(&text);
         let start = mapper.byte_at(range.start);
         let end = mapper.byte_at(range.end);
         let Some(caps) = re.captures_at(&text, start) else {
-            return replacement.to_string();
+            return replace::format(replacement, None, escapes);
         };
         // `captures_at` may find a later match; only expand if it is ours.
         if caps.get(0).map(|m| (m.start(), m.end())) != Some((start, end)) {
-            return replacement.to_string();
+            return replace::format(replacement, None, escapes);
         }
-        let mut out = String::new();
-        caps.expand(replacement, &mut out);
-        out
+        let matched = replace::Match {
+            regex: re,
+            captures: &caps,
+        };
+        replace::format(replacement, Some(matched), escapes)
     }
 }
 
@@ -906,6 +928,56 @@ mod tests {
         let d = doc("abc");
         let hit = plain("abc").find_all(&d)[0].clone();
         assert_eq!(plain("abc").expand(&d, hit, "$1"), "$1");
+    }
+
+    #[test]
+    fn a_replacement_reads_escapes_in_the_modes_that_read_them() {
+        let d = doc("a");
+        let hit = plain("a").find_all(&d)[0].clone();
+        // Extended reads a backslash-n as the line ending it names; Normal has
+        // no escapes, so the same replacement is the two characters typed.
+        let extended = search(
+            "a",
+            SearchOptions {
+                mode: SearchMode::Extended,
+                ..Default::default()
+            },
+        );
+        assert_eq!(extended.expand(&d, hit.clone(), r"a\nb"), "a\nb");
+        assert_eq!(plain("a").expand(&d, hit, r"a\nb"), r"a\nb");
+    }
+
+    #[test]
+    fn a_replacement_names_a_group_either_way() {
+        let d = doc("id (42)");
+        let s = search(
+            r"(\w+) \((\d+)\)",
+            SearchOptions {
+                mode: SearchMode::Regex,
+                ..Default::default()
+            },
+        );
+        let hit = s.find_all(&d)[0].clone();
+        assert_eq!(s.expand(&d, hit.clone(), "$2=$1"), "42=id");
+        // A backslash-number is the same group, and `${n}` disambiguates one
+        // that runs into a digit of the text after it.
+        assert_eq!(s.expand(&d, hit.clone(), r"\2=$1"), "42=id");
+        assert_eq!(s.expand(&d, hit, "${2}0"), "420");
+    }
+
+    #[test]
+    fn a_replacement_can_fold_the_case_of_what_it_inserts() {
+        let d = doc("hello");
+        let s = search(
+            r"(\w+)",
+            SearchOptions {
+                mode: SearchMode::Regex,
+                ..Default::default()
+            },
+        );
+        let hit = s.find_all(&d)[0].clone();
+        assert_eq!(s.expand(&d, hit.clone(), r"\U$1\E $1"), "HELLO hello");
+        assert_eq!(s.expand(&d, hit, r"\u$1"), "Hello");
     }
 
     #[test]

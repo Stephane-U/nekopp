@@ -47,6 +47,7 @@ pub mod print;
 pub mod project;
 pub mod recorder;
 pub mod redact;
+pub mod replace;
 pub mod run;
 pub mod search;
 pub mod selection;
