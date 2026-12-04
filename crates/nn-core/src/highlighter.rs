@@ -131,7 +131,7 @@ impl Highlighter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lexer::{style, CLikeLexer};
+    use crate::lexer::{style, CLikeLexer, ConfigLexer};
 
     fn doc(text: &str) -> Document {
         Document::from_text(text)
@@ -139,6 +139,12 @@ mod tests {
 
     fn highlighter() -> Highlighter {
         Highlighter::new(Box::new(CLikeLexer))
+    }
+
+    /// The spec for a language the tests below name.
+    fn spec(name: &str) -> &'static crate::lang::LangSpec {
+        let index = crate::lang::by_name(name).unwrap_or_else(|| panic!("no language named {name}"));
+        &crate::lang::LANGS[index]
     }
 
     fn styles_of(doc: &Document, line: usize) -> Vec<u8> {
@@ -237,6 +243,48 @@ mod tests {
         let mut h = highlighter();
         h.highlight_all(&mut d);
         h.highlight_from(&mut d, 0);
+    }
+
+    #[test]
+    fn a_page_colours_its_script_and_its_style() {
+        // The whole document path, not just the lexer: line 2 is JavaScript's
+        // `var` and line 5 is CSS's `media`, and the lines the page owns stay
+        // its own.
+        let mut d = doc(
+            "<html>\n<script>\nvar a = 1;\n</script>\n<style>\n@media screen {}\n</style>\n</html>\n",
+        );
+        let mut h = Highlighter::new(Box::new(ConfigLexer::new(spec("HTML"))));
+        h.highlight_all(&mut d);
+        assert_eq!(styles_of(&d, 2)[0], style::KEYWORD);
+        assert_eq!(styles_of(&d, 5)[1], style::KEYWORD);
+        assert_eq!(styles_of(&d, 7)[0], style::OPERATOR);
+        assert!(!styles_of(&d, 0).contains(&style::KEYWORD));
+        // The state the walk left on each line is the one it read back, so a
+        // second pass over the same file changes nothing.
+        let states: Vec<u8> = (0..d.len_lines()).map(|line| d.lex_state(line)).collect();
+        h.highlight_all(&mut d);
+        let again: Vec<u8> = (0..d.len_lines()).map(|line| d.lex_state(line)).collect();
+        assert_eq!(states, again);
+    }
+
+    #[test]
+    fn an_edit_inside_a_script_leaves_the_lines_below_alone() {
+        let mut d = doc("<script>\nvar a = 1;\nvar b = 2;\n</script>\n");
+        let mut h = Highlighter::new(Box::new(ConfigLexer::new(spec("HTML"))));
+        h.highlight_all(&mut d);
+        let inside = LexState::Embedded { region: 0, inner: 0 }.to_u8();
+        assert_eq!(d.lex_state(1), inside);
+        assert_eq!(d.lex_state(2), inside);
+        // Line 3 starts inside the script -- the closer stands on it -- and
+        // line 4, past the closer, is the page's again.
+        assert_eq!(d.lex_state(3), inside);
+        assert_eq!(d.lex_state(4), LexState::Normal.to_u8());
+        // Break a word on line 1. The line is re-lexed, and the walk stops
+        // because line 2 already starts in the state the edit leaves behind.
+        d.insert(12, "x");
+        h.highlight_from(&mut d, 1);
+        assert_eq!(styles_of(&d, 2)[0], style::KEYWORD);
+        assert_eq!(d.lex_state(1), inside);
     }
 
     #[test]

@@ -24,6 +24,7 @@ pub mod backtrack;
 pub mod complete;
 pub mod datetime;
 pub mod document;
+pub mod embedded;
 pub mod editor;
 pub mod encoding;
 pub mod eol;
@@ -79,6 +80,7 @@ pub use document::{
 pub use editor::{AutoIndent, Editor, Indent, Motion, Typed};
 pub use codepage::CodePage;
 pub use encoding::Encoding;
+pub use embedded::{Embedding, Region, Shape as RegionShape};
 pub use eol::EolMode;
 pub use findinfiles::{parse_query, split_query, split_replacement, FindInFiles, Hit, Query, Replaced};
 pub use tags::closing_tag;

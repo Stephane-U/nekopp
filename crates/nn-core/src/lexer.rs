@@ -25,8 +25,14 @@
 //! types, or understand scope. It recognises the handful of token classes that
 //! carry colour, which is all highlighting needs and all it can afford at
 //! keystroke latency.
+//!
+//! A file is not always one language. [`ConfigLexer`] reads the table in
+//! [`crate::embedded`] and hands a `<script>` body, a `<style>` body and a
+//! `<?php` block to the language written there, so a page's JavaScript is
+//! coloured as JavaScript rather than as the text around it.
 
 use crate::document::Style;
+use crate::embedded::{self, Embedding, Region, Shape};
 use crate::lang::Apostrophe;
 
 /// The style indices the default theme knows how to colour.
@@ -100,7 +106,44 @@ pub enum LexState {
     /// is open, because the close marker differs. `String(char)` cannot: two
     /// delimiters can share an opening character and differ in their close.
     Udl(u8),
+    /// Inside a stretch of the file that a second language owns.
+    ///
+    /// `region` is which of the language's regions, in the order
+    /// [`crate::embedded::Embedding::regions`] lists them, and `inner` is what
+    /// that sub-language was in the middle of. Two numbers in one variant
+    /// rather than a state inside a state, because a document keeps one byte
+    /// per line and that byte has to hold both.
+    Embedded {
+        /// Which region of the language, from zero.
+        region: u8,
+        /// What the sub-language is in the middle of, one of the `SUB_` codes.
+        inner: u8,
+    },
 }
+
+/// The first byte a [`LexState::Embedded`] can take.
+///
+/// A user-defined language's constructs stop at 15 and a carried line comment
+/// is 200, so 64 leaves room for eight regions of sixteen inner states without
+/// colliding with either -- which is what lets a document that was coloured by
+/// an older version read back exactly as it was.
+const EMBEDDED_BASE: u8 = 64;
+
+/// The sub-language is back in code.
+const SUB_NORMAL: u8 = 0;
+/// The sub-language is inside a `/* ... */` block.
+const SUB_BLOCK: u8 = 1;
+/// The sub-language is inside a string opened with `"`.
+const SUB_DOUBLE: u8 = 2;
+/// The sub-language is inside a string opened with `'`.
+const SUB_SINGLE: u8 = 3;
+/// The sub-language is inside a string opened with a backtick, which only
+/// JavaScript and its relatives have.
+const SUB_TEMPLATE: u8 = 4;
+/// The region's opening tag has not reached its `>` yet, so the text up to that
+/// `>` is still the outer language's: `<script` on one line and
+/// `type="module">` on the next.
+const SUB_OPEN_TAG: u8 = 5;
 
 impl LexState {
     /// Encodes the state as the byte stored per line in the document.
@@ -116,6 +159,11 @@ impl LexState {
             // is put past them so the two cannot be confused.
             LexState::Udl(n) => 4u8.saturating_add(n),
             LexState::UdlLineComment => 200,
+            // A region in the high four bits and the sub-language's state in
+            // the low ones: one byte, and every one of them under 200.
+            LexState::Embedded { region, inner } => {
+                EMBEDDED_BASE + ((region & 0x07) << 4 | (inner & 0x0F))
+            }
         }
     }
 
@@ -126,8 +174,23 @@ impl LexState {
             2 => LexState::String('"'),
             3 => LexState::String('\''),
             200 => LexState::UdlLineComment,
-            byte if byte >= 4 => LexState::Udl(byte - 4),
+            byte if byte >= EMBEDDED_BASE && byte < EMBEDDED_BASE + 128 => LexState::Embedded {
+                region: (byte - EMBEDDED_BASE) >> 4,
+                inner: (byte - EMBEDDED_BASE) & 0x0F,
+            },
+            // A construct number stops at twelve, so anything past it was
+            // written by nothing this build knows and reads as ordinary code.
+            byte if byte >= 4 && byte < 16 => LexState::Udl(byte - 4),
             _ => LexState::Normal,
+        }
+    }
+
+    /// The state of a line that is inside `region`, with the sub-language in
+    /// the middle of `inner`.
+    const fn inside(region: usize, inner: u8) -> Self {
+        LexState::Embedded {
+            region: (region & 0x07) as u8,
+            inner,
         }
     }
 }
@@ -191,7 +254,10 @@ impl Lexer for CLikeLexer {
             },
             // A user-defined language's construct is not this lexer's to
             // finish; treat it as ordinary text rather than guessing.
-            LexState::Normal | LexState::Udl(_) | LexState::UdlLineComment => {}
+            LexState::Normal
+            | LexState::Udl(_)
+            | LexState::UdlLineComment
+            | LexState::Embedded { .. } => {}
         }
 
         while i < chars.len() {
@@ -294,14 +360,65 @@ impl Lexer for CLikeLexer {
 /// What it cannot do is context. `*` is a comment in SAS only at the start of a
 /// statement, and an apostrophe in HTML prose is not an attribute quote; those
 /// languages declare no marker rather than a wrong one.
+///
+/// A fifth thing it reads is [`crate::embedded`]: a language can hand a stretch
+/// of the file to another one, and this lexer walks the line as a sequence of
+/// stretches -- the outer language up to an opener, the sub-language until its
+/// closer, the outer language again. Nothing else in the editor has to know.
 pub struct ConfigLexer {
+    /// The language this lexer was made for.
     spec: &'static crate::lang::LangSpec,
+    /// What this language hands to another, if anything.
+    embedding: Option<&'static Embedding>,
+    /// The language that paints everything outside the regions. The same as
+    /// `spec` for a page, and HTML for a PHP file, whose prose is markup.
+    outside: &'static crate::lang::LangSpec,
 }
 
 impl ConfigLexer {
     /// A lexer for `spec`.
     pub fn new(spec: &'static crate::lang::LangSpec) -> Self {
-        Self { spec }
+        match embedded::embedding(spec.name) {
+            Some(embedding) => Self {
+                spec,
+                embedding: Some(embedding),
+                outside: embedded::language(embedding.outside).unwrap_or(spec),
+            },
+            None => Self::plain(spec),
+        }
+    }
+
+    /// A lexer for `spec` that reads no sub-language.
+    ///
+    /// A region is lexed by the language it names and this is what builds that
+    /// lexer, so a language that names itself -- PHP inside a PHP file -- reads
+    /// its own text instead of opening the region again and again. Nesting
+    /// stops one level down by construction rather than by a depth counter.
+    fn plain(spec: &'static crate::lang::LangSpec) -> Self {
+        Self {
+            spec,
+            embedding: None,
+            outside: spec,
+        }
+    }
+
+    /// What this language hands to another, if anything.
+    pub fn embedding(&self) -> Option<&'static Embedding> {
+        self.embedding
+    }
+
+    /// The lexer for the outside of the file.
+    ///
+    /// Always plain: what is outside a region is the language this lexer
+    /// already is, and a page's own tags must not be searched for openers a
+    /// second time.
+    fn outside_lexer(&self) -> Self {
+        Self::plain(self.outside)
+    }
+
+    /// The lexer for the inside of `region`.
+    fn region_lexer(&self, region: &Region) -> Self {
+        Self::plain(embedded::language(region.language).unwrap_or(self.outside))
     }
 
     /// Whether `marker` occurs at `at`.
@@ -365,12 +482,22 @@ impl ConfigLexer {
 impl Lexer for ConfigLexer {
     fn lex_line(&mut self, text: &str, state: LexState) -> (Vec<Style>, LexState) {
         let chars: Vec<char> = text.chars().collect();
+        match self.embedding {
+            Some(embedding) => self.lex_embedded(&chars, state, embedding),
+            None => self.lex_chars(&chars, state),
+        }
+    }
+}
+
+impl ConfigLexer {
+    /// One line, with the sub-language ranges read as the outer language's.
+    fn lex_chars(&self, chars: &[char], state: LexState) -> (Vec<Style>, LexState) {
         let mut styles = vec![style::DEFAULT; chars.len()];
         let mut i = 0;
 
         // Finish whatever the previous line left open.
         match state {
-            LexState::BlockComment => match self.find_block_close(&chars, 0) {
+            LexState::BlockComment => match self.find_block_close(chars, 0) {
                 Some(end) => {
                     styles[..end].fill(style::COMMENT);
                     i = end;
@@ -384,7 +511,7 @@ impl Lexer for ConfigLexer {
             // one run on; anywhere else it was never a string to begin with,
             // and falls through below.
             LexState::String(quote) if quote != '\'' || self.apostrophe_runs_on() => {
-                match find_string_end(&chars, 0, quote) {
+                match find_string_end(chars, 0, quote) {
                     Some(end) => {
                         styles[..end].fill(style::STRING);
                         i = end;
@@ -397,16 +524,18 @@ impl Lexer for ConfigLexer {
             }
             // A construct of a user-defined language is not this lexer's to
             // finish, and an apostrophe it never opened is not a literal:
-            // both are ordinary text here.
+            // both are ordinary text here, and so is a region that belongs to
+            // another language -- this lexer paints only its own stretches.
             LexState::Normal
             | LexState::String(_)
             | LexState::Udl(_)
-            | LexState::UdlLineComment => {}
+            | LexState::UdlLineComment
+            | LexState::Embedded { .. } => {}
         }
 
         while i < chars.len() {
-            if let Some(open_end) = self.block_open_at(&chars, i) {
-                match self.find_block_close(&chars, open_end) {
+            if let Some(open_end) = self.block_open_at(chars, i) {
+                match self.find_block_close(chars, open_end) {
                     Some(end) => {
                         styles[i..end].fill(style::COMMENT);
                         i = end;
@@ -418,14 +547,14 @@ impl Lexer for ConfigLexer {
                 }
                 continue;
             }
-            if self.line_comment_at(&chars, i) {
+            if self.line_comment_at(chars, i) {
                 styles[i..].fill(style::COMMENT);
                 return (styles, LexState::Normal);
             }
 
             let c = chars[i];
             if self.spec.quotes.contains(&c) {
-                match self.literal_end(&chars, i, c) {
+                match self.literal_end(chars, i, c) {
                     Some(end) => {
                         styles[i..end].fill(style::STRING);
                         i = end;
@@ -447,7 +576,7 @@ impl Lexer for ConfigLexer {
                 continue;
             }
             if c.is_ascii_digit() {
-                let j = number_end(&chars, i);
+                let j = number_end(chars, i);
                 styles[i..j].fill(style::NUMBER);
                 i = j;
                 continue;
@@ -458,7 +587,7 @@ impl Lexer for ConfigLexer {
                     j += 1;
                 }
                 let word: String = chars[i..j].iter().collect();
-                let call = declares_a_function(&chars, i) || is_called(&chars, j);
+                let call = declares_a_function(chars, i) || is_called(chars, j);
                 let style = if self.spec.is_keyword(&word) {
                     style::KEYWORD
                 } else if call {
@@ -477,6 +606,260 @@ impl Lexer for ConfigLexer {
         }
 
         (styles, LexState::Normal)
+    }
+
+    /// One line that this language shares with another.
+    ///
+    /// The line is walked as a sequence of stretches: the outer language up to
+    /// an opener, the sub-language until its closer, the outer language again.
+    /// The walk goes round until the line is spent, so a line that opens and
+    /// closes a region -- `<script>var a = 1;</script>` -- is read in one pass
+    /// and the lines below it start where it left off.
+    ///
+    /// The outside is lexed first and the opener searched for afterwards, in
+    /// the styles the outer language gave it: an opener inside a comment or an
+    /// attribute string is not an opener, and reading the line twice is what
+    /// buys that without a second grammar.
+    fn lex_embedded(
+        &self,
+        chars: &[char],
+        state: LexState,
+        embedding: &Embedding,
+    ) -> (Vec<Style>, LexState) {
+        let mut styles = vec![style::DEFAULT; chars.len()];
+        let mut at = 0usize;
+        let mut state = state;
+
+        loop {
+            if at >= chars.len() {
+                return (styles, state);
+            }
+
+            match state {
+                LexState::Embedded { region, inner } => {
+                    let Some(area) = embedding.regions.get(region as usize) else {
+                        // A byte from a version that knew more regions than
+                        // this one. Paint the rest as the outer language
+                        // rather than guess at what the region was.
+                        let (part, next) =
+                            self.outside_lexer().lex_chars(&chars[at..], LexState::Normal);
+                        styles[at..].copy_from_slice(&part);
+                        return (styles, next);
+                    };
+
+                    // The opening tag did not reach its `>` on the line that
+                    // opened it, so the rest of the tag is still the outer
+                    // language's: `<script` here and `type="module">` below.
+                    if inner == SUB_OPEN_TAG {
+                        let (part, _) = self
+                            .outside_lexer()
+                            .lex_chars(&chars[at..], LexState::Normal);
+                        styles[at..].copy_from_slice(&part);
+                        // The tag began on an earlier line, so the first
+                        // `>` on this one ends it: a quote left open across
+                        // the break belongs to the tag it was opened in, not
+                        // to a value that could hide the bracket.
+                        match (at..chars.len()).find(|&end| chars[end] == '>') {
+                            Some(end) => {
+                                at = end + 1;
+                                state = LexState::inside(region as usize, SUB_NORMAL);
+                            }
+                            None => return (styles, state),
+                        }
+                        continue;
+                    }
+
+                    match self.region_close(chars, at, area, inner_state(inner)) {
+                        Some(close) => {
+                            let (part, _) = self
+                                .region_lexer(area)
+                                .lex_chars(&chars[at..close], inner_state(inner));
+                            styles[at..close].copy_from_slice(&part);
+                            // The closer is the outer language's, and a tag is
+                            // code: the walk resumes in the normal state.
+                            at = close;
+                            state = LexState::Normal;
+                        }
+                        None => {
+                            let (part, next) = self
+                                .region_lexer(area)
+                                .lex_chars(&chars[at..], inner_state(inner));
+                            styles[at..].copy_from_slice(&part);
+                            return (styles, LexState::inside(region as usize, inner_code(next)));
+                        }
+                    }
+                }
+
+                // Outside a region, which is where a line that opens one
+                // starts.
+                _ => {
+                    let (part, next) = self.outside_lexer().lex_chars(&chars[at..], state);
+                    styles[at..].copy_from_slice(&part);
+                    let Some((marker, index)) = first_region(chars, &part, at, embedding) else {
+                        return (styles, next);
+                    };
+                    match region_start(chars, &styles, marker, &embedding.regions[index]) {
+                        Some(start) => {
+                            at = start;
+                            state = LexState::inside(index, SUB_NORMAL);
+                        }
+                        // The tag has not finished on this line, so what is
+                        // left of it is the outer language's and the region
+                        // begins after the `>` on a later one.
+                        None => return (styles, LexState::inside(index, SUB_OPEN_TAG)),
+                    }
+                }
+            }
+        }
+    }
+
+    /// Where the closer of `area` stands on the rest of the line, if anywhere.
+    ///
+    /// A closer inside a string of the sub-language does not end the region:
+    /// `$s = "?>"` is a PHP string and `var s = "</script>"` a JavaScript one,
+    /// and cutting the stretch there would colour the lines below as the wrong
+    /// language. A closer inside a comment does end it, which is what PHP does
+    /// with a `?>` in a `//` comment.
+    fn region_close(
+        &self,
+        chars: &[char],
+        at: usize,
+        area: &Region,
+        inner: LexState,
+    ) -> Option<usize> {
+        let lexer = self.region_lexer(area);
+        let mut search = at;
+        let mut from = at;
+        let mut state = inner;
+        loop {
+            let found = find_marker(chars, search, area.close, area.shape)?;
+            let (_, next) = lexer.lex_chars(&chars[from..found], state);
+            if !matches!(next, LexState::String(_)) {
+                return Some(found);
+            }
+            search = found + area.close.chars().count();
+            from = search;
+            state = next;
+        }
+    }
+}
+
+/// The first opener on the rest of the line that stands in code, and which
+/// region it opens.
+///
+/// `styles` is what the outer language made of `chars[from..]`, so a `<script>`
+/// in a comment or between the quotes of an attribute is skipped rather than
+/// opened: it is text there, not a tag.
+fn first_region(
+    chars: &[char],
+    styles: &[Style],
+    from: usize,
+    embedding: &Embedding,
+) -> Option<(usize, usize)> {
+    for (index, style) in styles.iter().enumerate() {
+        if *style == style::COMMENT || *style == style::STRING {
+            continue;
+        }
+        let at = from + index;
+        for (number, area) in embedding.regions.iter().enumerate() {
+            if opens_at(chars, at, area) {
+                return Some((at, number));
+            }
+        }
+    }
+    None
+}
+
+/// Where the region opened at `marker` begins.
+///
+/// A tag's region begins after the `>` that ends the opening tag, so `None`
+/// means the tag has not finished on this line. A bare marker's begins right
+/// after the marker itself.
+fn region_start(chars: &[char], styles: &[Style], marker: usize, area: &Region) -> Option<usize> {
+    match area.shape {
+        Shape::Marker => Some(marker + area.open.chars().count()),
+        Shape::Tag => tag_end(chars, styles, marker + area.open.chars().count()).map(|end| end + 1),
+    }
+}
+
+/// The `>` that ends an opening tag at or after `from`.
+///
+/// One inside an attribute's quotes is part of the value, as
+/// `<script data-x="a>b">` shows, so the outer language's own reading of the
+/// line is what decides which `>` is the one that ends the tag.
+fn tag_end(chars: &[char], styles: &[Style], from: usize) -> Option<usize> {
+    (from.min(chars.len())..chars.len())
+        .find(|&at| chars[at] == '>' && styles.get(at) != Some(&style::STRING))
+}
+
+/// Whether `area` opens at `at`.
+fn opens_at(chars: &[char], at: usize, area: &Region) -> bool {
+    marker_at(chars, at, area.open, area.shape)
+        // `<?php` has to be a word of its own, where `<?phpx` is text.
+        && (area.shape == Shape::Tag || at_is_end_or_space(chars, at + area.open.chars().count()))
+}
+
+/// Whether `marker` stands at `at`, ignoring case, and ends where a marker of
+/// that shape ends.
+fn marker_at(chars: &[char], at: usize, marker: &str, shape: Shape) -> bool {
+    let mut offset = 0;
+    for m in marker.chars() {
+        match chars.get(at + offset) {
+            Some(c) if c.eq_ignore_ascii_case(&m) => offset += 1,
+            _ => return false,
+        }
+    }
+    match shape {
+        // `<script>` and `</script>` end at `>`, at a space or at the end of
+        // the line, so `<scriptlet>` is not a `<script>`.
+        Shape::Tag => match chars.get(at + offset) {
+            None => true,
+            Some(c) => *c == '>' || c.is_whitespace(),
+        },
+        // `?>` is followed by whatever comes next, and `<?php` is held to the
+        // space rule by `opens_at`.
+        Shape::Marker => true,
+    }
+}
+
+/// Whether `at` is past the end of the line or stands on a space.
+fn at_is_end_or_space(chars: &[char], at: usize) -> bool {
+    match chars.get(at) {
+        None => true,
+        Some(c) => c.is_whitespace(),
+    }
+}
+
+/// The first place `marker` stands at or after `from`.
+fn find_marker(chars: &[char], from: usize, marker: &str, shape: Shape) -> Option<usize> {
+    (from.min(chars.len())..chars.len()).find(|&at| marker_at(chars, at, marker, shape))
+}
+
+/// The sub-language state a `SUB_` code stands for.
+fn inner_state(code: u8) -> LexState {
+    match code {
+        SUB_BLOCK => LexState::BlockComment,
+        SUB_DOUBLE => LexState::String('"'),
+        SUB_SINGLE => LexState::String('\''),
+        SUB_TEMPLATE => LexState::String('`'),
+        // `SUB_NORMAL`, `SUB_OPEN_TAG` -- which is the outer language's, not
+        // the sub-language's -- and a code nothing this build writes.
+        _ => LexState::Normal,
+    }
+}
+
+/// The `SUB_` code for the state a sub-language ended a line in.
+///
+/// A region is read by a built-in language, whose only carried states are a
+/// block comment and a string, so four codes cover every one of them; anything
+/// else is code.
+fn inner_code(state: LexState) -> u8 {
+    match state {
+        LexState::BlockComment => SUB_BLOCK,
+        LexState::String('"') => SUB_DOUBLE,
+        LexState::String('\'') => SUB_SINGLE,
+        LexState::String('`') => SUB_TEMPLATE,
+        _ => SUB_NORMAL,
     }
 }
 
@@ -1051,9 +1434,16 @@ mod tests {
         // The rules live in the tables, and the tables are data. This walks all
         // of them: a word holding one apostrophe either opens a string the
         // language says may run on, or opens nothing at all.
+        //
+        // A language whose prose belongs to another one -- PHP, whose file is
+        // HTML outside its tag -- is walked through the table that paints what
+        // is outside, because that is the lexer the line reaches.
         for spec in crate::lang::LANGS.iter() {
-            let allowed = spec.quotes.contains(&'\'')
-                && spec.apostrophe == crate::lang::Apostrophe::Multiline;
+            let outside = crate::embedded::embedding(spec.name)
+                .and_then(|table| crate::embedded::language(table.outside))
+                .unwrap_or(spec);
+            let allowed = outside.quotes.contains(&'\'')
+                && outside.apostrophe == crate::lang::Apostrophe::Multiline;
             let (styles, state) = ConfigLexer::new(spec).lex_line("don't", LexState::Normal);
             assert_eq!(styles.len(), 5, "{}", spec.name);
             if allowed {
@@ -1178,5 +1568,322 @@ mod tests {
             let (styles, _) = ConfigLexer::new(spec).lex_line(text, LexState::Normal);
             assert_eq!(styles.len(), text.chars().count(), "{}", spec.name);
         }
+    }
+
+    // -- Embedded sub-languages -------------------------------------------
+
+    /// One line of a page, with the state the line before it left.
+    fn page(text: &str, state: LexState) -> (Vec<Style>, LexState) {
+        ConfigLexer::new(spec("HTML")).lex_line(text, state)
+    }
+
+    /// One line of a PHP file.
+    fn php(text: &str, state: LexState) -> (Vec<Style>, LexState) {
+        ConfigLexer::new(spec("PHP")).lex_line(text, state)
+    }
+
+    /// The style at the first character of `marker` in `text`.
+    fn at(text: &str, styles: &[Style], marker: &str) -> Style {
+        styles[text.find(marker).unwrap_or_else(|| panic!("{marker} in {text:?}"))]
+    }
+
+    #[test]
+    fn a_script_block_is_read_as_javascript() {
+        let (styles, state) = page("<script>", LexState::Normal);
+        // The tag itself is the page's: `<` and `>` are punctuation there.
+        assert_eq!(styles[0], style::OPERATOR);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+
+        let text = "var n = 1; // note";
+        let (styles, state) = page(text, state);
+        // JavaScript's rules, not the page's: `var` is a keyword, `1` a number
+        // and `// note` a comment. Read as HTML every one of them is plain.
+        assert_eq!(at(text, &styles, "var"), style::KEYWORD);
+        assert_eq!(at(text, &styles, "1"), style::NUMBER);
+        assert_eq!(at(text, &styles, "//"), style::COMMENT);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+
+        let (styles, state) = page("</script>", state);
+        assert_eq!(styles[0], style::OPERATOR);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn a_style_block_is_read_as_css() {
+        let (_, state) = page("<style>", LexState::Normal);
+        assert_eq!(state, LexState::Embedded { region: 1, inner: SUB_NORMAL });
+        let text = "@media screen { /* x */ }";
+        let (styles, state) = page(text, state);
+        // `media` is a CSS keyword and a comment opens with `/*`; HTML has
+        // neither.
+        assert_eq!(at(text, &styles, "media"), style::KEYWORD);
+        assert_eq!(at(text, &styles, "/*"), style::COMMENT);
+        assert_eq!(state, LexState::Embedded { region: 1, inner: SUB_NORMAL });
+        let (_, state) = page("</style>", state);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn a_php_tag_inside_a_page_is_php() {
+        let text = "<?php echo \"x\"; ?>";
+        let (styles, state) = page(text, LexState::Normal);
+        // The tag is the page's, the body is PHP's, and the closer hands the
+        // rest of the line back.
+        assert_eq!(styles[0], style::OPERATOR);
+        assert_eq!(at(text, &styles, "echo"), style::KEYWORD);
+        assert_eq!(at(text, &styles, "\"x\""), style::STRING);
+        assert_eq!(at(text, &styles, "?>"), style::OPERATOR);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn a_php_file_is_html_until_its_tag_opens() {
+        // The other way up: what is outside the tag is markup, so `echo` there
+        // is a word and not a keyword.
+        let (styles, state) = php("<p>echo</p>", LexState::Normal);
+        assert!(!styles.contains(&style::KEYWORD));
+        assert_eq!(state, LexState::Normal);
+
+        let text = "<?php echo 1; ?>";
+        let (styles, state) = php(text, LexState::Normal);
+        assert_eq!(at(text, &styles, "echo"), style::KEYWORD);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn a_block_comment_inside_a_script_carries_across_lines() {
+        let (_, state) = page("<script>", LexState::Normal);
+        let (styles, state) = page("/* open", state);
+        assert!(styles.iter().all(|&s| s == style::COMMENT));
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_BLOCK });
+
+        let text = "still */ var x";
+        let (styles, state) = page(text, state);
+        assert_eq!(at(text, &styles, "*/"), style::COMMENT);
+        assert_eq!(at(text, &styles, "var"), style::KEYWORD);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+
+        let (_, state) = page("</script>", state);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn a_template_literal_inside_a_script_carries_across_lines() {
+        // A backtick string is the one JavaScript string that runs on, and the
+        // state byte has a code for it.
+        let (_, state) = page("<script>", LexState::Normal);
+        let (styles, state) = page("const s = `one", state);
+        assert_eq!(styles[11], style::STRING);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_TEMPLATE });
+
+        let text = "two` + 1";
+        let (styles, state) = page(text, state);
+        assert_eq!(styles[0], style::STRING);
+        assert_eq!(styles[3], style::STRING);
+        assert_eq!(at(text, &styles, "1"), style::NUMBER);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+    }
+
+    #[test]
+    fn an_opener_inside_an_attribute_is_text() {
+        // The page colours the attribute as a string, and a tag inside a string
+        // is a string, not a tag.
+        let text = "<div data-x=\"<script>\">";
+        let (styles, state) = page(text, LexState::Normal);
+        assert_eq!(at(text, &styles, "<script>"), style::STRING);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn an_opener_inside_a_comment_is_text() {
+        let text = "<!-- <script> -->";
+        let (styles, state) = page(text, LexState::Normal);
+        assert!(styles.iter().all(|&s| s == style::COMMENT));
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn the_closer_ends_the_region_on_the_line_it_stands_on() {
+        let text = "<script>var a = 1; // c</script>";
+        let (styles, state) = page(text, LexState::Normal);
+        assert_eq!(at(text, &styles, "// c"), style::COMMENT);
+        // The comment stops at the tag, which is the page's again.
+        assert_eq!(at(text, &styles, "</script>"), style::OPERATOR);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn a_closer_inside_a_script_string_does_not_end_the_region() {
+        let (_, state) = page("<script>", LexState::Normal);
+        let text = "var s = \"</script>\";";
+        let (styles, state) = page(text, state);
+        assert_eq!(at(text, &styles, "</script>"), style::STRING);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+        // Still JavaScript on the next line, and the real closer ends it.
+        let (styles, _) = page("var t = 1;", state);
+        assert_eq!(styles[0], style::KEYWORD);
+        let (_, state) = page("</script>", state);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn a_closer_inside_a_php_string_does_not_end_the_region() {
+        let text = "<?php $s = \"?>\"; $t = 1;";
+        let (styles, state) = php(text, LexState::Normal);
+        assert_eq!(at(text, &styles, "\"?>\""), style::STRING);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+        // The line below is still PHP: `echo` is a keyword there.
+        let text = "$y = 2; echo $y; ?>";
+        let (styles, state) = php(text, state);
+        assert_eq!(at(text, &styles, "echo"), style::KEYWORD);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn an_opening_tag_that_does_not_close_yet_carries() {
+        // `<script` here and `type="module">` below: the rest of the tag is
+        // still the page's, and only what follows the `>` is JavaScript.
+        let (styles, state) = page("<script type=\"module\"", LexState::Normal);
+        assert_eq!(at("<script type=\"module\"", &styles, "module"), style::STRING);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_OPEN_TAG });
+
+        let text = ">var a = 1;";
+        let (styles, state) = page(text, state);
+        assert_eq!(styles[0], style::OPERATOR);
+        assert_eq!(at(text, &styles, "var"), style::KEYWORD);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+    }
+
+    #[test]
+    fn a_tag_ends_at_its_own_angle_bracket() {
+        // The `>` inside the attribute's quotes is part of the value, so the
+        // tag ends at the second one and the script begins after it.
+        let text = "<script data-x=\"a>b\">var a = 1;";
+        let (styles, state) = page(text, LexState::Normal);
+        assert_eq!(at(text, &styles, "a>b"), style::STRING);
+        assert_eq!(at(text, &styles, "var"), style::KEYWORD);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+    }
+
+    #[test]
+    fn a_tag_broken_across_lines_still_finds_its_end() {
+        let (_, state) = page("<script data-x=\"a", LexState::Normal);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_OPEN_TAG });
+        let text = "b\">var a = 1;";
+        let (styles, state) = page(text, state);
+        assert_eq!(at(text, &styles, "var"), style::KEYWORD);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+    }
+
+    #[test]
+    fn a_script_tag_spelled_in_capitals_still_opens_and_closes() {
+        let (_, state) = page("<SCRIPT>", LexState::Normal);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+        let (_, state) = page("</Script >", state);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn a_word_that_only_starts_like_a_tag_is_not_one() {
+        for text in ["<scriptlet>", "<styles>", "<?phpx"] {
+            let (_, state) = page(text, LexState::Normal);
+            assert_eq!(state, LexState::Normal, "for {text}");
+        }
+    }
+
+    #[test]
+    fn an_empty_line_inside_a_script_keeps_its_state() {
+        let (_, state) = page("<script>", LexState::Normal);
+        let (styles, next) = page("", state);
+        assert!(styles.is_empty());
+        assert_eq!(next, state);
+        // And a blank line in the file is not the end of the script: the line
+        // after it is still JavaScript.
+        let text = "var a = 1;";
+        let (styles, _) = page(text, next);
+        assert_eq!(at(text, &styles, "var"), style::KEYWORD);
+    }
+
+    #[test]
+    fn a_script_that_never_closes_stays_open() {
+        let (_, state) = page("<script>", LexState::Normal);
+        let (_, state) = page("var a = 1;", state);
+        let (styles, state) = page("var b = 2;", state);
+        assert_eq!(styles[0], style::KEYWORD);
+        assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+    }
+
+    #[test]
+    fn a_language_written_in_one_language_is_untouched() {
+        // The walk is only on the path of a language the table names. `<script>`
+        // in a Rust file is a comparison and a word, and `//` still starts a
+        // comment.
+        let text = "<script> // fn";
+        let (styles, state) = ConfigLexer::new(spec("Rust")).lex_line(text, LexState::Normal);
+        assert_eq!(styles[0], style::OPERATOR);
+        assert_eq!(at(text, &styles, "//"), style::COMMENT);
+        assert_eq!(state, LexState::Normal);
+        assert!(ConfigLexer::new(spec("Rust")).embedding().is_none());
+        assert!(ConfigLexer::new(spec("HTML")).embedding().is_some());
+    }
+
+    #[test]
+    fn every_region_lexes_every_part_of_the_file_without_panicking() {
+        // The table is data and the walk has four states of its own. This opens
+        // each region, reads a body line, closes it and reads a line after it,
+        // and holds the one invariant every lexer owes its caller: one style
+        // per character.
+        for spec in crate::lang::LANGS.iter() {
+            let Some(table) = crate::embedded::embedding(spec.name) else {
+                continue;
+            };
+            for area in table.regions {
+                // A tag's markers stop before their `>`, so the lines this
+                // walk feeds carry the one the marker leaves out.
+                let (open, close) = match area.shape {
+                    Shape::Tag => (format!("{}>", area.open), format!("{}>", area.close)),
+                    Shape::Marker => (area.open.to_string(), area.close.to_string()),
+                };
+                let mut lexer = ConfigLexer::new(spec);
+                let mut state = LexState::Normal;
+                for line in [
+                    open,
+                    "x = 1 // \"s\" /* b */ `".to_string(),
+                    String::new(),
+                    close,
+                    "x".to_string(),
+                ] {
+                    let (styles, next) = lexer.lex_line(&line, state);
+                    assert_eq!(
+                        styles.len(),
+                        line.chars().count(),
+                        "{line:?} in {}",
+                        spec.name
+                    );
+                    state = next;
+                }
+                assert_eq!(state, LexState::Normal, "{}", spec.name);
+            }
+        }
+    }
+
+    #[test]
+    fn an_embedded_state_byte_round_trips() {
+        for region in 0..8u8 {
+            for inner in 0..6u8 {
+                let state = LexState::Embedded { region, inner };
+                assert_eq!(LexState::from_u8(state.to_u8()), state);
+                // Past every byte a user-defined language can write, and short
+                // of the one a carried line comment uses.
+                assert!(state.to_u8() > LexState::Udl(11).to_u8());
+                assert!(state.to_u8() < LexState::UdlLineComment.to_u8());
+            }
+        }
+        // A byte from a version with more regions reads as an embedded state
+        // rather than as a user-defined construct of the same number.
+        assert!(matches!(LexState::from_u8(191), LexState::Embedded { .. }));
+        // A byte nothing writes reads as ordinary code.
+        assert_eq!(LexState::from_u8(20), LexState::Normal);
+        assert_eq!(LexState::from_u8(255), LexState::Normal);
     }
 }
