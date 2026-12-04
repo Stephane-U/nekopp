@@ -164,6 +164,14 @@ impl Menus {
         };
         menus.add_split_rows();
         menus.add_rows_for_the_chords_a_terminal_cannot_send();
+        // The rows above were added after the shared tree was built, so their
+        // chord column is filled here: the builder could not fill a row that did
+        // not exist yet, and a row whose chord the keymap holds must print it --
+        // that is the rule the audit pins, and it is why the caret pair carries
+        // `Ctrl+Alt+Up` and `Down` on the Edit menu's rows.
+        for menu in &mut menus.menus {
+            fill_shortcuts(keymap, &mut menu.items, erase);
+        }
         menus
     }
 
@@ -183,10 +191,11 @@ impl Menus {
     ///
     /// The window reaches these three by key and has never needed a row: it hears
     /// `Ctrl+Tab`, `Ctrl+Shift+L` and `Ctrl+Alt` with an arrow. A terminal sends
-    /// `0x09` for the first, which is the Tab key; `Ctrl+L` for the second, which
-    /// is the same byte as the line above and would be one command or the other;
-    /// and a sequence this shell refuses for the third, because the modifier
-    /// arrives inside the escape rather than beside it. Each row goes where the
+    /// `0x09` for the first, which is the Tab key, and `Ctrl+L` for the second,
+    /// which is the same byte as the line above and would be one command or the
+    /// other. The third is the one that moved: an arrow carries its modifiers
+    /// inside the sequence, so `Ctrl+Alt+Up` does arrive here and the caret rows
+    /// are a reading aid rather than the only way in. Each row goes where the
     /// window keeps its neighbours, not into a menu of the terminal's own, so a
     /// reader who knows where Notepad++ keeps the peeker looks in the same place.
     fn add_rows_for_the_chords_a_terminal_cannot_send(&mut self) {
@@ -208,6 +217,22 @@ impl Menus {
             None,
             Action::AddCaretAbove,
             Action::AddCaretBelow,
+        );
+        // The pair that takes a caret back. Both halves are bound now -- an
+        // arrow carries its modifiers inside the sequence -- so these two are
+        // for a reader who does not know the chords, which is what a menu is
+        // for, and they sit where the window's right-click menu keeps its two.
+        self.add_row(
+            "Edit",
+            None,
+            Action::AddCaretBelow,
+            Action::RemoveCaretAbove,
+        );
+        self.add_row(
+            "Edit",
+            None,
+            Action::RemoveCaretAbove,
+            Action::RemoveCaretBelow,
         );
     }
 

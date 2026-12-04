@@ -41,12 +41,15 @@ use crate::shortcuts::{chord_of, deliverable};
 
 /// The chords a terminal has no byte for.
 ///
-/// Twenty-nine of the window's seventy-four, and the reason the menu's shortcut
+/// Twenty-seven of the window's seventy-six, and the reason the menu's shortcut
 /// column is filled from the keymap rather than from the table: a chord here is
 /// blank on the row, because a key that cannot arrive is a promise that cannot
 /// be kept. `Ctrl+Shift` and a letter is one byte on the wire, as `Ctrl` alone
 /// is; so is `Ctrl` and a digit or a punctuation key, because a control byte
-/// only exists for the letters and the six that share their row.
+/// only exists for the letters and the six that share their row. An arrow is the
+/// exception: its sequence has a field for the modifier, which is why the two
+/// caret chords are not in this list and the two that take a caret back are not
+/// either.
 const UNREACHABLE: &[&str] = &[
     "Ctrl+Shift+S",
     "Ctrl+Shift+Q",
@@ -68,8 +71,6 @@ const UNREACHABLE: &[&str] = &[
     "Ctrl+[",
     "Ctrl+]",
     "Ctrl+Tab",
-    "Ctrl+Alt+Up",
-    "Ctrl+Alt+Down",
     "Ctrl+Alt+Shift+F",
     "Ctrl+Alt+Shift+P",
     "Ctrl+Alt+Shift+V",
@@ -129,7 +130,8 @@ const OUTSIDE: &[Action] = &[
 /// byte string, the other produces one, and a test compares them so the two
 /// cannot drift apart either.
 fn sent(chord: Chord) -> Option<Vec<u8>> {
-    if chord.shift && !matches!(chord.key, KeyName::Function(_)) {
+    let carries_shift = matches!(chord.key, KeyName::Function(_) | KeyName::Up | KeyName::Down);
+    if chord.shift && !carries_shift {
         return None;
     }
     match chord.key {
@@ -154,6 +156,18 @@ fn sent(chord: Chord) -> Option<Vec<u8>> {
             }
             _ => None,
         },
+        // The arrows, whose modifier is a number after the `1`: `7` for `Ctrl`
+        // and `Alt` and `8` with `Shift` on top, which is the pair that grows
+        // the carets and the pair that takes them back.
+        KeyName::Up | KeyName::Down => {
+            let modifier = match (chord.ctrl, chord.shift, chord.alt) {
+                (true, false, true) => 7,
+                (true, true, true) => 8,
+                _ => return None,
+            };
+            let arrow = if chord.key == KeyName::Up { 'A' } else { 'B' };
+            Some(format!("\x1b[1;{modifier}{arrow}").into_bytes())
+        }
         KeyName::Function(number) => {
             // The twelve a terminal has a number for, and the two spellings of
             // the first four.

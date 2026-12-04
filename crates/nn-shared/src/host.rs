@@ -1182,6 +1182,8 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::ProjectPanel(..)
             | Action::RedactSelection
             | Action::RefreshFolder
+            | Action::RemoveCaretAbove
+            | Action::RemoveCaretBelow
             | Action::Rename
             | Action::Run
             | Action::RunSaved(..)

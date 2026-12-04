@@ -71,6 +71,20 @@ pub enum Key {
     /// else.
     AltUp,
     AltDown,
+    /// `Ctrl+Alt+Up` and `Ctrl+Alt+Down`: one more caret, the window's own pair.
+    ///
+    /// A *letter* with `Alt` held reaches this shell as an escape and the letter
+    /// and one with `Ctrl+Alt` as an escape and a control byte, but the arrows
+    /// are neither: they keep the `ESC [ ... A` shape and carry their modifiers
+    /// as a number, where `3` is `Alt`, `7` is `Ctrl` and `Alt`, and `8` adds
+    /// `Shift`. That is what makes the caret chords bindable here at all -- the
+    /// `Alt` key itself has no byte, and an arrow never needed one.
+    CtrlAltUp,
+    CtrlAltDown,
+    /// `Ctrl+Alt+Shift+Up` and `Ctrl+Alt+Shift+Down`: one caret fewer, which is
+    /// the toggle the window's `Ctrl+Click` performs on a caret already there.
+    CtrlAltShiftUp,
+    CtrlAltShiftDown,
     /// An arrow with `Shift` held: the same motion, selecting.
     ExtendUp,
     ExtendDown,
@@ -80,9 +94,12 @@ pub enum Key {
     Ctrl(char),
     /// `Alt` and a letter, which a terminal sends as `ESC` then the letter:
     /// `ESC f` is what `xterm` writes for `Alt+F`. `Alt` on its own is one of
-    /// the two modifiers a terminal has no byte for, so this is the only shape
-    /// it takes -- and it is the same bytes a lone `Escape` followed by typing
-    /// leaves, which is why the shell asks the keymap before it believes it.
+    /// the two modifiers a terminal has no byte for, so a letter can only reach
+    /// this shell in this shape -- and it is the same bytes a lone `Escape`
+    /// followed by typing leaves, which is why the shell asks the keymap before
+    /// it believes it. An arrow is the exception that proves it: the sequence
+    /// has a field for the modifier, so [`Key::CtrlAltUp`] exists while
+    /// `Alt+Up`-as-a-chord is still this shape's problem.
     Alt(char),
     /// `Ctrl` and `Alt` and a letter: `ESC` then the control byte, `ESC 0x0b`
     /// for `Ctrl+Alt+K`. The window binds twenty-six commands to chords of this
@@ -262,6 +279,12 @@ fn sequence(bytes: &[u8]) -> Option<(Key, usize)> {
         (b'B', "1;2") => Key::ExtendDown,
         (b'A', "1;3") => Key::AltUp,
         (b'B', "1;3") => Key::AltDown,
+        // The two caret chords, which is the one place `Alt` reaches an arrow:
+        // the modifier is inside the sequence rather than a byte of its own.
+        (b'A', "1;7") => Key::CtrlAltUp,
+        (b'B', "1;7") => Key::CtrlAltDown,
+        (b'A', "1;8") => Key::CtrlAltShiftUp,
+        (b'B', "1;8") => Key::CtrlAltShiftDown,
         (b'C', "1;2") => Key::ExtendRight,
         (b'D', "1;2") => Key::ExtendLeft,
         (b'C', "1;5") => Key::WordRight,
@@ -475,6 +498,20 @@ mod tests {
         // The two the window uses to move between documents.
         assert_eq!(one(b"\x1b[5;5~"), (Key::CtrlPageUp, 6));
         assert_eq!(one(b"\x1b[6;5~"), (Key::CtrlPageDown, 6));
+    }
+
+    #[test]
+    fn the_caret_pair_carries_ctrl_and_alt_inside_the_sequence() {
+        // The window's two caret chords, and the two that take one back: the
+        // modifier is `7` for `Ctrl` and `Alt` and `8` with `Shift` on top.
+        assert_eq!(one(b"\x1b[1;7A"), (Key::CtrlAltUp, 6));
+        assert_eq!(one(b"\x1b[1;7B"), (Key::CtrlAltDown, 6));
+        assert_eq!(one(b"\x1b[1;8A"), (Key::CtrlAltShiftUp, 6));
+        assert_eq!(one(b"\x1b[1;8B"), (Key::CtrlAltShiftDown, 6));
+        // The neighbours stay what they were: an arrow with `Shift` selects and
+        // one with `Alt` walks the hint's overloads, so neither is a caret.
+        assert_eq!(one(b"\x1b[1;2A"), (Key::ExtendUp, 6));
+        assert_eq!(one(b"\x1b[1;3A"), (Key::AltUp, 6));
     }
 
     #[test]

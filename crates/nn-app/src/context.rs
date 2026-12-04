@@ -163,6 +163,11 @@ pub fn editor_entries(can_undo: bool, can_redo: bool, selected: bool, empty: boo
         Entry::separator(),
         Entry::item("Add Caret Above", Action::AddCaretAbove, true),
         Entry::item("Add Caret Below", Action::AddCaretBelow, true),
+        // The other half of the same pair, for a hand on the keyboard rather
+        // than on the pointer: `Ctrl+Click` on a caret removes it, and these are
+        // the chords for the same rule.
+        Entry::item("Remove Caret Above", Action::RemoveCaretAbove, true),
+        Entry::item("Remove Caret Below", Action::RemoveCaretBelow, true),
     ]
 }
 
@@ -681,6 +686,12 @@ mod tests {
         let entries = editor_entries(false, false, false, false);
         assert_eq!(enabled(&entries, "Add Caret Above"), Some(true));
         assert_eq!(enabled(&entries, "Add Caret Below"), Some(true));
+        // The pair that takes a caret back is offered too, and both are live
+        // with one caret only: the row explains itself by doing nothing rather
+        // than by being greyed, because whether the set has an edge to give back
+        // is a fact about the carets and not about the selection.
+        assert_eq!(enabled(&entries, "Remove Caret Above"), Some(true));
+        assert_eq!(enabled(&entries, "Remove Caret Below"), Some(true));
     }
 
     #[test]

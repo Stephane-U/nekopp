@@ -422,6 +422,14 @@ pub enum Action {
     CharPanel,
     AddCaretAbove,
     AddCaretBelow,
+    /// Take the topmost caret of the set away, the toggle's other half.
+    ///
+    /// `Ctrl+Click` on an existing caret removes it in the window, and a cell
+    /// grid has no pointer: the outer edge of the block is what a keyboard can
+    /// name, so the removal acts there.
+    RemoveCaretAbove,
+    /// Take the bottommost caret of the set away.
+    RemoveCaretBelow,
     EolWindows,
     EolUnix,
     EolMac,
@@ -834,6 +842,8 @@ impl Action {
             Action::CharPanel => "char_panel",
             Action::AddCaretAbove => "add_caret_above",
             Action::AddCaretBelow => "add_caret_below",
+            Action::RemoveCaretAbove => "remove_caret_above",
+            Action::RemoveCaretBelow => "remove_caret_below",
             Action::EolWindows => "eol_windows",
             Action::EolUnix => "eol_unix",
             Action::EolMac => "eol_mac",
@@ -1183,6 +1193,8 @@ impl Action {
             "char_panel" => Action::CharPanel,
             "add_caret_above" => Action::AddCaretAbove,
             "add_caret_below" => Action::AddCaretBelow,
+            "remove_caret_above" => Action::RemoveCaretAbove,
+            "remove_caret_below" => Action::RemoveCaretBelow,
             "eol_windows" => Action::EolWindows,
             "eol_unix" => Action::EolUnix,
             "eol_mac" => Action::EolMac,
@@ -1658,6 +1670,8 @@ impl Action {
         Action::CharPanel,
         Action::AddCaretAbove,
         Action::AddCaretBelow,
+        Action::RemoveCaretAbove,
+        Action::RemoveCaretBelow,
         Action::EolWindows,
         Action::EolUnix,
         Action::EolMac,

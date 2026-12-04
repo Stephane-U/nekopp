@@ -5809,6 +5809,19 @@ impl State {
         }
     }
 
+    /// Takes the outermost caret of the stack away.
+    ///
+    /// The keyboard's half of the window's `Ctrl+Click` toggle: a press of
+    /// `Ctrl+Alt+Shift+Up` or `Down` removes the caret the matching `Add` put
+    /// there, and the last one stays because a document with no caret has
+    /// nowhere to type. The rule is `nn_shared::carets`'s, so the two front-ends
+    /// take the same caret away.
+    fn shrink_caret(&mut self, above: bool) {
+        if nn_shared::carets::remove_outer(&mut self.tab_mut().editor, above).went() {
+            self.after_edit(|_| {});
+        }
+    }
+
     /// Recomputes the bracket highlight from the caret.
     ///
     /// Called after anything that can move the caret. The scan is bounded, so
@@ -13462,6 +13475,8 @@ impl nn_shared::host::Host for State {
             Action::CharPanel => self.toggle_char_panel(),
             Action::AddCaretAbove => self.grow_caret(true),
             Action::AddCaretBelow => self.grow_caret(false),
+            Action::RemoveCaretAbove => self.shrink_caret(true),
+            Action::RemoveCaretBelow => self.shrink_caret(false),
             Action::FullScreen => self.toggle_full_screen(),
             Action::DistractionFree => self.toggle_distraction_free(),
             Action::ChangeHistory => self.toggle_change_history(),
