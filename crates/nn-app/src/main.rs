@@ -882,6 +882,73 @@ impl Marks {
             && self.non_printing
             && self.control_chars
     }
+
+    /// This set with `mark` the other way round, the other four as they were.
+    fn toggled(self, mark: Mark) -> Self {
+        mark.written(self, !mark.is_on(self))
+    }
+
+    /// What the "Show All Characters" row does to this set.
+    ///
+    /// The five go on together when any of them is off, and off together when
+    /// they are already all on, so the row cannot land on a set it does not
+    /// describe.
+    fn all_characters(self) -> Self {
+        Self::every(!self.all())
+    }
+}
+
+/// One of the five marks, named rather than copied out five times.
+///
+/// The rows differ only in which flag they flip, so the five Action arms are one
+/// call each: read the set from the view in front, flip this field, write both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Mark {
+    Whitespace,
+    Eol,
+    IndentGuides,
+    NonPrinting,
+    ControlChars,
+}
+
+impl Mark {
+    /// The five, in the order the menu lists them.
+    ///
+    /// The rows name their mark one at a time, so nothing walks this list in the
+    /// window itself; it is the tests that press all five and would go stale if
+    /// a sixth were ever added without them.
+    #[cfg(test)]
+    const EVERY: [Mark; 5] = [
+        Mark::Whitespace,
+        Mark::Eol,
+        Mark::IndentGuides,
+        Mark::NonPrinting,
+        Mark::ControlChars,
+    ];
+
+    /// Whether this mark is on in `marks`.
+    fn is_on(self, marks: Marks) -> bool {
+        match self {
+            Mark::Whitespace => marks.whitespace,
+            Mark::Eol => marks.eol,
+            Mark::IndentGuides => marks.indent_guides,
+            Mark::NonPrinting => marks.non_printing,
+            Mark::ControlChars => marks.control_chars,
+        }
+    }
+
+    /// `marks` with this one written to `on`.
+    fn written(self, mut marks: Marks, on: bool) -> Marks {
+        let field = match self {
+            Mark::Whitespace => &mut marks.whitespace,
+            Mark::Eol => &mut marks.eol,
+            Mark::IndentGuides => &mut marks.indent_guides,
+            Mark::NonPrinting => &mut marks.non_printing,
+            Mark::ControlChars => &mut marks.control_chars,
+        };
+        *field = on;
+        marks
+    }
 }
 
 /// Writes `marks` onto `view` and, when the window is split, onto `other`.
@@ -904,6 +971,27 @@ fn write_marks(view: &mut EditorView, marks: Marks) {
     view.set_show_indent_guides(marks.indent_guides);
     view.set_show_non_printing(marks.non_printing);
     view.set_show_control_chars(marks.control_chars);
+}
+
+/// Gives a pane opened beside another one the marks the front one shows.
+///
+/// A view is built with every mark off, so a split made after a reader turned
+/// Show Whitespace on would draw its new half without the marks while the pane
+/// it was made from still showed them -- the same disagreement the five rows
+/// are written to both views to prevent, arriving through the split instead of
+/// through the menu. Free rather than a method, so a test can open a pair of
+/// views the way [`State::ensure_split`] does without a window.
+fn inherit_marks(front: &EditorView, opened: &mut EditorView) {
+    write_marks(opened, Marks::of(front));
+}
+
+/// Flips one mark and writes the whole set to both panes.
+///
+/// The set is read from the view in front and written to both, which is what
+/// keeps a split in one state: the row and the two screens agree after every
+/// press, whatever either half was drawing before.
+fn toggle_mark(view: &mut EditorView, other: Option<&mut EditorView>, mark: Mark) {
+    set_marks(view, other, Marks::of(view).toggled(mark));
 }
 
 /// The two buttons a tab carries at its trailing edge.
@@ -1392,7 +1480,11 @@ impl State {
         if self.other.is_some() {
             return;
         }
-        let pane = self.new_pane();
+        let mut pane = self.new_pane();
+        // The half that just appeared shows what the half beside it shows, so the
+        // row and the two screens agree from the first frame rather than from the
+        // next press of a mark.
+        inherit_marks(&self.view, &mut pane.view);
         self.other = Some(pane);
         if self.split == Split::None {
             self.split = Split::Vertical;
@@ -5297,7 +5389,6 @@ impl State {
         self.switch_tab(next);
     }
 
-    /// Refreshes everything that depends on which tab is active.
     /// The window as the accessibility tree sees it.
     ///
     /// Everything is copied out of the widgets here rather than borrowed,
@@ -5414,7 +5505,14 @@ impl State {
         self.window.request_redraw();
     }
 
+    /// Refreshes everything that depends on which tab is active.
     fn after_tab_change(&mut self) {
+        // A composition is text composed against the page that had the keyboard,
+        // so the page changing under it takes the overlay away: switching tabs,
+        // reloading the file or moving focus to the other pane would otherwise
+        // leave half an unfinished syllable drawn over a document nobody is
+        // composing into. The input method's next preedit brings its own back.
+        self.show_composition(None);
         self.update_title();
         self.sync_palette();
         // A document nobody has pressed a direction row on takes the direction
@@ -5434,7 +5532,6 @@ impl State {
         self.window.request_redraw();
     }
 
-    /// Reflects the document's name and dirty state in the window title.
     /// The window title, as the window shows it.
     ///
     /// Built here rather than read back from the window: winit's `title()`
@@ -5452,6 +5549,7 @@ impl State {
         format!("{}{} — Neko++", doc.display_name(), marker)
     }
 
+    /// Reflects the document's name and its dirty state in the window title.
     fn update_title(&mut self) {
         let title = self.window_title();
         self.window.set_title(&title);
@@ -10837,12 +10935,6 @@ impl State {
         self.menu.set_languages(&names, self.langs.problems());
     }
 
-    /// Says, once, what the language file held that no language could be made of.
-    ///
-    /// The greyed rows in the Language menu carry the same sentences, and this
-    /// is for the reader who never opens that menu: a language that did not
-    /// load is not a thing to find out about weeks later. Only the first is
-    /// said, with a count of the rest, because the status line is one line.
     /// Says in the status bar when a script the program translates into has no
     /// font on this machine.
     ///
@@ -10866,6 +10958,12 @@ impl State {
         )));
     }
 
+    /// Says, once, what the language file held that no language could be made of.
+    ///
+    /// The greyed rows in the Language menu carry the same sentences, and this
+    /// is for the reader who never opens that menu: a language that did not
+    /// load is not a thing to find out about weeks later. Only the first is
+    /// said, with a count of the rest, because the status line is one line.
     fn report_language_problems(&mut self) {
         let Some(first) = self.langs.problems().first().cloned() else {
             return;
@@ -11909,18 +12007,31 @@ impl State {
         }
     }
 
-    /// Applies `marks` to both panes.
+    /// Applies a whole set of marks to both panes.
     ///
     /// `self.view` is the pane in front and `self.other` is the one beside it.
-    /// Every row that changes a mark comes through here, which is what makes it
-    /// impossible for the two to disagree: the menu tick is read from the focused
-    /// view, so a flag written on one side only is a menu that describes half the
-    /// window.
+    /// Every row that changes a mark ends in [`set_marks`] with both views, which
+    /// is what makes it impossible for the two to disagree: the menu tick is read
+    /// from the focused view, so a flag written on one side only is a menu that
+    /// describes half the window.
     fn apply_marks(&mut self, marks: Marks) {
         set_marks(
             &mut self.view,
             self.other.as_mut().map(|pane| &mut pane.view),
             marks,
+        );
+    }
+
+    /// Flips one mark and writes the whole set to both panes.
+    ///
+    /// The set is read from the view in front and written to both, which is what
+    /// keeps a split in one state: the row and the two screens agree after every
+    /// press, whatever either half was drawing before.
+    fn toggle_mark(&mut self, mark: Mark) {
+        toggle_mark(
+            &mut self.view,
+            self.other.as_mut().map(|pane| &mut pane.view),
+            mark,
         );
     }
 
@@ -11932,10 +12043,10 @@ impl State {
     /// others is off. `Marks::all` is that conjunction, so the row turns the five
     /// on when any of them is off and turns them all off together.
     fn show_all_chars(&mut self) {
-        let on = !Marks::of(&self.view).all();
-        self.apply_marks(Marks::every(on));
+        let marks = Marks::of(&self.view).all_characters();
+        self.apply_marks(marks);
         self.status.set_message(Some(
-            if on {
+            if marks.all() {
                 "Showing all characters"
             } else {
                 "Hiding the character marks"
@@ -13261,35 +13372,15 @@ impl nn_shared::host::Host for State {
             // the whole set to both panes, because the tick beside the row is read
             // from the view in front and must describe the window: a split whose
             // two halves disagreed would make the tick a lie about half of it.
-            Action::ShowWhitespace => {
-                let mut marks = Marks::of(&self.view);
-                marks.whitespace = !marks.whitespace;
-                self.apply_marks(marks);
-            }
-            Action::ShowEol => {
-                let mut marks = Marks::of(&self.view);
-                marks.eol = !marks.eol;
-                self.apply_marks(marks);
-            }
-            Action::ShowIndentGuides => {
-                let mut marks = Marks::of(&self.view);
-                marks.indent_guides = !marks.indent_guides;
-                self.apply_marks(marks);
-            }
+            Action::ShowWhitespace => self.toggle_mark(Mark::Whitespace),
+            Action::ShowEol => self.toggle_mark(Mark::Eol),
+            Action::ShowIndentGuides => self.toggle_mark(Mark::IndentGuides),
             Action::MarkAll => self.mark_all(),
             Action::AlwaysOnTop => self.toggle_always_on_top(),
             Action::PostIt => self.post_it(),
             Action::ViewInBrowser(kind) => self.view_in_browser(kind),
-            Action::ShowNonPrinting => {
-                let mut marks = Marks::of(&self.view);
-                marks.non_printing = !marks.non_printing;
-                self.apply_marks(marks);
-            }
-            Action::ShowControlChars => {
-                let mut marks = Marks::of(&self.view);
-                marks.control_chars = !marks.control_chars;
-                self.apply_marks(marks);
-            }
+            Action::ShowNonPrinting => self.toggle_mark(Mark::NonPrinting),
+            Action::ShowControlChars => self.toggle_mark(Mark::ControlChars),
             Action::ShowAllChars => self.show_all_chars(),
             // Notepad++'s two Text Direction rows. The direction belongs to the
             // document, so these set it rather than toggling the program: a
@@ -14797,6 +14888,99 @@ mod display_marks {
         set_marks(&mut first, Some(&mut second), mixed());
         for one in [&first, &second] {
             assert_eq!(Marks::of(one), mixed(), "one pane kept the old marks");
+        }
+    }
+
+    /// The two halves of a split, both carrying `marks`, as the rows leave them.
+    fn split(marks: Marks) -> (EditorView, EditorView) {
+        let mut first = view();
+        let mut second = view();
+        set_marks(&mut first, Some(&mut second), marks);
+        (first, second)
+    }
+
+    #[test]
+    fn each_of_the_five_toggles_on_both_panes() {
+        // The entry's first case. One press of a Show Symbol row flips its own
+        // mark and leaves the other four alone, and the pane beside the one that
+        // was pressed shows the same set afterwards -- which is the whole point
+        // of writing both views (`NppCommands.cpp:2578-2579`).
+        let before = mixed();
+        for mark in Mark::EVERY {
+            let (mut first, mut second) = split(before);
+            let wanted = before.toggled(mark);
+            assert_ne!(wanted, before, "pressing {mark:?} changed nothing to assert");
+            toggle_mark(&mut first, Some(&mut second), mark);
+            assert_eq!(
+                Marks::of(&first),
+                wanted,
+                "the front pane after pressing {mark:?}"
+            );
+            assert_eq!(
+                Marks::of(&second),
+                wanted,
+                "the other pane after pressing {mark:?}"
+            );
+            assert_eq!(
+                mark.is_on(Marks::of(&second)),
+                !mark.is_on(before),
+                "{mark:?} did not flip in the other pane"
+            );
+        }
+    }
+
+    #[test]
+    fn a_pane_opened_beside_another_shows_what_it_shows() {
+        // A view is built with every mark off, so a split inherits them from the
+        // pane it was made from. Without this, a window with Show Whitespace on
+        // would open a blank-looking second half while the row stayed ticked.
+        let mut front = view();
+        set_marks(&mut front, None, mixed());
+        let mut opened = view();
+        assert_eq!(
+            Marks::of(&opened),
+            Marks::every(false),
+            "a fresh view already had marks to inherit"
+        );
+        inherit_marks(&front, &mut opened);
+        assert_eq!(
+            Marks::of(&opened),
+            mixed(),
+            "the new pane did not agree with the one it was opened beside"
+        );
+    }
+
+    #[test]
+    fn closing_the_second_pane_keeps_the_first_s_marks() {
+        // The entry's second case. `unsplit` drops the other pane and keeps the
+        // focused one, and the marks live on the views rather than in a copy the
+        // window would have to restore, so nothing is written on the way out.
+        let (mut front, second) = split(mixed());
+        drop(second);
+        assert_eq!(Marks::of(&front), mixed(), "the surviving pane lost its marks");
+        // The next press starts from that state and leaves the other four where
+        // they were, so an unsplit window is not reset by its first row.
+        toggle_mark(&mut front, None, Mark::Eol);
+        assert_eq!(Marks::of(&front), mixed().toggled(Mark::Eol));
+    }
+
+    #[test]
+    fn show_all_characters_turns_five_on_in_both_panes_and_off_again() {
+        // The entry's third case. From a mixed set the row turns the five on in
+        // both halves; from all-on it turns them off again, because "all" is the
+        // conjunction and not a sixth flag that could stay ticked over nothing.
+        let (mut first, mut second) = split(mixed());
+        let on = Marks::of(&first).all_characters();
+        assert!(on.all());
+        set_marks(&mut first, Some(&mut second), on);
+        for (side, one) in [("front", &first), ("other", &second)] {
+            assert_eq!(Marks::of(one), Marks::every(true), "{side} pane after Show All");
+        }
+        let off = Marks::of(&first).all_characters();
+        assert!(!off.all());
+        set_marks(&mut first, Some(&mut second), off);
+        for (side, one) in [("front", &first), ("other", &second)] {
+            assert_eq!(Marks::of(one), Marks::every(false), "{side} pane after Show All again");
         }
     }
 
