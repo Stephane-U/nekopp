@@ -36,7 +36,9 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
-use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
+use cosmic_text::{
+    Attrs, Buffer, Family, FontSystem, Metrics, Shaping, Style as Face, Weight,
+};
 use glyphon::{TextArea, TextBounds};
 use nn_core::{Document, Editor, Style};
 use nn_shared::changelog::Margin;
@@ -261,7 +263,13 @@ fn style_runs(styles: &[Style]) -> Vec<(usize, Style)> {
     runs
 }
 
-/// Cuts `text` into one slice per run, each carrying its own colour.
+/// Cuts `text` into one slice per run, each carrying its own colour and face.
+///
+/// The face is the two attributes a shaper can be asked for -- bold and italic
+/// -- and it is asked of the family the document already uses, so an italic
+/// keyword is the italic member of the same monospace face rather than another
+/// font. The third attribute, underline, cannot be shaped at all: glyphon draws
+/// glyphs and nothing under them, so [`EditorView::underline_rects`] draws it.
 fn spans<'a>(
     text: &'a str,
     runs: &[(usize, Style)],
@@ -283,12 +291,17 @@ fn spans<'a>(
         }
         let end = chars.peek().map_or(text.len(), |&(b, _)| b);
         if begin < end {
-            out.push((
-                &text[begin..end],
-                Attrs::new()
-                    .family(family)
-                    .color(palette.color(style).to_cosmic()),
-            ));
+            let attributes = palette.attributes(style);
+            let mut attrs = Attrs::new()
+                .family(family)
+                .color(palette.color(style).to_cosmic());
+            if attributes.bold {
+                attrs = attrs.weight(Weight::BOLD);
+            }
+            if attributes.italic {
+                attrs = attrs.style(Face::Italic);
+            }
+            out.push((&text[begin..end], attrs));
         }
     }
     out
@@ -1585,26 +1598,7 @@ impl EditorView {
             self.text_height(),
         );
         self.keep_the_caret_in_view(editor, reflowed);
-
-        let total = editor.doc.visible_line_count();
-        let visible = editor.viewport.visible_lines(total);
-        self.rows.clear();
-        for row in visible.clone() {
-            let line = editor.doc.line_of_row(row);
-            let segment = editor.doc.segment_of_row(row);
-            // The row map read forwards: the very offsets the document broke
-            // the line at, not a column count. A wrapped row can end at a space
-            // before the pane's width, and the drawer, the caret and the pointer
-            // all have to cut the line in the same place.
-            let (start, end) = segment_span(&mut editor.doc, line, segment);
-            self.rows.push(VisibleRow {
-                row,
-                line,
-                segment,
-                start,
-                end,
-            });
-        }
+        self.sync_rows(editor);
 
         let caret_line = editor.caret_line();
         let wrap = editor.doc.wrap_cols();
@@ -1717,6 +1711,9 @@ impl EditorView {
         self.push_style_marks(editor, quads);
         self.push_matches(editor, quads);
         self.push_selections(editor, quads);
+        // After the selection, so an underlined word inside a selected block is
+        // still underlined: the bar is under the glyphs, not under the band.
+        self.push_underline(editor, quads);
         self.push_carry_drop(editor, quads);
         self.push_folds(editor, quads);
         self.push_marks(editor, quads);
@@ -1743,6 +1740,7 @@ impl EditorView {
         // it covers. The shape and the blink are the reader's: a bar of one to
         // three pixels, a filled cell, or nothing at all, and a caret that is
         // drawn in the half of its period the window says.
+        let visible = editor.viewport.visible_lines(editor.doc.visible_line_count());
         let caret_color = self.theme.caret.to_linear();
         let caret = if self.caret_shown { self.caret } else { CaretStyle::None };
         if caret != CaretStyle::None {
@@ -2289,6 +2287,92 @@ impl EditorView {
         }
     }
 
+    /// The rectangles the underlined stretches of the visible rows are drawn as,
+    /// with the style each one is drawn in.
+    ///
+    /// The third attribute is not something a shaper can be asked for -- glyphon
+    /// draws glyphs and nothing under them -- so it is a bar, placed from the same
+    /// glyph boundaries the caret is: a wide character, a tab and a proportional
+    /// face all move where a run begins and ends, and a column count knows about
+    /// none of them.
+    ///
+    /// A run that is cut by the row's own span is drawn for the part on screen,
+    /// which is what a wrapped line and a horizontally scrolled one both need.
+    pub fn underline_rects(&self, editor: &Editor) -> Vec<(f32, f32, f32, f32, Style)> {
+        let vp = &editor.viewport;
+        let thickness = self.underline_thickness();
+        let mut out = Vec::new();
+        for row in &self.rows {
+            let Some(cached) = self.cache.get(row.line, row.segment) else {
+                continue;
+            };
+            let (span_start, span_end) = cached.span;
+            for (i, &(start, style)) in cached.runs.iter().enumerate() {
+                if !self.palette.attributes(style).underline {
+                    continue;
+                }
+                let next = cached.runs.get(i + 1).map_or(span_end - span_start, |r| r.0);
+                let from = (span_start + start).max(row.start);
+                let to = (span_start + next).min(row.end);
+                if from >= to {
+                    continue;
+                }
+                let (x0, x1) = self.row_span(editor, row, from, to);
+                if x1 - x0 <= 0.0 {
+                    continue;
+                }
+                let top = self.y(vp.line_y(row.row));
+                let y = top + self.line_height() - 2.0 * thickness;
+                out.push((x0, y, x1 - x0, thickness, style));
+            }
+        }
+        out
+    }
+
+    /// How thick an underline is drawn.
+    ///
+    /// Proportional to the face rather than fixed, because a zoom changes the
+    /// glyphs and a bar left at one pixel looks like a rule under 28-point text.
+    /// Never thinner than one physical pixel, which is the thinnest thing a
+    /// display can draw.
+    fn underline_thickness(&self) -> f32 {
+        (self.metrics.font_size / 14.0).max(1.0)
+    }
+
+    /// Queues one bar per underlined run on screen.
+    fn push_underline(&self, editor: &Editor, quads: &mut QuadRenderer) {
+        for (x, y, width, height, style) in self.underline_rects(editor) {
+            quads.push(x, y, width, height, self.palette.color(style).to_linear());
+        }
+    }
+
+    /// Rebuilds the rows this frame draws, one entry per visible row.
+    ///
+    /// Beside [`EditorView::prepare`] rather than in it because it asks the
+    /// renderer for nothing: the rows are the document's answer to what is on
+    /// screen, and the underline geometry is worked out from them.
+    fn sync_rows(&mut self, editor: &mut Editor) {
+        let total = editor.doc.visible_line_count();
+        let visible = editor.viewport.visible_lines(total);
+        self.rows.clear();
+        for row in visible {
+            let line = editor.doc.line_of_row(row);
+            let segment = editor.doc.segment_of_row(row);
+            // The row map read forwards: the very offsets the document broke
+            // the line at, not a column count. A wrapped row can end at a space
+            // before the pane's width, and the drawer, the caret and the pointer
+            // all have to cut the line in the same place.
+            let (start, end) = segment_span(&mut editor.doc, line, segment);
+            self.rows.push(VisibleRow {
+                row,
+                line,
+                segment,
+                start,
+                end,
+            });
+        }
+    }
+
     /// Shapes the line number `n` if it is not already cached.
     fn ensure_number(&mut self, n: u32, font_system: &mut FontSystem) {
         if self.numbers.contains_key(&n) {
@@ -2443,6 +2527,7 @@ fn measure_char_width(
 mod tests {
     use super::*;
     use crate::theme::Theme;
+    use nn_core::style;
 
     /// A document of `lines` lines, each roughly `width` characters wide.
     ///
@@ -3209,6 +3294,118 @@ mod tests {
         let area = view.composition_area((100.0, 40.0)).expect("no overlay");
         let right = area.0 + area.2;
         assert!((right - 100.0).abs() < 0.5, "a mirrored overlay did not end at the caret");
+    }
+
+    /// A palette whose table for Rust gives `slot` the `fontStyle` bits `code`.
+    fn palette_with(slot: Style, code: u8) -> Palette {
+        let mut set = nn_core::stylers::Stylers::new("stylers");
+        let mut table = nn_core::stylers::LangStyles::new("rust", "Rust");
+        table.set(
+            slot,
+            Some(nn_core::stylers::Category::default().with_font_style(code)),
+        );
+        set.tables.push(table);
+        Palette::styled(Theme::default(), &set, "Rust")
+    }
+
+    #[test]
+    fn a_bold_and_italic_style_reaches_the_shaper() {
+        // The two attributes a shaper can be asked for are asked of the family
+        // the document already uses, so an italic keyword is the italic member of
+        // the same face rather than another font.
+        let palette = palette_with(style::KEYWORD, 3);
+        let runs = vec![(0, style::KEYWORD), (3, style::DEFAULT)];
+        let cut = spans("fn main", &runs, &palette, Family::Monospace);
+        assert_eq!(cut.len(), 2);
+        assert_eq!(cut[0].0, "fn ");
+        assert_eq!(cut[0].1.weight, Weight::BOLD);
+        assert_eq!(cut[0].1.style, Face::Italic);
+        // And the run the table does not name is written plainly.
+        assert_eq!(cut[1].0, "main");
+        assert_eq!(cut[1].1.weight, Weight::NORMAL);
+        assert_eq!(cut[1].1.style, Face::Normal);
+    }
+
+    #[test]
+    fn a_plain_palette_asks_the_shaper_for_nothing() {
+        let palette = Palette::new(Theme::default());
+        let runs = vec![(0, style::KEYWORD)];
+        let cut = spans("fn", &runs, &palette, Family::Monospace);
+        assert_eq!(cut.len(), 1);
+        assert_eq!(cut[0].1.weight, Weight::NORMAL);
+        assert_eq!(cut[0].1.style, Face::Normal);
+    }
+
+    #[test]
+    fn an_underlined_style_draws_one_bar_under_its_run() {
+        // glyphon draws glyphs and nothing under them, so the third attribute is
+        // a bar: `main` is styled underlined, so one bar sits under its four
+        // characters and none anywhere else.
+        let mut editor = Editor::new(Document::from_text("fn main() {}\n"));
+        let start = editor.doc.line_range(0).start;
+        editor.doc.set_style_range(start + 3..start + 7, style::KEYWORD);
+        let mut view = view(&mut editor, 800.0, 420.0);
+        view.set_palette(palette_with(style::KEYWORD, 4));
+        shape_row(&mut view, &mut editor);
+        view.sync_rows(&mut editor);
+
+        let bars = view.underline_rects(&editor);
+        assert_eq!(bars.len(), 1, "the underlined run was not drawn once");
+        let (x, y, width, height, slot) = bars[0];
+        assert_eq!(slot, style::KEYWORD);
+        assert!(height >= 1.0, "a bar thinner than a pixel is not drawn");
+        // From the glyph boundary of the run's first character to the one past
+        // its last, which is where the caret is drawn at those two offsets.
+        editor.set_caret(start + 3);
+        let from = view.caret_point(&mut editor).0;
+        editor.set_caret(start + 7);
+        let to = view.caret_point(&mut editor).0;
+        assert!((x - from).abs() < 0.5, "{x} is not {from}");
+        assert!((width - (to - from)).abs() < 0.5, "{width} is not {}", to - from);
+        // Under the glyphs, inside the row's own height.
+        let top = view.y(editor.viewport.line_y(0));
+        assert!(y > top && y + height <= top + view.line_height() + 0.5);
+    }
+
+    #[test]
+    fn a_run_with_no_underline_draws_no_bar() {
+        // The same document and a table that asks for bold instead: one bar
+        // fewer, which is what keeps a fresh install's picture unchanged.
+        let mut editor = Editor::new(Document::from_text("fn main() {}\n"));
+        let start = editor.doc.line_range(0).start;
+        editor.doc.set_style_range(start + 3..start + 7, style::KEYWORD);
+        let mut view = view(&mut editor, 800.0, 420.0);
+        view.set_palette(palette_with(style::KEYWORD, 1));
+        shape_row(&mut view, &mut editor);
+        view.sync_rows(&mut editor);
+        assert!(view.underline_rects(&editor).is_empty());
+    }
+
+    #[test]
+    fn a_wrapped_underline_is_drawn_for_the_part_on_screen() {
+        // A run that a wrapped row cuts in two is drawn twice, once per row, and
+        // each bar stops where its row does rather than running past the pane.
+        let long = format!("{}x\n", "y".repeat(200));
+        let mut editor = Editor::new(Document::from_text(&long));
+        editor.doc.set_wrap_choice(Some(true));
+        let mut view = view(&mut editor, 200.0, 420.0);
+        view.set_palette(palette_with(style::KEYWORD, 4));
+        view.sync_wrap(&mut editor);
+        let start = editor.doc.line_range(0).start;
+        editor.doc.set_style_range(start..start + 201, style::KEYWORD);
+        view.sync_rows(&mut editor);
+        for segment in 0..2u16 {
+            shape_segment(&mut view, &mut editor, segment);
+        }
+        let bars = view.underline_rects(&editor);
+        assert!(bars.len() >= 2, "the cut run was drawn once: {bars:?}");
+        for (x, _, width, _, _) in &bars {
+            assert!(*x >= view.text_left() - 0.5, "a bar started left of the text");
+            assert!(
+                x + width <= view.text_right() + 0.5,
+                "a bar ran past the text's right edge"
+            );
+        }
     }
 }
 

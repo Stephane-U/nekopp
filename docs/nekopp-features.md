@@ -3122,12 +3122,49 @@ daylight and at night is the same file.
 
 ### The Style Configurator
 
-Sixteen slots: the nine syntax classes (default, keyword, type, string, comment,
-number, function, operator, preprocessor) and seven pieces of furniture
-(background, gutter, foreground, selection, caret, current line, line number).
-The dialog is a list of the slots with a colour swatch each; choosing one opens
-a red-green-blue picker, and the change is applied live so the dialog can be
-judged against the text behind it.
+Two kinds of pane behind one list, and `Tab` walks them.
+
+The first is the theme: sixteen slots, the nine syntax classes (default, keyword,
+type, string, comment, number, function, operator, preprocessor) and seven pieces
+of furniture (background, gutter, foreground, selection, caret, current line, line
+number). Choosing one opens a red-green-blue picker, and the change is applied
+live so the dialog can be judged against the text behind it.
+
+The rest are one pane per table the set in force names -- `Normal Text` first for
+the set's named default, then a pane for each language (`Python`, `C++`) -- each
+holding that language's nine categories with a colour and the three attribute
+letters beside it: `B`, `I` and `U`, and pressing one toggles the lit letter. What
+the pane writes is a `<WordsStyle>` row of a `stylers.xml`, which is where the
+colour and the `fontStyle` bits come from; a category the set does not name is
+drawn in the theme's slot, which is what makes an empty file look like the
+built-in palette.
+
+A theme slot is written to the settings file on the spot, and a table is held
+until the box closes and written then, and only when something changed: the save
+renders the whole model, and a Notepad++ file carries rows this build has no slot
+for. So closing a box nobody typed in writes nothing, and closing one that was
+edited rewrites the file with the rows this build does not know about still in it.
+
+The window draws all three attributes. `B` and `I` are asked of the shaper in the
+document's own family, so an italic keyword is the italic member of the same
+monospace face rather than another font; `U` cannot be shaped at all -- the text
+renderer draws glyphs and nothing under them -- so it is a bar, placed from the
+first character's glyph boundary to the one past the last, which is the same pair
+of positions the caret is drawn at. A set that names no attributes therefore
+draws exactly the plain face this build always drew, and a fresh install looks the
+same before and after a `stylers.xml` arrives.
+
+The terminal's box offers the same list, the same nine rows and the same three
+letters, and writes the same file. It draws the colours and not the attributes: a
+cell is one ink and one paper, its tones are built once per theme, and a bold run
+in a cell grid would want a second table of escapes for every combination. That is
+said here rather than left to be discovered -- a reader who ticks `I` in the
+terminal sees the colour it comes with, and the same file draws the italics in the
+window.
+
+What neither dialog offers is a font and a size per category. Notepad++ has both;
+here a category is a colour and the three bits, and the document has one family
+and one size, which the Zoom rows change for the whole page.
 
 Overrides are stored sparsely: only slots that differ from the theme's palette are
 written to the settings file. That is what makes switching between light and dark

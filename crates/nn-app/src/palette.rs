@@ -25,6 +25,13 @@
 //! palette, not the theme, and a document with no user-defined language gets a
 //! palette that is exactly the theme's nine colours.
 //!
+//! A category is a colour *and* three attributes -- bold, italic, underline --
+//! which is what a `<WordsStyle>` carries beside its colour. Those live here
+//! too, for the same reason the colours do: they belong to the slot, not to the
+//! theme, so a Python comment can be drawn in italics while a Rust one is not.
+//! A theme has no opinion about them, which is why [`Palette::new`] sets none of
+//! the three and a fresh install draws exactly the plain face it always drew.
+//!
 //! The one judgement call is [`MIN_CONTRAST`]. A language file is written
 //! against *some* theme -- usually Notepad++'s light default -- and applying its
 //! colours verbatim in a dark theme produces black text on a near-black
@@ -46,12 +53,52 @@ use crate::theme::{Rgb, Theme};
 /// comment colour survives.
 pub const MIN_CONTRAST: i32 = 40;
 
+/// The three ways a category may be drawn other than in the plain face.
+///
+/// Notepad++'s `fontStyle` is a bit mask -- 1 bold, 2 italic, 4 underline -- and
+/// `nn_core::stylers::Category` reads all three from it. This is the same three,
+/// in a shape the renderer can ask for per slot without knowing what a
+/// `stylers.xml` is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Attributes {
+    /// Drawn in the bold face.
+    pub bold: bool,
+    /// Drawn in the italic face.
+    pub italic: bool,
+    /// Drawn with a bar under it.
+    pub underline: bool,
+}
+
+impl Attributes {
+    /// The plain face: what every slot is until a set says otherwise.
+    pub const NONE: Attributes = Attributes {
+        bold: false,
+        italic: false,
+        underline: false,
+    };
+
+    /// The three bits a category carries.
+    pub fn of(category: nn_core::stylers::Category) -> Attributes {
+        Attributes {
+            bold: category.bold,
+            italic: category.italic,
+            underline: category.underline,
+        }
+    }
+
+    /// Whether this asks for anything at all.
+    pub fn is_none(self) -> bool {
+        !self.bold && !self.italic && !self.underline
+    }
+}
+
 /// One colour per style index, plus the theme the chrome is drawn with.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Palette {
     /// The theme in use. The chrome reads its colours from here.
     pub theme: Theme,
     syntax: [Rgb; style::COUNT],
+    attributes: [Attributes; style::COUNT],
 }
 
 impl Palette {
@@ -72,7 +119,11 @@ impl Palette {
             syntax[style::UDL_KEYWORD1 as usize + group] = theme.syntax[style::KEYWORD as usize];
             syntax[style::UDL_DELIMITER1 as usize + group] = theme.syntax[style::STRING as usize];
         }
-        Palette { theme, syntax }
+        Palette {
+            theme,
+            syntax,
+            attributes: [Attributes::NONE; style::COUNT],
+        }
     }
 
     /// The palette for a document in `language`, whose table comes from `set`.
@@ -92,6 +143,12 @@ impl Palette {
             let fallback = Rgb8::new(fallback.0, fallback.1, fallback.2);
             let colour = set.resolve(language, slot as Style, fallback);
             palette.syntax[slot] = Rgb::new(colour.r, colour.g, colour.b);
+            // The attributes come from the same category the colour did, and
+            // from the same chain: a table that says `bold` and no colour means
+            // bold in the theme's ink.
+            if let Some(category) = set.category(language, slot as Style) {
+                palette.attributes[slot] = Attributes::of(category);
+            }
         }
         palette
     }
@@ -127,6 +184,18 @@ impl Palette {
             .get(style as usize)
             .copied()
             .unwrap_or(self.theme.foreground)
+    }
+
+    /// The attributes for a style index.
+    ///
+    /// An index past the table is the plain face, for the same reason
+    /// [`Palette::color`] answers the foreground there: a lexer that invents a
+    /// style cannot make the text unreadable.
+    pub fn attributes(&self, style: Style) -> Attributes {
+        self.attributes
+            .get(style as usize)
+            .copied()
+            .unwrap_or(Attributes::NONE)
     }
 }
 
@@ -188,6 +257,109 @@ mod tests {
         );
         set.tables.push(table);
         set
+    }
+
+    /// A set whose table for `language` gives `slot` the `fontStyle` bits `code`.
+    fn set_with_code(language: &str, label: &str, slot: Style, code: u8) -> Stylers {
+        let mut set = Stylers::new("stylers");
+        let mut table = nn_core::stylers::LangStyles::new(language, label);
+        table.set(
+            slot,
+            Some(nn_core::stylers::Category::default().with_font_style(code)),
+        );
+        set.tables.push(table);
+        set
+    }
+
+    #[test]
+    fn a_plain_palette_asks_for_the_plain_face() {
+        // The theme has nine colours and no opinion about a face, so every slot
+        // is drawn exactly as before until a set says otherwise.
+        let palette = Palette::new(Theme::DARK);
+        for slot in 0..style::COUNT {
+            assert_eq!(
+                palette.attributes(slot as Style),
+                Attributes::NONE,
+                "slot {slot} asked for something"
+            );
+        }
+        assert!(Attributes::NONE.is_none());
+    }
+
+    #[test]
+    fn a_sets_bits_reach_the_slot_they_name_and_no_other() {
+        let set = set_with_code("python", "Python", style::COMMENT, 2);
+        let palette = Palette::styled(Theme::DARK, &set, "Python");
+        assert!(palette.attributes(style::COMMENT).italic);
+        assert!(!palette.attributes(style::COMMENT).bold);
+        assert!(!palette.attributes(style::COMMENT).underline);
+        for slot in [style::DEFAULT, style::KEYWORD, style::STRING] {
+            assert_eq!(palette.attributes(slot), Attributes::NONE, "slot {slot}");
+        }
+        // And a table it does not name is untouched by it.
+        let cpp = Palette::styled(Theme::DARK, &set, "C++");
+        assert_eq!(cpp.attributes(style::COMMENT), Attributes::NONE);
+    }
+
+    #[test]
+    fn the_three_bits_are_read_from_the_one_mask() {
+        // 1 bold, 2 italic, 4 underline, which is Notepad++'s `fontStyle`.
+        let bold = Palette::styled(Theme::DARK, &set_with_code("rust", "Rust", style::TYPE, 1), "Rust");
+        assert!(bold.attributes(style::TYPE).bold);
+        assert!(!bold.attributes(style::TYPE).italic);
+
+        let all = Palette::styled(Theme::DARK, &set_with_code("rust", "Rust", style::TYPE, 7), "Rust");
+        let attributes = all.attributes(style::TYPE);
+        assert!(attributes.bold && attributes.italic && attributes.underline);
+        assert_eq!(
+            attributes,
+            Attributes {
+                bold: true,
+                italic: true,
+                underline: true
+            }
+        );
+    }
+
+    #[test]
+    fn a_category_with_bits_and_no_colour_still_leaves_the_ink_alone() {
+        // The bits come from the category and the colour from the chain, and one
+        // does not drag the other: bold with no colour is bold in the theme's.
+        let set = set_with_code("rust", "Rust", style::STRING, 1);
+        let palette = Palette::styled(Theme::DARK, &set, "Rust");
+        assert!(palette.attributes(style::STRING).bold);
+        assert_eq!(
+            palette.color(style::STRING),
+            Theme::DARK.syntax[style::STRING as usize]
+        );
+    }
+
+    #[test]
+    fn the_sets_named_default_carries_its_bits_too() {
+        // The same chain the colours take: the language's table, then the
+        // default, then the theme -- which has no face to offer.
+        let mut set = Stylers::new("stylers");
+        set.default.set(
+            style::NUMBER,
+            Some(nn_core::stylers::Category::default().with_font_style(4)),
+        );
+        let palette = Palette::styled(Theme::DARK, &set, "Makefile");
+        assert!(palette.attributes(style::NUMBER).underline);
+        assert!(!palette.attributes(style::NUMBER).bold);
+    }
+
+    #[test]
+    fn a_style_past_the_table_is_the_plain_face() {
+        let palette = Palette::styled(
+            Theme::DARK,
+            &set_with_code("rust", "Rust", style::COMMENT, 7),
+            "Rust",
+        );
+        assert_eq!(palette.attributes(200), Attributes::NONE);
+        // The error list's seven and the UDL slots keep it: a set holds the nine
+        // categories and the model has nowhere to put a face for the rest.
+        assert_eq!(palette.attributes(style::ERROR_GCC), Attributes::NONE);
+        assert_eq!(palette.attributes(style::UDL_KEYWORD1), Attributes::NONE);
     }
 
     #[test]
