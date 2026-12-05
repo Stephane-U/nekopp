@@ -2765,7 +2765,7 @@ mod tests {
         assert!(view.plugin_marks.marked(1));
         // One conversion, in the document's own unit: the two bytes are the
         // two characters the drawer clips to a row.
-        assert_eq!(view.plugin_marks.ranges(&editor.doc), [0..2]);
+        assert_eq!(view.plugin_marks.ranges(&editor.doc), vec![0..2]);
     }
 
     #[test]

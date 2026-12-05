@@ -949,6 +949,7 @@ mod tests {
             name: name.to_string(),
             enabled,
             commands: commands.iter().map(|word| word.to_string()).collect(),
+            checked: vec![false; commands.len()],
         }
     }
 

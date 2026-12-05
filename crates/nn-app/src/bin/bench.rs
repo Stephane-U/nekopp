@@ -1345,6 +1345,7 @@ fn main() {
                 name: plugin.name,
                 enabled: plugin.enabled,
                 commands: plugin.commands,
+                checked: plugin.checked,
             })
             .collect();
         menu.set_plugins(&rows);

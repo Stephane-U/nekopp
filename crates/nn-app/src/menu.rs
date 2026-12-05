@@ -242,7 +242,16 @@ fn plugin_items(plugins: &[PluginMenu], catalog: Option<&Catalog>) -> Vec<Item> 
             .commands
             .iter()
             .enumerate()
-            .map(|(command, label)| Item::literal(label.clone(), Action::Plugin(index, command)))
+            .map(|(command, label)| {
+                // A row the plugin has ticked wears the tick: `check` is how a
+                // plugin's command says it is a setting, and a menu is where a
+                // setting says whether it is on.
+                let ticked = nn_shared::menu::ticked(
+                    label,
+                    plugin.checked.get(command).copied().unwrap_or(false),
+                );
+                Item::literal(ticked, Action::Plugin(index, command))
+            })
             .collect()
     };
     let running: Vec<Item> = plugins
@@ -2783,8 +2792,28 @@ mod tests {
                 name: (*name).to_string(),
                 enabled: *enabled,
                 commands: commands.iter().map(|c| (*c).to_string()).collect(),
+                checked: vec![false; commands.len()],
             })
             .collect()
+    }
+
+    #[test]
+    fn a_row_a_plugin_ticked_wears_the_tick_and_runs_what_it_ran() {
+        let mut b = bar();
+        // The plugin's second command is a setting it has switched on.
+        let mut rows = plugins(&[("JSON", true, &["Minify", "Pretty Print"])]);
+        rows[0].checked[1] = true;
+        b.set_plugins(&rows);
+        let items = &b.menus[PLUGIN_MENU].items;
+        let submenu = items
+            .iter()
+            .find(|item| item.label == "JSON")
+            .expect("the plugin's submenu");
+        assert_eq!(submenu.children[0].label, "Minify");
+        assert_eq!(submenu.children[1].label, "\u{2714} Pretty Print");
+        // The tick is the label's and not the action's: the row runs the command
+        // it always ran, at the index the inventory gave it.
+        assert_eq!(submenu.children[1].action, Action::Plugin(0, 1));
     }
 
     #[test]

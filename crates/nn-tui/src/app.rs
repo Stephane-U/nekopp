@@ -2668,8 +2668,20 @@ impl App {
             _ => self.say(&outcome.log.join("; "), false),
         }
         // A command is where a plugin opens the panel it wants shown, so the
-        // band is rebuilt from the host's own list before the next frame.
+        // band is rebuilt from the host's own list before the next frame, and
+        // the Plugins menu with it: the same command may have ticked one of its
+        // own rows.
         self.sync_plugin_panels();
+        self.sync_plugin_menu();
+        // And the editor's own commands it asked for, after the document stopped
+        // moving: the host queued the names rather than running them, and running
+        // one here is the dispatch a menu row or a chord goes through.
+        for name in &outcome.menu {
+            match Action::from_menu(name) {
+                Some(action) => self.run(action),
+                None => self.say(&format!("no command called `{name}`"), true),
+            }
+        }
     }
 
     /// Takes the panels the host says are open as the band's own.
@@ -10207,6 +10219,7 @@ impl nn_shared::host::Host for App {
                         name: plugin.name,
                         enabled: plugin.enabled,
                         commands: plugin.commands,
+                        checked: plugin.checked,
                     })
                     .collect();
                 let plugins = nn_shared::menu::running_plugins(&inventory);
@@ -15293,6 +15306,53 @@ mod tests {
         // under it, and its gutter is the three columns of a document with no
         // plugin marks in it.
         assert!(elsewhere[1].starts_with("1  "), "{:?}", elsewhere[1]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_menu_command_a_plugin_asks_for_runs_and_its_tick_is_drawn() {
+        let dir = plugin_dir("menus");
+        // The fixture asks for `Save` and ticks its second row, so one run shows
+        // both halves of the row: the editor's command, and the plugin's own
+        // checkable row.
+        std::fs::write(
+            dir.join("npp_menus.wasm"),
+            nn_core::plugin::fixture::menu_module(),
+        )
+        .expect("write");
+        // A file of its own, because `Save` is what the plugin asks for and a
+        // buffer with no name would open the Save As prompt instead.
+        let files = std::env::temp_dir().join(format!("npp-tui-menu-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&files);
+        std::fs::create_dir_all(&files).expect("a folder");
+        let path = files.join("one.txt");
+        std::fs::write(&path, "one\n").expect("the file");
+        let mut app = app("one\n");
+        app.tab_mut().editor.doc.set_path(&path);
+        app.edit(|ed| {
+            let len = ed.doc.len_chars();
+            ed.replace_ranges(&[(0..len, "two\n".to_string())]);
+            true
+        });
+        app.set_plugins(Plugins::new(Some(dir.clone()), &["Menus".to_string()]));
+        assert!(!app.plugins.inventory()[0].checked[1]);
+        app.run_plugin(0, 0);
+        // The editor's own command ran, and it ran after the plugin's own work:
+        // the file holds what the tab held when the command returned.
+        assert_eq!(std::fs::read_to_string(&path).expect("the file"), "two\n");
+        // And the tick the same command made is on the plugin's own row.
+        assert!(app.plugins.inventory()[0].checked[1]);
+        // Drawn: the submenu's second row wears the tick and its first does not.
+        app.handle(Key::Alt('p'));
+        for _ in 0..3 {
+            app.handle(Key::Down);
+        }
+        app.handle(Key::Enter);
+        let rows = drawn(&mut app, 80, 24).join("\n");
+        assert!(rows.contains("\u{2714} Other"), "{rows}");
+        assert!(rows.contains(" Toggle"), "{rows}");
+        assert!(!rows.contains("\u{2714} Toggle"), "{rows}");
+        let _ = std::fs::remove_dir_all(&files);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

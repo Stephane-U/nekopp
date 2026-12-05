@@ -279,6 +279,10 @@ fn load_plugins() -> Plugins {
     // is a path a plugin joins, so a run with no home directory answers nothing
     // rather than a guess.
     plugins.set_config_dir(nn_app::paths::config_app_dir());
+    // The commands a plugin may ask for by name. The editor's own list rather
+    // than an argument the caller assembles, so the two front-ends offer the same
+    // rows: one per bindable action, which is what `menu_command` resolves.
+    plugins.set_menu(nn_shared::action::Action::menu_commands());
     plugins
 }
 
@@ -10567,8 +10571,19 @@ impl State {
             .plugin_marks
             .set(&outcome.markers, &outcome.indicators);
         // A command is where a plugin opens the panels it wants drawn, so the
-        // dock is told what is open before the frame that shows it.
+        // dock is told what is open before the frame that shows it. The menu is
+        // rebuilt here too: the same command may have ticked one of its own rows.
         self.sync_plugin_panels();
+        self.sync_plugin_menu();
+        // And the editor's own commands it asked for, after the document stopped
+        // moving: the host queued the names rather than running them, and running
+        // one here is the dispatch a menu row or a chord goes through.
+        for name in &outcome.menu {
+            match Action::from_menu(name) {
+                Some(action) => self.run(action),
+                None => eprintln!("npp: the plugin asked for `{name}`, which is not a command"),
+            }
+        }
         self.window.request_redraw();
     }
 
@@ -12684,6 +12699,7 @@ impl State {
                 name: plugin.name,
                 enabled: plugin.enabled,
                 commands: plugin.commands,
+                checked: plugin.checked,
             })
             .collect();
         self.menu.set_plugins(&rows);
@@ -12774,7 +12790,7 @@ impl State {
             // which is the rule a pattern that no longer compiles follows: a
             // macro is a sequence of things someone asked for, not a promise that
             // the menu never moves.
-            match Action::from_name(name) {
+            match Action::from_menu(name) {
                 Some(action) => {
                     self.run(action);
                     ran += 1;
@@ -13107,6 +13123,7 @@ impl State {
                 name: plugin.name,
                 enabled: plugin.enabled,
                 commands: plugin.commands,
+                checked: plugin.checked,
             })
             .collect();
         let plugins = nn_shared::menu::running_plugins(&inventory);

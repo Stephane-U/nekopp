@@ -152,11 +152,11 @@ mod tests {
         let doc = Document::from_text("aéb\nsecond\n");
         let mut marks = Marks::default();
         marks.set(&[], &[indicator(3, 1, 1)]);
-        assert_eq!(marks.ranges(&doc), [2..3]);
+        assert_eq!(marks.ranges(&doc), vec![2..3]);
         // A range that runs past the end stops at the end rather than vanishing.
         marks.set(&[], &[indicator(3, 400, 1)]);
         let doc_len = doc.len_chars();
-        assert_eq!(marks.ranges(&doc), [2..doc_len]);
+        assert_eq!(marks.ranges(&doc), vec![2..doc_len]);
         // An empty range is not drawn, because there is nothing to colour.
         marks.set(&[], &[indicator(2, 0, 1)]);
         assert!(marks.ranges(&doc).is_empty());

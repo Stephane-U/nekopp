@@ -95,7 +95,16 @@ impl Plugins {
         // installation with no configuration directory answers nothing rather
         // than a guess.
         plugins.set_config_dir(nn_core::paths::config_app_dir());
+        plugins.fill_menu();
         plugins
+    }
+
+    /// The commands a plugin may ask the editor to run, by name.
+    ///
+    /// The shared list, so both front-ends offer the same rows: one per bindable
+    /// action, which is what `menu_command` resolves a name against.
+    fn fill_menu(&mut self) {
+        self.host.set_menu(nn_shared::action::Action::menu_commands());
     }
 
     /// Reads the folder again, and switches on the plugins `saved` names.
@@ -114,6 +123,7 @@ impl Plugins {
         // they are handed over before every command, and there is no list of
         // tabs in here to fill them from.
         self.set_config_dir(nn_core::paths::config_app_dir());
+        self.fill_menu();
         self.clamp_selection();
     }
 

@@ -335,7 +335,14 @@ impl Menus {
                     .iter()
                     .enumerate()
                     .map(|(command, label)| {
-                        Item::literal(label.clone(), Action::Plugin(index, command))
+                        // A row the plugin has ticked wears the tick, in the
+                        // window's own glyph: `check` is how a plugin's command
+                        // says it is a setting that is on.
+                        let ticked = nn_shared::menu::ticked(
+                            label,
+                            plugin.checked.get(command).copied().unwrap_or(false),
+                        );
+                        Item::literal(ticked, Action::Plugin(index, command))
                     })
                     .collect();
                 items.push(Item::literal_submenu(plugin.name.clone(), children));
@@ -351,6 +358,7 @@ impl Menus {
                 name: plugin.name.clone(),
                 enabled: plugin.enabled,
                 commands: plugin.commands.clone(),
+                checked: plugin.checked.clone(),
             })
             .collect();
         let keymap = self.keymap.clone();

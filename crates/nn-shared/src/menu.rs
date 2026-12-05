@@ -58,6 +58,29 @@ pub struct PluginMenu {
     pub enabled: bool,
     /// Its commands, in the order it lists them, in its own words.
     pub commands: Vec<String>,
+    /// One flag per command: whether the plugin has ticked that row.
+    ///
+    /// `check` and `checked` are how a plugin says that one of its commands is a
+    /// setting: a row that is ticked is on. Same length and same order as
+    /// `commands`, and empty for a plugin whose commands are not settings.
+    pub checked: Vec<bool>,
+}
+
+/// The tick in front of a plugin's own row when the plugin has checked it.
+///
+/// A tick rather than a second column, because a row is a label and a chord and
+/// there is nothing else in one. An unchecked row keeps its own label rather
+/// than a blank where a tick would be: a column of spaces is a column of things
+/// that look like nothing.
+pub const CHECKED: &str = "\u{2714} ";
+
+/// `label`, with the tick in front of it when the plugin has checked it.
+pub fn ticked(label: &str, checked: bool) -> String {
+    if checked {
+        format!("{CHECKED}{label}")
+    } else {
+        label.to_string()
+    }
 }
 
 /// The plugin commands a reader can press or bind: one entry per running plugin,
@@ -1893,4 +1916,13 @@ mod tests {
         // given to a row whose slot moves.
         assert_eq!(Action::LanguagePlugin(2).name(), "language_plugin");
     }
+    #[test]
+    fn a_checked_row_wears_the_tick_and_an_unchecked_one_does_not() {
+        // The plugin's own words either way, so a reader of the menu reads the
+        // command it has, not the command the host thinks it has.
+        assert_eq!(ticked("Minify", true), "\u{2714} Minify");
+        assert_eq!(ticked("Minify", false), "Minify");
+        assert_eq!(CHECKED, "\u{2714} ");
+    }
+
 }

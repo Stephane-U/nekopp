@@ -1138,6 +1138,41 @@ impl Action {
         }
     }
 
+    /// The commands a plugin may ask the editor to run, by either spelling.
+    ///
+    /// `NPPM_MENUCOMMAND` names a command and the shell runs what the name
+    /// resolves to, so every row is offered twice: the name the settings file
+    /// holds (`save`, the spelling [`Action::from_name`] reads) and the label a
+    /// menu draws (`Save`, which is what this ABI's own words -- "the name the
+    /// menu shows" -- promise a plugin author). The list is [`Action::BINDABLE`],
+    /// which is the rows the Shortcut Mapper shows and the one a test already
+    /// pins as reading back. A row whose action carries a payload -- a recent
+    /// file's index, a plugin's own command -- is in neither spelling: the name
+    /// alone would not say which one was meant.
+    pub fn menu_commands() -> Vec<String> {
+        let mut out = Vec::with_capacity(Self::BINDABLE.len() * 2);
+        for action in Self::BINDABLE {
+            out.push(action.name().to_string());
+            out.push(action.label());
+        }
+        out
+    }
+
+    /// Reads one of [`Action::menu_commands`], in either of the two spellings.
+    ///
+    /// A word that names no row answers `None`, which is what the shell says the
+    /// command does not exist with -- and what it cannot happen for, since the
+    /// host refused the name before queuing it: this is the second reader of the
+    /// same rule, for the day the list and the dispatch drift apart.
+    pub fn from_menu(command: &str) -> Option<Action> {
+        Self::from_name(command).or_else(|| {
+            // The label back to a name: the two differ by case and by the
+            // underscores the label spells as spaces.
+            let name = command.trim().to_ascii_lowercase().replace(' ', "_");
+            Self::from_name(&name)
+        })
+    }
+
     /// Reads a name written by [`Action::name`].
     ///
     /// `OpenRecent` is not here: it carries an index, and a key that opened
@@ -1903,6 +1938,37 @@ mod tests {
                 action.name()
             );
         }
+    }
+
+    #[test]
+    fn the_commands_a_plugin_may_ask_for_are_the_rows_the_editor_can_run() {
+        let commands = Action::menu_commands();
+        // Every bindable row in both spellings, and every one of them resolves:
+        // `menu_command` compares against this list and the shell reads the
+        // answer back, so a word that did not resolve would be a command a
+        // plugin could ask for and the editor could not run.
+        assert_eq!(commands.len(), Action::BINDABLE.len() * 2);
+        assert_eq!(commands[0], "new");
+        assert_eq!(commands[1], "New");
+        for command in &commands {
+            assert!(
+                Action::from_menu(command).is_some(),
+                "{command} does not resolve"
+            );
+        }
+        // The two spellings are one row, and a multi-word label is the same row
+        // as well.
+        assert_eq!(Action::from_menu("save"), Some(Action::Save));
+        assert_eq!(Action::from_menu("Save"), Some(Action::Save));
+        assert_eq!(
+            Action::from_menu("Find In Files"),
+            Action::from_menu("find_in_files")
+        );
+        // A word that names no row is refused rather than guessed at, and a row
+        // whose action carries a payload has no name to ask for at all.
+        assert_eq!(Action::from_menu("Save Everything"), None);
+        assert!(!commands.iter().any(|one| one == "plugin"));
+        assert!(!commands.iter().any(|one| one == "open_recent"));
     }
 
     #[test]
