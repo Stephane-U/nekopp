@@ -24,6 +24,13 @@
 //! Replay goes through the same `Editor` methods the keyboard does, so a macro
 //! cannot do anything a person could not, and it inherits every guarantee those
 //! methods make — undo grouping, caret clamping, selection normalisation.
+//!
+//! Not every menu row is one of those calls. `Search > Find` opens a box the
+//! keyboard cannot type into a recording, `View > Dock Panels` moves a band, and
+//! `Macro > Play` is a row a recording must not re-enter. Those are kept as
+//! [`Step::Command`], a name rather than a number, and replaying one is the
+//! front-end's to do: [`Macro::play_with`] takes the callback that runs it, and
+//! [`Macro::play`] -- which has none -- leaves such a step alone.
 
 use crate::editor::{Editor, Motion};
 use crate::search::{Search, SearchMode, SearchOptions};
@@ -167,6 +174,19 @@ pub enum Step {
     Undo,
     /// Redo one step.
     Redo,
+    /// A menu command, by the name the menu's own vocabulary gives it.
+    ///
+    /// The name is the front-end's, not this crate's: `nn_shared::action`'s
+    /// `Action::name` writes `save`, `select_all`, `play_saved_macro_1`, and
+    /// `from_name` reads them back. Core carries the string and never
+    /// interprets it, because a macro recorded today has to replay in a build
+    /// whose action list has grown, and a number would be a promise about that
+    /// list rather than a name for a row.
+    ///
+    /// Replaying one is the front-end's work -- see [`Macro::play_with`] -- so a
+    /// caller that replays through [`Macro::play`] gets every other step and
+    /// this one does nothing.
+    Command(String),
 }
 
 impl Step {
@@ -189,6 +209,11 @@ impl Step {
             Step::SelectAll => "select-all".to_string(),
             Step::Undo => "undo".to_string(),
             Step::Redo => "redo".to_string(),
+            // `command:<name>`, with the name escaped like any other text a
+            // token carries. A name is a bare word in practice -- `save`,
+            // `play_saved_macro_3` -- and the escape is there for the day one is
+            // not.
+            Step::Command(name) => format!("command:{}", escape(name)),
             Step::Find(find) => {
                 // `find:<flags>:<pattern>`, with the flags in one fixed order so
                 // that two recordings of the same search are the same token and
@@ -234,6 +259,10 @@ impl Step {
         let (kind, rest) = token.split_once(':')?;
         match kind {
             "insert" => Some(Step::Insert(unescape(rest))),
+            // A name is kept as written rather than matched against a list: the
+            // list is the front-end's, and a recording that dropped the row of a
+            // command this build has not got would lose it for a newer one.
+            "command" => Some(Step::Command(unescape(rest))),
             "overwrite" => {
                 let text = unescape(rest);
                 let mut chars = text.chars();
@@ -426,7 +455,31 @@ impl Macro {
     ///
     /// Returns how many steps ran. A macro that is still recording is not
     /// replayed: playing it back into itself would never terminate.
+    ///
+    /// A [`Step::Command`] does nothing here, because running one is the
+    /// front-end's job: [`Macro::play_with`] is the version that has a callback
+    /// for it, and this is the one every other step already used.
     pub fn play(&self, editor: &mut Editor) -> usize {
+        self.play_with(editor, &mut |_, _| {})
+    }
+
+    /// Replays every step, running a menu command through `run`.
+    ///
+    /// `run` is handed the command's name and the editor, and answers nothing:
+    /// a command this build does not know is a step that does nothing, which is
+    /// the rule a pattern that no longer compiles already follows. The two
+    /// arguments are the shell's to interpret -- this crate has no idea what
+    /// `save` means -- and a front-end that dispatches its own menu actions is
+    /// the whole of the implementation.
+    ///
+    /// The callback is `&mut` because a command does something: it opens a
+    /// dialog, moves a panel, closes a tab. A recording that plays one must see
+    /// the effect, which means the closure cannot be shared.
+    pub fn play_with(
+        &self,
+        editor: &mut Editor,
+        run: &mut dyn FnMut(&str, &mut Editor),
+    ) -> usize {
         if self.recording {
             return 0;
         }
@@ -448,6 +501,7 @@ impl Macro {
                 Step::Redo => {
                     editor.redo();
                 }
+                Step::Command(name) => run(name, editor),
             }
         }
         self.steps.len()
@@ -776,6 +830,7 @@ mod tests {
             Step::SelectAll,
             Step::Undo,
             Step::Redo,
+            Step::Command("save".into()),
         ];
         for step in steps {
             let token = step.token();
@@ -973,6 +1028,65 @@ mod tests {
         let mut ed = editor("xy");
         assert_eq!(made.play(&mut ed), 3);
         assert_eq!(ed.doc.text(), "abxy!");
+    }
+
+    #[test]
+    fn a_menu_command_is_a_step_and_survives_the_settings_file() {
+        let step = Step::Command("play_saved_macro_3".to_string());
+        assert_eq!(step.token(), "command:play_saved_macro_3");
+        assert_eq!(Step::from_token(&step.token()), Some(step.clone()));
+        // A row this build has no command for is still a step: the list is the
+        // front-end's, and a newer build may have the row.
+        assert_eq!(
+            Step::from_token("command:view_zoom_in"),
+            Some(Step::Command("view_zoom_in".to_string()))
+        );
+        // A name carrying a semicolon -- which no action has, and which the
+        // escape exists for -- comes back whole, so a macro stays one line.
+        let odd = Step::Command("a;b\\c".to_string());
+        assert_eq!(odd.token(), "command:a\\;b\\\\c");
+        assert_eq!(Step::from_token(&odd.token()), Some(odd));
+
+        // And it survives a saved macro's own round trip through the file.
+        let mut saved = SavedMacros::default();
+        saved.add(vec![
+            Step::Insert("x".into()),
+            Step::Command("save".to_string()),
+        ]);
+        let mut read = SavedMacros::default();
+        for line in saved.render().lines() {
+            let value = line.strip_prefix("macro ").expect("a macro line");
+            read.parse_line(value);
+        }
+        assert_eq!(read, saved);
+    }
+
+    #[test]
+    fn a_menu_command_runs_through_the_callback_and_nowhere_else() {
+        let made = Macro::from_steps(vec![
+            Step::Insert("a".into()),
+            Step::Command("save".to_string()),
+            Step::Insert("b".into()),
+        ]);
+        // The plain replay types both letters and leaves the command alone,
+        // because core has no idea what `save` means.
+        let mut ed = editor("");
+        assert_eq!(made.play(&mut ed), 3);
+        assert_eq!(ed.doc.text(), "ab");
+
+        // With a callback, the command runs where the recording put it: between
+        // the two letters, which is the order the macro remembers.
+        let mut ran: Vec<String> = Vec::new();
+        let mut editor_in_between = String::new();
+        let mut run = |name: &str, ed: &mut Editor| {
+            ran.push(name.to_string());
+            editor_in_between = ed.doc.text();
+        };
+        let mut ed = editor("");
+        assert_eq!(made.play_with(&mut ed, &mut run), 3);
+        assert_eq!(ran, ["save"]);
+        assert_eq!(editor_in_between, "a", "the command ran between the edits");
+        assert_eq!(ed.doc.text(), "ab");
     }
 
     #[test]
