@@ -1,3 +1,40 @@
+npp (0.10.0-1) unstable; urgency=medium
+
+  * MS-DOS Style is a language, and a `.nfo` opens as CP437: the vertical bar,
+    the dash, the plus and the box-drawing block are drawn as a frame, and what
+    the bytes meant on DOS is what they mean here.
+  * Find in Files and Replace in Files read the tab before the file. A document
+    open with unsaved edits is searched as it stands, a replacement is written
+    into the tab as well as to the disk, and an exclusion still excludes a file
+    a tab happens to hold.
+  * A replacement reads a conditional -- `(?1yes:no)` and `(?{name}yes:no)`,
+    either branch a replacement of its own, `(?Nyes)` writing nothing.
+  * A recording keeps the menu rows. `Step::Command` carries a command by name,
+    so a macro saved today plays in a build whose menu has moved; the six macro
+    rows and the six commands a shell already writes as a step are refused.
+  * Virtual space: the caret may stand past the end of a line, a vertical move
+    or a click keeps the column a short line cannot hold, typing there pads the
+    line with spaces as one undoable edit, and `Disable` / `Rectangular
+    Selection Only` / `Enable` is a preference row in both front-ends.
+  * A plugin hears the editor: seventeen `NPPN_*` events, raised where each one
+    happens in both front-ends, with what a handler logs printed the way a
+    broadcast's lines are.
+  * A plugin can dock a panel. Four host functions give it a title and a text,
+    and the panel is placed, dragged and resized like any other, wearing the
+    plugin's own words.
+  * A plugin can lex a document: `npp_lex` reads the line the host wrote and
+    leaves one style byte per character, the state byte is carried for it, and
+    the Language menu offers the plugin under its own name.
+  * A plugin can read the other tabs and a configuration folder of its own, and
+    mark the lines and ranges it wants the reader to see; both shells draw the
+    mark and the tint, and a closed document drops them.
+  * `NPPM_MENUCOMMAND` runs an editor command a plugin names, after the document
+    has stopped moving, and a plugin's own rows can carry a tick.
+  * The ABI grew from twenty host functions to thirty-eight and from five
+    exports to nine; nothing a plugin already used changed.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Sat, 05 Dec 2026 18:01:00 +0100
+
 npp (0.9.1-1) unstable; urgency=medium
 
   * A style's three attributes reach the window's text. `stylers.xml` has
