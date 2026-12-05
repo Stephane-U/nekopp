@@ -31,6 +31,11 @@
 //! underline. They are letters beside the hex value -- `#569CD6 B i u` -- and
 //! `B`, `I` and `U` on the keyboard toggle the lit one of the row in front.
 //!
+//! What a key means is [`command_for`]'s, and the window's event loop asks it
+//! rather than matching on the key itself: the mapping is the dialog's
+//! vocabulary, the same letters the rows print, so a copy of it in the loop is
+//! a copy that can go stale.
+//!
 //! Colours are chosen from a fixed palette rather than a full picker. A picker
 //! means a hue wheel or three sliders and a hex field, which is a dialog of its
 //! own; a palette is one row of swatches and covers every colour a syntax theme
@@ -45,6 +50,7 @@
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
+use winit::keyboard::{Key, NamedKey};
 
 use nn_core::stylers::Stylers;
 
@@ -77,6 +83,62 @@ pub use nn_shared::theme::{effective_theme, record, Slot};
 // offering a different set of tables from a window would be two answers to one
 // question, and which panes a set has is a fact about the set.
 pub use nn_shared::styles::{Attribute, Pane, Row};
+
+/// What one key press asks of the dialog.
+///
+/// The vocabulary is here rather than in the window's event loop because it is
+/// the dialog's own: `B`, `I` and `U` are the three letters the rows print,
+/// `Tab` walks the panes the title names, and `Escape` is the box's one way
+/// out. A handler that spelled them itself would be a second copy of that
+/// list, and the copy is the one that goes stale when a row gains a key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Command {
+    /// The row above the lit one.
+    Up,
+    /// The row below it.
+    Down,
+    /// The colour before this one in the palette.
+    Earlier,
+    /// The colour after it.
+    Later,
+    /// The pane before the one in front.
+    PreviousPane,
+    /// The pane after it.
+    NextPane,
+    /// Flip one attribute of the row in front.
+    Toggle(Attribute),
+    /// Close the box, writing what it holds.
+    Close,
+    /// A key the dialog has no answer for.
+    ///
+    /// Still the dialog's: it is modal, so the key is consumed and goes no
+    /// further. `Ignore` says "consumed", not "let it through".
+    Ignore,
+}
+
+/// What `key` asks of the dialog; `shift` decides which way `Tab` walks.
+///
+/// Only `Tab` reads the modifier. `Left` and `Right` are a colour either way,
+/// because a pane has one step in each direction and no second meaning to
+/// give a held Shift.
+pub fn command_for(key: &Key, shift: bool) -> Command {
+    match key {
+        Key::Named(NamedKey::ArrowUp) => Command::Up,
+        Key::Named(NamedKey::ArrowDown) => Command::Down,
+        Key::Named(NamedKey::ArrowLeft) => Command::Earlier,
+        Key::Named(NamedKey::ArrowRight) => Command::Later,
+        Key::Named(NamedKey::Tab) if shift => Command::PreviousPane,
+        Key::Named(NamedKey::Tab) => Command::NextPane,
+        Key::Named(NamedKey::Escape) => Command::Close,
+        Key::Character(letter) => match letter.as_str() {
+            "b" | "B" => Command::Toggle(Attribute::Bold),
+            "i" | "I" => Command::Toggle(Attribute::Italic),
+            "u" | "U" => Command::Toggle(Attribute::Underline),
+            _ => Command::Ignore,
+        },
+        _ => Command::Ignore,
+    }
+}
 
 /// The modal style list.
 pub struct StyleConfigurator {
@@ -845,5 +907,124 @@ mod tests {
             .expect("the keyword row");
         assert!(keyword.bold);
         assert_eq!(keyword.foreground, Some(Rgb8::new(0x11, 0x22, 0x33)));
+    }
+
+    /// A key the dialog is asked about, as an event's logical key.
+    fn key(name: &str) -> Key {
+        Key::Character(name.into())
+    }
+
+    #[test]
+    fn the_arrows_step_the_row_and_the_colour() {
+        let up = Key::Named(NamedKey::ArrowUp);
+        let down = Key::Named(NamedKey::ArrowDown);
+        let left = Key::Named(NamedKey::ArrowLeft);
+        let right = Key::Named(NamedKey::ArrowRight);
+        assert_eq!(command_for(&up, false), Command::Up);
+        assert_eq!(command_for(&down, false), Command::Down);
+        assert_eq!(command_for(&left, false), Command::Earlier);
+        assert_eq!(command_for(&right, false), Command::Later);
+        // Shift means nothing to any of the four: a row is up or down, and a
+        // colour one step either way.
+        assert_eq!(command_for(&up, true), Command::Up);
+        assert_eq!(command_for(&right, true), Command::Later);
+    }
+
+    #[test]
+    fn tab_walks_the_panes_and_shift_walks_them_back() {
+        let tab = Key::Named(NamedKey::Tab);
+        assert_eq!(command_for(&tab, false), Command::NextPane);
+        assert_eq!(command_for(&tab, true), Command::PreviousPane);
+    }
+
+    #[test]
+    fn the_three_letters_name_the_three_attributes() {
+        // Both cases of each letter, because a reader who holds Shift to type a
+        // capital gets the same light.
+        assert_eq!(command_for(&key("b"), false), Command::Toggle(Attribute::Bold));
+        assert_eq!(command_for(&key("B"), false), Command::Toggle(Attribute::Bold));
+        assert_eq!(
+            command_for(&key("i"), false),
+            Command::Toggle(Attribute::Italic)
+        );
+        assert_eq!(
+            command_for(&key("I"), false),
+            Command::Toggle(Attribute::Italic)
+        );
+        assert_eq!(
+            command_for(&key("u"), false),
+            Command::Toggle(Attribute::Underline)
+        );
+        assert_eq!(
+            command_for(&key("U"), false),
+            Command::Toggle(Attribute::Underline)
+        );
+        // Three letters, three answers: a letter that flipped two bits would be
+        // the bug this test exists for.
+        for attribute in [Attribute::Bold, Attribute::Italic, Attribute::Underline] {
+            let letter = attribute.letter(true);
+            assert_eq!(Attribute::from_letter(letter), Some(attribute));
+        }
+    }
+
+    #[test]
+    fn escape_is_the_one_way_out() {
+        assert_eq!(
+            command_for(&Key::Named(NamedKey::Escape), false),
+            Command::Close
+        );
+        // And it does not depend on the modifier either: there is nowhere to go
+        // but out.
+        assert_eq!(
+            command_for(&Key::Named(NamedKey::Escape), true),
+            Command::Close
+        );
+    }
+
+    #[test]
+    fn a_key_the_dialog_has_no_row_for_is_consumed_and_ignored() {
+        // Modal: the dialog is still the one that answers, so `Ignore` means
+        // "consumed", not "let the document behind have it".
+        for ignored in [
+            key("x"),
+            key(" "),
+            Key::Named(NamedKey::Enter),
+            Key::Named(NamedKey::F1),
+            Key::Named(NamedKey::Home),
+        ] {
+            assert_eq!(command_for(&ignored, false), Command::Ignore);
+        }
+    }
+
+    #[test]
+    fn a_run_of_keys_reaches_the_dialog_they_describe() {
+        // The mapping and the dialog together: `Tab` to the table, `Down` to
+        // the keyword row, `I` to its italic bit, and `Escape` to close owing
+        // the file a write.
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(0x11, 0x22, 0x33)), None);
+        let keys = [
+            (Key::Named(NamedKey::Tab), false),
+            (Key::Named(NamedKey::ArrowDown), false),
+            (key("i"), false),
+        ];
+        for (pressed, shift) in keys {
+            match command_for(&pressed, shift) {
+                Command::NextPane => {
+                    d.step_pane(1);
+                }
+                Command::Down => d.move_selection(1),
+                Command::Toggle(attribute) => {
+                    d.toggle_attribute(attribute);
+                }
+                other => panic!("unexpected command {other:?}"),
+            }
+        }
+        assert_eq!(d.pane(), &Pane::Language("python".to_string()));
+        let row = Row::Category(nn_core::style::KEYWORD);
+        assert_eq!(d.selected_row(), Some(row));
+        assert_eq!(d.attributes(row), [false, true, false]);
+        assert!(matches!(command_for(&Key::Named(NamedKey::Escape), false), Command::Close));
+        assert!(d.close(), "a toggle is an edit the file does not have");
     }
 }

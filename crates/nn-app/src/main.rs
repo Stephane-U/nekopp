@@ -6878,48 +6878,43 @@ impl State {
     ///
     /// Modal, like the preferences dialog: every key is consumed, because a
     /// dialog that let typing through would be editing a document the user
-    /// cannot see.
+    /// cannot see. Which key means what is the dialog's own answer
+    /// (`nn_app::styles::command_for`), so this only carries it out.
     fn handle_styles_key(&mut self, event: &winit::event::KeyEvent, shift: bool) -> bool {
-        match &event.logical_key {
-            Key::Named(NamedKey::ArrowDown) => self.styles.move_selection(1),
-            Key::Named(NamedKey::ArrowUp) => self.styles.move_selection(-1),
-            Key::Named(NamedKey::ArrowLeft) => {
+        use nn_app::styles::Command;
+        match nn_app::styles::command_for(&event.logical_key, shift) {
+            Command::Up => self.styles.move_selection(-1),
+            Command::Down => self.styles.move_selection(1),
+            Command::Earlier => {
                 if self.styles.adjust(-1) {
                     self.after_style_change();
                 }
             }
-            Key::Named(NamedKey::ArrowRight) => {
+            Command::Later => {
                 if self.styles.adjust(1) {
                     self.after_style_change();
                 }
             }
             // The panes: the theme's own colours, then the set's tables.
-            Key::Named(NamedKey::Tab) => {
-                self.styles.step_pane(if shift { -1 } else { 1 });
+            Command::PreviousPane => {
+                self.styles.step_pane(-1);
             }
-            Key::Character(letter) => {
-                let attribute = match letter.as_str() {
-                    "b" | "B" => Some(nn_app::styles::Attribute::Bold),
-                    "i" | "I" => Some(nn_app::styles::Attribute::Italic),
-                    "u" | "U" => Some(nn_app::styles::Attribute::Underline),
-                    _ => None,
-                };
-                if let Some(attribute) = attribute {
-                    if self.styles.toggle_attribute(attribute) {
-                        self.after_style_change();
-                    }
-                } else {
-                    return true;
+            Command::NextPane => {
+                self.styles.step_pane(1);
+            }
+            Command::Toggle(attribute) => {
+                if self.styles.toggle_attribute(attribute) {
+                    self.after_style_change();
                 }
             }
-            Key::Named(NamedKey::Escape) => {
+            Command::Close => {
                 let changed = self.styles.close();
                 if changed {
                     self.save_styles();
                 }
             }
-            _ => return true,
-        }
+            Command::Ignore => return true,
+        };
         self.window.request_redraw();
         true
     }
