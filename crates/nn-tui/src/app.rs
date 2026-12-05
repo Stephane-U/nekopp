@@ -80,7 +80,7 @@ use crate::results::{Results, Step};
 use crate::screen::Grid;
 use crate::split::{self, Rect, Split};
 use crate::shortcuts::{chord_of, Shortcuts};
-use crate::styles::Styles;
+use crate::styles::{Changed, Styles};
 use crate::symbols::Symbols;
 use crate::workspace::Workspace;
 
@@ -1221,6 +1221,31 @@ impl App {
             self.deliver_plugin_message(message);
         }
         self.rebuild_menus();
+    }
+
+    /// Writes the style tables the dialog edited back to their file.
+    ///
+    /// The path is the one the settings' stem names, and the write is
+    /// `Stylers::save`, which renders the model. The dialog answers
+    /// `take_dirty` only when something changed, which is what keeps a
+    /// `stylers.xml` carrying rows this build has no slot for out of a rewrite
+    /// nobody asked for.
+    fn save_style_tables(&mut self) {
+        let Some(path) = nn_shared::styles::path(&self.settings.style_set) else {
+            self.say("no configuration directory for the styles", true);
+            return;
+        };
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        match self.styles.set().save(&path) {
+            Ok(()) => {
+                self.stylers = self.styles.set().clone();
+                self.palette_language.clear();
+                self.sync_palette();
+            }
+            Err(said) => self.say(&said, true),
+        }
     }
 
     /// Highlights the document in front with `language`.
@@ -3067,11 +3092,25 @@ impl App {
         // keep typing the old way until it was reopened.
         self.sync_editor();
         if self.styles.is_open() {
-            if self.styles.handle(key, &mut self.settings, &self.theme) {
-                self.apply_theme();
+            match self.styles.handle(key, &mut self.settings, &self.theme) {
+                // A theme slot is a `style` line, so the theme is resolved again
+                // and the grid follows on the same press.
+                Changed::Theme => self.apply_theme(),
+                // A language's category is a row of the set: the shell takes the
+                // dialog's copy and rebuilds the escapes, and the file is written
+                // when the box closes.
+                Changed::Table => {
+                    self.stylers = self.styles.set().clone();
+                    self.palette_language.clear();
+                    self.sync_palette();
+                }
+                Changed::None => {}
             }
             if !self.styles.is_open() {
                 self.settings.save();
+                if self.styles.took_edits() {
+                    self.save_style_tables();
+                }
                 self.apply_settings();
                 self.say("styles saved", false);
             }
@@ -9158,7 +9197,11 @@ impl nn_shared::host::Host for App {
     }
 
     fn open_styles(&mut self) {
-        self.styles.open();
+        // The document in front's language picks the table the box opens on,
+        // when the set names one -- the window's dialog does the same.
+        let language = self.tab().language.name(&self.langs);
+        self.styles
+            .open(self.stylers.clone(), Some(&language));
     }
 
     fn toggle_playground(&mut self) {

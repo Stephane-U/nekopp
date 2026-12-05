@@ -34,9 +34,10 @@
 //! there, in the same order, for the reason the preferences dialog keeps its two
 //! unusable rows: one list, either dialog, nothing silently missing.
 
-use nn_shared::color::Rgb;
+use nn_core::stylers::Stylers;
 use nn_shared::settings::Settings;
-use nn_shared::theme::{record, step, Slot, Theme};
+use nn_shared::styles::{self, Attribute, Pane, Row};
+use nn_shared::theme::{record, step, step_colour, Slot, Theme};
 
 use crate::keys::Key;
 use crate::palette::Tone;
@@ -47,10 +48,6 @@ use crate::screen::Grid;
 /// Both are the window's own sentences, word for word: the dialog is the same
 /// dialog, and a user who has read one hint line has read the other.
 const TITLE: &str = "Style Configurator";
-const HINT: &str = "Up/Down select   Left/Right change   Esc close";
-
-/// How many rows the list has, and so how many slots the dialog offers.
-const ROWS: usize = Slot::ALL.len();
 
 /// The characters a slot's sample is made of.
 const GLYPH: &str = "████";
@@ -106,11 +103,38 @@ fn tone_of(slot: Slot) -> Tone {
     }
 }
 
+/// What a key did to the editor's colours.
+///
+/// The two panes write to two different places -- a theme slot to `settings.txt`,
+/// a language's category to `stylers.xml` -- and the shell has to put the right
+/// one on the screen, so the dialog says which rather than a bare `bool`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Changed {
+    /// Nothing the screen draws.
+    None,
+    /// A theme colour, so the theme has to be resolved again.
+    Theme,
+    /// A language's category, so the set has to be handed back.
+    Table,
+}
+
 /// The colours the editor draws with, and which of them is lit.
 pub struct Styles {
     open: bool,
-    /// The lit row, as an index into [`Slot::ALL`].
+    /// The lit row of the pane in front.
     selected: usize,
+    /// Which pane is in front.
+    pane: usize,
+    /// The panes: the theme's sixteen colours, then one per table the set names.
+    panes: Vec<Pane>,
+    /// The style tables being edited.
+    ///
+    /// A copy, held from the moment the box opens: the shell takes it on every
+    /// change so the grid follows, and writes it to the file when the box closes.
+    set: Stylers,
+    /// Whether anything in the set has changed, which is what decides whether
+    /// closing the box writes the file.
+    dirty: bool,
 }
 
 impl Styles {
@@ -118,6 +142,10 @@ impl Styles {
         Styles {
             open: false,
             selected: 0,
+            pane: 0,
+            panes: vec![Pane::Theme],
+            set: Stylers::new(nn_shared::styles::DEFAULT_STEM),
+            dirty: false,
         }
     }
 
@@ -125,12 +153,65 @@ impl Styles {
         self.open
     }
 
-    pub fn open(&mut self) {
+    /// Opens the box on the theme's colours and the set in force.
+    ///
+    /// `language` is the document in front's language: when the set names a
+    /// table for it the box opens there, which is what the window's dialog does
+    /// with the same argument.
+    pub fn open(&mut self, set: Stylers, language: Option<&str>) {
+        let (panes, wanted) = styles::panes(&set, language);
+        self.panes = panes;
+        self.pane = wanted;
+        self.set = set;
+        self.selected = 0;
+        self.dirty = false;
         self.open = true;
     }
 
-    pub fn close(&mut self) {
+    /// Closes the box, answering whether the set needs writing.
+    ///
+    /// The answer is taken before the flag is cleared, and only once: a box
+    /// opened to look at the colours has to leave the file alone, because
+    /// `Stylers::save` renders the model and a `stylers.xml` from Notepad++
+    /// carries rows this build has no slot for.
+    pub fn close(&mut self) -> bool {
         self.open = false;
+        std::mem::take(&mut self.dirty)
+    }
+
+    /// Whether the set has an edit the file does not have yet, taken as the
+    /// answer so it is given once.
+    ///
+    /// The box closes inside [`handle`](Self::handle), so the shell reads this
+    /// straight after the key that dismissed it: a second read has nothing to
+    /// report, which is what stops one edit being written twice.
+    pub fn took_edits(&mut self) -> bool {
+        std::mem::take(&mut self.dirty)
+    }
+
+    /// The pane in front.
+    pub fn pane(&self) -> &Pane {
+        self.panes.get(self.pane).unwrap_or(&Pane::Theme)
+    }
+
+    /// The style tables as edited so far.
+    pub fn set(&self) -> &Stylers {
+        &self.set
+    }
+
+    /// How many rows the pane in front has.
+    fn row_count(&self) -> usize {
+        styles::rows_in(self.pane())
+    }
+
+    /// The row at `index` of the pane in front.
+    fn row(&self, index: usize) -> Option<Row> {
+        styles::row_at(self.pane(), index)
+    }
+
+    /// The lit row.
+    fn selected_row(&self) -> Option<Row> {
+        self.row(self.selected)
     }
 
     /// The row that is lit. Only the tests ask: the shell draws the lit row from
@@ -143,48 +224,91 @@ impl Styles {
     /// Which row is lit, clamped to the list. Only the tests ask.
     #[cfg(test)]
     pub fn set_selected(&mut self, index: usize) {
-        self.selected = index.min(ROWS - 1);
+        self.selected = index.min(self.row_count().saturating_sub(1));
     }
 
-    /// Handles one key, and says whether it changed the settings.
+    /// Handles one key, and says what it changed.
     ///
     /// Every key that arrives while the box is up stops here, whether it did
     /// anything or not: a modal that let an arrow through would move the text
     /// behind the box, and the box would then be describing a caret the reader
-    /// cannot see. The return value is narrower than that -- it is the answer the
-    /// caller needs to know whether to resolve the theme again -- so a key that
-    /// walked the list is `false` and one that stepped a colour is `true`.
-    pub fn handle(&mut self, key: Key, settings: &mut Settings, theme: &Theme) -> bool {
+    /// cannot see. The answer is narrower than that -- which of the two places the
+    /// edit went to, so the shell can put the right one back on the screen -- so a
+    /// key that walked the list is [`Changed::None`].
+    pub fn handle(&mut self, key: Key, settings: &mut Settings, theme: &Theme) -> Changed {
         if !self.open {
-            return false;
+            return Changed::None;
         }
+        let rows = self.row_count();
         match key {
             // The window's hint says Esc, and Esc is what a modal box in a
             // terminal is dismissed with; Enter is what a reader presses next, so
             // it closes too rather than being the one key that does nothing.
             Key::Escape | Key::Enter => {
                 self.close();
-                false
+                Changed::None
             }
             Key::Up => {
                 self.selected = self.selected.saturating_sub(1);
-                false
+                Changed::None
             }
             Key::Down => {
-                self.selected = (self.selected + 1).min(ROWS - 1);
-                false
+                self.selected = (self.selected + 1).min(rows.saturating_sub(1));
+                Changed::None
             }
             Key::PageUp => {
                 self.selected = 0;
-                false
+                Changed::None
             }
             Key::PageDown => {
-                self.selected = ROWS - 1;
-                false
+                self.selected = rows.saturating_sub(1);
+                Changed::None
+            }
+            // The panes, walked forwards: a cell grid has one `Tab` and no
+            // `Shift+Tab` to walk back with, which is the one place this box is
+            // narrower than the window's.
+            Key::Tab => {
+                if self.panes.len() > 1 {
+                    self.pane = (self.pane + 1) % self.panes.len();
+                    self.selected = self.selected.min(self.row_count().saturating_sub(1));
+                }
+                Changed::None
             }
             Key::Left => self.step(settings, theme, -1),
             Key::Right => self.step(settings, theme, 1),
-            _ => false,
+            Key::Char(letter) => match Attribute::from_letter(letter) {
+                Some(attribute) => self.toggle(attribute, theme),
+                None => Changed::None,
+            },
+            _ => Changed::None,
+        }
+    }
+
+    /// Flips one attribute of the lit row of a language's table.
+    ///
+    /// Nothing happens on the theme pane: a theme colour has no bold face, and
+    /// the three bits belong to a table's own rows.
+    fn toggle(&mut self, attribute: Attribute, theme: &Theme) -> Changed {
+        let Some(row @ Row::Category(_)) = self.selected_row() else {
+            return Changed::None;
+        };
+        let old = styles::attributes(&self.set, self.pane(), row);
+        let mut code = 0;
+        for (index, kind) in [Attribute::Bold, Attribute::Italic, Attribute::Underline]
+            .into_iter()
+            .enumerate()
+        {
+            if old[index] {
+                code |= kind.bit();
+            }
+        }
+        let pane = self.pane().clone();
+        let code = code ^ attribute.bit();
+        if styles::write(&mut self.set, &pane, row, None, Some(code), theme) {
+            self.dirty = true;
+            Changed::Table
+        } else {
+            Changed::None
         }
     }
 
@@ -199,17 +323,36 @@ impl Styles {
     /// the rule the preferences dialog follows for the rows it cannot honour: the
     /// settings file is shared with the window, so a press here must never write a
     /// colour this front-end would then ignore.
-    fn step(&mut self, settings: &mut Settings, theme: &Theme, delta: i32) -> bool {
-        let slot = Slot::ALL[self.selected];
-        if undrawn(slot).is_some() {
-            return false;
-        }
-        match step(slot, theme, delta) {
-            Some(color) => {
-                record(&mut settings.styles, slot, color);
-                true
+    fn step(&mut self, settings: &mut Settings, theme: &Theme, delta: i32) -> Changed {
+        let Some(row) = self.selected_row() else {
+            return Changed::None;
+        };
+        match row {
+            Row::Slot(slot) => {
+                if undrawn(slot).is_some() {
+                    return Changed::None;
+                }
+                match step(slot, theme, delta) {
+                    Some(color) => {
+                        record(&mut settings.styles, slot, color);
+                        Changed::Theme
+                    }
+                    None => Changed::None,
+                }
             }
-            None => false,
+            Row::Category(_) => {
+                let current = styles::colour(&self.set, self.pane(), row, theme);
+                let Some(next) = step_colour(current, delta) else {
+                    return Changed::None;
+                };
+                let pane = self.pane().clone();
+                if styles::write(&mut self.set, &pane, row, Some(next), None, theme) {
+                    self.dirty = true;
+                    Changed::Table
+                } else {
+                    Changed::None
+                }
+            }
         }
     }
 
@@ -223,66 +366,98 @@ impl Styles {
     }
 
     /// Draws the box over whatever is on the grid.
+    ///
+    /// One list, two panes: the theme's sixteen colours or a language's nine
+    /// categories. What differs between them is where a row's colour comes from,
+    /// what its value column says, and whether a sample can be drawn at all -- a
+    /// theme row the terminal does not paint says so instead of offering a colour
+    /// that would change nothing.
     pub fn draw(&self, grid: &mut Grid, theme: &Theme) {
         if !self.open {
             return;
         }
         let width = grid.width();
         let height = grid.height();
-        let labels = Slot::ALL
+        let rows = self.row_count();
+        let pairs: Vec<(Row, &'static str)> = (0..rows)
+            .filter_map(|index| self.row(index).map(|row| (row, styles::label(row))))
+            .collect();
+        let labels = pairs
             .iter()
-            .map(|slot| slot.label().chars().count())
+            .map(|(_, label)| label.chars().count())
             .max()
             .unwrap_or(0);
-        let reasons = Slot::ALL
-            .iter()
-            .filter_map(|slot| undrawn(*slot))
-            .map(|reason| reason.chars().count())
-            .max()
-            .unwrap_or(0);
+        let reasons = if matches!(self.pane(), Pane::Theme) {
+            Slot::ALL
+                .iter()
+                .filter_map(|slot| undrawn(*slot))
+                .map(|reason| reason.chars().count())
+                .max()
+                .unwrap_or(0)
+        } else {
+            0
+        };
         // One column of padding, the label, two between the label and its sample,
         // the sample, two more, then the hex value or the reason -- and one column
         // of padding and one of border at the far end. The hint line is drawn along
         // the bottom inside the same box, so it sets a floor on the width: a box
-        // narrower than its own keys would say what to press over the border.
-        let content = labels + SAMPLE + reasons.max(7) + 8;
-        let widest = content.max(HINT.chars().count() + 4);
+        // narrower than its own keys would say what to press over the border. A
+        // table's value column is the hex plus the three attribute letters, which
+        // is eight characters wider than a plain one.
+        let widest_value = pairs
+            .iter()
+            .map(|(row, _)| styles::value(&self.set, self.pane(), *row, theme).chars().count())
+            .max()
+            .unwrap_or(7);
+        let content = labels + SAMPLE + reasons.max(widest_value) + 8;
+        let hint = styles::hint(self.pane());
+        let widest = content.max(hint.chars().count() + 4);
         let box_width = widest.min(width.saturating_sub(2)).max(24.min(width));
-        let box_height = (ROWS + 4).min(height.saturating_sub(2));
+        let box_height = (rows + 4).min(height.saturating_sub(2));
         if box_height < 5 || box_width < 12 {
             return;
         }
         let left = (width - box_width) / 2;
         let top = (height - box_height) / 2;
-        draw_box(grid, left, top, box_width, box_height, TITLE);
+        let title = format!("{} -- {}", TITLE, styles::pane_name(&self.set, self.pane()));
+        draw_box(grid, left, top, box_width, box_height, &title);
         let hint_at = top + box_height - 1;
-        let hint_column = left + box_width.saturating_sub(2 + HINT.chars().count());
-        grid.text(hint_at, hint_column, HINT, Tone::MenuHover);
+        let hint_column = left + box_width.saturating_sub(2 + hint.chars().count());
+        grid.text(hint_at, hint_column, hint, Tone::MenuHover);
 
         // The rows that fit between the top border and the hint line, and the
         // window of the list that keeps the lit row in it.
         let shown = hint_at.saturating_sub(top + 2);
         let first = self.first(shown);
         let sample_at = left + 2 + labels + 2;
-        for (offset, slot) in Slot::ALL.iter().enumerate().skip(first).take(shown) {
+        for (offset, (row, label)) in pairs.iter().enumerate().skip(first).take(shown) {
             let at = top + 2 + offset - first;
             let lit = offset == self.selected;
             let row_tone = if lit { Tone::MenuHover } else { Tone::Menu };
             for column in left + 1..left + box_width - 1 {
                 grid.put(at, column, ' ', row_tone);
             }
-            grid.text(at, left + 2, slot.label(), row_tone);
-            match undrawn(*slot) {
+            grid.text(at, left + 2, label, row_tone);
+            let slot_of_row = match row {
+                Row::Slot(slot) => Some(*slot),
+                Row::Category(style) => Slot::ALL.get(*style as usize).copied(),
+            };
+            let undrawn_reason = match slot_of_row {
+                Some(slot) if matches!(self.pane(), Pane::Theme) => undrawn(slot),
+                _ => None,
+            };
+            match undrawn_reason {
                 // No sample and no hex: the reason takes the value column.
                 Some(reason) => {
                     let column = left + box_width - 2 - reason.chars().count();
                     grid.text(at, column, reason, row_tone);
                 }
                 None => {
-                    let tone = tone_of(*slot);
-                    let sample = if paints_behind(*slot) { BLOCK } else { GLYPH };
+                    let tone = slot_of_row.map(tone_of).unwrap_or(Tone::Text);
+                    let behind = slot_of_row.is_some_and(paints_behind);
+                    let sample = if behind { BLOCK } else { GLYPH };
                     grid.text(at, sample_at, sample, tone);
-                    let value = hex(slot.get(theme));
+                    let value = styles::value(&self.set, self.pane(), *row, theme);
                     let column = left + box_width - 2 - value.chars().count();
                     grid.text(at, column, &value, row_tone);
                 }
@@ -298,7 +473,11 @@ impl Default for Styles {
 }
 
 /// A colour the way the window writes it, so the two dialogs read alike.
-fn hex(color: Rgb) -> String {
+///
+/// The box itself asks `nn_shared::styles::value`, which words a row's colour the
+/// same way; this is what the tests spell their expectations with.
+#[cfg(test)]
+fn hex(color: nn_shared::color::Rgb) -> String {
     format!("#{:02X}{:02X}{:02X}", color.0, color.1, color.2)
 }
 
@@ -324,6 +503,8 @@ fn draw_box(grid: &mut Grid, left: usize, top: usize, width: usize, height: usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nn_core::stylers::{Category, LangStyles};
+    use nn_shared::color::Rgb;
     use nn_shared::theme::{effective_theme, PALETTE};
 
     /// The theme the shell hands the dialog: the base palette with the overrides
@@ -334,7 +515,26 @@ mod tests {
 
     fn dialog() -> Styles {
         let mut styles = Styles::new();
-        styles.open();
+        styles.open(Stylers::new("stylers"), None);
+        styles
+    }
+
+    /// A set with one table for Python, whose keyword colour is `color`.
+    fn python(color: Rgb) -> Stylers {
+        let mut set = Stylers::new("stylers");
+        let mut table = LangStyles::new("python", "Python");
+        table.set(
+            nn_core::style::KEYWORD,
+            Some(Category::new(Some(nn_core::Rgb8::new(color.0, color.1, color.2)), None)),
+        );
+        set.tables.push(table);
+        set
+    }
+
+    /// A dialog open on a set with one language in it.
+    fn language_dialog() -> Styles {
+        let mut styles = Styles::new();
+        styles.open(python(Rgb::new(0x11, 0x22, 0x33)), None);
         styles
     }
 
@@ -352,7 +552,10 @@ mod tests {
     fn a_closed_dialog_takes_no_keys() {
         let mut styles = Styles::new();
         let mut settings = Settings::default();
-        assert!(!styles.handle(Key::Down, &mut settings, &Theme::DARK));
+        assert_eq!(
+            styles.handle(Key::Down, &mut settings, &Theme::DARK),
+            Changed::None
+        );
         assert_eq!(styles.selected(), 0);
         assert!(settings.styles.is_empty());
     }
@@ -361,18 +564,18 @@ mod tests {
     fn the_arrows_walk_the_sixteen_slots() {
         let mut styles = dialog();
         let mut settings = Settings::default();
-        for _ in 0..ROWS + 3 {
+        for _ in 0..Slot::ALL.len() + 3 {
             styles.handle(Key::Down, &mut settings, &Theme::DARK);
         }
-        assert_eq!(styles.selected(), ROWS - 1);
-        for _ in 0..ROWS + 3 {
+        assert_eq!(styles.selected(), Slot::ALL.len() - 1);
+        for _ in 0..Slot::ALL.len() + 3 {
             styles.handle(Key::Up, &mut settings, &Theme::DARK);
         }
         assert_eq!(styles.selected(), 0);
         // Page keys go to the ends rather than by a screenful, which is what the
         // preferences dialog does and what a list of sixteen wants.
         styles.handle(Key::PageDown, &mut settings, &Theme::DARK);
-        assert_eq!(styles.selected(), ROWS - 1);
+        assert_eq!(styles.selected(), Slot::ALL.len() - 1);
         styles.handle(Key::PageUp, &mut settings, &Theme::DARK);
         assert_eq!(styles.selected(), 0);
     }
@@ -387,37 +590,38 @@ mod tests {
             .position(|&color| color == Slot::Keyword.get(&Theme::DARK))
             .expect("the dark keyword colour is in the palette");
         let theme = shown(&settings);
-        assert!(styles.handle(Key::Right, &mut settings, &theme));
         assert_eq!(
-            settings.styles,
-            vec![(
-                Slot::Keyword,
-                PALETTE[at + 1]
-            )]
+            styles.handle(Key::Right, &mut settings, &theme),
+            Changed::Theme
         );
+        assert_eq!(settings.styles, vec![(Slot::Keyword, PALETTE[at + 1])]);
         // And back again, which replaces the entry rather than adding a second.
         let theme = shown(&settings);
-        assert!(styles.handle(Key::Left, &mut settings, &theme));
         assert_eq!(
-            settings.styles,
-            vec![(
-                Slot::Keyword,
-                PALETTE[at]
-            )]
+            styles.handle(Key::Left, &mut settings, &theme),
+            Changed::Theme
         );
+        assert_eq!(settings.styles, vec![(Slot::Keyword, PALETTE[at])]);
+        // A theme slot is not a table row, so the file owes nothing.
+        assert!(!styles.took_edits());
     }
 
     #[test]
-    fn a_colour_at_the_end_of_the_palette_reports_no_change() {
+    fn a_row_at_the_end_of_the_palette_writes_nothing() {
         let mut styles = dialog();
         let mut settings = Settings::default();
         styles.set_selected(1);
-        settings.styles = vec![(
-            Slot::Keyword,
-            PALETTE[PALETTE.len() - 1],
-        )];
+        for _ in 0..PALETTE.len() + 2 {
+            let theme = shown(&settings);
+            styles.handle(Key::Right, &mut settings, &theme);
+        }
+        let kept = settings.styles.clone();
         let theme = shown(&settings);
-        assert!(!styles.handle(Key::Right, &mut settings, &theme));
+        assert_eq!(
+            styles.handle(Key::Right, &mut settings, &theme),
+            Changed::None
+        );
+        assert_eq!(settings.styles, kept);
     }
 
     #[test]
@@ -428,8 +632,14 @@ mod tests {
             styles.set_selected(row);
             let slot = Slot::ALL[row];
             assert!(undrawn(slot).is_some(), "{} is drawable", slot.key());
-            assert!(!styles.handle(Key::Right, &mut settings, &Theme::DARK));
-            assert!(!styles.handle(Key::Left, &mut settings, &Theme::DARK));
+            assert_eq!(
+                styles.handle(Key::Right, &mut settings, &Theme::DARK),
+                Changed::None
+            );
+            assert_eq!(
+                styles.handle(Key::Left, &mut settings, &Theme::DARK),
+                Changed::None
+            );
             assert!(settings.styles.is_empty(), "{} was written", slot.key());
         }
     }
@@ -458,9 +668,15 @@ mod tests {
         let mut styles = dialog();
         let mut settings = Settings::default();
         styles.set_selected(1);
-        assert!(styles.handle(Key::Right, &mut settings, &Theme::DARK));
+        assert_eq!(
+            styles.handle(Key::Right, &mut settings, &Theme::DARK),
+            Changed::Theme
+        );
         let kept = settings.styles.clone();
-        assert!(!styles.handle(Key::Escape, &mut settings, &Theme::DARK));
+        assert_eq!(
+            styles.handle(Key::Escape, &mut settings, &Theme::DARK),
+            Changed::None
+        );
         assert!(!styles.is_open());
         assert_eq!(settings.styles, kept);
     }
@@ -468,13 +684,13 @@ mod tests {
     #[test]
     fn a_box_shorter_than_the_list_scrolls_to_the_lit_row() {
         let mut styles = dialog();
-        styles.set_selected(ROWS - 1);
+        styles.set_selected(Slot::ALL.len() - 1);
         let mut grid = Grid::new(80, 14);
         styles.draw(&mut grid, &Theme::DARK);
         let text: String = (0..14)
             .map(|row| (0..80).map(|c| grid.get(row, c).ch).collect::<String>() + "\n")
             .collect();
-        let last = Slot::ALL[ROWS - 1];
+        let last = Slot::ALL[Slot::ALL.len() - 1];
         assert!(text.contains(last.label()), "{text}");
         // The hint line is still on the last row of the box, not pushed off by
         // the rows above it.
@@ -491,5 +707,115 @@ mod tests {
                 assert_eq!(grid.get(row, column).ch, ' ', "{row},{column}");
             }
         }
+    }
+
+    #[test]
+    fn tab_walks_the_theme_and_the_tables_and_wraps() {
+        let mut styles = language_dialog();
+        let mut settings = Settings::default();
+        assert_eq!(styles.pane(), &Pane::Theme);
+        styles.handle(Key::Tab, &mut settings, &Theme::DARK);
+        assert_eq!(styles.pane(), &Pane::Language("python".to_string()));
+        styles.handle(Key::Tab, &mut settings, &Theme::DARK);
+        assert_eq!(styles.pane(), &Pane::Theme);
+        // A set with nothing in it has one pane and Tab does nothing.
+        let mut empty = dialog();
+        empty.handle(Key::Tab, &mut settings, &Theme::DARK);
+        assert_eq!(empty.pane(), &Pane::Theme);
+    }
+
+    #[test]
+    fn the_box_opens_on_the_documents_language() {
+        let mut styles = Styles::new();
+        styles.open(python(Rgb::new(1, 2, 3)), Some("Python"));
+        assert_eq!(styles.pane(), &Pane::Language("python".to_string()));
+        let mut other = Styles::new();
+        other.open(python(Rgb::new(1, 2, 3)), Some("Rust"));
+        assert_eq!(other.pane(), &Pane::Theme);
+    }
+
+    #[test]
+    fn a_language_pane_is_nine_rows_named_like_the_theme_s() {
+        let mut styles = language_dialog();
+        let mut settings = Settings::default();
+        styles.handle(Key::Tab, &mut settings, &Theme::DARK);
+        let text = screen(&styles, &Theme::DARK);
+        assert!(text.contains("Style Configurator -- Python"), "{text}");
+        for index in 0..nn_core::stylers::COUNT {
+            assert!(text.contains(Slot::ALL[index].label()), "{index}");
+        }
+        // The keyword row says the colour the file names, with the three
+        // attribute letters beside it.
+        assert!(text.contains("#112233 b i u"), "{text}");
+    }
+
+    #[test]
+    fn a_language_row_writes_the_set_and_owes_the_file_a_save() {
+        let mut styles = language_dialog();
+        let mut settings = Settings::default();
+        styles.handle(Key::Tab, &mut settings, &Theme::DARK);
+        styles.set_selected(nn_core::style::KEYWORD as usize);
+        assert_eq!(
+            styles.handle(Key::Right, &mut settings, &Theme::DARK),
+            Changed::Table
+        );
+        // The theme is untouched: a table's colour is not a theme slot.
+        assert!(settings.styles.is_empty());
+        assert_ne!(
+            styles
+                .set()
+                .own("python")
+                .and_then(|t| t.colour(nn_core::style::KEYWORD)),
+            Some(nn_core::Rgb8::new(0x11, 0x22, 0x33))
+        );
+        assert!(styles.took_edits());
+        // And the answer is given once.
+        assert!(!styles.took_edits());
+    }
+
+    #[test]
+    fn the_letters_toggle_the_attributes_of_a_language_row() {
+        let mut styles = language_dialog();
+        let mut settings = Settings::default();
+        styles.handle(Key::Tab, &mut settings, &Theme::DARK);
+        styles.set_selected(nn_core::style::KEYWORD as usize);
+        assert_eq!(
+            styles.handle(Key::Char('b'), &mut settings, &Theme::DARK),
+            Changed::Table
+        );
+        let row = Row::Category(nn_core::style::KEYWORD);
+        assert_eq!(
+            styles::attributes(styles.set(), styles.pane(), row),
+            [true, false, false]
+        );
+        // A theme slot has no attributes: the letter does nothing there.
+        styles.handle(Key::Tab, &mut settings, &Theme::DARK);
+        styles.set_selected(1);
+        assert_eq!(
+            styles.handle(Key::Char('b'), &mut settings, &Theme::DARK),
+            Changed::None
+        );
+        // And a letter that is not one of the three is not an edit either.
+        assert_eq!(
+            styles.handle(Key::Char('z'), &mut settings, &Theme::DARK),
+            Changed::None
+        );
+    }
+
+    #[test]
+    fn a_table_written_back_reads_as_the_rows_the_box_showed() {
+        let mut styles = language_dialog();
+        let mut settings = Settings::default();
+        styles.handle(Key::Tab, &mut settings, &Theme::DARK);
+        styles.set_selected(nn_core::style::KEYWORD as usize);
+        styles.handle(Key::Char('u'), &mut settings, &Theme::DARK);
+        let rendered = styles.set().render();
+        let read_back = Stylers::parse(&rendered, "stylers");
+        let table = read_back.own("Python").expect("the Python table");
+        let keyword = table
+            .category(nn_core::style::KEYWORD)
+            .expect("the keyword row");
+        assert_eq!(keyword.font_style(), Attribute::Underline.bit());
+        assert_eq!(keyword.foreground, Some(nn_core::Rgb8::new(0x11, 0x22, 0x33)));
     }
 }

@@ -884,14 +884,18 @@ refusals are shared too -- a file that cannot be read says why, and one with no
 `GlobalStyles` element says what it was missing -- so the two shells cannot
 disagree about what is wrong with a theme file.
 
-The file is also the per-language set the window's Style Configurator edits, so a
-terminal honours a table for Python the same way: the colour of a category comes
-from the language's table, then the set's named default, then the theme, and a
-cell changes ink when the tab in front changes language. What a cell cannot carry
-is the three attributes: bold, italic and underline are one flag per style in the
-file and one tone per style in the grid, and a second tone per combination would
-be sixty tones rather than eighteen. The colour is the half that reads at a
-glance, so it is the half the terminal keeps.
+The file is also the per-language set both Style Configurators edit, so a terminal
+honours a table for Python the same way: the colour of a category comes from the
+language's table, then the set's named default, then the theme, and a cell changes
+ink when the tab in front changes language. The box behind `Settings > Style
+Configurator...` is one list with the theme's sixteen colours and then a pane per
+table the file names, `Tab` walking them, and the same `B`/`I`/`U` letters
+toggling a category's attributes -- the grid can edit all three and draw none.
+
+What a cell cannot carry is the drawing of those attributes: bold, italic and
+underline are one flag per style in the file and one tone per style in the grid,
+and a second tone per combination would be sixty tones rather than eighteen. The
+colour is the half that reads at a glance, so it is the half the terminal keeps.
 
 **Import from** takes a whole Notepad++ configuration directory, or any of the
 three files inside it, and keeps what a cell grid can use: the colours named by
@@ -3415,6 +3419,12 @@ and `U` toggle the lit one: the file's `fontStyle` is those three bits, and this
 the one place they are edited. A row the file does not name is created with the
 colour the dialog was showing, so setting bold on a category does not lose the
 colour the reader was looking at.
+
+The terminal's own Style Configurator offers the same panes: `Tab` walks them
+forwards (a cell grid has one `Tab` and no `Shift+Tab`), the title carries the same
+`Style Configurator -- Python`, and the letters toggle the same three bits. It is
+one `nn-shared` list of panes and one row vocabulary, so the two boxes cannot
+offer different languages.
 
 The two panes are written at different moments, deliberately. A theme slot goes
 into `settings.txt` the moment it changes, which is what makes switching between

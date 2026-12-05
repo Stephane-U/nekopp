@@ -46,8 +46,7 @@
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
 
-use nn_core::stylers::{Category, Stylers};
-use nn_core::{Style, Rgb8};
+use nn_core::stylers::Stylers;
 
 use crate::quad::QuadRenderer;
 use crate::theme::{step, step_colour, Rgb, Theme, ToGpu};
@@ -74,57 +73,10 @@ const SWATCH_WIDTH: f32 = 34.0;
 // window's alone.
 pub use nn_shared::theme::{effective_theme, record, Slot};
 
-/// One pane of the dialog: the theme's own colours, or one language's table.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Pane {
-    /// The sixteen slots the theme holds.
-    Theme,
-    /// A language's nine categories, named by the table's key (`python`).
-    Language(String),
-}
-
-/// One row of the pane in front.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Row {
-    /// A theme colour: read from and written to the theme.
-    Slot(Slot),
-    /// A category of a language's table: read through the set, written to the
-    /// table.
-    Category(Style),
-}
-
-/// The three attributes a category carries, in the order the value shows them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Attribute {
-    Bold,
-    Italic,
-    Underline,
-}
-
-impl Attribute {
-    /// The letter the value column shows, lower case when it is not set.
-    fn letter(self, set: bool) -> char {
-        let letter = match self {
-            Attribute::Bold => 'B',
-            Attribute::Italic => 'I',
-            Attribute::Underline => 'U',
-        };
-        if set {
-            letter
-        } else {
-            letter.to_ascii_lowercase()
-        }
-    }
-
-    /// The font-style bit `Category::with_font_style` reads.
-    fn bit(self) -> u8 {
-        match self {
-            Attribute::Bold => 1,
-            Attribute::Italic => 2,
-            Attribute::Underline => 4,
-        }
-    }
-}
+// The panes, the rows and the three attributes are `nn-shared`'s: a terminal
+// offering a different set of tables from a window would be two answers to one
+// question, and which panes a set has is a fact about the set.
+pub use nn_shared::styles::{Attribute, Pane, Row};
 
 /// The modal style list.
 pub struct StyleConfigurator {
@@ -215,15 +167,8 @@ impl StyleConfigurator {
         self.theme = theme;
         self.selected = 0;
         self.dirty = false;
-        self.panes = vec![Pane::Theme];
-        let mut wanted = 0;
-        for table in &set.tables {
-            self.panes.push(Pane::Language(table.name.clone()));
-            if language.is_some_and(|label| set.own(label).map(|own| own.name.as_str()) == Some(table.name.as_str()))
-            {
-                wanted = self.panes.len() - 1;
-            }
-        }
+        let (panes, wanted) = nn_shared::styles::panes(&set, language);
+        self.panes = panes;
         self.pane = wanted;
         self.set = set;
         self.open = true;
@@ -267,24 +212,12 @@ impl StyleConfigurator {
 
     /// The pane's name, as the title shows it.
     pub fn pane_name(&self) -> String {
-        match self.pane() {
-            Pane::Theme => "Theme colours".to_string(),
-            Pane::Language(key) => self
-                .set
-                .own(key)
-                .map(|table| table.label.clone())
-                .filter(|label| !label.is_empty())
-                .unwrap_or_else(|| key.clone()),
-        }
+        nn_shared::styles::pane_name(&self.set, self.pane())
     }
 
     /// How many rows the pane in front has.
     pub fn row_count(&self) -> usize {
-        match self.pane() {
-            Pane::Theme => Slot::ALL.len(),
-            // The nine categories, which are the theme's first nine slots.
-            Pane::Language(_) => nn_core::stylers::COUNT,
-        }
+        nn_shared::styles::rows_in(self.pane())
     }
 
     /// The row in front.
@@ -292,13 +225,10 @@ impl StyleConfigurator {
     /// `None` for a closed dialog, and for a row past the end of a pane whose
     /// highlight outlived a `Tab`.
     pub fn row(&self, index: usize) -> Option<Row> {
-        if !self.open || index >= self.row_count() {
+        if !self.open {
             return None;
         }
-        match self.pane() {
-            Pane::Theme => Slot::ALL.get(index).copied().map(Row::Slot),
-            Pane::Language(_) => Some(Row::Category(index as Style)),
-        }
+        nn_shared::styles::row_at(self.pane(), index)
     }
 
     /// The highlighted row.
@@ -320,13 +250,7 @@ impl StyleConfigurator {
     /// The two panes share one list of names: a category is one of the theme's
     /// first nine slots, so `Keyword` means the same thing in both.
     pub fn label(&self, row: Row) -> &'static str {
-        match row {
-            Row::Slot(slot) => slot.label(),
-            Row::Category(style) => Slot::ALL
-                .get(style as usize)
-                .map(|slot| slot.label())
-                .unwrap_or("Default text"),
-        }
+        nn_shared::styles::label(row)
     }
 
     /// Records the window size, so the dialog can centre itself.
@@ -365,61 +289,18 @@ impl StyleConfigurator {
     /// The colour a row is drawn with: the theme's, or the set's for that
     /// language resolved against the theme.
     pub fn colour(&self, row: Row) -> Rgb {
-        match row {
-            Row::Slot(slot) => slot.get(&self.theme),
-            Row::Category(style) => {
-                let fallback = Slot::ALL
-                    .get(style as usize)
-                    .map(|slot| slot.get(&self.theme))
-                    .unwrap_or(self.theme.foreground);
-                let colour = self.category(style).and_then(Category::colour);
-                match colour {
-                    Some(colour) => Rgb::new(colour.r, colour.g, colour.b),
-                    None => fallback,
-                }
-            }
-        }
+        nn_shared::styles::colour(&self.set, self.pane(), row, &self.theme)
     }
 
     /// The attributes a category row carries.
     pub fn attributes(&self, row: Row) -> [bool; 3] {
-        let Row::Category(style) = row else {
-            return [false; 3];
-        };
-        let code = self.category(style).map(Category::font_style).unwrap_or(0);
-        [
-            code & Attribute::Bold.bit() != 0,
-            code & Attribute::Italic.bit() != 0,
-            code & Attribute::Underline.bit() != 0,
-        ]
-    }
-
-    /// The category a row stands for, from the table in front.
-    fn category(&self, style: Style) -> Option<Category> {
-        let Pane::Language(key) = self.pane() else {
-            return None;
-        };
-        self.set.own(key).and_then(|table| table.category(style))
+        nn_shared::styles::attributes(&self.set, self.pane(), row)
     }
 
     /// The value drawn on the right of a row: the hex, and for a category the
     /// three attribute letters.
     pub fn value(&self, row: Row) -> String {
-        let color = self.colour(row);
-        let hex = format!("#{:02X}{:02X}{:02X}", color.0, color.1, color.2);
-        match row {
-            Row::Slot(_) => hex,
-            Row::Category(_) => {
-                let [bold, italic, underline] = self.attributes(row);
-                format!(
-                    "{} {} {} {}",
-                    hex,
-                    Attribute::Bold.letter(bold),
-                    Attribute::Italic.letter(italic),
-                    Attribute::Underline.letter(underline)
-                )
-            }
-        }
+        nn_shared::styles::value(&self.set, self.pane(), row, &self.theme)
     }
 
     /// Steps the highlighted row's colour through the palette.
@@ -441,11 +322,11 @@ impl StyleConfigurator {
                 // started.
                 None => false,
             },
-            Row::Category(style) => {
+            Row::Category(_) => {
                 let Some(next) = step_colour(self.colour(row), delta) else {
                     return false;
                 };
-                self.write_category(style, Some(next), None);
+                self.write_category(row, Some(next), None);
                 true
             }
         }
@@ -456,11 +337,21 @@ impl StyleConfigurator {
     /// Nothing happens on the theme pane: a theme colour has no bold face, and
     /// the checkboxes belong to the table's own rows.
     pub fn toggle_attribute(&mut self, attribute: Attribute) -> bool {
-        let Some(Row::Category(style)) = self.selected_row() else {
+        let Some(row @ Row::Category(_)) = self.selected_row() else {
             return false;
         };
-        let code = self.category(style).map(Category::font_style).unwrap_or(0) ^ attribute.bit();
-        self.write_category(style, None, Some(code));
+        let old = nn_shared::styles::attributes(&self.set, self.pane(), row);
+        let mut code = 0;
+        for (index, kind) in [Attribute::Bold, Attribute::Italic, Attribute::Underline]
+            .into_iter()
+            .enumerate()
+        {
+            if old[index] {
+                code |= kind.bit();
+            }
+        }
+        let code = code ^ attribute.bit();
+        self.write_category(row, None, Some(code));
         true
     }
 
@@ -470,23 +361,11 @@ impl StyleConfigurator {
     /// for it, so setting bold on an unnamed category does not lose the colour
     /// the reader was looking at. A colour is written with the attributes that
     /// were already there, and the other way round.
-    fn write_category(&mut self, style: Style, colour: Option<Rgb>, code: Option<u8>) {
-        let Pane::Language(key) = self.pane().clone() else {
-            return;
-        };
-        let old = self.set.own(&key).and_then(|table| table.category(style));
-        let fallback = self.colour(Row::Category(style));
-        let foreground = Some(match colour {
-            Some(colour) => Rgb8::new(colour.0, colour.1, colour.2),
-            None => match old.and_then(Category::colour) {
-                Some(colour) => colour,
-                None => Rgb8::new(fallback.0, fallback.1, fallback.2),
-            },
-        });
-        let code = code.or_else(|| old.map(Category::font_style)).unwrap_or(0);
-        let table = self.set.table_mut(&key);
-        table.set(style, Some(Category::new(foreground, None).with_font_style(code)));
-        self.dirty = true;
+    fn write_category(&mut self, row: Row, colour: Option<Rgb>, code: Option<u8>) {
+        let pane = self.pane().clone();
+        if nn_shared::styles::write(&mut self.set, &pane, row, colour, code, &self.theme) {
+            self.dirty = true;
+        }
     }
 
     /// The width the dialog occupies.
@@ -561,7 +440,7 @@ impl StyleConfigurator {
             text.push_str(&self.value(row));
         }
         text.push_str("\n\n");
-        text.push_str(&self.hint());
+        text.push_str(self.hint());
         if text == self.body_shaped {
             return;
         }
@@ -668,6 +547,12 @@ impl StyleConfigurator {
         }
     }
 
+    /// The hint line from the set's own words, for a caller that wants the
+    /// shared sentence rather than the window's.
+    pub fn shared_hint(&self) -> &'static str {
+        nn_shared::styles::hint(self.pane())
+    }
+
     /// The character width the dialog was built with.
     pub fn char_width(&self) -> f32 {
         self.char_width
@@ -679,6 +564,7 @@ mod tests {
     use super::*;
     use crate::theme::{Rgb, PALETTE};
     use nn_core::stylers::{Category, LangStyles};
+    use nn_core::{Rgb8, Style};
 
     fn dialog() -> StyleConfigurator {
         StyleConfigurator::new(Metrics::new(15.0, 20.0), Family::Monospace, 8.0)

@@ -32,9 +32,13 @@
 
 use std::path::{Path, PathBuf};
 
-use nn_core::stylers::Stylers;
+use nn_core::stylers::{Category, Stylers};
+use nn_core::udl::Rgb8;
+use nn_core::Style;
 
+use crate::color::Rgb;
 use crate::settings::Settings;
+use crate::theme::{Slot, Theme};
 
 /// The stem a set is read from when the settings name none.
 ///
@@ -135,6 +139,258 @@ pub fn install(source: &Path, stem: &str) -> Result<Stylers, String> {
             let _ = std::fs::remove_file(&destination);
             Err(error)
         }
+    }
+}
+
+/// One pane of a Style Configurator: the theme's own colours, or one language's
+/// table.
+///
+/// Both front-ends' configurators are one list with panes behind it, and which
+/// panes exist is a fact about the set: the theme's sixteen colours, then one per
+/// table the file names. Written once because a terminal and a window offering
+/// different languages would be two answers to one question.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pane {
+    /// The sixteen colours the theme itself holds.
+    Theme,
+    /// A language's nine categories, named by the table's key (`python`).
+    Language(String),
+}
+
+/// One row of a pane.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Row {
+    /// A theme colour, read from and written to the [`Theme`].
+    Slot(Slot),
+    /// A category of a language's table, read through the set and written to the
+    /// table.
+    Category(Style),
+}
+
+/// The three attributes a category carries.
+///
+/// They are the three bits of `stylers.xml`'s `fontStyle`, in the order a row
+/// shows them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Attribute {
+    Bold,
+    Italic,
+    Underline,
+}
+
+impl Attribute {
+    /// The letter the value column shows, lower case when it is not set.
+    pub fn letter(self, set: bool) -> char {
+        let letter = match self {
+            Attribute::Bold => 'B',
+            Attribute::Italic => 'I',
+            Attribute::Underline => 'U',
+        };
+        if set {
+            letter
+        } else {
+            letter.to_ascii_lowercase()
+        }
+    }
+
+    /// The font-style bit `Category::with_font_style` reads.
+    pub fn bit(self) -> u8 {
+        match self {
+            Attribute::Bold => 1,
+            Attribute::Italic => 2,
+            Attribute::Underline => 4,
+        }
+    }
+
+    /// The attribute a letter names, for the key that toggles it.
+    pub fn from_letter(letter: char) -> Option<Attribute> {
+        match letter.to_ascii_lowercase() {
+            'b' => Some(Attribute::Bold),
+            'i' => Some(Attribute::Italic),
+            'u' => Some(Attribute::Underline),
+            _ => None,
+        }
+    }
+}
+
+/// The title of the theme pane.
+pub const THEME_PANE_LABEL: &str = "Theme colours";
+
+/// The panes a set offers, and which of them the document in front asks for.
+///
+/// The theme's colours are always first. Then one pane per table, in the file's
+/// own order. The index is the pane of `language` when the file names it and `0`
+/// otherwise: a reader who came in to change Python's keyword colour should not
+/// have to walk to it, and a language with no table of its own has nothing of its
+/// own to edit.
+pub fn panes(set: &Stylers, language: Option<&str>) -> (Vec<Pane>, usize) {
+    let wanted = language
+        .and_then(|label| set.own(label))
+        .and_then(|own| {
+            set.tables
+                .iter()
+                .position(|table| table.name == own.name)
+        })
+        .map(|at| at + 1)
+        .unwrap_or(0);
+    let mut panes = vec![Pane::Theme];
+    for table in &set.tables {
+        panes.push(Pane::Language(table.name.clone()));
+    }
+    (panes, wanted)
+}
+
+/// What a pane is called, which is what a dialog's title shows.
+pub fn pane_name(set: &Stylers, pane: &Pane) -> String {
+    match pane {
+        Pane::Theme => THEME_PANE_LABEL.to_string(),
+        Pane::Language(key) => set
+            .own(key)
+            .map(|table| table.label.clone())
+            .filter(|label| !label.trim().is_empty())
+            .unwrap_or_else(|| key.clone()),
+    }
+}
+
+/// How many rows a pane has.
+///
+/// The theme's sixteen, or a table's nine categories -- which are the theme's
+/// first nine, in the same order, so one list of names serves both.
+pub fn rows_in(pane: &Pane) -> usize {
+    match pane {
+        Pane::Theme => Slot::ALL.len(),
+        Pane::Language(_) => nn_core::stylers::COUNT,
+    }
+}
+
+/// The row at `index` of a pane.
+pub fn row_at(pane: &Pane, index: usize) -> Option<Row> {
+    if index >= rows_in(pane) {
+        return None;
+    }
+    match pane {
+        Pane::Theme => Slot::ALL.get(index).copied().map(Row::Slot),
+        Pane::Language(_) => Some(Row::Category(index as Style)),
+    }
+}
+
+/// The name a row is drawn with: the theme slot's, for either kind of row.
+pub fn label(row: Row) -> &'static str {
+    match row {
+        Row::Slot(slot) => slot.label(),
+        Row::Category(style) => Slot::ALL
+            .get(style as usize)
+            .map(|slot| slot.label())
+            .unwrap_or("Default text"),
+    }
+}
+
+/// The category a table row stands for, as the set resolves it.
+pub fn category(set: &Stylers, pane: &Pane, row: Row) -> Option<Category> {
+    let Row::Category(style) = row else {
+        return None;
+    };
+    let Pane::Language(key) = pane else {
+        return None;
+    };
+    set.own(key).and_then(|table| table.category(style))
+}
+
+/// The colour a row is drawn with.
+///
+/// A theme slot is the theme's own. A category is the set's colour for that
+/// language, category by category, and falls back to the theme's slot when the
+/// file names none -- the same chain `Stylers::resolve` walks, asked for the
+/// colour a swatch should be filled with rather than for a pixel.
+pub fn colour(set: &Stylers, pane: &Pane, row: Row, theme: &Theme) -> Rgb {
+    match row {
+        Row::Slot(slot) => slot.get(theme),
+        Row::Category(style) => {
+            let fallback = Slot::ALL
+                .get(style as usize)
+                .map(|slot| slot.get(theme))
+                .unwrap_or(theme.foreground);
+            match category(set, pane, row).and_then(Category::colour) {
+                Some(colour) => Rgb::new(colour.r, colour.g, colour.b),
+                None => fallback,
+            }
+        }
+    }
+}
+
+/// The three attribute flags a row carries, in `B`/`I`/`U` order.
+pub fn attributes(set: &Stylers, pane: &Pane, row: Row) -> [bool; 3] {
+    let code = category(set, pane, row)
+        .map(Category::font_style)
+        .unwrap_or(0);
+    [
+        code & Attribute::Bold.bit() != 0,
+        code & Attribute::Italic.bit() != 0,
+        code & Attribute::Underline.bit() != 0,
+    ]
+}
+
+/// The value a row shows: the hex, and for a category the three attribute
+/// letters beside it.
+pub fn value(set: &Stylers, pane: &Pane, row: Row, theme: &Theme) -> String {
+    let color = colour(set, pane, row, theme);
+    let hex = format!("#{:02X}{:02X}{:02X}", color.0, color.1, color.2);
+    match row {
+        Row::Slot(_) => hex,
+        Row::Category(_) => {
+            let [bold, italic, underline] = attributes(set, pane, row);
+            format!(
+                "{} {} {} {}",
+                hex,
+                Attribute::Bold.letter(bold),
+                Attribute::Italic.letter(italic),
+                Attribute::Underline.letter(underline)
+            )
+        }
+    }
+}
+
+/// Records one category of the table `pane` names.
+///
+/// The dialog's write, in one place because both front-ends make it: a change of
+/// colour keeps the attributes that were there, a change of attribute keeps the
+/// colour, and a row the file does not name yet is created with the colour the
+/// dialog was showing for it -- pressing `B` on an unnamed comment row must not
+/// turn it black. Answers whether the row could be written at all, which is
+/// `false` for the theme pane.
+pub fn write(
+    set: &mut Stylers,
+    pane: &Pane,
+    row: Row,
+    colour: Option<Rgb>,
+    code: Option<u8>,
+    theme: &Theme,
+) -> bool {
+    let Row::Category(style) = row else {
+        return false;
+    };
+    let Pane::Language(key) = pane else {
+        return false;
+    };
+    let old = set.own(key).and_then(|table| table.category(style));
+    let shown = self::colour(set, pane, row, theme);
+    let foreground = Some(match colour {
+        Some(colour) => Rgb8::new(colour.0, colour.1, colour.2),
+        None => old
+            .and_then(Category::colour)
+            .unwrap_or_else(|| Rgb8::new(shown.0, shown.1, shown.2)),
+    });
+    let code = code.or_else(|| old.map(Category::font_style)).unwrap_or(0);
+    set.table_mut(key)
+        .set(style, Some(Category::new(foreground, None).with_font_style(code)));
+    true
+}
+
+/// The keys a pane's rows answer to, which is what a dialog's hint line says.
+pub fn hint(pane: &Pane) -> &'static str {
+    match pane {
+        Pane::Theme => "Up/Down select   Left/Right change   Tab tables   Esc close",
+        Pane::Language(_) => "Left/Right colour   B I U attributes   Tab tables   Esc close",
     }
 }
 
@@ -285,8 +541,10 @@ mod tests {
         let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let scratch = Scratch::new("settings");
         scratch.write("stylers_dark.xml", FILE);
-        let mut settings = Settings::default();
-        settings.style_set = "stylers_dark".to_string();
+        let settings = Settings {
+            style_set: "stylers_dark".to_string(),
+            ..Settings::default()
+        };
         let set = load_settings(&settings);
         assert_eq!(set.name, "stylers_dark");
         assert_eq!(set.tables.len(), 1);
@@ -375,6 +633,179 @@ mod tests {
             .all(|slot| !nn_core::stylers::NAMES
                 .iter()
                 .any(|name| *name == slot.key().to_ascii_uppercase())));
+    }
+
+    /// A set with one Python table whose keyword colour is `colour`.
+    fn python(colour: Rgb8) -> Stylers {
+        let mut set = Stylers::new("stylers");
+        let mut table = LangStyles::new("python", "Python");
+        table.set(
+            style::KEYWORD,
+            Some(Category::new(Some(colour), None).with_font_style(Attribute::Bold.bit())),
+        );
+        set.tables.push(table);
+        set
+    }
+
+    #[test]
+    fn the_panes_are_the_theme_then_each_table_in_file_order() {
+        let (panes, wanted) = super::panes(&python(Rgb8::new(1, 2, 3)), None);
+        assert_eq!(
+            panes,
+            vec![
+                Pane::Theme,
+                Pane::Language("python".to_string()),
+            ]
+        );
+        assert_eq!(wanted, 0, "no document language, so the theme's own colours");
+        // A document whose language the file names opens on that table, by any
+        // of the three names the model reads.
+        for name in ["Python", "python", "python"] {
+            let (_, wanted) = super::panes(&python(Rgb8::new(1, 2, 3)), Some(name));
+            assert_eq!(wanted, 1, "{name}");
+        }
+        // One the file does not name has nothing of its own to edit.
+        let (_, wanted) = super::panes(&python(Rgb8::new(1, 2, 3)), Some("Rust"));
+        assert_eq!(wanted, 0);
+    }
+
+    #[test]
+    fn a_pane_s_rows_are_the_theme_s_first_nine_or_its_sixteen() {
+        assert_eq!(rows_in(&Pane::Theme), Slot::ALL.len());
+        let pane = Pane::Language("python".to_string());
+        assert_eq!(rows_in(&pane), nn_core::stylers::COUNT);
+        for index in 0..rows_in(&pane) {
+            let row = row_at(&pane, index).expect("a row");
+            assert_eq!(row, Row::Category(index as Style));
+            // The name of the theme's slot, so the two panes agree.
+            assert_eq!(label(row), Slot::ALL[index].label());
+        }
+        assert_eq!(row_at(&pane, nn_core::stylers::COUNT), None);
+        assert_eq!(
+            row_at(&Pane::Theme, Slot::ALL.len() - 1),
+            Some(Row::Slot(Slot::LineNumber))
+        );
+    }
+
+    #[test]
+    fn a_row_s_colour_is_the_set_s_then_the_theme_s() {
+        let set = python(Rgb8::new(0x11, 0x22, 0x33));
+        let pane = Pane::Language("python".to_string());
+        assert_eq!(
+            colour(&set, &pane, Row::Category(style::KEYWORD), &Theme::DARK),
+            Rgb::new(0x11, 0x22, 0x33)
+        );
+        // A category the table does not name is the theme's slot for it.
+        assert_eq!(
+            colour(&set, &pane, Row::Category(style::STRING), &Theme::DARK),
+            Slot::String.get(&Theme::DARK)
+        );
+        // And a theme row is the theme's own, whatever the set says.
+        assert_eq!(
+            colour(&set, &Pane::Theme, Row::Slot(Slot::Keyword), &Theme::DARK),
+            Slot::Keyword.get(&Theme::DARK)
+        );
+    }
+
+    #[test]
+    fn a_value_names_the_three_attributes_only_on_a_table_s_row() {
+        let set = python(Rgb8::new(0x11, 0x22, 0x33));
+        let pane = Pane::Language("python".to_string());
+        assert_eq!(
+            value(&set, &pane, Row::Category(style::KEYWORD), &Theme::DARK),
+            "#112233 B i u"
+        );
+        assert_eq!(
+            value(&set, &Pane::Theme, Row::Slot(Slot::Keyword), &Theme::DARK),
+            format!(
+                "#{:02X}{:02X}{:02X}",
+                Slot::Keyword.get(&Theme::DARK).0,
+                Slot::Keyword.get(&Theme::DARK).1,
+                Slot::Keyword.get(&Theme::DARK).2
+            )
+        );
+    }
+
+    #[test]
+    fn writing_a_row_keeps_the_half_it_was_not_told_about() {
+        let mut set = python(Rgb8::new(0x11, 0x22, 0x33));
+        let pane = Pane::Language("python".to_string());
+        let row = Row::Category(style::KEYWORD);
+        // A colour change keeps the bold the file already had.
+        assert!(write(
+            &mut set,
+            &pane,
+            row,
+            Some(Rgb::new(1, 2, 3)),
+            None,
+            &Theme::DARK
+        ));
+        let category = set
+            .own("python")
+            .and_then(|table| table.category(style::KEYWORD))
+            .expect("a category");
+        assert_eq!(category.foreground, Some(Rgb8::new(1, 2, 3)));
+        assert!(category.bold);
+        // An attribute change keeps the colour.
+        assert!(write(&mut set, &pane, row, None, Some(0), &Theme::DARK));
+        let category = set
+            .own("python")
+            .and_then(|table| table.category(style::KEYWORD))
+            .expect("a category");
+        assert_eq!(category.foreground, Some(Rgb8::new(1, 2, 3)));
+        assert!(!category.bold);
+        // The theme pane has no category to write.
+        assert!(!write(
+            &mut set,
+            &Pane::Theme,
+            Row::Slot(Slot::Keyword),
+            None,
+            Some(0),
+            &Theme::DARK
+        ));
+    }
+
+    #[test]
+    fn a_row_the_file_does_not_name_is_created_with_the_colour_it_was_showing() {
+        let mut set = python(Rgb8::new(0x11, 0x22, 0x33));
+        let pane = Pane::Language("python".to_string());
+        let row = Row::Category(style::COMMENT);
+        let shown = colour(&set, &pane, row, &Theme::DARK);
+        assert!(write(
+            &mut set,
+            &pane,
+            row,
+            None,
+            Some(Attribute::Italic.bit()),
+            &Theme::DARK
+        ));
+        let category = set
+            .own("python")
+            .and_then(|table| table.category(style::COMMENT))
+            .expect("a category");
+        assert_eq!(category.foreground, Some(Rgb8::new(shown.0, shown.1, shown.2)));
+        assert!(!category.bold);
+        assert!(category.italic);
+    }
+
+    #[test]
+    fn a_letter_names_the_attribute_it_toggles() {
+        assert_eq!(
+            Attribute::from_letter('B'),
+            Some(Attribute::Bold)
+        );
+        assert_eq!(
+            Attribute::from_letter('i'),
+            Some(Attribute::Italic)
+        );
+        assert_eq!(
+            Attribute::from_letter('U'),
+            Some(Attribute::Underline)
+        );
+        assert_eq!(Attribute::from_letter('x'), None);
+        // And the letters a row shows are the bits it carries.
+        assert_eq!(Attribute::Bold.letter(true), 'B');
+        assert_eq!(Attribute::Bold.letter(false), 'b');
     }
 
     #[test]
