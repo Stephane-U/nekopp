@@ -32,6 +32,10 @@
 //!   backslash. These read in Extended mode too, where there are no groups.
 //! - `\U`, `\L` and `\E` start and end a stretch written in upper or lower case,
 //!   and `\u` and `\l` change the case of the next character alone.
+//! - `(?1yes:no)` is a conditional: `yes` when group 1 took part in this match
+//!   and `no` when it did not. `(?{name}yes:no)` asks by name, `(?1yes)` writes
+//!   nothing when the group did not take part, and either branch is read by
+//!   these same rules, conditionals included.
 //! - Anything else after a backslash is left as the two characters it was
 //!   written with. A replacement is a user's text, and eating a `\d` that was
 //!   meant literally is worse than leaving it to be found.
@@ -49,7 +53,8 @@ use regex::{Captures, Regex};
 /// `docs/nekopp-features.md`. The tests read it to check that every escape this
 /// module knows is in the list, so the list cannot drift from the reader while
 /// it waits for a place to stand.
-pub const HELP: &str = "\\n \\t \\r \\\\ \\1..\\9 $1..$9 ${name} \\U \\L \\E \\u \\l";
+pub const HELP: &str =
+    "\\n \\t \\r \\\\ \\1..\\9 $1..$9 ${name} \\U \\L \\E \\u \\l (?1yes:no)";
 
 /// What a replacement asks of the match it is written for.
 ///
@@ -68,6 +73,17 @@ pub trait Groups {
 
     /// The group `name` names, when the pattern names one.
     fn index_of(&self, name: &str) -> Option<usize>;
+
+    /// Whether group `index` took part in this match.
+    ///
+    /// Two things can leave a group empty and only one of them is a match: in
+    /// `(a)|(b)` against `a`, the second group exists -- the pattern has it --
+    /// but took no part at all, and `(a*)` against `a` matched the empty string.
+    /// A replacement reads the first as text either way, and
+    /// [`conditional`]'s `(?1yes:no)` is the question that tells them apart.
+    fn participated(&self, index: usize) -> bool {
+        self.text(index).is_some()
+    }
 }
 
 /// A match of a pattern the `regex` crate compiled.
@@ -102,6 +118,13 @@ impl Groups for Match<'_> {
             .capture_names()
             .position(|named| named == Some(name))
     }
+
+    fn participated(&self, index: usize) -> bool {
+        // `get` answers `None` both for a group the pattern does not have and
+        // for one that did not match, which is exactly the pair this asks about
+        // being one of them.
+        self.captures.get(index).is_some()
+    }
 }
 
 /// `replacement` with its groups and escapes read.
@@ -116,6 +139,32 @@ impl Groups for Match<'_> {
 pub fn format(replacement: &str, matched: Option<&dyn Groups>, escapes: bool) -> String {
     let mut out = String::with_capacity(replacement.len());
     let mut casing = Casing::default();
+    expand_into(&mut out, &mut casing, replacement, matched, escapes, 0);
+    out
+}
+
+/// How deep a conditional may nest before it is read as the text it was typed
+/// with.
+///
+/// A replacement is written by a reader, so this is not a boundary against
+/// anything: it is what stops a pathological string from recursing until the
+/// stack ends, and it is deeper than any replacement that says something.
+const MAX_NESTING: usize = 32;
+
+/// `format`'s body.
+///
+/// A function with a state to append to rather than a loop inside `format`, so a
+/// conditional's branch is read by the same rules as the whole string -- `$1`
+/// inside `(?1$1:x)`, a nested conditional, a `\U` that started before it -- and
+/// the casing in force carries into the branch instead of starting again.
+fn expand_into(
+    out: &mut String,
+    casing: &mut Casing,
+    replacement: &str,
+    matched: Option<&dyn Groups>,
+    escapes: bool,
+    depth: usize,
+) {
     let mut chars = replacement.char_indices().peekable();
     while let Some((_, ch)) = chars.next() {
         match ch {
@@ -125,13 +174,30 @@ pub fn format(replacement: &str, matched: Option<&dyn Groups>, escapes: bool) ->
                     for _ in rest[..taken].chars() {
                         chars.next();
                     }
-                    casing.push(&mut out, &text);
+                    casing.push(out, &text);
                 } else {
                     // A `$$` is one `$`; anything else is the dollar it was.
                     if rest.starts_with('$') {
                         chars.next();
                     }
-                    casing.push(&mut out, "$");
+                    casing.push(out, "$");
+                }
+            }
+            '(' if depth < MAX_NESTING => {
+                let rest = &replacement[chars.peek().map_or(replacement.len(), |(at, _)| *at)..];
+                // No groups at all -- Normal and Extended mode -- is no
+                // conditional, and neither is a parenthesis that is not one.
+                match matched.and_then(|groups| conditional(rest, groups)) {
+                    Some((taken, branch)) => {
+                        for _ in rest[..taken].chars() {
+                            chars.next();
+                        }
+                        expand_into(out, casing, branch, matched, escapes, depth + 1);
+                    }
+                    // Not a conditional, or one over a group the pattern does
+                    // not have: the parenthesis is the reader's own text, and so
+                    // is everything after it.
+                    None => casing.push(out, "("),
                 }
             }
             '\\' if escapes => {
@@ -141,22 +207,85 @@ pub fn format(replacement: &str, matched: Option<&dyn Groups>, escapes: bool) ->
                     chars.next();
                 }
                 match action {
-                    Action::Text(text) => casing.push(&mut out, &text),
+                    Action::Text(text) => casing.push(out, &text),
                     Action::Upper => casing.base = Case::Upper,
                     Action::Lower => casing.base = Case::Lower,
                     Action::End => casing.base = Case::AsIs,
                     Action::UpperOne => casing.one = Some(Case::Upper),
                     Action::LowerOne => casing.one = Some(Case::Lower),
-                    Action::Literal => casing.push(&mut out, "\\"),
+                    Action::Literal => casing.push(out, "\\"),
                 }
             }
             other => {
                 let mut buffer = [0u8; 4];
-                casing.push(&mut out, other.encode_utf8(&mut buffer));
+                casing.push(out, other.encode_utf8(&mut buffer));
             }
         }
     }
-    out
+}
+
+/// The conditional at the start of `rest`, as the bytes it takes and the branch
+/// to read.
+///
+/// `rest` is what follows the `(` the caller consumed, so a conditional is
+/// `?1yes:no)` or `?{name}yes:no)`: a group, then the branch to use when it took
+/// part, a `:` and the branch to use when it did not, and the `)` that closes it.
+/// A conditional with no `:` writes nothing when the group took no part.
+///
+/// `None` when this is not a conditional at all, and in particular when it names
+/// a group the pattern does not have: a reference that names nothing is left as
+/// it was written, which is the rule `$9` on a two-group pattern already follows.
+/// Either branch is a replacement in its own right -- groups, escapes and
+/// conditionals -- and the caller reads it through the same loop.
+///
+/// A parenthesis inside a branch has to balance: `(?1(see $1):none)` closes at its
+/// own `)`, because the count that finds the end of the conditional counts every
+/// `(`. That is what lets a branch hold a nested conditional, and the price is
+/// that a branch may not carry an unbalanced one.
+fn conditional<'a>(rest: &'a str, matched: &dyn Groups) -> Option<(usize, &'a str)> {
+    let body = rest.strip_prefix('?')?;
+    // The group: `{name}` as `${name}` writes it, or one or more digits.
+    let (index, at) = match body.strip_prefix('{') {
+        Some(inner) => {
+            let close = inner.find('}')?;
+            let index = matched.index_of(&inner[..close])?;
+            (index, 2 + close + 1)
+        }
+        None => {
+            let digits: String = body.chars().take_while(char::is_ascii_digit).collect();
+            if digits.is_empty() {
+                return None;
+            }
+            // A number no group has leaves the whole thing as written, the way a
+            // number no group has leaves `$9` as written.
+            matched.text(digits.parse().ok()?)?;
+            (digits.parse().ok()?, 1 + digits.len())
+        }
+    };
+    let tail = &rest[at..];
+    let mut depth = 0usize;
+    let mut split = None;
+    let mut close = None;
+    for (offset, ch) in tail.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' if depth == 0 => {
+                close = Some(offset);
+                break;
+            }
+            ')' => depth -= 1,
+            ':' if depth == 0 && split.is_none() => split = Some(offset),
+            _ => {}
+        }
+    }
+    // No closing parenthesis: this was a parenthesis in the reader's text.
+    let close = close?;
+    let (yes, no) = match split {
+        Some(split) => (&tail[..split], &tail[split + 1..close]),
+        None => (&tail[..close], ""),
+    };
+    let branch = if matched.participated(index) { yes } else { no };
+    Some((at + close + 1, branch))
 }
 
 /// What a backslash sequence does.
@@ -381,6 +510,62 @@ mod tests {
     }
 
     #[test]
+    fn a_conditional_picks_the_branch_the_group_earns() {
+        // `(a)|(b)`: which alternative ran is the whole question.
+        assert_eq!(expanded(r"(a)|(b)", "a", "(?1one:other)"), "one");
+        assert_eq!(expanded(r"(a)|(b)", "b", "(?1one:other)"), "other");
+        // A group that matched the empty string did take part, so it is the
+        // `yes` branch -- the difference `participated` exists for.
+        assert_eq!(expanded("(a*)", "a", "(?1matched:no)"), "matched");
+        assert_eq!(expanded("(a*)", "a", "[$1]"), "[a]");
+        // Either branch is a replacement of its own.
+        assert_eq!(expanded(r"(a)|(b)", "a", "(?1[$1]:none)"), "[a]");
+        assert_eq!(expanded(r"(a)|(b)", "b", r"(?1[$1]:(\2))"), "(b)");
+    }
+
+    #[test]
+    fn a_conditional_can_ask_by_name_and_write_nothing() {
+        let pattern = r"(?P<left>\w+)-(?P<right>\d+)?";
+        assert_eq!(
+            expanded(pattern, "x-1", "(?{right}number:word)"),
+            "number"
+        );
+        assert_eq!(expanded(pattern, "x-", "(?{left}word:number)"), "word");
+        assert_eq!(expanded(pattern, "x-", "(?{right}number:word)"), "word");
+        // No colon: nothing at all when the group took no part.
+        assert_eq!(expanded(pattern, "x-", "[$1(?{right}!)]"), "[x]");
+    }
+
+    #[test]
+    fn a_conditional_that_names_no_group_is_left_as_written() {
+        // The same rule as `$9` on a two-group pattern.
+        assert_eq!(expanded(r"(a)", "a", "(?3yes:no)"), "(?3yes:no)");
+        assert_eq!(expanded(r"(a)", "a", "(?{nope}yes:no)"), "(?{nope}yes:no)");
+        // A parenthesis that is not a conditional is the reader's own text,
+        // which is what keeps a replacement of prose from being eaten.
+        assert_eq!(expanded(r"(a)", "a", "(see $1)"), "(see a)");
+        assert_eq!(expanded(r"(a)", "a", "("), "(");
+        // No groups to ask about at all: Normal and Extended leave it alone.
+        assert_eq!(format("(?1yes:no)", None, true), "(?1yes:no)");
+        assert_eq!(format("(?1yes:no)", None, false), "(?1yes:no)");
+    }
+
+    #[test]
+    fn a_conditional_nests_and_carries_the_case_in_force() {
+        // A conditional inside a branch, and a case region that was opened
+        // before it: the branch is read by the same rules and does not start the
+        // stretch again.
+        assert_eq!(
+            expanded(r"(a)(b)?", "ab", r"\U(?2[$2]:(?1[x]:y))\E"),
+            "[B]"
+        );
+        // The inner conditional sees the outer one's group.
+        assert_eq!(expanded(r"(a)(b)?", "a", "(?1(?2both:only):none)"), "only");
+        // A `)` inside a branch is the reader's text when it balances.
+        assert_eq!(expanded(r"(a)", "a", "(?1(yes):no)"), "(yes)");
+    }
+
+    #[test]
     fn the_help_names_every_escape_the_formatter_reads() {
         // The Find bar shows this line, so a syntax added above without a word
         // here would be a syntax nobody can find.
@@ -389,5 +574,6 @@ mod tests {
         }
         assert!(HELP.contains("$1"), "{HELP}");
         assert!(HELP.contains("${name}"), "{HELP}");
+        assert!(HELP.contains("(?1yes:no)"), "{HELP}");
     }
 }

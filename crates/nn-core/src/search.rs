@@ -450,8 +450,16 @@ struct FoundGroups<'a> {
 
 impl replace::Groups for FoundGroups<'_> {
     fn text(&self, index: usize) -> Option<String> {
-        let range = self.found.groups.get(index)?.clone()?;
-        Some(self.text[range].to_string())
+        // A group the pattern does not have answers `None`; one that exists and
+        // took no part answers the empty string, which is the contract the trait
+        // states and the one the other engine already keeps.
+        let found = self.found.groups.get(index)?;
+        Some(
+            found
+                .clone()
+                .map(|range| self.text[range].to_string())
+                .unwrap_or_default(),
+        )
     }
 
     fn index_of(&self, name: &str) -> Option<usize> {
@@ -460,6 +468,13 @@ impl replace::Groups for FoundGroups<'_> {
             .iter()
             .find(|(named, _)| named == name)
             .map(|(_, index)| *index)
+    }
+
+    fn participated(&self, index: usize) -> bool {
+        self.found
+            .groups
+            .get(index)
+            .is_some_and(|range| range.is_some())
     }
 }
 
@@ -1029,6 +1044,31 @@ mod tests {
         // that runs into a digit of the text after it.
         assert_eq!(s.expand(&d, hit.clone(), r"\2=$1"), "42=id");
         assert_eq!(s.expand(&d, hit, "${2}0"), "420");
+    }
+
+    #[test]
+    fn a_conditional_replacement_picks_its_branch_in_both_engines() {
+        let regex = || SearchOptions {
+            mode: SearchMode::Regex,
+            ..Default::default()
+        };
+        // The `regex` crate's engine.
+        let d = doc("foo bar");
+        let s = search(r"(foo)|(bar)", regex());
+        let hits = s.find_all(&d);
+        assert_eq!(s.expand(&d, hits[0].clone(), "(?1F:B)"), "F");
+        assert_eq!(s.expand(&d, hits[1].clone(), "(?1F:B)"), "B");
+        // The backtracking engine, which a lookbehind sends the pattern to: the
+        // same replacement, the same answer.
+        let d = doc("xfoo bar");
+        let s = search(r"(?<=x)(foo)|(?<= )(bar)", regex());
+        let hits = s.find_all(&d);
+        assert_eq!(hits.len(), 2);
+        assert_eq!(s.expand(&d, hits[0].clone(), "(?1F:B)"), "F");
+        assert_eq!(s.expand(&d, hits[1].clone(), "(?1F:B)"), "B");
+        // Both branches expand through the same rules in both engines, which
+        // only shows when a branch names a group of its own.
+        assert_eq!(s.expand(&d, hits[1].clone(), "(?1<$1>:<$2>)"), "<bar>");
     }
 
     #[test]
