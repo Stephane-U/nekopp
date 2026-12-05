@@ -1195,6 +1195,7 @@ mod tests {
             file: format!("{name}.wasm"),
             enabled: false,
             commands: commands.iter().map(|one| one.to_string()).collect(),
+            checked: commands.iter().map(|_| false).collect(),
         }
     }
 
