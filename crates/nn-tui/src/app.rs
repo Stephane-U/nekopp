@@ -3664,6 +3664,13 @@ impl App {
     /// shell's own work list.
     fn run(&mut self, action: Action) {
         self.message = None;
+        // A menu command is part of what a recording keeps, so a macro can reach a
+        // row that is not also a keystroke. The six macro rows are refused by the
+        // shared rule, and the step carries the name rather than the row so a
+        // macro saved today plays in a build whose menu has moved.
+        if let Some(step) = nn_shared::host::recorded(action) {
+            self.recorder.record(step);
+        }
         // A command can change the document under the box, move to another tab
         // or open a dialog that owns the keyboard, so the list goes first; the
         // three completion commands open a fresh one on the line after.
@@ -6116,17 +6123,70 @@ impl App {
             return;
         }
         let steps = self.recorder.len();
-        let from = {
-            let tab = &mut self.tabs[self.active];
-            let before = tab.editor.caret_line();
-            self.recorder.play(&mut tab.editor);
-            let after = tab.editor.caret_line();
-            tab.editor.ensure_caret_visible();
-            before.min(after)
+        let recorded = self.recorder.clone();
+        let index = self.active;
+        let before = self.tabs[index].editor.caret_line();
+        self.play_recording(&recorded);
+        // The tab is looked up again rather than held: a recorded command can
+        // switch tabs, and the one the recording started in is the one whose
+        // colours are stale either way.
+        let from = match self.tabs.get_mut(index) {
+            Some(tab) => {
+                tab.editor.ensure_caret_visible();
+                before.min(tab.editor.caret_line())
+            }
+            None => before,
         };
         self.refresh_from(from);
         let message = format!("macro played, {steps} steps");
         self.say(&message, false);
+    }
+
+    /// Replays `recorded` against the document in front, running a recorded menu
+    /// command through this shell's own dispatch.
+    ///
+    /// The recording is walked in runs rather than in one call, because a command
+    /// step needs the whole shell and the editor it works on lives inside
+    /// `self.tabs`: `Macro::play_with` hands its callback the editor alone, and a
+    /// shell's dispatch cannot be reached from inside `&mut self.tabs[..]`. Cutting
+    /// at the command steps keeps the recorded order exactly, and each run is
+    /// played by `nn_core` itself, so a text step means here what it means there.
+    fn play_recording(&mut self, recorded: &Macro) -> usize {
+        if recorded.is_recording() {
+            return 0;
+        }
+        let steps = recorded.steps();
+        let mut ran = 0;
+        let mut start = 0;
+        for (index, step) in steps.iter().enumerate() {
+            let Recorded::Command(name) = step else {
+                continue;
+            };
+            ran += self.play_steps(&steps[start..index]);
+            // A command this build no longer has is a step that does nothing,
+            // which is the rule a pattern that no longer compiles follows: a
+            // macro is a sequence of things someone asked for, not a promise that
+            // the menu never moves.
+            if let Some(action) = Action::from_name(name) {
+                self.run(action);
+            }
+            ran += 1;
+            start = index + 1;
+        }
+        ran += self.play_steps(&steps[start..]);
+        ran
+    }
+
+    /// Plays `steps` against the document in front, and answers how many ran.
+    fn play_steps(&mut self, steps: &[Recorded]) -> usize {
+        if steps.is_empty() {
+            return 0;
+        }
+        let run = Macro::from_steps(steps.to_vec());
+        let tab = &mut self.tabs[self.active];
+        let ran = run.play(&mut tab.editor);
+        tab.editor.ensure_caret_visible();
+        ran
     }
 
     /// Saves the recording into the settings, and puts its row in the Macro menu.
@@ -6395,13 +6455,15 @@ impl App {
             return;
         };
         let saved = Macro::from_steps(steps);
-        let (played, from) = {
-            let tab = &mut self.tabs[self.active];
-            let before = tab.editor.caret_line();
-            let played = saved.play(&mut tab.editor);
-            let after = tab.editor.caret_line();
-            tab.editor.ensure_caret_visible();
-            (played, before.min(after))
+        let index = self.active;
+        let before = self.tabs[index].editor.caret_line();
+        let played = self.play_recording(&saved);
+        let from = match self.tabs.get_mut(index) {
+            Some(tab) => {
+                tab.editor.ensure_caret_visible();
+                before.min(tab.editor.caret_line())
+            }
+            None => before,
         };
         self.refresh_from(from);
         self.say(&format!("Macro {} played, {played} steps", index + 1), false);
@@ -6444,13 +6506,15 @@ impl App {
                 let editor = &self.tabs[self.active].editor;
                 (editor.doc.len_chars(), editor.caret())
             };
-            let from = {
-                let tab = &mut self.tabs[self.active];
-                let before = tab.editor.caret_line();
-                macro_.play(&mut tab.editor);
-                let after = tab.editor.caret_line();
-                tab.editor.ensure_caret_visible();
-                before.min(after)
+            let index = self.active;
+            let kept = self.tabs[index].editor.caret_line();
+            self.play_recording(&macro_);
+            let from = match self.tabs.get_mut(index) {
+                Some(tab) => {
+                    tab.editor.ensure_caret_visible();
+                    kept.min(tab.editor.caret_line())
+                }
+                None => kept,
             };
             self.refresh_from(from);
             played += 1;
@@ -14601,6 +14665,74 @@ mod tests {
         app.run(Action::PlayMacro);
         assert_eq!(app.message(), Some("macro played, 2 steps"));
         assert_eq!(app.tab().editor.doc.text(), "ababx\n");
+    }
+
+    #[test]
+    fn a_recording_keeps_a_menu_command_and_plays_it_back() {
+        let mut app = app("one\ntwo\n");
+        app.run(Action::ToggleRecording);
+        // A selection first, because the text commands work on the lines a
+        // selection covers. That row is a step of its own, and the row after it is
+        // the new kind: not a keystroke, and none of the six rows a shell already
+        // writes as a step -- an undo, a select-all, a delete and the two
+        // find-nexts -- because those carry what a command does not and a command
+        // step on top would double them.
+        app.run(Action::SelectAll);
+        app.run(Action::ReverseLineOrder);
+        app.run(Action::ToggleRecording);
+        assert_eq!(
+            app.recorder.steps(),
+            &[
+                Recorded::SelectAll,
+                Recorded::Command("reverse_line_order".to_string()),
+            ]
+        );
+        assert_eq!(app.tab().editor.doc.text(), "two\none\n");
+        // Reversed again, which is where the document started: the row ran a
+        // second time, and it ran as a step of the recording rather than as
+        // something the replay skipped.
+        app.run(Action::PlayMacro);
+        assert_eq!(app.tab().editor.doc.text(), "one\ntwo\n");
+        assert_eq!(app.message(), Some("macro played, 2 steps"));
+    }
+
+    #[test]
+    fn a_recording_keeps_two_commands_in_the_order_they_ran() {
+        let mut app = app("c\na\nb\n");
+        app.run(Action::ToggleRecording);
+        app.run(Action::SelectAll);
+        app.run(Action::SortAsc);
+        // A text command works on the lines a selection covers and leaves none
+        // behind, so the second one needs selecting again -- which is also what
+        // puts a step between two commands in the recording.
+        app.run(Action::SelectAll);
+        app.run(Action::ReverseLineOrder);
+        app.run(Action::ToggleRecording);
+        assert_eq!(
+            app.recorder.steps(),
+            &[
+                Recorded::SelectAll,
+                Recorded::Command("sort_asc".to_string()),
+                Recorded::SelectAll,
+                Recorded::Command("reverse_line_order".to_string()),
+            ]
+        );
+        // Sorted and then reversed. The other order would leave the document
+        // sorted, so where it ended is the order it was recorded in.
+        assert_eq!(app.tab().editor.doc.text(), "c\nb\na\n");
+    }
+
+    #[test]
+    fn a_recording_refuses_the_macro_rows_themselves() {
+        // A macro that played a macro would be a recursion with no end the
+        // recording could name, and the recorder's own two rows are its hand on
+        // the recording rather than steps of it.
+        let mut app = app("x\n");
+        app.run(Action::ToggleRecording);
+        app.run(Action::PlayMacro);
+        app.run(Action::RunMacroMultiple);
+        app.run(Action::ToggleRecording);
+        assert!(app.recorder.is_empty(), "{:?}", app.recorder.steps());
     }
 
     #[test]

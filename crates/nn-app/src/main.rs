@@ -9573,6 +9573,13 @@ impl State {
     /// Runs a menu command, with the shared table asked first and the window's
     /// own match after it.
     fn run(&mut self, action: Action) {
+        // A menu command is part of what a recording keeps, so a macro can reach a
+        // row that is not also a keystroke. The six macro rows are refused by the
+        // shared rule, and the step carries the name rather than the row so a
+        // macro saved today plays in a build whose menu has moved.
+        if let Some(step) = nn_shared::host::recorded(action) {
+            self.recorder.record(step);
+        }
         nn_shared::host::run(action, self);
         self.window.request_redraw();
     }
@@ -12464,15 +12471,71 @@ impl State {
     /// anything else would leave the colours of a saved replay one document
     /// behind.
     fn run_macro(&mut self, recorded: &Macro) -> usize {
-        let tab = &mut self.tabs[self.active];
-        let before = tab.editor.caret_line();
-        let steps = recorded.play(&mut tab.editor);
-        tab.highlighter.highlight_from(&mut tab.editor.doc, before);
-        tab.folder.apply_from(&mut tab.editor.doc, before);
-        tab.editor.ensure_caret_visible();
+        let index = self.active;
+        let before = self.tabs[index].editor.caret_line();
+        let steps = self.play_recording(recorded);
+        // The tab is looked up again rather than held: a recorded command can
+        // switch tabs, and the one the recording started in is the one whose
+        // colours are stale either way.
+        if let Some(tab) = self.tabs.get_mut(index) {
+            let from = before.min(tab.editor.caret_line());
+            tab.highlighter.highlight_from(&mut tab.editor.doc, from);
+            tab.folder.apply_from(&mut tab.editor.doc, from);
+            tab.editor.ensure_caret_visible();
+        }
         self.update_title();
         self.window.request_redraw();
         steps
+    }
+
+    /// Replays `recorded` against the document in front, running a recorded menu
+    /// command through this window's own dispatch.
+    ///
+    /// The recording is walked in runs rather than in one call, because a command
+    /// step needs the whole shell and the editor it works on lives inside
+    /// `self.tabs`: `Macro::play_with` hands its callback the editor alone, and a
+    /// shell's dispatch cannot be reached from inside `&mut self.tabs[..]`. Cutting
+    /// at the command steps keeps the recorded order exactly, and each run is
+    /// played by `nn_core` itself, so a text step means here what it means there.
+    fn play_recording(&mut self, recorded: &Macro) -> usize {
+        if recorded.is_recording() {
+            return 0;
+        }
+        let steps = recorded.steps();
+        let mut ran = 0;
+        let mut start = 0;
+        for (index, step) in steps.iter().enumerate() {
+            let Step::Command(name) = step else {
+                continue;
+            };
+            ran += self.play_steps(&steps[start..index]);
+            // A command this build no longer has is a step that does nothing,
+            // which is the rule a pattern that no longer compiles follows: a
+            // macro is a sequence of things someone asked for, not a promise that
+            // the menu never moves.
+            match Action::from_name(name) {
+                Some(action) => {
+                    self.run(action);
+                    ran += 1;
+                }
+                None => ran += 1,
+            }
+            start = index + 1;
+        }
+        ran += self.play_steps(&steps[start..]);
+        ran
+    }
+
+    /// Plays `steps` against the document in front, and answers how many ran.
+    fn play_steps(&mut self, steps: &[Step]) -> usize {
+        if steps.is_empty() {
+            return 0;
+        }
+        let run = Macro::from_steps(steps.to_vec());
+        let tab = &mut self.tabs[self.active];
+        let ran = run.play(&mut tab.editor);
+        tab.editor.ensure_caret_visible();
+        ran
     }
 
     /// Grows a column block by one motion step.

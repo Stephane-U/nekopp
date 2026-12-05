@@ -932,6 +932,62 @@ pub enum Split {
     Horizontal,
 }
 
+/// The step a recording should keep for `action`, or `None` for a row it must
+/// not hold.
+///
+/// The manual's list of what a recording keeps is not only the keys it types: a
+/// menu command is in it, which is why `nn_core::Step` grew a `Command` arm. The
+/// name is `Action::name`'s, the same vocabulary the settings file and the
+/// `--call` API spell, so a macro saved today still names a row in a build whose
+/// menu has moved, and `nn_core::Macro` never has to know what a row means.
+///
+/// Twelve rows are refused. Six are the recorder's own machinery, and a macro is
+/// a list of things done to a document rather than a list of ways to start one: a
+/// recorded `play_macro` would replay a recording inside the recording, which is
+/// a recursion with no end the recording could name; `toggle_recording` and
+/// `stop_recording` are the shell's hand on the recorder; and `play_saved_macro`,
+/// `run_saved` and `run_macro_multiple` are the same recursion by another door.
+///
+/// The other six are [the rows a shell already writes as a step of its
+/// own](STEP_ROWS). Both front-ends record an undo, a select-all, a delete and a
+/// find-next where the editor is called, because those steps carry what the
+/// command does not -- the pattern a Find Next looked for, which a replay has to
+/// keep even if the bar has moved on since. A command step on top would put the
+/// same edit in the recording twice, and a doubled undo is not a doubled undo: it
+/// is a different document. Everything else is kept, a row that opens a box
+/// included -- what a box does while a macro plays is the shell's answer, and
+/// refusing the row here would be this table deciding what a command is worth.
+pub fn recorded(action: Action) -> Option<nn_core::Step> {
+    if matches!(
+        action,
+        Action::PlayMacro
+            | Action::ToggleRecording
+            | Action::StopRecording
+            | Action::PlaySavedMacro(_)
+            | Action::RunSaved(_)
+            | Action::RunMacroMultiple
+    ) || STEP_ROWS.contains(&action)
+    {
+        return None;
+    }
+    Some(nn_core::Step::Command(action.name().to_string()))
+}
+
+/// The six commands a shell writes down as a step of its own.
+///
+/// They are the editor calls the recorder covers where it is called rather than
+/// where the menu is: `Undo` is `Step::Undo`, `SelectAll` is `Step::SelectAll`,
+/// `Delete` is `Step::DeleteSelection`, `FindNext` and `FindPrev` are
+/// `Step::Find` with the pattern in hand. See [`recorded`].
+const STEP_ROWS: [Action; 6] = [
+    Action::Undo,
+    Action::Redo,
+    Action::SelectAll,
+    Action::Delete,
+    Action::FindNext,
+    Action::FindPrev,
+];
+
 /// Runs `action`: here when the table answers it, and through [`Host::own`]
 /// when it does not.
 ///
@@ -2245,6 +2301,57 @@ mod tests {
         let mut host = Recorder::default();
         run(Action::SortWindows(WindowSort::NameDesc), &mut host);
         assert_eq!(host.calls, ["sort Name Z to A".to_string()]);
+    }
+
+    #[test]
+    fn a_recording_keeps_a_menu_command_and_refuses_the_macro_rows() {
+        // The step is the name the vocabulary spells, so `from_name` reads it
+        // back and a macro saved today plays in a build whose menu has moved.
+        let step = recorded(Action::Save).expect("a command is a step");
+        assert_eq!(step, nn_core::Step::Command("save".to_string()));
+        let nn_core::Step::Command(name) = step else {
+            panic!("a menu command is a command step");
+        };
+        assert_eq!(Action::from_name(&name), Some(Action::Save));
+        // A row with a payload keeps its own name too, the one the settings file
+        // and the `--call` API use.
+        assert_eq!(
+            recorded(Action::PlaySavedMacro(2)),
+            None,
+            "a macro that plays a macro is the recursion the rule refuses"
+        );
+        // The six macro rows are the list's own machinery, not steps of it.
+        for action in [
+            Action::PlayMacro,
+            Action::ToggleRecording,
+            Action::StopRecording,
+            Action::PlaySavedMacro(0),
+            Action::RunSaved(1),
+            Action::RunMacroMultiple,
+        ] {
+            assert_eq!(recorded(action), None, "{action:?}");
+        }
+        // The six rows a shell already writes as a step of its own, which a
+        // command step would double: a doubled undo is a different document.
+        for action in [
+            Action::Undo,
+            Action::Redo,
+            Action::SelectAll,
+            Action::Delete,
+            Action::FindNext,
+            Action::FindPrev,
+        ] {
+            assert_eq!(recorded(action), None, "{action:?}");
+        }
+        // Everything else is kept, a row that opens a box included: what a box
+        // does while a macro plays is the shell's answer.
+        for action in [
+            Action::Save,
+            Action::GotoLine,
+            Action::DockCycle(crate::dock::Panel::Results),
+        ] {
+            assert!(recorded(action).is_some(), "{action:?}");
+        }
     }
 
     #[test]
