@@ -1169,6 +1169,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::EditContextMenu
             | Action::ExportLanguage
             | Action::ExportShortcuts
+            | Action::ExportTheme
             | Action::FindAll
             | Action::FindAllOpened
             | Action::FindCharInRange

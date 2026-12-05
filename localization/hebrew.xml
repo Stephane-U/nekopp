@@ -103,6 +103,7 @@
                 <Item id="Preferences..." name="העדפות..."/>
                 <Item id="Style Configurator..." name="עיצוב סגנונות..."/>
                 <Item id="Import style theme(s)..." name="ייבוא ערכות נושא..."/>
+                <Item id="Export style theme..." name="ייצוא ערכות נושא..."/>
                 <Item id="Import Notepad++ Config..." name="ייבוא הגדרות Notepad++..."/>
                 <Item id="Export Shortcuts..." name="ייצוא קיצורי דרך..."/>
                 <Item id="User-Defined" name="מוגדר על ידי המשתמש"/>
@@ -455,6 +456,7 @@
                 <Item id="Load session:" name="טעינת הפעלה:"/>
                 <Item id="Import from:" name="ייבוא מ:"/>
                 <Item id="Import theme from:" name="ייבוא ערכת נושא מ:"/>
+                <Item id="Export theme to:" name="ייצוא ערכת נושא אל:"/>
                 <Item id="Import plugin from:" name="ייבוא תוסף מ:"/>
                 <Item id="Export to:" name="ייצוא אל:"/>
                 <Item id="Off" name="כבוי"/>

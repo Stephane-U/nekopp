@@ -12710,6 +12710,24 @@ impl State {
         self.window.request_redraw();
     }
 
+    /// Writes the theme and its style tables out as a `stylers.xml`.
+    ///
+    /// The theme is the one on screen and the set is the one the configurator
+    /// edits, both taken as they stand rather than re-read from disk: an edit
+    /// made a moment ago is what the reader wants the copy to hold.
+    fn export_theme(&mut self, path: &Path) {
+        if path.as_os_str().is_empty() {
+            return;
+        }
+        let theme = self.view.theme();
+        let message = match nn_shared::styles::export(&self.stylers, &theme, path) {
+            Ok(()) => nn_shared::theme::exported(path),
+            Err(reason) => reason,
+        };
+        self.status.set_message(Some(message));
+        self.window.request_redraw();
+    }
+
     /// Runs the prompt's command with the path it holds.
     fn submit_prompt(&mut self) {
         let kind = self.prompt.kind();
@@ -12901,6 +12919,7 @@ impl State {
             PromptKind::ImportPlugin => self.import_plugin(&path),
             PromptKind::ImportLanguage => self.import_language(&path),
             PromptKind::ExportLanguage => self.export_language(&path),
+            PromptKind::ExportTheme => self.export_theme(&path),
             PromptKind::GotoLine
             | PromptKind::SplitLines
             | PromptKind::FindInFiles
@@ -14593,6 +14612,10 @@ impl nn_shared::host::Host for State {
             }
             Action::ExportLanguage => {
                 self.prompt.open(PromptKind::ExportLanguage, "");
+                self.window.request_redraw();
+            }
+            Action::ExportTheme => {
+                self.prompt.open(PromptKind::ExportTheme, "");
                 self.window.request_redraw();
             }
             Action::EditContextMenu => self.edit_context_menu(),

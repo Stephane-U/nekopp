@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Einstellungen..."/>
                 <Item id="Style Configurator..." name="Stil-Konfigurator..."/>
                 <Item id="Import style theme(s)..." name="Stil-Themes importieren..."/>
+                <Item id="Export style theme..." name="Stil-Themes exportieren..."/>
                 <Item id="Import Notepad++ Config..." name="Notepad++-Konfiguration importieren..."/>
                 <Item id="Export Shortcuts..." name="Tastenkürzel exportieren..."/>
                 <Item id="User-Defined" name="Benutzerdefiniert"/>
@@ -477,6 +478,7 @@
                 <Item id="Replace:" name="Ersetzen:"/>
                 <Item id="Export to:" name="Exportieren nach:"/>
                 <Item id="Import theme from:" name="Farbschema importieren von:"/>
+                <Item id="Export theme to:" name="Farbschema exportieren nach:"/>
                 <Item id="Volatile Find" name="Flüchtige Suche"/>
                 <Item id="Go to line:" name="Gehe zu Zeile:"/>
                 <Item id="LARGE" name="GROSS"/>

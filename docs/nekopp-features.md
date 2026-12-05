@@ -877,7 +877,12 @@ the only warning worth having before an import quietly drops them.
 
 **Import style theme(s)** takes a `stylers.xml` in the terminal as it does in the
 window: the colours are read by the same parser, the file's path is written to
-the settings, and `Theme imported from` names it. What is remembered is the path
+the settings, and `Theme imported from` names it. **Export style theme...** is the
+same exchange backwards, on the same shared writer: the field opens on the name
+the set is kept under (`stylers.xml`), because a terminal has no file dialog, and
+the file that lands is the theme on screen with every language table in it.
+`Theme exported to` names it, so the two shells report both directions in the
+same words. What is remembered is the path
 rather than the colours, so editing the file and starting again picks the edit
 up, and a file that has gone missing since leaves the theme choice alone. Both
 refusals are shared too -- a file that cannot be read says why, and one with no
@@ -2047,6 +2052,7 @@ directory, or a `stylers.xml` whose colours become the current theme.
 - Import
   - Import plugin(s)...
   - Import style theme(s)...
+- Export style theme...
 - Edit Popup ContextMenu
 
 ### Tools
@@ -3452,6 +3458,18 @@ name this editor has no class for is dropped rather than guessed at. Importing a
 `stylers.xml` from `Settings > Import` puts the file in place as this set as well
 as flattening its chrome colours into the theme, which is what makes one import
 supply both halves.
+
+`Settings > Export style theme...` is the other direction, and the file it writes
+is the whole look rather than a flattened copy of it: the theme's own colours as
+the widget rows a `stylers.xml` names (`GlobalStyles`, the caret, the current
+line, the margins, the five mark styles), the nine syntax colours as the `c`
+table Notepad++ files them in, and every language table the set holds, with its
+colours and its `fontStyle` bits. A chrome row the theme has no colour for is
+carried as the file had it, so a file imported from Notepad++ does not lose the
+rows this build keeps and does not interpret. What it writes is what the import
+reads: the same file taken back gives the theme it was written from, in either
+editor, which is what "copy and share a theme" has to mean to be worth a row.
+The question is only where, and a folder the path names is made on the way.
 
 The Style Configurator edits them. It is one list with two kinds of pane behind
 it: the first is the sixteen theme colours, and each table the set names is a pane

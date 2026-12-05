@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Параметри..."/>
                 <Item id="Style Configurator..." name="Налаштування стилів..."/>
                 <Item id="Import style theme(s)..." name="Імпорт тем оформлення..."/>
+                <Item id="Export style theme..." name="Експорт тем оформлення..."/>
                 <Item id="Import Notepad++ Config..." name="Імпорт конфігурації Notepad++..."/>
                 <Item id="Export Shortcuts..." name="Експорт сполучень клавіш..."/>
                 <Item id="User-Defined" name="Користувацький"/>
@@ -537,6 +538,7 @@
                 <Item id="Import from:" name="Імпорт з:"/>
                 <Item id="Import plugin from:" name="Імпорт плагіна з:"/>
                 <Item id="Import theme from:" name="Імпорт теми з:"/>
+                <Item id="Export theme to:" name="Експорт теми до:"/>
             <Item id="Count" name="Підрахувати"/>
             <Item id="Find All in Current Document" name="Знайти все в поточному документі"/>
             <Item id="Find All in All Opened Documents" name="Знайти все в усіх відкритих документах"/>

@@ -73,6 +73,8 @@ pub enum Kind {
     ImportLanguage,
     /// Where to write the language in front as a document of its own.
     ExportLanguage,
+    /// Where to write the theme and the style tables as a `stylers.xml`.
+    ExportTheme,
     /// Which session file to open the tabs of.
     LoadSession,
     /// Where to write the open tabs as a session file.
@@ -154,6 +156,9 @@ impl Kind {
             Kind::ImportLanguage => "Import language from:",
             // The other half of the same exchange, in the window's words.
             Kind::ExportLanguage => "Export language to:",
+            // The same exchange again, for the theme: the window's label, which
+            // asks only where, because the colours are what is on screen.
+            Kind::ExportTheme => "Export theme to:",
             // The window's two labels, which say session: a saved session and
             // the one the editor restores are not the same file, and the label
             // is where a reader can tell.

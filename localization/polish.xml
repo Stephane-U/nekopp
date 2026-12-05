@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Preferencje..."/>
                 <Item id="Style Configurator..." name="Konfigurator stylu..."/>
                 <Item id="Import style theme(s)..." name="Importuj motywy stylu..."/>
+                <Item id="Export style theme..." name="Eksportuj motywy stylu..."/>
                 <Item id="Import Notepad++ Config..." name="Importuj konfigurację Notepad++..."/>
                 <Item id="Export Shortcuts..." name="Eksportuj skróty..."/>
                 <Item id="User-Defined" name="Zdefiniowany przez użytkownika"/>
@@ -429,6 +430,7 @@
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Góra/Dół  Lewo/Prawo  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Góra/Dół  Lewo/Prawo  Enter otwórz  Esc zamknij"/>
                 <Item id="Import theme from:" name="Importuj motyw z:"/>
+                <Item id="Export theme to:" name="Eksportuj motyw do:"/>
                 <Item id="Import plugin from:" name="Importuj wtyczkę z:"/>
                 <Item id="Import from:" name="Importuj z:"/>
                 <Item id="Character code:" name="Kod znaku:"/>

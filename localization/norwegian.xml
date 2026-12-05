@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Innstillinger..."/>
                 <Item id="Style Configurator..." name="Stilkonfigurator..."/>
                 <Item id="Import style theme(s)..." name="Importer stiltemaer..."/>
+                <Item id="Export style theme..." name="Eksporter stiltemaer..."/>
                 <Item id="Import Notepad++ Config..." name="Importer Notepad++-konfigurasjon..."/>
                 <Item id="Export Shortcuts..." name="Eksporter hurtigtaster..."/>
                 <Item id="User-Defined" name="Brukerdefinert"/>
@@ -474,6 +475,7 @@
                 <Item id="Shortcuts" name="Hurtigtaster"/>
                 <Item id="Import from:" name="Importer fra:"/>
                 <Item id="Import theme from:" name="Importer tema fra:"/>
+                <Item id="Export theme to:" name="Eksporter tema til:"/>
                 <Item id="Import plugin from:" name="Importer utvidelse fra:"/>
                 <Item id="None" name="Ingen"/>
                 <Item id="no match" name="ingen treff"/>

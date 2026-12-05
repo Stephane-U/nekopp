@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Параметры..."/>
                 <Item id="Style Configurator..." name="Настройка стилей..."/>
                 <Item id="Import style theme(s)..." name="Импорт тем оформления..."/>
+                <Item id="Export style theme..." name="Экспорт тем оформления..."/>
                 <Item id="Import Notepad++ Config..." name="Импорт конфигурации Notepad++..."/>
                 <Item id="Export Shortcuts..." name="Экспорт сочетаний клавиш..."/>
                 <Item id="User-Defined" name="Пользовательский"/>
@@ -479,6 +480,7 @@
                 <Item id="Import from:" name="Импорт из:"/>
                 <Item id="Import plugin from:" name="Импорт плагина из:"/>
                 <Item id="Import theme from:" name="Импорт темы из:"/>
+                <Item id="Export theme to:" name="Экспорт темы в:"/>
                 <Item id="Character code:" name="Код символа:"/>
                 <Item id="Minimap" name="Мини-карта"/>
                 <Item id="Find" name="Найти"/>

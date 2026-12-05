@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Preferințe..."/>
                 <Item id="Style Configurator..." name="Configurator de stil..."/>
                 <Item id="Import style theme(s)..." name="Importă teme de stil..."/>
+                <Item id="Export style theme..." name="Exportă teme de stil..."/>
                 <Item id="Import Notepad++ Config..." name="Importă configurația Notepad++..."/>
                 <Item id="Export Shortcuts..." name="Exportă scurtăturile..."/>
                 <Item id="User-Defined" name="Definit de utilizator"/>
@@ -481,6 +482,7 @@
                 <Item id="Import from:" name="Importă din:"/>
                 <Item id="Import plugin from:" name="Importă modul din:"/>
                 <Item id="Import theme from:" name="Importă tema din:"/>
+                <Item id="Export theme to:" name="Exportă tema în:"/>
                 <Item id="Load session:" name="Încarcă sesiunea:"/>
                 <Item id="Replace" name="Înlocuiește"/>
                 <Item id="Replace All" name="Înlocuiește tot"/>

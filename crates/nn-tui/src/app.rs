@@ -4349,6 +4349,7 @@ impl App {
             PromptKind::ImportPlugin => self.import_plugin(text.trim()),
             PromptKind::ImportLanguage => self.import_language(text.trim()),
             PromptKind::ExportLanguage => self.export_language(text.trim()),
+            PromptKind::ExportTheme => self.export_theme(text.trim()),
             PromptKind::ValidateShortcuts => self.check_shortcuts(text.trim()),
             PromptKind::LoadSession => self.load_session_from(text.trim()),
             PromptKind::SaveSessionFile => self.save_session_to(text.trim()),
@@ -4667,6 +4668,27 @@ impl App {
             }
             Err(reason) => self.say(&reason, true),
         }
+    }
+
+    /// Writes the theme and its style tables out as a `stylers.xml`.
+    ///
+    /// The set is the one the Style Configurator edits and the theme is the one
+    /// on screen, both taken as they stand: what leaves is the look the reader
+    /// has, not a re-read of a file that may be older than the box they just
+    /// closed.
+    fn export_theme(&mut self, path: &str) {
+        if path.is_empty() {
+            return;
+        }
+        let said = match nn_shared::styles::export(
+            &self.stylers,
+            &self.theme,
+            std::path::Path::new(path),
+        ) {
+            Ok(()) => nn_shared::theme::exported(std::path::Path::new(path)),
+            Err(said) => said,
+        };
+        self.say(&said, false);
     }
 
     /// Copies a `.wasm` into the plugin folder and says what arrived.
@@ -9761,6 +9783,14 @@ impl nn_shared::host::Host for App {
                     None => self.say("The language in front is not a user-defined one", true),
                 }
             }
+            // The theme's own export: the field opens on the name the set is
+            // kept under, because a terminal has no file dialog and a guessed
+            // path is a path to correct.
+            Action::ExportTheme => {
+                let stem = nn_shared::styles::stem_or_default(&self.settings.style_set);
+                let suggested = format!("{stem}.xml");
+                self.prompt.open_with(PromptKind::ExportTheme, &suggested);
+            }
             // The two session rows. The field opens on the file the editor
             // restores, because that is the one a reader means by "the session";
             // a path written elsewhere is typed over it.
@@ -11817,6 +11847,48 @@ mod tests {
             Some("The language in front is not a user-defined one")
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_theme_row_writes_the_colours_on_screen_where_it_is_told() {
+        // What leaves is the theme the reader is looking at, as a file the same
+        // reader takes back as those colours: a copy, not a likeness.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let _home = own_config("theme-export");
+        let mut app = app("one\n");
+        let dir = temp("theme-export-files");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let target = dir.join("mine.xml");
+        // The row asks where, and the field opens on the name the set is kept
+        // under, because a terminal has no file dialog to start a reader off.
+        app.run(Action::ExportTheme);
+        let rows = drawn(&mut app, 120, 30).join("\n");
+        assert!(rows.contains("Export theme to:"), "{rows}");
+        assert!(rows.contains("stylers.xml"), "{rows}");
+        prompt(&mut app, Action::ExportTheme, &target.display().to_string());
+        assert_eq!(
+            app.message(),
+            Some(format!("Theme exported to {}", target.display()).as_str())
+        );
+        let written = std::fs::read_to_string(&target).expect("the file");
+        assert!(
+            written.contains(r#"<WidgetStyle name="GlobalStyles""#),
+            "{written}"
+        );
+        // And it comes back as what was on screen, through the reader the import
+        // uses rather than through a comparison of two strings.
+        let back = nn_shared::theme::read_stylers(&target).expect("a theme");
+        assert_eq!(back.background, app.theme.background);
+        assert_eq!(back.syntax, app.theme.syntax);
+        let _ = std::fs::remove_dir_all(&dir);
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
     }
 
     #[test]

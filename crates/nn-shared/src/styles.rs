@@ -142,6 +142,35 @@ pub fn install(source: &Path, stem: &str) -> Result<Stylers, String> {
     }
 }
 
+/// Writes the theme and the tables out where `path` says, so they can be kept or
+/// handed to someone.
+///
+/// The other half of [`install`], and the round trip that makes it worth having:
+/// what is written is [`crate::theme::to_stylers`], which [`crate::theme::from_stylers`]
+/// reads back as the theme it started from, so a file that leaves this editor and
+/// comes back to it -- or goes to Notepad++ -- is the same look rather than a
+/// flattened approximation of it.
+///
+/// The parent directory is made when it is not there: a reader who types
+/// `~/themes/mine.xml` means the file to exist, not to be told the folder does
+/// not. A name that is no name at all is refused before anything is touched,
+/// because an empty field is a slip rather than a request to write somewhere
+/// surprising.
+pub fn export(set: &Stylers, theme: &Theme, path: &Path) -> Result<(), String> {
+    if path.as_os_str().is_empty() {
+        return Err("No file to export the theme to".to_string());
+    }
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)
+                .map_err(|error| format!("Cannot create {}: {error}", parent.display()))?;
+        }
+    }
+    let document = crate::theme::to_stylers(theme, set);
+    std::fs::write(path, document)
+        .map_err(|error| format!("Cannot write {}: {error}", path.display()))
+}
+
 /// One pane of a Style Configurator: the theme's own colours, or one language's
 /// table.
 ///
@@ -824,5 +853,57 @@ mod tests {
             set.resolve("C++", style::KEYWORD, Rgb8::new(9, 9, 9)),
             Rgb8::new(9, 9, 9)
         );
+    }
+
+    #[test]
+    fn an_export_writes_a_file_both_readers_can_take() {
+        // The exchange the row is about: the chrome comes back through the
+        // reader an imported theme goes through, and the tables through the one
+        // the Style Configurator opens. A file that only one of them could read
+        // would be half a theme.
+        let _guard = LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let scratch = Scratch::new("export");
+        let mut set = Stylers::new("stylers");
+        set.table_mut("Rust").set(
+            style::KEYWORD,
+            Some(Category::new(Some(Rgb8::new(0x11, 0x22, 0x33)), None)),
+        );
+        let path = scratch.root.join("shared").join("mine.xml");
+        export(&set, &Theme::DARK, &path).expect("the file is written");
+        // The folder the path named was made on the way, rather than refused.
+        assert!(path.is_file(), "{path:?}");
+        let text = std::fs::read_to_string(&path).expect("the file");
+        let theme = crate::theme::from_stylers(&text).expect("a GlobalStyles row");
+        assert_eq!(theme.background, Theme::DARK.background);
+        assert_eq!(theme.syntax, Theme::DARK.syntax);
+        let back = Stylers::read(&path).expect("the set");
+        assert_eq!(
+            back.colour("Rust", style::KEYWORD),
+            Some(Rgb8::new(0x11, 0x22, 0x33))
+        );
+    }
+
+    #[test]
+    fn an_export_with_no_name_is_refused_before_anything_is_written() {
+        let set = Stylers::new("stylers");
+        assert_eq!(
+            export(&set, &Theme::DARK, Path::new("")),
+            Err("No file to export the theme to".to_string())
+        );
+    }
+
+    #[test]
+    fn exporting_twice_leaves_the_second_file_rather_than_appending() {
+        // The write is the whole document, not a line added to what was there:
+        // a reader who exports over an older copy gets this theme, not a mixture.
+        let _guard = LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let scratch = Scratch::new("export-twice");
+        let path = scratch.root.join("mine.xml");
+        std::fs::write(&path, "not a theme at all").expect("a file to overwrite");
+        export(&Stylers::new("stylers"), &Theme::LIGHT, &path)
+            .expect("the file is written");
+        let text = std::fs::read_to_string(&path).expect("the file");
+        assert!(text.starts_with("<?xml"), "{text}");
+        assert!(!text.contains("not a theme"), "{text}");
     }
 }

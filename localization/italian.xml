@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Preferenze..."/>
                 <Item id="Style Configurator..." name="Configuratore di stile..."/>
                 <Item id="Import style theme(s)..." name="Importa temi di stile..."/>
+                <Item id="Export style theme..." name="Esporta temi di stile..."/>
                 <Item id="Import Notepad++ Config..." name="Importa configurazione Notepad++..."/>
                 <Item id="Export Shortcuts..." name="Esporta scorciatoie..."/>
                 <Item id="User-Defined" name="Definito dall'utente"/>
@@ -486,6 +487,7 @@
                 <Item id="Import from:" name="Importa da:"/>
                 <Item id="Import plugin from:" name="Importa plugin da:"/>
                 <Item id="Import theme from:" name="Importa tema da:"/>
+                <Item id="Export theme to:" name="Esporta tema in:"/>
                 <Item id="Zoom In" name="Ingrandisci"/>
                 <Item id="Insert at column:" name="Inserisci alla colonna:"/>
                 <Item id="Insert numbers:" name="Inserisci numeri:"/>

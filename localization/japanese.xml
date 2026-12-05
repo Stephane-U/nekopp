@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="環境設定..."/>
                 <Item id="Style Configurator..." name="スタイル設定..."/>
                 <Item id="Import style theme(s)..." name="スタイルテーマをインポート..."/>
+                <Item id="Export style theme..." name="スタイルテーマをエクスポート..."/>
                 <Item id="Import Notepad++ Config..." name="Notepad++ 設定をインポート..."/>
                 <Item id="Export Shortcuts..." name="ショートカットをエクスポート..."/>
                 <Item id="User-Defined" name="ユーザー定義"/>
@@ -443,6 +444,7 @@
                 <Item id="Search Depth" name="検索の深さ"/>
                 <Item id="Toolbar" name="ツールバー"/>
                 <Item id="Import theme from:" name="テーマのインポート元:"/>
+                <Item id="Export theme to:" name="テーマのエクスポート先:"/>
                 <Item id="Hash file:" name="ファイルのハッシュ:"/>
                 <Item id="Text to hash (empty: the document):" name="ハッシュするテキスト（空：ドキュメント）："/>
                 <Item id="File Dialog" name="ファイルダイアログ"/>

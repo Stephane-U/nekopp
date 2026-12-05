@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Voorkeuren..."/>
                 <Item id="Style Configurator..." name="Stijlconfiguratie..."/>
                 <Item id="Import style theme(s)..." name="Stijlthema's importeren..."/>
+                <Item id="Export style theme..." name="Stijlthema's exporteren..."/>
                 <Item id="Import Notepad++ Config..." name="Notepad++-configuratie importeren..."/>
                 <Item id="Export Shortcuts..." name="Sneltoetsen exporteren..."/>
                 <Item id="User-Defined" name="Door gebruiker gedefinieerd"/>
@@ -523,6 +524,7 @@
                 <Item id="Search Depth" name="Zoekdiepte"/>
                 <Item id="Character code:" name="Tekencode:"/>
                 <Item id="Import theme from:" name="Thema importeren uit:"/>
+                <Item id="Export theme to:" name="Thema exporteren naar:"/>
                 <Item id="Off" name="Uit"/>
                 <Item id="Verbose" name="Uitgebreid"/>
                 <Item id="Run:" name="Uitvoeren:"/>

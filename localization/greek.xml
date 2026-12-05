@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Προτιμήσεις..."/>
                 <Item id="Style Configurator..." name="Διαμόρφωση στυλ..."/>
                 <Item id="Import style theme(s)..." name="Εισαγωγή θεμάτων στυλ..."/>
+                <Item id="Export style theme..." name="Εξαγωγή θεμάτων στυλ..."/>
                 <Item id="Import Notepad++ Config..." name="Εισαγωγή ρυθμίσεων Notepad++..."/>
                 <Item id="Export Shortcuts..." name="Εξαγωγή συντομεύσεων..."/>
                 <Item id="User-Defined" name="Καθορισμένο από χρήστη"/>
@@ -440,6 +441,7 @@
                 <Item id="REC" name="ΕΓΓΡ"/>
                 <Item id="Import from:" name="Εισαγωγή από:"/>
                 <Item id="Import theme from:" name="Εισαγωγή θέματος από:"/>
+                <Item id="Export theme to:" name="Εξαγωγή θέματος σε:"/>
                 <Item id="Import plugin from:" name="Εισαγωγή πρόσθετου από:"/>
                 <Item id="Insert at column:" name="Εισαγωγή σε στήλη:"/>
                 <Item id="Insert numbers:" name="Εισαγωγή αριθμών:"/>

@@ -290,6 +290,117 @@ impl ThemeChoice {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nn_core::stylers::{Category, Stylers, WidgetStyle};
+    use nn_core::udl::Rgb8;
+
+    /// A theme with a colour of its own in every field the reader asks about.
+    ///
+    /// Built rather than taken from the catalogue so that a field the writer
+    /// forgets is a field the round trip can see is wrong: a theme that already
+    /// matched its neighbour's value would hide the omission.
+    fn marked_theme() -> Theme {
+        let mut theme = Theme::DARK;
+        theme.background = Rgb::new(0x10, 0x18, 0x20);
+        theme.foreground = Rgb::new(0xC0, 0xC1, 0xC2);
+        theme.gutter_background = Rgb::new(0x0C, 0x12, 0x18);
+        theme.gutter_foreground = Rgb::new(0x81, 0x82, 0x83);
+        theme.current_line = Rgb::new(0x1A, 0x24, 0x30);
+        theme.fold_background = Rgb::new(0x21, 0x22, 0x23);
+        theme.fold_marker = Rgb::new(0x91, 0x92, 0x93);
+        theme.bookmark = Rgb::new(0x41, 0x42, 0x43);
+        theme.selection = Rgb::new(0x26, 0x4F, 0x78);
+        theme.caret = Rgb::new(0xFF, 0xCC, 0x00);
+        theme.indent_guide = Rgb::new(0x31, 0x32, 0x33);
+        theme.whitespace = Rgb::new(0x51, 0x52, 0x53);
+        theme.smart_highlight = Rgb::new(0x34, 0x35, 0x36);
+        theme.match_highlight = Rgb::new(0x2B, 0x3B, 0x4B);
+        theme.mark_styles = [
+            Rgb::new(1, 2, 3),
+            Rgb::new(4, 5, 6),
+            Rgb::new(7, 8, 9),
+            Rgb::new(10, 11, 12),
+            Rgb::new(13, 14, 15),
+        ];
+        for (slot, colour) in theme.syntax.iter_mut().enumerate() {
+            *colour = Rgb::new(0x60 + slot as u8, 0x70, 0x80);
+        }
+        theme
+    }
+
+    #[test]
+    fn a_theme_written_as_stylers_reads_back_as_itself() {
+        // The property that makes an export a copy rather than a likeness: the
+        // writer is the reader's inverse, field for field, so a file handed to
+        // someone else gives them the theme on this screen.
+        let theme = marked_theme();
+        let text = to_stylers(&theme, &Stylers::new("stylers"));
+        let back = from_stylers(&text).expect("a GlobalStyles row was written");
+        assert_eq!(back.background, theme.background);
+        assert_eq!(back.foreground, theme.foreground);
+        assert_eq!(back.gutter_background, theme.gutter_background);
+        assert_eq!(back.gutter_foreground, theme.gutter_foreground);
+        assert_eq!(back.current_line, theme.current_line);
+        assert_eq!(back.fold_background, theme.fold_background);
+        assert_eq!(back.fold_marker, theme.fold_marker);
+        assert_eq!(back.bookmark, theme.bookmark);
+        assert_eq!(back.selection, theme.selection);
+        assert_eq!(back.caret, theme.caret);
+        assert_eq!(back.indent_guide, theme.indent_guide);
+        assert_eq!(back.whitespace, theme.whitespace);
+        assert_eq!(back.smart_highlight, theme.smart_highlight);
+        assert_eq!(back.match_highlight, theme.match_highlight);
+        assert_eq!(back.mark_styles, theme.mark_styles);
+        // The nine token classes, through the `c` table the reading looks in.
+        assert_eq!(back.syntax, theme.syntax);
+    }
+
+    #[test]
+    fn an_exported_table_keeps_its_colours_and_its_attributes() {
+        // The half a flattened theme would lose: a language's own table, which
+        // is what the configurator edits and what a reader shares.
+        let mut set = Stylers::new("stylers");
+        set.table_mut("python").set(
+            nn_core::style::KEYWORD,
+            Some(Category::new(Some(Rgb8::new(0xAA, 0xBB, 0xCC)), None).with_font_style(1)),
+        );
+        let text = to_stylers(&Theme::DARK, &set);
+        let back = Stylers::parse(&text, "stylers");
+        let category = back
+            .own("python")
+            .and_then(|table| table.category(nn_core::style::KEYWORD))
+            .expect("the table came through");
+        assert_eq!(category.colour(), Some(Rgb8::new(0xAA, 0xBB, 0xCC)));
+        assert_eq!(category.font_style(), 1);
+    }
+
+    #[test]
+    fn a_chrome_row_the_theme_does_not_name_is_left_as_the_file_had_it() {
+        // A `stylers.xml` from Notepad++ carries rows this build keeps and does
+        // not interpret. An export that dropped them would be a loss the reader
+        // only notices in the file.
+        let mut set = Stylers::new("stylers");
+        set.widgets.push(WidgetStyle {
+            name: "Some chrome row".to_string(),
+            foreground: Some(Rgb8::new(0x0A, 0x0B, 0x0C)),
+            background: None,
+        });
+        let text = to_stylers(&Theme::DARK, &set);
+        let back = Stylers::parse(&text, "stylers");
+        let row = back
+            .widgets
+            .iter()
+            .find(|row| row.name == "Some chrome row")
+            .expect("the row survived");
+        assert_eq!(row.foreground, Some(Rgb8::new(0x0A, 0x0B, 0x0C)));
+    }
+
+    #[test]
+    fn the_export_sentence_says_where_the_file_went() {
+        assert_eq!(
+            exported(Path::new("/tmp/mine.xml")),
+            "Theme exported to /tmp/mine.xml"
+        );
+    }
 
     #[test]
     fn every_choice_has_a_key_and_a_label_and_no_two_share_one() {
@@ -830,6 +941,12 @@ fn rgb_of(colour: nn_core::udl::Rgb8) -> Rgb {
     Rgb::new(colour.r, colour.g, colour.b)
 }
 
+/// The bytes a theme's colour is written to a style file as, the other way
+/// round from [`rgb_of`].
+fn rgb8(colour: Rgb) -> nn_core::udl::Rgb8 {
+    nn_core::udl::Rgb8::new(colour.0, colour.1, colour.2)
+}
+
 /// Builds a theme from a Notepad++ `stylers.xml`.
 ///
 /// Notepad++'s theme file names the colours of its own widgets and of each
@@ -992,6 +1109,108 @@ pub fn from_stylers(xml: &str) -> Option<Theme> {
     Some(theme)
 }
 
+/// The rows [`from_stylers`] looks for, as a theme's colours.
+///
+/// The inverse of the reading, and the reason the two live in one file: every
+/// name here is one the function above asks `find` about, so a theme written by
+/// [`to_stylers`] and read back is the theme it started as. A second list kept
+/// anywhere else would drift, and an export would quietly stop carrying a
+/// colour -- which is the kind of loss nobody notices until they share the file.
+///
+/// `Fold` and `Fold margin` are both written because Notepad++'s own files use
+/// both names, and the reading takes whichever comes first: writing one and
+/// leaving the other at an older colour would make the round trip depend on
+/// which row the imported file happened to hold.
+fn widget_rows(theme: &Theme) -> Vec<nn_core::stylers::WidgetStyle> {
+    use nn_core::stylers::WidgetStyle;
+    let row = |name: &str, fg: Option<Rgb>, bg: Option<Rgb>| WidgetStyle {
+        name: name.to_string(),
+        foreground: fg.map(rgb8),
+        background: bg.map(rgb8),
+    };
+    let mut rows = vec![
+        row(
+            "GlobalStyles",
+            Some(theme.foreground),
+            Some(theme.background),
+        ),
+        row(
+            "Current line background colour",
+            None,
+            Some(theme.current_line),
+        ),
+        row("Selected text colour", None, Some(theme.selection)),
+        row("Caret colour", Some(theme.caret), None),
+        row(
+            "Line number margin",
+            Some(theme.gutter_foreground),
+            Some(theme.gutter_background),
+        ),
+        row(
+            "Fold",
+            Some(theme.fold_marker),
+            Some(theme.fold_background),
+        ),
+        row(
+            "Fold margin",
+            Some(theme.fold_marker),
+            Some(theme.fold_background),
+        ),
+        row("Bookmark margin", Some(theme.bookmark), None),
+        row("Indent guideline style", Some(theme.indent_guide), None),
+        row("White space symbol", Some(theme.whitespace), None),
+        row("Smart HighLighting", None, Some(theme.smart_highlight)),
+        row("Tags match highlighting", None, Some(theme.match_highlight)),
+    ];
+    for (index, colour) in theme.mark_styles.iter().enumerate() {
+        rows.push(row(&format!("Mark Style {}", index + 1), None, Some(*colour)));
+    }
+    rows
+}
+
+/// A theme and a set of language tables as one `stylers.xml` document.
+///
+/// The write half of [`from_stylers`], and what a reader means by "copy my
+/// theme": the chrome's colours as the widget rows, the nine token colours as
+/// the `c` table Notepad++ files them in, and every other table the set holds,
+/// carried as it was read. Nothing is flattened -- a `python` table survives,
+/// with its own colours and attributes -- so the file is both a theme to hand to
+/// someone and a set the Style Configurator can open again.
+///
+/// The theme's colours win over a widget row of the same name, because the theme
+/// is what the reader is looking at; a row the theme has no colour for is left
+/// as the imported file wrote it, so a Notepad++ file does not lose the rows this
+/// build does not interpret.
+pub fn to_stylers(theme: &Theme, set: &nn_core::stylers::Stylers) -> String {
+    let mut out = set.clone();
+    for row in widget_rows(theme) {
+        match out
+            .widgets
+            .iter_mut()
+            .find(|existing| existing.name == row.name)
+        {
+            Some(existing) => *existing = row,
+            None => out.widgets.push(row),
+        }
+    }
+    // The nine token colours, in the table Notepad++ reads them from: a table of
+    // its own, because `from_stylers` looks for `c` and the named default is
+    // what a language with no table of its own is drawn with.
+    let table = out.table_mut("c");
+    for (slot, colour) in theme.syntax.iter().enumerate() {
+        let slot = slot as nn_core::Style;
+        let old = table.category(slot);
+        table.set(
+            slot,
+            Some(
+                nn_core::stylers::Category::new(Some(rgb8(*colour)), None)
+                    .with_font_style(old.map(nn_core::stylers::Category::font_style).unwrap_or(0)),
+            ),
+        );
+    }
+    out.render()
+}
+
 /// The theme a `stylers.xml` at `path` holds.
 ///
 /// Two refusals, worded once because both front-ends run the same row: a file
@@ -1023,6 +1242,11 @@ pub fn saved_theme(path: &str) -> Option<Theme> {
 /// The sentence a finished import says, shared so the two shells word it once.
 pub fn imported(path: &Path) -> String {
     format!("Theme imported from {}", path.display())
+}
+
+/// The sentence a finished export says, the other half of [`imported`].
+pub fn exported(path: &Path) -> String {
+    format!("Theme exported to {}", path.display())
 }
 
 impl Theme {

@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Předvolby..."/>
                 <Item id="Style Configurator..." name="Konfigurátor stylu..."/>
                 <Item id="Import style theme(s)..." name="Importovat motivy stylu..."/>
+                <Item id="Export style theme..." name="Exportovat motivy stylu..."/>
                 <Item id="Import Notepad++ Config..." name="Importovat konfiguraci Notepad++..."/>
                 <Item id="Export Shortcuts..." name="Exportovat zkratky..."/>
                 <Item id="User-Defined" name="Uživatelsky definovaný"/>
@@ -461,6 +462,7 @@
                 <Item id="Date time format:" name="Formát data a času:"/>
                 <Item id="Import plugin from:" name="Importovat modul z:"/>
                 <Item id="Import theme from:" name="Importovat motiv z:"/>
+                <Item id="Export theme to:" name="Exportovat motiv do:"/>
                 <Item id="Import from:" name="Importovat z:"/>
                 <Item id="Simple" name="Jednoduchý"/>
                 <Item id="Character code:" name="Kódování znaků:"/>

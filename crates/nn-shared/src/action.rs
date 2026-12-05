@@ -300,6 +300,8 @@ pub enum Action {
     ImportPlugin,
     /// Take the colours from a `stylers.xml`.
     ImportTheme,
+    /// Write the theme and the style tables out as a `stylers.xml`.
+    ExportTheme,
     /// Open the popup context menu's layout file for editing.
     EditContextMenu,
     /// Open the user-defined language file for editing.
@@ -795,6 +797,7 @@ impl Action {
             Action::ShortcutMapper => "shortcut_mapper",
             Action::ImportPlugin => "import_plugin",
             Action::ImportTheme => "import_theme",
+            Action::ExportTheme => "export_theme",
             Action::EditContextMenu => "edit_context_menu",
             Action::DefineLanguage => "define_language",
             Action::OpenUdlFolder => "open_udl_folder",

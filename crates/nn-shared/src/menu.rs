@@ -1440,6 +1440,11 @@ pub fn settings_items(themes: &[&str]) -> Vec<Item> {
                 Item::new("Import style theme(s)...", Action::ImportTheme),
             ],
         ),
+        // The other direction of the same exchange, beside the import rather
+        // than under it: a row that writes a file out belongs under no submenu
+        // called Import. Notepad++ has no such row, because there a theme is a
+        // file a reader copies by hand.
+        Item::new("Export style theme...", Action::ExportTheme),
         Item::separator(),
         // Where a store the editor fills by itself is emptied. Notepad++ has no
         // such row because it has no such store.

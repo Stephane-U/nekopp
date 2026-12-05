@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Tercihler..."/>
                 <Item id="Style Configurator..." name="Stil yapılandırıcısı..."/>
                 <Item id="Import style theme(s)..." name="Stil temalarını içe aktar..."/>
+                <Item id="Export style theme..." name="Stil temalarını dışa aktar..."/>
                 <Item id="Import Notepad++ Config..." name="Notepad++ yapılandırmasını içe aktar..."/>
                 <Item id="Export Shortcuts..." name="Kısayolları dışa aktar..."/>
                 <Item id="User-Defined" name="Kullanıcı tanımlı"/>
@@ -523,6 +524,7 @@
                 <Item id="Insert numbers:" name="Numara ekle:"/>
                 <Item id="Date time format:" name="Tarih saat biçimi:"/>
                 <Item id="Import theme from:" name="Temayı şuradan içe aktar:"/>
+                <Item id="Export theme to:" name="Temayı şuraya dışa aktar:"/>
                 <Item id="Preferences" name="Tercihler"/>
                 <Item id="Zoom Out" name="Uzaklaştır"/>
                 <Item id="length:" name="uzunluk:"/>

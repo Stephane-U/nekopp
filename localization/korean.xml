@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="환경 설정..."/>
                 <Item id="Style Configurator..." name="스타일 구성..."/>
                 <Item id="Import style theme(s)..." name="스타일 테마 가져오기..."/>
+                <Item id="Export style theme..." name="스타일 테마 내보내기..."/>
                 <Item id="Import Notepad++ Config..." name="Notepad++ 설정 가져오기..."/>
                 <Item id="Export Shortcuts..." name="단축키 내보내기..."/>
                 <Item id="User-Defined" name="사용자 정의"/>
@@ -483,6 +484,7 @@
                 <Item id="Search Hidden Folders" name="숨김 폴더 검색"/>
                 <Item id="Search Depth" name="검색 깊이"/>
                 <Item id="Import theme from:" name="테마를 가져올 위치:"/>
+                <Item id="Export theme to:" name="테마를 내보낼 위치:"/>
                 <Item id="File Dialog" name="파일 대화 상자"/>
                 <Item id="Append Extension" name="확장자 추가"/>
                 <Item id="Default Directory" name="기본 폴더"/>

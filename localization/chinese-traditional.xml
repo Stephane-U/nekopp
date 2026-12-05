@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="偏好設定..."/>
                 <Item id="Style Configurator..." name="樣式設定..."/>
                 <Item id="Import style theme(s)..." name="匯入樣式主題..."/>
+                <Item id="Export style theme..." name="匯出樣式主題..."/>
                 <Item id="Import Notepad++ Config..." name="匯入 Notepad++ 設定..."/>
                 <Item id="Export Shortcuts..." name="匯出快速鍵..."/>
                 <Item id="User-Defined" name="使用者自訂"/>
@@ -419,6 +420,7 @@
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="上/下  左/右  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="上/下  左/右  Enter 開啟  Esc 關閉"/>
                 <Item id="Import theme from:" name="主題匯入來源:"/>
+                <Item id="Export theme to:" name="主題匯出至:"/>
                 <Item id="Preferences" name="偏好設定"/>
                 <Item id="Backup on Save" name="儲存時備份"/>
                 <Item id="Save Current Macro" name="儲存目前錄製的巨集"/>

@@ -2464,6 +2464,7 @@ mod tests {
                 "Shortcut Mapper",
                 "",
                 "Import",
+                "Export style theme...",
                 "",
                 "Forget Learned Words",
                 "Edit Popup ContextMenu",
@@ -2472,9 +2473,10 @@ mod tests {
         assert_eq!(items[0].action, Action::Preferences);
         assert_eq!(items[1].action, Action::StyleConfigurator);
         assert!(items[4].separator);
-        assert!(items[6].separator);
-        assert_eq!(items[7].action, Action::ForgetLearnedWords);
-        assert_eq!(items[8].action, Action::EditContextMenu);
+        assert_eq!(items[6].action, Action::ExportTheme);
+        assert!(items[7].separator);
+        assert_eq!(items[8].action, Action::ForgetLearnedWords);
+        assert_eq!(items[9].action, Action::EditContextMenu);
     }
 
     #[test]
@@ -2529,6 +2531,28 @@ mod tests {
         let import = items.iter().find(|item| item.label == "Import").unwrap();
         let actions: Vec<Action> = import.children.iter().map(|row| row.action).collect();
         assert_eq!(actions, [Action::ImportPlugin, Action::ImportTheme]);
+    }
+
+    #[test]
+    fn the_theme_export_sits_beside_the_import_and_not_under_it() {
+        // The other direction of the same exchange, one row down from the
+        // submenu: a reader looking for it reads down Settings, and a row that
+        // writes a file out would be lost under a title that says Import.
+        let b = bar();
+        let items = &b.menus[6].items;
+        let import = items
+            .iter()
+            .position(|item| item.label == "Import")
+            .expect("the Import submenu");
+        let export = items
+            .iter()
+            .position(|item| item.action == Action::ExportTheme)
+            .expect("the export row");
+        assert_eq!(export, import + 1);
+        assert!(!items[import]
+            .children
+            .iter()
+            .any(|row| row.action == Action::ExportTheme));
     }
 
     #[test]

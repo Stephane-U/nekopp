@@ -100,6 +100,7 @@
                 <Item id="Preferences..." name="Asetukset..."/>
                 <Item id="Style Configurator..." name="Tyylimäärittely..."/>
                 <Item id="Import style theme(s)..." name="Tuo tyyliteemoja..."/>
+                <Item id="Export style theme..." name="Vie tyyliteemoja..."/>
                 <Item id="Import Notepad++ Config..." name="Tuo Notepad++-asetukset..."/>
                 <Item id="Export Shortcuts..." name="Vie pikakuvakkeet..."/>
                 <Item id="User-Defined" name="Käyttäjän määrittämä"/>
@@ -528,6 +529,7 @@
                 <Item id="Import plugin from:" name="Tuo liitännäinen sijainnista:"/>
                 <Item id="Import from:" name="Tuo sijainnista:"/>
                 <Item id="Import theme from:" name="Tuo teema sijainnista:"/>
+                <Item id="Export theme to:" name="Vie teema sijaintiin:"/>
                 <Item id="Toolbar" name="Työkalurivi"/>
                 <Item id="Sel:" name="Valinta:"/>
                 <Item id="Backup on Save" name="Varmuuskopiointi tallennettaessa"/>
