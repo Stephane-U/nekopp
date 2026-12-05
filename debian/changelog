@@ -1,3 +1,68 @@
+npp (0.9.0-1) unstable; urgency=medium
+
+  * A file that holds more than one language is coloured as more than one: an
+    HTML page's `<script>` bodies are JavaScript, its `<style>` bodies CSS and
+    its `<?php` blocks PHP, a `.php` file's prose is markup, and nesting stops
+    one level down.
+  * Colours belong to the language. A `stylers.xml` carries one table per
+    language and a named default, `Settings > Style Configurator` edits a
+    language's nine categories -- a colour and the three attribute letters --
+    behind one `Tab` in both front-ends, and `Settings > Export style theme...`
+    writes the set back out to be copied to another machine.
+  * A pattern the linear engine cannot express is read by a second one:
+    lookaround assertions, `(?>...)` and the possessive repeats, with the
+    `regex` crate's scan kept for a pattern that names none of them, so a plain
+    search did not move. A pattern the second engine cannot read is refused by
+    name, in the sentence the find bar already shows.
+  * The Function List asks the language's own `functionList/<Language>.xml`
+    first, follows `overrideMap.xml` for a user-defined language and otherwise
+    falls back to the compiled matcher; completion reads
+    `autoCompletion/<Language>.xml` the same way. Both folders live in the
+    configuration directory, and the Function List's is reachable from
+    `Language > User Defined Language`.
+  * A user-defined language folds by its own words -- code 1, code 2, a middle
+    and folding in a comment, phrases included -- and a language that names none
+    keeps the bracket folds it had. `nesting=` on a `WordsStyle` lets a nested
+    span keep its own colour, and the two limits are in the reference rather than
+    left to be discovered.
+  * `ErrorList` colours a line by the tool that wrote it: GCC, Python's
+    traceback frames, Microsoft, ctags, the diff rows and the rest, seven of them
+    in their own colours in both panes, and `.err` and `.log` open as the
+    language.
+  * Panels dock at any edge, float, stack and resize: a title carries one, a
+    splitter resizes it, both are written to the settings once the gesture ends,
+    and `View > Dock Panels` cycles a panel through its places. A panel nobody
+    has moved keeps the size it always had.
+  * The Document List is a docked panel whose header sorts and whose columns and
+    order are remembered, and the Change History margin marks the lines the file
+    does not own in a column beside the text, in Notepad++'s own four colours.
+  * Close All asks about each unsaved document in turn -- Yes, No, Cancel, Yes to
+    All -- and writes nothing until the last question has an answer, so Cancel
+    closes nothing and leaves every file as it was.
+  * The terminal takes back the caret work it could not reach: multi-caret
+    removal on `Ctrl+Alt+Shift+Up`/`Down`, the paragraph, word-part and
+    line-swap motions, a results panel that reads as a tree with the same four
+    rows, the eight Dark Mode tones, and a style box with the window's panes.
+  * `Run...` reaches a program through the editor's own folder listing where
+    there is no desktop chooser, keeps the arguments and quotes the path for
+    `sh`; a running plugin takes a chord of its own and a button on the toolbar.
+  * A launch chooses between one window and three, and the two date stamps go in
+    the order asked for. A selection can be dragged to move or copy it, in one
+    edit and one undo, and ghost typing types a quote or a file at one of three
+    speeds.
+  * The find sheet folds to its caption bar, fades on losing focus or always,
+    and gives every button and box an `Alt` letter drawn underlined.
+  * `Define your language...` opens a form rather than the XML: the list, a
+    name, an extensions field and Create, Save as, Rename and Remove, in the
+    window and in a cell grid, writing each language back to the file it came
+    from.
+  * The manual is longer and truer: the embedded languages, the two search
+    engines, the style tables and both of their boxes, the function-list files,
+    the folding words and their two limits, `ErrorList` as a scanner, the panels
+    and the two style boxes are all described as the code behaves.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Sat, 05 Dec 2026 08:00:00 +0100
+
 npp (0.8.0-1) unstable; urgency=medium
 
   * Word wrap breaks between words again, at the opportunities UAX #14 names
