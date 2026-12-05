@@ -258,6 +258,15 @@ impl Plugins {
         self.host.broadcast(context, message)
     }
 
+    /// The panels the running plugins have open, in folder order.
+    ///
+    /// The host's own list, filtered to the open ones: the band draws what the
+    /// plugins asked to show, and a closed panel keeps its slot on the host's
+    /// side without being drawn.
+    pub fn panels(&self) -> Vec<nn_core::plugin::PluginPanel> {
+        self.host.panels()
+    }
+
     /// Tells every running plugin that `event` has happened, and answers what
     /// their handlers logged.
     ///

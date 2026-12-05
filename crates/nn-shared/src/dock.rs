@@ -28,9 +28,10 @@
 //! sight. Turning it into rectangles is `nn_app::layout`'s job, and drawing into
 //! those rectangles is the renderer's.
 //!
-//! The five panels are the ones this build has. A panel that does not exist yet
-//! is not a `Panel`, because a placement nothing draws is a line in a settings
-//! file that does nothing.
+//! The five panels are the ones this build has, and a plugin's panel is the
+//! sixth kind: `Panel::Plugin(slot)` is the slot `nn_core::plugin::PluginPanel`
+//! arrived in, so a placement nothing draws is still not a panel -- a closed
+//! plugin panel is simply not placed.
 
 use std::fmt::Write;
 
@@ -47,11 +48,23 @@ pub enum Panel {
     FunctionList,
     /// The workspace tree.
     Folder,
+    /// A panel a plugin opened, by the slot it arrived in.
+    ///
+    /// The number is the slot rather than the plugin: a plugin has one panel
+    /// list of its own, the host hands the open ones over, and the slot is what
+    /// keeps a placement on the panel it belongs to. A slot a plugin has closed
+    /// is a panel that is not on screen, not a panel at another address.
+    Plugin(u8),
 }
 
 impl Panel {
-    /// Every panel, in the order a menu offers them.
-    pub const ALL: [Panel; 5] = [
+    /// The five panels this build has of its own, in the order a menu offers
+    /// them.
+    ///
+    /// The menu rows and the commands behind them are about these: a plugin's
+    /// panel is the plugin's to open and close, and the row that would move it
+    /// would need a name a menu cannot spell.
+    pub const BUILT_IN: [Panel; 5] = [
         Panel::Results,
         Panel::DocumentList,
         Panel::ChangeHistory,
@@ -59,21 +72,44 @@ impl Panel {
         Panel::Folder,
     ];
 
+    /// Every panel a dock can place: the five, then one slot per panel a plugin
+    /// may have open.
+    pub const ALL: [Panel; 5 + nn_core::plugin::MAX_PANELS] = [
+        Panel::Results,
+        Panel::DocumentList,
+        Panel::ChangeHistory,
+        Panel::FunctionList,
+        Panel::Folder,
+        Panel::Plugin(0),
+        Panel::Plugin(1),
+        Panel::Plugin(2),
+        Panel::Plugin(3),
+        Panel::Plugin(4),
+        Panel::Plugin(5),
+        Panel::Plugin(6),
+        Panel::Plugin(7),
+    ];
+
     /// The name this panel is written as, in the settings file and the menu.
     ///
     /// Stable: a settings file has to keep meaning the same thing across
-    /// versions, so this is the key rather than the label.
-    pub fn key(self) -> &'static str {
+    /// versions, so this is the key rather than the label. Owned because a
+    /// plugin's slot is a number the key carries: `plugin_3`.
+    pub fn key(self) -> String {
         match self {
-            Panel::Results => "results",
-            Panel::DocumentList => "document_list",
-            Panel::ChangeHistory => "change_history",
-            Panel::FunctionList => "function_list",
-            Panel::Folder => "folder",
+            Panel::Results => "results".to_string(),
+            Panel::DocumentList => "document_list".to_string(),
+            Panel::ChangeHistory => "change_history".to_string(),
+            Panel::FunctionList => "function_list".to_string(),
+            Panel::Folder => "folder".to_string(),
+            Panel::Plugin(slot) => format!("plugin_{slot}"),
         }
     }
 
-    /// The label the menu shows.
+    /// The label the menu shows, and a plugin panel's fallback title.
+    ///
+    /// A plugin's panel wears the name the plugin gave it, which is not a
+    /// constant; this is what a panel with no title of its own is called.
     pub fn label(self) -> &'static str {
         match self {
             Panel::Results => "Find Results",
@@ -81,12 +117,32 @@ impl Panel {
             Panel::ChangeHistory => "Change History",
             Panel::FunctionList => "Function List",
             Panel::Folder => "Folder as Workspace",
+            Panel::Plugin(_) => "Plugin Panel",
         }
+    }
+
+    /// The slot this panel is a plugin's in, and `None` for the five built-ins.
+    pub fn plugin(self) -> Option<u8> {
+        match self {
+            Panel::Plugin(slot) => Some(slot),
+            _ => None,
+        }
+    }
+
+    /// Whether this is a plugin's panel rather than one of the five.
+    pub fn is_plugin(self) -> bool {
+        self.plugin().is_some()
     }
 
     /// Reads a name written by [`Panel::key`].
     pub fn from_key(text: &str) -> Option<Panel> {
-        Panel::ALL.into_iter().find(|panel| panel.key() == text)
+        if let Some(slot) = text.strip_prefix("plugin_") {
+            let slot = slot.parse::<u8>().ok()?;
+            return ((slot as usize) < nn_core::plugin::MAX_PANELS).then_some(Panel::Plugin(slot));
+        }
+        Panel::BUILT_IN
+            .into_iter()
+            .find(|panel| panel.key() == text)
     }
 }
 
@@ -231,7 +287,7 @@ impl Default for Dock {
     /// the workspace tree against the left.
     fn default() -> Self {
         Dock {
-            order: Panel::ALL.to_vec(),
+            order: Panel::BUILT_IN.to_vec(),
             placements: vec![
                 (Panel::Results, Placement::new(Edge::Bottom, 168.0)),
                 (Panel::DocumentList, Placement::new(Edge::Bottom, 168.0)),
@@ -336,10 +392,39 @@ impl Dock {
     }
 
     /// Changes one panel's placement in place.
+    ///
+    /// A panel that has no placement yet is a plugin's: the built-in dock names
+    /// the five it ships with, and everything else starts where a list starts
+    /// and is placed by the first change made to it. The panel joins the stack
+    /// order at the same moment, because a thickness or a corner that is not in
+    /// the order would be a setting nothing writes down.
     fn note(&mut self, panel: Panel, change: impl FnOnce(&mut Placement)) {
-        if let Some((_, placement)) = self.placements.iter_mut().find(|(name, _)| *name == panel) {
-            change(placement);
+        let index = match self
+            .placements
+            .iter()
+            .position(|(name, _)| *name == panel)
+        {
+            Some(index) => index,
+            None => {
+                self.placements.push((
+                    panel,
+                    Placement::new(Edge::Bottom, Dock::default_extent()),
+                ));
+                self.placements.len() - 1
+            }
+        };
+        change(&mut self.placements[index].1);
+        if !self.order.contains(&panel) {
+            self.order.push(panel);
         }
+    }
+
+    /// The thickness a panel has before anybody moved it.
+    ///
+    /// The same number the built-in lists carry: a plugin panel that asks for
+    /// nothing in particular is a list like the others.
+    const fn default_extent() -> f32 {
+        168.0
     }
 
     /// The lines a settings file holds, one per panel that differs from the
@@ -427,7 +512,7 @@ mod tests {
 
     #[test]
     fn every_panel_has_a_key_and_a_label_of_its_own() {
-        let keys: Vec<&str> = Panel::ALL.iter().map(|panel| panel.key()).collect();
+        let keys: Vec<String> = Panel::ALL.iter().map(|panel| panel.key()).collect();
         let labels: Vec<&str> = Panel::ALL.iter().map(|panel| panel.label()).collect();
         for (index, key) in keys.iter().enumerate() {
             assert!(!key.contains(' '), "{key} is not a settings word");
@@ -436,6 +521,27 @@ mod tests {
             assert_eq!(Panel::from_key(key), Some(Panel::ALL[index]));
         }
         assert_eq!(Panel::from_key("nothing"), None);
+        // A plugin's slot is in the key, so every slot the host can hand out has
+        // one and the slot past the last is not a panel.
+        assert_eq!(Panel::Plugin(3).key(), "plugin_3");
+        assert_eq!(Panel::Plugin(3).plugin(), Some(3));
+        assert_eq!(Panel::Results.plugin(), None);
+        assert_eq!(
+            Panel::from_key("plugin_7"),
+            Some(Panel::Plugin(7)),
+            "the last slot"
+        );
+        assert_eq!(Panel::from_key("plugin_8"), None);
+        assert_eq!(Panel::from_key("plugin_x"), None);
+        assert_eq!(
+            Panel::ALL.len(),
+            5 + nn_core::plugin::MAX_PANELS,
+            "one slot per panel a plugin may have open"
+        );
+        assert_eq!(
+            Panel::ALL.iter().filter(|p| p.is_plugin()).count(),
+            nn_core::plugin::MAX_PANELS
+        );
         // And every edge then, which is what a settings file and a menu row both
         // have to be able to write and read.
         let mut seen = Vec::new();
@@ -588,6 +694,45 @@ mod tests {
         // as a negative place nothing draws in.
         dock.float(Panel::FunctionList, -40.0, -8.0);
         assert_eq!(dock.float_at(Panel::FunctionList), (0.0, 0.0));
+    }
+
+    #[test]
+    fn a_plugins_panel_is_placed_like_any_other_and_remembered_by_its_slot() {
+        // A plugin panel starts where the built-in dock would put a list, which
+        // is also what makes `moved` false: a panel nobody has dragged sizes
+        // itself from the text it holds.
+        let mut dock = Dock::default();
+        assert_eq!(dock.edge(Panel::Plugin(0)), Edge::Bottom);
+        assert!(
+            !dock.moved(Panel::Plugin(0)),
+            "a plugin's panel starts unmoved"
+        );
+        assert!(dock.render().is_empty(), "{}", dock.render());
+        // Moving it is one line, and the slot is in the line.
+        dock.set_edge(Panel::Plugin(2), Edge::Right);
+        dock.grow(Panel::Plugin(2), 40.0);
+        assert!(dock.moved(Panel::Plugin(2)));
+        assert_eq!(dock.edge(Panel::Plugin(2)), Edge::Right);
+        assert_eq!(
+            dock.panels(Edge::Right),
+            vec![Panel::FunctionList, Panel::Plugin(2)]
+        );
+        let written = dock.render();
+        assert!(written.contains("dock plugin_2 right 208"), "{written}");
+        let mut read = Dock::default();
+        for line in written.lines() {
+            match line.split_once(' ') {
+                Some(("dock", rest)) => read.read_dock_line(rest),
+                Some(("float", rest)) => read.read_float_line(rest),
+                _ => {}
+            }
+        }
+        assert_eq!(read, dock);
+        // And a float, which is where a plugin panel with a text field of its
+        // own wants to be.
+        dock.float(Panel::Plugin(5), 300.0, 120.0);
+        assert_eq!(dock.float_at(Panel::Plugin(5)), (300.0, 120.0));
+        assert!(dock.panels(Edge::Float) == vec![Panel::Plugin(5)]);
     }
 
     #[test]

@@ -717,7 +717,7 @@ pub fn view_items() -> Vec<Item> {
         // is the half a cell grid has no use for.
         Item::submenu(
             "Dock Panels",
-            crate::dock::Panel::ALL
+            crate::dock::Panel::BUILT_IN
                 .into_iter()
                 .map(|panel| Item::new(panel.label(), Action::DockCycle(panel)))
                 .collect(),

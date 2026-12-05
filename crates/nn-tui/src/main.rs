@@ -41,6 +41,7 @@ mod menus;
 mod palette;
 mod playground;
 mod plugins;
+mod pluginpanel;
 mod paramhint;
 mod picker;
 mod prefs;

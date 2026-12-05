@@ -74,6 +74,7 @@ use crate::palette::{self, Palette, Tone};
 use crate::picker::{Picker, Step as PickerStep};
 use crate::playground::Playground;
 use crate::plugins::Plugins;
+use crate::pluginpanel::PluginPanels;
 use crate::prefs::Prefs;
 use crate::prompt::{Kind as PromptKind, Prompt};
 use crate::changelog::{ChangeHistory, Margin, Status, Step as HistoryStep};
@@ -792,6 +793,11 @@ pub struct App {
     /// would run one implementation of a command; the terminal is the third
     /// caller, and what it owns is the folder, the box and the settings line.
     plugins: Plugins,
+    /// The panels plugins opened, as rows above the status bar.
+    ///
+    /// A cell grid has no dock, so the one placement a plugin's panel can have
+    /// here is the band the lists share: a title row and its lines, per slot.
+    plugin_panels: PluginPanels,
     /// The find bar and its pattern, which outlives the bar so `F3` works after
     /// it closes.
     find: Find,
@@ -1739,6 +1745,7 @@ impl App {
             udl: Udl::new(),
             langs,
             plugins: Plugins::new(None, &[]),
+            plugin_panels: PluginPanels::new(),
             no_plugins: false,
             playground_colour: crate::term::per_cell_colour(),
             playground: None,
@@ -1822,6 +1829,10 @@ impl App {
             let dir = nn_core::paths::config_file("plugins");
             app.plugins = Plugins::new(dir, &app.settings.enabled_plugins);
             app.sync_plugin_menu();
+            // What those plugins put on screen at load time, if anything: the
+            // host is the only thing that knows, and a panel opened before this
+            // frame is one the band has to have room for.
+            app.sync_plugin_panels();
             // `NPPN_READY` is the one event a plugin is guaranteed: it is told
             // once the list of what to run has been read and nothing has run yet.
             app.notify_plugins(Notify::Ready);
@@ -1926,6 +1937,7 @@ impl App {
     pub fn set_plugins(&mut self, plugins: Plugins) {
         self.plugins = plugins;
         self.sync_plugin_menu();
+        self.sync_plugin_panels();
     }
 
     /// Picks the playground's tier, for a test that has no terminal to ask.
@@ -2473,6 +2485,9 @@ impl App {
         }
         self.plugins.reload(&self.settings.enabled_plugins);
         self.sync_plugin_menu();
+        // A plugin that is no longer loaded has no panels, and one that is may
+        // have opened them while it was loading.
+        self.sync_plugin_panels();
         let (available, running) = self.plugins.counts();
         let failures = self.plugins.failures();
         let message = if failures == 0 {
@@ -2548,6 +2563,17 @@ impl App {
             1 => self.say(&outcome.log[0], false),
             _ => self.say(&outcome.log.join("; "), false),
         }
+        // A command is where a plugin opens the panel it wants shown, so the
+        // band is rebuilt from the host's own list before the next frame.
+        self.sync_plugin_panels();
+    }
+
+    /// Takes the panels the host says are open as the band's own.
+    ///
+    /// Asked at the same three moments the window asks: after a command, after
+    /// the manager flips a switch, and once the plugins are enabled at startup.
+    fn sync_plugin_panels(&mut self) {
+        self.plugin_panels.set(&self.plugins.panels());
     }
 
     /// Puts what a plugin said in the bar, in front of the line and column.
@@ -3224,6 +3250,9 @@ impl App {
             if changed {
                 self.settings.save();
                 self.sync_plugin_menu();
+                // Switched off, a plugin takes its panels with it; switched on,
+                // it may have opened one before the next frame.
+                self.sync_plugin_panels();
             }
             // Said whether or not the list moved: a module that refused to load is
             // the one thing a reader must be told, and it is exactly the case
@@ -3445,6 +3474,13 @@ impl App {
                     return;
                 }
             }
+        }
+        // A plugin's panel is text and nothing else, so the only key it takes
+        // is a page: `Page Up`/`Page Down` walk the lines the band cannot show.
+        // Asked after the lists, because a list with a cursor is the one the
+        // reader is working in; a band with no cursor can wait.
+        if self.plugin_panels.is_open() && self.plugin_panels.handle(key) {
+            return;
         }
         // The workspace tree walks itself while it is up, and it goes last: a
         // list over the bottom of the screen is a picker with the keyboard, and
@@ -4803,6 +4839,7 @@ impl App {
         };
         self.plugins.reload(&self.settings.enabled_plugins);
         self.sync_plugin_menu();
+        self.sync_plugin_panels();
         let commands: usize = self
             .plugins
             .inventory()
@@ -7770,7 +7807,13 @@ impl App {
         // everything stacked above it moves down with it.
         let status = usize::from(!self.distraction_free && !self.settings.hide_status_bar);
         let room = height.saturating_sub(find_rows + status) / 2;
-        let results_rows = if self.docs.is_open() {
+        // A plugin's panel is the newest thing on screen and it came from a
+        // command the reader ran, so it takes the band rather than waiting
+        // behind a list: what it says is the answer to what was just asked.
+        let plugin_rows = self.plugin_panels.screen_rows(room);
+        let results_rows = if plugin_rows > 0 {
+            plugin_rows
+        } else if self.docs.is_open() {
             self.docs.screen_rows(room)
         } else if self.symbols.is_open() {
             self.symbols.screen_rows(room)
@@ -7969,7 +8012,9 @@ impl App {
             self.workspace.draw(grid, view.top, text_rows, layout.dock);
         }
         if let Some((top, rows)) = layout.list {
-            if self.docs.is_open() {
+            if self.plugin_panels.is_open() {
+                self.plugin_panels.draw(grid, top, rows, width);
+            } else if self.docs.is_open() {
                 // A panel, not a snapshot: the strip as it stands this frame, and
                 // whatever the reader changed about the columns or the order
                 // written down before it is drawn again.
@@ -20380,5 +20425,47 @@ mod tests {
         plain.set_language(Language::Udl(0));
         let doc = &plain.tab().editor.doc;
         assert!(!nn_core::is_fold_header(doc.fold_level(0)));
+    }
+
+    #[test]
+    fn a_plugins_panel_is_a_band_above_the_status_bar() {
+        let mut app = app("the document\n");
+        assert!(!app.plugin_panels.is_open());
+        app.plugin_panels.set(&[nn_core::plugin::PluginPanel {
+            title: "Lint".to_string(),
+            text: "one problem\nline two".to_string(),
+            open: true,
+        }]);
+        // Twelve rows with the bar hidden: the status bar takes the last of
+        // them, and the panel takes the three above it -- its title, its first
+        // line and its second.
+        let rows = drawn(&mut app, 40, 12);
+        assert!(rows[8].contains(" Lint"), "{rows:?}");
+        assert!(rows[9].contains(" one problem"), "{rows:?}");
+        assert!(rows[10].contains(" line two"), "{rows:?}");
+        assert!(rows[11].contains("Ln 1"), "the status bar: {rows:?}");
+        // The document keeps its own rows above the band: a panel is an answer,
+        // not a mode.
+        assert!(rows[0].contains("the document"), "{rows:?}");
+        // A page down walks the lines the band cannot show, and the band stays
+        // where it is.
+        let long: Vec<String> = (0..12).map(|line| format!("line {line:02}")).collect();
+        app.plugin_panels.set(&[nn_core::plugin::PluginPanel {
+            title: "Lint".to_string(),
+            text: long.join("\n"),
+            open: true,
+        }]);
+        let rows = drawn(&mut app, 40, 12);
+        assert!(rows.iter().any(|row| row.contains("line 00")), "{rows:?}");
+        // The band is five rows -- a title and four lines -- so a page is four
+        // lines here, and it moves by what the reader can see.
+        app.handle(Key::PageDown);
+        let rows = drawn(&mut app, 40, 12);
+        assert!(!rows.iter().any(|row| row.contains("line 00")), "{rows:?}");
+        assert!(rows.iter().any(|row| row.contains("line 04")), "{rows:?}");
+        // Closing the panel gives the rows back to the document.
+        app.plugin_panels.clear();
+        let rows = drawn(&mut app, 40, 12);
+        assert!(!rows.iter().any(|row| row.contains(" Lint")), "{rows:?}");
     }
 }

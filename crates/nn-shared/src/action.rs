@@ -1029,6 +1029,9 @@ impl Action {
                 crate::dock::Panel::ChangeHistory => "dock_cycle_change_history",
                 crate::dock::Panel::FunctionList => "dock_cycle_function_list",
                 crate::dock::Panel::Folder => "dock_cycle_folder",
+                // A plugin's panel is not a row: the menu offers the five it
+                // has rows for, and a plugin opens and closes its own.
+                crate::dock::Panel::Plugin(_) => "dock_cycle_plugin",
             },
             Action::SyncScrollV => "sync_scroll_v",
             Action::SyncScrollH => "sync_scroll_h",
@@ -1823,14 +1826,20 @@ mod tests {
     #[test]
     fn each_dock_row_has_a_name_of_its_own() {
         let mut seen: Vec<&str> = Vec::new();
-        for panel in crate::dock::Panel::ALL {
+        for panel in crate::dock::Panel::BUILT_IN {
             let action = Action::DockCycle(panel);
             let name = action.name();
             assert!(!seen.contains(&name), "{name} twice");
             seen.push(name);
             assert_eq!(Action::from_name(name), Some(action), "{name}");
         }
-        assert_eq!(seen.len(), crate::dock::Panel::ALL.len());
+        assert_eq!(seen.len(), crate::dock::Panel::BUILT_IN.len());
+        // A plugin's panel has no row and so no name of its own: the fallback
+        // word is not one `from_name` reads back, which is what keeps a keymap
+        // from binding a panel a reader cannot see.
+        let panel = Action::DockCycle(crate::dock::Panel::Plugin(0)).name();
+        assert_eq!(panel, "dock_cycle_plugin");
+        assert_eq!(Action::from_name(panel), None);
     }
 
     #[test]

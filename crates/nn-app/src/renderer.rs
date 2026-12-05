@@ -24,6 +24,8 @@ use glyphon::{Cache, Resolution, TextArea, TextAtlas, TextRenderer, Viewport};
 use nn_core::Editor;
 use nn_shared::dock::Panel;
 
+use crate::pluginpanel::PluginPanels;
+
 use crate::browser::Browser;
 use crate::changelog::ChangeHistory;
 use crate::charset::CharPanel;
@@ -368,7 +370,7 @@ impl Renderer {
     ///
     /// The label is the dock's (`Panel::label`) rather than a panel's own, so the
     /// strip and the View row that moves it say the same word.
-    fn prepare_dock_titles(&mut self, ui: f32) {
+    fn prepare_dock_titles(&mut self, ui: f32, plugins: &PluginPanels) {
         use cosmic_text::{Attrs, Buffer, Family, Metrics, Shaping};
         let metrics = Metrics::new(ui * 0.8, ui);
         for panel in nn_shared::dock::Panel::ALL {
@@ -389,11 +391,18 @@ impl Renderer {
                 buffer.set_metrics(metrics);
                 buffer.set_text("", &Attrs::new(), Shaping::Basic, None);
             }
-            if buffer.lines.len() == 1 && buffer.lines[0].text() == panel.label() {
+            // A plugin's panel is called what the plugin called it; the five
+            // this build owns wear the dock's word, so the strip and the View
+            // row that moves it say the same thing.
+            let label = match panel.plugin() {
+                Some(slot) => plugins.title(slot),
+                None => panel.label(),
+            };
+            if buffer.lines.len() == 1 && buffer.lines[0].text() == label {
                 continue;
             }
             buffer.set_text(
-                panel.label(),
+                label,
                 &Attrs::new().family(Family::SansSerif),
                 Shaping::Basic,
                 None,
@@ -443,6 +452,7 @@ impl Renderer {
         charset: &mut CharPanel,
         functions: &mut FunctionList,
         folder: &mut FolderPanel,
+        plugin_panels: &mut PluginPanels,
         complete: &mut CompletionPopup,
         param_hint: &mut ParamHint,
         tooltip: &mut Tooltip,
@@ -573,7 +583,7 @@ impl Renderer {
             second.map(|rect| layout::inset_left(rect, tab_width)),
         ];
 
-        self.prepare_dock_titles(ui);
+        self.prepare_dock_titles(ui, plugin_panels);
         self.quads.begin();
         menu.prepare(&mut self.font_system);
         for pane in panes.iter_mut() {
@@ -606,6 +616,13 @@ impl Renderer {
                 }
                 _ => {}
             }
+        }
+        for slot in plugin_panels.open_slots() {
+            let Some(area) = docked.content(Panel::Plugin(slot)) else {
+                continue;
+            };
+            plugin_panels.fit(slot, area.height);
+            plugin_panels.prepare(&mut self.font_system, slot, area.width);
         }
         for (panel, area) in [
             (Panel::FunctionList, docked.content(Panel::FunctionList)),
@@ -768,6 +785,9 @@ impl Renderer {
                 Panel::ChangeHistory => history.push_quads(&mut self.quads, area, &theme),
                 Panel::FunctionList => functions.push_quads(&mut self.quads, area, &theme),
                 Panel::Folder => folder.push_quads(&mut self.quads, area, &theme),
+                Panel::Plugin(slot) => {
+                    plugin_panels.push_quads(&mut self.quads, slot, area, &theme)
+                }
             }
         }
         if show_status {
@@ -800,6 +820,9 @@ impl Renderer {
                 Panel::ChangeHistory => history.push_quads(&mut self.overlay, area, &theme),
                 Panel::FunctionList => functions.push_quads(&mut self.overlay, area, &theme),
                 Panel::Folder => folder.push_quads(&mut self.overlay, area, &theme),
+                Panel::Plugin(slot) => {
+                    plugin_panels.push_quads(&mut self.overlay, slot, area, &theme)
+                }
             }
         }
         menu.push_dropdown_quads(&mut self.overlay, ui, &theme, width);
@@ -890,6 +913,9 @@ impl Renderer {
                 }
                 Panel::FunctionList => areas.extend(functions.text_areas(area, padding, &theme)),
                 Panel::Folder => areas.extend(folder.text_areas(area, padding, &theme)),
+                Panel::Plugin(slot) => {
+                    areas.extend(plugin_panels.text_areas(slot, area, padding, &theme))
+                }
             }
         }
         if show_menu {
@@ -974,6 +1000,9 @@ impl Renderer {
                     menu_areas.extend(functions.text_areas(area, padding, &theme))
                 }
                 Panel::Folder => menu_areas.extend(folder.text_areas(area, padding, &theme)),
+                Panel::Plugin(slot) => {
+                    menu_areas.extend(plugin_panels.text_areas(slot, area, padding, &theme))
+                }
             }
         }
         menu_areas.extend(complete.text_areas(ui, &theme));

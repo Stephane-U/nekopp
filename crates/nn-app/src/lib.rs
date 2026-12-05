@@ -57,6 +57,7 @@ pub mod minimap;
 pub mod palette;
 pub mod playground;
 pub mod pluginlist;
+pub mod pluginpanel;
 pub mod portal;
 pub mod peeker;
 pub mod prefs;
@@ -121,6 +122,7 @@ pub use minimap::Minimap;
 pub use nn_shared::nppconfig::Import;
 pub use nn_shared::nppshortcuts::Export;
 pub use palette::Palette;
+pub use pluginpanel::PluginPanels;
 // The keymap moved to `nn-shared` in the hundred-and-eleventh pass: a chord is
 // a decision, and the terminal front-end has to show the same ones in the same
 // menu rows. Re-exported so `crate::keymap::Chord` keeps saying what it says.

@@ -29,7 +29,7 @@ use nn_app::{
     DocumentPanel, DocumentPeeker, EditorView, Entry, FileDialog,
     FindBar, FindDialog, FolderPanel, FunctionList, Gpu, Import,
     KeyName, Keymap, MatchMode, MenuBar, Mode, Palette, PaneRef, ParamHint, PluginList,
-    PluginMenu, PluginRow, Plugins, Playground, Preferences,
+    PluginMenu, PluginPanels, PluginRow, Plugins, Playground, Preferences,
     PrintPreview,
     PromptBar,
     PromptKind,
@@ -1129,6 +1129,11 @@ struct State {
     functions: FunctionList,
     /// The workspace panel: folder-as-workspace or one of the three projects.
     folder: FolderPanel,
+    /// The panels plugins opened, one per slot the host handed out.
+    ///
+    /// Their placement is the dock's like every other panel's; what is here is
+    /// the text, the title the strip wears and how far it is scrolled.
+    plugin_panels: PluginPanels,
     /// The three project slots and which one the panel is showing.
     projects: Projects,
     /// Which panel the workspace column is showing.
@@ -2477,6 +2482,11 @@ impl State {
             cosmic_text::Family::Monospace,
             view.char_width(),
         );
+        let plugin_panels = PluginPanels::new(
+            ui.metrics(),
+            cosmic_text::Family::Monospace,
+            view.char_width(),
+        );
         let complete = CompletionPopup::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
@@ -2617,6 +2627,7 @@ impl State {
             charset,
             functions,
             folder,
+            plugin_panels,
             projects: Projects::new(),
             workspace: None,
             langs,
@@ -2816,6 +2827,10 @@ impl State {
         // file that was just applied. Nothing has run before this point, which
         // is what "disabled until enabled" means at startup.
         self.plugins.enable_saved(&self.settings.enabled_plugins);
+        // What those plugins have already put on screen, if anything: the host
+        // is the only thing that knows, and a panel opened before this launch
+        // is a panel the dock has to place before the first frame.
+        self.plugin_panels.set(&self.plugins.panels());
         // `NPPN_READY` is the one event a plugin is guaranteed: it is told once
         // the list of what to run has been read, and nothing has run yet.
         self.notify_plugins(Notify::Ready);
@@ -6204,6 +6219,7 @@ impl State {
             &mut self.charset,
             &mut self.functions,
             &mut self.folder,
+            &mut self.plugin_panels,
             &mut self.complete,
             &mut self.param_hint,
             &mut self.tooltip,
@@ -6764,6 +6780,7 @@ impl State {
         self.charset.set_metrics(metrics);
         self.functions.set_metrics(metrics);
         self.folder.set_metrics(metrics);
+        self.plugin_panels.set_metrics(metrics);
         self.complete.set_metrics(metrics);
         self.param_hint.set_metrics(metrics);
         self.tooltip.set_metrics(metrics);
@@ -8506,6 +8523,7 @@ impl State {
                 // The Document List is as tall as the strip it lists, so there
                 // is nothing to scroll.
                 Panel::DocumentList => {}
+                Panel::Plugin(slot) => self.plugin_panels.scroll_by(slot, rows),
             }
             self.window.request_redraw();
             return;
@@ -10289,11 +10307,29 @@ impl State {
         }
         let failures = self.plugins.failures().len();
         let available = self.plugins.available();
+        self.sync_plugin_panels();
         self.status.set_message(Some(if failures == 0 {
             format!("{started} of {available} plugin(s) enabled")
         } else {
             format!("{started} of {available} plugin(s) enabled, {failures} failed")
         }));
+        self.window.request_redraw();
+    }
+
+    /// Takes the panels the host says are open as the dock's own.
+    ///
+    /// A plugin's panel is the plugin's to open and close -- the four host
+    /// functions a panel has are add, title, text and close -- so this is asked
+    /// at the three moments the answer can change: after a command, which is
+    /// when a plugin opens one; after the manager flips a switch, which is when
+    /// a plugin that had one goes; and once at startup.
+    ///
+    /// The dock is redrawn from the new answer rather than from a cached one, so
+    /// a panel that has just appeared takes its band before the next frame
+    /// reads a rectangle that is not there.
+    fn sync_plugin_panels(&mut self) {
+        self.plugin_panels.set(&self.plugins.panels());
+        self.update_dock();
         self.window.request_redraw();
     }
 
@@ -10336,6 +10372,9 @@ impl State {
         self.remember_plugins();
         self.sync_plugin_menu();
         self.plugin_list.set_rows(self.plugin_rows());
+        // A plugin that was switched off takes its panels with it, and one
+        // switched on may have opened one before this frame.
+        self.sync_plugin_panels();
         self.window.request_redraw();
     }
 
@@ -10407,6 +10446,9 @@ impl State {
             self.tab_mut().editor.set_caret(caret);
             self.tab_mut().editor.ensure_caret_visible();
         }
+        // A command is where a plugin opens the panels it wants drawn, so the
+        // dock is told what is open before the frame that shows it.
+        self.sync_plugin_panels();
         self.window.request_redraw();
     }
 
@@ -11228,6 +11270,9 @@ impl State {
             Panel::ChangeHistory => self.chrome.shows_history(self.history.is_open()),
             Panel::FunctionList => self.chrome.shows_functions() && self.functions.is_open(),
             Panel::Folder => self.chrome.shows_folder() && self.folder.is_open(),
+            // A plugin's panel has no chrome row of its own: the plugin opened
+            // it and the plugin closes it, and until it does it is on screen.
+            Panel::Plugin(slot) => self.plugin_panels.is_open(slot),
         }
     }
 
@@ -11245,6 +11290,9 @@ impl State {
             Panel::ChangeHistory => self.history.height(line_height),
             Panel::FunctionList => self.functions.width(self.view.char_width()),
             Panel::Folder => self.folder.width(self.view.char_width()),
+            // A plugin's panel is as tall as its lines and no taller: a plugin
+            // that has one line to say does not take a band from the document.
+            Panel::Plugin(slot) => self.plugin_panels.height(slot, line_height),
         };
         if self.settings.dock.moved(panel) {
             self.settings.dock.extent(panel)
