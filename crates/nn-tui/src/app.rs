@@ -900,8 +900,10 @@ pub struct App {
     /// The replace in files waiting on its confirmation.
     ///
     /// The count is answered on one keystroke and the write happens on the next,
-    /// so the search and the replacement have to be carried across it.
-    pending_replace: Option<(FindInFiles, String)>,
+    /// so the search and the replacement have to be carried across it -- and so
+    /// do the writes, which is where the walk leaves the new text of a file a tab
+    /// holds: that text belongs in the tab, not on the disk behind it.
+    pending_replace: Option<(FindInFiles, String, nn_shared::buffers::Writes)>,
     /// Whether the question box on screen is Save All's.
     pending_save_all: bool,
     /// The files that changed on disk and have not been answered about yet.
@@ -5544,6 +5546,27 @@ impl App {
             .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
     }
 
+    /// The open documents a folder search reads instead of the disk.
+    ///
+    /// The manual's rule is that a search matches the tabs and not the disk, and
+    /// the tabs that differ from the disk are the ones with unsaved changes: a
+    /// clean tab is showing the file, and counting it as a buffer would send a
+    /// replacement into the tab instead of writing the file the reader never
+    /// changed. An untitled buffer is left out for the other reason -- a search
+    /// over a directory has no way to name it, and Find All in Current Document
+    /// is the command for a buffer like that.
+    fn open_buffers(&self) -> nn_shared::buffers::Buffers {
+        let mut buffers = nn_shared::buffers::Buffers::new();
+        for tab in &self.tabs {
+            if tab.editor.doc.is_dirty() {
+                if let Some(path) = tab.editor.doc.path() {
+                    buffers.insert(path, &tab.editor.doc.text());
+                }
+            }
+        }
+        buffers
+    }
+
     /// Searches the files around the document, and lists what it found.
     ///
     /// One field and one optional suffix: `pattern in directory` is the whole of
@@ -5565,7 +5588,11 @@ impl App {
             .with_filters(&query.filters.join(";"))
             .with_hidden(self.settings.search_hidden)
             .with_depth(usize::from(self.settings.search_depth))
-            .with_words(self.settings.words());
+            .with_words(self.settings.words())
+            // The tabs first, the disk for everything else: a line still being
+            // typed in a tab is a line this search can find. The window's rule,
+            // and the same one-tab-set reader.
+            .with_reader(self.open_buffers().reader());
         match search.run() {
             Ok(hits) => {
                 let message = format!(
@@ -5660,11 +5687,16 @@ impl App {
             self.say("replace in files: type a pattern", true);
             return;
         }
+        let writes = nn_shared::buffers::Writes::new();
         let search = FindInFiles::new(&query.pattern, &query.directory)
             .with_filters(&query.filters.join(";"))
             .with_hidden(self.settings.search_hidden)
             .with_depth(usize::from(self.settings.search_depth))
-            .with_words(self.settings.words());
+            .with_words(self.settings.words())
+            // Both halves of the tab rule: the count reads the unsaved text, and
+            // the answer goes back into the tab rather than onto the disk.
+            .with_reader(self.open_buffers().reader())
+            .with_writer(writes.writer());
         let counted = match search.count_all() {
             Ok(counted) => counted,
             Err(error) => {
@@ -5684,13 +5716,13 @@ impl App {
             hits_noun(counted.occurrences),
             files_noun(counted.changed.len())
         );
-        self.pending_replace = Some((search, replacement.to_string()));
+        self.pending_replace = Some((search, replacement.to_string(), writes));
         self.confirm.ask(&question, &["Replace", "Cancel"]);
     }
 
     /// Counts nothing and writes nothing: the second answer to the question.
     fn replace_now(&mut self) {
-        let Some((search, replacement)) = self.pending_replace.take() else {
+        let Some((search, replacement, writes)) = self.pending_replace.take() else {
             return;
         };
         let directory = search.directory.clone();
@@ -5701,6 +5733,10 @@ impl App {
                 return;
             }
         };
+        // The tabs are given their new text before the reload, and the order is
+        // the point: a tab whose unsaved text was matched has no new file on
+        // disk to reload, and a reload would throw that text away.
+        let applied = self.apply_buffer_writes(&writes.take());
         // A tab showing one of those files is showing text that is no longer on
         // disk, so it is reloaded rather than left to be overwritten later.
         let reloaded = self.reload_paths(&report.changed);
@@ -5710,6 +5746,9 @@ impl App {
             files_noun(report.changed.len()),
             directory.display()
         );
+        if applied > 0 {
+            message.push_str(&format!(", {applied} unsaved"));
+        }
         if report.skipped.len() > 0 {
             message.push_str(&format!(", {} not written", files_noun(report.skipped.len())));
         }
@@ -5717,6 +5756,32 @@ impl App {
             message.push_str(&format!(", {reloaded} reloaded"));
         }
         self.say(&message, false);
+    }
+
+    /// Puts the text a replace produced back into the tabs it came from.
+    ///
+    /// A replaced buffer is marked dirty by `set_text`, which is what it is: the
+    /// text in the tab is no longer the file's, and the reader saves it when they
+    /// mean to. The tab is re-coloured here rather than on the next frame because
+    /// a replace has changed every line's start.
+    fn apply_buffer_writes(&mut self, written: &[(PathBuf, String)]) -> usize {
+        let mut applied = 0;
+        for (path, text) in written {
+            for tab in &mut self.tabs {
+                let same = tab
+                    .editor
+                    .doc
+                    .path()
+                    .is_some_and(|open| nn_shared::buffers::same_file(open, path));
+                if !same {
+                    continue;
+                }
+                tab.editor.doc.set_text(text);
+                tab.style_all();
+                applied += 1;
+            }
+        }
+        applied
     }
 
     /// Reloads every open tab whose file is in `paths`, and answers how many.
@@ -14079,6 +14144,53 @@ mod tests {
         let said = app.message.as_ref().map(|m| m.text.clone()).unwrap_or_default();
         assert!(said.contains("2 hits"), "{said}");
         assert!(said.contains("2 files"), "{said}");
+    }
+
+    #[test]
+    fn a_folder_search_reads_an_unsaved_tab_before_the_disk() {
+        let dir = search_folder("a_folder_search_reads_an_unsaved_tab");
+        let mut app =
+            no_bar(App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open"));
+        // The tab holds a word that is nowhere on the disk. It is found because
+        // the walk asks the dirty tabs before it reads a file.
+        app.tab_mut().editor.doc.set_text("nothing\nhidden here\n");
+        prompt(&mut app, Action::FindInFiles, "hidden");
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.ends_with(": 1 hit"), "{said}");
+        // And the other way round: `needle` is on the disk in both files and in
+        // neither tab now, so the tab's text is what was searched -- one hit,
+        // from the file no tab holds.
+        prompt(&mut app, Action::FindInFiles, "needle");
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.ends_with(": 1 hit"), "{said}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_replace_in_files_writes_an_unsaved_tab_and_leaves_its_file_alone() {
+        let dir = search_folder("a_replace_in_files_writes_an_unsaved_tab");
+        let mut app =
+            no_bar(App::open_from(Some(&dir.join("one.txt")), Session::default(), true).expect("open"));
+        app.tab_mut().editor.doc.set_text("nothing\nneedle here\n");
+        prompt(&mut app, Action::ReplaceInFiles, "needle => pin");
+        assert!(app.confirm.is_open(), "no question");
+        app.handle(Key::Enter);
+        // The tab that held the unsaved text got the answer, and is unsaved still:
+        // the file behind it was never what was matched.
+        assert!(app.tabs[0].editor.doc.text().contains("pin here"));
+        assert!(app.tabs[0].editor.doc.is_dirty(), "a replaced buffer is unsaved");
+        assert_eq!(
+            std::fs::read_to_string(dir.join("one.txt")).unwrap(),
+            "nothing\nneedle here\n"
+        );
+        // The file no tab holds went to the disk, as it always did.
+        assert_eq!(
+            std::fs::read_to_string(dir.join("two.txt")).unwrap(),
+            "pin again\n"
+        );
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.contains("1 unsaved"), "{said}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

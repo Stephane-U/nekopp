@@ -1375,7 +1375,11 @@ struct State {
     /// The replace in files waiting on its confirmation, with the words the
     /// question was asked in: the count is answered on one click and the write
     /// happens on the next.
-    pending_replace: Option<(FindInFiles, String, String)>,
+    ///
+    /// The writes are where the walk leaves the new text of a file a tab holds:
+    /// the tab's unsaved text is what was matched, so the answer goes back into
+    /// the tab rather than onto the disk behind it.
+    pending_replace: Option<(FindInFiles, String, String, nn_shared::buffers::Writes)>,
     /// Whether the question on screen is Save All's, which is answered on the
     /// next press rather than now.
     pending_save_all: bool,
@@ -11594,6 +11598,27 @@ impl State {
             .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
     }
 
+    /// The open documents a folder search reads instead of the disk.
+    ///
+    /// The manual's rule is that a search matches the tabs and not the disk, and
+    /// the tabs that differ from the disk are the ones with unsaved changes: a
+    /// clean tab is showing the file, and counting it as a buffer would send a
+    /// replacement into the tab instead of writing the file the reader never
+    /// changed. An untitled buffer is left out for the other reason -- a search
+    /// over a directory has no way to name it, and Find All in Current Document
+    /// is the command for a buffer like that.
+    fn open_buffers(&self) -> nn_shared::buffers::Buffers {
+        let mut buffers = nn_shared::buffers::Buffers::new();
+        for tab in &self.tabs {
+            if tab.editor.doc.is_dirty() {
+                if let Some(path) = tab.editor.doc.path() {
+                    buffers.insert(path, &tab.editor.doc.text());
+                }
+            }
+        }
+        buffers
+    }
+
     /// Runs find-in-files and shows the results.
     fn find_in_files(&mut self, typed: &str) {
         let query = parse_query(typed, self.default_search_dir());
@@ -11608,7 +11633,10 @@ impl State {
             .with_filters(&query.filters.join(";"))
             .with_hidden(self.settings.search_hidden)
             .with_depth(usize::from(self.settings.search_depth))
-            .with_words(self.settings.words());
+            .with_words(self.settings.words())
+            // The tabs first, the disk for everything else: a line still being
+            // typed in a tab is a line this search can find.
+            .with_reader(self.open_buffers().reader());
         match search.run() {
             Ok(hits) => {
                 println!(
@@ -11860,11 +11888,16 @@ impl State {
             self.window.request_redraw();
             return;
         }
+        let writes = nn_shared::buffers::Writes::new();
         let search = FindInFiles::new(&query.pattern, &query.directory)
             .with_filters(&query.filters.join(";"))
             .with_hidden(self.settings.search_hidden)
             .with_depth(usize::from(self.settings.search_depth))
-            .with_words(self.settings.words());
+            .with_words(self.settings.words())
+            // Both halves of the tab rule: the count reads the unsaved text, and
+            // the answer goes back into the tab rather than onto the disk.
+            .with_reader(self.open_buffers().reader())
+            .with_writer(writes.writer());
         let counted = match search.count_all() {
             Ok(counted) => counted,
             Err(err) => {
@@ -11888,14 +11921,14 @@ impl State {
             files_noun(counted.changed.len())
         );
         let answers = ["Replace", "Cancel"];
-        self.pending_replace = Some((search, replacement.to_string(), question.clone()));
+        self.pending_replace = Some((search, replacement.to_string(), question.clone(), writes));
         self.confirm.ask(&question, &answers);
         self.window.request_redraw();
     }
 
     /// The second answer to the question: writes, then says what it wrote.
     fn replace_now(&mut self) {
-        let Some((search, replacement, _)) = self.pending_replace.take() else {
+        let Some((search, replacement, _, writes)) = self.pending_replace.take() else {
             return;
         };
         let directory = search.directory.clone();
@@ -11907,6 +11940,10 @@ impl State {
                 return;
             }
         };
+        // The tabs are given their new text before the reload, and the order is
+        // the point: a tab whose unsaved text was matched has no new file on
+        // disk to reload, and a reload would throw that text away.
+        let applied = self.apply_buffer_writes(&writes.take());
         // A tab showing one of those files is showing text that is no longer on
         // disk, so it is reloaded rather than left to be overwritten later.
         let reloaded = self.reload_paths(&report.changed);
@@ -11916,6 +11953,9 @@ impl State {
             files_noun(report.changed.len()),
             directory.display()
         );
+        if applied > 0 {
+            message.push_str(&format!(", {applied} unsaved"));
+        }
         if !report.skipped.is_empty() {
             message.push_str(&format!(
                 ", {} not written",
@@ -11926,6 +11966,32 @@ impl State {
             message.push_str(&format!(", {reloaded} reloaded"));
         }
         self.status.set_message(Some(message));
+    }
+
+    /// Puts the text a replace produced back into the tabs it came from.
+    ///
+    /// A replaced buffer is marked dirty by `set_text`, which is what it is: the
+    /// text in the tab is no longer the file's, and the reader saves it when they
+    /// mean to. The tab is re-coloured here rather than on the next frame because
+    /// a replace has changed every line's start.
+    fn apply_buffer_writes(&mut self, written: &[(PathBuf, String)]) -> usize {
+        let mut applied = 0;
+        for (path, text) in written {
+            for tab in &mut self.tabs {
+                let same = tab
+                    .editor
+                    .doc
+                    .path()
+                    .is_some_and(|open| nn_shared::buffers::same_file(open, path));
+                if !same {
+                    continue;
+                }
+                tab.editor.doc.set_text(text);
+                tab.style_all();
+                applied += 1;
+            }
+        }
+        applied
     }
 
     /// Reloads every open tab whose file is in `paths`, and answers how many.
@@ -11965,7 +12031,8 @@ impl State {
         let search = FindInFiles::new(pattern, &roots[0])
             .with_hidden(self.settings.search_hidden)
             .with_depth(usize::from(self.settings.search_depth))
-            .with_words(self.settings.words());
+            .with_words(self.settings.words())
+            .with_reader(self.open_buffers().reader());
         match search.run_roots(&roots) {
             Ok(hits) => {
                 println!(

@@ -133,6 +133,7 @@ pub mod about;
 pub mod action;
 pub mod backup;
 pub mod browse;
+pub mod buffers;
 pub mod carets;
 pub mod catalogue;
 pub mod cli;
