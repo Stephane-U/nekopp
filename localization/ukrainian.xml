@@ -552,6 +552,8 @@
             <Item id="Direction" name="Напрямок"/>
             <Item id="Search Mode" name="Режим пошуку"/>
             <Item id="Transparency" name="Прозорість"/>
+            <Item id="On losing focus" name="При втраті фокусу"/>
+            <Item id="Always" name="Завжди"/>
             <Item id="Match whole word only" name="Лише ціле слово"/>
             <Item id="Match case" name="З урахуванням регістру"/>
             <Item id="Wrap around" name="З переходом через межу"/>

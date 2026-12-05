@@ -552,6 +552,8 @@
             <Item id="Direction" name="Yön"/>
             <Item id="Search Mode" name="Arama kipi"/>
             <Item id="Transparency" name="Saydamlık"/>
+            <Item id="On losing focus" name="Odak kaybında"/>
+            <Item id="Always" name="Her zaman"/>
             <Item id="Match whole word only" name="Yalnızca tam sözcük"/>
             <Item id="Match case" name="Büyük/küçük harf eşleşsin"/>
             <Item id="Wrap around" name="Baştan devam et"/>

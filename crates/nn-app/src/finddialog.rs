@@ -76,6 +76,12 @@ pub const MAX_TRANSPARENCY: f32 = 0.9;
 const VISIBLE_HISTORY: usize = 8;
 /// The glyph on the arrow that drops a field's history.
 const ARROW: &str = "\u{25be}";
+/// The glyph on the corner button while the options are showing: it folds them
+/// away. The manual's `∧`, from the same block as the history arrow, so the two
+/// are certain to be in the font.
+const FOLD: &str = "\u{25b4}";
+/// The same button once they are folded away, which brings them back.
+const UNFOLD: &str = "\u{25be}";
 
 /// One of the dialog's tabs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,6 +110,18 @@ impl Tab {
     /// Whether the tab shows the replacement row.
     pub fn replaces(self) -> bool {
         matches!(self, Tab::Replace)
+    }
+
+    /// The checkboxes of this tab, in the order they are drawn.
+    ///
+    /// One list rather than a copy in the measuring and in the drawing, which is
+    /// what keeps the height and the picture in step when a tab gains a box.
+    pub fn checks(self) -> &'static [Check] {
+        match self {
+            Tab::Find => &FIND_CHECKS,
+            Tab::Replace => &REPLACE_CHECKS,
+            Tab::Mark => &MARK_CHECKS,
+        }
     }
 
     /// The buttons the tab shows, in Notepad++'s order.
@@ -226,6 +244,52 @@ impl Check {
             _ => false,
         }
     }
+
+    /// The letter `Alt` presses for this box, and the one its word draws
+    /// underlined.
+    ///
+    /// One letter per control across the whole sheet, so no chord is a choice
+    /// between two things: see `Button::accelerator` for the same rule on the
+    /// buttons.
+    pub fn accelerator(self) -> char {
+        match self {
+            Check::WholeWord => 'W',
+            Check::MatchCase => 'C',
+            Check::Wrap => 'P',
+            Check::InSelection => 'I',
+            Check::BookmarkLine => 'B',
+            Check::PurgeMarks => 'G',
+            Check::Newline => 'N',
+        }
+    }
+}
+
+/// Whether the floating sheet fades, and when.
+///
+/// Notepad++'s Transparency pull-down offers `None`, `On losing focus` and
+/// `Always`. The slider is what turns the fade off here -- nothing is faded
+/// while it stands at zero -- so the two answers worth a row are the ones that
+/// say *when*. `Always` is what this sheet did before the choice existed, which
+/// is why it is where a new dialog starts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fade {
+    /// Fade while the window is not the front one, and stay opaque otherwise.
+    Unfocused,
+    /// Fade whatever the window is doing.
+    Always,
+}
+
+/// The two modes, in the order they are drawn.
+pub const FADES: [Fade; 2] = [Fade::Unfocused, Fade::Always];
+
+impl Fade {
+    /// The word beside the radio.
+    pub fn label(self) -> &'static str {
+        match self {
+            Fade::Unfocused => "On losing focus",
+            Fade::Always => "Always",
+        }
+    }
 }
 
 /// What a click on the dialog landed on.
@@ -239,6 +303,10 @@ pub enum DialogHit {
     Title,
     /// The transparency slider, at this fraction of its track.
     Transparency(f32),
+    /// The corner button: folds the options away, or brings them back.
+    Collapse,
+    /// One of the two answers to *when* the sheet fades.
+    Fade(Fade),
 }
 
 /// The direction radios, as `(up, word)`.
@@ -284,6 +352,10 @@ pub struct DialogLayout {
     /// The Transparency caption and its track.
     pub transparency_caption: Rect,
     pub transparency: Rect,
+    /// The two fade modes, with the rectangle each answers to, word included.
+    pub fade_radios: [(Fade, Rect); 2],
+    /// The corner button that folds the options away and brings them back.
+    pub collapse: Rect,
     /// The buttons, with the words they carry.
     pub buttons: Vec<(Button, Rect)>,
     /// The rows of an open history list, nearest the field first.
@@ -312,6 +384,10 @@ impl DialogLayout {
         rects.push(&mut self.newline);
         rects.push(&mut self.transparency_caption);
         rects.push(&mut self.transparency);
+        for (_, rect) in self.fade_radios.iter_mut() {
+            rects.push(rect);
+        }
+        rects.push(&mut self.collapse);
         rects.extend(self.buttons.iter_mut().map(|(_, rect)| rect));
         rects.extend(self.history.iter_mut());
         rects
@@ -349,6 +425,15 @@ pub struct FindDialog {
     drag: Option<(f32, f32)>,
     /// The transparency slider, from 0 (opaque) to the maximum.
     transparency: f32,
+    /// When the sheet fades, which decides whether the slider's amount is
+    /// applied.
+    fade: Fade,
+    /// Whether the window is the one in front. `Fade::Unfocused` is the only
+    /// reader, and the shell is the only writer.
+    window_focused: bool,
+    /// Whether the options are folded away, leaving the title bar and the
+    /// pattern row -- Notepad++'s `∧`.
+    collapsed: bool,
     family: Family<'static>,
     metrics: Metrics,
     char_width: f32,
@@ -396,13 +481,18 @@ impl FindDialog {
         for chip in SWAP_CHIPS {
             add(chip.mark());
         }
-        add("\u{25be}");
+        add(ARROW);
+        add(FOLD);
+        add(UNFOLD);
         Self {
             viewport: (0.0, 0.0),
             tab: Tab::Find,
             pos: None,
             drag: None,
             transparency: 0.0,
+            fade: Fade::Always,
+            window_focused: true,
+            collapsed: false,
             family,
             metrics,
             char_width,
@@ -455,6 +545,7 @@ impl FindDialog {
         labels.push(Check::Newline.label());
         labels.extend(DIRECTIONS.map(|(_, word)| word));
         labels.extend(MODES.map(|(_, word)| word));
+        labels.extend(FADES.map(|mode| mode.label()));
         labels.sort_unstable();
         labels.dedup();
         labels
@@ -496,6 +587,75 @@ impl FindDialog {
     /// Sets the transparency, clamped to the slider's range.
     pub fn set_transparency(&mut self, value: f32) {
         self.transparency = value.clamp(0.0, MAX_TRANSPARENCY);
+    }
+
+    /// When the sheet fades.
+    pub fn fade(&self) -> Fade {
+        self.fade
+    }
+
+    /// Chooses when the sheet fades. The slider's amount is untouched: the mode
+    /// says whether it applies, never how much.
+    pub fn set_fade(&mut self, fade: Fade) {
+        self.fade = fade;
+    }
+
+    /// Records whether the window is the one in front.
+    ///
+    /// `Fade::Unfocused` is the whole reason the sheet knows: an `Alt+Tab` away
+    /// is what the mode is about, and the shell is the only thing that sees it
+    /// happen.
+    pub fn set_window_focused(&mut self, focused: bool) {
+        self.window_focused = focused;
+    }
+
+    /// Whether the options are folded away.
+    pub fn collapsed(&self) -> bool {
+        self.collapsed
+    }
+
+    /// Folds the options away, or brings them back.
+    pub fn set_collapsed(&mut self, folded: bool) {
+        self.collapsed = folded;
+    }
+
+    /// The manual's `∧` and `∨`: one press each way.
+    pub fn toggle_collapsed(&mut self) {
+        self.collapsed = !self.collapsed;
+    }
+
+    /// The control `Alt` and `letter` press, if the tab in front has one.
+    ///
+    /// Only what the tab draws is asked -- a letter that belongs to the Replace
+    /// tab's buttons is dead on the Find tab, because the button is -- and a
+    /// greyed box is skipped, since `Alt` on a box the search mode has disabled
+    /// would be a press on something the reader can see is not available. The
+    /// folded sheet has no controls at all, so no letter answers there either.
+    pub fn accelerator(&self, find: &FindBar, letter: char) -> Option<DialogHit> {
+        if self.collapsed {
+            return None;
+        }
+        for button in self.tab.buttons() {
+            if button.accelerator().eq_ignore_ascii_case(&letter) {
+                return Some(DialogHit::Find(Hit::Button(button)));
+            }
+        }
+        for check in self.tab.checks() {
+            if check.disabled(find) {
+                continue;
+            }
+            if check.accelerator().eq_ignore_ascii_case(&letter) {
+                return Some(DialogHit::Find(Hit::Chip(check.chip())));
+            }
+        }
+        // ". matches newline" is drawn on every tab but is no tab's list, so it
+        // is asked last.
+        if Check::Newline.accelerator().eq_ignore_ascii_case(&letter)
+            && !Check::Newline.disabled(find)
+        {
+            return Some(DialogHit::Find(Hit::Chip(Check::Newline.chip())));
+        }
+        None
     }
 
     /// Grabs the title bar at `(x, y)`.
@@ -557,6 +717,9 @@ impl FindDialog {
 
     /// The height the sheet needs, from the top of the frame to its bottom edge.
     fn rows(&self, tab: Tab) -> f32 {
+        if self.collapsed {
+            return self.folded_rows();
+        }
         let row = self.metrics.line_height;
         let title = row + 6.0;
         let tabs = row + 8.0;
@@ -567,22 +730,33 @@ impl FindDialog {
             y += row + GAP;
         }
         // Two checkboxes to a row.
-        let checks = match tab {
-            Tab::Find => FIND_CHECKS.len(),
-            Tab::Replace => REPLACE_CHECKS.len(),
-            Tab::Mark => MARK_CHECKS.len(),
-        };
-        y += checks.div_ceil(2) as f32 * (row + 2.0) + GAP;
+        y += tab.checks().len().div_ceil(2) as f32 * (row + 2.0) + GAP;
         // Direction and Search Mode side by side, plus the newline box under
         // them: the taller of the two columns is the Search Mode one.
         y += row + 2.0 + 3.0 * (row + 2.0) + row + 2.0;
         y += GAP;
-        // The transparency row.
+        // The transparency row, and the two fade modes under it.
         y += row + 4.0;
+        y += row + 2.0;
         // The buttons, in as many rows as the width needs.
         let rows = self.button_rows(tab).len() as f32;
         y += rows * (row + 4.0) + (rows - 1.0) * GAP + PAD;
         y
+    }
+
+    /// The height of the folded sheet: the title bar and the pattern row, with
+    /// the padding above and below them.
+    fn folded_rows(&self) -> f32 {
+        let row = self.metrics.line_height;
+        (row + 6.0) + PAD + row + PAD
+    }
+
+    /// How wide the corner button is.
+    ///
+    /// Sized from the line height rather than from a constant, so the glyph it
+    /// carries grows with the text the way every other box in this sheet does.
+    fn collapse_width(&self) -> f32 {
+        self.metrics.line_height + 12.0
     }
 
     /// The buttons of `tab`, in the rows they wrap onto.
@@ -590,9 +764,10 @@ impl FindDialog {
     /// The words are the bar's, so a translation decides how wide a button is,
     /// and the five buttons of the Find tab do not fit 476 pixels in English --
     /// let alone in a language that spells out more. Wrapping is what keeps
-    /// Close inside the frame instead of past its right edge.
+    /// Close inside the frame instead of past its right edge. The last column of
+    /// the bottom row belongs to the fold button, so it is not a row to fill.
     fn button_rows(&self, tab: Tab) -> Vec<Vec<Button>> {
-        let inner = self.width() - 2.0 * PAD;
+        let inner = self.width() - 2.0 * PAD - self.collapse_width() - GAP;
         let mut rows: Vec<Vec<Button>> = Vec::new();
         let mut row: Vec<Button> = Vec::new();
         let mut used = 0.0;
@@ -637,8 +812,103 @@ impl FindDialog {
 }
 
 impl FindDialog {
+    /// Lays the folded sheet out: the title bar, the pattern row and the corner
+    /// button, and nothing else.
+    ///
+    /// Every rectangle the folded sheet does not use is left with no size at the
+    /// origin, so nothing it does not draw can be clicked and every rectangle it
+    /// does use is still inside the frame -- the same rule a tab's unused swap
+    /// slots follow.
+    fn folded_sheet(&self, find: &FindBar, line_height: f32) -> DialogLayout {
+        let w = self.width();
+        let row = line_height;
+        let title_h = row + 6.0;
+        let y = title_h + PAD;
+        let label_x = PAD;
+        let field_x = PAD + self.label_w;
+        let body_right = w - PAD;
+        let collapse_w = self.collapse_width();
+        // The field ends short of its history arrow, and the arrow short of the
+        // corner button, which is the one thing on this sheet with nowhere else
+        // to stand.
+        let query_right = body_right - ARROW_W - GAP - collapse_w - GAP;
+        let field_query = Rect {
+            x: field_x,
+            y,
+            w: (query_right - field_x).max(60.0),
+            h: row,
+        };
+        let query_toggle = Rect {
+            x: field_query.x + field_query.w + GAP,
+            y: y + 2.0,
+            w: ARROW_W,
+            h: row - 4.0,
+        };
+        let collapse = Rect {
+            x: body_right - collapse_w,
+            y,
+            w: collapse_w,
+            h: row,
+        };
+
+        // A history list still drops from the pattern field. With the
+        // replacement row folded away its own list, if that is the one open,
+        // stands under the field that is left.
+        let mut history = Vec::new();
+        if let Some(field) = find.history_open() {
+            let count = find.history_entries(field).len().min(VISIBLE_HISTORY);
+            for index in 0..count {
+                history.push(Rect {
+                    x: field_query.x,
+                    y: field_query.y + (index as f32 + 1.0) * row,
+                    w: field_query.w,
+                    h: row,
+                });
+            }
+        }
+
+        DialogLayout {
+            x: 0.0,
+            y: 0.0,
+            w,
+            h: y + row + PAD,
+            title: Rect {
+                x: 0.0,
+                y: 0.0,
+                w,
+                h: title_h,
+            },
+            tabs: [zero(); 3],
+            label_x,
+            field_query,
+            query_toggle,
+            field_replace: None,
+            replace_toggle: None,
+            swaps: [zero(); 3],
+            checks: Vec::new(),
+            direction_caption: zero(),
+            directions: [(true, zero()), (false, zero())],
+            mode_caption: zero(),
+            modes: [
+                (SearchMode::Normal, zero()),
+                (SearchMode::Extended, zero()),
+                (SearchMode::Regex, zero()),
+            ],
+            newline: zero(),
+            transparency_caption: zero(),
+            transparency: zero(),
+            fade_radios: [(Fade::Unfocused, zero()), (Fade::Always, zero())],
+            collapse,
+            buttons: Vec::new(),
+            history,
+        }
+    }
+
     /// Lays the sheet out with its top-left corner at the origin.
     fn sheet(&self, find: &FindBar, line_height: f32) -> DialogLayout {
+        if self.collapsed {
+            return self.folded_sheet(find, line_height);
+        }
         let tab = self.tab;
         let w = self.width();
         let row = line_height;
@@ -724,11 +994,7 @@ impl FindDialog {
         }
 
         // The checkboxes fill two columns, left to right then down.
-        let checks_for: &[Check] = match tab {
-            Tab::Find => &FIND_CHECKS,
-            Tab::Replace => &REPLACE_CHECKS,
-            Tab::Mark => &MARK_CHECKS,
-        };
+        let checks_for: &[Check] = tab.checks();
         let column = (body_right - PAD) / 2.0;
         let mut checks = Vec::with_capacity(checks_for.len());
         for (index, check) in checks_for.iter().enumerate() {
@@ -815,16 +1081,44 @@ impl FindDialog {
         };
         y += row + 4.0;
 
+        // The two answers to *when* the sheet fades, side by side under the
+        // slider: the slider is the amount, and these decide whether it is
+        // applied at all.
+        let mut fade_radios = [(Fade::Unfocused, zero()); 2];
+        for (index, mode) in FADES.iter().enumerate() {
+            let column_x = PAD + index as f32 * column;
+            let width = match self.labels.get(mode.label()) {
+                Some(buffer) => widest_line(buffer) + BOX + BOX_GAP + BOX_GAP,
+                None => column - 4.0,
+            };
+            fade_radios[index] = (
+                *mode,
+                Rect {
+                    x: column_x,
+                    y,
+                    w: width.min(column - 4.0),
+                    h: row,
+                },
+            );
+        }
+        y += row + 2.0;
+
         // The buttons along the bottom, each row right-aligned so Close stays in
-        // the corner however long a translation makes the others.
+        // the corner however long a translation makes the others. The corner
+        // itself is the fold button's: the rows stop a column short of the
+        // frame's right edge, and the last one hands that column over.
+        let collapse_w = self.collapse_width();
+        let button_right = body_right - collapse_w - GAP;
         let mut buttons = Vec::new();
         let button_rows = self.button_rows(tab);
         let last_row = button_rows.len().saturating_sub(1);
+        let mut last_row_y = y;
         for (index, row_buttons) in button_rows.iter().enumerate() {
             let widths: Vec<f32> = row_buttons.iter().map(|b| self.button_width(*b)).collect();
             let mut total: f32 = widths.iter().sum();
             total += GAP * (widths.len().saturating_sub(1)) as f32;
-            let mut button_x = (body_right - total).max(PAD);
+            let mut button_x = (button_right - total).max(PAD);
+            last_row_y = y;
             for (button, width) in row_buttons.iter().zip(widths) {
                 buttons.push((
                     *button,
@@ -843,6 +1137,14 @@ impl FindDialog {
             }
         }
         y += PAD;
+
+        // The manual's `∧`: the corner of the sheet, on its bottom row.
+        let collapse = Rect {
+            x: body_right - collapse_w,
+            y: last_row_y,
+            w: collapse_w,
+            h: row + 4.0,
+        };
 
         // The open history list, dropping from its field over the sheet.
         let mut history = Vec::new();
@@ -883,6 +1185,8 @@ impl FindDialog {
             newline,
             transparency_caption,
             transparency,
+            fade_radios,
+            collapse,
             buttons,
             history,
         }
@@ -923,6 +1227,11 @@ impl FindDialog {
             if rect.contains(x, y) {
                 return Some(DialogHit::Tab(TABS[index]));
             }
+        }
+        // The corner button owns its column of the bottom row and nothing else
+        // is laid out there, so it is asked before the buttons that share it.
+        if layout.collapse.contains(x, y) {
+            return Some(DialogHit::Collapse);
         }
         for (button, rect) in &layout.buttons {
             if rect.contains(x, y) {
@@ -974,6 +1283,11 @@ impl FindDialog {
                     SearchMode::Regex => Chip::Regex,
                 };
                 return Some(DialogHit::Find(Hit::Chip(chip)));
+            }
+        }
+        for (mode, rect) in &layout.fade_radios {
+            if rect.contains(x, y) {
+                return Some(DialogHit::Fade(*mode));
             }
         }
         // The slider is grabbable a few pixels above and below its track, which
@@ -1057,8 +1371,22 @@ impl FindDialog {
     }
 
     /// The alpha the sheet is drawn at.
+    ///
+    /// The slider is the amount and the mode says whether it applies: `Always`
+    /// fades the sheet whatever the window is doing, `Unfocused` only while
+    /// another window is in front, and a slider at zero fades nothing either
+    /// way -- which is where a new sheet starts, and why no third "None" row is
+    /// needed.
     fn alpha(&self) -> f32 {
-        1.0 - self.transparency
+        let applies = match self.fade {
+            Fade::Always => true,
+            Fade::Unfocused => !self.window_focused,
+        };
+        if applies {
+            1.0 - self.transparency
+        } else {
+            1.0
+        }
     }
 
     /// Queues the frame, the tabs, the boxes, the radios and the slider.
@@ -1110,30 +1438,34 @@ impl FindDialog {
             caption,
         );
         let strip = mix(theme.menu_background, theme.foreground, 0.04).to_linear_alpha(alpha);
-        let first = layout.tabs[0];
-        let last = layout.tabs[2];
-        quads.push(
-            first.x,
-            first.y,
-            last.x + last.w - first.x,
-            first.h,
-            strip,
-        );
-        let active = layout.tabs[TABS.iter().position(|tab| *tab == self.tab).unwrap_or(0)];
-        quads.push(
-            active.x,
-            active.y,
-            active.w,
-            active.h,
-            theme.bar_background.to_linear_alpha(alpha),
-        );
-        quads.push(
-            active.x,
-            active.y + active.h - 2.0,
-            active.w,
-            2.0,
-            theme.toggle_on.to_linear_alpha(alpha),
-        );
+        // The tab strip is part of the options: folded, the title bar alone
+        // carries the word of the tab in front.
+        if !self.collapsed {
+            let first = layout.tabs[0];
+            let last = layout.tabs[2];
+            quads.push(
+                first.x,
+                first.y,
+                last.x + last.w - first.x,
+                first.h,
+                strip,
+            );
+            let active = layout.tabs[TABS.iter().position(|tab| *tab == self.tab).unwrap_or(0)];
+            quads.push(
+                active.x,
+                active.y,
+                active.w,
+                active.h,
+                theme.bar_background.to_linear_alpha(alpha),
+            );
+            quads.push(
+                active.x,
+                active.y + active.h - 2.0,
+                active.w,
+                2.0,
+                theme.toggle_on.to_linear_alpha(alpha),
+            );
+        }
 
         // The two fields, their arrows and the swap buttons are raised, the way
         // the bar's are: a word drawn on a panel does not read as a control.
@@ -1153,100 +1485,153 @@ impl FindDialog {
             quads.push(rect.x, rect.y + rect.h - 1.0, rect.w, 1.0, border);
         }
 
-        // A checkbox is a square with a word beside it; a radio is the same
-        // square with a dot instead of a fill, because a rounded corner is not
-        // something a rectangle can draw.
-        for (check, rect) in &layout.checks {
-            let faded = if check.disabled(find) { 0.5 } else { alpha };
+        // Folding the options away leaves the two fields and the corner
+        // button; everything below is the option list, and a sheet that drew
+        // it while folded would draw it outside its own frame.
+        if !self.collapsed {
+            // A checkbox is a square with a word beside it; a radio is the same
+            // square with a dot instead of a fill, because a rounded corner is not
+            // something a rectangle can draw.
+            for (check, rect) in &layout.checks {
+                let faded = if check.disabled(find) { 0.5 } else { alpha };
+                mark_box(
+                    quads,
+                    Rect {
+                        x: rect.x,
+                        y: rect.y + 3.0,
+                        w: BOX,
+                        h: BOX,
+                    },
+                    check.is_on(find),
+                    faded,
+                    theme,
+                );
+            }
+            for (mode, rect) in &layout.modes {
+                radio(
+                    quads,
+                    Rect {
+                        x: rect.x,
+                        y: rect.y + 3.0,
+                        w: BOX,
+                        h: BOX,
+                    },
+                    find.options.mode == *mode,
+                    alpha,
+                    theme,
+                );
+            }
+            for (up, rect) in &layout.directions {
+                radio(
+                    quads,
+                    Rect {
+                        x: rect.x,
+                        y: rect.y + 3.0,
+                        w: BOX,
+                        h: BOX,
+                    },
+                    find.up == *up,
+                    alpha,
+                    theme,
+                );
+            }
             mark_box(
                 quads,
                 Rect {
-                    x: rect.x,
-                    y: rect.y + 3.0,
+                    x: layout.newline.x,
+                    y: layout.newline.y + 3.0,
                     w: BOX,
                     h: BOX,
                 },
-                check.is_on(find),
-                faded,
+                Check::Newline.is_on(find),
+                if Check::Newline.disabled(find) { 0.5 } else { alpha },
                 theme,
             );
-        }
-        for (mode, rect) in &layout.modes {
-            radio(
-                quads,
-                Rect {
-                    x: rect.x,
-                    y: rect.y + 3.0,
-                    w: BOX,
-                    h: BOX,
-                },
-                find.options.mode == *mode,
-                alpha,
-                theme,
-            );
-        }
-        for (up, rect) in &layout.directions {
-            radio(
-                quads,
-                Rect {
-                    x: rect.x,
-                    y: rect.y + 3.0,
-                    w: BOX,
-                    h: BOX,
-                },
-                find.up == *up,
-                alpha,
-                theme,
-            );
-        }
-        mark_box(
-            quads,
-            Rect {
-                x: layout.newline.x,
-                y: layout.newline.y + 3.0,
-                w: BOX,
-                h: BOX,
-            },
-            Check::Newline.is_on(find),
-            if Check::Newline.disabled(find) { 0.5 } else { alpha },
-            theme,
-        );
 
-        // The slider: a track, the part of it that is filled, and a knob.
-        let track = layout.transparency;
-        let filled = track.w * (self.transparency / MAX_TRANSPARENCY).clamp(0.0, 1.0);
-        quads.push(
-            track.x,
-            track.y,
-            track.w,
-            track.h,
-            mix(theme.menu_background, theme.foreground, 0.22).to_linear_alpha(alpha),
-        );
-        quads.push(
-            track.x,
-            track.y,
-            filled,
-            track.h,
-            theme.toggle_on.to_linear_alpha(alpha),
-        );
-        quads.push(
-            track.x + filled - 2.0,
-            track.y - 4.0,
-            4.0,
-            track.h + 8.0,
-            theme.foreground.to_linear_alpha(alpha),
-        );
+            // The slider: a track, the part of it that is filled, and a knob.
+            let track = layout.transparency;
+            let filled = track.w * (self.transparency / MAX_TRANSPARENCY).clamp(0.0, 1.0);
+            quads.push(
+                track.x,
+                track.y,
+                track.w,
+                track.h,
+                mix(theme.menu_background, theme.foreground, 0.22).to_linear_alpha(alpha),
+            );
+            quads.push(
+                track.x,
+                track.y,
+                filled,
+                track.h,
+                theme.toggle_on.to_linear_alpha(alpha),
+            );
+            quads.push(
+                track.x + filled - 2.0,
+                track.y - 4.0,
+                4.0,
+                track.h + 8.0,
+                theme.foreground.to_linear_alpha(alpha),
+            );
 
-        for (_, rect) in &layout.buttons {
-            quads.push(rect.x, rect.y, rect.w, rect.h, raised);
-            for (x, y, w, h) in [
-                (rect.x, rect.y, rect.w, 1.0),
-                (rect.x, rect.y + rect.h - 1.0, rect.w, 1.0),
-                (rect.x, rect.y, 1.0, rect.h),
-                (rect.x + rect.w - 1.0, rect.y, 1.0, rect.h),
-            ] {
-                quads.push(x, y, w, h, border);
+            // The two fade modes, as radios: the slider above says how much and
+            // these say whether it is applied at all.
+            for (mode, rect) in &layout.fade_radios {
+                radio(
+                    quads,
+                    Rect {
+                        x: rect.x,
+                        y: rect.y + 3.0,
+                        w: BOX,
+                        h: BOX,
+                    },
+                    self.fade == *mode,
+                    alpha,
+                    theme,
+                );
             }
+
+            for (_, rect) in &layout.buttons {
+                quads.push(rect.x, rect.y, rect.w, rect.h, raised);
+                for (x, y, w, h) in [
+                    (rect.x, rect.y, rect.w, 1.0),
+                    (rect.x, rect.y + rect.h - 1.0, rect.w, 1.0),
+                    (rect.x, rect.y, 1.0, rect.h),
+                    (rect.x + rect.w - 1.0, rect.y, 1.0, rect.h),
+                ] {
+                    quads.push(x, y, w, h, border);
+                }
+            }
+
+            self.push_underlines(quads, find, &layout, alpha, theme);
+        }
+
+        // The corner button, on both sheets: `∧` folds the options away and `∨`
+        // brings them back, which is the manual's one control for a small
+        // screen.
+        quads.push(
+            layout.collapse.x,
+            layout.collapse.y,
+            layout.collapse.w,
+            layout.collapse.h,
+            raised,
+        );
+        for (x, y, w, h) in [
+            (layout.collapse.x, layout.collapse.y, layout.collapse.w, 1.0),
+            (
+                layout.collapse.x,
+                layout.collapse.y + layout.collapse.h - 1.0,
+                layout.collapse.w,
+                1.0,
+            ),
+            (layout.collapse.x, layout.collapse.y, 1.0, layout.collapse.h),
+            (
+                layout.collapse.x + layout.collapse.w - 1.0,
+                layout.collapse.y,
+                1.0,
+                layout.collapse.h,
+            ),
+        ] {
+            quads.push(x, y, w, h, border);
         }
 
         // The open history list goes last, over the sheet it belongs to.
@@ -1303,6 +1688,96 @@ impl FindDialog {
             theme.caret.to_linear_alpha(alpha),
         );
     }
+
+    /// Queues the underline under each control's accelerator letter.
+    ///
+    /// A dialog says which letter `Alt` presses by underlining it, so the mark
+    /// has to stand where the letter is drawn: the button words are centred in
+    /// their box and are as wide as the translation makes them, so the place
+    /// comes from the shaped buffer rather than from a count of characters. A
+    /// word that does not hold its letter -- which a translation can arrange --
+    /// gets no underline, and its chord still works.
+    fn push_underlines(
+        &self,
+        quads: &mut QuadRenderer,
+        find: &FindBar,
+        layout: &DialogLayout,
+        alpha: f32,
+        theme: &Theme,
+    ) {
+        let mut marks: Vec<(&'static str, char, f32, f32, f32, f32)> = Vec::new();
+        for (button, rect) in &layout.buttons {
+            let word_w = self.button_width(*button) - 2.0 * BUTTON_PAD;
+            let left = (rect.x + (rect.w - word_w) / 2.0).max(rect.x + 4.0);
+            marks.push((
+                button.label(),
+                button.accelerator(),
+                left,
+                rect.y,
+                rect.h,
+                alpha,
+            ));
+        }
+        for (check, rect) in &layout.checks {
+            // A greyed box is drawn at half strength, so its letter is too.
+            let strength = if check.disabled(find) {
+                alpha * 0.5
+            } else {
+                alpha
+            };
+            marks.push((
+                check.label(),
+                check.accelerator(),
+                rect.x + BOX + BOX_GAP,
+                rect.y,
+                rect.h + 2.0,
+                strength,
+            ));
+        }
+        marks.push((
+            Check::Newline.label(),
+            Check::Newline.accelerator(),
+            layout.newline.x + BOX + BOX_GAP,
+            layout.newline.y,
+            layout.newline.h + 2.0,
+            alpha,
+        ));
+        for (label, letter, left, top, height, strength) in marks {
+            let Some(buffer) = self.labels.get(label) else {
+                continue;
+            };
+            let Some((x, w)) = letter_span(buffer, letter) else {
+                continue;
+            };
+            quads.push(
+                left + x,
+                top + height - 4.0,
+                w.max(1.0),
+                1.0,
+                theme.foreground.to_linear_alpha(strength * 0.8),
+            );
+        }
+    }
+}
+
+/// Where the first run of `letter` stands in a shaped word.
+///
+/// `None` when the word does not hold the letter, which is what a translation
+/// can arrange: the chord still works and the underline is simply not drawn.
+fn letter_span(buffer: &Buffer, letter: char) -> Option<(f32, f32)> {
+    let text = buffer.lines.first()?.text();
+    let index = text
+        .char_indices()
+        .find(|(_, c)| c.eq_ignore_ascii_case(&letter))?
+        .0;
+    for run in buffer.layout_runs() {
+        for glyph in run.glyphs {
+            if glyph.start <= index && index < glyph.end.max(glyph.start + 1) {
+                return Some((glyph.x, glyph.w));
+            }
+        }
+    }
+    None
 }
 
 /// Draws a checkbox: the square, its border, and a fill when it is ticked.
@@ -1399,15 +1874,20 @@ impl FindDialog {
             bounds,
             tint(theme.menu_text, alpha),
         ));
-        for (index, tab) in TABS.iter().enumerate() {
-            let rect = layout.tabs[index];
-            let colour = if *tab == self.tab {
-                tint(theme.foreground, alpha)
-            } else {
-                tint(theme.menu_text, alpha)
-            };
-            areas.push(self.area(tab.label(), rect.x + 8.0, rect.y + 4.0, bounds, colour));
+        // The tab strip is part of the options: folded, the title bar alone
+        // carries the word of the tab in front.
+        if !self.collapsed {
+            for (index, tab) in TABS.iter().enumerate() {
+                let rect = layout.tabs[index];
+                let colour = if *tab == self.tab {
+                    tint(theme.foreground, alpha)
+                } else {
+                    tint(theme.menu_text, alpha)
+                };
+                areas.push(self.area(tab.label(), rect.x + 8.0, rect.y + 4.0, bounds, colour));
+            }
         }
+
         areas.push(self.area(
             "Find what:",
             layout.label_x,
@@ -1424,102 +1904,117 @@ impl FindDialog {
                 tint(theme.bar_label, alpha),
             ));
         }
-        for (check, rect) in &layout.checks {
-            let colour = if check.disabled(find) {
+        // The option words, which the folded sheet does not draw: an area
+        // for a control that is not there would put its word on the corner.
+        if !self.collapsed {
+            for (check, rect) in &layout.checks {
+                let colour = if check.disabled(find) {
+                    tint(theme.menu_text_disabled, 0.5)
+                } else {
+                    tint(theme.menu_text, alpha)
+                };
+                areas.push(self.area(
+                    check.label(),
+                    rect.x + BOX + BOX_GAP,
+                    rect.y,
+                    bounds,
+                    colour,
+                ));
+            }
+            areas.push(self.area(
+                "Direction",
+                layout.direction_caption.x,
+                layout.direction_caption.y,
+                bounds,
+                tint(theme.menu_text_disabled, alpha),
+            ));
+            for (up, rect) in &layout.directions {
+                let word = DIRECTIONS
+                    .iter()
+                    .find(|(direction, _)| *direction == *up)
+                    .map_or("Up", |(_, word)| *word);
+                let colour = if find.up == *up {
+                    tint(theme.foreground, alpha)
+                } else {
+                    tint(theme.menu_text, alpha)
+                };
+                areas.push(self.area(word, rect.x + BOX + BOX_GAP, rect.y, bounds, colour));
+            }
+            areas.push(self.area(
+                "Search Mode",
+                layout.mode_caption.x,
+                layout.mode_caption.y,
+                bounds,
+                tint(theme.menu_text_disabled, alpha),
+            ));
+            for (mode, rect) in &layout.modes {
+                let word = MODES
+                    .iter()
+                    .find(|(other, _)| other == mode)
+                    .map_or("Normal", |(_, word)| *word);
+                let colour = if find.options.mode == *mode {
+                    tint(theme.foreground, alpha)
+                } else {
+                    tint(theme.menu_text, alpha)
+                };
+                areas.push(self.area(word, rect.x + BOX + BOX_GAP, rect.y, bounds, colour));
+            }
+            let newline = if Check::Newline.disabled(find) {
                 tint(theme.menu_text_disabled, 0.5)
             } else {
                 tint(theme.menu_text, alpha)
             };
             areas.push(self.area(
-                check.label(),
-                rect.x + BOX + BOX_GAP,
-                rect.y,
+                Check::Newline.label(),
+                layout.newline.x + BOX + BOX_GAP,
+                layout.newline.y,
                 bounds,
-                colour,
+                newline,
             ));
-        }
-        areas.push(self.area(
-            "Direction",
-            layout.direction_caption.x,
-            layout.direction_caption.y,
-            bounds,
-            tint(theme.menu_text_disabled, alpha),
-        ));
-        for (up, rect) in &layout.directions {
-            let word = DIRECTIONS
-                .iter()
-                .find(|(direction, _)| *direction == *up)
-                .map_or("Up", |(_, word)| *word);
-            let colour = if find.up == *up {
-                tint(theme.foreground, alpha)
-            } else {
-                tint(theme.menu_text, alpha)
-            };
-            areas.push(self.area(word, rect.x + BOX + BOX_GAP, rect.y, bounds, colour));
-        }
-        areas.push(self.area(
-            "Search Mode",
-            layout.mode_caption.x,
-            layout.mode_caption.y,
-            bounds,
-            tint(theme.menu_text_disabled, alpha),
-        ));
-        for (mode, rect) in &layout.modes {
-            let word = MODES
-                .iter()
-                .find(|(other, _)| other == mode)
-                .map_or("Normal", |(_, word)| *word);
-            let colour = if find.options.mode == *mode {
-                tint(theme.foreground, alpha)
-            } else {
-                tint(theme.menu_text, alpha)
-            };
-            areas.push(self.area(word, rect.x + BOX + BOX_GAP, rect.y, bounds, colour));
-        }
-        let newline = if Check::Newline.disabled(find) {
-            tint(theme.menu_text_disabled, 0.5)
-        } else {
-            tint(theme.menu_text, alpha)
-        };
-        areas.push(self.area(
-            Check::Newline.label(),
-            layout.newline.x + BOX + BOX_GAP,
-            layout.newline.y,
-            bounds,
-            newline,
-        ));
-        areas.push(self.area(
-            "Transparency",
-            layout.transparency_caption.x,
-            layout.transparency_caption.y,
-            bounds,
-            tint(theme.bar_label, alpha),
-        ));
-        for (button, rect) in &layout.buttons {
-            // Centred by measurement: a translation is rarely the same width as
-            // the English it replaces, and a word pinned to the left edge of its
-            // button looks like a mistake.
-            let word_w = self.button_width(*button) - 2.0 * BUTTON_PAD;
-            let left = rect.x + (rect.w - word_w) / 2.0;
             areas.push(self.area(
-                button.label(),
-                left.max(rect.x + 4.0),
-                rect.y + 3.0,
+                "Transparency",
+                layout.transparency_caption.x,
+                layout.transparency_caption.y,
                 bounds,
-                tint(theme.foreground, alpha),
+                tint(theme.bar_label, alpha),
             ));
-        }
-        if layout.field_replace.is_some() {
-            for (index, rect) in layout.swaps.iter().enumerate() {
+            // The two fade modes, under the slider they qualify.
+            for (mode, rect) in &layout.fade_radios {
+                let colour = if self.fade == *mode {
+                    tint(theme.foreground, alpha)
+                } else {
+                    tint(theme.menu_text, alpha)
+                };
+                areas.push(self.area(mode.label(), rect.x + BOX + BOX_GAP, rect.y, bounds, colour));
+            }
+
+            for (button, rect) in &layout.buttons {
+                // Centred by measurement: a translation is rarely the same width as
+                // the English it replaces, and a word pinned to the left edge of its
+                // button looks like a mistake.
+                let word_w = self.button_width(*button) - 2.0 * BUTTON_PAD;
+                let left = rect.x + (rect.w - word_w) / 2.0;
                 areas.push(self.area(
-                    SWAP_CHIPS[index].mark(),
-                    rect.x + 3.0,
-                    rect.y,
+                    button.label(),
+                    left.max(rect.x + 4.0),
+                    rect.y + 3.0,
                     bounds,
                     tint(theme.foreground, alpha),
                 ));
             }
+            if layout.field_replace.is_some() {
+                for (index, rect) in layout.swaps.iter().enumerate() {
+                    areas.push(self.area(
+                        SWAP_CHIPS[index].mark(),
+                        rect.x + 3.0,
+                        rect.y,
+                        bounds,
+                        tint(theme.foreground, alpha),
+                    ));
+                }
+            }
         }
+
         for rect in std::iter::once(layout.query_toggle).chain(layout.replace_toggle) {
             if layout.field_replace.is_none() && Some(rect) == layout.replace_toggle {
                 continue;
@@ -1536,6 +2031,21 @@ impl FindDialog {
                     custom_glyphs: &[],
                 });
             }
+        }
+
+        // The corner button's glyph: the one mark a folded sheet still shows,
+        // because it is the way back.
+        let notch = if self.collapsed { UNFOLD } else { FOLD };
+        if let Some(buffer) = self.labels.get(notch) {
+            areas.push(TextArea {
+                buffer,
+                left: layout.collapse.x + (layout.collapse.w - self.char_width) / 2.0,
+                top: layout.collapse.y + 4.0,
+                scale: 1.0,
+                bounds,
+                default_color: tint(theme.menu_text, alpha),
+                custom_glyphs: &[],
+            });
         }
 
         // The two fields' own text, laid out by the bar's text fields.
@@ -2090,5 +2600,265 @@ mod tests {
         find.refresh(&doc);
         assert_eq!(find.matches.len(), 1);
         assert!(find.floating());
+    }
+
+    #[test]
+    fn folding_the_options_away_leaves_the_pattern_row() {
+        let mut dialog = dialog();
+        let find = bar();
+        let open = dialog.layout(&find, LINE);
+        dialog.set_collapsed(true);
+        let folded = dialog.layout(&find, LINE);
+        assert!(folded.h < open.h, "{} is not shorter than {}", folded.h, open.h);
+        // The pattern row and the title bar are what is left.
+        assert!(folded.field_query.h > 0.0);
+        assert!(folded.title.h > 0.0);
+        assert_eq!(folded.label_x, folded.field_query.x - dialog.label_width());
+        // Everything the sheet folded away is gone rather than moved: no tab, no
+        // box, no radio, no button.
+        assert!(folded.tabs.iter().all(|rect| rect.w == 0.0));
+        assert!(folded.checks.is_empty());
+        assert!(folded.buttons.is_empty());
+        assert!(folded.fade_radios.iter().all(|(_, rect)| rect.w == 0.0));
+        assert!(folded.transparency.w == 0.0);
+        assert!(folded.field_replace.is_none());
+    }
+
+    #[test]
+    fn the_corner_button_answers_a_click_at_both_sizes() {
+        let mut dialog = dialog();
+        let find = bar();
+        for folded in [false, true] {
+            dialog.set_collapsed(folded);
+            let layout = dialog.layout(&find, LINE);
+            let rect = layout.collapse;
+            assert!(
+                rect.w > 0.0 && rect.h > 0.0,
+                "folded {folded}: the button has no size"
+            );
+            // In the frame's lower right corner, in both pictures.
+            assert!((rect.x + rect.w - (layout.x + layout.w - PAD)).abs() < 0.5);
+            assert!((rect.y + rect.h - (layout.y + layout.h - PAD)).abs() < 1.0);
+            assert_eq!(
+                dialog.hit_at(&find, rect.x + rect.w / 2.0, rect.y + rect.h / 2.0, LINE),
+                Some(DialogHit::Collapse),
+                "folded {folded}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_folded_sheet_answers_only_what_it_draws() {
+        // A rectangle the folded sheet does not use keeps no size, so a press
+        // anywhere on the sheet can only land on the title bar, the pattern
+        // field, its history arrow or the corner button. Without that, a press
+        // where a checkbox used to be would toggle a box that is not there.
+        let mut dialog = dialog();
+        dialog.set_tab(Tab::Replace);
+        let find = bar();
+        dialog.set_collapsed(true);
+        let layout = dialog.layout(&find, LINE);
+        let mut seen: Vec<String> = Vec::new();
+        let mut y = layout.y;
+        while y < layout.y + layout.h {
+            let mut x = layout.x;
+            while x < layout.x + layout.w {
+                if let Some(hit) = dialog.hit_at(&find, x, y, LINE) {
+                    let allowed = matches!(
+                        hit,
+                        DialogHit::Title
+                            | DialogHit::Collapse
+                            | DialogHit::Find(Hit::Field(Field::Query))
+                            | DialogHit::Find(Hit::HistoryToggle(Field::Query))
+                    );
+                    assert!(allowed, "{hit:?} at {x},{y} on a folded sheet");
+                    seen.push(format!("{hit:?}"));
+                }
+                x += 6.0;
+            }
+            y += 6.0;
+        }
+        assert!(seen.iter().any(|name| name == "Collapse"));
+        assert!(seen.iter().any(|name| name.starts_with("Title")));
+    }
+
+    #[test]
+    fn a_fade_mode_says_whether_the_slider_applies() {
+        let mut dialog = dialog();
+        dialog.set_transparency(0.5);
+        // `Always` is what the sheet always did: the slider is the opacity.
+        assert_eq!(dialog.fade(), Fade::Always);
+        assert!((dialog.alpha() - 0.5).abs() < 1e-6);
+        // `On losing focus` keeps the sheet solid while it has the window.
+        dialog.set_fade(Fade::Unfocused);
+        dialog.set_window_focused(true);
+        assert!((dialog.alpha() - 1.0).abs() < 1e-6);
+        dialog.set_window_focused(false);
+        assert!((dialog.alpha() - 0.5).abs() < 1e-6);
+        // And the amount is untouched by the choice, so switching back finds it.
+        dialog.set_fade(Fade::Always);
+        assert!((dialog.alpha() - 0.5).abs() < 1e-6);
+        // A slider at zero is the manual's `None`: nothing to fade either way.
+        dialog.set_transparency(0.0);
+        dialog.set_fade(Fade::Unfocused);
+        dialog.set_window_focused(false);
+        assert!((dialog.alpha() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn each_fade_mode_is_a_radio_you_can_press() {
+        let mut dialog = dialog();
+        let find = bar();
+        let layout = dialog.layout(&find, LINE);
+        let modes: Vec<Fade> = layout.fade_radios.iter().map(|(mode, _)| *mode).collect();
+        assert_eq!(modes, FADES.to_vec());
+        for (mode, rect) in &layout.fade_radios {
+            assert_eq!(
+                dialog.hit_at(&find, rect.x + 4.0, rect.y + 4.0, LINE),
+                Some(DialogHit::Fade(*mode))
+            );
+        }
+        dialog.set_fade(Fade::Unfocused);
+        assert_eq!(dialog.fade(), Fade::Unfocused);
+    }
+
+    #[test]
+    fn every_accelerator_letter_is_in_its_word_and_used_once() {
+        for tab in TABS {
+            let mut letters: Vec<(char, &'static str)> = Vec::new();
+            for button in tab.buttons() {
+                letters.push((button.accelerator(), button.label()));
+            }
+            for check in tab.checks() {
+                letters.push((check.accelerator(), check.label()));
+            }
+            letters.push((Check::Newline.accelerator(), Check::Newline.label()));
+            for (index, (letter, word)) in letters.iter().enumerate() {
+                assert!(
+                    word.to_lowercase().contains(&letter.to_lowercase().to_string()),
+                    "{tab:?}: {letter} is not in {word:?}"
+                );
+                for (other, other_word) in &letters[index + 1..] {
+                    assert_ne!(letter, other, "{tab:?}: {word:?} and {other_word:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn an_accelerator_letter_presses_the_control_on_the_tab_in_front() {
+        let mut dialog = dialog();
+        let find = bar();
+        let pressed = |dialog: &FindDialog, letter: char| dialog.accelerator(&find, letter);
+        assert_eq!(
+            pressed(&dialog, 'f'),
+            Some(DialogHit::Find(Hit::Button(Button::FindNext)))
+        );
+        assert_eq!(
+            pressed(&dialog, 'o'),
+            Some(DialogHit::Find(Hit::Button(Button::FindAllAll)))
+        );
+        assert_eq!(
+            pressed(&dialog, 'w'),
+            Some(DialogHit::Find(Hit::Chip(Chip::Word)))
+        );
+        // The Replace tab's buttons are dead on the Find tab, exactly as they
+        // are not drawn there.
+        assert_eq!(pressed(&dialog, 'r'), None);
+        dialog.set_tab(Tab::Replace);
+        assert_eq!(
+            pressed(&dialog, 'r'),
+            Some(DialogHit::Find(Hit::Button(Button::Replace)))
+        );
+        assert_eq!(
+            pressed(&dialog, 'e'),
+            Some(DialogHit::Find(Hit::Button(Button::ReplaceAll)))
+        );
+        assert_eq!(
+            pressed(&dialog, 'i'),
+            Some(DialogHit::Find(Hit::Chip(Chip::Selection)))
+        );
+        dialog.set_tab(Tab::Mark);
+        assert_eq!(
+            pressed(&dialog, 'm'),
+            Some(DialogHit::Find(Hit::Button(Button::MarkAll)))
+        );
+        assert_eq!(
+            pressed(&dialog, 'g'),
+            Some(DialogHit::Find(Hit::Chip(Chip::Purge)))
+        );
+        assert_eq!(pressed(&dialog, 'q'), None);
+    }
+
+    #[test]
+    fn a_greyed_box_answers_no_letter() {
+        let dialog = dialog();
+        let mut find = bar();
+        // Outside regex mode the whole-word box is the live one and the newline
+        // box is greyed; inside it they swap.
+        assert_eq!(
+            dialog.accelerator(&find, 'w'),
+            Some(DialogHit::Find(Hit::Chip(Chip::Word)))
+        );
+        assert_eq!(dialog.accelerator(&find, 'n'), None);
+        find.activate(Chip::Regex);
+        assert_eq!(dialog.accelerator(&find, 'w'), None);
+        assert_eq!(
+            dialog.accelerator(&find, 'n'),
+            Some(DialogHit::Find(Hit::Chip(Chip::Word)))
+        );
+    }
+
+    #[test]
+    fn the_folded_sheet_answers_no_accelerator() {
+        let mut dialog = dialog();
+        let mut find = bar();
+        dialog.set_collapsed(true);
+        for letter in ['f', 'a', 'w', 'c', 'n'] {
+            assert_eq!(dialog.accelerator(&find, letter), None, "{letter}");
+        }
+        // Still nothing on a tab with buttons of its own.
+        find.activate(Chip::Regex);
+        assert_eq!(dialog.accelerator(&find, 'n'), None);
+    }
+
+    #[test]
+    fn the_letter_is_underlined_where_the_word_draws_it() {
+        let mut font_system = FontSystem::new();
+        let mut dialog = dialog();
+        let find = bar();
+        dialog.prepare(&mut font_system, &find);
+        let word = &dialog.labels[Button::FindNext.label()];
+        let (x, w) = letter_span(word, Button::FindNext.accelerator())
+            .expect("`F` is in `Find Next`");
+        assert!(w > 0.0, "the letter has no width");
+        assert!(x < widest_line(word), "the letter is past the word");
+        // A letter the word does not hold has nowhere to stand: a translation
+        // can arrange that, and the chord still works.
+        assert_eq!(letter_span(word, 'z'), None);
+    }
+
+    #[test]
+    fn the_folded_sheet_draws_the_pattern_and_the_corner_glyph() {
+        let mut font_system = FontSystem::new();
+        let mut dialog = dialog();
+        let find = bar();
+        dialog.prepare(&mut font_system, &find);
+        let theme = Theme::default();
+        let open = dialog.text_areas(&find, LINE, &theme).len();
+        dialog.set_collapsed(true);
+        let areas = dialog.text_areas(&find, LINE, &theme);
+        assert!(areas.len() < open, "{} against {open}", areas.len());
+        // The pattern row and the corner button are the last row: nothing is
+        // drawn under them.
+        let layout = dialog.layout(&find, LINE);
+        let bottom = layout.field_query.y + layout.field_query.h;
+        for area in &areas {
+            assert!(
+                area.top <= bottom + 0.5,
+                "an area at {} is under the folded sheet",
+                area.top
+            );
+        }
     }
 }

@@ -237,6 +237,32 @@ impl Button {
             Button::Replace | Button::ReplaceAll | Button::ReplaceAllAll
         )
     }
+
+    /// The letter `Alt` presses in the floating window, which is also the letter
+    /// the sheet draws underlined.
+    ///
+    /// Every letter is one the word already holds, so the underline has
+    /// somewhere to stand, and no two of the dialog's controls share one, so a
+    /// chord means one thing. Notepad++'s own letters are kept where they do not
+    /// collide: `Find Next` is `F` and `Find All` is `A`, but `Close` is `L`
+    /// because `C` belongs to `Match case` and `O` to the opened-documents
+    /// button. A translation that spells the word without its letter keeps the
+    /// chord and loses the underline, which is what `letter_span` answers `None`
+    /// for.
+    pub fn accelerator(self) -> char {
+        match self {
+            Button::FindNext => 'F',
+            Button::Count => 'U',
+            Button::FindAll => 'A',
+            Button::FindAllAll => 'O',
+            Button::Replace => 'R',
+            Button::ReplaceAll => 'E',
+            Button::ReplaceAllAll => 'D',
+            Button::MarkAll => 'M',
+            Button::ClearMarks => 'K',
+            Button::Close => 'L',
+        }
+    }
 }
 
 /// One of the three things Notepad++'s swap button can do.

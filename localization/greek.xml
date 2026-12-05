@@ -552,6 +552,8 @@
             <Item id="Direction" name="Κατεύθυνση"/>
             <Item id="Search Mode" name="Λειτουργία αναζήτησης"/>
             <Item id="Transparency" name="Διαφάνεια"/>
+            <Item id="On losing focus" name="Κατά την απώλεια εστίασης"/>
+            <Item id="Always" name="Πάντα"/>
             <Item id="Match whole word only" name="Μόνο ολόκληρη λέξη"/>
             <Item id="Match case" name="Διάκριση πεζών-κεφαλαίων"/>
             <Item id="Wrap around" name="Αναζήτηση με αναδίπλωση"/>

@@ -552,6 +552,8 @@
             <Item id="Direction" name="Направление"/>
             <Item id="Search Mode" name="Режим поиска"/>
             <Item id="Transparency" name="Прозрачность"/>
+            <Item id="On losing focus" name="При потере фокуса"/>
+            <Item id="Always" name="Всегда"/>
             <Item id="Match whole word only" name="Только слово целиком"/>
             <Item id="Match case" name="С учётом регистра"/>
             <Item id="Wrap around" name="С переходом через границу"/>

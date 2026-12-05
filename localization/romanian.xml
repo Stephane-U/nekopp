@@ -552,6 +552,8 @@
             <Item id="Direction" name="Direcție"/>
             <Item id="Search Mode" name="Mod de căutare"/>
             <Item id="Transparency" name="Transparență"/>
+            <Item id="On losing focus" name="La pierderea focalizării"/>
+            <Item id="Always" name="Întotdeauna"/>
             <Item id="Match whole word only" name="Doar cuvânt întreg"/>
             <Item id="Match case" name="Potrivește majusculele"/>
             <Item id="Wrap around" name="Caută circular"/>

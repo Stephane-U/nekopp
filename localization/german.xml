@@ -552,6 +552,8 @@
             <Item id="Direction" name="Richtung"/>
             <Item id="Search Mode" name="Suchmodus"/>
             <Item id="Transparency" name="Transparenz"/>
+            <Item id="On losing focus" name="Beim Fokusverlust"/>
+            <Item id="Always" name="Immer"/>
             <Item id="Match whole word only" name="Nur ganzes Wort"/>
             <Item id="Match case" name="Groß-/Kleinschreibung beachten"/>
             <Item id="Wrap around" name="Umlaufend suchen"/>

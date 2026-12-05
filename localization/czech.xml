@@ -552,6 +552,8 @@
             <Item id="Direction" name="Směr"/>
             <Item id="Search Mode" name="Režim hledání"/>
             <Item id="Transparency" name="Průhlednost"/>
+            <Item id="On losing focus" name="Při ztrátě fokusu"/>
+            <Item id="Always" name="Vždy"/>
             <Item id="Match whole word only" name="Jen celé slovo"/>
             <Item id="Match case" name="Rozlišovat velikost písmen"/>
             <Item id="Wrap around" name="Hledat dokola"/>

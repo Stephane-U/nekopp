@@ -552,6 +552,8 @@
             <Item id="Direction" name="Suunta"/>
             <Item id="Search Mode" name="Hakutila"/>
             <Item id="Transparency" name="Läpinäkyvyys"/>
+            <Item id="On losing focus" name="Kun fokus menetetään"/>
+            <Item id="Always" name="Aina"/>
             <Item id="Match whole word only" name="Vain kokonainen sana"/>
             <Item id="Match case" name="Sama kirjainkoko"/>
             <Item id="Wrap around" name="Hae ympäri"/>

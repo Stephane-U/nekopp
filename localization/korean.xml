@@ -552,6 +552,8 @@
             <Item id="Direction" name="방향"/>
             <Item id="Search Mode" name="검색 모드"/>
             <Item id="Transparency" name="투명도"/>
+            <Item id="On losing focus" name="포커스를 잃을 때"/>
+            <Item id="Always" name="항상"/>
             <Item id="Match whole word only" name="단어 단위로"/>
             <Item id="Match case" name="대/소문자 일치"/>
             <Item id="Wrap around" name="되돌아가서 찾기"/>

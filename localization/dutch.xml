@@ -552,6 +552,8 @@
             <Item id="Direction" name="Richting"/>
             <Item id="Search Mode" name="Zoekmodus"/>
             <Item id="Transparency" name="Transparantie"/>
+            <Item id="On losing focus" name="Bij verlies van focus"/>
+            <Item id="Always" name="Altijd"/>
             <Item id="Match whole word only" name="Alleen hele woorden"/>
             <Item id="Match case" name="Hoofdlettergevoelig"/>
             <Item id="Wrap around" name="Rondom zoeken"/>

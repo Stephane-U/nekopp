@@ -552,6 +552,8 @@
             <Item id="Direction" name="方向"/>
             <Item id="Search Mode" name="查找模式"/>
             <Item id="Transparency" name="透明度"/>
+            <Item id="On losing focus" name="失去焦点时"/>
+            <Item id="Always" name="始终"/>
             <Item id="Match whole word only" name="全字匹配"/>
             <Item id="Match case" name="区分大小写"/>
             <Item id="Wrap around" name="循环查找"/>

@@ -7518,6 +7518,25 @@ impl State {
                 redraw(self);
                 true
             }
+            // The sheet's own accelerators: `Alt` and the underlined letter of
+            // a button or a box. Asked before the menu bar's letters, which is
+            // the same trade a dialog makes when it is the window in front --
+            // the letters it claims are underlined on screen, and `Escape`
+            // gives the bar back. A letter the sheet has no control for falls
+            // through, so `Alt+F` still opens File.
+            Key::Character(c) if alt && !ctrl && self.find.floating() => {
+                let pressed = c
+                    .chars()
+                    .next()
+                    .and_then(|letter| self.find_dialog.accelerator(&self.find, letter));
+                match pressed {
+                    Some(hit) => {
+                        self.apply_dialog_hit(hit);
+                        true
+                    }
+                    None => false,
+                }
+            }
             // Replace this one and move on, rather than all of them. Only the
             // three chords below are taken: every other control key falls
             // through to the keymap, so `Ctrl+F` still reopens the bar it is
@@ -8842,15 +8861,10 @@ impl State {
                     .hit_at(&self.find, x as f32, y as f32, line_height)
             {
                 match hit {
-                    nn_app::finddialog::DialogHit::Find(inner) => self.apply_find_hit(Some(inner)),
-                    nn_app::finddialog::DialogHit::Tab(tab) => self.show_find_tab(tab),
                     nn_app::finddialog::DialogHit::Title => {
                         self.find_dialog.begin_drag(x as f32, y as f32);
                     }
-                    nn_app::finddialog::DialogHit::Transparency(fraction) => {
-                        self.find_dialog
-                            .set_transparency(fraction * nn_app::finddialog::MAX_TRANSPARENCY);
-                    }
+                    other => self.apply_dialog_hit(other),
                 }
                 self.dragging = false;
                 self.window.request_redraw();
@@ -11313,6 +11327,27 @@ impl State {
     /// only says whether the replacement row is part of the sheet, and moves
     /// the caret to the field the new tab is about -- the one you opened it to
     /// type in.
+    /// Acts on a hit on the floating search window.
+    ///
+    /// The pointer and the `Alt` accelerators both land here, so a letter and a
+    /// click can never mean two different things: the sheet answers what it was
+    /// told to answer and the shell does the rest.
+    fn apply_dialog_hit(&mut self, hit: nn_app::finddialog::DialogHit) {
+        match hit {
+            nn_app::finddialog::DialogHit::Find(inner) => self.apply_find_hit(Some(inner)),
+            nn_app::finddialog::DialogHit::Tab(tab) => self.show_find_tab(tab),
+            nn_app::finddialog::DialogHit::Collapse => self.find_dialog.toggle_collapsed(),
+            nn_app::finddialog::DialogHit::Fade(mode) => self.find_dialog.set_fade(mode),
+            nn_app::finddialog::DialogHit::Transparency(fraction) => {
+                self.find_dialog
+                    .set_transparency(fraction * nn_app::finddialog::MAX_TRANSPARENCY);
+            }
+            // A drag needs the point it started at, which a chord does not have.
+            nn_app::finddialog::DialogHit::Title => {}
+        }
+        self.window.request_redraw();
+    }
+
     fn show_find_tab(&mut self, tab: nn_app::finddialog::Tab) {
         use nn_app::findbar::Field;
         self.find_dialog.set_tab(tab);
@@ -15281,6 +15316,7 @@ impl ApplicationHandler<UserEvent> for App {
             // moves a tab nobody is holding. Ending them here keeps the editor's
             // selection, and a click starts a new drag.
             WindowEvent::Focused(false) => {
+                state.find_dialog.set_window_focused(false);
                 state.focus_at = None;
                 state.dragging = false;
                 state.minimap_drag = false;
@@ -15291,6 +15327,7 @@ impl ApplicationHandler<UserEvent> for App {
                 state.find_dialog.end_drag();
             }
             WindowEvent::Focused(true) => {
+                state.find_dialog.set_window_focused(true);
                 // Only a focus gain arms the leaked-key guard. An occlusion
                 // report says nothing about the keyboard, and a window that is
                 // uncovered while someone is typing must not lose a keystroke.

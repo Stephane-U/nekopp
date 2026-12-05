@@ -552,6 +552,8 @@
             <Item id="Direction" name="検索方向"/>
             <Item id="Search Mode" name="検索モード"/>
             <Item id="Transparency" name="透過度"/>
+            <Item id="On losing focus" name="フォーカスを失ったとき"/>
+            <Item id="Always" name="常に"/>
             <Item id="Match whole word only" name="単語単位で検索"/>
             <Item id="Match case" name="大文字と小文字を区別"/>
             <Item id="Wrap around" name="折り返して検索"/>

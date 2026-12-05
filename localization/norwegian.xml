@@ -552,6 +552,8 @@
             <Item id="Direction" name="Retning"/>
             <Item id="Search Mode" name="Søkemodus"/>
             <Item id="Transparency" name="Gjennomsiktighet"/>
+            <Item id="On losing focus" name="Når fokus mistes"/>
+            <Item id="Always" name="Alltid"/>
             <Item id="Match whole word only" name="Bare hele ord"/>
             <Item id="Match case" name="Skill mellom store og små bokstaver"/>
             <Item id="Wrap around" name="Søk rundt"/>

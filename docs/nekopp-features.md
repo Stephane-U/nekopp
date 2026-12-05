@@ -2768,11 +2768,37 @@ reflow under the pointer when the mode changes.
 
 The frame is dragged by its caption bar. The slider fades the panel and its text
 down to a tenth of their opacity and no further, because a dialog you cannot find
-is a dialog you have to close to get back. `Escape` closes it and returns the
-keyboard to the text, and a click outside it lands in the document: the window is
-not modal, and Find Next would be a poor button if it were the only thing you
-could press. The old docked bar is still one preference row away, and switching
-between the two keeps the search that was typed in either.
+is a dialog you have to close to get back. Two radios under the slider say *when*
+it applies: **On losing focus** keeps the sheet solid until another window is in
+front, and **Always** fades it whatever the window is doing. A slider at zero
+fades nothing either way, which is where a new sheet starts -- so the pull-down's
+third answer, None, is the slider at its left end rather than a row. `Escape`
+closes the sheet and returns the keyboard to the text, and a click outside it
+lands in the document: the window is not modal, and Find Next would be a poor
+button if it were the only thing you could press. The old docked bar is still one
+preference row away, and switching between the two keeps the search that was
+typed in either.
+
+The corner button, below and right of the buttons, folds the options away: one
+press leaves the caption bar and the pattern row, and the next brings the tabs,
+the boxes and the buttons back. It is the manual's `∧` and `∨`, for the small
+screen -- and the docked bar remains the other answer to that, since it costs the
+document nothing but its last rows.
+
+Every button and every checkbox carries an **accelerator**: the letter is drawn
+underlined in its word, and `Alt` plus that letter presses it. The letters come
+from the word -- `Find Next` is `F`, `Co_u_nt` is the button Notepad++ calls
+`&Count` -- and no two controls of the sheet share one, so `Alt` and a letter
+always mean one thing; where Notepad++'s own letter was taken, another letter of
+the same word is used rather than a second meaning. `Close` is `L` for that
+reason, because `C` is Match case's. The sheet is asked before the menu bar, so
+while it is up `Alt+F` is Find Next and not the File menu: the letters it claims
+are underlined on screen, the menu bar's are not, and `Escape` gives them back.
+A letter the sheet has no control for -- `Alt+E` on the Find tab, where Replace's
+buttons are not drawn -- falls through to the menu bar. A disabled box, which the
+search mode greys out, answers no letter either. A translation that spells a word
+without its letter keeps the chord and loses the underline, because the underline
+is drawn where the letter is, from the shaped word.
 
 ### Incremental search
 
