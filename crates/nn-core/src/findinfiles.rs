@@ -29,6 +29,7 @@
 use std::borrow::Cow;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::encoding::Encoding;
 use crate::eol::EolMode;
@@ -56,7 +57,7 @@ pub struct Hit {
 }
 
 /// What to search and where.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct FindInFiles {
     /// The pattern, literal or regex depending on `options`.
     pub pattern: String,
@@ -84,6 +85,53 @@ pub struct FindInFiles {
     /// `.cache` and `.venv` are not what find-in-files is for. A tree that keeps
     /// its sources under a dotted folder is why the switch exists.
     pub hidden: bool,
+    /// Where an open buffer's text comes from, when the buffer wins over the
+    /// file on disk.
+    ///
+    /// The manual's rule is that a tab with unsaved edits in it is what a folder
+    /// search reads, not the copy on disk. [`FindInFiles::with_reader`] is the
+    /// only way in: the walk asks this only about files it has already decided
+    /// to read, so the filters, the depth, the skip list and the visited set
+    /// still decide which files those are.
+    reader: Option<Arc<OpenText>>,
+    /// Where a replaced buffer's new text goes.
+    ///
+    /// A replace acts on the same text the search saw. For a file that a tab
+    /// holds, writing the bytes would put the buffer's edits -- the ones the
+    /// search just matched -- onto the disk behind the tab's back, so the new
+    /// text goes through this instead and the tab stays the truth. With no
+    /// writer a buffered file is named in [`Replaced::skipped`] rather than
+    /// written.
+    writer: Option<Arc<OpenWrite>>,
+}
+
+/// Answers the text of a file the editor has open, or `None` for one it does not.
+///
+/// The text is what the tab holds: already decoded and already folded to `\n`,
+/// because that is what a [`Document`](crate::document::Document) is.
+pub type OpenText = dyn Fn(&Path) -> Option<String> + Send + Sync;
+
+/// Takes the new text of a file the editor has open.
+pub type OpenWrite = dyn Fn(&Path, &str) + Send + Sync;
+
+impl std::fmt::Debug for FindInFiles {
+    /// The same fields a derived `Debug` would show, with the two callbacks
+    /// named rather than printed: a closure has nothing to print.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FindInFiles")
+            .field("pattern", &self.pattern)
+            .field("directory", &self.directory)
+            .field("options", &self.options)
+            .field("filters", &self.filters)
+            .field("max_hits", &self.max_hits)
+            .field("max_file_bytes", &self.max_file_bytes)
+            .field("max_depth", &self.max_depth)
+            .field("words", &self.words)
+            .field("hidden", &self.hidden)
+            .field("reader", &self.reader.as_ref().map(|_| "open buffers"))
+            .field("writer", &self.writer.as_ref().map(|_| "open buffers"))
+            .finish()
+    }
 }
 
 /// Directories that are never worth searching.
@@ -112,6 +160,8 @@ impl FindInFiles {
             max_file_bytes: 8 * 1024 * 1024,
             max_depth: 24,
             hidden: false,
+            reader: None,
+            writer: None,
         }
     }
 
@@ -150,6 +200,42 @@ impl FindInFiles {
         self
     }
 
+    /// Reads every file through `read` first, and uses what it answers.
+    ///
+    /// An open buffer wins over the file: the tab's text is what the search
+    /// matches and what the panel reports, which is the manual's rule and the
+    /// only way a line the reader is still typing can be found. `None` from the
+    /// callback means the file is not open, and the walk reads it as it always
+    /// did.
+    ///
+    /// The callback is asked about the files the walk has already chosen --
+    /// after the skip list, the depth, the filters and the size cap -- so an
+    /// exclusion still excludes a file a tab happens to hold.
+    pub fn with_reader(
+        mut self,
+        read: impl Fn(&Path) -> Option<String> + Send + Sync + 'static,
+    ) -> Self {
+        self.reader = Some(Arc::new(read));
+        self
+    }
+
+    /// Hands the new text of a buffered file to `write` instead of the disk.
+    ///
+    /// [`FindInFiles::with_reader`] decides which files those are; this is what
+    /// happens to one of them when a replace changes it. The two are separate
+    /// because a search has no writer and a shell that only lists results has no
+    /// use for one, and because a caller needs `&mut` access to its documents to
+    /// apply the text, which it usually does after the walk rather than inside
+    /// it: pushing onto a `Vec` in the callback and applying it afterwards is the
+    /// shape that borrows cleanly.
+    pub fn with_writer(
+        mut self,
+        write: impl Fn(&Path, &str) + Send + Sync + 'static,
+    ) -> Self {
+        self.writer = Some(Arc::new(write));
+        self
+    }
+
     /// Runs the search.
     ///
     /// Returns the hits in walk order, which is directory order rather than
@@ -178,15 +264,10 @@ impl FindInFiles {
             if hits.len() >= self.max_hits {
                 return false;
             }
-            let Ok(bytes) = std::fs::read(path) else {
+            let Some((file, _)) = self.read_for(path) else {
                 return true;
             };
-            let (text, _, _) = decode(&bytes);
-            // Not text at all: a code page maps every byte to some character, so
-            // detection alone cannot tell a saved note from a `.png`.
-            if text.contains('\0') {
-                return true;
-            }
+            let text = file.text;
             let matches = search.find_in_text(&text);
             if matches.is_empty() {
                 return true;
@@ -241,13 +322,27 @@ impl FindInFiles {
             if report.occurrences >= self.max_hits {
                 return false;
             }
-            let Some(file) = read_document(path) else {
+            let Some((file, buffered)) = self.read_for(path) else {
                 return true;
             };
             let Some((text, count)) = search.replace_in_text(&file.text, replacement) else {
                 return true;
             };
-            if write_document(path, &text, &file).is_err() {
+            let written = if buffered {
+                match &self.writer {
+                    Some(write) => {
+                        write(path, &text);
+                        true
+                    }
+                    // A tab's unsaved edits are what was matched, so the file on
+                    // disk is not where the answer goes. Named rather than
+                    // written, and rather than silently skipped.
+                    None => false,
+                }
+            } else {
+                write_document(path, &text, &file).is_ok()
+            };
+            if !written {
                 report.skipped.push(path.to_path_buf());
                 return true;
             }
@@ -270,7 +365,7 @@ impl FindInFiles {
             return Ok(report);
         }
         self.walk_roots(&[self.directory.clone()], &mut |path| {
-            let Some(file) = read_document(path) else {
+            let Some((file, _)) = self.read_for(path) else {
                 return true;
             };
             let count = search.find_in_text(&file.text).len();
@@ -281,6 +376,29 @@ impl FindInFiles {
             report.occurrences < self.max_hits
         });
         Ok(report)
+    }
+
+    /// The text of `path`, and whether an open buffer supplied it.
+    ///
+    /// The one place that decides where a file's text comes from, so the three
+    /// commands cannot disagree about what an open tab means: a search and a
+    /// count read it, and a replace writes it back through the writer rather
+    /// than to the disk.
+    fn read_for(&self, path: &Path) -> Option<(Decoded, bool)> {
+        if let Some(text) = self.reader.as_ref().and_then(|read| read(path)) {
+            // A buffer is text already, so neither field is used to read it;
+            // both are what a write to the *file* would need, and a buffered
+            // file is not written to the file.
+            return Some((
+                Decoded {
+                    text,
+                    encoding: Encoding::Utf8,
+                    eol: EolMode::Lf,
+                },
+                true,
+            ));
+        }
+        read_document(path).map(|file| (file, false))
     }
 
     /// Hands every file the search would read to `visit`, in walk order.
@@ -1113,5 +1231,150 @@ mod tests {
         let mut search = FindInFiles::new("(", "/tmp");
         search.options.mode = SearchMode::Regex;
         assert!(search.run().is_err());
+    }
+
+    #[test]
+    fn an_open_buffer_wins_over_the_file_on_disk() {
+        let dir = temp_dir("buffer-wins");
+        let path = dir.join("notes.txt");
+        std::fs::write(&path, "one\ntwo\n").unwrap();
+        // The tab holds a line the file does not, which is the case the manual's
+        // rule exists for: what the reader is still typing is searchable.
+        let typed = path.clone();
+        let hits = FindInFiles::new("needle", &dir)
+            .with_reader(move |asked| {
+                (asked == typed.as_path()).then(|| "one\ntyped needle\n".to_string())
+            })
+            .run()
+            .unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].line, 1);
+        assert_eq!(hits[0].column, 6);
+        assert_eq!(hits[0].text, "typed needle");
+
+        // The rule is not "the buffer replaces the file": a file the tab does
+        // not hold is read from the disk as it always was.
+        std::fs::write(dir.join("other.txt"), "needle here\n").unwrap();
+        let typed = path.clone();
+        let mut hits = FindInFiles::new("needle", &dir)
+            .with_reader(move |asked| {
+                (asked == typed.as_path()).then(|| "one\ntyped needle\n".to_string())
+            })
+            .run()
+            .unwrap();
+        hits.sort_by(|a, b| a.path.cmp(&b.path));
+        assert_eq!(hits.len(), 2);
+        assert_eq!(hits[0].text, "typed needle", "`notes.txt`, held by a tab");
+        assert_eq!(hits[1].text, "needle here", "`other.txt`, read from disk");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_buffer_is_only_asked_about_files_the_walk_kept() {
+        let dir = temp_dir("buffer-filtered");
+        std::fs::write(dir.join("kept.rs"), "nothing\n").unwrap();
+        std::fs::write(dir.join("left.md"), "nothing\n").unwrap();
+        // The buffer holds a match for the file the filter drops, and answering
+        // it would add a hit the search exists to leave out.
+        let held: Vec<PathBuf> = vec![dir.join("kept.rs"), dir.join("left.md")];
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = std::sync::Arc::clone(&asked);
+        let hits = FindInFiles::new("needle", &dir)
+            .with_filters("*.rs")
+            .with_reader(move |path| {
+                seen.lock().unwrap().push(path.to_path_buf());
+                held.contains(&path.to_path_buf())
+                    .then(|| "a needle in a buffer\n".to_string())
+            })
+            .run()
+            .unwrap();
+        assert_eq!(hits.len(), 1);
+        assert!(hits[0].path.ends_with("kept.rs"));
+        let asked = asked.lock().unwrap();
+        assert_eq!(
+            asked.len(),
+            1,
+            "only the file the filter kept: {asked:?}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_replace_writes_a_buffer_through_the_writer() {
+        let dir = temp_dir("buffer-replace");
+        let path = dir.join("notes.txt");
+        std::fs::write(&path, "needle on disk\n").unwrap();
+        let held = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = std::sync::Arc::clone(&held);
+        let typed = path.clone();
+        let report = FindInFiles::new("needle", &dir)
+            .with_reader(move |asked| {
+                (asked == typed.as_path()).then(|| "needle in the tab\n".to_string())
+            })
+            .with_writer(move |asked, text| {
+                seen.lock().unwrap().push((asked.to_path_buf(), text.to_string()));
+            })
+            .replace_all("pin")
+            .unwrap();
+        assert_eq!(report.occurrences, 1);
+        assert_eq!(report.changed.len(), 1);
+        assert_eq!(report.changed[0], path);
+        assert!(report.skipped.is_empty());
+        // The tab's text is what was replaced, and it was handed back rather
+        // than written behind the tab's back.
+        assert_eq!(
+            *held.lock().unwrap(),
+            [(path.clone(), "pin in the tab\n".to_string())]
+        );
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "needle on disk\n",
+            "the file on disk is not touched"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_buffered_file_with_no_writer_is_named_rather_than_written() {
+        let dir = temp_dir("buffer-no-writer");
+        let path = dir.join("notes.txt");
+        std::fs::write(&path, "needle on disk\n").unwrap();
+        let typed = path.clone();
+        let report = FindInFiles::new("needle", &dir)
+            .with_reader(move |asked| {
+                (asked == typed.as_path()).then(|| "needle in the tab\n".to_string())
+            })
+            .replace_all("pin")
+            .unwrap();
+        assert!(report.changed.is_empty());
+        assert_eq!(report.skipped.len(), 1);
+        assert_eq!(report.skipped[0], path);
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "needle on disk\n"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_count_reads_the_buffer_the_search_reads() {
+        let dir = temp_dir("buffer-count");
+        let path = dir.join("notes.txt");
+        std::fs::write(&path, "nothing\n").unwrap();
+        let typed = path.clone();
+        let count = FindInFiles::new("needle", &dir)
+            .with_reader(move |asked| {
+                (asked == typed.as_path())
+                    .then(|| "needle and needle again\n".to_string())
+            })
+            .count_all()
+            .unwrap();
+        assert_eq!(count.occurrences, 2);
+        assert_eq!(count.changed.len(), 1);
+        assert_eq!(count.changed[0], path);
+        // A search with no reader is the search this build always ran.
+        let plain = FindInFiles::new("needle", &dir).count_all().unwrap();
+        assert_eq!(plain.occurrences, 0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
