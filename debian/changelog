@@ -1,3 +1,24 @@
+npp (0.9.1-1) unstable; urgency=medium
+
+  * A style's three attributes reach the window's text. `stylers.xml` has
+    carried bold, italic and underline beside each colour since 0.9.0 and both
+    boxes have offered the letters, but nothing drew them: a run a table marks
+    is now shaped in the document's own weight and slant, and an underline is a
+    bar under it, from the first character's glyph boundary to the one past the
+    last and cut where a wrapped row ends, drawn after the selection band so a
+    highlighted word keeps its underline.
+  * A fresh install draws exactly what it drew before: a theme has no face to
+    offer, so a palette built from one asks for nothing, and a category that
+    wants a weight and names no colour keeps the theme's ink.
+  * The cell grid writes no attribute escape, on purpose: a cell is one ink and
+    one paper, its tones are built once per theme, and the letters are the
+    window's. The reference now describes the two kinds of pane, a table's nine
+    categories with the three letters, the write rule, and the one thing
+    neither box offers -- a font and a size per category, because a category is
+    a colour and three bits.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Sat, 05 Dec 2026 08:20:00 +0100
+
 npp (0.9.0-1) unstable; urgency=medium
 
   * A file that holds more than one language is coloured as more than one: an
