@@ -2960,6 +2960,24 @@ across a hundred lines. The lexer emits one style byte per character, using the
 same nine built-in style classes the theme colours: default, keyword, type,
 string, comment, number, function, operator and preprocessor.
 
+One entry in the table is not a keyword language at all. `ErrorList` is a
+scanner, because a compiler's output is not code: a `.err` or `.log` file is a
+run of messages, one per line, and what carries colour is which tool wrote the
+line. The reader is a pattern per tool, in Lexilla's order -- `diff`'s rows and
+`>` command echoes, Python's traceback frames, GCC's diagnostics and its include
+and excerpt lines, Microsoft's, ctags rows, Borland, Perl, .NET, Lua, PHP, Lahey,
+Intel Fortran, Absoft, Tidy, Java stack frames and a shell's own diagnostics --
+and the classes it paints are Notepad++'s seven: `PYTHON Error`, `GCC Error`,
+`MS Error`, `CTAG Error`, `DIFF Changed`, `DIFF Addition` and `DIFF Deletion`.
+A class that table does not name -- Borland's, Perl's, Tidy's and the rest -- is
+recognised and left in the default colour, which is what Notepad++ draws as well.
+
+The seven are the one place a document's colours do not come from a language's
+nine. A style set holds nine categories per language and a row it has no slot for
+is dropped, so a `stylers.xml` cannot name them: the window derives seven hues and
+makes each readable against the page, and the terminal draws the same seven as
+tones, with the smart-highlight and current-line variants the nine have.
+
 Highlighting is incremental. Editing a line re-lexes from that line and stops as
 soon as the lexer's state at the end of a line matches the state stored for it;
 everything below is still correct. A large file therefore costs a handful of

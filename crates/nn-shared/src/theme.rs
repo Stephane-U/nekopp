@@ -420,6 +420,16 @@ pub struct Theme {
     /// One colour per syntax style, indexed by the constants in
     /// [`nn_core::style`].
     pub syntax: [Rgb; 9],
+    /// One colour per error-list class, in [`nn_core::errorlist::STYLES`] order
+    /// above `DEFAULT`.
+    ///
+    /// The error list is not a keyword language: a line is a tool's message, so
+    /// the classes that carry colour are which tool spoke, and they are seven
+    /// rather than nine. They cannot come from a style file -- `stylers` holds
+    /// the nine categories a language has and drops a row it has no slot for --
+    /// so they are the theme's own, one hue per class, made readable on the
+    /// page by [`error_styles`].
+    pub errors: [Rgb; 7],
     /// Behind the find bar.
     pub bar_background: Rgb,
     /// The hairline above the find bar.
@@ -487,6 +497,52 @@ pub struct Theme {
     pub indent_guide: Rgb,
 }
 
+/// The hue each error-list class is drawn in, in [`nn_core::errorlist::STYLES`]
+/// order above `DEFAULT`.
+///
+/// Notepad++'s style file names the eight rows and gives them no colour worth
+/// reading: its ErrorList table is eight `WordsStyle` rows this build has no
+/// slot for, so they are not read at all. The seven hues are therefore this
+/// build's own, and the four tools are four of them because telling one tool's
+/// message from another's is what the classes are for.
+const ERROR_HUES: [Rgb; 7] = [
+    Rgb::new(0x30, 0x70, 0xC8), // PYTHON Error
+    Rgb::new(0xC8, 0x30, 0x30), // GCC Error
+    Rgb::new(0x8A, 0x40, 0xC0), // MS Error
+    Rgb::new(0x20, 0x90, 0x98), // CTAG Error
+    Rgb::new(0xB0, 0x78, 0x20), // DIFF Changed
+    Rgb::new(0x38, 0x90, 0x38), // DIFF Addition
+    Rgb::new(0xC0, 0x38, 0x48), // DIFF Deletion
+];
+
+/// How far an error-list colour has to stand from the page to be readable.
+///
+/// The same idea as the window palette's `MIN_CONTRAST`, and a stricter number:
+/// a user-defined language's colour is honoured down to forty of 255 because
+/// somebody chose it, while these seven are derived and have no author to
+/// disagree with.
+const ERROR_CONTRAST: i32 = 100;
+
+/// The seven colours an error list is drawn in on `background`, made readable
+/// against it.
+///
+/// A hue is mixed towards `foreground` -- which is legible on `background` by
+/// definition -- until it stands [`ERROR_CONTRAST`] away from the page, so a
+/// dark theme gets lighter versions of the same seven and a light theme darker
+/// ones. Nothing is mixed when the hue already reads.
+fn error_styles(background: Rgb, foreground: Rgb) -> [Rgb; 7] {
+    let page = i32::from(background.luminance());
+    ERROR_HUES.map(|hue| {
+        let mut colour = hue;
+        let mut towards = 0.0;
+        while (i32::from(colour.luminance()) - page).abs() < ERROR_CONTRAST && towards < 1.0 {
+            towards += 0.1;
+            colour = mix(hue, foreground, towards);
+        }
+        colour
+    })
+}
+
 impl Theme {
     /// A dark theme in the Visual Studio Code family.
     pub const DARK: Theme = Theme {
@@ -525,6 +581,18 @@ impl Theme {
             Rgb::new(220, 220, 170), // function
             Rgb::new(212, 212, 212), // operator
             Rgb::new(197, 134, 192), // preprocessor
+        ],
+        // The seven an error list paints, which `error_styles` derives from this
+        // page and this ink: `every_error_colour_reads_against_its_own_page`
+        // holds the two answers together.
+        errors: [
+            Rgb::new(0x61, 0x8E, 0xCC), // PYTHON Error
+            Rgb::new(0xCD, 0x72, 0x72), // GCC Error
+            Rgb::new(0xA0, 0x6C, 0xC6), // MS Error
+            Rgb::new(0x44, 0x9E, 0xA4), // CTAG Error
+            Rgb::new(0xB4, 0x81, 0x32), // DIFF Changed
+            Rgb::new(0x67, 0xA4, 0x67), // DIFF Addition
+            Rgb::new(0xC6, 0x67, 0x72), // DIFF Deletion
         ],
         bar_background: Rgb::new(37, 37, 38),
         bar_border: Rgb::new(60, 60, 60),
@@ -598,6 +666,19 @@ impl Theme {
             Rgb::new(121, 94, 38),   // function
             Rgb::new(60, 60, 60),    // operator
             Rgb::new(128, 0, 128),   // preprocessor
+        ],
+        // The same seven hues, and on white each already stands a hundred of
+        // 255 from the page, so the derivation here mixes nothing: a hue that
+        // had to be lifted to read on a near-black page is used as written on a
+        // white one.
+        errors: [
+            Rgb::new(0x30, 0x70, 0xC8), // PYTHON Error
+            Rgb::new(0xC8, 0x30, 0x30), // GCC Error
+            Rgb::new(0x8A, 0x40, 0xC0), // MS Error
+            Rgb::new(0x20, 0x90, 0x98), // CTAG Error
+            Rgb::new(0xB0, 0x78, 0x20), // DIFF Changed
+            Rgb::new(0x38, 0x90, 0x38), // DIFF Addition
+            Rgb::new(0xC0, 0x38, 0x48), // DIFF Deletion
         ],
         bar_background: Rgb::new(240, 240, 240),
         bar_border: Rgb::new(200, 200, 200),
@@ -690,6 +771,7 @@ impl Theme {
             selection: palette.selection,
             caret: palette.caret,
             syntax: palette.syntax,
+            errors: error_styles(background, foreground),
             bar_background: wash(0.06),
             bar_border: wash(0.14),
             bar_label: wash(0.58),
@@ -799,6 +881,9 @@ pub fn from_stylers(xml: &str) -> Option<Theme> {
     };
     theme.background = background;
     theme.foreground = foreground;
+    // An imported page has its own brightness, so the seven are derived again
+    // rather than carried over from the built-in theme the file was read over.
+    theme.errors = error_styles(background, foreground);
 
     // The widgets the file names, in the order they are read.
     if let Some((fg, bg)) = find("Current line background colour") {
@@ -950,6 +1035,15 @@ impl Theme {
             .get(style as usize)
             .copied()
             .unwrap_or(self.foreground)
+    }
+
+    /// The colour an error-list style is drawn in.
+    ///
+    /// `None` for a style that is not one of the seven, so a caller drawing a
+    /// document of any other language falls back to [`Theme::style_color`].
+    pub fn error_color(&self, style: nn_core::Style) -> Option<Rgb> {
+        let index = style.checked_sub(nn_core::style::ERROR_PYTHON)?;
+        self.errors.get(usize::from(index)).copied()
     }
 }
 
@@ -1113,6 +1207,73 @@ mod theme_tests {
         assert!(theme.menu_text_disabled.luminance() > 40);
     }
 
+    #[test]
+    fn the_seven_error_colours_are_the_error_lists_own_rows() {
+        // The seven are indexed the way the scanner's table is, so the palette
+        // can seed a slot straight from a style byte: `ERROR_PYTHON + n` is
+        // `STYLES[n + 1]` and nothing can drift out of step.
+        for (index, (slot, _)) in nn_core::errorlist::STYLES.iter().skip(1).enumerate() {
+            assert_eq!(
+                *slot,
+                nn_core::style::ERROR_PYTHON + index as u8,
+                "row {index} of the error list"
+            );
+            assert_eq!(
+                Theme::DARK.error_color(*slot),
+                Some(Theme::DARK.errors[index]),
+                "row {index} of the error list"
+            );
+        }
+        // A style that is not one of the seven is not an error-list colour: the
+        // renderer has to fall back to the theme's own slot for it.
+        assert_eq!(Theme::DARK.error_color(nn_core::style::DEFAULT), None);
+        assert_eq!(Theme::DARK.error_color(nn_core::style::KEYWORD), None);
+        assert_eq!(Theme::DARK.error_color(nn_core::style::UDL_KEYWORD1), None);
+    }
+
+    #[test]
+    fn every_error_colour_reads_against_its_own_page() {
+        // The rule, the two built-ins and the catalogue are held together: a
+        // hand-edited built-in that stopped matching the derivation fails here
+        // rather than looking merely odd in one theme.
+        for theme in [Theme::DARK, Theme::LIGHT] {
+            let derived = error_styles(theme.background, theme.foreground);
+            assert_eq!(theme.errors, derived, "{:?} errors", theme.background);
+        }
+        for choice in crate::theme::ThemeChoice::ALL {
+            let theme = crate::catalogue::theme_of(choice, None);
+            for (index, colour) in theme.errors.iter().enumerate() {
+                let page = i32::from(theme.background.luminance());
+                let distance = i32::from(colour.luminance()) - page;
+                assert!(
+                    distance.abs() >= ERROR_CONTRAST,
+                    "{}'s row {index} is {distance} from the page",
+                    choice.key()
+                );
+            }
+        }
+        // Not one colour for all seven: the whole point of the classes is that
+        // two tools do not look alike.
+        let mut seen: Vec<Rgb> = Vec::new();
+        for colour in Theme::DARK.errors {
+            assert!(!seen.contains(&colour), "{colour:?} is used twice");
+            seen.push(colour);
+        }
+    }
+
+    #[test]
+    fn an_imported_page_derives_its_own_seven() {
+        // A pale file read over the dark theme would otherwise carry colours
+        // derived against a near-black page, which is how an import ends up with
+        // seven rows nobody can read.
+        let text = STYLERS.replace("bgColor=\"101820\"", "bgColor=\"FFFFFF\"");
+        let theme = from_stylers(&text).unwrap();
+        assert_eq!(theme.errors, error_styles(theme.background, theme.foreground));
+        // The dark base's seven were derived against a near-black page, so none
+        // of them survives the swap: every row is a different colour.
+        assert_ne!(theme.errors[..], Theme::DARK.errors[..]);
+        assert_eq!(theme.errors.len(), Theme::DARK.errors.len());
+    }
 }
 
 /// One colour the configurator can change.

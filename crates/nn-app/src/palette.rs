@@ -59,6 +59,12 @@ impl Palette {
     pub fn new(theme: Theme) -> Palette {
         let mut syntax = [theme.foreground; style::COUNT];
         syntax[..theme.syntax.len()].copy_from_slice(&theme.syntax);
+        // An error list is coloured by which tool wrote the line rather than by
+        // a language's nine slots, so its seven come from the theme and no set
+        // can name them: [`Palette::styled`] leaves them as they are here.
+        for (index, colour) in theme.errors.iter().enumerate() {
+            syntax[style::ERROR_PYTHON as usize + index] = *colour;
+        }
         // A user-defined language that names no colours still has to be
         // readable, so its slots start at the theme's own keyword and string
         // colours rather than at the foreground.
@@ -324,5 +330,41 @@ mod tests {
     fn a_language_with_no_colours_leaves_the_theme_alone() {
         let palette = Palette::new(Theme::DARK).with_udl(&Udl::default());
         assert_eq!(palette, Palette::new(Theme::DARK));
+    }
+
+    #[test]
+    fn an_error_list_is_drawn_in_the_themes_seven() {
+        // The seven slots sit where the scanner writes them, one per class, so a
+        // `.err` file's lines are drawn by the tool that spoke rather than in the
+        // foreground past the nine the theme carries.
+        let palette = Palette::new(Theme::DARK);
+        for (index, colour) in Theme::DARK.errors.iter().enumerate() {
+            let slot = style::ERROR_PYTHON + index as Style;
+            assert_eq!(palette.color(slot), *colour, "slot {slot}");
+            assert_ne!(palette.color(slot), Theme::DARK.foreground, "slot {slot}");
+        }
+        // No other style reaches them: the UDL blocks end at 31 and 39 is past
+        // the seven.
+        assert_eq!(palette.color(style::COUNT as Style), Theme::DARK.foreground);
+        assert_eq!(
+            palette.color(style::UDL_DELIMITER8),
+            Theme::DARK.syntax[style::STRING as usize]
+        );
+    }
+
+    #[test]
+    fn a_language_table_leaves_the_error_colours_alone() {
+        // A set names nine categories per language and the seven are not among
+        // them, so a `stylers.xml` cannot repaint a compiler's output: the theme
+        // is the one place they come from.
+        let set = set_with("errorlist", "ErrorList", style::KEYWORD, Rgb8::new(0x11, 0x22, 0x33));
+        let palette = Palette::styled(Theme::DARK, &set, "ErrorList");
+        for (index, colour) in Theme::DARK.errors.iter().enumerate() {
+            assert_eq!(palette.color(style::ERROR_PYTHON + index as Style), *colour);
+        }
+        // And a user-defined language's own colours do not reach them either.
+        let udl = udl_with(&[(nn_core::udl::slot::KEYWORD1, Rgb8::new(0x4e, 0xc9, 0x4e))]);
+        let palette = Palette::new(Theme::DARK).with_udl(&udl);
+        assert_eq!(palette.color(style::ERROR_GCC), Theme::DARK.errors[1]);
     }
 }

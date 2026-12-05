@@ -48,6 +48,23 @@ pub enum Tone {
     Function,
     Operator,
     Preprocessor,
+
+    /// The seven an error list paints, in [`nn_core::errorlist::STYLES`] order
+    /// above `DEFAULT`.
+    ///
+    /// A compiler's output is not a keyword language: the class that carries
+    /// colour is which tool spoke. Seven tones rather than the one `Text` this
+    /// used to answer, because a cell grid draws a colour per cell and telling
+    /// one tool's message from another's is what the classes are for. The seven
+    /// inks are the theme's own, since a style file has no slot for them.
+    ErrorPython,
+    ErrorGcc,
+    ErrorMs,
+    ErrorCtag,
+    ErrorDiffChanged,
+    ErrorDiffAddition,
+    ErrorDiffDeletion,
+
     /// A line number in the gutter.
     Gutter,
     /// The line number of the caret's line.
@@ -107,14 +124,14 @@ pub enum Tone {
     /// colour behind the glyph.
     MenuHotHover,
 
-    /// The nine tones of the document's own text, on the theme's
-    /// smart-highlight tint.
+    /// The tones of the document's own text -- the nine, and the error list's
+    /// seven -- on the theme's smart-highlight tint.
     ///
-    /// Nine rather than one because a cell names both of its colours and nothing
-    /// else: an occurrence of the word under the caret has to keep the colour
-    /// its syntax gave it, or a comment would be repainted as prose for as long
-    /// as the caret stood on one of its words. [`Tone::lit`] is the way in -- no
-    /// caller writes these variants out.
+    /// One per ink rather than one for all because a cell names both of its
+    /// colours and nothing else: an occurrence of the word under the caret has to
+    /// keep the colour its syntax gave it, or a comment would be repainted as
+    /// prose for as long as the caret stood on one of its words. [`Tone::lit`] is
+    /// the way in -- no caller writes these variants out.
     LitText,
     LitKeyword,
     LitType,
@@ -125,7 +142,16 @@ pub enum Tone {
     LitOperator,
     LitPreprocessor,
 
-    /// The same nine, on the theme's current-line colour.
+    /// The seven an error list paints, on the theme's smart-highlight colour.
+    LitErrorPython,
+    LitErrorGcc,
+    LitErrorMs,
+    LitErrorCtag,
+    LitErrorDiffChanged,
+    LitErrorDiffAddition,
+    LitErrorDiffDeletion,
+
+    /// The same inks, on the theme's current-line colour.
     ///
     /// The band behind the line the caret stands on is the window's own
     /// `Highlight Background`, and it keeps the text's colour there for the same
@@ -139,6 +165,15 @@ pub enum Tone {
     BandFunction,
     BandOperator,
     BandPreprocessor,
+
+    /// The seven an error list paints, on the current-line colour.
+    BandErrorPython,
+    BandErrorGcc,
+    BandErrorMs,
+    BandErrorCtag,
+    BandErrorDiffChanged,
+    BandErrorDiffAddition,
+    BandErrorDiffDeletion,
 
     /// The four colours of the change-history margin.
     ///
@@ -160,7 +195,7 @@ impl Tone {
 
     /// This tone, on the smart-highlight tint.
     ///
-    /// The nine tones a document's own text is drawn in have a tinted twin; the
+    /// Every tone a document's own text is drawn in has a tinted twin; the
     /// furniture has none, because smart highlighting is about the text. A tone
     /// with no twin comes back unchanged, which is what lets the renderer apply
     /// this to every cell of an occurrence without asking what the cell is.
@@ -175,6 +210,13 @@ impl Tone {
             Tone::Function => Tone::LitFunction,
             Tone::Operator => Tone::LitOperator,
             Tone::Preprocessor => Tone::LitPreprocessor,
+            Tone::ErrorPython => Tone::LitErrorPython,
+            Tone::ErrorGcc => Tone::LitErrorGcc,
+            Tone::ErrorMs => Tone::LitErrorMs,
+            Tone::ErrorCtag => Tone::LitErrorCtag,
+            Tone::ErrorDiffChanged => Tone::LitErrorDiffChanged,
+            Tone::ErrorDiffAddition => Tone::LitErrorDiffAddition,
+            Tone::ErrorDiffDeletion => Tone::LitErrorDiffDeletion,
             other => other,
         }
     }
@@ -195,13 +237,20 @@ impl Tone {
             Tone::Function => Tone::BandFunction,
             Tone::Operator => Tone::BandOperator,
             Tone::Preprocessor => Tone::BandPreprocessor,
+            Tone::ErrorPython => Tone::BandErrorPython,
+            Tone::ErrorGcc => Tone::BandErrorGcc,
+            Tone::ErrorMs => Tone::BandErrorMs,
+            Tone::ErrorCtag => Tone::BandErrorCtag,
+            Tone::ErrorDiffChanged => Tone::BandErrorDiffChanged,
+            Tone::ErrorDiffAddition => Tone::BandErrorDiffAddition,
+            Tone::ErrorDiffDeletion => Tone::BandErrorDiffDeletion,
             other => other,
         }
     }
 
     /// Every tone, in the order the escapes are built.
     #[cfg(test)]
-    const ALL: [Tone; 45] = [
+    const ALL: [Tone; 66] = [
         Tone::Text,
         Tone::Keyword,
         Tone::Type,
@@ -211,6 +260,13 @@ impl Tone {
         Tone::Function,
         Tone::Operator,
         Tone::Preprocessor,
+        Tone::ErrorPython,
+        Tone::ErrorGcc,
+        Tone::ErrorMs,
+        Tone::ErrorCtag,
+        Tone::ErrorDiffChanged,
+        Tone::ErrorDiffAddition,
+        Tone::ErrorDiffDeletion,
         Tone::Gutter,
         Tone::GutterActive,
         Tone::Selection,
@@ -234,6 +290,13 @@ impl Tone {
         Tone::LitFunction,
         Tone::LitOperator,
         Tone::LitPreprocessor,
+        Tone::LitErrorPython,
+        Tone::LitErrorGcc,
+        Tone::LitErrorMs,
+        Tone::LitErrorCtag,
+        Tone::LitErrorDiffChanged,
+        Tone::LitErrorDiffAddition,
+        Tone::LitErrorDiffDeletion,
         Tone::BandText,
         Tone::BandKeyword,
         Tone::BandType,
@@ -243,6 +306,13 @@ impl Tone {
         Tone::BandFunction,
         Tone::BandOperator,
         Tone::BandPreprocessor,
+        Tone::BandErrorPython,
+        Tone::BandErrorGcc,
+        Tone::BandErrorMs,
+        Tone::BandErrorCtag,
+        Tone::BandErrorDiffChanged,
+        Tone::BandErrorDiffAddition,
+        Tone::BandErrorDiffDeletion,
         Tone::ChangeModified,
         Tone::ChangeSaved,
         Tone::ChangeRevertedModified,
@@ -318,6 +388,9 @@ impl Palette {
             syntax(style::PREPROCESSOR),
         ];
         let mut pairs: Vec<(Rgb, Rgb)> = ink.to_vec();
+        // The seven an error list paints: the theme's own inks on the page,
+        // because no set can name them and a log is drawn like any other text.
+        pairs.extend(theme.errors.iter().map(|colour| (*colour, theme.background)));
         pairs.extend([
             (theme.gutter_foreground, theme.gutter_background),
             (theme.gutter_active, theme.gutter_background),
@@ -354,11 +427,28 @@ impl Palette {
             ink.iter()
                 .map(|(foreground, _)| (*foreground, theme.smart_highlight)),
         );
+        // The error list's seven take the same tint, for the reason they take a
+        // band: a compiler's output is text, and the word under the caret is as
+        // likely to be a repeated one there as anywhere else.
+        pairs.extend(
+            theme
+                .errors
+                .iter()
+                .map(|colour| (*colour, theme.smart_highlight)),
+        );
         // And once more on the current-line band, which is the window's other
         // background behind a whole line of text.
         pairs.extend(
             ink.iter()
                 .map(|(foreground, _)| (*foreground, theme.current_line)),
+        );
+        // The error list's seven have a band twin too: the caret can stand on a
+        // compiler's line, and a cell cannot carry a tint and an ink at once.
+        pairs.extend(
+            theme
+                .errors
+                .iter()
+                .map(|colour| (*colour, theme.current_line)),
         );
         // The change-history margin: four inks from the shared vocabulary, on the
         // gutter's own background, because the bar stands in the margin beside the
@@ -433,6 +523,10 @@ impl Palette {
 /// two of the last four groups differently is one the window can draw and this
 /// cannot; the words are still told apart from the text around them, which is what
 /// a reader in a terminal is looking for.
+///
+/// The error list's seven are carried rather than mapped, because the same seven
+/// colours exist in both front-ends: the class is which tool wrote the line, and
+/// a cell grid has the tones to spend on telling them apart.
 pub fn tone(style: u8) -> Tone {
     match style {
         style::KEYWORD => Tone::Keyword,
@@ -443,6 +537,13 @@ pub fn tone(style: u8) -> Tone {
         style::FUNCTION => Tone::Function,
         style::OPERATOR => Tone::Operator,
         style::PREPROCESSOR => Tone::Preprocessor,
+        style::ERROR_PYTHON => Tone::ErrorPython,
+        style::ERROR_GCC => Tone::ErrorGcc,
+        style::ERROR_MS => Tone::ErrorMs,
+        style::ERROR_CTAG => Tone::ErrorCtag,
+        style::ERROR_DIFF_CHANGED => Tone::ErrorDiffChanged,
+        style::ERROR_DIFF_ADDITION => Tone::ErrorDiffAddition,
+        style::ERROR_DIFF_DELETION => Tone::ErrorDiffDeletion,
         other if (style::UDL_KEYWORD1..style::UDL_KEYWORD1 + 4).contains(&other) => {
             match other - style::UDL_KEYWORD1 {
                 0 => Tone::Keyword,
@@ -462,6 +563,26 @@ pub fn tone(style: u8) -> Tone {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The ink a tone's escape names, read back out of the sequence: what the
+    /// renderer writes is the only thing a cell is told, so the test reads what
+    /// is written rather than the pair it was built from.
+    fn ink(palette: &Palette, tone: Tone) -> Rgb {
+        let sgr = palette.sgr(tone);
+        assert!(sgr.ends_with('m'), "{tone:?} does not end in `m`");
+        let rest = sgr
+            .strip_prefix("\x1b[38;2;")
+            .unwrap_or_else(|| panic!("{tone:?} sets no foreground"));
+        let (foreground, _) = rest
+            .split_once(";48;2;")
+            .unwrap_or_else(|| panic!("{tone:?} sets no background"));
+        let channels: Vec<u8> = foreground
+            .split(';')
+            .map(|channel| channel.parse().expect("a channel"))
+            .collect();
+        assert_eq!(channels.len(), 3, "{tone:?}");
+        Rgb::new(channels[0], channels[1], channels[2])
+    }
 
     /// A set with one table for `language` that names one slot.
     fn set_with(language: &str, label: &str, slot: u8, colour: nn_core::Rgb8) -> Stylers {
@@ -643,5 +764,49 @@ mod tests {
         // The same theme twice is the same escapes: the renderer compares them
         // to decide whether the screen it wrote is still current.
         assert_eq!(Palette::of(&Theme::LIGHT), light);
+    }
+
+    #[test]
+    fn an_error_list_is_drawn_in_the_themes_seven() {
+        // A `.err` file is a run of messages, and the class that carries colour
+        // is which tool spoke -- so the seven are seven tones rather than the one
+        // plain tone this map used to answer for all of them.
+        let theme = &Theme::DARK;
+        let palette = Palette::of(theme);
+        let rows = nn_core::errorlist::STYLES.iter().skip(1).enumerate();
+        for (index, (slot, name)) in rows.clone() {
+            let drawn = tone(*slot);
+            assert_ne!(drawn, Tone::Text, "{name}");
+            assert_eq!(ink(&palette, drawn), theme.errors[index], "{name}");
+            assert_eq!(palette.background(drawn), theme.background, "{name}");
+            // A log is text, so its seven have the twins the nine do: the ink
+            // stays and the background becomes the tint, then the band.
+            assert_eq!(
+                palette.background(drawn.lit()),
+                theme.smart_highlight,
+                "{name}"
+            );
+            assert_eq!(ink(&palette, drawn.lit()), theme.errors[index], "{name}");
+            assert_eq!(
+                palette.background(drawn.banded()),
+                theme.current_line,
+                "{name}"
+            );
+            assert_eq!(ink(&palette, drawn.banded()), theme.errors[index], "{name}");
+        }
+        // No two classes share a colour: telling two tools apart is the point.
+        let mut seen: Vec<Rgb> = Vec::new();
+        for (index, (_, name)) in rows {
+            assert!(
+                !seen.contains(&theme.errors[index]),
+                "{name} repeats a colour"
+            );
+            seen.push(theme.errors[index]);
+        }
+        // The theme is the only place they come from, so a set cannot repaint
+        // them: `of_language` asks it for the nine and for nothing else.
+        let set = set_with("errorlist", "ErrorList", style::KEYWORD, nn_core::Rgb8::new(1, 2, 3));
+        let styled = Palette::of_language(theme, &set, "ErrorList");
+        assert_eq!(ink(&styled, Tone::ErrorGcc), theme.errors[1]);
     }
 }
