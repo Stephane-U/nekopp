@@ -154,6 +154,19 @@ impl Encoding {
     /// proofs, a declaration is a statement, and the multi-byte layouts are the
     /// best guess available for a file that says nothing.
     pub fn detect(bytes: &[u8]) -> Self {
+        Encoding::detect_with(bytes, None)
+    }
+
+    /// `detect`, with a `hint` standing in for the guess.
+    ///
+    /// A hint is what the file's language knows: MS-DOS Style names OEM-US
+    /// (CP437), because a release note is written in it, and a byte in the
+    /// drawable range is that language's frame rather than the Windows-1252
+    /// punctuation the last two rules would read it as. It ranks where a
+    /// declaration does -- below a BOM and below valid UTF-8, both of which are
+    /// proofs about the bytes rather than about the kind of file, and above the
+    /// multi-byte layouts, which are guesses.
+    pub fn detect_with(bytes: &[u8], hint: Option<Encoding>) -> Self {
         if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
             return Encoding::Utf8Bom;
         }
@@ -172,6 +185,9 @@ impl Encoding {
         // a guess.
         if let Some(declared) = Encoding::declared(bytes) {
             return declared;
+        }
+        if let Some(hint) = hint {
+            return hint;
         }
         // Then the multi-byte sets, whose byte layouts are structured enough to
         // recognise, and before the single-byte guesses below: a Shift-JIS file
@@ -685,6 +701,33 @@ mod tests {
     #[test]
     fn detects_plain_utf8() {
         assert_eq!(Encoding::detect("héllo".as_bytes()), Encoding::Utf8);
+    }
+
+    #[test]
+    fn a_hint_ranks_below_a_proof_and_above_a_guess() {
+        let oem = Some(Encoding::CodePage(CodePage::Oem437));
+        // A BOM is about the bytes and outranks what the kind of file says.
+        assert_eq!(
+            Encoding::detect_with(b"\xFF\xFEh\x00", oem),
+            Encoding::Utf16Le
+        );
+        // So does text that really is UTF-8.
+        assert_eq!(Encoding::detect_with("héllo".as_bytes(), oem), Encoding::Utf8);
+        // Without either, the hint stands where a declaration stands.
+        assert_eq!(
+            Encoding::detect_with(b"\xC9\xCD\xBB", oem),
+            Encoding::CodePage(CodePage::Oem437)
+        );
+        assert_eq!(
+            Encoding::detect_with(b"\x89PNG\r\n", oem),
+            Encoding::CodePage(CodePage::Oem437),
+            "a hint is not asked whether the bytes look like text"
+        );
+        // No hint is the guess `detect` has always made.
+        assert_eq!(
+            Encoding::detect_with(b"\xC9\xCD\xBB", None),
+            Encoding::CodePage(CodePage::Iso8859_1)
+        );
     }
 
     #[test]

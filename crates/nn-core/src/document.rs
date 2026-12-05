@@ -274,7 +274,17 @@ impl Document {
 
     /// Builds a document from raw file bytes, detecting encoding and line endings.
     pub fn from_bytes(bytes: &[u8]) -> Self {
-        let encoding = Encoding::detect(bytes);
+        Self::from_bytes_with(bytes, None)
+    }
+
+    /// Builds a document from raw bytes with `hint` standing in for the guess.
+    ///
+    /// The hint is the language's own default encoding -- see
+    /// [`Encoding::detect_with`] -- and it is what a page of a file too big to
+    /// read whole has to carry, because its bytes are not the whole file's and
+    /// a first page can look like UTF-8 when the rest does not.
+    pub fn from_bytes_with(bytes: &[u8], hint: Option<Encoding>) -> Self {
+        let encoding = Encoding::detect_with(bytes, hint);
         let decoded = encoding.decode(bytes);
         let (text, eol) = EolMode::normalise(&decoded);
         Self::from_rope(Rope::from_str(&text), encoding, eol)
@@ -289,11 +299,15 @@ impl Document {
     /// those apart needs the bytes. See `Document::from_bytes`.
     pub fn from_file(path: impl AsRef<Path>) -> std::io::Result<Self> {
         let path = path.as_ref();
+        // What the kind of file says about its bytes, asked before they are
+        // read: a `.nfo` is CP437 and the reader would otherwise call its frame
+        // Windows-1252 punctuation.
+        let hint = crate::lang::encoding_for_path(path);
         let (rope, encoding, eol) = match stream(path) {
             Ok(streamed) => streamed,
             Err(_) => {
                 let bytes = std::fs::read(path)?;
-                let encoding = Encoding::detect(&bytes);
+                let encoding = Encoding::detect_with(&bytes, hint);
                 let decoded = encoding.decode(&bytes);
                 let (text, eol) = EolMode::normalise(&decoded);
                 (Rope::from_str(&text), encoding, eol)
@@ -1472,7 +1486,9 @@ impl Document {
             std::io::Error::new(std::io::ErrorKind::InvalidInput, "document has no path")
         })?;
         let bytes = std::fs::read(&path)?;
-        let encoding = Encoding::detect(&bytes);
+        // The same answer the file got when it was opened, so a reload does not
+        // quietly re-decode a `.nfo` as Windows-1252.
+        let encoding = Encoding::detect_with(&bytes, crate::lang::encoding_for_path(&path));
         self.adopt(&path, &bytes, encoding);
         Ok(())
     }
@@ -2514,6 +2530,69 @@ mod tests {
     }
 
     #[test]
+    fn a_release_note_is_read_as_the_code_page_it_was_written_in() {
+        // `0xC9 0xCD 0xBB` is the top of a frame in CP437 -- `╔══╗` -- and
+        // `ÉÍ»` read as Windows-1252. The language says which of the two the
+        // file is, so the language decides.
+        let file = Scratch::bytes("board.nfo", b"\xC9\xCD\xCD\xBB\n\xBA hi \xBA\n");
+        let doc = Document::from_file(file.path()).unwrap();
+        assert_eq!(
+            doc.encoding(),
+            Encoding::CodePage(crate::codepage::CodePage::Oem437)
+        );
+        assert_eq!(doc.text(), "╔══╗\n║ hi ║\n");
+    }
+
+    #[test]
+    fn the_code_page_is_the_languages_and_not_the_readers() {
+        // The same bytes in a file of a language that names no encoding are
+        // guessed at as they always were.
+        let file = Scratch::bytes("board.txt", b"\xC9\xCD\xCD\xBB\n");
+        let doc = Document::from_file(file.path()).unwrap();
+        assert_ne!(
+            doc.encoding(),
+            Encoding::CodePage(crate::codepage::CodePage::Oem437)
+        );
+        // And a release note that really is UTF-8 keeps its own answer: the
+        // hint is a fallback, not an instruction.
+        let utf8 = Scratch::bytes("board-utf8.nfo", "╔══╗\n".as_bytes());
+        let doc = Document::from_file(utf8.path()).unwrap();
+        assert_eq!(doc.encoding(), Encoding::Utf8);
+        assert_eq!(doc.text(), "╔══╗\n");
+    }
+
+    #[test]
+    fn a_bom_outranks_the_languages_encoding() {
+        // A UTF-16 release note is still a UTF-16 release note: a mark about
+        // the bytes is worth more than a fact about the kind of file.
+        let mut bytes = vec![0xFF, 0xFE];
+        for unit in "╔═╗".encode_utf16() {
+            bytes.extend_from_slice(&unit.to_le_bytes());
+        }
+        let file = Scratch::bytes("board-utf16.nfo", &bytes);
+        let doc = Document::from_file(file.path()).unwrap();
+        assert_eq!(doc.encoding(), Encoding::Utf16Le);
+        assert_eq!(doc.text(), "╔═╗");
+    }
+
+    #[test]
+    fn a_reload_keeps_the_encoding_the_file_opened_in() {
+        let file = Scratch::bytes("reload.nfo", b"\xC9\xCD\xBB\n");
+        let mut doc = Document::from_file(file.path()).unwrap();
+        assert_eq!(
+            doc.encoding(),
+            Encoding::CodePage(crate::codepage::CodePage::Oem437)
+        );
+        doc.reload().unwrap();
+        assert_eq!(
+            doc.encoding(),
+            Encoding::CodePage(crate::codepage::CodePage::Oem437),
+            "a reload asks the same question the opening did"
+        );
+        assert_eq!(doc.text(), "╔═╗\n");
+    }
+
+    #[test]
     fn save_and_reload_roundtrip() {
         let dir = std::env::temp_dir().join("nn-core-tests");
         std::fs::create_dir_all(&dir).unwrap();
@@ -2639,6 +2718,14 @@ mod tests {
             std::fs::create_dir_all(&dir).unwrap();
             let path = dir.join(name);
             std::fs::write(&path, text).unwrap();
+            Self(path)
+        }
+
+        fn bytes(name: &str, bytes: &[u8]) -> Self {
+            let dir = std::env::temp_dir().join("nn-core-tests");
+            std::fs::create_dir_all(&dir).unwrap();
+            let path = dir.join(name);
+            std::fs::write(&path, bytes).unwrap();
             Self(path)
         }
 

@@ -98,9 +98,11 @@ pub mod style {
 
     /// One past the highest style index any lexer emits.
     ///
-    /// The blocks above leave 9 to 15 and 39 free: the escape-sequence and
-    /// MS-DOS Style languages need a table of their own rather than one style
-    /// each, so room is kept for them.
+    /// The blocks above leave 9 to 15 and 39 free: the escape-sequence
+    /// language needs a table of its own rather than one style each, so room is
+    /// kept for it. MS-DOS Style needs no room of that sort -- it paints two
+    /// styles and the second is Scintilla's own number, 1 -- which is
+    /// [`crate::nfo::DOS`].
     pub const COUNT: usize = 40;
 }
 
@@ -394,6 +396,9 @@ pub struct ConfigLexer {
     /// Whether this is the error list, whose lines are messages rather than
     /// tokens. A field rather than a name compared on every line.
     error_list: bool,
+    /// Whether this is MS-DOS Style, whose lines are a drawing and a sentence
+    /// rather than tokens. A field for the same reason.
+    ms_dos: bool,
 }
 
 impl ConfigLexer {
@@ -405,6 +410,7 @@ impl ConfigLexer {
                 embedding: Some(embedding),
                 outside: embedded::language(embedding.outside).unwrap_or(spec),
                 error_list: false,
+                ms_dos: false,
             },
             None => Self::plain(spec),
         }
@@ -422,6 +428,7 @@ impl ConfigLexer {
             embedding: None,
             outside: spec,
             error_list: spec.name == crate::errorlist::LANGUAGE,
+            ms_dos: spec.name == crate::nfo::LANGUAGE,
         }
     }
 
@@ -508,6 +515,11 @@ impl Lexer for ConfigLexer {
         // message, read whole rather than walked for keywords.
         if self.error_list {
             return crate::errorlist::ErrorListLexer.lex_line(text, state);
+        }
+        // MS-DOS Style is not one either: a line is a drawing and the words
+        // inside it, and neither is a token class.
+        if self.ms_dos {
+            return crate::nfo::NfoLexer.lex_line(text, state);
         }
         let chars: Vec<char> = text.chars().collect();
         match self.embedding {

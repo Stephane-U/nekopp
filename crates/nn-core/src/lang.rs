@@ -110,6 +110,23 @@ impl LangSpec {
         out
     }
 
+    /// The encoding a file of this language opens in, when the language names
+    /// one.
+    ///
+    /// Only MS-DOS Style answers. A release note is OEM-US (CP437) by virtue of
+    /// being one: its frame is the bytes above 0x7F, which read as Windows-1252
+    /// punctuation are line noise and read as CP437 are `╔══╗`. Every other
+    /// language leaves the reader to the bytes, which is what it did before.
+    pub fn default_encoding(&self) -> Option<crate::encoding::Encoding> {
+        if self.name == crate::nfo::LANGUAGE {
+            Some(crate::encoding::Encoding::CodePage(
+                crate::codepage::CodePage::Oem437,
+            ))
+        } else {
+            None
+        }
+    }
+
     /// Whether `word` is one of this language's keywords.
     pub fn is_keyword(&self, word: &str) -> bool {
         if self.fold_case {
@@ -1544,6 +1561,7 @@ pub fn for_extension(ext: &str) -> Option<usize> {
         "nim" | "nims" => "Nim",
         "ninja" => "Ninja",
         "nix" => "Nix",
+        "nfo" => "MS-DOS Style",
         "nsi" | "nsh" => "NSIS",
         "nu" => "Nushell",
         "mm" => "Objective-C",
@@ -1770,6 +1788,7 @@ const FIRST_EXTENSIONS: &[(&str, &str)] = &[
     ("nim",                    "Nim"),
     ("ninja",                  "Ninja"),
     ("nix",                    "Nix"),
+    ("nfo",           "MS-DOS Style"),
     ("nsi",                   "NSIS"),
     ("nu",                "Nushell"),
     ("mm",            "Objective-C"),
@@ -1863,6 +1882,25 @@ pub fn for_path(path: &std::path::Path, first_line: &str) -> Option<usize> {
         .or_else(|| for_shebang(first_line))
 }
 
+/// The encoding the file at `path` opens in, when its language names one.
+///
+/// File name and extension only, which is the part of [`for_path`] that needs
+/// no bytes: a `#!` line cannot be read before the file is decoded, so it
+/// cannot decide the decoding.
+pub fn encoding_for_path(path: &std::path::Path) -> Option<crate::encoding::Encoding> {
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default();
+    for_file_name(name)
+        .or_else(|| {
+            path.extension()
+                .and_then(|ext| ext.to_str())
+                .and_then(for_extension)
+        })
+        .and_then(|index| LANGS[index].default_encoding())
+}
+
 /// The language whose key is `key`, if there is one.
 pub fn by_key(key: &str) -> Option<usize> {
     LANGS.iter().position(|spec| spec.key() == key)
@@ -1943,6 +1981,41 @@ mod tests {
         assert_eq!(for_path(path("/x/a.py"), "#!/bin/sh"), by_name("Python"));
         assert_eq!(for_path(path("/x/notes"), ""), None);
         assert_eq!(for_path(path("/x/notes"), "plain text"), None);
+    }
+
+    #[test]
+    fn a_release_note_is_the_ms_dos_style_language() {
+        let path = std::path::Path::new;
+        let index = for_path(path("/x/board.nfo"), "").expect("`.nfo` names the language");
+        assert_eq!(LANGS[index].name, "MS-DOS Style");
+        // The Save As row appends the same suffix, so the two tables agree.
+        assert_eq!(first_extension("MS-DOS Style"), Some("nfo"));
+        assert_eq!(
+            LANGS[index].key(),
+            "ms_dos_style",
+            "a shortcut file keeps its key"
+        );
+    }
+
+    #[test]
+    fn only_the_ms_dos_style_names_an_encoding() {
+        let path = std::path::Path::new;
+        assert_eq!(
+            encoding_for_path(path("/x/board.nfo")),
+            Some(crate::encoding::Encoding::CodePage(
+                crate::codepage::CodePage::Oem437
+            ))
+        );
+        // A file of a language that names none leaves the reader to its bytes.
+        assert_eq!(encoding_for_path(path("/x/a.rs")), None);
+        assert_eq!(encoding_for_path(path("/x/notes")), None);
+        // One language answers, and it is the only one.
+        let answering: Vec<&str> = LANGS
+            .iter()
+            .filter(|spec| spec.default_encoding().is_some())
+            .map(|spec| spec.name)
+            .collect();
+        assert_eq!(answering, ["MS-DOS Style"]);
     }
 
     #[test]

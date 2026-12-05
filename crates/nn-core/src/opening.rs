@@ -141,7 +141,9 @@ pub fn open(path: &Path) -> std::io::Result<Opening> {
     if let Some(newline) = page.iter().rposition(|&byte| byte == b'\n') {
         page.truncate(newline + 1);
     }
-    let mut preview = Document::from_bytes(&page);
+    // The page is decoded with the same answer the whole file will be, so the
+    // two halves of the document do not disagree about their encoding.
+    let mut preview = Document::from_bytes_with(&page, crate::lang::encoding_for_path(path));
     preview.set_path(path);
     preview.set_read_only(true);
     preview.mark_clean();
