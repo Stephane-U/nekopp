@@ -85,8 +85,34 @@ pub fn scan_with(
     }
 }
 
-/// "No symbols", "1 symbol" or "3 symbols", for the header above the list.
+/// The folder a language's own definition file belongs in, made and named.
 ///
+/// `FunctionLists::user_dir()` is `<config>/npp/functionList`, and this answers
+/// it after making it: the row that asks is the one a reader uses to put a file
+/// there by hand, and a row that opened a folder nobody had created yet would
+/// open nothing. The desktop call stays with the shell, which owns its message
+/// line -- this answers a path, not a promise that a file manager appeared. A
+/// machine with no configuration directory gets the sentence the folder row of
+/// the languages has always given.
+pub fn definitions_folder() -> Result<std::path::PathBuf, String> {
+    made(FunctionLists::user_dir())
+}
+
+/// The same rule over a folder handed in.
+///
+/// Split from the line above so a test can name a scratch folder instead of
+/// moving the process's configuration directory, which every test in the crate
+/// would then share.
+fn made(dir: Option<std::path::PathBuf>) -> Result<std::path::PathBuf, String> {
+    let Some(dir) = dir else {
+        return Err("No configuration directory".to_string());
+    };
+    std::fs::create_dir_all(&dir)
+        .map_err(|err| format!("cannot make {}: {err}", dir.display()))?;
+    Ok(dir)
+}
+
+/// "No symbols", "1 symbol" or "3 symbols", for the header above the list.
 /// Nothing found is said in words rather than counted as nought: the list is
 /// opened by a command, and a header reading "0 symbols" under a command that
 /// was just run looks like the command failed.
@@ -153,6 +179,28 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn the_definitions_folder_is_made_where_it_is_asked_for() {
+        let scratch = Scratch::new("definitions");
+        let folder = scratch.0.join("functionList");
+        // Not there yet: the row that opens it is a reader's way of putting a
+        // file in, and a row that opened a folder nobody had made would open
+        // nothing.
+        assert_eq!(made(Some(folder.clone())), Ok(folder.clone()));
+        assert!(folder.is_dir(), "the folder was not made");
+        // The row is one a reader presses more than once, and a press on a
+        // folder that is already there must neither fail nor empty it.
+        std::fs::write(folder.join("python.xml"), PYTHON).expect("a definition");
+        assert_eq!(made(Some(folder.clone())), Ok(folder.clone()));
+        assert!(folder.join("python.xml").is_file(), "a definition was lost");
+        // A machine with no configuration directory is told so in the words the
+        // folder row of the languages has always used.
+        assert_eq!(
+            made(None),
+            Err("No configuration directory".to_string())
+        );
     }
 
     /// Python's definition, whose name sits behind a look-behind.

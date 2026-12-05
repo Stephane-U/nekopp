@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="Άνοιγμα φακέλου που το περιέχει στην Εξερεύνηση"/>
                 <Item id="Open File" name="Άνοιγμα αρχείου"/>
                 <Item id="Open Folder as Workspace..." name="Άνοιγμα φακέλου ως χώρου εργασίας..."/>
+                <Item id="Open Function List folder..." name="Άνοιγμα φακέλου λίστας συναρτήσεων..."/>
                 <Item id="Open Plugins Folder..." name="Άνοιγμα φακέλου πρόσθετων..."/>
                 <Item id="Reload Plugins" name="Επαναφόρτωση πρόσθετων"/>
                 <Item id="Manage Plugins..." name="Διαχείριση προσθέτων..."/>

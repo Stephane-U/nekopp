@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="Abrir carpeta contenedora en el Explorador"/>
                 <Item id="Open File" name="Abrir archivo"/>
                 <Item id="Open Folder as Workspace..." name="Abrir carpeta como espacio de trabajo..."/>
+                <Item id="Open Function List folder..." name="Abrir la carpeta de la lista de funciones..."/>
                 <Item id="Open Plugins Folder..." name="Abrir carpeta de complementos..."/>
                 <Item id="Reload Plugins" name="Recargar complementos"/>
                 <Item id="Manage Plugins..." name="Gestionar plugins..."/>

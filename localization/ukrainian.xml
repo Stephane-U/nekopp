@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="Відкрити теку, що містить, у Провіднику"/>
                 <Item id="Open File" name="Відкрити файл"/>
                 <Item id="Open Folder as Workspace..." name="Відкрити теку як робочу область..."/>
+                <Item id="Open Function List folder..." name="Відкрити теку списку функцій..."/>
                 <Item id="Open Plugins Folder..." name="Відкрити теку плагінів..."/>
                 <Item id="Reload Plugins" name="Перезавантажити плагіни"/>
                 <Item id="Manage Plugins..." name="Керування плагінами..."/>

@@ -3233,6 +3233,14 @@ association that selects a language by Notepad++'s numeric `langID` -- this buil
 has no such table -- and the pre-8.0 single `functionList.xml`, which Notepad++ 8
 does not read either.
 
+The folder is made and opened from the editor: `Language > User Defined Language >
+Open Function List folder...` creates `functionList` when it is not there and
+hands it to the desktop's file manager, which is the gesture
+`Open User Defined Language folder...` makes for languages. A definition of one's
+own is a file dropped in by hand -- this build never writes one -- so the row
+exists to save the reader from knowing the path. The folder is read at start, once,
+so a file put there while the editor is running is used from the next launch.
+
 ### Word completion and parameter hints
 
 `Ctrl+Space` completes from the words already in the document. There is no

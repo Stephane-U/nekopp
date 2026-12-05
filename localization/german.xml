@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="Enthaltenden Ordner im Datei-Explorer öffnen"/>
                 <Item id="Open File" name="Datei öffnen"/>
                 <Item id="Open Folder as Workspace..." name="Ordner als Arbeitsbereich öffnen..."/>
+                <Item id="Open Function List folder..." name="Ordner für Funktionsliste öffnen..."/>
                 <Item id="Open Plugins Folder..." name="Plugin-Ordner öffnen..."/>
                 <Item id="Reload Plugins" name="Plugins neu laden"/>
                 <Item id="Manage Plugins..." name="Plugins verwalten..."/>

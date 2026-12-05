@@ -302,6 +302,7 @@
                 <Item id="Open Containing Folder in Explorer" name="פתיחת התיקייה המכילה בסייר הקבצים"/>
                 <Item id="Open File" name="פתיחת קובץ"/>
                 <Item id="Open Folder as Workspace..." name="פתיחת תיקייה כסביבת עבודה..."/>
+                <Item id="Open Function List folder..." name="פתיחת תיקיית רשימת הפונקציות..."/>
                 <Item id="Open Plugins Folder..." name="פתיחת תיקיית התוספים..."/>
                 <Item id="Reload Plugins" name="טעינה מחדש של תוספים"/>
                 <Item id="Manage Plugins..." name="ניהול תוספים..."/>

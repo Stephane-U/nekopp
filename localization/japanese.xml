@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="エクスプローラーで格納フォルダを開く"/>
                 <Item id="Open File" name="ファイルを開く"/>
                 <Item id="Open Folder as Workspace..." name="フォルダをワークスペースとして開く..."/>
+                <Item id="Open Function List folder..." name="関数リストのフォルダーを開く..."/>
                 <Item id="Open Plugins Folder..." name="プラグインフォルダを開く..."/>
                 <Item id="Reload Plugins" name="プラグインを再読み込み"/>
                 <Item id="Manage Plugins..." name="プラグインの管理..."/>

@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="Открыть папку с файлом в Explorer"/>
                 <Item id="Open File" name="Открыть файл"/>
                 <Item id="Open Folder as Workspace..." name="Открыть папку как рабочую область..."/>
+                <Item id="Open Function List folder..." name="Открыть папку списка функций..."/>
                 <Item id="Open Plugins Folder..." name="Открыть папку плагинов..."/>
                 <Item id="Reload Plugins" name="Перезагрузить плагины"/>
                 <Item id="Manage Plugins..." name="Управление плагинами..."/>

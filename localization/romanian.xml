@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="Deschide folderul care conține în Explorer"/>
                 <Item id="Open File" name="Deschide fișier"/>
                 <Item id="Open Folder as Workspace..." name="Deschide folder ca spațiu de lucru..."/>
+                <Item id="Open Function List folder..." name="Deschide dosarul listei de funcții..."/>
                 <Item id="Open Plugins Folder..." name="Deschide folderul modulelor..."/>
                 <Item id="Reload Plugins" name="Reîncarcă modulele"/>
                 <Item id="Manage Plugins..." name="Gestionează modulele..."/>

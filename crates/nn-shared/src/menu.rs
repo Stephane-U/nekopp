@@ -1515,7 +1515,14 @@ pub fn language_items(names: &[String], problems: &[String]) -> Vec<Item> {
         vec![
             Item::new("Define your language...", Action::DefineLanguage),
             Item::new("Open User Defined Language folder...", Action::OpenUdlFolder),
-            // The folder above is a place to drop a file in by hand. These two
+            // The folder the Function List reads its definitions from, opened
+            // the same way and for the same reason: one file per language, and
+            // a reader who wants one of their own has to put it there by hand.
+            Item::new(
+                "Open Function List folder...",
+                Action::OpenFunctionListFolder,
+            ),
+            // The folders above are places to drop a file in by hand. These two
             // are the same exchange without leaving the editor: a definition
             // that came from somewhere lands in the folder, and the one in
             // front is written out as a document of its own.

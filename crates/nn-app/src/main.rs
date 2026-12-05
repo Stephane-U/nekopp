@@ -12114,6 +12114,26 @@ impl State {
         }
     }
 
+    /// Opens the directory the Function List's definitions are read from.
+    ///
+    /// The gesture `open_udl_folder` makes for languages, for the other folder
+    /// a reader fills by hand: `functionList/<language>.xml`, one file per
+    /// language, read at start and never written by this program. The folder is
+    /// made when it is not there, and what happened is said in the status bar
+    /// rather than on stderr, because a row that quietly did nothing reads as a
+    /// row that is broken.
+    fn open_function_list_folder(&mut self) {
+        let message = match nn_shared::symbols::definitions_folder() {
+            Ok(dir) => match nn_app::desktop::open_path(&dir) {
+                Ok(()) => nn_shared::host::opened(&dir),
+                Err(err) => nn_shared::host::cannot_open_folder(&err),
+            },
+            Err(reason) => reason,
+        };
+        self.status.set_message(Some(message));
+        self.window.request_redraw();
+    }
+
     /// Rebuilds the Language menu from the current set.
     ///
     /// The lines the file held that no language could be made of go with the
@@ -14578,6 +14598,7 @@ impl nn_shared::host::Host for State {
             Action::EditContextMenu => self.edit_context_menu(),
             Action::DefineLanguage => self.define_language(),
             Action::OpenUdlFolder => self.open_udl_folder(),
+            Action::OpenFunctionListFolder => self.open_function_list_folder(),
             Action::UdlCollection => {
                 nn_app::desktop::open_url("https://github.com/notepad-plus-plus/userDefinedLanguages")
                     .ok();

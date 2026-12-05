@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="İçeren klasörü Gezgin'de aç"/>
                 <Item id="Open File" name="Dosya aç"/>
                 <Item id="Open Folder as Workspace..." name="Klasörü çalışma alanı olarak aç..."/>
+                <Item id="Open Function List folder..." name="İşlev listesi klasörünü aç..."/>
                 <Item id="Open Plugins Folder..." name="Eklentiler klasörünü aç..."/>
                 <Item id="Reload Plugins" name="Eklentileri yeniden yükle"/>
                 <Item id="Manage Plugins..." name="Eklentileri yönet..."/>

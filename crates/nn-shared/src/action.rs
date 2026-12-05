@@ -306,6 +306,8 @@ pub enum Action {
     DefineLanguage,
     /// Open the directory the user-defined languages live in.
     OpenUdlFolder,
+    /// Open the directory the Function List's definition files live in.
+    OpenFunctionListFolder,
     /// Open the page Notepad++ points at for ready-made languages.
     UdlCollection,
     /// Read a `userDefineLang.xml` that came from elsewhere into the folder.
@@ -796,6 +798,7 @@ impl Action {
             Action::EditContextMenu => "edit_context_menu",
             Action::DefineLanguage => "define_language",
             Action::OpenUdlFolder => "open_udl_folder",
+            Action::OpenFunctionListFolder => "open_function_list_folder",
             Action::UdlCollection => "udl_collection",
             Action::ImportLanguage => "import_language",
             Action::ExportLanguage => "export_language",

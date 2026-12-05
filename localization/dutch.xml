@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="Bevattende map openen in Verkenner"/>
                 <Item id="Open File" name="Bestand openen"/>
                 <Item id="Open Folder as Workspace..." name="Map als werkruimte openen..."/>
+                <Item id="Open Function List folder..." name="Map met functielijst openen..."/>
                 <Item id="Open Plugins Folder..." name="Plug-inmap openen..."/>
                 <Item id="Reload Plugins" name="Plug-ins herladen"/>
                 <Item id="Manage Plugins..." name="Plugins beheren..."/>

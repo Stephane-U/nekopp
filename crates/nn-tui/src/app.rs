@@ -9893,6 +9893,24 @@ impl nn_shared::host::Host for App {
                 },
                 None => self.say("No configuration directory", false),
             },
+            // The folder the Function List reads its definitions from, opened
+            // through the same rule the window uses -- `nn_shared::symbols`
+            // makes it and names it -- and said on the line under the text, for
+            // the reason the row above is: a terminal has no file manager of
+            // its own to show the reader what happened.
+            Action::OpenFunctionListFolder => match nn_shared::symbols::definitions_folder() {
+                Ok(dir) => match nn_shared::desktop::open_path(&dir) {
+                    Ok(()) => {
+                        let said = nn_shared::host::opened(&dir);
+                        self.say(&said, false);
+                    }
+                    Err(error) => {
+                        let said = nn_shared::host::cannot_open_folder(&error);
+                        self.say(&said, true);
+                    }
+                },
+                Err(reason) => self.say(&reason, true),
+            },
             // The collection the window opens, at the address it opens: one
             // constant in `nn_shared::links` would be the second place to keep it
             // in step, and this row is one row.
@@ -19701,6 +19719,38 @@ mod tests {
             "{rows:?}"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_function_list_folder_row_says_why_when_it_cannot_make_the_folder() {
+        // The row opens `functionList` in the desktop's file manager, which a
+        // test must not start -- the same reason the window's folder rows are
+        // never pressed here. What is testable is the half before it: the folder
+        // is made, and a folder that cannot be made is said on the line under
+        // the text rather than leaving a row that looks like a keystroke that
+        // did nothing.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home =
+            std::env::temp_dir().join(format!("npp-tui-fnlist-folder-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).expect("a folder");
+        // A file where the application's directory should be: there is nothing
+        // below it to make the folder in.
+        std::fs::write(home.join("npp"), b"not a folder").expect("a file");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        let mut app = app("one\n");
+        app.run(Action::OpenFunctionListFolder);
+        let said = app.message().unwrap_or_default().to_string();
+        assert!(said.starts_with("cannot make "), "{said}");
+        assert!(said.contains("functionList"), "{said}");
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]

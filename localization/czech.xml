@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="Otevřít nadřazenou složku v Průzkumníku"/>
                 <Item id="Open File" name="Otevřít soubor"/>
                 <Item id="Open Folder as Workspace..." name="Otevřít složku jako pracovní prostor..."/>
+                <Item id="Open Function List folder..." name="Otevřít složku seznamu funkcí..."/>
                 <Item id="Open Plugins Folder..." name="Otevřít složku modulů..."/>
                 <Item id="Reload Plugins" name="Znovu načíst moduly"/>
                 <Item id="Manage Plugins..." name="Spravovat zásuvné moduly..."/>

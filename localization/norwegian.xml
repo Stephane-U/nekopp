@@ -299,6 +299,7 @@
                 <Item id="Open Containing Folder in Explorer" name="Åpne den inneholdende mappen i Utforskeren"/>
                 <Item id="Open File" name="Åpne fil"/>
                 <Item id="Open Folder as Workspace..." name="Åpne mappe som arbeidsområde..."/>
+                <Item id="Open Function List folder..." name="Åpne mappen for funksjonslisten..."/>
                 <Item id="Open Plugins Folder..." name="Åpne utvidelsesmappe..."/>
                 <Item id="Reload Plugins" name="Last utvidelser på nytt"/>
                 <Item id="Manage Plugins..." name="Administrer plugins..."/>

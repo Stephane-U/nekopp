@@ -1211,6 +1211,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::OpenContainingFolder
             | Action::OpenContainingFolderCmd
             | Action::OpenContainingFolderPowerShell
+            | Action::OpenFunctionListFolder
             | Action::OpenInDefaultViewer
             | Action::OpenInNewInstance
             | Action::OpenPluginsFolder
