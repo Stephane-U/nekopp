@@ -185,6 +185,15 @@ pub enum Tone {
     ChangeSaved,
     ChangeRevertedModified,
     ChangeRevertedOriginal,
+
+    /// The mark a plugin put on a line, in the gutter's first margin cell.
+    ///
+    /// Last again, for the reason the bookmark and the change-history columns
+    /// are: a tone added in the middle would repaint every tone after it. The
+    /// ink is the theme's link colour, which is the one colour every palette
+    /// keeps for something that is more than text, and the paper is the gutter's
+    /// own, because the mark stands beside the line number.
+    PluginMark,
 }
 
 impl Tone {
@@ -250,7 +259,7 @@ impl Tone {
 
     /// Every tone, in the order the escapes are built.
     #[cfg(test)]
-    const ALL: [Tone; 66] = [
+    const ALL: [Tone; 67] = [
         Tone::Text,
         Tone::Keyword,
         Tone::Type,
@@ -317,6 +326,7 @@ impl Tone {
         Tone::ChangeSaved,
         Tone::ChangeRevertedModified,
         Tone::ChangeRevertedOriginal,
+        Tone::PluginMark,
     ];
 }
 
@@ -458,6 +468,9 @@ impl Palette {
             (changelog::SAVED, theme.gutter_background),
             (changelog::REVERTED_MODIFIED, theme.gutter_background),
             (changelog::REVERTED_ORIGINAL, theme.gutter_background),
+            // The mark a plugin put on a line: the theme's link colour on the
+            // gutter's paper, beside the number it belongs to.
+            (theme.link, theme.gutter_background),
         ]);
         Palette {
             backgrounds: pairs.iter().map(|(_, background)| *background).collect(),

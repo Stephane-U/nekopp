@@ -216,13 +216,17 @@ fn status_tone(status: Status) -> Tone {
 }
 
 /// The columns a line number takes: the digits of the longest, then the two
-/// margin cells a bookmark and a fold are drawn in, and the change-history cell
-/// last when that column is switched on.
+/// margin cells a bookmark and a fold are drawn in, the plugin's mark when the
+/// document carries one, and the change-history cell last when that column is
+/// switched on.
 ///
-/// The order is the window's, and Notepad++'s: the number, the bookmarks, the
-/// folds, then the change history against the text.
-fn gutter_width(doc: &Document, history: bool) -> usize {
-    doc.len_lines().to_string().len() + 2 + usize::from(history)
+/// The order is the window's, and Notepad++'s: the number, the plugin's mark
+/// against it, the bookmarks, the folds, then the change history against the
+/// text. The plugin's cell is the one that comes and goes: a document with no
+/// plugin marks in it gives the column back rather than leaving a blank one, so
+/// an installation with no plugins draws exactly the gutter it always drew.
+fn gutter_width(doc: &Document, history: bool, plugin: bool) -> usize {
+    doc.len_lines().to_string().len() + 2 + usize::from(history) + usize::from(plugin)
 }
 
 impl Viewport {
@@ -234,7 +238,7 @@ impl Viewport {
     /// documents start their text at different columns. That is why the gutter
     /// belongs to the viewport rather than to the frame.
     fn of(tab: &Tab, rect: Rect, history: bool) -> Viewport {
-        let gutter = gutter_width(&tab.editor.doc, history);
+        let gutter = gutter_width(&tab.editor.doc, history, tab.plugin_marks.has_markers());
         Viewport {
             top: rect.top,
             bottom: rect.top + rect.rows,
@@ -317,6 +321,12 @@ pub struct Tab {
     /// reaches. An empty range is a document with nothing written yet.
     styled_from: usize,
     styled_to: usize,
+    /// What a plugin put on this document: a mark on a line, a range coloured.
+    ///
+    /// Kept on the tab rather than in the shell, because a mark belongs to the
+    /// text it was put on: closing the document takes its marks with it, and
+    /// that is the whole of `Outcome::{markers, indicators}`' lifetime here.
+    plugin_marks: nn_shared::pluginmarks::Marks,
     /// What a plugin-coloured document still has to be coloured.
     ///
     /// A plugin's lexer borrows the host, which a tab does not have, so a tab
@@ -456,6 +466,7 @@ impl Tab {
             styled_from: 0,
             styled_to: 0,
             plugin_pending: PluginPending::Nothing,
+            plugin_marks: nn_shared::pluginmarks::Marks::default(),
             scroll_line: 0,
             scroll_col: 0,
             scroll_seg: 0,
@@ -635,6 +646,9 @@ fn poll_tab(tab: &mut Tab, update_silently: bool) -> Polled {
         return Polled::Nothing;
     }
     tab.relex();
+    // A plugin's mark is a line and a range, and both were about the text the
+    // file no longer holds.
+    tab.plugin_marks.clear();
     let caret = tab.editor.caret();
     tab.editor.set_caret(caret);
     Polled::Reloaded
@@ -2491,6 +2505,9 @@ impl App {
         tab.editor.clear_history();
         tab.saved_depth = 0;
         tab.relex();
+        // A plugin's mark is a line and a range, and both were about the text
+        // the file no longer holds.
+        tab.plugin_marks.clear();
         // The caret may now be past the end of a shorter file.
         let caret = tab.editor.caret();
         tab.editor.set_caret(caret);
@@ -2638,6 +2655,13 @@ impl App {
         if let Some(status) = &outcome.status {
             self.set_plugin_field(status);
         }
+        // What the plugin marked, as the whole of what it has marked: the host
+        // has already applied its own clears and its cap, so this replaces the
+        // list rather than adding to it -- and an empty list is a plugin that
+        // took its marks back, which is why it is not skipped.
+        self.tab_mut()
+            .plugin_marks
+            .set(&outcome.markers, &outcome.indicators);
         match outcome.log.len() {
             0 => {}
             1 => self.say(&outcome.log[0], false),
@@ -8339,7 +8363,8 @@ impl App {
     }
 
     /// Puts the line number, right-aligned, at the left of `row`, then the
-    /// margin cells: the bookmark's, the fold's, and the change history's.
+    /// margin cells: the plugin's mark, the bookmark's, the fold's, and the
+    /// change history's.
     #[allow(clippy::too_many_arguments)]
     fn draw_gutter(
         &self,
@@ -8353,9 +8378,12 @@ impl App {
         margin: &Margin,
     ) {
         // The change-history cell is last, against the text, so everything after
-        // the number moves one column left when the column is off.
+        // the number moves one column left when the column is off. The plugin's
+        // cell is the first margin and only there when the document carries a
+        // mark, so a document with none of them draws the gutter it always drew.
         let history = usize::from(self.settings.change_history);
-        if gutter <= left + 2 + history {
+        let plugin = usize::from(tab.plugin_marks.has_markers());
+        if gutter <= left + 2 + history + plugin {
             return;
         }
         // The lit number is the one indicator a cell grid always has, so it is
@@ -8369,13 +8397,28 @@ impl App {
         } else {
             Tone::Gutter
         };
-        let number = format!("{:>width$}", line + 1, width = gutter - left - 2 - history);
+        let number = format!(
+            "{:>width$}",
+            line + 1,
+            width = gutter - left - 2 - history - plugin
+        );
         grid.text(row, left, &number, tone);
-        // The two cells between the number and the text are the margins, as they
-        // are in the window: a dot on the lines that carry a bookmark, then the
-        // fold -- a triangle pointing right on a collapsed block, down on one that
-        // can be collapsed, and the gutter's own blank everywhere else, so the
-        // numbers never shift.
+        // The cells between the number and the text are the margins, as they are
+        // in the window: the mark a plugin put on the line, then a dot on the
+        // lines that carry a bookmark, then the fold -- a triangle pointing right
+        // on a collapsed block, down on one that can be collapsed, and the
+        // gutter's own blank everywhere else, so the numbers never shift.
+        if plugin == 1 {
+            // A thin vertical stroke against the number, which is the bar the
+            // window draws in the same margin: a mark is a line, not a shape, and
+            // a cell has one glyph to say a line is marked.
+            let (glyph, cell) = if tab.plugin_marks.marked(line) {
+                ('\u{2502}', Tone::PluginMark)
+            } else {
+                (' ', tone)
+            };
+            grid.put(row, gutter - 3 - history, glyph, cell);
+        }
         let bookmark = gutter - 2 - history;
         if tab.editor.doc.is_bookmarked(line) {
             grid.put(row, bookmark, '\u{2022}', Tone::Bookmark);
@@ -8544,6 +8587,10 @@ impl App {
         // The lines, one after another, each taking as many rows as it needs:
         // one while wrapping is off, a screenful or more for a long line while
         // it is on.
+        // The ranges a plugin coloured, read once for the pane and in
+        // characters, which is what a cell is counted in: the host keeps them in
+        // bytes, because a byte is what a plugin can measure.
+        let plugin = tab.plugin_marks.ranges(&tab.editor.doc);
         // The change-history bars, read once for the pane: a margin rebuilt per
         // line would walk the whole undo stack for every row on the screen.
         let margin = Margin::of(
@@ -8583,6 +8630,7 @@ impl App {
                 skip,
                 wrap,
                 lit,
+                &plugin,
             );
             if drawn.caret.is_some() {
                 caret_cell = drawn.caret;
@@ -8619,6 +8667,7 @@ impl App {
         skip: usize,
         wrap: bool,
         lit: &[Range<usize>],
+        plugin: &[Range<usize>],
     ) -> Drawn {
         let line_start = tab.editor.doc.line_to_char(line);
         let tab_width = usize::from(self.settings.tab_width).max(1);
@@ -8643,6 +8692,10 @@ impl App {
         // that only ever moves forward answers "is this cell lit" in a
         // comparison or two, instead of a scan of the list per character.
         let mut lit_at = lit.partition_point(|range| range.end <= line_start);
+        // Where a plugin's coloured range stands, found the same way and for the
+        // same reason: the ranges are in document order and the characters are
+        // walked in order, so one forward cursor is a comparison per cell.
+        let mut plugin_at = plugin.partition_point(|range| range.end <= line_start);
         // Whether this line is the one under the caret and the preferences row
         // asks for a band behind it. The band is the lowest of the backgrounds --
         // the window paints it before the search marks and the smart highlight --
@@ -8679,6 +8732,15 @@ impl App {
             let lit_here = lit
                 .get(lit_at)
                 .is_some_and(|range| range.start <= char_index);
+            while plugin
+                .get(plugin_at)
+                .is_some_and(|range| range.end <= char_index)
+            {
+                plugin_at += 1;
+            }
+            let plugin_here = plugin
+                .get(plugin_at)
+                .is_some_and(|range| range.start <= char_index);
             let tone = if here {
                 Tone::Caret
             } else if !unselected
@@ -8692,8 +8754,12 @@ impl App {
                 // keyword stays a keyword, which is what the window's own
                 // rectangle leaves it as. The band is the background a cell gets
                 // when nothing else is on it.
+                // A plugin's range takes the tint the smart highlight takes,
+                // because a cell has one background for text a mark stands on
+                // and the ink has to stay the language's: the window draws the
+                // same rectangle in the same colour behind the same characters.
                 let tone = palette::tone(tab.editor.doc.style_at(char_index));
-                if lit_here {
+                if lit_here || plugin_here {
                     tone.lit()
                 } else if banded {
                     tone.banded()
@@ -10782,7 +10848,11 @@ mod tests {
     /// setting: a test that computed the text's first column from the number of
     /// digits alone would be a column out whenever the column is on.
     fn gutter_of(app: &App) -> usize {
-        gutter_width(&app.tab().editor.doc, app.settings.change_history)
+        gutter_width(
+            &app.tab().editor.doc,
+            app.settings.change_history,
+            app.tab().plugin_marks.has_markers(),
+        )
     }
 
     /// The same app with the settings every launch has: the bar on screen.
@@ -15165,6 +15235,64 @@ mod tests {
         app.tabs[1].editor.doc.set_path(std::path::Path::new("/tmp/notes/b.txt"));
         app.run_plugin(0, 0);
         assert_eq!(app.message(), Some("/tmp/notes/a.txt; two"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_plugin_s_mark_is_a_margin_cell_and_its_range_is_a_tint() {
+        let dir = plugin_dir("marks");
+        // The fixture marks line 1 and colours the first two bytes of the
+        // document, which is one character each on a line of ASCII.
+        std::fs::write(
+            dir.join("npp_marks.wasm"),
+            nn_core::plugin::fixture::mark_module(),
+        )
+        .expect("write");
+        let mut app = app("alpha\nbeta\n");
+        // The change-history column off, so the arithmetic below is the plugin's
+        // own: with it on the gutter is one wider for a reason this row did not
+        // add. Smart highlighting is off for the same reason -- the word under
+        // the caret would be tinted as well, and the two tints are one colour.
+        app.settings_mut().change_history = false;
+        app.settings_mut().smart_highlight = false;
+        app.apply_settings();
+        app.set_plugins(Plugins::new(Some(dir.clone()), &["Marks".to_string()]));
+        // Nothing marked yet: the number and its two margin cells, and the text
+        // from the fourth column.
+        let before = drawn(&mut app, 40, 4);
+        assert!(before[0].starts_with("1  alpha"), "{:?}", before[0]);
+        app.run_plugin(0, 0);
+        assert!(app.tab().plugin_marks.marked(1));
+        assert!(!app.tab().plugin_marks.marked(0));
+        let after = drawn(&mut app, 40, 4);
+        // A column for the mark, and the mark on the line the plugin named and
+        // nowhere else. The text moves one column right on every row, because a
+        // gutter is one width for the document.
+        assert!(after[0].starts_with("1   alpha"), "{:?}", after[0]);
+        assert!(after[1].starts_with("2\u{2502}  beta"), "{:?}", after[1]);
+        // The range, in the tint the smart highlight uses: a cell has one
+        // background for text a mark stands on, and the ink stays the
+        // language's -- which is what the window's rectangle leaves it as.
+        let mut grid = Grid::new(40, 4);
+        app.draw(&mut grid);
+        // The caret is on the first of the two, and a caret is drawn as itself:
+        // the tint is a background and the caret is what the reader is looking
+        // for. The cell after it keeps the tint -- which wins over the band the
+        // caret's line is drawn on, as the smart highlight does -- and the third
+        // is outside the range and takes the band alone.
+        assert_eq!(grid.get(0, 4).tone, crate::palette::Tone::Caret);
+        assert_eq!(grid.get(0, 5).tone, crate::palette::Tone::LitText);
+        assert_eq!(grid.get(0, 6).tone, crate::palette::Tone::BandText);
+        // The line under it is outside the range and off the caret's line.
+        assert_eq!(grid.get(1, 4).tone, crate::palette::Tone::Text);
+        // The mark belongs to the document it was put on: another tab has no
+        // column and no tint, and closing that tab would take the marks with it.
+        app.run(Action::New);
+        let elsewhere = drawn(&mut app, 40, 4);
+        // Two tabs, so the strip has taken the first row: the document starts
+        // under it, and its gutter is the three columns of a document with no
+        // plugin marks in it.
+        assert!(elsewhere[1].starts_with("1  "), "{:?}", elsewhere[1]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

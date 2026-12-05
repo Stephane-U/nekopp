@@ -311,6 +311,19 @@ fn spans<'a>(
 /// does not reshape the line.
 const WINDOW_MARGIN: usize = 64;
 
+/// The part of `range` that falls inside the row `start..end`.
+///
+/// A plugin's range is a character range in the document and a row is one line's
+/// segment of it, so a rectangle per row needs the overlap and nothing else: a
+/// range that ends before the row begins or starts after it ends has no
+/// rectangle there, and one that spans a line break -- or a wrapped row -- has
+/// one on each row it touches.
+fn clipped(range: &Range<usize>, start: usize, end: usize) -> Option<Range<usize>> {
+    let from = range.start.max(start);
+    let to = range.end.min(end);
+    (from < to).then_some(from..to)
+}
+
 /// The width of the change-history strip, in pixels at scale 1.
 ///
 /// Notepad++'s change-history margin is four pixels at 96 dpi, which is enough
@@ -567,6 +580,13 @@ pub struct EditorView {
     /// What the strip says about each line, read once per frame from the tab's
     /// undo stack rather than remembered here.
     change_margin: Margin,
+    /// What a plugin put on the document in front: a mark on a line, and a range
+    /// to colour.
+    ///
+    /// Read from the tab once per frame, like the change-history bars, because a
+    /// mark belongs to the text it was put on and a view that kept its own copy
+    /// would be a second answer to the same question.
+    plugin_marks: nn_shared::pluginmarks::Marks,
     /// Where a selection being carried by the pointer would land.
     ///
     /// A character index, or `None` when nothing is being carried. The drop is
@@ -723,6 +743,7 @@ impl EditorView {
             fold_width: 14.0,
             show_change_history: true,
             change_margin: Margin::default(),
+            plugin_marks: nn_shared::pluginmarks::Marks::default(),
             carry_drop: None,
             padding: 8.0,
             text_height: 0.0,
@@ -1187,6 +1208,15 @@ impl EditorView {
     /// second answer to the same question.
     pub fn set_change_margin(&mut self, margin: Margin) {
         self.change_margin = margin;
+    }
+
+    /// Hands the view this frame's plugin marks.
+    ///
+    /// The marks are the tab's, not the view's: they arrive on the outcome of a
+    /// command and leave with the document, and a view that remembered them
+    /// would draw a mark on the tab the reader switched away from.
+    pub fn set_plugin_marks(&mut self, marks: nn_shared::pluginmarks::Marks) {
+        self.plugin_marks = marks;
     }
 
     /// The x pixel where the text column ends, left of the minimap and the
@@ -1706,8 +1736,10 @@ impl EditorView {
 
         self.push_change_history(editor, quads);
         self.push_bookmarks(editor, quads);
+        self.push_plugin_markers(editor, quads);
         self.push_braces(editor, quads);
         self.push_smart(editor, quads);
+        self.push_plugin_ranges(editor, quads);
         self.push_style_marks(editor, quads);
         self.push_matches(editor, quads);
         self.push_selections(editor, quads);
@@ -1924,6 +1956,44 @@ impl EditorView {
                 colour.to_linear(),
             );
         }
+    }
+
+    /// Queues the bar a plugin's own mark draws in the margin.
+    ///
+    /// A plugin marks a *line* and nothing else -- `marker_add` takes a line and
+    /// a kind, and this ABI says nothing about a shape -- so the mark is a bar
+    /// the height of the row at the left of the bookmark margin. A bar rather
+    /// than a square because the margin already holds a square, the bookmark's
+    /// dot, and two squares beside each other would read as one thing drawn
+    /// twice.
+    fn push_plugin_markers(&self, editor: &Editor, quads: &mut QuadRenderer) {
+        if !self.plugin_marks.has_markers() {
+            return;
+        }
+        let vp = &editor.viewport;
+        let colour = self.theme.link.to_linear();
+        let (x, width) = self.plugin_marker_area();
+        for row in &self.rows {
+            if row.segment != 0 || !self.plugin_marks.marked(row.line) {
+                continue;
+            }
+            quads.push(
+                x,
+                self.y(vp.line_y(row.row)),
+                width,
+                self.line_height(),
+                colour,
+            );
+        }
+    }
+
+    /// Where a plugin's mark stands, as its left edge and its width.
+    ///
+    /// The left of the bookmark margin, two pixels wide, which is clear of the
+    /// bookmark's own dot: that one is centred in the same margin and six pixels
+    /// across, so the two marks never touch and a line carrying both says both.
+    fn plugin_marker_area(&self) -> (f32, f32) {
+        (self.bookmark_left(), (2.0 * self.scale).max(1.0))
     }
 
     fn push_bookmarks(&self, editor: &Editor, quads: &mut QuadRenderer) {
@@ -2179,6 +2249,45 @@ impl EditorView {
                     x1 - x0,
                     self.line_height(),
                     color,
+                );
+            }
+        }
+    }
+
+    /// Queues a rectangle behind each range a plugin coloured.
+    ///
+    /// `indicator_add` names a byte range and nothing about how it looks, so the
+    /// colour is this build's: the smart highlight's tint, because a cell grid
+    /// has exactly one background for text a mark stands on and the terminal
+    /// draws this range in that same tone. The two front-ends therefore say the
+    /// same thing in the same colour. Drawn after the bracket pair and before
+    /// the user's own style marks and the search matches, so a find's answer
+    /// still wins on the characters it shares.
+    fn push_plugin_ranges(&self, editor: &Editor, quads: &mut QuadRenderer) {
+        if self.plugin_marks.indicators().is_empty() {
+            return;
+        }
+        // Bytes are the plugin's unit and characters are this view's, so the
+        // conversion is asked once per frame rather than per row.
+        let ranges = self.plugin_marks.ranges(&editor.doc);
+        if ranges.is_empty() {
+            return;
+        }
+        let vp = &editor.viewport;
+        let colour = self.theme.smart_highlight.to_linear();
+        for row in &self.rows {
+            for range in &ranges {
+                let Some(part) = clipped(range, row.start, row.end) else {
+                    continue;
+                };
+                let (x0, x1) = self.row_span(editor, row, part.start, part.end);
+                let x1 = x1.min(self.text_right());
+                quads.push(
+                    x0,
+                    self.y(vp.line_y(row.row)),
+                    x1 - x0,
+                    self.line_height(),
+                    colour,
                 );
             }
         }
@@ -2603,6 +2712,60 @@ mod tests {
             view.change_margin.status(1),
             nn_shared::changelog::Status::Modified
         );
+    }
+
+    #[test]
+    fn a_plugin_range_is_clipped_to_each_row_it_touches() {
+        // A range that starts on one line and ends on the next has a rectangle on
+        // both, and each one is bounded by the row rather than by the document.
+        let range = 4..13;
+        assert_eq!(clipped(&range, 0, 10), Some(4..10));
+        assert_eq!(clipped(&range, 10, 20), Some(10..13));
+        // A range wholly off the row draws nothing there.
+        assert_eq!(clipped(&range, 13, 20), None);
+        assert_eq!(clipped(&range, 0, 4), None);
+        // And an empty row or an empty range is no rectangle either.
+        assert_eq!(clipped(&range, 5, 5), None);
+        assert_eq!(clipped(&(6..6), 0, 20), None);
+    }
+
+    #[test]
+    fn a_plugin_mark_stands_clear_of_the_bookmark_s_dot() {
+        let mut editor = Editor::new(document(3, 10));
+        let mut view = view(&mut editor, 900.0, 120.0);
+        let (x, width) = view.plugin_marker_area();
+        // The bar is in the bookmark margin, at its left edge, and the dot is
+        // centred six pixels across: the two marks never touch, so a line that
+        // carries both draws both.
+        assert!((x - view.bookmark_left()).abs() < 0.01);
+        assert!(width >= 1.0);
+        let dot_left = view.bookmark_left() + view.bookmark_width * 0.5 - 3.0;
+        assert!(x + width <= dot_left, "{} {}", x + width, dot_left);
+        // The width follows the display scale, as every other pixel does.
+        view.set_scale(2.0);
+        assert!((view.plugin_marker_area().1 - 4.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn the_view_takes_the_marks_the_tab_holds_and_gives_them_back() {
+        let mut editor = Editor::new(document(3, 10));
+        let mut view = view(&mut editor, 900.0, 120.0);
+        assert!(view.plugin_marks.is_empty());
+        let mut marks = nn_shared::pluginmarks::Marks::default();
+        marks.set(
+            &[nn_core::plugin::Marker { line: 1, kind: 3 }],
+            &[nn_core::plugin::Indicator {
+                start: 0,
+                len: 2,
+                id: 5,
+            }],
+        );
+        view.set_plugin_marks(marks.clone());
+        assert_eq!(view.plugin_marks, marks);
+        assert!(view.plugin_marks.marked(1));
+        // One conversion, in the document's own unit: the two bytes are the
+        // two characters the drawer clips to a row.
+        assert_eq!(view.plugin_marks.ranges(&editor.doc), [0..2]);
     }
 
     #[test]

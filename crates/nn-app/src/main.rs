@@ -390,6 +390,12 @@ struct Tab {
     /// keeps the range it has written.
     styled_from: usize,
     styled_to: usize,
+    /// What a plugin put on this document: a mark on a line, a range coloured.
+    ///
+    /// On the tab rather than in the shell, because a mark belongs to the text it
+    /// was put on: closing the document takes its marks with it, and that is the
+    /// whole of `Outcome::{markers, indicators}`' lifetime here.
+    plugin_marks: nn_shared::pluginmarks::Marks,
     /// What a plugin-coloured document still has to be coloured.
     ///
     /// A plugin's lexer borrows the host, which a tab does not have, so a tab
@@ -462,6 +468,7 @@ impl Tab {
             styled_from: 0,
             styled_to: 0,
             plugin_pending: PluginPending::Nothing,
+            plugin_marks: nn_shared::pluginmarks::Marks::default(),
             pinned: false,
             colour: TabColour::None,
             monitoring: false,
@@ -3416,8 +3423,10 @@ impl State {
             if tab.editor.doc.reload().is_ok() {
                 // The text is new, so the styling and the folds are stale. Both
                 // are recomputed from the top: a reload is not an edit and there
-                // is no earlier line to resume from.
+                // is no earlier line to resume from. A plugin's marks go with
+                // them: a range describes text that is no longer there.
                 tab.style_all();
+                tab.plugin_marks.clear();
                 // The caret may now be past the end of a shorter file.
                 let caret = tab.editor.caret();
                 tab.editor.set_caret(caret);
@@ -3508,6 +3517,9 @@ impl State {
         tab.editor.clear_history();
         tab.saved_depth = 0;
         tab.style_all();
+        // A plugin's mark is a line and a range, and both were about the text
+        // the file no longer holds.
+        tab.plugin_marks.clear();
         // The caret may now be past the end of a shorter file.
         let caret = tab.editor.caret();
         tab.editor.set_caret(caret);
@@ -6256,6 +6268,11 @@ impl State {
             self.tabs[active].saved_depth,
         );
         self.view.set_change_margin(margin);
+        // What a plugin put on the page: a bar in the margin and a range
+        // coloured. Handed over the way the bars are -- from the tab, per
+        // frame -- because a mark belongs to the text it was put on.
+        self.view
+            .set_plugin_marks(self.tabs[active].plugin_marks.clone());
         if let Some(other) = self.other.as_mut() {
             let other_active = other.active;
             let margin = nn_shared::changelog::Margin::of(
@@ -6264,6 +6281,9 @@ impl State {
                 other.tabs[other_active].saved_depth,
             );
             other.view.set_change_margin(margin);
+            other
+                .view
+                .set_plugin_marks(other.tabs[other_active].plugin_marks.clone());
         }
         // One `PaneRef` per pane, built from disjoint field borrows so the
         // renderer can hold both at once. The focused pane is the `State`'s own
@@ -10539,6 +10559,13 @@ impl State {
             self.tab_mut().editor.set_caret(caret);
             self.tab_mut().editor.ensure_caret_visible();
         }
+        // What the plugin marked, as the whole of what it has marked: the host
+        // has already applied its own clears and its cap, so this replaces the
+        // list rather than adding to it -- and an empty list is a plugin that
+        // took its marks back, which is why it is not skipped.
+        self.tab_mut()
+            .plugin_marks
+            .set(&outcome.markers, &outcome.indicators);
         // A command is where a plugin opens the panels it wants drawn, so the
         // dock is told what is open before the frame that shows it.
         self.sync_plugin_panels();
