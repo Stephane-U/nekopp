@@ -256,6 +256,28 @@ mod tests {
     }
 
     #[test]
+    fn a_release_note_opens_as_ms_dos_style_and_its_frame_is_drawn() {
+        let langs = UdlSet::new();
+        // The suffix is what names the language on open, and the name is what
+        // the Language menu row says, so the row a reader picks and the language
+        // the file opens as are one answer.
+        assert_eq!(
+            Language::for_path(&langs, Some(Path::new("/x/FILE_ID.DIZ.nfo")), ""),
+            spec("MS-DOS Style")
+        );
+        assert_eq!(spec("MS-DOS Style").name(&langs), "MS-DOS Style");
+        // Scintilla's two styles: the three ASCII characters of a drawing, and
+        // the words inside it. `style_of` walks the line through the lexer the
+        // shells build, so this is the pane's colour rather than the module's.
+        let nfo = spec("MS-DOS Style");
+        assert_eq!(style_of(nfo, &[], "+---+", "+"), nn_core::style::KEYWORD);
+        assert_eq!(style_of(nfo, &[], "| a |", "a"), nn_core::style::DEFAULT);
+        // And the same frame once the bytes were read as CP437, which is the
+        // encoding this language names for its files.
+        assert_eq!(style_of(nfo, &[], "╔══╗", "╔"), nn_core::style::KEYWORD);
+    }
+
+    #[test]
     fn a_name_resolves_back_to_the_language_it_names() {
         let langs = logs();
         assert_eq!(Language::by_name(&langs, PLAIN_NAME), Some(Language::Plain));

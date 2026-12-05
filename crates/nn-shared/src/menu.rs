@@ -1689,6 +1689,31 @@ mod tests {
     }
 
     #[test]
+    fn the_language_menu_offers_ms_dos_style_under_m() {
+        // The row the plan's sweep called missing: a language whose rules live
+        // in `nn_core::nfo` rather than in a keyword table still has to be a row
+        // in the menu both shells build.
+        let items = language_items(&[], &[]);
+        let group = items
+            .iter()
+            .find(|item| item.label == "M")
+            .expect("the `M` group");
+        let row = group
+            .children
+            .iter()
+            .find(|row| row.label == "MS-DOS Style")
+            .expect("the release note's row");
+        assert!(row.enabled);
+        // The row is the table's index, so choosing it gives the language the
+        // file's suffix also names.
+        let index = nn_core::lang_by_name("MS-DOS Style").expect("the table has it");
+        assert_eq!(row.action, Action::LanguageBuiltIn(index));
+        // And the label is the name a session writes and `Language::by_name`
+        // reads back, rather than a translation of it.
+        assert_eq!(row.label, nn_core::LANGS[index].name);
+    }
+
+    #[test]
     fn a_press_folds_the_case_of_the_letter_it_names() {
         let letters = mnemonics(["Save"]);
         let letter = letters[0].expect("a letter");
