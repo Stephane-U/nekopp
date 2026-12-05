@@ -81,6 +81,7 @@ use crate::screen::Grid;
 use crate::split::{self, Rect, Split};
 use crate::shortcuts::{chord_of, Shortcuts};
 use crate::styles::{Changed, Styles};
+use crate::udl::Udl;
 use crate::symbols::Symbols;
 use crate::workspace::Workspace;
 
@@ -755,6 +756,9 @@ pub struct App {
     /// The Shortcut Mapper, which edits the same keymap the preferences dialog
     /// shows: both write the `shortcut` lines of the settings file.
     shortcuts: Shortcuts,
+    /// The Define Your Language box: the list of languages, its two fields and
+    /// the four chords where the window has four buttons.
+    udl: Udl,
     /// Whether the playground may paint a colour in every cell here.
     ///
     /// Asked of the terminal once, at startup: the answer is a property of the
@@ -1728,6 +1732,7 @@ impl App {
             pending_hash: None,
             prefs: Prefs::new(),
             styles: Styles::new(),
+            udl: Udl::new(),
             langs,
             plugins: Plugins::new(None, &[]),
             no_plugins: false,
@@ -3113,6 +3118,20 @@ impl App {
                 }
                 self.apply_settings();
                 self.say("styles saved", false);
+            }
+            return;
+        }
+        // The Define Your Language box, the sixth modal. Its own keys are the
+        // dialog's answer, and the file is written once, when the box goes.
+        if self.udl.is_open() {
+            if let Some(said) = self.udl.handle(key) {
+                self.say(&said, false);
+            }
+            if !self.udl.is_open() {
+                let changed = self.udl.close();
+                if let Some(set) = changed {
+                    self.save_udls(&set);
+                }
             }
             return;
         }
@@ -4550,22 +4569,36 @@ impl App {
         }
     }
 
-    /// Opens the user-defined language file as a tab.
+    /// Opens the Define Your Language box on the languages an installation has.
     ///
-    /// This shell's answer to the window's language editor: the window's dialog
-    /// writes the same file field by field, and here the file is the document, so
-    /// what a reader writes is what Notepad++ reads. A missing file is started
-    /// with the root element both readers accept, because a tab on a file that is
-    /// not there is a tab that cannot be saved.
-    fn define_language(&mut self) {
-        let Some(path) = nn_core::paths::config_file("userDefineLang.xml") else {
-            self.say("No configuration directory", true);
+    /// The window's dialog and this box are the same feature: the list, the two
+    /// fields, the five operations and the refusals are `nn_shared::udlform`'s,
+    /// and only the drawing and the keys differ. Reading the set here rather
+    /// than keeping one in hand is what makes the box show what the files hold,
+    /// including a language dropped into the folder since this run started.
+    fn open_udl(&mut self) {
+        let set = load_langs();
+        self.udl.open(&set);
+    }
+
+    /// Writes the languages the box edited, and puts them on the screen.
+    ///
+    /// `save_edited` rather than `save`: a language the folder defines goes back
+    /// into its own document, where the next launch reads it, and the single
+    /// document would otherwise hold a copy the folder shadows.
+    fn save_udls(&mut self, set: &nn_core::udl::UdlSet) {
+        let Some(dir) = nn_core::paths::config_app_dir() else {
+            self.say("no configuration directory for the languages", true);
             return;
         };
-        if !path.exists() {
-            nn_core::paths::write(&path, "<NotepadPlus>\n</NotepadPlus>\n");
-        }
-        self.open_path(&path.display().to_string());
+        let said = match nn_shared::udlfiles::save_edited(&dir, set) {
+            Ok(()) => nn_shared::udlform::written(&dir.join(nn_shared::udlfiles::FILE)),
+            Err(problems) => problems.join("; "),
+        };
+        self.reload_langs();
+        self.palette_language.clear();
+        self.sync_palette();
+        self.say(&said, false);
     }
 
     fn import_notepad(&mut self, path: &str) {
@@ -7792,6 +7825,9 @@ impl App {
         // The Style Configurator sits at the same level, and the two can never be
         // open together: a modal box is the only thing a keystroke reaches.
         self.styles.draw(grid, &self.theme);
+        // The language box at the same level, and it cannot be open with the
+        // other one either.
+        self.udl.draw(grid, &self.theme);
         // The Shortcut Mapper at the same level, and it cannot be open with the
         // other box either: a modal box is the only thing a keystroke reaches.
         self.shortcuts.draw(grid);
@@ -9908,8 +9944,8 @@ impl nn_shared::host::Host for App {
             // desktop: a terminal has no file manager of its own, so the line
             // under the text says which folder was opened rather than leaving a
             // row that looks like a keystroke that did nothing.
-            // The language editor, as a document: see `define_language`.
-            Action::DefineLanguage => self.define_language(),
+            // The language editor: see `open_udl`.
+            Action::DefineLanguage => self.open_udl(),
             Action::OpenUdlFolder => match nn_core::paths::config_app_dir() {
                 Some(dir) => match nn_shared::desktop::open_path(&dir) {
                     Ok(()) => {
@@ -18919,7 +18955,7 @@ mod tests {
     }
 
     #[test]
-    fn the_define_row_opens_the_language_file_and_starts_it_when_it_is_missing() {
+    fn the_define_row_opens_the_box_and_writes_a_language_it_created() {
         let _guard = SETTINGS_LOCK
             .lock()
             .unwrap_or_else(|error| error.into_inner());
@@ -18931,15 +18967,20 @@ mod tests {
         let file = home.join("npp").join("userDefineLang.xml");
         let mut app = app("sentinel\n");
         app.run(Action::DefineLanguage);
-        // The window's dialog edits the file field by field; here the file is the
-        // document, in a tab of its own.
-        assert_eq!(app.tabs[app.active].editor.doc.path(), Some(file.as_path()));
-        // A file that was not there yet starts with the root element both readers
-        // accept, rather than a tab that cannot be saved.
-        let started = std::fs::read_to_string(&file).expect("the file");
-        assert!(started.contains("<NotepadPlus>"), "{started}");
+        // The box, not a tab: the row is the form now, in this shell as in the
+        // window, and nothing is written until it closes on an edit.
+        assert!(app.udl.is_open());
+        assert_eq!(app.tabs.len(), 1, "no tab was opened for it");
+        type_in(&mut app, "Server log");
+        app.handle(Key::Ctrl('n'));
+        assert_eq!(app.message(), Some("Language `Server log` created"));
+        app.handle(Key::Escape);
+        assert!(!app.udl.is_open());
+        let written = std::fs::read_to_string(&file).expect("the file");
+        assert!(written.contains("Server log"), "{written}");
+        assert_eq!(app.langs.by_name("Server log"), Some(0));
         let said = app.message().unwrap_or_default().to_string();
-        assert!(said.starts_with("opened "), "{said}");
+        assert!(said.starts_with("User-defined languages written to "), "{said}");
         let _ = std::fs::remove_dir_all(&home);
         match previous {
             Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
@@ -18948,7 +18989,7 @@ mod tests {
     }
 
     #[test]
-    fn saving_the_language_file_puts_its_languages_on_the_menu_at_once() {
+    fn the_box_renames_a_language_and_the_menu_follows_at_once() {
         let _guard = SETTINGS_LOCK
             .lock()
             .unwrap_or_else(|error| error.into_inner());
@@ -18973,8 +19014,19 @@ mod tests {
         let mut app = app("sentinel\n");
         assert_eq!(app.langs.by_name("Logfile"), None);
         app.run(Action::DefineLanguage);
-        app.run(Action::Save);
-        assert_eq!(app.langs.by_name("Logfile"), Some(0));
+        assert!(app.udl.is_open());
+        assert_eq!(app.udl.name(), "Logfile");
+        // Select the whole name and type over it: the field's caret starts at the
+        // end, and `Backspace` four times is the four lines' worth of typing a
+        // reader would do.
+        for _ in 0..7 {
+            app.handle(Key::Backspace);
+        }
+        type_in(&mut app, "Server");
+        app.handle(Key::Ctrl('r'));
+        app.handle(Key::Escape);
+        assert_eq!(app.langs.by_name("Server"), Some(0));
+        assert_eq!(app.langs.by_name("Logfile"), None);
         fn labels(items: &[nn_shared::menu::Item], out: &mut Vec<String>) {
             for item in items {
                 out.push(item.label.clone());
@@ -18985,10 +19037,11 @@ mod tests {
         if let Some(menu) = app.menus.tree().iter().find(|menu| menu.title == "Language") {
             labels(&menu.items, &mut rows);
         }
-        assert!(rows.iter().any(|row| row == "Logfile"), "{rows:?}");
+        assert!(rows.iter().any(|row| row == "Server"), "{rows:?}");
         let kept = std::fs::read_to_string(home.join("npp").join("userDefineLang.xml"))
             .expect("the file");
-        assert!(kept.contains("Logfile"), "{kept}");
+        assert!(kept.contains("name=\"Server\""), "{kept}");
+        assert!(!kept.contains("name=\"Logfile\""), "{kept}");
         let _ = std::fs::remove_dir_all(&home);
         match previous {
             Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),

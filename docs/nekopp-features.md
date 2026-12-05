@@ -223,24 +223,17 @@ single-dash spellings:
       -pluginMessage   the Notepad++ spelling of --plugin-message (-pluginMessage=STRING)
       -quickPrint      print the document in front and exit
       -notepadStyleCmdline  read /p, the shell's print word, as -quickPrint
-      -qn              type one of this build's quotes (-qn=NAME, or -qn=random)
-      -qt              ghost type this text (-qt="Text")
-      -qf              ghost type the content of this file (-qf="ContentFilePath")
-      -qSpeed1         ghost type slowly
-      -qSpeed2         ghost type fast (the default)
-      -qSpeed3         ghost type at the fastest speed
 ```
 
 `npp-tui` reads the same switches from the same parser, so a command line works
 in either program and `-ro` cannot come to mean two things.
 
-The sixteen single-dash words are spelled the way Notepad++ spells them, and a
+The ten single-dash words are spelled the way Notepad++ spells them, and a
 word after one dash is a switch rather than a cluster of letters: `-ro` is
-read-only, not `-r -o`. Five of them take a value: `-udl=My UDL Name`, with the
+read-only, not `-r -o`. Two of them take a value: `-udl=My UDL Name`, with the
 quotes the shell needs for the spaces and none for a name without any, which is
-what the manual says, `-pluginMessage=NAME_ARG=VALUE`, which is quoted as a
-whole because a semicolon ends a shell command, and the three ghost typing words
-below.
+what the manual says, and `-pluginMessage=NAME_ARG=VALUE`, which is quoted as a
+whole because a semicolon ends a shell command.
 
 `--language` takes a name from the language table, so `-L Python` and
 `--language=Rust` do what they say. It is spelled `-L` rather than Notepad++'s
@@ -313,29 +306,6 @@ carries one opens a window of its own, for the same reason `-noPlugin` does:
 the window that is already up read its plugins at start-up, and handing it the
 string over the single-instance bus would drop it silently.
 
-**Ghost typing.** `-qt="Text"`, `-qf="ContentFilePath"` and `-qn="Name"` launch
-the editor to type for you: the text arrives in an untitled buffer a frame at a
-time, which is the Easter egg the manual describes and the only feature here
-whose whole effect is watching it happen. The three name one text between them
-and a line that carries two is refused rather than resolved. `-qSpeed1`, `-qSpeed2`
-and `-qSpeed3` are the speed -- twenty, a hundred and sixty and sixteen hundred
-characters a second -- and the middle one is the default, because a launch that
-named no speed still types. `-qn` ignores the speed it was given, which is the
-manual's own caveat, and takes one of the quotes this build carries (`plain
-text`, `caret`, `cell`, `test`, `undo`, `gpl`) or `random` for one of them by
-clock. A name nothing carries is refused by name, and with the list of the ones
-that are there. `-qf` reads the file through the document reader rather than as
-bytes, so a UTF-16 or declared-code-page file types as it would open. The
-manual's `-lLang` is this build's `-L`, and it highlights the document the run
-writes.
-
-The same Easter egg has a second door: select a name in a document and press `F1`
-(`? > About Neko++`) and, instead of the About box, the editor opens a tab and
-types that quote. A selection that wraps a line, or names nothing, opens the box.
-A zero-byte `noEasterEggs.xml` in the configuration directory turns this half off
--- the switches stay on either way, because a command line is an explicit request
-and a selection under `F1` is a word somebody happened to highlight.
-
 `--call` is the one switch that opens nothing while the editor runs: it hands a
 JSON request to the window that is already running and prints the answer.
 "Commands over the API" is what it is for.
@@ -390,10 +360,7 @@ is read a moment later, where it always was.
 The bus is optional. A bare TTY, a container or a CI run with no session bus gets
 a standalone editor rather than an error. `--new-instance` skips the handoff and
 starts a second full editor, which is what a user wants when comparing two files
-side by side on two monitors. The `Multi-Instance` row in Preferences decides the
-same question for every launch -- hand over, always a new window, or a new
-window only for a session -- and `--new-instance` is what overrules it for one
-run.
+side by side on two monitors.
 
 ### Files the editor writes
 
@@ -471,17 +438,6 @@ language does not change which button is which. The last button cannot be
 hidden: an empty bar is the `Toolbar` switch turned off, which is a row of its
 own, and this dialog is the only way back into itself. A terminal says so on the
 row rather than pretending: it has no toolbar at all.
-
-A running plugin puts one more button at the right end of the bar, in a group of
-its own. Notepad++ lets a plugin hand the bar an icon of its own and name which of
-its commands that icon runs; this ABI has no such call, so the rule is the
-window's: one button per running plugin, it runs the plugin's first command, and
-the tooltip is the plugin's own name followed by the command's -- `JSON: Pretty
-Print`. Neither half is translated, because both are the plugin's words. A plugin
-that is installed and switched off has no button, and neither has one that offers
-no commands. The `Toolbar Buttons` list still holds the bar's own thirty-two: a
-plugin's button is not in a settings file this build can enumerate, so the switch
-that hides it is the `Toolbar` row itself.
 
 ### Tab strip
 
@@ -779,25 +735,13 @@ remember the same entries in the same order, and an empty history says
 every caret is a caret-coloured cell and every selected occurrence is lit, so a
 keystroke that lands in four places is visible in four. `Multi-select All` and
 `Multi-select Next` in the Edit menu grow the set over the occurrences of the
-word under the caret -- each row carrying its own match mode, so the four `All`
-rows stay four different answers here too -- `Skip Current & Go to Next` steps
+word under the caret -- each row carrying its own match mode, so the three `All`
+rows stay three different answers here too -- `Skip Current & Go to Next` steps
 over one, and `Undo the Latest Added Multi-Select` takes the newest one back and
 stops at the last, because a document with no caret has nowhere to type. The
 window's two `Add Caret` rows live in its right-click menu, which this shell has
-for the tab strip and not yet for the text; the commands are bound to the
-window's `Ctrl+Alt+Up` and `Ctrl+Alt+Down`, and an arrow is the one key whose
-sequence carries a modifier, so those two chords arrive here and the Edit menu's
-rows carry them.
-
-Taking a caret back is the same set seen from the other side. The window's
-`Ctrl+Click` is a toggle -- a click on a caret that is already there removes it
--- and a cell grid has no pointer, so the removal acts on the outer edge: the
-set grows from the outside inwards, which makes the caret the last press added
-the one the next press takes away. `Remove Caret Above` and `Remove Caret Below`
-are that press, on `Ctrl+Alt+Shift+Up` and `Down` and in the Edit menu beside
-the two rows that add, and the rule is `nn_shared::carets`'s so both front-ends
-take the same caret away. The last caret never goes, and the bar says
-`Only one caret left` rather than pretending the press did something.
+for the tab strip and not yet for the text: the commands are bindable, so a
+chord set in the preferences reaches them.
 
 **Column mode** is the window's: `Column Mode...` in the Edit menu turns `Shift`
 and an arrow into a rectangle rather than a run, and the row says which way it
@@ -877,30 +821,12 @@ the only warning worth having before an import quietly drops them.
 
 **Import style theme(s)** takes a `stylers.xml` in the terminal as it does in the
 window: the colours are read by the same parser, the file's path is written to
-the settings, and `Theme imported from` names it. **Export style theme...** is the
-same exchange backwards, on the same shared writer: the field opens on the name
-the set is kept under (`stylers.xml`), because a terminal has no file dialog, and
-the file that lands is the theme on screen with every language table in it.
-`Theme exported to` names it, so the two shells report both directions in the
-same words. What is remembered is the path
+the settings, and `Theme imported from` names it. What is remembered is the path
 rather than the colours, so editing the file and starting again picks the edit
 up, and a file that has gone missing since leaves the theme choice alone. Both
 refusals are shared too -- a file that cannot be read says why, and one with no
 `GlobalStyles` element says what it was missing -- so the two shells cannot
 disagree about what is wrong with a theme file.
-
-The file is also the per-language set both Style Configurators edit, so a terminal
-honours a table for Python the same way: the colour of a category comes from the
-language's table, then the set's named default, then the theme, and a cell changes
-ink when the tab in front changes language. The box behind `Settings > Style
-Configurator...` is one list with the theme's sixteen colours and then a pane per
-table the file names, `Tab` walking them, and the same `B`/`I`/`U` letters
-toggling a category's attributes -- the grid can edit all three and draw none.
-
-What a cell cannot carry is the drawing of those attributes: bold, italic and
-underline are one flag per style in the file and one tone per style in the grid,
-and a second tone per combination would be sixty tones rather than eighteen. The
-colour is the half that reads at a glance, so it is the half the terminal keeps.
 
 **Import from** takes a whole Notepad++ configuration directory, or any of the
 three files inside it, and keeps what a cell grid can use: the colours named by
@@ -951,9 +877,9 @@ key no terminal sends, the parser can read the byte as another key, the lookup
 can land on another command, the menu can print a chord that does not fire, and
 the command can turn out to be one this shell has not got -- and only the last
 of them is visible. Each is a test in `crates/nn-tui/src/audit.rs`, and each
-reads the real keymap, the real parser and the real menu tree: the twenty-seven
+reads the real keymap, the real parser and the real menu tree: the twenty-nine
 chords a terminal has no byte for are written down, so is every command a test
-must not press, and the tests press all seventy-six bindings and hold the menu
+must not press, and the tests press all seventy-four bindings and hold the menu
 to printing a chord exactly where that key exists. What the audit found is fixed
 rather than recorded. `Ctrl+Alt+T` flips the theme by brightness, `Ctrl+Alt+D`
 inserts the stamp, `Ctrl+Alt+I` opens the find bar, and `F12` is
@@ -961,10 +887,7 @@ distraction-free mode -- the strip and the status row go and the text takes
 their row. Four rows the window reached by a chord no terminal sends now stand
 where the window keeps their neighbours: `Document Peeker` in Window,
 `Select Line` in Line Operations, and `Add Caret Above` and `Add Caret Below` in
-Edit -- and since an arrow carries its modifiers inside its own sequence rather
-than in a byte, those two keep the window's `Ctrl+Alt+Up` and `Down`, and the
-pair that takes a caret back keeps `Ctrl+Alt+Shift+Up` and `Down` as well. The
-window has its own half of the audit, in `crates/nn-app/src/main.rs`:
+Edit. The window has its own half of the audit, in `crates/nn-app/src/main.rs`:
 every default chord is handed to `chord_of` as the key event a platform reports,
 and has to come back as the chord it was written as, which is the test that
 would have caught `Ctrl+H` being read as a Backspace. One command is still a
@@ -1105,24 +1028,10 @@ and `C` reach the three directly, and the destructive answer is never the
 chosen one, so a stray Enter cannot discard the work. An answer of Save over an
 untitled buffer opens Save As and closes the tab once the path is known; a Save
 As that is cancelled closes nothing. A clean document closes on the keystroke
-without a question. Both front-ends ask the question, and each draws its own
-box: a centred frame with buttons in the window, the same frame with the buttons
-bracketed in the terminal.
-
-"Close All" asks the same way, once per document that holds an edit and in the
-order the strip lists them, with four answers instead of three: `Save changes to
-notes.txt?` answered by Yes, No, Cancel and Yes to All. Yes records that
-document for the write, No drops its changes, Yes to All covers every document
-still to ask, and Cancel stops where it stands. Nothing is written until the
-last question has an answer, so a Cancel -- or Escape, which is the same answer
--- closes nothing and leaves every file as it was. The letters are the answers'
-own: `Y`, `N` and `C` for the three a single close also has, and `A` for Yes to
-All, which takes the initial of a later word because `Y` is already Yes. A
-pinned tab is not asked about at all, because the close leaves it where it is,
-and Yes for a buffer with no name stops the close and says to save it first,
-since there is nowhere to write it. The other rows inside "Close Multiple
-Documents" still refuse a set that holds unsaved work rather than asking once
-per document.
+without a question. The five bulk closes above still refuse a set that holds
+unsaved work rather than asking once per document. Both front-ends ask the
+question, and each draws its own box: a centred frame with buttons in the
+window, the same frame with the buttons bracketed in the terminal.
 
 "Load Session" and "Save Session" write the same file the editor uses for its
 own resume, which makes a session a document rather than a hidden state.
@@ -1532,10 +1441,6 @@ window's wording, because the character has no printable form to show.
 - Search Results Window
 - Next Search Result
 - Previous Search Result
-- Copy Result Row
-- Copy All Results
-- Find in These Results
-- Replace in This Result
 - Go to... (`Ctrl+G`)
 - Go to Matching Brace (`Ctrl+B`)
 - Select All In-between {} [] or ()
@@ -1671,39 +1576,6 @@ together, which is what makes a split useful for comparing two versions of a
 file. "Monitoring (tail -f)" reloads the active document whenever it changes on
 disk without asking, for a log file that is still being written.
 
-There is no system tray, and no preference for one. Notepad++'s tray is a
-Windows shell object: it is what lets the window hide itself on close, and what
-its three System Tray preferences are about. A Linux desktop's equivalent is a
-StatusNotifier item on the session bus, which is a display-server question rather
-than an editor feature -- and one that would mean a D-Bus dependency in a program
-that has none. So closing the last window of this build exits, as the terminal's
-last tab always has.
-
-**The five panels move.** Find Results, the Document List, the Change History,
-the Function List and Folder as Workspace are docks, not fixed bands: each one
-sits against the top, right, bottom or left edge, several of them share an edge
-as a stack, and any of them can be lifted off the window and float over the text.
-Two gestures do it. Dragging a panel's title bar moves it -- let go near a side
-and it docks there, let go over the middle of the window and it floats where you
-dropped it -- and dragging the splitter between a panel and the text makes it
-thicker or thinner. `View > Dock Panels` is the same thing from the keyboard, one
-row per panel, each press moving that panel to the next edge: top, right, bottom,
-left, floating, and round again. Both are remembered: the edges, the stack order,
-the thickness and where a floating panel was left are written to `settings.txt`
-as `dock <panel> <edge> <thickness>` and `float <panel> <x> <y>` lines, and only
-what differs from the shipped layout is written down.
-
-A panel nobody has moved sizes itself: the three lists are as tall as the rows
-they hold and the two trees as wide as they were drawn, so the layout this build
-starts with is the one it always had. Once a panel is dragged or a dock row is
-pressed, the number in the settings file is its thickness and the panel fills it --
-which is what makes a taller results list show more results rather than the same
-eight rows with a gap under them.
-
-The terminal keeps its panels as rows in a fixed frame. There are no edges to move
-a panel between and no second place for one to stand, so the five dock rows refuse
-by name rather than pretending.
-
 - Always on Top
 - Toggle Full Screen Mode (`F11`)
 - Post-It
@@ -1790,12 +1662,6 @@ by name rather than pretending.
 - Document Map
 - Document List
 - Function List (`Ctrl+Alt+L`)
-- Dock Panels
-  - Find Results
-  - Document List
-  - Change History
-  - Function List
-  - Folder as Workspace
 - Synchronize Vertical Scrolling
 - Synchronize Horizontal Scrolling
 - Monitoring (tail -f)
@@ -2052,7 +1918,6 @@ directory, or a `stylers.xml` whose colours become the current theme.
 - Import
   - Import plugin(s)...
   - Import style theme(s)...
-- Export style theme...
 - Edit Popup ContextMenu
 
 ### Tools
@@ -2162,17 +2027,6 @@ with `Tab completes the names` after it. `$(EXT_PART)` keeps its dot, which is
 what the manual's own variables menu promises, so `$(NAME_PART)$(EXT_PART)` is
 the file name back again.
 
-`...` beside the field is the dialog's browse button, and it opens this editor's
-own folder listing rather than a desktop file chooser -- there is none to borrow.
-The box is the one `File > Open` shows, with `Program to Run` over it and no
-`Type:` line, because a program is a file the shell will execute rather than a
-document with a language. What it picks is the *program*: the path replaces the
-line's first word and the arguments already typed stay where they are, quoted for
-`sh` when the path holds a space or a character the shell would read as syntax.
-The window draws the button at the right end of the bar and `Ctrl+O` does the same
-from the keyboard; the terminal, having no pointer, spells it `Ctrl+O` alone and
-says so at the right end of the field's own row.
-
 Commands can be saved, and a saved command appears as its own row in this menu,
 labelled with the command itself: a name would be a second thing to invent.
 
@@ -2256,11 +2110,6 @@ With nothing in the folder the menu still has a row saying so: an empty dropdown
 reads as a bug rather than as an empty list. A folder that holds plugins gets no
 such row -- saying "none installed" about five installed plugins would be worse
 than saying nothing.
-
-A plugin's command shows the chord it was given, in the submenu and beside the
-row, and that chord fires from the document as well: a plugin's key is looked up
-by the plugin's name and the command's name, so it keeps working whatever order
-the manager lists the plugins in.
 
 Plugins are described in "Plugins".
 
@@ -2368,28 +2217,10 @@ own selection, and typing, deleting, pasting and indenting apply at all of them.
 how a caret placed by mistake is undone without dropping the rest; the last one
 is never removed, because a document with no caret has nowhere to type.
 Multi-select (`Edit > Multi-select All` / `Next`) adds a caret at every match of
-the selection -- or of the whole word under the caret when nothing is selected --
-under one of four rules, which are the two switches taken together: any match
-ignoring case, any match with the case exact, whole words ignoring case, or whole
-words with the case exact. The four labels are Notepad++'s, and its first one
-names where the needle comes from -- the whole word under the caret -- rather
-than what the matches must be; its own description of that row says the other
-matches need not be whole words, and the four rows are four different answers
-here because each of the four combinations is one of them. "Undo the Latest
-Added Multi-Select" removes the last caret without touching the text, and "Skip
-Current & Go to Next Multi-select" drops the current match and takes the next.
-
-A selection can also be *carried*. A press that lands inside one does not
-collapse it: moving the pointer past the drag threshold takes the text with it,
-a marker in the caret's colour shows where it would land, and the release writes
-it there. A release without moving is still an ordinary click, so pressing inside
-a selection and letting go collapses it as it always did. The move is one edit --
-one undo takes the whole gesture back -- and the selection ends up on what
-arrived, so a second drag takes hold of the result. `Ctrl` held on release copies
-instead of moving, which is Notepad++'s second answer, and a drop on the selection
-itself or on either of its edges writes nothing. The terminal has no pointer, so
-this is the window's gesture; the edit it makes is
-`nn_shared::dragtext`'s, which is where a test asks about it.
+the selection under one of four rules: ignore case and whole word, match case
+only, whole word only, or both. "Undo the Latest Added Multi-Select" removes the
+last caret without touching the text, and "Skip Current & Go to Next
+Multi-select" drops the current match and takes the next.
 
 Every caret is clamped to a character boundary and to the line, and the
 selections are normalised and merged when they overlap. That work is in
@@ -2408,29 +2239,6 @@ column the user was on rather than to the end of the short line.
 `Ctrl+Home` and `Ctrl+End` go to the ends of the document. There is no smart-home
 row: a key that goes somewhere different depending on the text under the caret is
 a key whose second press has to be remembered.
-
-Scintilla's command list carries six more motions, and all six are here. `Ctrl+Up`
-and `Ctrl+Down` are the paragraph pair: a paragraph is a run of non-blank lines,
-the first press goes to its first line or its last character, and a second press
-carries on to the paragraph above or below, over any blank lines. `Ctrl+Alt+Left`
-and `Ctrl+Alt+Right` move by a *word part* -- one run of a single class, so that
-`foo.bar` is taken in three steps -- and a word part never crosses the line
-ending, which is the unit a double click already selects. `Ctrl+T` transposes the
-caret's line with the one above it: the two exchange places and the caret stays
-where it stands, which is what tells it apart from Move Up Current Line, where
-the caret travels with its text. `Insert Form Feed` writes one `U+000C`. The six
-are rows of `Edit > Motions` as well as chords, so each can be given another
-chord in the Shortcut Mapper.
-
-`SCI_LINECOPY`, `SCI_HOMEDISPLAY` and `SCI_LINEENDDISPLAY` needed no row: `Copy`
-with nothing selected takes the caret's line in both front-ends, and `Home` and
-`End` already mean the edge of the *wrapped* row rather than of the line, since a
-row is what a reader sees. The five that are left in that list move the view
-instead of the caret -- one line up or down, a page less one line either way, and
-the caret's line in the middle -- and they are the window's. A cell grid computes
-its view from the caret on every frame, so it has no scroll position to move on
-its own; the terminal says so when the row is chosen, and `Page Up` and `Page
-Down` are its rows for the same purpose.
 
 ### The pointer
 
@@ -2591,27 +2399,9 @@ plus a regular expression mode. The literal path searches bytes and maps them
 back to character indices, so it is fast on a large document without converting
 the whole file to a string first. Whole-word matching requires a non-word
 character on both sides, computed from Unicode word properties rather than from
-ASCII.
-
-The regex mode has two engines and picks between them from the text of the
-pattern, because three of the things a pattern can ask for cannot be decided by
-a scan that never goes back: an assertion asks about text the match does not
-consume, an atomic group throws away the choices it made inside itself, and a
-possessive repeat never gives a character back. A pattern that spells a
-lookaround assertion (`(?=...)`, `(?!...)`, `(?<=...)`, `(?<!...)`), an atomic
-group (`(?>...)`) or a possessive repeat (`*+`, `++`, `?+`, `{n,m}+`) is read by
-`nn_core::backtrack`, which backtracks and is therefore bounded: a million steps
-at one starting position, after which the search says no match rather than
-hanging. That engine also reads the named groups, `(?i)`, `(?m)`, `(?s)`,
-`(?x)`, the back references `\1`..`\9` and `\K`. Everything else -- every
-pattern that names none of the three constructs -- keeps the `regex` crate's
-linear scan, so a plain search is not slower for the second engine existing, and
-the choice is syntactic: which engine read a pattern can be told by looking at
-it. Both are case-insensitive when the case toggle is off, both are what
-Replace, Replace All, Find in Files and a recorded macro's find step run, and a
-pattern either engine cannot read is reported in the find bar rather than failing
-silently: the engine's own sentence -- "bad regex", or the construct it could
-not read -- in the status area is the whole error UI.
+ASCII. The regex mode compiles with the `regex` crate, is case-insensitive when
+the case toggle is off, and reports an invalid pattern in the find bar instead
+of failing silently: "bad regex" in the status area is the whole error UI.
 
 What a replacement means is `nn_core::replace`'s notion, not the regex crate's:
 `$1` and `\1` both name a group, `${name}` names one that runs into a digit of
@@ -2768,37 +2558,11 @@ reflow under the pointer when the mode changes.
 
 The frame is dragged by its caption bar. The slider fades the panel and its text
 down to a tenth of their opacity and no further, because a dialog you cannot find
-is a dialog you have to close to get back. Two radios under the slider say *when*
-it applies: **On losing focus** keeps the sheet solid until another window is in
-front, and **Always** fades it whatever the window is doing. A slider at zero
-fades nothing either way, which is where a new sheet starts -- so the pull-down's
-third answer, None, is the slider at its left end rather than a row. `Escape`
-closes the sheet and returns the keyboard to the text, and a click outside it
-lands in the document: the window is not modal, and Find Next would be a poor
-button if it were the only thing you could press. The old docked bar is still one
-preference row away, and switching between the two keeps the search that was
-typed in either.
-
-The corner button, below and right of the buttons, folds the options away: one
-press leaves the caption bar and the pattern row, and the next brings the tabs,
-the boxes and the buttons back. It is the manual's `∧` and `∨`, for the small
-screen -- and the docked bar remains the other answer to that, since it costs the
-document nothing but its last rows.
-
-Every button and every checkbox carries an **accelerator**: the letter is drawn
-underlined in its word, and `Alt` plus that letter presses it. The letters come
-from the word -- `Find Next` is `F`, `Co_u_nt` is the button Notepad++ calls
-`&Count` -- and no two controls of the sheet share one, so `Alt` and a letter
-always mean one thing; where Notepad++'s own letter was taken, another letter of
-the same word is used rather than a second meaning. `Close` is `L` for that
-reason, because `C` is Match case's. The sheet is asked before the menu bar, so
-while it is up `Alt+F` is Find Next and not the File menu: the letters it claims
-are underlined on screen, the menu bar's are not, and `Escape` gives them back.
-A letter the sheet has no control for -- `Alt+E` on the Find tab, where Replace's
-buttons are not drawn -- falls through to the menu bar. A disabled box, which the
-search mode greys out, answers no letter either. A translation that spells a word
-without its letter keeps the chord and loses the underline, because the underline
-is drawn where the letter is, from the shaped word.
+is a dialog you have to close to get back. `Escape` closes it and returns the
+keyboard to the text, and a click outside it lands in the document: the window is
+not modal, and Find Next would be a poor button if it were the only thing you
+could press. The old docked bar is still one preference row away, and switching
+between the two keeps the search that was typed in either.
 
 ### Incremental search
 
@@ -2810,30 +2574,12 @@ the navigation.
 
 ### Search results
 
-Find-in-files fills a docked panel with a tree: one row per file, and one row per
-matching line indented under it, numbered from one and carrying the line's text.
-Clicking a file's row closes the rows under it and clicking again brings them
-back, so a search over a tree is read file by file; a triangle on the row says
-which of the two it is. Clicking a line opens the file and puts the caret on the
-match. The panel has its own height, grows with the results, and is capped so it
-cannot take the whole window. "Search Results Window" toggles it, and "Next
-Search Result" / "Previous Search Result" walk it from the keyboard -- landing on
-a line inside a closed file opens that file's rows first, because a step that
-went somewhere the list cannot show would be a step nobody can follow.
-
-Right-clicking a row opens the four commands Notepad++'s own Find result window
-has: "Copy" takes the row under the pointer, "Copy All" the whole list as it
-stands (a file's name on its own line, its lines indented under it), "Find in
-These Results" asks for a second pattern and keeps only the rows whose line
-matches it too -- the count left is said on the bar -- and "Replace in This
-Result" opens the row's file with that match selected and the replace bar in
-reach, so one Enter replaces it. The last of those replaces the match the row came
-from rather than the first match of its line: the row knows its column, and a
-line with two matches has two rows.
-
-A cell grid has no pointer, so the four rows are also rows of the Search menu,
-and the tree is walked from the keyboard: `Enter` on a file's row closes it and
-`Enter` on a line opens it.
+Find-in-files writes one row per matching line into a docked panel: the file, the
+line number, and the line's text with the match marked. Clicking a row opens the
+file and puts the caret on the match. The panel has its own height, grows with
+the results, and is capped so it cannot take the whole window. "Search Results
+Window" toggles it, and "Next Search Result" / "Previous Search Result" walk it
+from the keyboard.
 
 ### Searching a directory tree
 
@@ -2992,44 +2738,6 @@ across a hundred lines. The lexer emits one style byte per character, using the
 same nine built-in style classes the theme colours: default, keyword, type,
 string, comment, number, function, operator and preprocessor.
 
-A file can hold more than one language. An HTML page's `<script>` stretches are
-JavaScript, its `<style>` stretches CSS, and its `<?php` blocks PHP. A `.php`
-file is the same picture the other way up: its prose is markup, and only what
-stands between `<?php` and `?>` is PHP. The lexer walks a line as stretches
-rather than as one language's text, and keeps one state byte per line, so a
-script opened on line 3 is still JavaScript on line 40. Nesting stops one level
-down: a `<?php` marker inside a `<script>` body is JavaScript's text, because
-the body is one stretch and nothing inside it is looked at again. A single-file
-component is one language and not a page with three, so `.vue`, `.svelte` and
-`.astro` files are coloured by their own table, script and style bodies
-included.
-
-A region is coloured by the document's table, not by its own nine. A JavaScript
-keyword inside an HTML page takes the page's keyword colour, so a style set that
-gives JavaScript a colour of its own is not seen inside a `<script>` body: the
-style byte says which of the nine classes a character belongs to, and the
-document says which colours the nine are. Carrying the owner as well would need a
-second column beside the styles, one owner per character, which is a change to
-the document rather than to the lexer and is not built.
-
-One entry in the table is not a keyword language at all. `ErrorList` is a
-scanner, because a compiler's output is not code: a `.err` or `.log` file is a
-run of messages, one per line, and what carries colour is which tool wrote the
-line. The reader is a pattern per tool, in Lexilla's order -- `diff`'s rows and
-`>` command echoes, Python's traceback frames, GCC's diagnostics and its include
-and excerpt lines, Microsoft's, ctags rows, Borland, Perl, .NET, Lua, PHP, Lahey,
-Intel Fortran, Absoft, Tidy, Java stack frames and a shell's own diagnostics --
-and the classes it paints are Notepad++'s seven: `PYTHON Error`, `GCC Error`,
-`MS Error`, `CTAG Error`, `DIFF Changed`, `DIFF Addition` and `DIFF Deletion`.
-A class that table does not name -- Borland's, Perl's, Tidy's and the rest -- is
-recognised and left in the default colour, which is what Notepad++ draws as well.
-
-The seven are the one place a document's colours do not come from a language's
-nine. A style set holds nine categories per language and a row it has no slot for
-is dropped, so a `stylers.xml` cannot name them: the window derives seven hues and
-makes each readable against the page, and the terminal draws the same seven as
-tones, with the smart-highlight and current-line variants the nine have.
-
 Highlighting is incremental. Editing a line re-lexes from that line and stops as
 soon as the lexer's state at the end of a line matches the state stored for it;
 everything below is still correct. A large file therefore costs a handful of
@@ -3131,23 +2839,6 @@ no escape marker has none, and its backslash is an ordinary character. The
 colour is the pair's own slot, so a language that defines only its third pair is
 drawn in the third delimiter colour rather than the first.
 
-Folding is the definition's own when it names folding words. The nine lists
-Notepad++ writes -- `Folders in code1, open`, `..., middle`, `..., close`, then
-`code2`, then `comment` -- are read as three pairs of open, middle and close, and
-a word may be a phrase (`"end if"`) in the same quoting a keyword group uses. A
-code-1 word counts wherever it stands, a code-2 word only between spaces, and a
-comment word only inside a comment; `allowFoldOfComments` lets a comment region
-fold, and `foldCompact` decides whether the blank lines after a block belong to
-it. An `if` folds to its first `elsif`, because a middle line ends the block it
-sits in and opens the next one, and a language that names no folding word at all
-is folded by its brackets, which is what every language here did before this
-row -- a definition that names `{` and `}` in `code1` gets the same folds it
-always had. The nesting mask a `<WordsStyle>` carries is the other half of the
-same definition: a delimiter pair written with `nesting="1"` keeps its own colour
-inside an outer span instead of taking the outer one's. One limit is worth
-saying: a nested span stops at a line break, because the line's state byte names
-the outer construct and the nested colour is not carried across it.
-
 A line comment is three markers rather than one: what opens it, what carries it
 onto the next line and what closes it before the line does. `00# 01\ 02 03/*
 04*/` is a comment that a trailing backslash continues, with no early close,
@@ -3204,6 +2895,26 @@ the document in front is using to a path you name, as the same one-`UserLang`
 document, which is the file to send to another installation. Both merge rather
 than replace: a language of the same name is updated and every other one stays.
 
+"Define your language..." opens a form rather than a file, in both front-ends. It
+lists the languages the installation has and the lines of XML that could not be
+read, the latter unpickable; it holds `Name:` and `Ext.:` fields; and its four
+operations are Notepad++'s: Create makes a language from the two fields, Save as
+copies the one in front under the typed name -- keywords, colours and folding
+words included -- Rename applies both fields, and Remove takes the one in front
+away. The window draws the four as buttons and also answers `Ctrl+N`, `Ctrl+S`,
+`Ctrl+R` and `Ctrl+X`; the terminal has the chords alone, because a cell grid has
+no pointer to press a box with. `Tab` moves between the fields in both, `Enter`
+applies and `Esc` writes and closes. A name is required and two languages may not
+share one in any case; an extensions line is lowercased, split on spaces and
+commas, and deduplicated. Nothing is written for a box that was opened and closed,
+because a definition's body -- its keyword groups, its comment markers, its
+number formats -- is still the file's, and a form that rewrote a file it only
+looked at would drop the parts it cannot edit. When something did change, each
+language goes back where it came from: one that lives in `userDefineLangs` is
+written into its own document rather than into the file that folder shadows, the
+rest into `userDefineLang.xml`, and the document of a language that was removed
+goes with it.
+
 A user-defined language claims file extensions, so opening `foo.ini` selects the
 user's INI language rather than the built-in one when both claim it. The
 installed languages appear under Language > User-Defined, and the submenu exists
@@ -3228,50 +2939,21 @@ delimiter pairs are drawn as strings, which is what a pair is. A definition that
 colours two of the last four groups differently is one the window can draw and the
 terminal cannot tell apart, and the words still stand out from the text around
 them. `-udl` names a language at launch, the Language menu lists what is
-installed, and "Define your language..." opens the file as a document, which is
-what the terminal has instead of the window's form.
+installed, and "Define your language..." opens the same list the window draws,
+with the four operations on chords where the window has buttons.
 
 ### The function list
 
-A docked column on the right edge listing the symbols found in the active
-document, indented by nesting depth. Clicking a row puts the caret on the
-definition line. Both front-ends show the same names, from the same file, because
-the rule is `nn_shared::symbols::scan_with`'s.
+A docked column on the right edge listing the symbols `nn-core`'s scanner found
+in the active document, indented by nesting depth. Clicking a row puts the caret
+on the definition line.
 
-What a symbol is comes from `functionList/<Language>.xml`, one file per language,
-read from the `functionList` folder inside the configuration directory -- the
-place Notepad++ keeps them, so an imported configuration is usable without a new
-setting. Each file holds one or more `<parser>` elements: a `mainExpr` that finds
-a declaration, a series of `nameExpr` expressions that dig the name out of it, a
-`className` for the class parser with the two symbols that bound a class body,
-and a `comment` expression naming the zones where nothing is a declaration. A
-definition's expressions are compiled by the `regex` crate first and by
-`nn_core::backtrack` second, so a `\K` or a `(?x)` -- both of which Notepad++'s
-own `cpp.xml` uses -- is read.
-
-A user-defined language reaches its parser through `overrideMap.xml`, the map
-that names the file an association points at, and through nothing else, which is
-what Notepad++ does. The compiled scan is the fallback: a language the folder says
-nothing about -- or one whose expressions find nothing -- is listed by the cheap
-matcher this build has always had, which reads one line at a time and matches the
-shapes that declare a named thing in the languages people open in Notepad++: Rust
-`fn`, C and C++ function definitions, Python `def` and `class`, JavaScript
-`function` and arrow assignments, shell functions, SQL `CREATE`, and the tag-like
-shapes of Markup. So a missing folder costs nothing, and no document that listed
-its symbols before the folder was read goes blank.
-
-Two things are not read, and they are named rather than half-honoured: an
-association that selects a language by Notepad++'s numeric `langID` -- this build
-has no such table -- and the pre-8.0 single `functionList.xml`, which Notepad++ 8
-does not read either.
-
-The folder is made and opened from the editor: `Language > User Defined Language >
-Open Function List folder...` creates `functionList` when it is not there and
-hands it to the desktop's file manager, which is the gesture
-`Open User Defined Language folder...` makes for languages. A definition of one's
-own is a file dropped in by hand -- this build never writes one -- so the row
-exists to save the reader from knowing the path. The folder is read at start, once,
-so a file put there while the editor is running is used from the next launch.
+The scan is not a parser. It reads one line at a time and matches the shapes that
+declare a named thing in the languages people open in Notepad++: Rust `fn`, C and
+C++ function definitions, Python `def` and `class`, JavaScript `function` and
+arrow assignments, shell functions, SQL `CREATE`, and the tag-like shapes of
+Markup. It is deliberately cheap: a parser would need a grammar per language, and
+the list is a navigation aid rather than a compiler.
 
 ### Word completion and parameter hints
 
@@ -3326,10 +3008,9 @@ reader is looking at. `Function Completion from File`, in the Auto-Completion
 submenu, asks that file alone. The files are not in this tree: they are
 Notepad++'s data, and reading the reader's own copy is what keeps that licence
 question off this program. `Auto-Complete: From API File` turns the merge off,
-and a folder that is not there is a language with nothing extra to offer. Both
-front-ends read the same folder, once at start, and the same row offers the same
-names: the file is keyed by the language's own key, so `python.xml` answers for
-Python and a language with no file keeps the declarations it always had.
+and a folder that is not there is a language with nothing extra to offer. In the
+terminal the same row offers the document's declarations, because a cell grid
+reads no XML folder.
 
 Parameter hints (`Ctrl+Shift+Alt+Space`) show a one-line signature of the call
 the caret sits inside, with the argument being typed in the accent colour; the
@@ -3438,91 +3119,6 @@ pickers think. The GPU wants linear values, so the conversion happens once, in
 "Toggle Theme" (`Ctrl+Alt+T`) switches between the light and the dark palette,
 which is the one theme operation that deserves a chord: reading a file in
 daylight and at night is the same file.
-
-### The tones
-
-Notepad++'s Dark Mode is eight tones rather than one palette: Black, Red, Green,
-Blue, Purple, Cyan and Olive are the same dark frame with a hint of one hue, and
-Customized is the reader's own sixteen colours. The "Dark Mode Tone" row of the
-preferences dialog offers the eight, and the tint they lay is a small mix of the
-theme's chrome towards that hue -- the menu bar and its hot track, the toolbar,
-the tab strip, the find bar and the status bar, a tooltip, and the hairlines
-that edge them.
-
-Two things are deliberately outside it. The page is: the text, its syntax
-colours, the margin, the selection, the caret and the minimap keep the palette's
-own colours, because a tone is the colour of the furniture around the document.
-And a light palette is: Notepad++'s tones belong to Dark Mode, so a pale page
-with a navy menu bar is not something the row can produce. "Customized" lays no
-tint of its own, because this build's hand-picked colours are the sixteen slots
-of the Style Configurator, which are already applied on top of the theme.
-
-The tone is written to the settings file as one word, so it survives a restart
-and so the terminal and the window agree about it.
-
-### Per-language colour tables
-
-A theme's nine syntax colours are one set for every language. A `stylers.xml` in
-the configuration directory is the finer answer: one table per language, each
-table a colour per category, so Python's keyword colour and C++'s are separate
-decisions. The settings file names the file by its stem -- `style_set stylers`
-means `<config>/npp/stylers.xml`, the name Notepad++ gives its own -- and the
-file is read at start-up and again whenever the appearance settings change, so
-dropping one in is picked up without a restart.
-
-A document's colour for a category is resolved down a chain: the language's own
-table, then the table's named default (`Normal Text`, which is what a language
-with no table of its own is drawn with), then the theme's slot for that class. A
-file that names nothing -- which is what a missing file reads as -- leaves every
-colour exactly where the theme put it. A table is taken whole rather than field
-by field, so a row that sets bold and no colour means bold in whatever the caller
-draws with.
-
-Reading is forgiving in the ways a Notepad++ file needs: `c` and `cpp` are the same
-table, `KEYWORD`, `KEYWORDS` and `INSTRUCTION WORD` fill the same category, and a
-name this editor has no class for is dropped rather than guessed at. Importing a
-`stylers.xml` from `Settings > Import` puts the file in place as this set as well
-as flattening its chrome colours into the theme, which is what makes one import
-supply both halves.
-
-`Settings > Export style theme...` is the other direction, and the file it writes
-is the whole look rather than a flattened copy of it: the theme's own colours as
-the widget rows a `stylers.xml` names (`GlobalStyles`, the caret, the current
-line, the margins, the five mark styles), the nine syntax colours as the `c`
-table Notepad++ files them in, and every language table the set holds, with its
-colours and its `fontStyle` bits. A chrome row the theme has no colour for is
-carried as the file had it, so a file imported from Notepad++ does not lose the
-rows this build keeps and does not interpret. What it writes is what the import
-reads: the same file taken back gives the theme it was written from, in either
-editor, which is what "copy and share a theme" has to mean to be worth a row.
-The question is only where, and a folder the path names is made on the way.
-
-The Style Configurator edits them. It is one list with two kinds of pane behind
-it: the first is the sixteen theme colours, and each table the set names is a pane
-of its own -- `Tab` walks them, and the title says which one is in front
-(`Style Configurator -- Python`). A table's pane is its nine categories, named as
-the theme names its first nine, so `Keyword` means the same thing in both. Opening
-the dialog from a Python document opens the Python pane when the file has one.
-
-A category row shows its colour and three letters, `#569CD6 b i U`, and `B`, `I`
-and `U` toggle the lit one: the file's `fontStyle` is those three bits, and this is
-the one place they are edited. A row the file does not name is created with the
-colour the dialog was showing, so setting bold on a category does not lose the
-colour the reader was looking at.
-
-The terminal's own Style Configurator offers the same panes: `Tab` walks them
-forwards (a cell grid has one `Tab` and no `Shift+Tab`), the title carries the same
-`Style Configurator -- Python`, and the letters toggle the same three bits. It is
-one `nn-shared` list of panes and one row vocabulary, so the two boxes cannot
-offer different languages.
-
-The two panes are written at different moments, deliberately. A theme slot goes
-into `settings.txt` the moment it changes, which is what makes switching between
-light and dark keep the reader's edits. A table is held in the dialog until it
-closes, and written to `<config>/npp/<stem>.xml` then -- and only if something
-changed, because the file is rendered from the model and a `stylers.xml` from
-Notepad++ carries rows this build has no slot for. A dialog opened to look and
-closed again leaves the file exactly as it was.
 
 ### The Style Configurator
 
@@ -3894,7 +3490,6 @@ Notepad++ page this build implements.
 | Row | Values | Default |
 |---|---|---|
 | Theme | The 50 choices | System |
-| Dark Mode Tone | Black, Red, Green, Blue, Purple, Cyan, Olive or Customized: the hint of colour a dark chrome wears | Black |
 | Font Size | Pixels, clamped to a sane range | 15 |
 | Window Scale | Follow the display, ×1.5, ×1.75, ×2 | Follow the display |
 | Tab Width | Columns, clamped | 4 |
@@ -3910,7 +3505,6 @@ Notepad++ page this build implements.
 | Scroll Beyond Last Line | On or off: whether the view scrolls a page past the end of the text | Off |
 | Vertical Edges | Character columns to rule a line down, spaced (`80 120`); empty is `Off` | Off |
 | Edge Background | On or off: whether each edge shades the text to its right instead of ruling it | Off |
-| Change History | On or off: the column beside the text that marks the lines which are not the file's own | On |
 | Word Wrap: New Documents | On or off: the wrapping a document starts with, before it is switched itself | Off |
 | File Status Check | Disable, This document, All documents | All documents |
 | Update Silently | On or off: whether a change on disk is adopted without asking | On |
@@ -3949,9 +3543,6 @@ Notepad++ page this build implements.
 | Blank Page At Startup | On or off: whether every launch adds an untitled buffer to the tabs it restores | Off |
 | Session File Extension | An extension without the dot: a file named with it opens as a session, not as text. Empty is off | Off |
 | Workspace File Extension | An extension without the dot: a file named with it fills the three project slots, not as text. Empty is off | Off |
-| Multi-Instance | Mono-Instance, Always or Session: whether a launch hands its files over, opens its own window, or opens its own only when it carries a session | Mono-Instance |
-| Reverse Date Time Order | On or off: whether the two fixed stamps put the date before the time | Off |
-| Custom Date Time Format | The `strftime` pattern `Date Time (customized)` inserts; empty is the default in the same column | `%Y-%m-%d %H:%M:%S` |
 | Large File Restriction | On or off: whether a document past the size below stops being highlighted and folded | On |
 | Large File Size | The size that triggers it, in megabytes, 1 to 4096 | 16 MB |
 | Allow Auto-completion | On or off: whether a document past that size still completes words | Off |
@@ -4175,34 +3766,6 @@ here, and it is worth saying: there, one slot is backed by the file's path and
 reads and writes that file; here there is no per-slot file, so a workspace file
 loads as the whole list of slots. A file that names no project is refused with
 the reason in the bar rather than emptying the slots a reader had.
-
-Multi-Instance is the manual's page of that name, as one row rather than three
-radio buttons. `Mono-Instance` is the default and what this build did before the
-row existed: a second launch hands its files to the window that is up and exits.
-`Always` gives every launch a window of its own. `Session` does that only for a
-launch that carries a session file, since a session is a whole sitting rather
-than a file. `-n`/`--new-instance` overrules all three, because a switch on the
-command line is one launch's instruction while the row is every launch's
-default. The terminal stores the row and honours the two answers a cell grid can
-express: it has no bus to hand anything over on, so every terminal launch is
-already a process of its own, and `Session` asks for nothing the terminal's own
-launch does not already do. What the manual's page also holds -- the eight Panel
-State boxes that let a panel remember whether it was open even with `-nosession`
--- is not here: this build does not carry panel state in the session at all, so
-there is nothing for those boxes to make an exception of.
-
-The two rows under it are that page's Customize insert Date Time group.
-Reverse Date Time Order swaps the halves of both fixed stamps: forward, the
-short one is `HH:MM:SS` and the long one is `HH:MM:SS  YYYY-MM-DD`, with the two
-spaces between them; reversed, they are `YYYY-MM-DD HH:MM:SS` and
-`YYYY-MM-DD  HH:MM:SS`. Custom Date Time Format is the `strftime` pattern
-`Edit > Insert > Date Time (customized)` writes -- a field here, which is what
-the manual describes, rather than a question asked at the moment of insertion as
-it was before this row -- and an empty field falls back to
-`%Y-%m-%d %H:%M:%S` rather than writing nothing. The two fixed patterns are
-`nn_shared::stamp`'s so that both front-ends write the same strings, and how
-many processes a launch may share is `nn_shared::instance`'s answer for the same
-reason: one rule, asked by both.
 
 The Word Characters row is the manual's Delimiter page, and the second row here
 that opens a field rather than stepping a value. Notepad++ puts two boxes on
@@ -4489,32 +4052,9 @@ spread over the whole column, which made it read as a five-hundred-line one.
 
 ### Document List
 
-A docked panel of the open documents, one row each, with a header that sorts: the
-answer to "which of these forty tabs is the one I want". A press on a row switches
-to the document it names and the panel stays up; a press on a header sorts by that
-column, and the same column again turns the order round. `View > Document List`
-opens it, and `Window > Windows...` is the same list at the caret for a reader who
-does not want a panel taking room.
-
-The columns are `Name`, `Ext.`, `Path`, `Type`, `Lines` and `Modified`, and each is
-as wide as its widest cell so both front-ends draw the same grid. `Name` marks the
-document in front with a `*`; a buffer that has never been saved has no extension,
-no folder and no date, and says `-` rather than naming the place it was started
-from. Names compare without case, and two documents that tie keep the strip's own
-order, so a list does not reshuffle itself between frames.
-
-The columns on show and the order in force are the reader's and are remembered:
-`Path` goes on and off from the header, and both front-ends write the pair to the
-settings file on the press that changed it. In the terminal, which has no pointer,
-the header is reached with keys -- `Left` and `Right` walk the sort from column to
-column, a space turns it round, and `Tab` toggles `Path` -- and a letter jumps to
-the next document that starts with it, the manual's type-to-find. The list follows
-the strip: a document opened, closed or renamed appears or goes without the panel
-being reopened.
-
-The rows of the peeker are still in the order the documents were last worked in,
-not in the order their tabs were opened: the first row is the document you are in,
-the second the one you came from.
+Every open document with its title, the active one marked. Choosing a row
+switches to it. It is the answer to "which of these forty tabs is the one I
+want", and it is the same list as Window > Windows.
 
 The rows are in the order the documents were last worked in, not in the order
 their tabs were opened: the first row is the document you are in, the second the
@@ -4531,37 +4071,17 @@ same code, which is why the row a reader lands on is the document they expect.
 
 ### Change History
 
-The undo stack, drawn twice. Once as a docked list: every change made to the
-current document, newest at the bottom, each row saying when it happened, where,
-and what it did. Picking a row reverts the document to the state it was in after
-that change, which is what makes the stack navigable rather than linear. "Clear
-Change History" empties it. Both front-ends draw the same rows from the same
-code, `Ctrl+Alt+H` in the window and the same chord in the terminal.
+A docked list of every change made to the current document, newest at the
+bottom, built from the undo stack. Each row says when the change happened, where
+it was, and what it did; clicking a row reverts the document to the state it was
+in after that change, which is what makes the undo stack navigable rather than
+linear. "Clear Change History" empties it.
 
-And once as a column, which is the manual's own first mention of the feature: a
-narrow strip between the fold margin and the text, one bar per line, saying which
-lines are not the file's own. Five states, four colours, the ones Notepad++ uses
-since 8.4.6:
-
-| the line | the bar |
-|---|---|
-| no change since the file was loaded | none |
-| changed and not written since | orange, `#FF8000` |
-| changed, and written by the last save | green, `#00A000` |
-| still changed, but holding a text the document had before that save | pale green, `#A0C000` |
-| taken back to the text the file was loaded with | pale blue, `#40A0BF` |
-
-The column is not remembered anywhere: it is read from the undo stack on every
-frame, since every step says which line it started on and how many line breaks it
-wrote or removed. That is what lets a bar move down when a line is inserted above
-it and come back when the insert is undone, and what makes reloading the file
-leave no colour at all rather than a screenful of green. The save point -- how
-deep the stack was when the file was last written -- is the one thing a tab keeps
-for itself, and it moves with every write, save-all and clone alike.
-
-`Settings > Preferences > Change History` turns the column off, on by default as
-it is there; in the terminal that is one cell of gutter either way, and the text
-starts where the column ends.
+The two step rows and the clearing row are in the terminal, over the same undo
+stack: a step back is `undo`, a step forward is `redo`, and the ends say
+`Already at the oldest change` and `Already at the newest change` in the window's
+words. The docked list itself is still to come, which is why the panel row is one
+of the four the terminal does not answer yet.
 
 ### Character panel
 
@@ -4841,9 +4361,8 @@ them.
 
 "Open Plugins Folder..." opens the directory, and "Import plugin(s)..." in the
 Settings menu copies a `.wasm` file into it. Switching a plugin on gives it a
-submenu of its own in the Plugins dropdown, a button at the right end of the
-toolbar that runs its first command, and its commands within reach of `npp-mcp`;
-switching it off takes all three away again. A file that fails to load is
+submenu of its own in the Plugins dropdown and puts its commands within reach of
+`npp-mcp`; switching it off takes both away again. A file that fails to load is
 recorded rather than skipped silently: a plugin whose commands never run is a
 bug report waiting to happen, and the log says which file and why.
 
@@ -5338,13 +4857,6 @@ to scan than one that starts with `Ctrl+A`.
 | `Ctrl+Alt+D` | Insert Date Time | `insert_datetime` |
 | `Ctrl+Alt+Up` | Add Caret Above | `add_caret_above` |
 | `Ctrl+Alt+Down` | Add Caret Below | `add_caret_below` |
-| `Ctrl+Alt+Shift+Up` | Remove Caret Above | `remove_caret_above` |
-| `Ctrl+Alt+Shift+Down` | Remove Caret Below | `remove_caret_below` |
-| `Ctrl+Up` | Paragraph Up | `paragraph_up` |
-| `Ctrl+Down` | Paragraph Down | `paragraph_down` |
-| `Ctrl+Alt+Left` | Word Part Left | `word_part_left` |
-| `Ctrl+Alt+Right` | Word Part Right | `word_part_right` |
-| `Ctrl+T` | Transpose Lines | `line_transpose` |
 | `F11` | Toggle Full Screen Mode | `full_screen` |
 | `F12` | Distraction Free Mode | `distraction_free` |
 | `Ctrl+Alt+B` | Cycle Tab Layout | `tab_layout` |
@@ -5374,14 +4886,6 @@ the previous command, so the keymap cannot contain a chord with two meanings and
 the editor cannot have a command that fires or does not fire depending on the
 order of a linear scan.
 
-A plugin's commands are in the same list, after the fixed rows and the saved
-ones: one row per command of every running plugin, labelled `Minify (JSON)`, so
-two plugins that both offer a `Minify` stay apart. The row holds the plugin's
-name and the command's, not a position in the manager, because a chord is saved
-to a file and the index of a plugin changes when another one is installed. A
-chord given to a plugin's row is taken from any row that held it before, menu or
-plugin, and the plugin's submenu shows it beside the command.
-
 Both front-ends show the same list: the window as a dialog and the terminal as a
 box of cells, with the same commands in the same order and the same rules. The
 terminal offers only the chords it can send -- a control letter, `Ctrl+Space`,
@@ -5400,8 +4904,6 @@ The keymap is stored in `settings.txt` as one line per binding:
 key new Ctrl+N
 key find Ctrl+F
 key move_to_other_view Ctrl+Alt+Shift+Right
-plugin_key JSON Minify Ctrl+Alt+M
-plugin_key "Auto Detect" "Tidy Up" Ctrl+Alt+T
 ```
 
 The left-hand side is the command's stable name -- the same word the settings file
@@ -5409,14 +4911,6 @@ has used since the first version, derived from the enum by hand rather than from
 its `Debug` output, because a user's `key` lines have to keep meaning the same
 thing across versions. A line naming a command this build does not know is
 reported and skipped, so a file written by a newer version still loads the rest.
-
-A plugin's binding is written `plugin_key <plugin> <command> <chord>` rather
-than `key`, because the command it names is not one of this editor's: it belongs
-to a module that may have been removed since. The two names are quoted when they
-hold a space, a quote or a backslash and left bare otherwise, so the common line
-stays one word after another. A line naming a plugin that is not running is kept
-in the file and does nothing until that plugin is there again -- the chord is the
-user's, and deleting it because a folder was empty one afternoon would be a loss.
 
 ### Notepad++ interoperability
 
@@ -5490,7 +4984,6 @@ able to fix in an editor when it goes wrong.
 | `sync_scroll_v` | `on`, `off` | `off` |
 | `sync_scroll_h` | `on`, `off` | `off` |
 | `theme_path` | path to an imported `stylers.xml`, or to one picked from the themes folder | none |
-| `style_set` | stem of the per-language `stylers.xml` in the configuration directory | `stylers` |
 | `rest` | `on`, `off`: start the REST listener with the window | `off` |
 | `rest_port` | the port `--rest` takes when it names none | `8085` |
 | `file_dialog` | `portal`, `builtin` | `portal` |
@@ -5681,9 +5174,3 @@ warranty, in the box rather than in a terminal a window does not have. It also
 names the version. Its one interactive element is the LinkedIn address, drawn in
 the theme's link colour and opened with the desktop's handler; the licence itself
 is a row in the Help menu, one click away from the paragraph that explains it.
-
-The box has one other way in, which is an Easter egg rather than a feature: with a
-selection that names one of the quotes this build carries, `F1` opens a document
-and types it instead. "Ghost typing", under the command line, lists the names. A
-zero-byte `noEasterEggs.xml` in the configuration directory closes that door and
-leaves the box as an ordinary box.

@@ -54,6 +54,7 @@ mod stripmenu;
 mod styles;
 mod symbols;
 mod term;
+mod udl;
 mod workspace;
 
 use std::sync::Mutex;

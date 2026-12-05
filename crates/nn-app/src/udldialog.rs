@@ -66,32 +66,9 @@ const BUTTON_HEIGHT: f32 = 26.0;
 /// hint.
 const BUTTON_GAP: f32 = 12.0;
 
-/// Which of the two fields the typing goes to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Field {
-    /// The language's name.
-    Name,
-    /// The extensions it claims.
-    Extensions,
-}
-
-impl Field {
-    /// The other one, for `Tab`.
-    pub fn next(self) -> Field {
-        match self {
-            Field::Name => Field::Extensions,
-            Field::Extensions => Field::Name,
-        }
-    }
-
-    /// The label drawn beside it.
-    pub fn label(self) -> &'static str {
-        match self {
-            Field::Name => udlform::NAME_LABEL,
-            Field::Extensions => udlform::EXT_LABEL,
-        }
-    }
-}
+/// Which of the two fields the typing goes to: `nn-shared`'s vocabulary, so the
+/// terminal's box has the same pair in the same order.
+pub use nn_shared::udlform::Field;
 
 /// One of the four buttons, in the order [`udlform::BUTTONS`] lists them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -479,14 +456,14 @@ impl UdlDialog {
             Button::Create => match self.form.create(&name, &extensions) {
                 Ok(_) => {
                     self.refill();
-                    udlform::created(&name.trim().to_string())
+                    udlform::created(name.trim())
                 }
                 Err(refused) => refused,
             },
             Button::SaveAs => match self.form.save_as(&name, &extensions) {
                 Ok(_) => {
                     self.refill();
-                    udlform::saved_as(&name.trim().to_string())
+                    udlform::saved_as(name.trim())
                 }
                 Err(refused) => refused,
             },

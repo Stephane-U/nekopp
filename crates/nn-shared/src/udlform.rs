@@ -58,6 +58,38 @@ pub const BUTTONS: [&str; 4] = ["Create", "Save as", "Rename", "Remove"];
 /// What an operation says when the list has no language to work on.
 pub const NO_LANGUAGE: &str = "there is no language in front";
 
+/// Which of the two fields the typing goes to.
+///
+/// Both shells have the same pair in the same order and `Tab` walks them
+/// forwards, so the vocabulary is here rather than twice: a cell grid has one
+/// `Tab` and no `Shift+Tab` to walk back with, and that is the one difference the
+/// terminal's field order has to live with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Field {
+    /// The language's name.
+    Name,
+    /// The extensions it claims.
+    Extensions,
+}
+
+impl Field {
+    /// The other one, for `Tab`.
+    pub fn next(self) -> Field {
+        match self {
+            Field::Name => Field::Extensions,
+            Field::Extensions => Field::Name,
+        }
+    }
+
+    /// The label drawn beside it.
+    pub fn label(self) -> &'static str {
+        match self {
+            Field::Name => NAME_LABEL,
+            Field::Extensions => EXT_LABEL,
+        }
+    }
+}
+
 /// One row of the list.
 ///
 /// A language's extensions are joined into the one line the row draws, because
@@ -351,7 +383,7 @@ mod tests {
 
     /// A set of two languages, and one line of XML that could not be read.
     fn sample() -> UdlSet {
-        let set = UdlSet::parse(
+        UdlSet::parse(
             "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>
 <NotepadPlus>
     <UserLang name=\"Logfile\" ext=\"log txt\" udlVersion=\"2.1\">
@@ -374,8 +406,7 @@ mod tests {
     </UserLang>
 </NotepadPlus>
 ",
-        );
-        set
+        )
     }
 
     #[test]
