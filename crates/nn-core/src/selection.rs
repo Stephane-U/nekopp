@@ -22,6 +22,13 @@
 //! `Selections` holds one or more of them. Column editing is the reason: a
 //! rectangular block is one selection per line, and typing into it has to reach
 //! every one of them.
+//!
+//! A caret can also stand past the end of its line, which is what virtual space
+//! is: the index is then the line's last character, because an index cannot name
+//! a character that is not there, and [`Selection::virtual_column`] says how many
+//! columns beyond it the caret is drawn. Nothing else has to know: every command
+//! that edits text works on the index, and the padding that turns a virtual
+//! column into real spaces is [`crate::editor::Editor::insert`]'s.
 
 use std::ops::Range;
 
@@ -32,6 +39,14 @@ pub struct Selection {
     pub anchor: usize,
     /// Where the caret sits.
     pub caret: usize,
+    /// How many columns past the end of its line the caret stands.
+    ///
+    /// Zero everywhere a caret is on text, which is almost everywhere: a caret
+    /// past the end of a line has no character to sit on, so `caret` names the
+    /// line's last character and this says the rest of the way. Only meaningful
+    /// for a collapsed selection at a line's end -- a span cannot reach past the
+    /// text -- and only ever set when the editor's virtual space is on.
+    pub virtual_column: usize,
 }
 
 impl Selection {
@@ -40,12 +55,36 @@ impl Selection {
         Self {
             anchor: caret,
             caret,
+            virtual_column: 0,
         }
     }
 
     /// A selection from `anchor` to `caret`.
     pub const fn new(anchor: usize, caret: usize) -> Self {
-        Self { anchor, caret }
+        Self {
+            anchor,
+            caret,
+            virtual_column: 0,
+        }
+    }
+
+    /// A collapsed caret at `caret`, standing `columns` past its line's end.
+    ///
+    /// `caret` is the index of the line's last character and `columns` is what
+    /// the caret is drawn beyond it; zero columns is an ordinary caret and is
+    /// kept rather than turned into something else, so a caller need not test.
+    pub const fn standing(caret: usize, columns: usize) -> Self {
+        Self {
+            anchor: caret,
+            caret,
+            virtual_column: columns,
+        }
+    }
+
+    /// The same selection, standing `columns` past its line's end.
+    pub const fn with_virtual_column(mut self, columns: usize) -> Self {
+        self.virtual_column = columns;
+        self
     }
 
     /// The lower bound of the selected span.
@@ -196,6 +235,9 @@ impl Selections {
                 Some(last) if sel.start() <= last.end() => {
                     if sel.end() > last.end() {
                         last.caret = sel.caret;
+                        // The virtual column belongs to the caret that won, not
+                        // to the selection that lost.
+                        last.virtual_column = sel.virtual_column;
                     }
                 }
                 _ => merged.push(sel),
@@ -207,6 +249,16 @@ impl Selections {
             .position(|s| s.caret == main_caret)
             .unwrap_or(merged.len() - 1);
         self.items = merged;
+    }
+
+    /// Pulls every caret that stands past its line's end back onto the text.
+    ///
+    /// What turning virtual space off does: the caret keeps its index, which is
+    /// the line's last character, and loses the columns it was drawn beyond it.
+    pub fn clear_virtual_columns(&mut self) {
+        for sel in &mut self.items {
+            sel.virtual_column = 0;
+        }
     }
 
     /// Remaps every position through `f`, then normalises.
@@ -281,6 +333,29 @@ mod tests {
     fn map_position_inside_edit() {
         assert_eq!(map_position(6, &(5..8), 1), 6);
         assert_eq!(map_position(6, &(5..8), 4), 9);
+    }
+
+    #[test]
+    fn a_caret_can_stand_past_the_end_of_its_line() {
+        // The index is the line's last character and the column is the rest of
+        // the way; a caret on text carries none of it.
+        let standing = Selection::standing(3, 4);
+        assert_eq!(standing.caret, 3);
+        assert_eq!(standing.anchor, 3);
+        assert_eq!(standing.virtual_column, 4);
+        assert!(standing.is_empty(), "it is still a collapsed caret");
+        assert_eq!(Selection::caret(3).virtual_column, 0);
+        assert_eq!(Selection::new(1, 3).virtual_column, 0);
+        // Zero columns is kept rather than turned into something else, so a
+        // caller need not test before handing one over.
+        assert_eq!(Selection::standing(3, 0), Selection::caret(3));
+        assert_eq!(Selection::caret(3).with_virtual_column(2).virtual_column, 2);
+        // Turning the feature off takes the standing away, and the index -- the
+        // line's last character -- stays where it was.
+        let mut sels = Selections::from_range(0, 0);
+        sels.set_single(Selection::standing(3, 4));
+        sels.clear_virtual_columns();
+        assert_eq!(sels.primary(), Selection::caret(3));
     }
 
     #[test]

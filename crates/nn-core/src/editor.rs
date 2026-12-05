@@ -134,21 +134,61 @@ fn leading_space(line: &str) -> usize {
         .count()
 }
 
+/// Where a motion takes a caret, and how far past its line's end it stands.
+///
+/// Two numbers rather than one because virtual space makes a caret be at a
+/// line's end and a column past it at the same time: `pos` is where the text is,
+/// and `virtual_column` is the width of the empty space the caret is drawn in
+/// after that. Every motion but a vertical one answers zero.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Landing {
+    /// The character index the caret sits at.
+    pos: usize,
+    /// How many columns past that index's line the caret stands.
+    virtual_column: usize,
+}
+
+impl Landing {
+    /// A landing on text, which is what a motion lands on unless it can stand in
+    /// virtual space.
+    const fn at(pos: usize) -> Self {
+        Self {
+            pos,
+            virtual_column: 0,
+        }
+    }
+}
+
 /// Moves `caret` by `delta` lines, landing on the same column where possible.
 ///
 /// `desired` remembers the column across a run of vertical moves so that passing
-/// through a short line does not permanently pull the caret left.
+/// through a short line does not permanently pull the caret left. A line too
+/// short to hold that column leaves the caret at its end, and -- with virtual
+/// space on -- `standing` carries the rest of the way, which is the whole of what
+/// virtual space does to a vertical move.
 fn vertical_target(
     doc: &Document,
     desired: &mut Option<usize>,
     caret: usize,
     delta: isize,
-) -> usize {
+    standing: usize,
+    virtual_space: bool,
+) -> Landing {
     let line = doc.char_to_line(caret);
-    let column = *desired.get_or_insert(caret - doc.line_to_char(line));
+    // The column the caret is drawn at: its distance from the line's start, plus
+    // however far past the line's end it already stands.
+    let shown = caret - doc.line_to_char(line) + standing;
+    let column = *desired.get_or_insert(shown);
     let last = doc.len_lines().saturating_sub(1) as isize;
     let target = (line as isize + delta).clamp(0, last) as usize;
-    doc.line_to_char(target) + column.min(doc.line_len(target))
+    let end = doc.line_len(target);
+    let at = column.min(end);
+    Landing {
+        pos: doc.line_to_char(target) + at,
+        // Only a caret that asked for a column is allowed past the text, and
+        // only when the editor says virtual space is on.
+        virtual_column: if virtual_space { column - at } else { 0 },
+    }
 }
 
 /// Where `motion` takes a caret from `caret`.
@@ -156,6 +196,7 @@ fn vertical_target(
 /// Free rather than a method because the multi-caret path needs it with a
 /// throwaway `desired` per caret, and borrowing `self` mutably once per caret
 /// would not allow that.
+#[allow(clippy::too_many_arguments)]
 fn target_of(
     doc: &mut Document,
     words: &WordChars,
@@ -163,19 +204,25 @@ fn target_of(
     page: isize,
     motion: Motion,
     caret: usize,
-) -> usize {
+    standing: usize,
+    virtual_space: bool,
+) -> Landing {
     match motion {
-        Motion::CharLeft => caret.saturating_sub(1),
-        Motion::CharRight => (caret + 1).min(doc.len_chars()),
-        Motion::LineUp => vertical_target(doc, desired, caret, -1),
-        Motion::LineDown => vertical_target(doc, desired, caret, 1),
-        Motion::PageUp => vertical_target(doc, desired, caret, -page),
-        Motion::PageDown => vertical_target(doc, desired, caret, page),
-        Motion::WordLeft => word_left(doc, caret, words),
-        Motion::WordRight => word_right(doc, caret, words),
+        Motion::CharLeft => Landing::at(caret.saturating_sub(1)),
+        Motion::CharRight => Landing::at((caret + 1).min(doc.len_chars())),
+        Motion::LineUp => vertical_target(doc, desired, caret, -1, standing, virtual_space),
+        Motion::LineDown => vertical_target(doc, desired, caret, 1, standing, virtual_space),
+        Motion::PageUp => {
+            vertical_target(doc, desired, caret, -page, standing, virtual_space)
+        }
+        Motion::PageDown => {
+            vertical_target(doc, desired, caret, page, standing, virtual_space)
+        }
+        Motion::WordLeft => Landing::at(word_left(doc, caret, words)),
+        Motion::WordRight => Landing::at(word_right(doc, caret, words)),
         Motion::LineStart => {
             let (line, segment) = row_of(doc, caret);
-            doc.line_to_char(line) + doc.segment_range(line, segment).start
+            Landing::at(doc.line_to_char(line) + doc.segment_range(line, segment).start)
         }
         Motion::LineEnd => {
             let (line, segment) = row_of(doc, caret);
@@ -194,10 +241,10 @@ fn target_of(
                     end -= 1;
                 }
             }
-            base + end
+            Landing::at(base + end)
         }
-        Motion::DocStart => 0,
-        Motion::DocEnd => doc.len_chars(),
+        Motion::DocStart => Landing::at(0),
+        Motion::DocEnd => Landing::at(doc.len_chars()),
     }
 }
 
@@ -323,6 +370,12 @@ pub struct Editor {
     overwrite: bool,
     undo: UndoStack,
     desired_col: Option<usize>,
+    /// Whether the caret may stand past the end of a line.
+    ///
+    /// Off until a front-end hands in the preference, which is what keeps every
+    /// existing behaviour: with it off no caret ever carries a virtual column,
+    /// and every motion, click and insert answers exactly what it always did.
+    virtual_space: bool,
     /// The five sets of styled marks, as character ranges.
     ///
     /// Kept in the editor rather than the view because the commands that use them
@@ -345,6 +398,7 @@ impl Editor {
             overwrite: false,
             undo: UndoStack::default(),
             desired_col: None,
+            virtual_space: false,
             marks: Default::default(),
         }
     }
@@ -406,6 +460,23 @@ impl Editor {
         &self.pairs
     }
 
+    /// Whether the caret may stand past the end of its line.
+    pub fn virtual_space(&self) -> bool {
+        self.virtual_space
+    }
+
+    /// Turns virtual space on or off, from the preferences.
+    ///
+    /// Turning it off pulls a caret standing past its line's end back onto the
+    /// text, because a caret drawn in space the editor no longer allows is a
+    /// caret the next keystroke would have to reinterpret.
+    pub fn set_virtual_space(&mut self, on: bool) {
+        self.virtual_space = on;
+        if !on {
+            self.selections.clear_virtual_columns();
+        }
+    }
+
     // ---- caret ----------------------------------------------------------
 
     /// The primary caret's character index.
@@ -419,8 +490,14 @@ impl Editor {
     }
 
     /// The primary caret's column, in characters.
+    ///
+    /// In virtual space this is the column the caret was asked for rather than
+    /// the line's length: a caret standing three columns past the end of a
+    /// five-character line reports eight, which is where it is drawn and where
+    /// the three spaces typing there will insert begin.
     pub fn caret_column(&self) -> usize {
-        self.caret() - self.doc.line_to_char(self.caret_line())
+        let sel = self.selections.primary();
+        sel.caret - self.doc.line_to_char(self.doc.char_to_line(sel.caret)) + sel.virtual_column
     }
 
     /// Places the caret at `pos`, collapsing any selection.
@@ -436,11 +513,20 @@ impl Editor {
     }
 
     /// Places the caret at `column` of `line`, clamped to both.
+    ///
+    /// A column past the end of a short line is clamped to that line, unless
+    /// virtual space is on: then the caret stands where it was asked to be, which
+    /// is what makes `Go to Line` and a click past a line's end agree.
     pub fn goto_position(&mut self, line: usize, column: usize) {
         let line = line.min(self.doc.len_lines().saturating_sub(1));
-        let column = column.min(self.doc.line_len(line));
-        let pos = self.doc.line_to_char(line) + column;
-        self.set_caret(pos);
+        let len = self.doc.line_len(line);
+        let at = column.min(len);
+        let standing = if self.virtual_space { column - at } else { 0 };
+        let pos = self.doc.line_to_char(line) + at;
+        self.selections
+            .set_single(Selection::standing(pos, standing));
+        self.undo.break_group();
+        self.desired_col = None;
         self.ensure_caret_visible();
     }
 
@@ -470,30 +556,50 @@ impl Editor {
     /// click, a Ctrl+click and anything else that turns a point into a position
     /// all agree on where the point lands.
     pub fn char_at_point(&mut self, x: f32, y: f32) -> usize {
+        self.landing_at_point(x, y).pos
+    }
+
+    /// Where a click in the text area lands, and how far past the line it stands.
+    ///
+    /// The segment's own range decides where inside the line the click lands. A
+    /// wrapped row is as wide as its text and no wider, so multiplying the
+    /// segment by the wrap width would put a click past a short row's end in the
+    /// middle of the next one; clamping to the range instead puts it at the end
+    /// of the row that was clicked.
+    ///
+    /// Past the end of the *line's last row* there is nothing to clamp to, and
+    /// with virtual space on the click stands there: that is the column the
+    /// caret is drawn at and the padding typing will insert. On an earlier row
+    /// the rest of the row is empty space over text further down the same line,
+    /// so it still clamps.
+    fn landing_at_point(&mut self, x: f32, y: f32) -> Landing {
         let total = self.doc.visible_line_count();
         let row = self.viewport.y_to_line(y, total);
         let line = self.doc.line_of_row(row);
         let segment = self.doc.segment_of_row(row);
-        // The segment's own range decides where inside the line the click lands.
-        // A wrapped row is as wide as its text and no wider, so multiplying the
-        // segment by the wrap width would put a click past a short row's end in
-        // the middle of the next one; clamping to the range instead puts it at
-        // the end of the row that was clicked.
         let range = self.doc.segment_range(line, segment);
-        let within = self.viewport.x_to_column(x);
-        let column = (range.start + within).min(range.end);
-        self.doc.line_to_char(line) + column
+        let column = range.start + self.viewport.x_to_column(x);
+        let last_row = segment + 1 == self.doc.segments_of_line(line);
+        if self.virtual_space && last_row && column > range.end {
+            return Landing {
+                pos: self.doc.line_to_char(line) + range.end,
+                virtual_column: column - range.end,
+            };
+        }
+        Landing::at(self.doc.line_to_char(line) + column.min(range.end))
     }
 
     /// Places the caret from a point in the text area, in pixels.
     pub fn set_caret_from_point(&mut self, x: f32, y: f32, extend: bool) {
-        let pos = self.char_at_point(x, y);
+        let landing = self.landing_at_point(x, y);
         if extend {
             let mut sel = self.selections.primary();
-            sel.extend_to(pos);
+            sel.virtual_column = 0;
+            sel.extend_to(landing.pos);
             self.selections.set_single(sel);
         } else {
-            self.selections.set_caret(pos);
+            self.selections
+                .set_single(Selection::standing(landing.pos, landing.virtual_column));
         }
         self.undo.break_group();
         self.desired_col = None;
@@ -732,12 +838,16 @@ impl Editor {
             }
         }
 
-        let target = self.compute_target(motion, sel.caret);
+        let landing = self.compute_target(motion, sel.caret, sel.virtual_column);
         let mut next = sel;
+        // A span ends at the text, so a shifted move onto a short line keeps the
+        // column in `desired_col` and draws the caret where the span ends; only
+        // a collapsed caret stands in the empty space.
+        next.virtual_column = if extend { 0 } else { landing.virtual_column };
         if extend {
-            next.extend_to(target);
+            next.extend_to(landing.pos);
         } else {
-            next.collapse_to(target);
+            next.collapse_to(landing.pos);
         }
         self.selections.set_single(next);
         self.undo.break_group();
@@ -776,12 +886,22 @@ impl Editor {
                 }
             }
             let mut desired = None;
-            let target = target_of(&mut self.doc, &self.words, &mut desired, page, motion, sel.caret);
+            let landing = target_of(
+                &mut self.doc,
+                &self.words,
+                &mut desired,
+                page,
+                motion,
+                sel.caret,
+                sel.virtual_column,
+                self.virtual_space,
+            );
             let mut next = sel;
+            next.virtual_column = if extend { 0 } else { landing.virtual_column };
             if extend {
-                next.extend_to(target);
+                next.extend_to(landing.pos);
             } else {
-                next.collapse_to(target);
+                next.collapse_to(landing.pos);
             }
             out.push(next);
         }
@@ -791,13 +911,42 @@ impl Editor {
         self.desired_col = None;
     }
 
-    /// Where `motion` takes the caret from `caret`.
-    fn compute_target(&mut self, motion: Motion, caret: usize) -> usize {
+    /// Where `motion` takes the caret from `caret`, which stands `standing`
+    /// columns past its line's end.
+    fn compute_target(&mut self, motion: Motion, caret: usize, standing: usize) -> Landing {
         let page = self.viewport.full_line_count() as isize;
-        target_of(&mut self.doc, &self.words, &mut self.desired_col, page, motion, caret)
+        target_of(
+            &mut self.doc,
+            &self.words,
+            &mut self.desired_col,
+            page,
+            motion,
+            caret,
+            standing,
+            self.virtual_space,
+        )
     }
 
     // ---- editing --------------------------------------------------------
+
+    /// The spaces `sel` stands for, when it is past the end of its line.
+    ///
+    /// A caret in virtual space has nothing under it, so the text typed there
+    /// lands after that many spaces: that padding is what makes virtual space an
+    /// editing surface rather than a place to look at. Empty for every other
+    /// caret -- including one whose column went stale because an edit moved the
+    /// line's end, which is why the caret's position is checked rather than the
+    /// column alone.
+    fn padding(&self, sel: &Selection) -> String {
+        if sel.virtual_column == 0 || !sel.is_empty() {
+            return String::new();
+        }
+        let line = self.doc.char_to_line(sel.caret);
+        if sel.caret != self.doc.line_to_char(line) + self.doc.line_len(line) {
+            return String::new();
+        }
+        " ".repeat(sel.virtual_column)
+    }
 
     /// Inserts `text` at every caret, replacing any selection.
     ///
@@ -831,11 +980,19 @@ impl Editor {
 
         let mut removed = Vec::with_capacity(sels.len());
         let mut carets = Vec::with_capacity(sels.len());
-        for sel in &sels {
+        // Read before any edit lands: the padding is what a caret's line is
+        // missing, and after the first edit the line is no longer missing it.
+        let paddings: Vec<String> = sels.iter().map(|sel| self.padding(sel)).collect();
+        for (index, sel) in sels.iter().enumerate() {
             let range = sel.range();
             removed.push(self.doc.slice(range.clone()));
-            self.replace_doc(range.clone(), text);
-            carets.push(range.start + text_len);
+            // A caret standing past the end of its line is asking for the text to
+            // land there, so the difference between where it stands and where the
+            // line ends is made of spaces first.
+            let pad_len = paddings[index].chars().count();
+            let landed = format!("{}{text}", paddings[index]);
+            self.replace_doc(range.clone(), &landed);
+            carets.push(range.start + pad_len + text_len);
         }
 
         // The carets were recorded against the document as it was before the
@@ -863,10 +1020,12 @@ impl Editor {
             }
             _ => {
                 let sel = sels[0];
+                // The recorded text is the padded one, so one undo takes the
+                // spaces back with the text they pushed along.
                 self.record(Edit {
                     range: sel.range(),
                     removed: removed.pop().unwrap_or_default(),
-                    inserted: text.to_string(),
+                    inserted: format!("{}{text}", paddings[0]),
                     caret_before: sel.caret,
                     caret_after: carets[0],
                 });
@@ -2148,10 +2307,15 @@ impl Editor {
         if wrap == 0 {
             // The column is recomputed rather than carried: `caret_row` owns the
             // only subtraction that needs it, and a second variable that had to
-            // stay equal to it would be one more thing to keep right.
-            let column = caret - self.doc.line_to_char(line);
+            // stay equal to it would be one more thing to keep right. Virtual
+            // space is counted in: a caret standing past the line's end has to
+            // scroll into view like one on text, and the empty space it stands in
+            // is part of how wide the content is.
+            let standing = self.selections.primary().virtual_column;
+            let column = caret - self.doc.line_to_char(line) + standing;
             let x = column as f32 * self.viewport.char_width;
-            let content = self.doc.line_len(line) as f32 * self.viewport.char_width;
+            let content =
+                (self.doc.line_len(line) + standing) as f32 * self.viewport.char_width;
             self.viewport.ensure_x_visible(x, content);
         } else {
             // Wrapped text never scrolls sideways: every row fits the window.
@@ -3143,6 +3307,119 @@ mod tests {
         ed.viewport.set_metrics(20.0, 8.0);
         ed.set_caret_from_point(500.0, 5.0, false);
         assert_eq!(ed.caret(), 2);
+        // And with virtual space on it stands where the click was made.
+        let mut ed = editor("ab\nlonger line");
+        ed.viewport.set_metrics(20.0, 8.0);
+        ed.set_virtual_space(true);
+        // Eight characters wide, clicked eight columns in: `ab` holds two of
+        // them and the caret stands in the six that are left.
+        ed.set_caret_from_point(64.0, 5.0, false);
+        assert_eq!(ed.caret(), 2, "the index is still the line's last character");
+        assert_eq!(ed.caret_column(), 8);
+        assert_eq!(ed.selections.primary().virtual_column, 6);
+    }
+
+    #[test]
+    fn a_vertical_move_keeps_the_column_a_short_line_cannot_hold() {
+        let text = "long line\nab\nlonger line\n";
+        // Off: the caret is at the end of each line it crosses, which is what
+        // this build always did and what every other test pins.
+        let mut ed = editor(text);
+        ed.set_caret(8);
+        ed.move_caret(Motion::LineDown, false);
+        assert_eq!(ed.caret_line(), 1);
+        assert_eq!(ed.caret_column(), 2);
+        assert_eq!(ed.selections.primary().virtual_column, 0);
+
+        // On: the column survives the short line, in the selection and in what
+        // `caret_column` answers.
+        let mut ed = editor(text);
+        ed.set_virtual_space(true);
+        ed.set_caret(8);
+        ed.move_caret(Motion::LineDown, false);
+        assert_eq!(ed.caret_line(), 1);
+        assert_eq!(ed.caret(), 12, "`ab` ends at index twelve");
+        assert_eq!(ed.caret_column(), 8, "the column it was asked for");
+        assert_eq!(ed.selections.primary().virtual_column, 6);
+        // Down again lands on the column in real text.
+        ed.move_caret(Motion::LineDown, false);
+        assert_eq!(ed.caret_line(), 2);
+        assert_eq!(ed.caret_column(), 8);
+        assert_eq!(ed.selections.primary().virtual_column, 0);
+        // And back up, which is the move the remembered column exists for.
+        ed.move_caret(Motion::LineUp, false);
+        assert_eq!(ed.caret_column(), 8);
+        assert_eq!(ed.selections.primary().virtual_column, 6);
+    }
+
+    #[test]
+    fn typing_in_virtual_space_pads_the_line_and_undoes_as_one_step() {
+        let mut ed = editor("ab\nlonger line\n");
+        ed.set_virtual_space(true);
+        ed.set_caret_from_point(64.0, 5.0, false);
+        assert_eq!(ed.caret_column(), 8);
+        ed.insert("x");
+        assert_eq!(ed.doc.text(), "ab      x\nlonger line\n");
+        // The caret is on the character it typed, in real space.
+        assert_eq!(ed.caret_column(), 9);
+        assert_eq!(ed.selections.primary().virtual_column, 0);
+        ed.undo();
+        assert_eq!(ed.doc.text(), "ab\nlonger line\n", "one undo takes it all");
+    }
+
+    #[test]
+    fn turning_virtual_space_off_pulls_a_standing_caret_back() {
+        let mut ed = editor("ab\n");
+        ed.set_virtual_space(true);
+        ed.goto_position(0, 6);
+        assert_eq!(ed.caret_column(), 6);
+        ed.set_virtual_space(false);
+        assert_eq!(ed.selections.primary().virtual_column, 0);
+        assert_eq!(ed.caret_column(), 2, "the line's length");
+        assert_eq!(ed.caret(), 2);
+    }
+
+    #[test]
+    fn a_go_to_line_column_past_the_end_stands_only_when_it_may() {
+        let mut ed = editor("ab\ncd\n");
+        ed.goto_position(0, 5);
+        assert_eq!(ed.caret_column(), 2, "clamped, as it always was");
+        ed.set_virtual_space(true);
+        ed.goto_position(0, 5);
+        assert_eq!(ed.caret(), 2);
+        assert_eq!(ed.caret_column(), 5);
+        // Typing there pads with three spaces, and End still goes to the text.
+        ed.move_caret(Motion::LineEnd, false);
+        assert_eq!(ed.selections.primary().virtual_column, 0);
+        assert_eq!(ed.caret_column(), 2);
+    }
+
+    #[test]
+    fn every_caret_keeps_its_own_column_through_a_short_line() {
+        // Column five of each of the first three lines, one caret each.
+        let mut ed = editor("abcdef\nxy\nabcdef\nz\n");
+        ed.set_virtual_space(true);
+        ed.selections.set_selections(
+            vec![
+                Selection::caret(5),
+                Selection::caret(8),
+                Selection::caret(15),
+            ],
+            0,
+        );
+        assert_eq!(ed.caret_count(), 3);
+        ed.move_caret(Motion::LineDown, false);
+        // Each caret is at the end of its own new line, and each says how far
+        // past it it stands: six columns of `abcdef`, none of `xy`, four past
+        // the one-letter line.
+        let columns: Vec<usize> = ed.selections.iter().map(|sel| sel.caret).collect();
+        assert_eq!(columns, [9, 11, 18]);
+        let standing: Vec<usize> = ed
+            .selections
+            .iter()
+            .map(|sel| sel.virtual_column)
+            .collect();
+        assert_eq!(standing, [3, 0, 4]);
     }
 
     #[test]
