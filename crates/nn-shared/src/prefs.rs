@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 82;
+pub const ROWS: usize = 83;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,6 +62,10 @@ pub enum Row {
     FrameWidth,
     /// Whether the view may scroll a page past the last line.
     ScrollBeyond,
+    /// Whether the caret may stand past the end of its line: never, only while a
+    /// rectangle is being drawn, or always. Three values, none of them another's
+    /// off position, so it steps rather than toggles.
+    VirtualSpace,
     /// The character columns the vertical edges stand at.
     EdgeColumns,
     /// Whether an edge shades the text beside it instead of ruling it.
@@ -207,6 +211,7 @@ impl Row {
         Row::CaretBlink,
         Row::FrameWidth,
         Row::ScrollBeyond,
+        Row::VirtualSpace,
         Row::EdgeColumns,
         Row::EdgeBackground,
         Row::ChangeHistory,
@@ -310,6 +315,9 @@ impl Row {
             // The manual's `Enable scrolling beyond last line`, on the same
             // page as the three above it.
             Row::ScrollBeyond => "Scroll Beyond Last Line",
+            // The manual's `Virtual Space`, immediately under the row above it on
+            // the Editing 1 page.
+            Row::VirtualSpace => "Virtual Space",
             // The manual's Margins/Border/Edge page, whose one box takes zero or
             // more columns: the page calls it Multiple Vertical Edges, and the
             // row says what it holds rather than how many there may be.
@@ -618,6 +626,7 @@ pub fn value_of_for(
         }
         Row::FrameWidth => format!("{} px", settings.frame_width),
         Row::ScrollBeyond => on_off(settings.scroll_beyond),
+        Row::VirtualSpace => tr(settings.virtual_space.label()).to_string(),
         Row::EdgeColumns => {
             let columns = settings.edges();
             if columns.is_empty() {
@@ -946,6 +955,17 @@ pub fn adjust_for(
             settings.frame_width = width.clamp(MIN_FRAME_WIDTH as i32, MAX_FRAME_WIDTH as i32) as u16;
         }
         Row::ScrollBeyond => settings.scroll_beyond = !settings.scroll_beyond,
+        // The manual's three answers, and the middle one is why this is not a
+        // switch: a value of its own, not the absence of another.
+        Row::VirtualSpace => {
+            let all = crate::settings::VirtualSpace::ALL;
+            let at = all
+                .iter()
+                .position(|value| *value == settings.virtual_space)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
+            settings.virtual_space = all[next];
+        }
         // A list of columns, opened as a field like the other three.
         Row::EdgeColumns => {}
         Row::EdgeBackground => settings.edge_background = !settings.edge_background,
@@ -1517,6 +1537,39 @@ mod tests {
     }
 
     #[test]
+    fn the_virtual_space_row_steps_through_the_manual_s_three_answers() {
+        let mut settings = Settings::default();
+        assert!(!Row::VirtualSpace.is_switch(), "Rectangular is not off");
+        assert!(!Row::VirtualSpace.is_action(), "the row steps, it does not ask");
+        // The default reads as what this build did before the row existed.
+        assert_eq!(
+            value_of(&settings, Row::VirtualSpace, &[], &identity),
+            "Disable"
+        );
+        assert!(adjust(&mut settings, Row::VirtualSpace, 1, &[]));
+        assert_eq!(settings.virtual_space, crate::settings::VirtualSpace::Rectangular);
+        assert_eq!(
+            value_of(&settings, Row::VirtualSpace, &[], &identity),
+            "Rectangular Selection Only"
+        );
+        assert!(adjust(&mut settings, Row::VirtualSpace, 1, &[]));
+        assert_eq!(settings.virtual_space, crate::settings::VirtualSpace::Enabled);
+        assert_eq!(
+            value_of(&settings, Row::VirtualSpace, &[], &identity),
+            "Enable"
+        );
+        // Past the last value an arrow does nothing, and back down the list walks
+        // the same three.
+        assert!(!adjust(&mut settings, Row::VirtualSpace, 1, &[]));
+        assert_eq!(settings.virtual_space, crate::settings::VirtualSpace::Enabled);
+        assert!(adjust(&mut settings, Row::VirtualSpace, -1, &[]));
+        assert_eq!(
+            settings.virtual_space,
+            crate::settings::VirtualSpace::Rectangular
+        );
+    }
+
+    #[test]
     fn the_current_line_row_steps_through_the_manual_s_three_values() {
         let mut settings = Settings::default();
         assert!(!Row::CurrentLine.is_switch(), "a switch would say None is off");
@@ -2006,8 +2059,11 @@ mod tests {
             .iter()
             .position(|row| *row == Row::ScrollBeyond)
             .expect("the scroll row");
-        assert_eq!(Row::ALL[at + 1], Row::EdgeColumns);
-        assert_eq!(Row::ALL[at + 2], Row::EdgeBackground);
+        // The manual's Virtual Space stands between the scroll row and the
+        // Margins page, where the Editing 1 page puts it.
+        assert_eq!(Row::ALL[at + 1], Row::VirtualSpace);
+        assert_eq!(Row::ALL[at + 2], Row::EdgeColumns);
+        assert_eq!(Row::ALL[at + 3], Row::EdgeBackground);
     }
 
     #[test]

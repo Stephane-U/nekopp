@@ -417,6 +417,70 @@ impl CurrentLine {
     }
 }
 
+/// Where the caret may stand, Notepad++'s Editing 1 page.
+///
+/// The manual offers three answers, and the middle one is why this is not a
+/// switch: virtual space can be had for a rectangle only. `Disabled` is what
+/// this build did before the row existed -- the caret stops at the last
+/// character -- and Notepad++'s own default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum VirtualSpace {
+    /// The caret never stands past the end of a line.
+    #[default]
+    Disabled,
+    /// Only while a rectangular block is being drawn: a column selection past
+    /// the end of a short line is what virtual space is for, and a reader who
+    /// wants the caret to stop at the text everywhere else still gets that.
+    Rectangular,
+    /// Always.
+    Enabled,
+}
+
+impl VirtualSpace {
+    /// Every value, in the order the dialog steps through them.
+    pub const ALL: [VirtualSpace; 3] = [
+        VirtualSpace::Disabled,
+        VirtualSpace::Rectangular,
+        VirtualSpace::Enabled,
+    ];
+
+    /// The word the settings file holds.
+    pub fn key(self) -> &'static str {
+        match self {
+            VirtualSpace::Disabled => "disabled",
+            VirtualSpace::Rectangular => "rectangular",
+            VirtualSpace::Enabled => "enabled",
+        }
+    }
+
+    /// Reads a keyword back, or `None` when it is not one of ours.
+    pub fn from_key(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|value| value.key() == text)
+    }
+
+    /// The label the preferences dialog shows, which is the manual's.
+    pub fn label(self) -> &'static str {
+        match self {
+            VirtualSpace::Disabled => "Disable",
+            VirtualSpace::Rectangular => "Rectangular Selection Only",
+            VirtualSpace::Enabled => "Enable",
+        }
+    }
+
+    /// Whether the caret may stand past the end of its line right now.
+    ///
+    /// `rectangle` is the shell's answer to whether a block is being drawn,
+    /// which is a fact about the tab and not about the setting: the middle
+    /// value is the only one that reads it.
+    pub fn allows(self, rectangle: bool) -> bool {
+        match self {
+            VirtualSpace::Disabled => false,
+            VirtualSpace::Rectangular => rectangle,
+            VirtualSpace::Enabled => true,
+        }
+    }
+}
+
 /// The blink period the preferences row starts on, in milliseconds.
 ///
 /// Scintilla's default, and the period Windows itself blinks at: half of it
@@ -808,6 +872,11 @@ pub struct Settings {
     /// bottom edge. Notepad++ ships it on; the choice is the reader's here
     /// because a window that scrolls past its text needs a reason to.
     pub scroll_beyond: bool,
+    /// Whether the caret may stand past the end of its line: never, only while a
+    /// rectangle is being drawn, or always.
+    ///
+    /// Off by default, which is what this build did before the row existed.
+    pub virtual_space: VirtualSpace,
     /// Where the vertical edges stand, as the reader typed them.
     ///
     /// The manual's Multiple Vertical Edges box: zero or more character columns,
@@ -1469,6 +1538,7 @@ impl Default for Settings {
             caret_blink_ms: DEFAULT_BLINK_MS,
             frame_width: MIN_FRAME_WIDTH,
             scroll_beyond: false,
+            virtual_space: VirtualSpace::Disabled,
             edge_columns: String::new(),
             edge_background: false,
             change_history: true,
@@ -1693,6 +1763,9 @@ impl Settings {
                     }
                 }
                 "scroll_beyond" => settings.scroll_beyond = value == "on",
+                "virtual_space" => {
+                    settings.virtual_space = VirtualSpace::from_key(value).unwrap_or_default()
+                }
                 "edge_columns" => settings.edge_columns = value.to_string(),
                 "edge_background" => settings.edge_background = value == "on",
                 "change_history" => settings.change_history = value == "on",
@@ -1966,6 +2039,7 @@ impl Settings {
         out.push_str(&format!("caret_blink {}\n", self.caret_blink_ms));
         out.push_str(&format!("frame_width {}\n", self.frame_width));
         out.push_str(&format!("scroll_beyond {}\n", on_off(self.scroll_beyond)));
+        out.push_str(&format!("virtual_space {}\n", self.virtual_space.key()));
         out.push_str(&format!("file_status {}\n", self.file_status.key()));
         out.push_str(&format!(
             "update_silently {}\n",
@@ -2419,6 +2493,35 @@ mod tests {
         // before the row existed: hand the files to the window that is up.
         let odd = Settings::parse("multi_instance sideways\n");
         assert_eq!(odd.multi_instance, MultiInstance::Mono);
+    }
+
+    #[test]
+    fn the_virtual_space_row_is_written_as_a_keyword_and_read_back() {
+        // Three values and no switch reads them, so the file carries the word:
+        // `rectangular` survives a build that adds a fourth.
+        let mut settings = Settings::default();
+        assert_eq!(settings.virtual_space, VirtualSpace::Disabled);
+        for value in VirtualSpace::ALL {
+            settings.virtual_space = value;
+            let text = settings.render();
+            assert!(
+                text.contains(&format!("\nvirtual_space {}\n", value.key())),
+                "{text}"
+            );
+            assert_eq!(Settings::parse(&text).virtual_space, value);
+        }
+        // A word from another build, or a typo, is the answer this build gave
+        // before the row existed: the caret stops at the last character.
+        assert_eq!(
+            Settings::parse("virtual_space sideways\n").virtual_space,
+            VirtualSpace::Disabled
+        );
+        // The middle value is the one that reads whether a rectangle is being
+        // drawn; the two ends ignore it.
+        assert!(!VirtualSpace::Disabled.allows(true));
+        assert!(VirtualSpace::Rectangular.allows(true));
+        assert!(!VirtualSpace::Rectangular.allows(false));
+        assert!(VirtualSpace::Enabled.allows(false));
     }
 
     #[test]

@@ -618,6 +618,7 @@
                 <Item id="the terminal's cursor" name="終端的游標"/>
                 <Item id="no frame in a terminal" name="終端中無邊框"/>
                 <Item id="Scroll Beyond Last Line" name="捲動超過最後一行"/>
+                <Item id="Virtual Space" name="虛擬空間"/>
                 <Item id="the terminal stops at the last line" name="終端停在最後一行"/>
                 <Item id="Ask Before Save All" name="「全部儲存」時確認"/>
                 <Item id="Save all open files?" name="儲存所有開啟的檔案？"/>

@@ -618,6 +618,7 @@
                 <Item id="the terminal's cursor" name="kursor terminala"/>
                 <Item id="no frame in a terminal" name="brak ramki w terminalu"/>
                 <Item id="Scroll Beyond Last Line" name="Przewijanie poza ostatni wiersz"/>
+                <Item id="Virtual Space" name="Przestrzeń wirtualna"/>
                 <Item id="the terminal stops at the last line" name="terminal kończy się na ostatnim wierszu"/>
                 <Item id="Ask Before Save All" name="Potwierdzenie przy Zapisz wszystko"/>
                 <Item id="Save all open files?" name="Zapisać wszystkie otwarte pliki?"/>

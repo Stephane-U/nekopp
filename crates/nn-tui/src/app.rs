@@ -1972,6 +1972,7 @@ impl App {
                 .set_follow_symlinks(self.settings.follow_symlinks);
         }
         self.keymap = self.settings.keymap.clone();
+        self.apply_virtual_space();
         self.bind_focus_other();
         // The imported theme last, because a file wins over the theme choice and
         // the colours stepped by hand: it is the whole palette, and the window
@@ -6026,6 +6027,21 @@ impl App {
         self.recorder.record(step);
     }
 
+    /// Hands every tab its answer for virtual space.
+    ///
+    /// Two facts decide it: the preference, and whether the tab is drawing a
+    /// rectangle right now -- which is the middle value's whole meaning and the
+    /// reason this is a walk over the tabs rather than one line in
+    /// `apply_settings`. Called wherever a motion or a mode changes the corner,
+    /// so the flag the editor reads is the one the keystroke after it expects.
+    fn apply_virtual_space(&mut self) {
+        let mode = self.settings.virtual_space;
+        for tab in &mut self.tabs {
+            tab.editor
+                .set_virtual_space(mode.allows(tab.block_anchor.is_some()));
+        }
+    }
+
     /// Steps the find bar forward or back, recording the step on the way.
     ///
     /// Recorded here rather than in the bar, because the bar is a widget and the
@@ -6055,6 +6071,7 @@ impl App {
         if !extend {
             self.tab_mut().block_anchor = None;
         }
+        self.apply_virtual_space();
         self.record(Recorded::Move(motion, extend));
         self.editor().move_caret(motion, extend);
     }
@@ -6080,6 +6097,10 @@ impl App {
                 anchor
             }
         };
+        // The middle value of the preference allows the caret past the end only
+        // while a rectangle is being drawn, and this is the moment one starts, so
+        // the flag is set before the motion that will read it.
+        self.apply_virtual_space();
         self.record(Recorded::Move(motion, false));
         self.editor().move_caret(motion, false);
         let caret = self.editor().caret_point();
@@ -10337,6 +10358,7 @@ impl nn_shared::host::Host for App {
                 if !self.column_mode {
                     self.tab_mut().block_anchor = None;
                 }
+                self.apply_virtual_space();
             }
             // The Edit menu's "Begin/End Select in Column Mode": the first run
             // puts the corner down, the second reports the block it would make.
@@ -14665,6 +14687,45 @@ mod tests {
         app.run(Action::PlayMacro);
         assert_eq!(app.message(), Some("macro played, 2 steps"));
         assert_eq!(app.tab().editor.doc.text(), "ababx\n");
+    }
+
+    #[test]
+    fn the_virtual_space_row_decides_how_far_the_caret_goes() {
+        let mut app = app("long line\nab\nlonger line\n");
+        // Off is the default, and what this build did before the row existed: a
+        // vertical move ends on the short line's last character.
+        app.tab_mut().editor.set_caret(8);
+        app.handle(Key::Down);
+        assert_eq!(app.tab().editor.caret_line(), 1);
+        assert_eq!(app.tab().editor.caret_column(), 2, "the caret stops at `ab`");
+        assert!(!app.tab().editor.virtual_space());
+
+        // Turned on, the same move keeps the column it was coming from, and the
+        // caret stands in the six columns past the end of the short line.
+        app.settings_mut().virtual_space = nn_shared::settings::VirtualSpace::Enabled;
+        app.apply_settings();
+        app.tab_mut().editor.set_caret(8);
+        app.handle(Key::Down);
+        assert_eq!(app.tab().editor.caret_line(), 1);
+        assert_eq!(app.tab().editor.caret_column(), 8, "past the end of `ab`");
+
+        // The middle value reads the rectangle: nothing is being drawn after the
+        // preference is applied, so the caret is back on the text.
+        app.settings_mut().virtual_space = nn_shared::settings::VirtualSpace::Rectangular;
+        app.apply_settings();
+        assert!(!app.tab().editor.virtual_space(), "no rectangle, no space");
+        app.tab_mut().editor.set_caret(8);
+        app.handle(Key::Down);
+        assert_eq!(app.tab().editor.caret_column(), 2, "the caret stops again");
+        // With the corner down the space is allowed, which is the middle value's
+        // whole meaning.
+        app.run(Action::ColumnMode);
+        app.handle(Key::ExtendDown);
+        assert!(app.tab().editor.virtual_space(), "the rectangle is being drawn");
+        // And the first motion that is not an extension puts the corner away,
+        // which is the same press turning the space off again.
+        app.handle(Key::Down);
+        assert!(!app.tab().editor.virtual_space(), "the rectangle ended");
     }
 
     #[test]

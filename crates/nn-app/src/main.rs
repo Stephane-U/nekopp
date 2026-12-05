@@ -3585,6 +3585,23 @@ impl State {
     /// is cheaper than remembering every place an editor is built. Four
     /// settings so far -- how it indents, what it calls a word, which pairs
     /// close themselves, and where it stops highlighting.
+    fn apply_virtual_space(&mut self) {
+        // Two facts decide it: the preference, and whether a rectangle is being
+        // drawn -- which is the middle value's whole meaning, and the reason this
+        // is not one line in `sync_editor`. The other pane has no rectangle of
+        // its own, so it takes the two values that do not read one.
+        let mode = self.settings.virtual_space;
+        if let Some(tab) = self.tabs.get_mut(self.active) {
+            tab.editor.set_virtual_space(mode.allows(self.block_anchor.is_some()));
+        }
+        if let Some(pane) = &mut self.other {
+            let on = mode.allows(false);
+            for tab in &mut pane.tabs {
+                tab.editor.set_virtual_space(on);
+            }
+        }
+    }
+
     fn sync_editor(&mut self) {
         // The two values a language can override are asked for by name; the two
         // that are about the keystroke come straight from the settings.
@@ -3625,6 +3642,7 @@ impl State {
         editor.set_auto_pairs(pairs);
         editor.set_large_limit(large);
         editor.viewport.set_beyond(beyond);
+        self.apply_virtual_space();
     }
 
     /// Points each view at the direction of the document it is drawing.
@@ -6176,6 +6194,9 @@ impl State {
 
     /// Runs `f`, then redraws and refreshes the title.
     fn after_edit(&mut self, f: impl FnOnce(&mut Editor)) {
+        // Before the motion reads it: the flag has to be the answer for the
+        // rectangle as it stands now, not as it stood at the last dialog.
+        self.apply_virtual_space();
         let tab = &mut self.tabs[self.active];
         let before = tab.editor.doc.char_to_line(tab.editor.caret());
         f(&mut tab.editor);
@@ -14187,6 +14208,9 @@ impl State {
     /// anchor the selection already had, which is what Shift+click means: the
     /// number that moves is the caret's end.
     fn caret_from_window(&mut self, x: f32, y: f32, extend: bool) {
+        // A click is a motion too, and the one that stands in the empty space of
+        // a short line: the flag is set before the landing is computed.
+        self.apply_virtual_space();
         let pos = self.char_at_window(x, y);
         let tab = &mut self.tabs[self.active];
         if extend {

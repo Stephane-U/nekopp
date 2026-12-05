@@ -618,6 +618,7 @@
                 <Item id="the terminal's cursor" name="o cursor do terminal"/>
                 <Item id="no frame in a terminal" name="sem moldura no terminal"/>
                 <Item id="Scroll Beyond Last Line" name="Deslocar para além da última linha"/>
+                <Item id="Virtual Space" name="Espaço virtual"/>
                 <Item id="the terminal stops at the last line" name="o terminal para na última linha"/>
                 <Item id="Ask Before Save All" name="Pedir confirmação em Guardar tudo"/>
                 <Item id="Save all open files?" name="Guardar todos os ficheiros abertos?"/>

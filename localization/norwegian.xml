@@ -618,6 +618,7 @@
                 <Item id="the terminal's cursor" name="terminalens markør"/>
                 <Item id="no frame in a terminal" name="ingen ramme i en terminal"/>
                 <Item id="Scroll Beyond Last Line" name="Rull forbi siste linje"/>
+                <Item id="Virtual Space" name="Virtuelt rom"/>
                 <Item id="the terminal stops at the last line" name="terminalen stopper ved siste linje"/>
                 <Item id="Ask Before Save All" name="Bekreftelse ved Lagre alle"/>
                 <Item id="Save all open files?" name="Lagre alle åpne filer?"/>

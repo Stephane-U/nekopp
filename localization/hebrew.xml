@@ -621,6 +621,7 @@
                 <Item id="the terminal's cursor" name="הסמן של המסוף"/>
                 <Item id="no frame in a terminal" name="אין מסגרת במסוף"/>
                 <Item id="Scroll Beyond Last Line" name="גלילה מעבר לשורה האחרונה"/>
+                <Item id="Virtual Space" name="מרחב וירטואלי"/>
                 <Item id="the terminal stops at the last line" name="המסוף נעצר בשורה האחרונה"/>
                 <Item id="Ask Before Save All" name="בקשת אישור לשמירת הכול"/>
                 <Item id="Save all open files?" name="לשמור את כל הקבצים הפתוחים?"/>
