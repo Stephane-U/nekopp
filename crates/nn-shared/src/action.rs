@@ -291,6 +291,12 @@ pub enum Action {
     /// dispatcher does not have to search a table of ninety-three strings on
     /// every click.
     LanguageBuiltIn(usize),
+    /// Highlight the document with the lexer of plugin `n`.
+    ///
+    /// The plugin's place in the inventory, not its name: the row is built from
+    /// the same list the Plugins menu is, and the name a session stores is
+    /// `nn_shared::pluginlang`'s to read back.
+    LanguagePlugin(usize),
     /// A row that exists so a dropdown is not empty, and does nothing when
     /// chosen: "No Plugins Installed", "(none installed)".
     NoOp,
@@ -793,6 +799,7 @@ impl Action {
             Action::Language(_) => "language",
             Action::LanguagePlain => "language_plain",
             Action::LanguageBuiltIn(_) => "language_built_in",
+            Action::LanguagePlugin(_) => "language_plugin",
             Action::NoOp => "no_op",
             Action::ShortcutMapper => "shortcut_mapper",
             Action::ImportPlugin => "import_plugin",
@@ -1520,6 +1527,12 @@ impl Action {
                 }
                 if let Some(key) = other.strip_prefix("language_built_in_") {
                     return nn_core::lang_by_key(key).map(Action::LanguageBuiltIn);
+                }
+                // A plugin's row names the plugin, because its place in the
+                // inventory moves when another one is installed: the row a
+                // reader binds is `language_plugin_Lint`.
+                if let Some(name) = other.strip_prefix("language_plugin_") {
+                    return crate::pluginlang::index_of(name).map(Action::LanguagePlugin);
                 }
                 // A theme is deliberately not read here. `theme_<key>` names an
                 // entry of the settings' own list, and the list is a hundred

@@ -258,6 +258,32 @@ impl Plugins {
         self.host.broadcast(context, message)
     }
 
+    /// The names of the running plugins, in folder order.
+    ///
+    /// The list a plugin language is named and read back by, and the one the
+    /// settings file records.
+    pub fn names(&self) -> Vec<String> {
+        self.host.names()
+    }
+
+    /// The running plugins that bring a lexer of their own, by inventory slot.
+    ///
+    /// The host's answer, asked the way the window asks it, so the two Language
+    /// menus offer the same rows for the same folder.
+    pub fn lexer_plugins(&mut self) -> Vec<(usize, String)> {
+        nn_shared::pluginlang::lexer_plugins(&mut self.host)
+    }
+
+    /// Colours `count` lines of `doc` from `from` with plugin `index`'s lexer.
+    pub fn highlight_lines(&mut self, index: usize, doc: &mut nn_core::Document, from: usize, count: usize) {
+        nn_shared::pluginlang::highlight_lines(&mut self.host, index, doc, from, count);
+    }
+
+    /// Colours the whole document with plugin `index`'s lexer.
+    pub fn highlight_all(&mut self, index: usize, doc: &mut nn_core::Document) {
+        nn_shared::pluginlang::highlight_all(&mut self.host, index, doc);
+    }
+
     /// The panels the running plugins have open, in folder order.
     ///
     /// The host's own list, filtered to the open ones: the band draws what the

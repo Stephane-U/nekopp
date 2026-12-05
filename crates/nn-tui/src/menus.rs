@@ -136,6 +136,7 @@ impl Menus {
         runs: &[String],
         languages: &[String],
         language_problems: &[String],
+        language_plugins: &[(usize, String)],
         erase: Erase,
     ) -> Self {
         // The themes, from the list the Preferences dialog's Theme row shows,
@@ -154,6 +155,7 @@ impl Menus {
             runs,
             languages,
             language_problems,
+            language_plugins,
             themes: &themes,
         });
         for menu in &mut menus {
@@ -1010,7 +1012,7 @@ mod tests {
     use nn_shared::theme::ThemeChoice;
 
     fn bar() -> Menus {
-        Menus::new(&Keymap::default(), &[], false, &[], &[], &[], &[], Erase::CtrlH)
+        Menus::new(&Keymap::default(), &[], false, &[], &[], &[], &[], &[], Erase::CtrlH)
     }
 
     /// A catalogue written in this editor's own schema: one file, no ids.
@@ -1042,14 +1044,14 @@ mod tests {
         let names = ["one.txt".to_string(), "two.txt".to_string()];
         // Inline by default: the rows are the File menu's own, between Open and
         // the next separator.
-        let inline = Menus::new(&Keymap::default(), &names, false, &[], &[], &[], &[], Erase::CtrlH);
+        let inline = Menus::new(&Keymap::default(), &names, false, &[], &[], &[], &[], &[], Erase::CtrlH);
         let file = &inline.tree()[0].items;
         assert!(file.iter().any(|i| i.action == Action::OpenRecent(0)));
         assert!(file.iter().any(|i| i.action == Action::ClearRecent));
         assert!(!file.iter().any(|i| i.english == "Recent Files"));
         // One level down when it is on: nothing of the list is left at the top,
         // and the submenu holds the entries and the three rows about them.
-        let nested = Menus::new(&Keymap::default(), &names, true, &[], &[], &[], &[], Erase::CtrlH);
+        let nested = Menus::new(&Keymap::default(), &names, true, &[], &[], &[], &[], &[], Erase::CtrlH);
         let file = &nested.tree()[0].items;
         assert!(!file.iter().any(|i| i.action == Action::OpenRecent(0)));
         let submenu = file
@@ -1074,6 +1076,7 @@ mod tests {
             &[],
             &names,
             &problems,
+            &[],
             Erase::CtrlH,
         );
         menus.open_menu(nn_shared::menu::LANGUAGE_MENU);
@@ -1112,6 +1115,7 @@ mod tests {
             &[],
             &names,
             &problems,
+            &[],
             Erase::CtrlH,
         );
         menus.open_menu(nn_shared::menu::LANGUAGE_MENU);

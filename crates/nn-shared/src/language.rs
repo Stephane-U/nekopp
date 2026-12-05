@@ -59,6 +59,13 @@ pub enum Language {
     Spec(usize),
     /// User-defined language `n`.
     Udl(usize),
+    /// The lexer of the plugin in inventory slot `n`.
+    ///
+    /// The slot rather than the name, because the name is what a session stores
+    /// and an index is what the host asks for: `nn_shared::pluginlang` holds the
+    /// list both are read against, so a name and a slot are two spellings of one
+    /// plugin.
+    Plugin(usize),
 }
 
 impl Language {
@@ -104,6 +111,9 @@ impl Language {
                 Some(udl) => udl.name.clone(),
                 None => REMOVED_NAME.to_string(),
             },
+            Language::Plugin(index) => {
+                crate::pluginlang::name_of(index).unwrap_or_else(|| crate::pluginlang::REMOVED_NAME.to_string())
+            }
         }
     }
 
@@ -123,6 +133,12 @@ impl Language {
         }
         if let Some(index) = nn_core::lang_by_name(name) {
             return Some(Language::Spec(index));
+        }
+        // A plugin's own name comes before a user-defined language's: a plugin
+        // that calls itself `Rust` is a plugin the reader installed, and the
+        // menu it was chosen from says so.
+        if let Some(index) = crate::pluginlang::index_of(name) {
+            return Some(Language::Plugin(index));
         }
         langs.by_name(name).map(Language::Udl)
     }
@@ -144,6 +160,9 @@ impl Language {
             Language::Udl(index) => langs
                 .get(index)
                 .and_then(|udl| udl.extensions.first().cloned()),
+            // A plugin's lexer claims no suffix: this ABI has no export for one,
+            // and the shell decides which documents wear it.
+            Language::Plugin(_) => None,
         }
     }
 
@@ -165,6 +184,12 @@ impl Language {
                 Some(udl) => Box::new(udl.lexer()),
                 None => Box::new(CLikeLexer),
             },
+            // A plugin's lexer cannot be owned -- the handle borrows the running
+            // plugin -- so a document wearing one is coloured by the walk in
+            // `nn_shared::pluginlang`, which the shells call while they hold the
+            // host. This is the answer for a caller with no host to hand: plain
+            // text, which is what a plugin that has gone leaves behind.
+            Language::Plugin(_) => Box::new(PlainLexer),
         }
     }
 }

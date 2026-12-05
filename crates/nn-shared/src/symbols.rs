@@ -74,9 +74,11 @@ pub fn scan_with(
             Some(spec) => lists.scan(spec, text),
             None => Vec::new(),
         },
-        // The two choices that name no table: a definition could still have
-        // been written for them under their own name, and `Plain` has none.
-        Language::BuiltIn | Language::Plain => Vec::new(),
+        // The choices that name no table: a definition could still have been
+        // written for them under their own name, and `Plain` has none. A
+        // plugin's language has no definition file either -- the ABI has no
+        // export for one -- so it falls through to the compiled matcher.
+        Language::BuiltIn | Language::Plain | Language::Plugin(_) => Vec::new(),
     };
     if found.is_empty() {
         scan(text)

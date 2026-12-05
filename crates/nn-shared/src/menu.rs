@@ -370,6 +370,13 @@ pub struct Contents<'a> {
     /// The lines of `userDefineLang.xml` no language could be made of, in the
     /// words the reader gets: these become greyed rows under the languages.
     pub language_problems: &'a [String],
+    /// The running plugins that bring a lexer of their own, by inventory slot.
+    ///
+    /// A plugin's lexer is a language a document can wear, and the row says the
+    /// plugin's own name; the slot travels with it because that is what the host
+    /// is asked for. Empty for an installation with no such plugin, and then the
+    /// submenu is not there at all.
+    pub language_plugins: &'a [(usize, String)],
     /// The themes, in the order the preference row steps through them.
     pub themes: &'a [&'a str],
 }
@@ -411,7 +418,11 @@ pub fn menus(contents: Contents<'_>) -> Vec<Menu> {
         Menu {
             title: "Language".to_string(),
             english: "Language",
-            items: language_items(contents.languages, contents.language_problems),
+            items: language_items_with(
+                contents.languages,
+                contents.language_problems,
+                contents.language_plugins,
+            ),
         },
         Menu {
             title: "Settings".to_string(),
@@ -1470,6 +1481,21 @@ const UNGROUPED: [&str; 3] = ["KIXtart", "XML", "YAML"];
 /// The user-defined languages go under `User-Defined` for the same reason, and
 /// the three commands that manage them go under `User Defined Language`.
 pub fn language_items(names: &[String], problems: &[String]) -> Vec<Item> {
+    language_items_with(names, problems, &[])
+}
+
+/// The same rows, with the running plugins that bring a lexer of their own.
+///
+/// A plugin's lexer is not a table -- this ABI has no export naming the language
+/// it claims -- so the shell decides which documents wear it and the row says
+/// the plugin's own `npp_name`. The submenu is only there when a plugin has
+/// one: `Language > Plugin` with nothing under it would be a menu row that
+/// promises a feature the installation does not have.
+pub fn language_items_with(
+    names: &[String],
+    problems: &[String],
+    plugins: &[(usize, String)],
+) -> Vec<Item> {
     let mut items = vec![
         Item::new("None (Normal Text)", Action::LanguagePlain),
         Item::separator(),
@@ -1559,6 +1585,15 @@ pub fn language_items(names: &[String], problems: &[String]) -> Vec<Item> {
         udl.push(Item::new("(none installed)", Action::NoOp));
     }
     items.push(Item::submenu("User-Defined", udl));
+    if !plugins.is_empty() {
+        // Named by the plugin, in inventory order, which is the order the
+        // Plugins menu lists them in: one list, two menus.
+        let rows: Vec<Item> = plugins
+            .iter()
+            .map(|(slot, name)| Item::new(name.clone(), Action::LanguagePlugin(*slot)))
+            .collect();
+        items.push(Item::submenu("Plugin", rows));
+    }
     items
 }
 
@@ -1824,5 +1859,38 @@ mod tests {
         }
         assert!(actions.contains(&Action::MultiSelectUndo));
         assert!(actions.contains(&Action::MultiSelectSkip));
+    }
+
+    #[test]
+    fn a_plugin_with_a_lexer_gets_a_language_row_of_its_own() {
+        // No plugin, no submenu: a `Plugin` group with nothing in it would be a
+        // row promising a colouring the installation cannot give.
+        let plain = language_items_with(&[], &[], &[]);
+        assert!(!plain.iter().any(|item| item.english == "Plugin"));
+        // One plugin that exports a lexer is one row, in the group, named by the
+        // plugin and holding the slot the host is asked for.
+        let plugins = [(2usize, "Lint".to_string())];
+        let items = language_items_with(&[], &[], &plugins);
+        let group = items
+            .iter()
+            .find(|item| item.english == "Plugin")
+            .expect("the Plugin submenu");
+        assert_eq!(group.children.len(), 1);
+        assert_eq!(group.children[0].english, "Lint");
+        assert_eq!(group.children[0].action, Action::LanguagePlugin(2));
+        // The two submenus sit where the Language menu puts them: the five
+        // built-in groups, then User-Defined, then Plugin.
+        let udl = items
+            .iter()
+            .position(|item| item.english == "User-Defined")
+            .expect("User-Defined");
+        let at = items
+            .iter()
+            .position(|item| item.english == "Plugin")
+            .expect("Plugin");
+        assert!(at > udl, "Plugin comes after User-Defined");
+        // And the name the action answers to is the plugin's, so a chord can be
+        // given to a row whose slot moves.
+        assert_eq!(Action::LanguagePlugin(2).name(), "language_plugin");
     }
 }

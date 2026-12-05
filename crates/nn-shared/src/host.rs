@@ -1252,6 +1252,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::JumpUp(..)
             | Action::Language(..)
             | Action::LanguageBuiltIn(..)
+            | Action::LanguagePlugin(..)
             | Action::LanguagePlain
             | Action::License
             | Action::LoadSession

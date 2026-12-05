@@ -47,7 +47,7 @@ pub use nn_shared::action::{Action, BrowserKind, MatchMode, Sort, WindowSort};
 // fill a column from outside: the keymap's chords and the catalogue's labels.
 pub use nn_shared::menu::{
     LANGUAGE_MENU, MACRO_MENU, PLUGIN_MENU, RUN_MENU,
-    edit_items, encoding_items, file_items, help_items, language_items,
+    edit_items, encoding_items, file_items, help_items, language_items_with,
     line_operation_items, macro_items, multi_select_items, row_items, run_items,
     same_rows, search_items, settings_items, tools_items, view_items, window_items,
     Item, Menu, PluginMenu, RowItem, CHARACTER_SETS,
@@ -535,8 +535,13 @@ impl MenuBar {
     /// `problems` are the entries the file held that no language could be made
     /// of: each becomes a greyed row after the installed ones, so a language
     /// that will not load is visibly there rather than silently gone.
-    pub fn set_languages(&mut self, names: &[String], problems: &[String]) {
-        let items = language_items(names, problems);
+    pub fn set_languages(
+        &mut self,
+        names: &[String],
+        problems: &[String],
+        plugins: &[(usize, String)],
+    ) {
+        let items = language_items_with(names, problems, plugins);
         if same_rows(&self.menus[LANGUAGE_MENU].items, &items) {
             return;
         }
@@ -2642,7 +2647,7 @@ mod tests {
     #[test]
     fn a_user_defined_language_becomes_a_row_under_its_own_submenu() {
         let mut b = bar();
-        b.set_languages(&["Logfile".to_string(), "Ini".to_string()], &[]);
+        b.set_languages(&["Logfile".to_string(), "Ini".to_string()], &[], &[]);
         let items = &b.menus[LANGUAGE_MENU].items;
         let udl = items
             .iter()
@@ -2657,7 +2662,7 @@ mod tests {
     #[test]
     fn a_greyed_language_row_cannot_be_run_or_landed_on() {
         let mut b = bar();
-        b.set_languages(&["Logfile".to_string()], &["`<UserLang>` number 2 has no name".to_string()]);
+        b.set_languages(&["Logfile".to_string()], &["`<UserLang>` number 2 has no name".to_string()], &[]);
         let items = &b.menus[LANGUAGE_MENU].items;
         let udl = items.iter().find(|item| item.label == "User-Defined").unwrap();
         assert_eq!(udl.children.len(), 2, "the language and the line about the other");
@@ -2734,12 +2739,12 @@ mod tests {
     #[test]
     fn setting_the_same_languages_twice_keeps_the_menu_closed() {
         let mut b = bar();
-        b.set_languages(&["Logfile".to_string()], &[]);
+        b.set_languages(&["Logfile".to_string()], &[], &[]);
         b.open_menu(LANGUAGE_MENU);
         assert!(b.is_open());
-        b.set_languages(&["Logfile".to_string()], &[]);
+        b.set_languages(&["Logfile".to_string()], &[], &[]);
         assert!(b.is_open());
-        b.set_languages(&["Other".to_string()], &[]);
+        b.set_languages(&["Other".to_string()], &[], &[]);
         assert!(!b.is_open());
     }
 

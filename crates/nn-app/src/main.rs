@@ -384,6 +384,27 @@ struct Tab {
     /// keeps the range it has written.
     styled_from: usize,
     styled_to: usize,
+    /// What a plugin-coloured document still has to be coloured.
+    ///
+    /// A plugin's lexer borrows the host, which a tab does not have, so a tab
+    /// never colours itself with one: `style_lines` and `style_all` record what
+    /// they wanted and the frame -- which holds both -- does it.
+    plugin_pending: PluginPending,
+}
+
+/// What a plugin-coloured tab still owes the frame.
+///
+/// A tab colours itself with a `Highlighter`, whose lexer is owned; a plugin's
+/// lexer is a borrow on the host, so the tab records the work and the frame --
+/// which has the host -- does it. `Whole` is a command that asked about the whole
+/// file, and it wins over a page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum PluginPending {
+    #[default]
+    Nothing,
+    /// The page at `(from, to)`, in lines.
+    Page(usize, usize),
+    Whole,
 }
 
 /// How many lines a tab colours when it is built, before any frame asks.
@@ -434,6 +455,7 @@ impl Tab {
             language,
             styled_from: 0,
             styled_to: 0,
+            plugin_pending: PluginPending::Nothing,
             pinned: false,
             colour: TabColour::None,
             monitoring: false,
@@ -463,6 +485,16 @@ impl Tab {
         if from >= to {
             return;
         }
+        // A plugin's lexer is the host's to lend, so a tab wearing one writes
+        // down the range and lets the frame colour it; the range is *not* marked
+        // styled here, because it has not been.
+        if let Language::Plugin(_) = self.language {
+            self.plugin_pending = match self.plugin_pending {
+                PluginPending::Whole => PluginPending::Whole,
+                _ => PluginPending::Page(from, to),
+            };
+            return;
+        }
         self.highlighter
             .highlight_lines(&mut self.editor.doc, from, to - from);
         self.folder.apply_lines(&mut self.editor.doc, from, to - from);
@@ -481,10 +513,45 @@ impl Tab {
         if self.editor.is_large() {
             return;
         }
+        if let Language::Plugin(_) = self.language {
+            self.plugin_pending = PluginPending::Whole;
+            return;
+        }
         self.highlighter.highlight_all(&mut self.editor.doc);
         self.folder.apply(&mut self.editor.doc);
         self.styled_from = 0;
         self.styled_to = self.editor.doc.len_lines();
+    }
+
+    /// Colours what a plugin-coloured tab owes, now that the host is here.
+    ///
+    /// Called once per frame per pane, by the same code that colours the page:
+    /// a document wearing a plugin's language has no other way to be coloured,
+    /// and every edit and every language change has already recorded the range.
+    fn colour_plugin(&mut self, plugins: &mut nn_core::plugin::Plugins) {
+        let Language::Plugin(index) = self.language else {
+            return;
+        };
+        match std::mem::take(&mut self.plugin_pending) {
+            PluginPending::Nothing => {}
+            PluginPending::Page(from, to) => {
+                nn_shared::pluginlang::highlight_lines(
+                    plugins,
+                    index,
+                    &mut self.editor.doc,
+                    from,
+                    to.saturating_sub(from),
+                );
+                self.styled_from = self.styled_from.min(from);
+                self.styled_to = self.styled_to.max(to);
+            }
+            PluginPending::Whole => {
+                let lines = self.editor.doc.len_lines();
+                nn_shared::pluginlang::highlight_all(plugins, index, &mut self.editor.doc);
+                self.styled_from = 0;
+                self.styled_to = lines;
+            }
+        }
     }
 
     /// Switches the language and re-highlights from the top.
@@ -498,6 +565,14 @@ impl Tab {
         }
         self.language = language;
         self.highlighter.set_lexer(language.lexer(langs));
+        // A plugin's language is coloured by the host, so the page it already
+        // had is no longer styled by anybody: the frame reads this and asks the
+        // plugin for the whole document.
+        if let Language::Plugin(_) = language {
+            self.styled_from = 0;
+            self.styled_to = 0;
+            self.plugin_pending = PluginPending::Whole;
+        }
         // A language's folding words come with it, so the folder is chosen
         // again: a definition that names `If`/`End If` folds by them, and one
         // that names nothing keeps the brackets it had.
@@ -2827,6 +2902,7 @@ impl State {
         // file that was just applied. Nothing has run before this point, which
         // is what "disabled until enabled" means at startup.
         self.plugins.enable_saved(&self.settings.enabled_plugins);
+        self.remember_plugin_languages();
         // What those plugins have already put on screen, if anything: the host
         // is the only thing that knows, and a panel opened before this launch
         // is a panel the dock has to place before the first frame.
@@ -3640,6 +3716,7 @@ impl State {
                     Some(udl) => udl.name.clone(),
                     None => "User Defined".to_string(),
                 },
+                Language::Plugin(_) => language.name(&self.langs),
             }
         };
         let (width, using) = self.settings.indentation(Some(&name));
@@ -6158,10 +6235,10 @@ impl State {
         // The page each pane is about to draw is the page that gets coloured: a
         // document is not coloured whole when its tab is built, so a frame that
         // scrolled into lines nobody had read is what writes them.
-        style_page(&mut self.tabs[active]);
+        style_page(&mut self.tabs[active], &mut self.plugins);
         if let Some(other) = self.other.as_mut() {
             let other_active = other.active;
-            style_page(&mut other.tabs[other_active]);
+            style_page(&mut other.tabs[other_active], &mut self.plugins);
         }
         // The change-history bars, read from the undo stacks rather than from the
         // views: the strip is a function of a tab's steps and its save point, and
@@ -10307,6 +10384,7 @@ impl State {
         }
         let failures = self.plugins.failures().len();
         let available = self.plugins.available();
+        self.remember_plugin_languages();
         self.sync_plugin_panels();
         self.status.set_message(Some(if failures == 0 {
             format!("{started} of {available} plugin(s) enabled")
@@ -10373,7 +10451,9 @@ impl State {
         self.sync_plugin_menu();
         self.plugin_list.set_rows(self.plugin_rows());
         // A plugin that was switched off takes its panels with it, and one
-        // switched on may have opened one before this frame.
+        // switched on may have opened one before this frame. Its language goes
+        // with it too, which is what the row and the registry both read.
+        self.remember_plugin_languages();
         self.sync_plugin_panels();
         self.window.request_redraw();
     }
@@ -12301,7 +12381,9 @@ impl State {
                 Some(udl) => base.with_udl(udl),
                 None => base,
             },
-            Language::Plain | Language::BuiltIn | Language::Spec(_) => base,
+            // A plugin's language is a name and a lexer, not a table: the
+            // palette is the theme's own, as it is for a built-in one.
+            Language::Plain | Language::BuiltIn | Language::Spec(_) | Language::Plugin(_) => base,
         }
     }
 
@@ -12470,7 +12552,19 @@ impl State {
     /// they edited, so that is where the news that it did not load has to stand.
     fn sync_language_menu(&mut self) {
         let names: Vec<String> = self.langs.names().iter().map(|n| n.to_string()).collect();
-        self.menu.set_languages(&names, self.langs.problems());
+        // The languages this build did not compile in: one row per running
+        // plugin that exports a lexer, named by the plugin itself.
+        let plugins = nn_shared::pluginlang::lexer_plugins(&mut self.plugins);
+        self.menu.set_languages(&names, self.langs.problems(), &plugins);
+    }
+
+    /// Tells `nn_shared::pluginlang` which plugins are running, by name.
+    ///
+    /// The one place a plugin language's name comes from: the Language menu row
+    /// and the session file's `tab3` line both read it, and a plugin that has
+    /// gone leaves `Plugin Language` behind rather than a stale name.
+    fn remember_plugin_languages(&mut self) {
+        nn_shared::pluginlang::set_names(&self.plugins.names());
     }
 
     /// Says in the status bar when a script the program translates into has no
@@ -14984,6 +15078,7 @@ impl nn_shared::host::Host for State {
             Action::Language(index) => self.set_language(Language::Udl(index)),
             Action::LanguagePlain => self.set_language(Language::Plain),
             Action::LanguageBuiltIn(index) => self.set_language(Language::Spec(index)),
+            Action::LanguagePlugin(slot) => self.set_language(Language::Plugin(slot)),
             // The placeholder row in an empty Plugins menu.
             Action::NoOp => {}
             Action::ShortcutMapper => {
@@ -16048,8 +16143,11 @@ fn load_fonts() -> LoadedFonts {
 /// margin is what makes a scroll of one line cost one line rather than a
 /// screenful, and the range is remembered on the tab so a frame that did not
 /// move costs a comparison.
-fn style_page(tab: &mut Tab) {
+fn style_page(tab: &mut Tab, plugins: &mut nn_core::plugin::Plugins) {
     const MARGIN: usize = 80;
+    // The plugin half first: a tab wearing a plugin's language writes nothing
+    // below, and what it owes is the page this frame is about to draw.
+    tab.colour_plugin(plugins);
     let total = tab.editor.doc.len_lines();
     let visible = tab.editor.viewport.visible_lines(total);
     let top = visible.start;
@@ -16315,7 +16413,7 @@ mod pages {
         tab.editor.viewport.height = 480.0;
         tab.editor.viewport.line_height = 20.0;
         tab.editor.viewport.first_line = 4_000;
-        style_page(&mut tab);
+        style_page(&mut tab, &mut nn_core::plugin::Plugins::default());
         assert_eq!(tab.editor.doc.line_styles(4_000)[0], KEYWORD);
     }
 

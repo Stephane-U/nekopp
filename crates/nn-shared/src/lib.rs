@@ -192,6 +192,7 @@ pub mod marks;
 pub mod motions;
 pub mod mru;
 pub mod pluginpanels;
+pub mod pluginlang;
 pub mod windoworder;
 pub mod update;
 pub mod workspace;

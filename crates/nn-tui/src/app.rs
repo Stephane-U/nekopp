@@ -317,6 +317,12 @@ pub struct Tab {
     /// reaches. An empty range is a document with nothing written yet.
     styled_from: usize,
     styled_to: usize,
+    /// What a plugin-coloured document still has to be coloured.
+    ///
+    /// A plugin's lexer borrows the host, which a tab does not have, so a tab
+    /// wearing one writes down the range and the frame -- which holds both --
+    /// colours it. Nothing is pending for a compiled lexer.
+    plugin_pending: PluginPending,
     /// The first line the last frame did not have room for.
     ///
     /// The next frame uses it to decide how far to follow a caret that has left
@@ -400,7 +406,43 @@ pub struct Tab {
     folder: nn_shared::fold::Folder,
 }
 
+/// What a plugin-coloured tab still owes the frame.
+///
+/// The window's type and its reason: a lexer a document owns is one the tab can
+/// keep, and a plugin's is a borrow on the host, so the frame -- which has the
+/// host -- does the colouring.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum PluginPending {
+    #[default]
+    Nothing,
+    /// The page at `(from, to)`, in lines.
+    Page(usize, usize),
+    Whole,
+}
+
 impl Tab {
+    /// Colours what a plugin-coloured tab owes, now that the host is here.
+    fn colour_plugin(&mut self, plugins: &mut crate::plugins::Plugins) {
+        let Language::Plugin(index) = self.language else {
+            return;
+        };
+        match std::mem::take(&mut self.plugin_pending) {
+            PluginPending::Nothing => {}
+            PluginPending::Page(from, to) => {
+                let count = to.saturating_sub(from);
+                plugins.highlight_lines(index, &mut self.editor.doc, from, count);
+                self.styled_from = self.styled_from.min(from);
+                self.styled_to = self.styled_to.max(to);
+            }
+            PluginPending::Whole => {
+                let lines = self.editor.doc.len_lines();
+                plugins.highlight_all(index, &mut self.editor.doc);
+                self.styled_from = 0;
+                self.styled_to = lines;
+            }
+        }
+    }
+
     /// A tab on `doc`, highlighted unless the file is too large to be worth it.
     fn new(doc: Document, langs: &UdlSet) -> Self {
         let editor = Editor::new(doc);
@@ -413,6 +455,7 @@ impl Tab {
             language,
             styled_from: 0,
             styled_to: 0,
+            plugin_pending: PluginPending::Nothing,
             scroll_line: 0,
             scroll_col: 0,
             scroll_seg: 0,
@@ -448,6 +491,16 @@ impl Tab {
         if from >= to {
             return;
         }
+        // A plugin's lexer is the host's to lend: the tab records the range and
+        // the frame colours it, and the range is not marked styled here because
+        // it has not been.
+        if let Language::Plugin(_) = self.language {
+            self.plugin_pending = match self.plugin_pending {
+                PluginPending::Whole => PluginPending::Whole,
+                _ => PluginPending::Page(from, to),
+            };
+            return;
+        }
         self.highlighter
             .highlight_lines(&mut self.editor.doc, from, to - from);
         self.folder.apply_lines(&mut self.editor.doc, from, to - from);
@@ -464,6 +517,10 @@ impl Tab {
     /// visited would be a command that quietly did half of what it says.
     fn style_all(&mut self) {
         if self.editor.is_large() {
+            return;
+        }
+        if let Language::Plugin(_) = self.language {
+            self.plugin_pending = PluginPending::Whole;
             return;
         }
         self.highlighter.highlight_all(&mut self.editor.doc);
@@ -483,6 +540,13 @@ impl Tab {
         }
         self.language = language;
         self.highlighter = Highlighter::new(language.lexer(langs));
+        // A plugin's language is coloured by the host, so the page it had is no
+        // longer anybody's: the frame asks the plugin for the whole document.
+        if let Language::Plugin(_) = language {
+            self.styled_from = 0;
+            self.styled_to = 0;
+            self.plugin_pending = PluginPending::Whole;
+        }
         // A language brings its folding words with it, so the folder is chosen
         // again: a definition that names `If`/`End If` folds by them, and one
         // that names nothing keeps the brackets it had.
@@ -1716,6 +1780,7 @@ impl App {
                     &[],
                     &[],
                     &[],
+                    &[],
                     Erase::CtrlH,
                 );
                 menus.set_permanent(!settings.hide_menu_bar);
@@ -1829,6 +1894,7 @@ impl App {
             let dir = nn_core::paths::config_file("plugins");
             app.plugins = Plugins::new(dir, &app.settings.enabled_plugins);
             app.sync_plugin_menu();
+            nn_shared::pluginlang::set_names(&app.plugins.names());
             // What those plugins put on screen at load time, if anything: the
             // host is the only thing that knows, and a panel opened before this
             // frame is one the band has to have room for.
@@ -1937,6 +2003,7 @@ impl App {
     pub fn set_plugins(&mut self, plugins: Plugins) {
         self.plugins = plugins;
         self.sync_plugin_menu();
+        nn_shared::pluginlang::set_names(&self.plugins.names());
         self.sync_plugin_panels();
     }
 
@@ -2183,6 +2250,10 @@ impl App {
         let macros = self.settings.macros.labels();
         let runs = self.settings.runs.labels();
         let languages = self.langs.names().iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        // The plugins that bring a lexer are the languages this build did not
+        // compile in, so the row is built from the host's own answer rather than
+        // from a list the shell keeps beside it.
+        let language_plugins = self.plugins.lexer_plugins();
         let mut menus = Menus::new(
             &self.keymap,
             &recent,
@@ -2191,6 +2262,7 @@ impl App {
             &runs,
             &languages,
             self.langs.problems(),
+            &language_plugins,
             self.erase,
         );
         menus.set_catalog(self.catalog.clone());
@@ -2485,8 +2557,9 @@ impl App {
         }
         self.plugins.reload(&self.settings.enabled_plugins);
         self.sync_plugin_menu();
-        // A plugin that is no longer loaded has no panels, and one that is may
-        // have opened them while it was loading.
+        // A plugin that is no longer loaded has no panels and no language, and
+        // one that is may have opened both while it was loading.
+        nn_shared::pluginlang::set_names(&self.plugins.names());
         self.sync_plugin_panels();
         let (available, running) = self.plugins.counts();
         let failures = self.plugins.failures();
@@ -3250,8 +3323,9 @@ impl App {
             if changed {
                 self.settings.save();
                 self.sync_plugin_menu();
-                // Switched off, a plugin takes its panels with it; switched on,
-                // it may have opened one before the next frame.
+                // Switched off, a plugin takes its panels and its language with
+                // it; switched on, it may have opened one before the next frame.
+                nn_shared::pluginlang::set_names(&self.plugins.names());
                 self.sync_plugin_panels();
             }
             // Said whether or not the list moved: a module that refused to load is
@@ -4839,6 +4913,7 @@ impl App {
         };
         self.plugins.reload(&self.settings.enabled_plugins);
         self.sync_plugin_menu();
+        nn_shared::pluginlang::set_names(&self.plugins.names());
         self.sync_plugin_panels();
         let commands: usize = self
             .plugins
@@ -6973,8 +7048,32 @@ impl App {
         self.smart_key = (self.active, key);
     }
 
+    /// Colours what the pane in front -- or the one behind -- owes a plugin.
+    ///
+    /// Split out because the two panes are `self.tabs` and `self.other`, and
+    /// `self.plugins` is a third field: the borrows have to be taken apart here
+    /// rather than inside the frame.
+    fn colour_plugin_page(&mut self, behind: bool) {
+        let plugins = &mut self.plugins;
+        match self.other.as_mut() {
+            Some(pane) if behind => {
+                let index = pane.active;
+                pane.tabs[index].colour_plugin(plugins);
+            }
+            _ if !behind => {
+                let index = self.active;
+                self.tabs[index].colour_plugin(plugins);
+            }
+            _ => {}
+        }
+    }
+
     fn style_page(&mut self, top: usize, rows: usize, behind: bool) {
         const MARGIN: usize = 40;
+        // The plugin half of the page, for a document wearing a plugin's
+        // language: a tab cannot colour itself with a lexer that borrows the
+        // host, so this is where the two meet.
+        self.colour_plugin_page(behind);
         if rows == 0 {
             return;
         }
@@ -10566,6 +10665,13 @@ impl nn_shared::host::Host for App {
             Action::LanguagePlain => {
                 self.set_language(Language::Plain);
                 self.say("Language: Plain Text", false);
+            }
+            Action::LanguagePlugin(slot) => {
+                // The row is the plugin's own name, and the language is its
+                // lexer: the frame colours the page with it.
+                let said = format!("Language: {}", Language::Plugin(slot).name(&self.langs));
+                self.set_language(Language::Plugin(slot));
+                self.say(&said, false);
             }
             Action::LanguageBuiltIn(index) => {
                 let name = nn_core::LANGS
@@ -20467,5 +20573,45 @@ mod tests {
         app.plugin_panels.clear();
         let rows = drawn(&mut app, 40, 12);
         assert!(!rows.iter().any(|row| row.contains(" Lint")), "{rows:?}");
+    }
+
+    #[test]
+    fn a_plugin_language_leaves_the_page_to_the_host() {
+        // A document wearing a plugin's language cannot colour itself: the tab
+        // records the range, and the frame -- which holds the host -- is what
+        // colours it. With no plugin of that name running, the page is left in
+        // the styles it had rather than in a half-written one.
+        nn_shared::pluginlang::set_names(&["Lint".to_string()]);
+        let mut app = app("alpha\nbeta\n");
+        app.set_language(Language::Plugin(0));
+        assert_eq!(app.tab().language, Language::Plugin(0));
+        assert_eq!(app.tab().styled_from, 0);
+        assert_eq!(app.tab().styled_to, 0, "nothing was marked styled");
+        // A language change asks for the whole document, and a page asked for
+        // afterwards does not narrow that: half a file coloured by a new lexer
+        // would leave the rest in the old one's styles.
+        app.tab_mut().style_lines(0, 2);
+        assert!(matches!(app.tab().plugin_pending, PluginPending::Whole));
+        // A frame drains it: no plugin is running here, so the text is what it
+        // was, and the range is marked from the pass that ran.
+        let rows = drawn(&mut app, 40, 6);
+        assert!(rows[0].contains("alpha"), "{rows:?}");
+        assert!(matches!(
+            app.tab().plugin_pending,
+            PluginPending::Nothing
+        ));
+        assert_eq!(app.tab().styled_to, app.tab().editor.doc.len_lines());
+        // A page alone is a page: the same tab, one edit later.
+        app.tab_mut().style_lines(1, 2);
+        assert!(matches!(
+            app.tab().plugin_pending,
+            PluginPending::Page(1, 2)
+        ));
+        // The name a plugin language answers to is `nn_shared::pluginlang`'s,
+        // and that list is process-wide: another test opening an app resets it
+        // to its own empty plugin folder, so the name is pinned by
+        // `pluginlang::tests::a_language_is_named_by_its_plugin_and_read_back_the_same_way`
+        // rather than here, where it would be a race.
+        nn_shared::pluginlang::set_names(&[]);
     }
 }
