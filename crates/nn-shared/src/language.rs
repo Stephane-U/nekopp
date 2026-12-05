@@ -300,4 +300,86 @@ mod tests {
             assert_eq!(styles.len(), "fn main() {}".chars().count(), "{language:?}");
         }
     }
+
+    /// The style `language` gives `word` on `line`, after the lines above it.
+    ///
+    /// A page's colours depend on what was open before, so a fixture that lexed
+    /// one line in isolation could not see a region at all.
+    fn style_of(language: Language, above: &[&str], line: &str, word: &str) -> nn_core::Style {
+        let langs = UdlSet::new();
+        let mut lexer = language.lexer(&langs);
+        let mut state = LexState::Normal;
+        for prior in above {
+            let (_, next) = lexer.lex_line(prior, state);
+            state = next;
+        }
+        let (styles, _) = lexer.lex_line(line, state);
+        assert_eq!(styles.len(), line.chars().count(), "{line:?}");
+        let at = line.find(word).expect("the word is on the line");
+        styles[line[..at].chars().count()]
+    }
+
+    #[test]
+    fn a_page_s_script_body_is_javascript_and_the_page_around_it_is_not() {
+        let html = spec("HTML");
+        // The page's own table has no keywords at all, so `var` outside a region
+        // is text; the same three characters inside a `<script>` body are
+        // JavaScript's keyword, and the second line of the fixture finds them
+        // because the state carried the region down from the opener.
+        assert_eq!(
+            style_of(html, &[], "<p>var x = 1;</p>", "var"),
+            nn_core::style::DEFAULT
+        );
+        assert_eq!(
+            style_of(html, &["<script>"], "var x = 1;", "var"),
+            nn_core::style::KEYWORD
+        );
+    }
+
+    #[test]
+    fn a_php_file_is_markup_outside_its_tag_and_php_inside() {
+        let php = spec("PHP");
+        // The same characters on either side of the marker: `x` after a `//` is
+        // text in the page and a comment in the tag, and `echo` is PHP's word.
+        assert_eq!(
+            style_of(php, &[], "<p>// x</p>", "x"),
+            nn_core::style::DEFAULT
+        );
+        assert_eq!(
+            style_of(php, &["<?php"], "// x", "x"),
+            nn_core::style::COMMENT
+        );
+        assert_eq!(
+            style_of(php, &["<?php"], "echo 1;", "echo"),
+            nn_core::style::KEYWORD
+        );
+    }
+
+    #[test]
+    fn a_stretch_does_not_hand_a_part_of_itself_on_again() {
+        // Nesting stops one level down: a `<?php` marker inside a `<script>`
+        // body is JavaScript's text, so `echo` keeps the page's colour instead of
+        // becoming PHP's keyword. This is the sentence the reference prints.
+        assert_eq!(
+            style_of(spec("HTML"), &["<script>"], "<?php echo 1; ?>", "echo"),
+            nn_core::style::DEFAULT
+        );
+    }
+
+    #[test]
+    fn a_single_file_component_is_one_language_rather_than_a_page_with_three() {
+        // A `.vue`, `.svelte` or `.astro` file holds markup, script and style in
+        // one file, and this build reads each with one table: the region table
+        // names HTML and PHP and nothing else.
+        assert_eq!(
+            Language::for_path(&UdlSet::new(), Some(Path::new("/x/a.vue")), ""),
+            spec("Vue")
+        );
+        for name in ["Vue", "Svelte", "Astro"] {
+            assert!(
+                nn_core::embedded::embedding(name).is_none(),
+                "{name} is read as one language"
+            );
+        }
+    }
 }

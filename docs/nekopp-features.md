@@ -2960,6 +2960,26 @@ across a hundred lines. The lexer emits one style byte per character, using the
 same nine built-in style classes the theme colours: default, keyword, type,
 string, comment, number, function, operator and preprocessor.
 
+A file can hold more than one language. An HTML page's `<script>` stretches are
+JavaScript, its `<style>` stretches CSS, and its `<?php` blocks PHP. A `.php`
+file is the same picture the other way up: its prose is markup, and only what
+stands between `<?php` and `?>` is PHP. The lexer walks a line as stretches
+rather than as one language's text, and keeps one state byte per line, so a
+script opened on line 3 is still JavaScript on line 40. Nesting stops one level
+down: a `<?php` marker inside a `<script>` body is JavaScript's text, because
+the body is one stretch and nothing inside it is looked at again. A single-file
+component is one language and not a page with three, so `.vue`, `.svelte` and
+`.astro` files are coloured by their own table, script and style bodies
+included.
+
+A region is coloured by the document's table, not by its own nine. A JavaScript
+keyword inside an HTML page takes the page's keyword colour, so a style set that
+gives JavaScript a colour of its own is not seen inside a `<script>` body: the
+style byte says which of the nine classes a character belongs to, and the
+document says which colours the nine are. Carrying the owner as well would need a
+second column beside the styles, one owner per character, which is a change to
+the document rather than to the lexer and is not built.
+
 One entry in the table is not a keyword language at all. `ErrorList` is a
 scanner, because a compiler's output is not code: a `.err` or `.log` file is a
 run of messages, one per line, and what carries colour is which tool wrote the
