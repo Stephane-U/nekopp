@@ -258,6 +258,16 @@ impl Plugins {
         self.host.broadcast(context, message)
     }
 
+    /// Tells every running plugin that `event` has happened, and answers what
+    /// their handlers logged.
+    ///
+    /// The door is `nn_core::Plugins::notify`, which delivers what a handler
+    /// sends to another plugin and drops what it tries to edit, exactly as a
+    /// message handler's is dropped.
+    pub fn notify(&mut self, context: &Context, event: nn_core::wasm::abi::Notify) -> Vec<String> {
+        self.host.notify(context, event)
+    }
+
     /// Draws the box over whatever is on the grid.
     pub fn draw(&self, grid: &mut Grid) {
         if !self.open {

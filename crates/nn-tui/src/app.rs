@@ -31,6 +31,7 @@ use std::path::{Path, PathBuf};
 use nn_core::hash::Hash;
 use nn_core::paths::absolute;
 use nn_core::plugin::Context;
+use nn_core::wasm::abi::Notify;
 use nn_core::{
     parse_query, path_prefix, prefix_range, split_replacement, Document, Editor, Encoding,
     EolMode, FindInFiles, Repeat, Typed, Highlighter, Macro, Motion,
@@ -1262,6 +1263,7 @@ impl App {
     fn set_language(&mut self, language: Language) {
         let langs = self.langs.clone();
         self.tab_mut().set_language(&langs, language);
+        self.notify_plugins(Notify::LanguageChanged);
     }
 
     /// Puts back the unsaved buffers of the last run, unless the autosave
@@ -1820,6 +1822,9 @@ impl App {
             let dir = nn_core::paths::config_file("plugins");
             app.plugins = Plugins::new(dir, &app.settings.enabled_plugins);
             app.sync_plugin_menu();
+            // `NPPN_READY` is the one event a plugin is guaranteed: it is told
+            // once the list of what to run has been read and nothing has run yet.
+            app.notify_plugins(Notify::Ready);
         }
         app
     }
@@ -1845,6 +1850,40 @@ impl App {
             }
         };
         let lines = self.plugins.broadcast(&context, message);
+        if let Some(line) = lines.iter().rev().find(|line| !line.is_empty()) {
+            let line = line.clone();
+            self.say(&line, false);
+        }
+    }
+
+    /// Tells every running plugin that `event` has happened.
+    ///
+    /// The same words as `deliver_plugin_message`: the bar says the last thing a
+    /// handler logged, and an empty line is skipped rather than clearing it. The
+    /// context is the document in front, or an empty one when there is no tab --
+    /// `Ready` and `Shutdown` arrive either side of any document, and a handler
+    /// that asks about one gets the answer `Context` already gives an untitled
+    /// buffer.
+    fn notify_plugins(&mut self, event: Notify) {
+        let (text, caret, selection, read_only) = match self.tabs.get(self.active) {
+            Some(tab) => (
+                tab.editor.doc.text(),
+                tab.editor.doc.char_to_byte(tab.editor.caret()),
+                (
+                    tab.editor.doc.char_to_byte(tab.editor.selection_start()),
+                    tab.editor.doc.char_to_byte(tab.editor.selection_end()),
+                ),
+                tab.editor.doc.is_read_only(),
+            ),
+            None => (String::new(), 0, (0, 0), false),
+        };
+        let context = Context {
+            text: &text,
+            caret,
+            selection,
+            read_only,
+        };
+        let lines = self.plugins.notify(&context, event);
         if let Some(line) = lines.iter().rev().find(|line| !line.is_empty()) {
             let line = line.clone();
             self.say(&line, false);
@@ -3118,6 +3157,7 @@ impl App {
                 self.settings.save();
                 if self.styles.took_edits() {
                     self.save_style_tables();
+                    self.notify_plugins(Notify::WordStylesUpdated);
                 }
                 self.apply_settings();
                 self.say("styles saved", false);
@@ -3146,6 +3186,7 @@ impl App {
             if self.shortcuts.handle(key) {
                 self.settings.keymap = self.shortcuts.keymap().clone();
                 self.settings.save();
+                self.notify_plugins(Notify::ShortcutRemapped);
                 // The lookup is the settings' copy, so the chord fires on the next
                 // press rather than on the next start.
                 self.apply_settings();
@@ -4124,8 +4165,10 @@ impl App {
                 self.say(&reason, true);
             }
         }
+        self.notify_plugins(Notify::FileBeforeSave);
         match self.editor().doc.save() {
             Ok(()) => {
+                self.notify_plugins(Notify::FileSaved);
                 self.clear_group_dirty(group);
                 if languages {
                     self.reload_langs();
@@ -4921,6 +4964,7 @@ impl App {
         } else {
             (self.active + count - 1) % count
         };
+        self.notify_plugins(Notify::BufferActivated);
     }
 
     /// Closes the document in front, keeping at least one open.
@@ -4989,11 +5033,13 @@ impl App {
         // this is what keeps the list from holding a thousand numbers in a
         // session that opened a thousand files.
         let stamp = self.tabs[self.active].stamp;
+        self.notify_plugins(Notify::FileBeforeClose);
         self.mru.forget(stamp);
         self.tabs.remove(self.active);
         if self.active >= self.tabs.len() {
             self.active = self.tabs.len() - 1;
         }
+        self.notify_plugins(Notify::FileClosed);
         self.say(&format!("closed {closed}"), false);
     }
 
@@ -5265,10 +5311,20 @@ impl App {
             self.say(&text, true);
             return;
         }
+        // Every doomed tab hears `NPPN_FILEBEFORECLOSE` before any of them goes,
+        // which is what a plugin that writes one note per document needs: the
+        // handler is handed the document in front, so the note is about that one
+        // and the count is the shell's to say.
+        for _ in 0..doomed.len() {
+            self.notify_plugins(Notify::FileBeforeClose);
+        }
         // Back to front, so the indices of the tabs still to remove stay valid.
         for &index in doomed.iter().rev() {
             self.mru.forget(self.tabs[index].stamp);
             self.tabs.remove(index);
+        }
+        for _ in 0..doomed.len() {
+            self.notify_plugins(Notify::FileClosed);
         }
         self.active -= doomed.iter().filter(|&&index| index < active).count();
         // A pane always holds a document; the window opens a blank page for the
@@ -5296,6 +5352,7 @@ impl App {
         };
         // `from_file` rather than `open`: a file that has been deleted since it
         // was opened is an error to report, not a blank page to hand back.
+        self.notify_plugins(Notify::FileBeforeLoad);
         match Document::from_file(&path) {
             Ok(doc) => {
                 let dropped = self.editor().doc.is_dirty();
@@ -5318,7 +5375,10 @@ impl App {
                     self.say(&format!("reloaded {at}"), false);
                 }
             }
-            Err(error) => self.say(&format!("cannot reload: {error}"), true),
+            Err(error) => {
+                self.notify_plugins(Notify::FileLoadFailed);
+                self.say(&format!("cannot reload: {error}"), true)
+            }
         }
     }
 
@@ -5407,6 +5467,7 @@ impl App {
             .position(|tab| tab.editor.doc.path() == Some(path))
         {
             self.active = index;
+            self.notify_plugins(Notify::BufferActivated);
             return true;
         }
         // A name that is not there opens a blank page that will create it on the
@@ -5432,6 +5493,7 @@ impl App {
             self.load_workspace(path);
             return true;
         }
+        self.notify_plugins(Notify::FileBeforeOpen);
         if path.exists() {
             return match nn_core::opening::open(path) {
                 Ok(mut opening) => {
@@ -5440,6 +5502,7 @@ impl App {
                     self.tabs.push(Tab::new(doc, &self.langs));
                     self.active = self.tabs.len() - 1;
                     self.record_recent(path);
+                    self.notify_plugins(Notify::FileOpened);
                     if !complete {
                         let said = loading_line(&opening);
                         self.loading.push(opening);
@@ -5458,6 +5521,7 @@ impl App {
                 self.tabs.push(Tab::new(doc, &self.langs));
                 self.active = self.tabs.len() - 1;
                 self.record_recent(path);
+                self.notify_plugins(Notify::FileOpened);
                 true
             }
             Err(error) => {
@@ -9476,6 +9540,9 @@ impl nn_shared::host::Host for App {
     }
 
     fn toggle_read_only(&mut self) {
+        // Delivered after the flip, so a handler that asks the document whether
+        // it is read-only hears the new answer.
+        self.notify_plugins(Notify::ReadOnlyChanged);
         let next = !self.editor().doc.is_read_only();
         App::apply_read_only(self, ReadScope::Current, next);
         let text = nn_shared::host::read_only_toggled(next);
@@ -9518,6 +9585,7 @@ impl nn_shared::host::Host for App {
     }
 
     fn move_tab(&mut self, to: TabMove) {
+        self.notify_plugins(Notify::DocOrderChanged);
         let count = self.tabs.len();
         if count <= 1 {
             self.say("only one document is open", true);
@@ -10506,6 +10574,9 @@ impl nn_shared::host::Host for App {
     }
 
     fn quit(&mut self) {
+        // Nothing is delivered after this: `NPPN_SHUTDOWN` is a plugin's last
+        // chance to write something down.
+        self.notify_plugins(Notify::Shutdown);
         self.ask_to_quit();
     }
 }
@@ -14885,6 +14956,28 @@ mod tests {
         // Nothing was installed under the name it answers, so no chain started.
         let rows = drawn(&mut app, 80, 4);
         assert!(rows[3].contains("Listener.script=/tmp/init.py"), "{:?}", rows[3]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_shell_tells_a_plugin_which_event_happened() {
+        let dir = plugin_dir("notified");
+        let module = nn_core::plugin::fixture::notified_module();
+        std::fs::write(dir.join("npp_notified.wasm"), module).expect("write");
+        let mut app = app("one\n");
+        app.set_plugins(Plugins::new(Some(dir.clone()), &["Notified".to_string()]));
+        // The fixture logs the event's name when it is `NPPN_READY` and `Else`
+        // otherwise, so the two calls say the code arrived rather than a constant.
+        app.notify_plugins(Notify::Ready);
+        assert_eq!(app.message(), Some("Ready"));
+        app.notify_plugins(Notify::FileSaved);
+        assert_eq!(app.message(), Some("Else"));
+        // And a hook, not just the door: switching documents says nothing of its
+        // own, so what the bar holds afterwards is the handler's word.
+        app.run(Action::New);
+        app.message = None;
+        app.run(Action::NextTab);
+        assert_eq!(app.message(), Some("Else"), "the tab switch told the plugin");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

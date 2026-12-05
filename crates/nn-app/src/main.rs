@@ -46,6 +46,7 @@ use nn_app::plugin::Context;
 use nn_app::renderer::UiMetrics;
 use nn_app::layout::{self, Rect};
 use nn_shared::nppconfig::{self, Honoured};
+use nn_core::wasm::abi::Notify;
 use nn_shared::nppshortcuts;
 use nn_app::themes;
 use nn_core::run::{RunCommand, RunContext};
@@ -2815,6 +2816,12 @@ impl State {
         // file that was just applied. Nothing has run before this point, which
         // is what "disabled until enabled" means at startup.
         self.plugins.enable_saved(&self.settings.enabled_plugins);
+        // `NPPN_READY` is the one event a plugin is guaranteed: it is told once
+        // the list of what to run has been read, and nothing has run yet.
+        self.notify_plugins(Notify::Ready);
+        // The toolbar exists by now, which is the moment a plugin that adds a
+        // button is waiting for.
+        self.notify_plugins(Notify::ToolbarModification);
         self.sync_plugin_menu();
         self.reload_styles();
         self.resize_view();
@@ -4204,6 +4211,37 @@ impl State {
         }
     }
 
+    /// Tells every running plugin that `event` has happened.
+    ///
+    /// The same words as `deliver_plugin_message`: each logged line goes to the
+    /// terminal the window was started from, because none of these events has
+    /// somebody at the bar to answer. The context is the document in front, or an
+    /// empty one when there is no tab -- `Ready` and `Shutdown` arrive either side
+    /// of any document.
+    fn notify_plugins(&mut self, event: Notify) {
+        let (text, caret, selection, read_only) = match self.tabs.get(self.active) {
+            Some(tab) => (
+                tab.editor.doc.text(),
+                tab.editor.doc.char_to_byte(tab.editor.caret()),
+                (
+                    tab.editor.doc.char_to_byte(tab.editor.selection_start()),
+                    tab.editor.doc.char_to_byte(tab.editor.selection_end()),
+                ),
+                tab.editor.doc.is_read_only(),
+            ),
+            None => (String::new(), 0, (0, 0), false),
+        };
+        let context = Context {
+            text: &text,
+            caret,
+            selection,
+            read_only,
+        };
+        for line in self.plugins.notify(&context, event) {
+            println!("[plugin] {line}");
+        }
+    }
+
     /// Opens the documents a second process asked for.
     ///
     /// The "already open" rule lives in `open_path`, so a request and a launch
@@ -4298,6 +4336,7 @@ impl State {
         }
         // A name that is not there opens a blank page that will create it on
         // the first save; anything else that cannot be read is still an error.
+        self.notify_plugins(Notify::FileBeforeOpen);
         let existed = path.exists();
         if existed {
             // A file that is here comes in through the opener, which reads a
@@ -4312,6 +4351,7 @@ impl State {
                     self.tabs.push(Tab::new(doc, &self.langs));
                     self.active = self.tabs.len() - 1;
                     self.after_tab_change();
+                    self.notify_plugins(Notify::FileOpened);
                     if !complete {
                         self.status.set_message(Some(loading_line(&opening)));
                         self.loading.push(opening);
@@ -4337,6 +4377,7 @@ impl State {
                 self.tabs.push(Tab::new(doc, &self.langs));
                 self.active = self.tabs.len() - 1;
                 self.after_tab_change();
+                self.notify_plugins(Notify::FileOpened);
             }
             // A recent entry can outlive the file it names, and a click that
             // does nothing looks like a broken menu rather than a missing file.
@@ -4531,6 +4572,10 @@ impl State {
     /// arrives several events later, and a close that had to be asked about has
     /// to finish the same way an unasked one does.
     fn close_tab_now(&mut self) {
+        // The document in front is the one going, so it is the one a handler is
+        // handed -- before it is out of the strip, which is when its text is
+        // still readable.
+        self.notify_plugins(Notify::FileBeforeClose);
         // Before the tab goes: a `--wait` caller is blocked on this path, and
         // the path is only readable while the tab still exists.
         if let Some(path) = self.tabs[self.active].editor.doc.path() {
@@ -4578,6 +4623,7 @@ impl State {
                 self.active = self.tabs.len() - 1;
             }
         }
+        self.notify_plugins(Notify::FileClosed);
         self.after_tab_change();
     }
 
@@ -4911,6 +4957,11 @@ impl State {
             self.status
                 .set_message(Some(nn_shared::host::unsaved_tabs(dirty)));
             return;
+        }
+        // One event per doomed tab, before any of them goes: the handler is
+        // handed the document in front, so the note it writes is about that one.
+        for _ in 0..doomed.len() {
+            self.notify_plugins(Notify::FileBeforeClose);
         }
         // Back to front, so the indices of the tabs still to remove stay valid.
         for &index in doomed.iter().rev() {
@@ -5367,6 +5418,7 @@ impl State {
                 .set_message(Some("Nothing to reload: this tab has no file".into()));
             return;
         };
+        self.notify_plugins(Notify::FileBeforeLoad);
         match Document::from_file(&path) {
             Ok(mut doc) => {
                 doc.set_read_only(self.tab().editor.doc.is_read_only());
@@ -5375,9 +5427,11 @@ impl State {
                 self.status
                     .set_message(Some(format!("Reloaded {}", path.display())));
             }
-            Err(err) => self
-                .status
-                .set_message(Some(format!("Cannot reload: {err}"))),
+            Err(err) => {
+                self.notify_plugins(Notify::FileLoadFailed);
+                self.status
+                    .set_message(Some(format!("Cannot reload: {err}")))
+            }
         }
     }
 
@@ -5710,6 +5764,7 @@ impl State {
 
     /// Flips the active tab's edit guard.
     fn toggle_read_only(&mut self) {
+        self.notify_plugins(Notify::ReadOnlyChanged);
         let doc = &mut self.tabs[self.active].editor.doc;
         let next = !doc.is_read_only();
         doc.set_read_only(next);
@@ -5925,6 +5980,7 @@ impl State {
 
     /// Refreshes everything that depends on which tab is active.
     fn after_tab_change(&mut self) {
+        self.notify_plugins(Notify::BufferActivated);
         // A composition is text composed against the page that had the keyboard,
         // so the page changing under it takes the overlay away: switching tabs,
         // reloading the file or moving focus to the other pane would otherwise
@@ -7000,6 +7056,7 @@ impl State {
     /// reaches here, which is what keeps a `stylers.xml` carrying rows this build
     /// has no slot for out of a rewrite it did not ask for.
     fn save_styles(&mut self) {
+        self.notify_plugins(Notify::WordStylesUpdated);
         let Some(path) = nn_shared::styles::path(&self.settings.style_set) else {
             self.status.set_message(Some(
                 "No configuration directory to save the styles into".to_string(),
@@ -12143,6 +12200,7 @@ impl State {
         // language set is a few hundred words and this runs on a menu click.
         let langs = self.langs.clone();
         self.tab_mut().set_language(&langs, language);
+        self.notify_plugins(Notify::LanguageChanged);
         self.sync_palette();
         self.window.request_redraw();
     }
@@ -13239,8 +13297,10 @@ impl State {
             return;
         }
         let settings = self.settings.clone();
+        self.notify_plugins(Notify::FileBeforeSave);
         match write_tab(self.tab_mut(), &settings) {
             Ok(()) => {
+                self.notify_plugins(Notify::FileSaved);
                 if let Some(path) = self.tab().editor.doc.path().map(|p| p.to_path_buf()) {
                     self.session.push_recent(&path);
                     self.sync_recent();
@@ -14651,6 +14711,7 @@ impl nn_shared::host::Host for State {
     }
 
     fn move_tab(&mut self, to: TabMove) {
+        self.notify_plugins(Notify::DocOrderChanged);
         let last = self.tabs.len().saturating_sub(1);
         match to {
             TabMove::Start => self.move_tab_to(0),
@@ -15184,6 +15245,8 @@ impl nn_shared::host::Host for State {
     }
 
     fn quit(&mut self) {
+        // A plugin's last chance to write something down.
+        self.notify_plugins(Notify::Shutdown);
         // The snapshot goes first, for the reason a window close takes one:
         // leaving through the menu is not a decision to throw unsaved work away.
         // Without this, an exit made within the autosave interval cost the last
