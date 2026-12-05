@@ -2581,6 +2581,13 @@ impl App {
     /// traps leaves the document alone and says why on the bar.
     fn run_plugin(&mut self, plugin: usize, command: usize) {
         let text = self.tab().editor.doc.text();
+        // What a plugin may read besides the document in front: every tab, in
+        // strip order. Taken once per command rather than kept in step, because
+        // the list is a copy of every open document and a frame is not the
+        // moment to take one.
+        let documents =
+            nn_shared::pluginworld::documents(self.tabs.iter().map(|tab| &tab.editor.doc));
+        self.plugins.set_documents(documents);
         let context = {
             let editor = &self.tab().editor;
             Context {
@@ -15129,6 +15136,35 @@ mod tests {
         app.message = None;
         app.run(Action::NextTab);
         assert_eq!(app.message(), Some("Else"), "the tab switch told the plugin");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_command_reaches_every_tab_the_session_has_open() {
+        let dir = plugin_dir("reader");
+        // The fixture reads two documents rather than the one in front: the
+        // first one's path and the first bytes of the second one's text, so
+        // what the bar holds afterwards says which two were reached.
+        std::fs::write(
+            dir.join("npp_reader.wasm"),
+            nn_core::plugin::fixture::reader_module(),
+        )
+        .expect("write");
+        let mut app = app("one\n");
+        app.tab_mut()
+            .editor
+            .doc
+            .set_path(std::path::Path::new("/tmp/notes/a.txt"));
+        app.run(Action::New);
+        app.edit(|ed| {
+            let len = ed.doc.len_chars();
+            ed.replace_ranges(&[(0..len, "two".to_string())]);
+            true
+        });
+        app.set_plugins(Plugins::new(Some(dir.clone()), &["Reader".to_string()]));
+        app.tabs[1].editor.doc.set_path(std::path::Path::new("/tmp/notes/b.txt"));
+        app.run_plugin(0, 0);
+        assert_eq!(app.message(), Some("/tmp/notes/a.txt; two"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

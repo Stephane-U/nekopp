@@ -270,10 +270,16 @@ fn write_tab(tab: &mut Tab, settings: &Settings) -> std::io::Result<()> {
 /// exists. A scan that loaded everything would make the manager's switches
 /// meaningless on the next start.
 fn load_plugins() -> Plugins {
-    match nn_app::paths::config_file("plugins") {
+    let mut plugins = match nn_app::paths::config_file("plugins") {
         Some(dir) => Plugins::discover(&dir),
         None => Plugins::default(),
-    }
+    };
+    // The folder a plugin may keep its own files in, which is the configuration
+    // directory this editor already has rather than a fourth place: `config_dir`
+    // is a path a plugin joins, so a run with no home directory answers nothing
+    // rather than a guess.
+    plugins.set_config_dir(nn_app::paths::config_app_dir());
+    plugins
 }
 
 fn load_langs() -> UdlSet {
@@ -10475,6 +10481,13 @@ impl State {
             return;
         };
         let text = tab.editor.doc.text();
+        // What a plugin may read besides the document in front: every tab the
+        // strip holds, in strip order. Taken once per command rather than kept
+        // in step, because the list is a copy of every open document and a
+        // frame is not the moment to take one.
+        let documents =
+            nn_shared::pluginworld::documents(self.tabs.iter().map(|tab| &tab.editor.doc));
+        self.plugins.set_documents(documents);
         let context = Context {
             text: &text,
             caret: tab.editor.doc.char_to_byte(tab.editor.caret()),

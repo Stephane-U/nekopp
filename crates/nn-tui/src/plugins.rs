@@ -83,13 +83,19 @@ impl Plugins {
             None => Host::default(),
         };
         host.enable_saved(saved);
-        Plugins {
+        let mut plugins = Plugins {
             host,
             dir,
             open: false,
             selected: 0,
             notice: None,
-        }
+        };
+        // The folder a plugin may keep its own files in, which is the one the
+        // editor already has: `config_dir` is a path a plugin joins, so an
+        // installation with no configuration directory answers nothing rather
+        // than a guess.
+        plugins.set_config_dir(nn_core::paths::config_app_dir());
+        plugins
     }
 
     /// Reads the folder again, and switches on the plugins `saved` names.
@@ -103,7 +109,29 @@ impl Plugins {
             None => Host::default(),
         };
         self.host.enable_saved(saved);
+        // The host is a new one, so the three things the shell tells it about
+        // the session have to be told again. The documents are the exception:
+        // they are handed over before every command, and there is no list of
+        // tabs in here to fill them from.
+        self.set_config_dir(nn_core::paths::config_app_dir());
         self.clamp_selection();
+    }
+
+    /// What a plugin may reach besides the document in front.
+    ///
+    /// The folder for its own files, once, at startup and after every reload.
+    pub fn set_config_dir(&mut self, dir: Option<PathBuf>) {
+        self.host.set_config_dir(dir);
+    }
+
+    /// The tabs, as `(path, text)` in strip order, for `doc_count` and its
+    /// family.
+    ///
+    /// Called before a command runs: a plugin is a program, and the session it
+    /// reads should be the session as it stood when the reader asked for the
+    /// command.
+    pub fn set_documents(&mut self, documents: Vec<(String, String)>) {
+        self.host.set_documents(documents);
     }
 
     /// One row per installed plugin, in folder order.
