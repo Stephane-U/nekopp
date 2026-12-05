@@ -38,13 +38,38 @@
 //! `npp-mcp` runs the same command against text a client handed it. One
 //! implementation behind both is what stops a plugin from behaving one way in
 //! the editor and another over the protocol.
+//!
+//! # What outlives a command
+//!
+//! A bridge is reset before every command, and most of it is scratch. Four
+//! parts are not, because they belong to the plugin rather than to the command
+//! the reader ran:
+//!
+//! * **Panels** -- a window the plugin put up, which the next command fills in.
+//!   A closed one keeps its slot so the handles of the ones after it do not
+//!   move.
+//! * **Markers and indicators** -- a mark in the margin or a coloured range,
+//!   which stays until the plugin that made it takes it away.
+//! * **The lexer state** -- what the last line left open, which the next line
+//!   continues from. The editor holds it because the interpreter refuses the
+//!   globals a plugin would need to.
+//! * **The ticks on its own rows** -- which of its commands are on, kept on the
+//!   entry so a plugin switched off and on again comes back the way it was.
+//!
+//! Everything else a plugin can reach -- the other documents, the configuration
+//! folder, the menu commands it may ask for -- is the [`World`]: one value
+//! shared by every host, because the session is the editor's and not a
+//! plugin's.
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use crate::document::Style;
+use crate::lexer::{style, LexState, Lexer};
 use crate::wasm::abi;
+use crate::wasm::abi::Notify;
 use crate::wasm::{Error, Host, Plugin, Value};
 
 /// What a plugin is given to work on: the document, and where the user is in it.
@@ -93,6 +118,35 @@ pub struct Bridge {
     pub outbox: Vec<(String, String)>,
     /// The message being delivered to this plugin, when it is handling one.
     pub incoming: Option<Message>,
+    /// The notification being delivered to this plugin, when it is handling
+    /// one. The code is the export's argument; this is what lets the host say
+    /// which event a plugin is in the middle of, and what a test reads back.
+    pub notification: Option<Notify>,
+    /// What the previous line left the lexer in, as [`LexState`]'s byte.
+    ///
+    /// Held here because the interpreter refuses the globals a plugin would
+    /// need to keep it: a lexer plugin is handed the state to continue from and
+    /// hands back the state it ended in, one line at a time.
+    pub lex_state: u8,
+    /// The panels the plugin has open.
+    ///
+    /// Kept across commands, unlike the log: a panel is a window the plugin
+    /// put up, and the next command fills it in rather than starting over. A
+    /// closed panel keeps its slot so the handles of the ones after it do not
+    /// move, which is why [`Plugins::panels`] filters on `open`.
+    pub panels: Vec<PluginPanel>,
+    /// The marks the plugin put in the margin, and the ranges it colours.
+    ///
+    /// Kept across commands for the same reason the panels are: a mark stays
+    /// until the plugin that made it takes it away.
+    pub markers: Vec<Marker>,
+    pub indicators: Vec<Indicator>,
+    /// Menu commands the plugin asked the editor to run.
+    ///
+    /// Queued, like the outbox: the shell runs them once the command has
+    /// returned, because a menu command is the editor acting on a document a
+    /// plugin may still be in the middle of.
+    pub menu: Vec<String>,
     /// Whether the plugin replaced or inserted text.
     pub changed: bool,
     /// Whether the plugin moved the caret.
@@ -117,6 +171,20 @@ impl Bridge {
             ..Bridge::default()
         }
     }
+
+    /// Resets the bridge for the next command, keeping what outlives one.
+    ///
+    /// The log, the status field, the outbox and the notification belong to the
+    /// command that produced them and go; the panels, the marks and the ranges
+    /// belong to the plugin and stay, because a command is not the end of a
+    /// panel the plugin opened two commands ago.
+    pub fn fresh(&mut self, context: &Context) {
+        let mut next = Bridge::new(context);
+        next.panels = std::mem::take(&mut self.panels);
+        next.markers = std::mem::take(&mut self.markers);
+        next.indicators = std::mem::take(&mut self.indicators);
+        *self = next;
+    }
 }
 
 /// One message on its way between two plugins, or from the command line.
@@ -129,6 +197,96 @@ pub struct Message {
     pub payload: String,
 }
 
+/// One panel a plugin has asked the host to show.
+///
+/// A title, some text, and whether it is still up. There is no way here to say
+/// where it should stand, and that is deliberate: a dock's placement is the
+/// reader's, and this crate has no dock in it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PluginPanel {
+    /// What the panel is called, as the plugin spelled it.
+    pub title: String,
+    /// What it shows. Plain text: this ABI has no markup, because a text editor
+    /// that let a plugin draw arbitrary widgets would be a browser.
+    pub text: String,
+    /// Whether it is still up. A panel that is down keeps its slot, so closing
+    /// one does not move the handles of the ones after it.
+    pub open: bool,
+}
+
+/// One mark a plugin put in the margin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Marker {
+    /// The line it is on, counted in lines.
+    pub line: usize,
+    /// Which mark, so a plugin that draws two kinds can tell them apart. The
+    /// host decides what colour that is; this crate does not draw.
+    pub kind: u8,
+}
+
+/// One range a plugin asked to have coloured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Indicator {
+    /// The first byte, and how many bytes run on from it.
+    pub start: usize,
+    pub len: usize,
+    /// The plugin's own number for the kind of range -- a warning, a spelling
+    /// mistake -- so the host has something to pick a colour from.
+    pub id: u8,
+}
+
+/// One document the session has open, as a plugin sees it.
+///
+/// A copy, like the document in front: a plugin reading another tab must not be
+/// able to write to it, and a copy is the only way to promise that without
+/// making the reader's text depend on a plugin behaving.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OpenDoc {
+    /// The path it was read from, and empty for a document that was never
+    /// saved.
+    pub path: String,
+    pub text: String,
+}
+
+/// What a plugin may reach besides the document in front.
+///
+/// One value, shared by every host: the session is a property of the editor
+/// rather than of one plugin, so it is set once and read by whichever plugin is
+/// running. The shell is what fills it, because only the shell knows what tabs
+/// are open.
+#[derive(Debug, Default)]
+pub struct World {
+    /// Every document, in tab order.
+    pub documents: Vec<OpenDoc>,
+    /// The folder a plugin may keep its own files in.
+    pub config: Option<PathBuf>,
+    /// The editor's own commands, by the name the menu shows them under. A
+    /// plugin may ask for one of these and nothing else.
+    pub menu: Vec<String>,
+}
+
+/// The most panels one plugin may have open.
+///
+/// A cap rather than none, for the same reason the message queue has one: a
+/// plugin that opens a panel per item of a list has misunderstood the
+/// interface, and the host should say no before the dock has to draw it.
+pub const MAX_PANELS: usize = 8;
+
+/// The most marks and ranges one plugin may keep at once.
+pub const MAX_MARKS: usize = 256;
+
+/// The highest indicator number and marker kind a plugin may name.
+///
+/// Notepad++'s own table stops at 31, and a host that had to invent a colour for
+/// number 400 would be inventing one for nothing.
+pub const MAX_INDICATOR: i32 = 31;
+
+/// The most menu commands one command may queue.
+///
+/// A plugin that asks for one menu command means it; one that asks for a
+/// hundred is looping, and the shell has one document to run them against.
+pub const MAX_COMMANDS: usize = 16;
+
 /// The host functions, implemented over a [`Bridge`].
 ///
 /// The bridge is shared rather than owned because the plugin owns its host: the
@@ -140,6 +298,13 @@ pub struct DocumentHost {
     /// question `NPPM_MSGTOPLUGIN` answers. Empty for a host built for a scan or
     /// a test, where nothing is installed and every message is refused.
     peers: Rc<Vec<String>>,
+    /// The documents, the configuration folder and the menu the shell has
+    /// filled in. Empty for a scan, where a plugin has nothing to reach.
+    world: Rc<RefCell<World>>,
+    /// One flag per command of this plugin: the tick on its own rows. Shared
+    /// with the entry the manager draws from, so a plugin that ticks a row is
+    /// a row the manager shows ticked.
+    checked: Rc<RefCell<Vec<bool>>>,
 }
 
 impl DocumentHost {
@@ -147,13 +312,34 @@ impl DocumentHost {
         DocumentHost {
             bridge,
             peers: Rc::new(Vec::new()),
+            world: Rc::new(RefCell::new(World::default())),
+            checked: Rc::new(RefCell::new(Vec::new())),
         }
     }
 
     /// A host that knows what is installed, so a plugin can be told whether the
     /// plugin it is naming exists before it relies on it.
     pub fn with_peers(bridge: Rc<RefCell<Bridge>>, peers: Rc<Vec<String>>) -> DocumentHost {
-        DocumentHost { bridge, peers }
+        DocumentHost {
+            peers,
+            ..DocumentHost::new(bridge)
+        }
+    }
+
+    /// The host a running plugin is given: everything it can reach, including
+    /// the parts `new` and `with_peers` leave empty.
+    pub fn hosting(
+        bridge: Rc<RefCell<Bridge>>,
+        peers: Rc<Vec<String>>,
+        world: Rc<RefCell<World>>,
+        checked: Rc<RefCell<Vec<bool>>>,
+    ) -> DocumentHost {
+        DocumentHost {
+            bridge,
+            peers,
+            world,
+            checked,
+        }
     }
 }
 
@@ -327,6 +513,222 @@ impl Host for DocumentHost {
                 bridge.caret_moved = true;
                 Ok(None)
             }
+            // A panel is a window the plugin puts up and fills in over as many
+            // commands as it likes, so it lives on the bridge's kept half
+            // rather than its per-command half. A full list answers -1 rather
+            // than growing: the dock has a fixed number of places, and a plugin
+            // that opened a panel per item would find that out the hard way.
+            abi::PANEL_ADD => {
+                let title = slice(memory, arg(0)? as u32, arg(1)? as u32)?;
+                let title = String::from_utf8_lossy(title).into_owned();
+                let slot = match bridge.panels.iter().position(|panel| !panel.open) {
+                    Some(slot) => slot,
+                    None if bridge.panels.len() < MAX_PANELS => {
+                        bridge.panels.push(PluginPanel::default());
+                        bridge.panels.len() - 1
+                    }
+                    None => return Ok(Some(Value::I32(-1))),
+                };
+                bridge.panels[slot] = PluginPanel {
+                    title,
+                    text: String::new(),
+                    open: true,
+                };
+                Ok(Some(Value::I32(slot as i32)))
+            }
+            abi::PANEL_TEXT | abi::PANEL_TITLE => {
+                let handle = offset(arg(0)?);
+                let bytes = slice(memory, arg(1)? as u32, arg(2)? as u32)?;
+                let text = String::from_utf8_lossy(bytes).into_owned();
+                match bridge.panels.get_mut(handle) {
+                    Some(panel) if panel.open => {
+                        if name == abi::PANEL_TEXT {
+                            panel.text = text;
+                        } else {
+                            panel.title = text;
+                        }
+                        Ok(Some(Value::I32(0)))
+                    }
+                    // A handle that is not there, or is a panel the plugin has
+                    // already taken down, is the plugin's mistake and not the
+                    // host's: it says so and carries on.
+                    _ => Ok(Some(Value::I32(1))),
+                }
+            }
+            abi::PANEL_CLOSE => {
+                let handle = offset(arg(0)?);
+                match bridge.panels.get_mut(handle) {
+                    Some(panel) if panel.open => {
+                        panel.open = false;
+                        Ok(Some(Value::I32(0)))
+                    }
+                    _ => Ok(Some(Value::I32(1))),
+                }
+            }
+            abi::LEX_STATE => Ok(Some(Value::I32(bridge.lex_state as i32))),
+            abi::SET_LEX_STATE => {
+                bridge.lex_state = arg(0)?.clamp(0, 255) as u8;
+                Ok(None)
+            }
+            // Another document is read, never written. There is no
+            // `doc_text_replace` because a plugin's edit belongs in the command
+            // the reader ran, with an undo entry and a caret; a tab quietly
+            // changed behind them has neither.
+            abi::DOC_COUNT => Ok(Some(Value::I32(self.world.borrow().documents.len() as i32))),
+            abi::DOC_PATH | abi::CONFIG_DIR => {
+                let ptr = arg(if name == abi::DOC_PATH { 1 } else { 0 })? as u32;
+                let len = arg(if name == abi::DOC_PATH { 2 } else { 1 })? as u32;
+                let world = self.world.borrow();
+                let text = if name == abi::DOC_PATH {
+                    world
+                        .documents
+                        .get(offset(arg(0)?))
+                        .map_or("", |doc| doc.path.as_str())
+                } else {
+                    world
+                        .config
+                        .as_ref()
+                        .map_or("", |dir| dir.to_str().unwrap_or(""))
+                };
+                let bytes = &text.as_bytes()[..text.len().min(len as usize)];
+                Ok(Some(Value::I32(
+                    abi::write_bytes(memory, ptr, bytes) as i32
+                )))
+            }
+            abi::DOC_TEXT_LEN => {
+                let world = self.world.borrow();
+                let len = world
+                    .documents
+                    .get(offset(arg(0)?))
+                    .map_or(-1, |doc| doc.text.len() as i32);
+                Ok(Some(Value::I32(len)))
+            }
+            abi::DOC_TEXT_READ => {
+                let index = offset(arg(0)?);
+                let from = offset(arg(1)?);
+                let ptr = arg(2)? as u32;
+                let len = arg(3)? as u32;
+                let world = self.world.borrow();
+                let text = world
+                    .documents
+                    .get(index)
+                    .map_or("", |doc| doc.text.as_str());
+                Ok(Some(Value::I32(
+                    copy_out(memory, text, from, ptr, len) as i32
+                )))
+            }
+            // A range or a mark is the plugin's own: nothing else takes it
+            // away, and both are kept across commands, because a lint mark on
+            // line 12 does not go away when the plugin runs another command.
+            abi::INDICATOR_ADD => {
+                let id = arg(2)?;
+                if !(0..=MAX_INDICATOR).contains(&id) {
+                    return Ok(Some(Value::I32(1)));
+                }
+                let start = floor_boundary(&bridge.text, offset(arg(0)?));
+                let end = floor_boundary(&bridge.text, start.saturating_add(offset(arg(1)?)));
+                if start >= end || bridge.indicators.len() >= MAX_MARKS {
+                    return Ok(Some(Value::I32(1)));
+                }
+                // The same range twice is the same range: a plugin that lints
+                // the document again should not make the shell draw the same
+                // colour twice.
+                if bridge
+                    .indicators
+                    .iter()
+                    .any(|one| one.start == start && one.len == end - start && one.id as i32 == id)
+                {
+                    return Ok(Some(Value::I32(0)));
+                }
+                bridge.indicators.push(Indicator {
+                    start,
+                    len: end - start,
+                    id: id as u8,
+                });
+                Ok(Some(Value::I32(0)))
+            }
+            abi::INDICATOR_CLEAR => {
+                let id = arg(2)?;
+                let start = offset(arg(0)?);
+                let end = start.saturating_add(offset(arg(1)?));
+                let before = bridge.indicators.len();
+                // Overlap rather than an exact match: a range is cleared as the
+                // plugin knows it, and the text under it has usually moved by
+                // the time it asks.
+                bridge.indicators.retain(|one| {
+                    one.id as i32 != id || one.start >= end || one.start + one.len <= start
+                });
+                Ok(Some(Value::I32(
+                    (before - bridge.indicators.len()) as i32
+                )))
+            }
+            abi::MARKER_ADD => {
+                let line = offset(arg(0)?);
+                let kind = arg(1)?;
+                if !(0..=MAX_INDICATOR).contains(&kind)
+                    || line >= line_count(&bridge.text)
+                    || bridge.markers.len() >= MAX_MARKS
+                {
+                    return Ok(Some(Value::I32(1)));
+                }
+                let kind = kind as u8;
+                if bridge
+                    .markers
+                    .iter()
+                    .any(|one| one.line == line && one.kind == kind)
+                {
+                    return Ok(Some(Value::I32(0)));
+                }
+                bridge.markers.push(Marker { line, kind });
+                Ok(Some(Value::I32(0)))
+            }
+            abi::MARKER_CLEAR => {
+                let line = offset(arg(0)?);
+                let kind = arg(1)?;
+                let before = bridge.markers.len();
+                bridge
+                    .markers
+                    .retain(|one| !(one.line == line && one.kind as i32 == kind));
+                Ok(Some(Value::I32(
+                    (before - bridge.markers.len()) as i32
+                )))
+            }
+            // A menu command is the editor's own, by the name the menu shows.
+            // Answered now and run afterwards, so a plugin that asks for one
+            // knows it was accepted before the document moves under it.
+            abi::MENU_COMMAND => {
+                let bytes = slice(memory, arg(0)? as u32, arg(1)? as u32)?;
+                let command = String::from_utf8_lossy(bytes).into_owned();
+                if !self.world.borrow().menu.contains(&command) {
+                    return Ok(Some(Value::I32(1)));
+                }
+                if bridge.menu.len() >= MAX_COMMANDS {
+                    return Ok(Some(Value::I32(2)));
+                }
+                bridge.menu.push(command);
+                Ok(Some(Value::I32(0)))
+            }
+            abi::CHECK => {
+                let command = offset(arg(0)?);
+                let on = arg(1)? != 0;
+                let mut checked = self.checked.borrow_mut();
+                match checked.get_mut(command) {
+                    Some(slot) => {
+                        *slot = on;
+                        Ok(Some(Value::I32(0)))
+                    }
+                    None => Ok(Some(Value::I32(1))),
+                }
+            }
+            abi::CHECKED => {
+                let command = offset(arg(0)?);
+                let answer = match self.checked.borrow().get(command) {
+                    Some(true) => 1,
+                    Some(false) => 0,
+                    None => -1,
+                };
+                Ok(Some(Value::I32(answer)))
+            }
             other => Err(Error::Host(format!("unknown host function `{other}`"))),
         }
     }
@@ -417,6 +819,21 @@ pub struct Outcome {
     pub log: Vec<String>,
     /// The text the plugin left in the status bar's field, if it wrote one.
     pub status: Option<String>,
+    /// The panels the plugin has up after the command, in handle order.
+    ///
+    /// The open ones only: a panel the plugin took down is gone from the list
+    /// the shell draws, though its slot is still held so the plugin's own
+    /// handles do not move.
+    pub panels: Vec<PluginPanel>,
+    /// The marks it put in the margin, and the ranges it colours.
+    pub markers: Vec<Marker>,
+    pub indicators: Vec<Indicator>,
+    /// The menu commands it asked the editor to run, in order.
+    ///
+    /// Run after the command returns, the way the outbox is delivered: the
+    /// shell is what knows how to run one, and it must not run one while the
+    /// plugin is still working on the document.
+    pub menu: Vec<String>,
 }
 
 /// A running plugin: the module, and the cell its host writes into.
@@ -441,6 +858,11 @@ struct Entry {
     commands: Vec<String>,
     /// The module and its bridge, when the plugin is enabled.
     loaded: Option<Loaded>,
+    /// One flag per command: the tick on the plugin's own rows. Shared with the
+    /// running host, so a `check` a plugin makes is a row the manager draws
+    /// ticked, and kept on the entry so a plugin that is switched off and on
+    /// again comes back the way it was.
+    checked: Rc<RefCell<Vec<bool>>>,
 }
 
 /// One row of the manager: what the file is called and whether it is running.
@@ -457,6 +879,10 @@ pub struct Inventory {
     /// Read from the running module when there is one and from the scan when
     /// there is not, so a switched-off plugin still says what it would add.
     pub commands: Vec<String>,
+    /// One flag per command, in the same order: whether the plugin has ticked
+    /// that row. A plugin's command can be a setting that is on or off, and the
+    /// tick is how the menu says which.
+    pub checked: Vec<bool>,
 }
 
 /// Every plugin in the folder, the ones that are running, and every file that
@@ -471,6 +897,9 @@ pub struct Inventory {
 pub struct Plugins {
     entries: Vec<Entry>,
     failures: Vec<(PathBuf, String)>,
+    /// What a plugin may reach besides the document in front. One value, shared
+    /// by every host this list makes, and filled in by the shell.
+    world: Rc<RefCell<World>>,
 }
 
 impl Plugins {
@@ -505,8 +934,9 @@ impl Plugins {
                 Ok((name, commands)) => plugins.entries.push(Entry {
                     name,
                     path,
-                    commands,
                     loaded: None,
+                    checked: Rc::new(RefCell::new(vec![false; commands.len()])),
+                    commands,
                 }),
                 Err(error) => plugins.failures.push((path, error)),
             }
@@ -559,6 +989,7 @@ impl Plugins {
                     Some(loaded) => loaded.plugin.commands().to_vec(),
                     None => entry.commands.clone(),
                 },
+                checked: entry.checked.borrow().clone(),
             })
             .collect()
     }
@@ -641,9 +1072,18 @@ impl Plugins {
             }
         };
         let bridge = Rc::new(RefCell::new(Bridge::default()));
-        let host = DocumentHost::with_peers(Rc::clone(&bridge), peers);
+        let host = DocumentHost::hosting(
+            Rc::clone(&bridge),
+            peers,
+            Rc::clone(&self.world),
+            Rc::clone(&entry.checked),
+        );
         match Plugin::load(&bytes, &stem, Box::new(host)) {
             Ok(plugin) => {
+                entry
+                    .checked
+                    .borrow_mut()
+                    .resize(plugin.commands().len(), false);
                 entry.loaded = Some(Loaded { plugin, bridge });
                 Ok(name)
             }
@@ -718,7 +1158,7 @@ impl Plugins {
                 .loaded
                 .as_mut()
                 .ok_or_else(|| Error::Host(format!("plugin {plugin} is switched off")))?;
-            *loaded.bridge.borrow_mut() = Bridge::new(context);
+            loaded.bridge.borrow_mut().fresh(context);
             loaded.plugin.run(command)?;
             let bridge = loaded.bridge.borrow();
             let outcome = Outcome {
@@ -727,6 +1167,10 @@ impl Plugins {
                 selection: bridge.selection_moved.then_some(bridge.selection),
                 log: bridge.log.clone(),
                 status: bridge.status.clone(),
+                panels: bridge.panels.iter().filter(|one| one.open).cloned().collect(),
+                markers: bridge.markers.clone(),
+                indicators: bridge.indicators.clone(),
+                menu: bridge.menu.clone(),
             };
             (outcome, bridge.outbox.clone())
         };
@@ -764,6 +1208,125 @@ impl Plugins {
             .collect();
         self.drain(&mut queue, context, &mut log, false);
         log
+    }
+
+    /// Tells every running plugin that `event` happened, and answers what they
+    /// logged.
+    ///
+    /// One call per plugin that exports a handler, with the event's own number
+    /// as the argument; a plugin that does not export one is passed over
+    /// silently, because listening is opt-in and an editor that complained
+    /// about sixteen plugins ignoring `NPPN_SHUTDOWN` would bury the one that
+    /// did not.
+    ///
+    /// What a handler edits is dropped, the way a message handler's edit is: a
+    /// notification is the editor saying something, and the document belongs to
+    /// whatever the reader is doing. Its log lines and its own messages come
+    /// back, because saying something to another plugin is the one thing a
+    /// handler is for.
+    pub fn notify(&mut self, context: &Context, event: Notify) -> Vec<String> {
+        let mut log = Vec::new();
+        let mut queue: VecDeque<Queued> = VecDeque::new();
+        for index in 0..self.entries.len() {
+            if self.entries[index].loaded.is_none() {
+                continue;
+            }
+            let name = self.entries[index].name.clone();
+            let Some(loaded) = self.entries[index].loaded.as_mut() else {
+                continue;
+            };
+            let mut bridge = loaded.bridge.borrow_mut();
+            bridge.fresh(context);
+            bridge.notification = Some(event);
+            drop(bridge);
+            match loaded.plugin.notify(event) {
+                Ok(true) => {
+                    let bridge = loaded.bridge.borrow();
+                    log.extend(bridge.log.iter().cloned());
+                    for (target, payload) in bridge.outbox.clone() {
+                        queue.push_back(Queued {
+                            depth: 0,
+                            from: name.clone(),
+                            target,
+                            payload,
+                        });
+                    }
+                }
+                Ok(false) => {}
+                Err(error) => {
+                    log.push(format!("`{name}` failed on {}: {error}", event.name()));
+                }
+            }
+        }
+        self.drain(&mut queue, context, &mut log, true);
+        log
+    }
+
+    /// Hands the list every running plugin's open panels, in folder order.
+    ///
+    /// Asked by a shell that has to redraw its dock after a plugin was switched
+    /// on or off: a command's own panels arrive on its [`Outcome`], and this is
+    /// the other way to ask.
+    pub fn panels(&self) -> Vec<PluginPanel> {
+        self.entries
+            .iter()
+            .filter_map(|entry| entry.loaded.as_ref())
+            .flat_map(|loaded| {
+                let bridge = loaded.bridge.borrow();
+                bridge
+                    .panels
+                    .iter()
+                    .filter(|panel| panel.open)
+                    .cloned()
+                    .collect::<Vec<PluginPanel>>()
+            })
+            .collect()
+    }
+
+    /// What is open in the session, for `doc_count` and the rest of the family.
+    ///
+    /// `path` is empty for a document that was never saved. The texts are
+    /// copies: a plugin reading another tab must not be able to write to it,
+    /// and the shell handing this over once a command is the same order of work
+    /// as the copy of the document in front it already hands over.
+    pub fn set_documents(&mut self, documents: Vec<(String, String)>) {
+        self.world.borrow_mut().documents = documents
+            .into_iter()
+            .map(|(path, text)| OpenDoc { path, text })
+            .collect();
+    }
+
+    /// The folder `config_dir` answers with.
+    pub fn set_config_dir(&mut self, dir: Option<PathBuf>) {
+        self.world.borrow_mut().config = dir;
+    }
+
+    /// The editor's own commands, by the name a plugin may ask for one.
+    ///
+    /// A name the list does not hold is refused by `menu_command` rather than
+    /// queued and found missing later: a plugin's command should learn it spelt
+    /// the command wrong while it can still say so.
+    pub fn set_menu(&mut self, commands: Vec<String>) {
+        self.world.borrow_mut().menu = commands;
+    }
+
+    /// A handle on a running plugin's lexer, for a document that uses it.
+    ///
+    /// `None` for a plugin with no lexer, or one that is switched off. The
+    /// handle borrows the plugin, so it is used for a pass over a document and
+    /// dropped: a lexer runs once per line, and holding one across an edit
+    /// would keep the plugin's instance borrowed while the document moves.
+    pub fn lexer(&mut self, index: usize) -> Option<PluginLexer<'_>> {
+        let entry = self.entries.get_mut(index)?;
+        let loaded = entry.loaded.as_mut()?;
+        if !loaded.plugin.has_lexer() {
+            return None;
+        }
+        loaded.bridge.borrow_mut().lex_state = LexState::Normal.to_u8();
+        Some(PluginLexer {
+            plugin: &mut loaded.plugin,
+            bridge: Rc::clone(&loaded.bridge),
+        })
     }
 
     /// Delivers a queue of messages, and whatever the handlers queue in turn.
@@ -853,18 +1416,49 @@ impl Plugins {
         else {
             return Ok(None);
         };
-        let mut bridge = Bridge::new(context);
+        let mut bridge = loaded.bridge.borrow_mut();
+        bridge.fresh(context);
         bridge.incoming = Some(Message {
             from: from.to_string(),
             payload: payload.to_string(),
         });
-        *loaded.bridge.borrow_mut() = bridge;
+        drop(bridge);
         if !loaded.plugin.message()? {
             return Ok(None);
         }
         let bridge = loaded.bridge.borrow();
         log.extend(bridge.log.iter().cloned());
         Ok(Some(bridge.outbox.clone()))
+    }
+}
+
+/// A plugin's own syntax highlighting, as a [`Lexer`].
+///
+/// The state a lexer carries from one line to the next is the editor's rather
+/// than the plugin's: the interpreter refuses the globals a plugin would need to
+/// keep one, so the handle writes it in through `lex_state` before the call and
+/// reads whichever state the plugin left behind through `set_lex_state`.
+///
+/// A line the plugin refuses -- a trap, a buffer too small, a handler that said
+/// no -- is coloured as plain text and ends in no special state, so the next
+/// line is read from the top rather than from a state nothing produced. Falling
+/// back to the language's own lexer would be the other choice, and it is the
+/// caller's: this is a `Lexer`, so a shell that wants that uses it only on the
+/// lines the plugin's language claims.
+pub struct PluginLexer<'a> {
+    plugin: &'a mut Plugin,
+    bridge: Rc<RefCell<Bridge>>,
+}
+
+impl Lexer for PluginLexer<'_> {
+    fn lex_line(&mut self, text: &str, state: LexState) -> (Vec<Style>, LexState) {
+        self.bridge.borrow_mut().lex_state = state.to_u8();
+        let styles = self.plugin.lex(text);
+        let state = LexState::from_u8(self.bridge.borrow().lex_state);
+        match styles {
+            Some(bytes) => (bytes.into_iter().collect(), state),
+            None => (vec![style::DEFAULT; text.chars().count()], LexState::Normal),
+        }
     }
 }
 
@@ -1450,6 +2044,331 @@ pub fn status_module() -> Vec<u8> {
     bytes.extend(section(11, data_body));
     bytes
 }
+
+/// The type table every fixture below indexes into.
+///
+/// 0: `() -> i32`, 1: `(i32) -> i32`, 2: `(i32, i32) -> i32`,
+/// 3: `(i32, i32) -> ()`, 4: `(i32) -> ()`, 5: `(i32, i32, i32) -> i32`,
+/// 6: `(i32, i32, i32, i32) -> i32`.
+const TYPES: [&[u8]; 7] = [
+    &[0x60, 0, 1, 0x7F],
+    &[0x60, 1, 0x7F, 1, 0x7F],
+    &[0x60, 2, 0x7F, 0x7F, 1, 0x7F],
+    &[0x60, 2, 0x7F, 0x7F, 0],
+    &[0x60, 1, 0x7F, 0],
+    &[0x60, 3, 0x7F, 0x7F, 0x7F, 1, 0x7F],
+    &[0x60, 4, 0x7F, 0x7F, 0x7F, 0x7F, 1, 0x7F],
+];
+
+/// The three bodies every module needs: its name, how many commands it has,
+/// and command `i`'s name.
+///
+/// `names_at` is where the name is in the data segment and `commands_at` is
+/// where the command names are, in order.
+fn head(names_at: usize, commands_at: &[usize]) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
+    let mut name_body = const_i32(names_at as i32);
+    name_body.push(0x0B);
+    let mut count_body = const_i32(commands_at.len() as i32);
+    count_body.push(0x0B);
+    // A chain of `if (result i32)` comparing the argument to each index.
+    fn chain(at: &[usize], depth: usize) -> Vec<u8> {
+        if depth >= at.len() {
+            return const_i32(0);
+        }
+        let mut body = vec![0x20, 0, 0x41];
+        body.extend(sleb(depth as i32));
+        body.push(0x46); // i32.eq
+        body.extend_from_slice(&[0x04, 0x7F]); // if (result i32)
+        body.extend(const_i32(at[depth] as i32));
+        body.push(0x05); // else
+        body.extend(chain(at, depth + 1));
+        body.push(0x0B); // end
+        body
+    }
+    let mut command_body = chain(commands_at, 0);
+    command_body.push(0x0B);
+    (name_body, count_body, command_body)
+}
+
+/// A plugin that logs which notification it was handed: `Ready` for
+/// `NPPN_READY` and `Else` for anything else.
+///
+/// The two strings rather than the number, because a log line is text and this
+/// fixture's point is which branch the plugin took on the code it was given.
+pub fn notified_module() -> Vec<u8> {
+    let mut data = Vec::new();
+    let name = push_string(&mut data, "Notified");
+    let command = push_string(&mut data, "Ping");
+    let ready = push_string(&mut data, "Ready");
+    let other = push_string(&mut data, "Else");
+    let (name_body, count_body, command_body) = head(name, &[command]);
+
+    // local.get 0, i32.const NPPN_READY, i32.eq, if
+    //   log(ready, 5)
+    // else
+    //   log(other, 4)
+    // end
+    let mut notify_body = vec![0x20, 0];
+    notify_body.extend(const_i32(abi::Notify::Ready.code()));
+    notify_body.push(0x46);
+    notify_body.extend_from_slice(&[0x04, 0x40]);
+    notify_body.extend(const_i32(ready as i32));
+    notify_body.extend(const_i32(5));
+    notify_body.extend_from_slice(&[0x10, 0]);
+    notify_body.push(0x05);
+    notify_body.extend(const_i32(other as i32));
+    notify_body.extend(const_i32(4));
+    notify_body.extend_from_slice(&[0x10, 0]);
+    notify_body.push(0x0B);
+    notify_body.push(0x0B);
+
+    assemble(
+        &data,
+        &TYPES,
+        &[(abi::LOG, 3)],
+        &[
+            (0, 0, name_body),
+            (0, 0, count_body),
+            (1, 0, command_body),
+            (4, 0, vec![0x0B]),
+            (4, 0, notify_body),
+        ],
+        &[
+            (abi::EXPORT_NAME, 1),
+            (abi::EXPORT_COMMAND_COUNT, 2),
+            (abi::EXPORT_COMMAND_NAME, 3),
+            (abi::EXPORT_RUN, 4),
+            (abi::EXPORT_NOTIFY, 5),
+        ],
+    )
+}
+
+/// A plugin with two commands over one panel: `Open` puts it up with `one` in
+/// it, and `Fill` replaces that with `two`.
+///
+/// The second command is what makes the panel's-life-across-commands a thing a
+/// test can see: `Fill` never calls `panel_add`, so a panel it can write to is
+/// a panel that outlived the command that made it.
+pub fn panel_module() -> Vec<u8> {
+    let mut data = Vec::new();
+    let name = push_string(&mut data, "Panels");
+    let open = push_string(&mut data, "Open");
+    let fill = push_string(&mut data, "Fill");
+    let title = push_string(&mut data, "Things");
+    let one = push_string(&mut data, "one");
+    let two = push_string(&mut data, "two");
+    let (name_body, count_body, command_body) = head(name, &[open, fill]);
+
+    // if (local 0 == 0)
+    //   local 1 = panel_add(title, 6); panel_text(local 1, one, 3)
+    // else
+    //   panel_text(0, two, 3)
+    // end
+    let mut run_body = vec![0x20, 0, 0x45, 0x04, 0x40];
+    run_body.extend(const_i32(title as i32));
+    run_body.extend(const_i32(6));
+    run_body.extend_from_slice(&[0x10, 0, 0x21, 1]);
+    run_body.extend_from_slice(&[0x20, 1]);
+    run_body.extend(const_i32(one as i32));
+    run_body.extend(const_i32(3));
+    run_body.extend_from_slice(&[0x10, 1, 0x1A]);
+    run_body.push(0x05);
+    run_body.extend(const_i32(0));
+    run_body.extend(const_i32(two as i32));
+    run_body.extend(const_i32(3));
+    run_body.extend_from_slice(&[0x10, 1, 0x1A]);
+    run_body.push(0x0B);
+    run_body.push(0x0B);
+
+    assemble(
+        &data,
+        &TYPES,
+        &[(abi::PANEL_ADD, 2), (abi::PANEL_TEXT, 5)],
+        &[
+            (0, 0, name_body),
+            (0, 0, count_body),
+            (1, 0, command_body),
+            (4, 2, run_body),
+        ],
+        &[
+            (abi::EXPORT_NAME, 2),
+            (abi::EXPORT_COMMAND_COUNT, 3),
+            (abi::EXPORT_COMMAND_NAME, 4),
+            (abi::EXPORT_RUN, 5),
+        ],
+    )
+}
+
+/// A plugin whose one command reads the session: it logs the path of the first
+/// document and the first bytes of the second.
+///
+/// Reading rather than counting, because a log line is text and the two
+/// documents' own words in it say which one was reached.
+pub fn reader_module() -> Vec<u8> {
+    let mut data = Vec::new();
+    let name = push_string(&mut data, "Reader");
+    let command = push_string(&mut data, "Read");
+    let scratch = data.len() as i32;
+    data.extend(std::iter::repeat_n(0u8, 64));
+    let (name_body, count_body, command_body) = head(name, &[command]);
+
+    // local 1 = doc_path(0, scratch, 64); log(scratch, local 1)
+    // local 2 = doc_text_read(1, 0, scratch, 64); log(scratch, local 2)
+    let mut run_body = const_i32(0);
+    run_body.extend(const_i32(scratch));
+    run_body.extend(const_i32(64));
+    run_body.extend_from_slice(&[0x10, 0, 0x21, 1]);
+    run_body.extend(const_i32(scratch));
+    run_body.extend_from_slice(&[0x20, 1, 0x10, 2]);
+    run_body.extend(const_i32(1));
+    run_body.extend(const_i32(0));
+    run_body.extend(const_i32(scratch));
+    run_body.extend(const_i32(64));
+    run_body.extend_from_slice(&[0x10, 1, 0x21, 2]);
+    run_body.extend(const_i32(scratch));
+    run_body.extend_from_slice(&[0x20, 2, 0x10, 2]);
+    run_body.push(0x0B);
+
+    assemble(
+        &data,
+        &TYPES,
+        &[(abi::DOC_PATH, 5), (abi::DOC_TEXT_READ, 6), (abi::LOG, 3)],
+        &[
+            (0, 0, name_body),
+            (0, 0, count_body),
+            (1, 0, command_body),
+            (4, 2, run_body),
+        ],
+        &[
+            (abi::EXPORT_NAME, 3),
+            (abi::EXPORT_COMMAND_COUNT, 4),
+            (abi::EXPORT_COMMAND_NAME, 5),
+            (abi::EXPORT_RUN, 6),
+        ],
+    )
+}
+
+/// A plugin whose one command marks line 1 and colours the first two bytes.
+pub fn mark_module() -> Vec<u8> {
+    let mut data = Vec::new();
+    let name = push_string(&mut data, "Marks");
+    let command = push_string(&mut data, "Mark");
+    let (name_body, count_body, command_body) = head(name, &[command]);
+
+    // marker_add(1, 3); indicator_add(0, 2, 5)
+    let mut run_body = const_i32(1);
+    run_body.extend(const_i32(3));
+    run_body.extend_from_slice(&[0x10, 0, 0x1A]);
+    run_body.extend(const_i32(0));
+    run_body.extend(const_i32(2));
+    run_body.extend(const_i32(5));
+    run_body.extend_from_slice(&[0x10, 1, 0x1A]);
+    run_body.push(0x0B);
+
+    assemble(
+        &data,
+        &TYPES,
+        &[(abi::MARKER_ADD, 2), (abi::INDICATOR_ADD, 5)],
+        &[
+            (0, 0, name_body),
+            (0, 0, count_body),
+            (1, 0, command_body),
+            (4, 0, run_body),
+        ],
+        &[
+            (abi::EXPORT_NAME, 2),
+            (abi::EXPORT_COMMAND_COUNT, 3),
+            (abi::EXPORT_COMMAND_NAME, 4),
+            (abi::EXPORT_RUN, 5),
+        ],
+    )
+}
+
+/// A plugin whose one command asks for `Save` and ticks its own second row.
+pub fn menu_module() -> Vec<u8> {
+    let mut data = Vec::new();
+    let name = push_string(&mut data, "Menus");
+    let toggle = push_string(&mut data, "Toggle");
+    let other = push_string(&mut data, "Other");
+    let save = push_string(&mut data, "Save");
+    let (name_body, count_body, command_body) = head(name, &[toggle, other]);
+
+    // menu_command(save, 4); check(1, 1)
+    let mut run_body = const_i32(save as i32);
+    run_body.extend(const_i32(4));
+    run_body.extend_from_slice(&[0x10, 0, 0x1A]);
+    run_body.extend(const_i32(1));
+    run_body.extend(const_i32(1));
+    run_body.extend_from_slice(&[0x10, 1, 0x1A]);
+    run_body.push(0x0B);
+
+    assemble(
+        &data,
+        &TYPES,
+        &[(abi::MENU_COMMAND, 2), (abi::CHECK, 2)],
+        &[
+            (0, 0, name_body),
+            (0, 0, count_body),
+            (1, 0, command_body),
+            (4, 0, run_body),
+        ],
+        &[
+            (abi::EXPORT_NAME, 2),
+            (abi::EXPORT_COMMAND_COUNT, 3),
+            (abi::EXPORT_COMMAND_NAME, 4),
+            (abi::EXPORT_RUN, 5),
+        ],
+    )
+}
+
+/// A plugin with a lexer: the line arrives at `scratch`, and the style it leaves
+/// at `scratch + 32` is the line's first byte.
+///
+/// One style byte rather than a table, so a test that sees `a` come back from
+/// `abc` knows both directions of the protocol worked: the text reached the
+/// buffer the plugin named, and the byte it wrote reached the host.
+pub fn lexer_module() -> Vec<u8> {
+    let mut data = Vec::new();
+    let name = push_string(&mut data, "Lexer");
+    let command = push_string(&mut data, "Lex");
+    let scratch = data.len() as u32;
+    data.extend(std::iter::repeat_n(0u8, 64));
+    let out = scratch + 32;
+    let (name_body, count_body, command_body) = head(name, &[command]);
+
+    let mut in_body = const_i32(scratch as i32);
+    in_body.push(0x0B);
+    let mut out_body = const_i32(out as i32);
+    out_body.push(0x0B);
+    // i32.const OUT, i32.load8_u(ptr), i32.store8, i32.const 1
+    let mut lex_body = const_i32(out as i32);
+    lex_body.extend_from_slice(&[0x20, 0x00, 0x2D, 0x00, 0x00, 0x3A, 0x00, 0x00]);
+    lex_body.extend_from_slice(&[0x41, 0x01, 0x0B]);
+
+    assemble(
+        &data,
+        &TYPES,
+        &[],
+        &[
+            (0, 0, name_body),
+            (0, 0, count_body),
+            (1, 0, command_body),
+            (4, 0, vec![0x0B]),
+            (0, 0, in_body),
+            (0, 0, out_body),
+            (2, 0, lex_body),
+        ],
+        &[
+            (abi::EXPORT_NAME, 0),
+            (abi::EXPORT_COMMAND_COUNT, 1),
+            (abi::EXPORT_COMMAND_NAME, 2),
+            (abi::EXPORT_RUN, 3),
+            (abi::EXPORT_LEX_IN, 4),
+            (abi::EXPORT_LEX_OUT, 5),
+            (abi::EXPORT_LEX, 6),
+        ],
+    )
+}
 }
 
 #[cfg(test)]
@@ -1466,8 +2385,10 @@ mod tests {
                 path: PathBuf::from("test.wasm"),
                 commands: vec!["Uppercase".to_string(), "Log".to_string()],
                 loaded: Some(Loaded { plugin, bridge }),
+                checked: Rc::new(RefCell::new(vec![false; 2])),
             }],
             failures: Vec::new(),
+            world: Rc::default(),
         }
     }
 
@@ -1509,8 +2430,10 @@ mod tests {
                 path: PathBuf::from("status.wasm"),
                 commands: vec!["Status".to_string()],
                 loaded: Some(Loaded { plugin, bridge }),
+                checked: Rc::new(RefCell::new(vec![false; 1])),
             }],
             failures: Vec::new(),
+            world: Rc::default(),
         }
     }
 
@@ -1762,6 +2685,7 @@ mod tests {
                 file: "npp_test.wasm".to_string(),
                 enabled: false,
                 commands: vec!["Uppercase".to_string(), "Log".to_string()],
+                checked: vec![false, false],
             }]
         );
         let _ = std::fs::remove_dir_all(&dir);
@@ -1784,6 +2708,36 @@ mod tests {
             selection: (0, 0),
             read_only: true,
         }
+    }
+
+    /// A list of running plugins, each with its own bridge and check state, and
+    /// one world shared by all of them the way the shell shares it.
+    ///
+    /// Built the way `enable` builds one, so a test that reads the session
+    /// through a plugin is reading the same wiring the editor uses.
+    fn plugins_over(entries: &[(&str, Vec<u8>)]) -> Plugins {
+        let mut plugins = Plugins::default();
+        for (name, bytes) in entries {
+            let bridge = Rc::new(RefCell::new(Bridge::default()));
+            let checked = Rc::new(RefCell::new(Vec::new()));
+            let host = DocumentHost::hosting(
+                Rc::clone(&bridge),
+                Rc::new(entries.iter().map(|(one, _)| one.to_string()).collect()),
+                Rc::clone(&plugins.world),
+                Rc::clone(&checked),
+            );
+            let plugin = Plugin::load(bytes, name, Box::new(host)).expect("loads");
+            checked.borrow_mut().resize(plugin.commands().len(), false);
+            let commands = plugin.commands().to_vec();
+            plugins.entries.push(Entry {
+                name: name.to_string(),
+                path: PathBuf::from(format!("{name}.wasm")),
+                commands,
+                loaded: Some(Loaded { plugin, bridge }),
+                checked,
+            });
+        }
+        plugins
     }
 
     /// A host over the document in `context`, and the bridge behind it.
@@ -1837,11 +2791,13 @@ mod tests {
             let bridge = Rc::new(RefCell::new(Bridge::default()));
             let host = DocumentHost::with_peers(Rc::clone(&bridge), Rc::clone(&peers));
             let plugin = Plugin::load(bytes, name, Box::new(host)).expect("loads");
+            let commands = plugin.commands().to_vec();
             plugins.entries.push(Entry {
                 name: name.to_string(),
                 path: PathBuf::from(format!("{name}.wasm")),
-                commands: plugin.commands().to_vec(),
                 loaded: Some(Loaded { plugin, bridge }),
+                checked: Rc::new(RefCell::new(vec![false; commands.len()])),
+                commands,
             });
         }
         plugins
@@ -1912,6 +2868,7 @@ mod tests {
             path: PathBuf::from("Peer.wasm"),
             commands: vec!["Ping".to_string()],
             loaded: None,
+            checked: Rc::new(RefCell::new(vec![false; 1])),
         });
         let outcome = plugins.run(0, 0, &doc("text", 0, (0, 0))).expect("runs");
         assert!(
@@ -2131,5 +3088,313 @@ mod tests {
     fn reading_past_the_end_of_memory_is_refused() {
         assert_eq!(slice(&[0u8; 4], 2, 4), Err(Error::OutOfBounds));
         assert_eq!(slice(&[0u8; 4], 0, 4), Ok(&[0u8; 4][..]));
+    }
+
+    // ---- the six plugin-ABI rows, one block each -------------------------
+
+    /// A host that can reach a session, with `checked` sized for `commands`.
+    fn hosted(
+        context: &Context,
+        documents: &[(&str, &str)],
+        config: Option<&str>,
+        commands: usize,
+    ) -> (DocumentHost, Rc<RefCell<Bridge>>) {
+        let bridge = Rc::new(RefCell::new(Bridge::new(context)));
+        let world = Rc::new(RefCell::new(World {
+            documents: documents
+                .iter()
+                .map(|(path, text)| OpenDoc {
+                    path: path.to_string(),
+                    text: text.to_string(),
+                })
+                .collect(),
+            config: config.map(PathBuf::from),
+            menu: vec!["Save".to_string(), "Close".to_string()],
+        }));
+        let host = DocumentHost::hosting(
+            Rc::clone(&bridge),
+            Rc::new(Vec::new()),
+            world,
+            Rc::new(RefCell::new(vec![false; commands])),
+        );
+        (host, bridge)
+    }
+
+    #[test]
+    fn a_notification_is_handed_to_every_plugin_that_listens() {
+        let mut plugins = plugins_over(&[
+            ("Notified", fixture::notified_module()),
+            ("Test", fixture::module()),
+        ]);
+        // `Test` has no handler and is passed over without a word: listening is
+        // opt-in, and a list that complained about every silent plugin would
+        // bury the one that answered.
+        assert_eq!(
+            plugins.notify(&doc("x", 0, (0, 0)), Notify::Ready),
+            vec!["Ready"]
+        );
+        // The code is the argument, so the other branch is a different event.
+        assert_eq!(
+            plugins.notify(&doc("x", 0, (0, 0)), Notify::FileSaved),
+            vec!["Else"]
+        );
+    }
+
+    #[test]
+    fn a_notification_nobody_listens_to_says_nothing() {
+        let mut plugins = plugins_over(&[("Test", fixture::module())]);
+        assert!(plugins.notify(&doc("x", 0, (0, 0)), Notify::Shutdown).is_empty());
+    }
+
+    #[test]
+    fn a_switched_off_plugin_is_not_told_anything() {
+        let mut plugins = plugins_over(&[("Notified", fixture::notified_module())]);
+        plugins.disable(0);
+        assert!(plugins.notify(&doc("x", 0, (0, 0)), Notify::Ready).is_empty());
+    }
+
+    #[test]
+    fn a_panel_outlives_the_command_that_opened_it() {
+        let mut plugins = plugins_over(&[("Panels", fixture::panel_module())]);
+        let outcome = plugins.run(0, 0, &doc("text", 0, (0, 0))).unwrap();
+        assert_eq!(
+            outcome.panels,
+            vec![PluginPanel {
+                title: "Things".to_string(),
+                text: "one".to_string(),
+                open: true,
+            }]
+        );
+        // The second command never opens anything: it writes to the panel the
+        // first one made, which is only there because a panel is not scratch.
+        let outcome = plugins.run(0, 1, &doc("text", 0, (0, 0))).unwrap();
+        assert_eq!(outcome.panels.len(), 1);
+        assert_eq!(outcome.panels[0].text, "two");
+        assert_eq!(plugins.panels(), outcome.panels);
+    }
+
+    #[test]
+    fn a_panel_is_addressed_by_the_handle_it_was_given() {
+        let context = doc("", 0, (0, 0));
+        let (mut host, bridge) = host(&context);
+        assert_eq!(call_with(&mut host, abi::PANEL_ADD, &[0, 4], "Logs"), 0);
+        assert_eq!(bridge.borrow().panels[0].title, "Logs");
+        assert!(bridge.borrow().panels[0].text.is_empty());
+        assert_eq!(call_with(&mut host, abi::PANEL_TEXT, &[0, 0, 3], "abc"), 0);
+        assert_eq!(bridge.borrow().panels[0].text, "abc");
+        assert_eq!(call_with(&mut host, abi::PANEL_TITLE, &[0, 0, 4], "Name"), 0);
+        assert_eq!(bridge.borrow().panels[0].title, "Name");
+        // A second panel is a second handle, and the first one still answers
+        // for itself.
+        assert_eq!(call_with(&mut host, abi::PANEL_ADD, &[0, 4], "More"), 1);
+        assert_eq!(call_with(&mut host, abi::PANEL_TEXT, &[1, 0, 3], "xyz"), 0);
+        assert_eq!(bridge.borrow().panels[0].text, "abc");
+    }
+
+    #[test]
+    fn a_closed_panel_keeps_its_slot_and_answers_no_more() {
+        let context = doc("", 0, (0, 0));
+        let (mut host, bridge) = host(&context);
+        call_with(&mut host, abi::PANEL_ADD, &[0, 4], "One!");
+        call_with(&mut host, abi::PANEL_ADD, &[0, 4], "Two!");
+        assert_eq!(call(&mut host, abi::PANEL_CLOSE, &[0]), 0);
+        // The handle is refused rather than reused by accident, and the panel
+        // after it has not moved: closing the first is not a shift.
+        assert_eq!(call_with(&mut host, abi::PANEL_TEXT, &[0, 0, 3], "abc"), 1);
+        assert_eq!(call(&mut host, abi::PANEL_CLOSE, &[0]), 1);
+        assert!(!bridge.borrow().panels[0].open);
+        assert!(bridge.borrow().panels[1].open);
+        // The slot is what the next one takes, so a plugin that opens and
+        // closes in a loop never runs out.
+        assert_eq!(call_with(&mut host, abi::PANEL_ADD, &[0, 4], "New!"), 0);
+        assert_eq!(bridge.borrow().panels.len(), 2);
+        assert_eq!(bridge.borrow().panels[0].title, "New!");
+    }
+
+    #[test]
+    fn a_plugin_may_not_open_more_panels_than_the_dock_has_places() {
+        let context = doc("", 0, (0, 0));
+        let (mut host, bridge) = host(&context);
+        for slot in 0..MAX_PANELS {
+            // The answer is the handle, which is the slot it took.
+            assert_eq!(
+                call_with(&mut host, abi::PANEL_ADD, &[0, 1], "P"),
+                slot as i32
+            );
+        }
+        assert_eq!(call_with(&mut host, abi::PANEL_ADD, &[0, 1], "P"), -1);
+        assert_eq!(bridge.borrow().panels.len(), MAX_PANELS);
+    }
+
+    #[test]
+    fn a_plugin_lexer_is_a_lexer_the_highlighter_can_call() {
+        let mut plugins = plugins_over(&[("Lexer", fixture::lexer_module())]);
+        let mut lexer = plugins.lexer(0).expect("the plugin has one");
+        let (styles, state) = lexer.lex_line("abc", LexState::Normal);
+        // The plugin answers the line's first byte as its only style, so `a`
+        // coming back is the text having reached the buffer it named and the
+        // style having come back from the other one.
+        assert_eq!(styles, vec![b'a']);
+        assert_eq!(state, LexState::Normal);
+    }
+
+    #[test]
+    fn the_state_a_line_ends_in_is_read_back_from_the_plugin() {
+        let mut plugins = plugins_over(&[("Lexer", fixture::lexer_module())]);
+        let mut lexer = plugins.lexer(0).expect("the plugin has one");
+        // The fixture never calls `set_lex_state`, so the answer is the state
+        // the host wrote in: a lexer that stays in a block comment says so.
+        let (_, state) = lexer.lex_line("abc", LexState::BlockComment);
+        assert_eq!(state, LexState::BlockComment);
+    }
+
+    #[test]
+    fn a_plugin_without_a_lexer_offers_no_handle() {
+        let mut plugins = plugins_over(&[("Test", fixture::module())]);
+        assert!(plugins.lexer(0).is_none());
+        assert!(plugins.lexer(9).is_none());
+    }
+
+    #[test]
+    fn the_lexer_state_travels_through_the_host_functions() {
+        let context = doc("", 0, (0, 0));
+        let (mut host, bridge) = host(&context);
+        assert_eq!(call(&mut host, abi::LEX_STATE, &[]), 0, "a fresh line starts at Normal");
+        // The setter answers nothing, which `call` reports as -7.
+        assert_eq!(
+            call(&mut host, abi::SET_LEX_STATE, &[LexState::BlockComment.to_u8() as i32]),
+            -7
+        );
+        assert_eq!(call(&mut host, abi::LEX_STATE, &[]), 1);
+        assert_eq!(bridge.borrow().lex_state, LexState::BlockComment.to_u8());
+    }
+
+    #[test]
+    fn a_plugin_reads_the_other_documents_the_session_has_open() {
+        let mut plugins = plugins_over(&[("Reader", fixture::reader_module())]);
+        plugins.set_documents(vec![
+            ("a.txt".to_string(), "one".to_string()),
+            ("b.txt".to_string(), "two".to_string()),
+        ]);
+        let outcome = plugins.run(0, 0, &doc("mine", 0, (0, 0))).unwrap();
+        // The first document's path, then the second document's text: two
+        // different documents, and neither is the one in front.
+        assert_eq!(outcome.log, vec!["a.txt", "two"]);
+    }
+
+    #[test]
+    fn the_session_is_read_by_index_and_nothing_past_it_answers() {
+        let context = doc("mine", 0, (0, 0));
+        let (mut host, _) = hosted(&context, &[("a.txt", "hello")], Some("/tmp/plugins"), 1);
+        assert_eq!(call(&mut host, abi::DOC_COUNT, &[]), 1);
+        assert_eq!(call_with(&mut host, abi::DOC_PATH, &[0, 0, 64], ""), 5);
+        assert_eq!(call(&mut host, abi::DOC_TEXT_LEN, &[0]), 5);
+        assert_eq!(call(&mut host, abi::DOC_TEXT_LEN, &[1]), -1);
+        assert_eq!(call_with(&mut host, abi::DOC_PATH, &[1, 0, 64], ""), 0);
+        // A read from the middle of the other document is bytes of it, and a
+        // read past its end is none.
+        let (mut host, _) = hosted(&context, &[("a.txt", "hello")], None, 1);
+        let mut memory = vec![0u8; 64];
+        let args = [Value::I32(0), Value::I32(1), Value::I32(0), Value::I32(3)];
+        let copied = host.call(abi::DOC_TEXT_READ, &args, &mut memory).unwrap();
+        assert_eq!(copied.and_then(|value| value.as_i32()), Some(3));
+        assert_eq!(&memory[..3], b"ell");
+        let args = [Value::I32(0), Value::I32(40), Value::I32(0), Value::I32(3)];
+        let copied = host.call(abi::DOC_TEXT_READ, &args, &mut memory).unwrap();
+        assert_eq!(copied.and_then(|value| value.as_i32()), Some(0));
+    }
+
+    #[test]
+    fn the_configuration_folder_is_a_path_a_plugin_can_join() {
+        let context = doc("", 0, (0, 0));
+        let (mut host, _) = hosted(&context, &[], Some("/tmp/plugins"), 1);
+        assert_eq!(call_with(&mut host, abi::CONFIG_DIR, &[0, 64], ""), 12);
+        // A host given no folder answers nothing rather than a guess.
+        let (mut host, _) = hosted(&context, &[], None, 1);
+        assert_eq!(call_with(&mut host, abi::CONFIG_DIR, &[0, 64], ""), 0);
+    }
+
+    #[test]
+    fn a_plugin_leaves_its_marks_where_the_shell_can_draw_them() {
+        let mut plugins = plugins_over(&[("Marks", fixture::mark_module())]);
+        let outcome = plugins.run(0, 0, &doc("hello\nworld", 0, (0, 0))).unwrap();
+        assert_eq!(outcome.markers, vec![Marker { line: 1, kind: 3 }]);
+        assert_eq!(
+            outcome.indicators,
+            vec![Indicator {
+                start: 0,
+                len: 2,
+                id: 5,
+            }]
+        );
+    }
+
+    #[test]
+    fn a_mark_stays_across_commands_and_is_the_plugins_to_take_away() {
+        let mut plugins = plugins_over(&[("Marks", fixture::mark_module())]);
+        let first = plugins.run(0, 0, &doc("hello\nworld", 0, (0, 0))).unwrap();
+        let second = plugins.run(0, 0, &doc("hello\nworld", 0, (0, 0))).unwrap();
+        // The same mark twice is the same mark: a mark is where it is, not how
+        // many times it was asked for.
+        assert_eq!(first.markers, second.markers);
+        assert_eq!(second.markers.len(), 1);
+        assert_eq!(second.indicators.len(), 1);
+    }
+
+    #[test]
+    fn a_mark_or_a_range_that_does_not_fit_is_refused() {
+        let context = doc("hello\nworld", 0, (0, 0));
+        let (mut host, bridge) = host(&context);
+        // Past the last line, and a kind the host has no colour for.
+        assert_eq!(call(&mut host, abi::MARKER_ADD, &[9, 1]), 1);
+        assert_eq!(call(&mut host, abi::MARKER_ADD, &[1, 99]), 1);
+        assert_eq!(call(&mut host, abi::MARKER_ADD, &[1, 1]), 0);
+        assert_eq!(call(&mut host, abi::MARKER_CLEAR, &[1, 1]), 1);
+        assert_eq!(bridge.borrow().markers, []);
+        // An empty range is not a range, and a number past the table is not a
+        // colour.
+        assert_eq!(call(&mut host, abi::INDICATOR_ADD, &[2, 0, 1]), 1);
+        assert_eq!(call(&mut host, abi::INDICATOR_ADD, &[0, 2, 99]), 1);
+        assert_eq!(call(&mut host, abi::INDICATOR_ADD, &[0, 2, 1]), 0);
+        assert_eq!(call(&mut host, abi::INDICATOR_ADD, &[4, 2, 1]), 0);
+        // Clearing the first two bytes of a four-byte range takes half of it,
+        // which is what "cleared as far as the plugin knows" means.
+        assert_eq!(call(&mut host, abi::INDICATOR_CLEAR, &[0, 1, 1]), 1);
+        assert_eq!(bridge.borrow().indicators[0].start, 4);
+    }
+
+    #[test]
+    fn a_plugin_asks_for_a_menu_command_and_the_shell_runs_it() {
+        let mut plugins = plugins_over(&[("Menus", fixture::menu_module())]);
+        plugins.set_menu(vec!["Save".to_string()]);
+        let outcome = plugins.run(0, 0, &doc("x", 0, (0, 0))).unwrap();
+        // Queued, not run: the shell runs it once the command has returned, so
+        // the document does not move under a plugin that is still working.
+        assert_eq!(outcome.menu, vec!["Save"]);
+        // And the tick the same command made is on the row it names.
+        assert_eq!(plugins.inventory()[0].checked, vec![false, true]);
+    }
+
+    #[test]
+    fn a_menu_command_the_editor_does_not_have_is_refused() {
+        let mut plugins = plugins_over(&[("Menus", fixture::menu_module())]);
+        plugins.set_menu(vec!["Close".to_string()]);
+        let outcome = plugins.run(0, 0, &doc("x", 0, (0, 0))).unwrap();
+        assert!(outcome.menu.is_empty());
+    }
+
+    #[test]
+    fn a_row_is_ticked_by_index_and_read_back_the_same_way() {
+        let context = doc("", 0, (0, 0));
+        let (mut host, _) = hosted(&context, &[], None, 2);
+        assert_eq!(call(&mut host, abi::CHECKED, &[0]), 0);
+        assert_eq!(call(&mut host, abi::CHECK, &[1, 1]), 0);
+        assert_eq!(call(&mut host, abi::CHECKED, &[1]), 1);
+        assert_eq!(call(&mut host, abi::CHECK, &[1, 0]), 0);
+        assert_eq!(call(&mut host, abi::CHECKED, &[1]), 0);
+        // A command the plugin does not have is refused, and reads back as -1
+        // rather than as "unticked".
+        assert_eq!(call(&mut host, abi::CHECK, &[9, 1]), 1);
+        assert_eq!(call(&mut host, abi::CHECKED, &[9]), -1);
     }
 }
