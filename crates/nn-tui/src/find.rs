@@ -1693,6 +1693,28 @@ mod tests {
     }
 
     #[test]
+    fn a_conditional_replacement_asks_whether_the_group_took_part() {
+        // `(?1yes:no)` is the one entry of the manual's replacement table that
+        // asks the match a question rather than inserting part of it: the `a`
+        // earns group one and the `b` does not, so one line answers both branches.
+        // The bar hands the replacement over untouched, which is what this pins.
+        let mut editor = editor("a b\n");
+        let mut bar = Find::new();
+        bar.open_replace(&editor);
+        type_in(&mut bar, &mut editor, "(a)|(b)");
+        bar.focus = Focus::Regex;
+        bar.handle(Key::Char(' '), &mut editor);
+        assert_eq!(bar.mode, SearchMode::Regex);
+        bar.focus = Focus::Replacement;
+        type_in(&mut bar, &mut editor, "(?1yes:no)");
+        bar.replace_all(&mut editor);
+        assert_eq!(editor.doc.text().as_str(), "yes no\n");
+        // One undo takes the whole replacement back, branches and all.
+        assert!(editor.undo());
+        assert_eq!(editor.doc.text().as_str(), "a b\n");
+    }
+
+    #[test]
     fn replace_all_replaces_every_match_as_one_undo_step() {
         let mut editor = editor("one two one\nthree one\n");
         let mut bar = Find::new();
