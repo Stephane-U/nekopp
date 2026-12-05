@@ -44,6 +44,7 @@ use crate::prefs::Preferences;
 use crate::playground::Playground;
 use crate::print::PrintPreview;
 use crate::styles::StyleConfigurator;
+use crate::udldialog::UdlDialog;
 use crate::shortcuts::Shortcuts;
 use crate::prompt::PromptBar;
 use crate::iconrender::IconRenderer;
@@ -455,6 +456,7 @@ impl Renderer {
         hash_dialog: &mut HashDialog,
         print: &mut PrintPreview,
         styles: &mut StyleConfigurator,
+        udl: &mut UdlDialog,
         shortcuts: &mut Shortcuts,
         browser: &mut Browser,
         playground: &mut Playground,
@@ -646,6 +648,8 @@ impl Renderer {
         print.prepare(&mut self.font_system);
         styles.set_viewport(width, height);
         styles.prepare(&mut self.font_system);
+        udl.set_viewport(width, height);
+        udl.prepare(&mut self.font_system, &theme);
         shortcuts.set_viewport(width, height);
         shortcuts.prepare(&mut self.font_system);
         browser.set_viewport(width, height);
@@ -842,6 +846,7 @@ impl Renderer {
         // window like the rest: nothing behind it may be clicked through.
         hash_dialog.push_quads(&mut self.overlay, &theme);
         styles.push_quads(&mut self.overlay, &theme);
+        udl.push_quads(&mut self.overlay, &theme);
         browser.push_quads(&mut self.overlay, &theme);
         // The character grid is a palette, not a modal: it is opened from the
         // Edit menu while the caret is in the text and stays up while several
@@ -990,6 +995,7 @@ impl Renderer {
         menu_areas.extend(shortcuts.text_areas(&theme));
         menu_areas.extend(hash_dialog.text_areas(&theme));
         menu_areas.extend(styles.text_areas(&theme));
+        menu_areas.extend(udl.text_areas(&theme));
         menu_areas.extend(browser.text_areas(&theme));
         menu_areas.extend(browser.filter_areas(&theme));
         menu_areas.extend(charset.text_areas(&theme));

@@ -36,6 +36,7 @@ use nn_app::{
     Renderer,
     ResultsPanel, Session,
     SessionTab, Settings, Shortcuts, Snapshot, SnapshotEntry, Split, StatusBar, StyleConfigurator,
+    UdlDialog,
     TabView,
     HashDialog, TabBar, TabColour, TabInfo, TabLayout, TextDirection, Theme, ThemeChoice, Toolbar,
     ToolbarList, Tooltip, WindowSort,
@@ -1219,6 +1220,8 @@ struct State {
     hash_dialog: HashDialog,
     print: PrintPreview,
     styles: StyleConfigurator,
+    /// The Define Your Language dialog, closed until the Language menu asks.
+    udl: UdlDialog,
     shortcuts: Shortcuts,
     browser: Browser,
     /// Where the caret and the scroll were when incremental search opened.
@@ -2534,6 +2537,11 @@ impl State {
             cosmic_text::Family::Monospace,
             view.char_width(),
         );
+        let udl = UdlDialog::new(
+            ui.metrics(),
+            cosmic_text::Family::Monospace,
+            view.char_width(),
+        );
         let shortcuts = Shortcuts::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
@@ -2631,6 +2639,7 @@ impl State {
             hash_dialog,
             print,
             styles,
+            udl,
             shortcuts,
             browser,
             incremental_anchor: None,
@@ -3742,6 +3751,7 @@ impl State {
             || self.toolbar_list.is_open()
             || self.prefs.is_open()
             || self.styles.is_open()
+            || self.udl.is_open()
             || self.prompt.is_open()
             || self.find.open
             || self.folder.is_filter_focused()
@@ -6129,6 +6139,7 @@ impl State {
             &mut self.hash_dialog,
             &mut self.print,
             &mut self.styles,
+            &mut self.udl,
             &mut self.shortcuts,
             &mut self.browser,
             &mut self.playground,
@@ -6685,6 +6696,7 @@ impl State {
         self.hash_dialog.set_metrics(metrics);
         self.print.set_metrics(metrics);
         self.styles.set_metrics(metrics);
+        self.udl.set_metrics(metrics);
         self.shortcuts.set_metrics(metrics);
         self.browser.set_metrics(metrics);
         self.find.set_metrics(metrics);
@@ -8016,6 +8028,11 @@ impl State {
             return;
         }
 
+        if self.udl.is_open() {
+            self.handle_udl_key(event, ctrl);
+            return;
+        }
+
         if self.prompt.is_open() {
             self.handle_prompt_key(event, ctrl);
             return;
@@ -8732,6 +8749,13 @@ impl State {
             if let Some(row) = self.styles.row_at(x as f32, y as f32) {
                 self.styles.set_selected(row);
             }
+            self.dragging = false;
+            self.window.request_redraw();
+            return;
+        }
+
+        if self.udl.is_open() {
+            self.press_udl(x as f32, y as f32);
             self.dragging = false;
             self.window.request_redraw();
             return;
@@ -12121,14 +12145,83 @@ impl State {
     ///
     /// The file is created empty-but-valid when it does not exist, so the first
     /// use of the command does not fail on a fresh installation.
-    fn define_language(&mut self) {
-        let Some(path) = nn_app::paths::config_file("userDefineLang.xml") else {
+    fn open_udl_dialog(&mut self) {
+        self.udl.open(&load_langs());
+        self.window.request_redraw();
+    }
+
+    /// Handles a key while the Define Your Language dialog is open.
+    ///
+    /// Modal, like the Style Configurator: every key is consumed, because a box
+    /// that let a letter through would be editing a document behind it. Which
+    /// key means what is `nn_app::udldialog::command_for`'s answer, since the
+    /// vocabulary is the dialog's own.
+    fn handle_udl_key(&mut self, event: &winit::event::KeyEvent, ctrl: bool) -> bool {
+        use nn_app::udldialog::Command;
+        match nn_app::udldialog::command_for(&event.logical_key, ctrl) {
+            Command::Close => self.close_udl_dialog(),
+            command => {
+                if let Some(said) = self.udl.command(command) {
+                    self.status.set_message(Some(said));
+                }
+            }
+        }
+        self.window.request_redraw();
+        true
+    }
+
+    /// A press inside the Define Your Language dialog: a button, a field or a
+    /// row, in that order.
+    fn press_udl(&mut self, x: f32, y: f32) {
+        if let Some(button) = self.udl.button_at(x, y) {
+            let said = self.udl.press(button);
+            self.status.set_message(Some(said));
+        } else if let Some(field) = self.udl.field_at(x, y) {
+            self.udl.set_field(field);
+        } else if let Some(row) = self.udl.row_at(x, y) {
+            self.udl.set_selected(row);
+        }
+    }
+
+    /// Closes the dialog, writing the languages when anything changed.
+    ///
+    /// The write goes through `nn_shared::udlfiles::save_edited`, which puts a
+    /// language back where it came from: a language the folder defines stays in
+    /// its own document, so the copy that wins at the next launch is the one
+    /// just edited, and a folder document whose language was removed goes with
+    /// it. `save_langs` would write the whole set into the single document, which
+    /// the folder's older copies would then shadow.
+    fn close_udl_dialog(&mut self) {
+        let Some(set) = self.udl.close() else {
             return;
         };
-        if !path.exists() {
-            nn_app::paths::write(&path, &UdlSet::new().render());
+        let Some(dir) = nn_app::paths::config_app_dir() else {
+            self.status.set_message(Some(
+                "No configuration directory to save the languages into".to_string(),
+            ));
+            return;
+        };
+        let said = match nn_shared::udlfiles::save_edited(&dir, &set) {
+            Ok(()) => nn_shared::udlform::written(&dir.join(nn_shared::udlfiles::FILE)),
+            Err(problems) => problems.join("; "),
+        };
+        self.langs = load_langs();
+        self.sync_language_menu();
+        // A tab showing a language the edit changed has to re-lex, and one whose
+        // language went falls back to what its file name says. The step through
+        // `BuiltIn` is what forces the second `set_language` to run.
+        let langs = self.langs.clone();
+        for tab in self.all_tabs() {
+            if let Language::Udl(index) = tab.language {
+                tab.set_language(&langs, Language::BuiltIn);
+                if index < langs.len() {
+                    tab.set_language(&langs, Language::Udl(index));
+                }
+            }
         }
-        self.open_path(&path);
+        self.sync_palette();
+        self.status.set_message(Some(said));
+        self.window.request_redraw();
     }
 
     /// Opens the directory the user-defined languages live in.
@@ -13583,6 +13676,7 @@ impl State {
             || self.prefs.is_open()
             || self.print.is_open()
             || self.styles.is_open()
+            || self.udl.is_open()
             || self.shortcuts.is_open()
             || self.charset.is_open()
     }
@@ -14654,7 +14748,7 @@ impl nn_shared::host::Host for State {
                 self.window.request_redraw();
             }
             Action::EditContextMenu => self.edit_context_menu(),
-            Action::DefineLanguage => self.define_language(),
+            Action::DefineLanguage => self.open_udl_dialog(),
             Action::OpenUdlFolder => self.open_udl_folder(),
             Action::OpenFunctionListFolder => self.open_function_list_folder(),
             Action::UdlCollection => {

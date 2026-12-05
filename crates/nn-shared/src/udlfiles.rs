@@ -64,6 +64,89 @@ pub fn save(dir: &Path, set: &UdlSet) {
     nn_core::paths::write(&dir.join(FILE), &set.render());
 }
 
+/// Writes an edited set back to the place each of its languages came from.
+///
+/// The dialog's form is a set and nothing else: it does not remember which
+/// document a language was read from, because two languages of one name cannot
+/// exist and a name is therefore enough to find the file. So the folder is read
+/// first, naming the documents that define which language, and then:
+///
+/// * a language the folder holds is written back into its own document, so the
+///   copy that wins at the next launch is the one just edited;
+/// * a language the folder does not hold goes into `userDefineLang.xml`, which
+///   stays the file every version of Notepad++ reads;
+/// * a folder document whose language is no longer in the set is removed, which
+///   is how `Remove` reaches a language that lives in the folder.
+///
+/// A renamed language takes the last two rules: its old document is removed and
+/// the new name is written into the single document. Nothing is lost -- the next
+/// launch reads the file and then the folder and finds one language either way --
+/// and renaming a file as well would make the operation depend on a name a reader
+/// never typed.
+///
+/// A document that cannot be removed is a sentence rather than a panic: the
+/// languages were written, and the one that outlived the removal is a leftover
+/// the caller can report.
+pub fn save_edited(dir: &Path, set: &UdlSet) -> Result<(), Vec<String>> {
+    let mut said: Vec<String> = Vec::new();
+    let mut held: Vec<(PathBuf, Vec<String>)> = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(dir.join(FOLDER)) {
+        let mut documents: Vec<PathBuf> = entries
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.path())
+            .filter(|path| {
+                path.extension()
+                    .and_then(|extension| extension.to_str())
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("xml"))
+            })
+            .collect();
+        documents.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+        for path in documents {
+            let names = std::fs::read_to_string(&path)
+                .map(|text| {
+                    UdlSet::parse(&text)
+                        .langs()
+                        .iter()
+                        .map(|udl| udl.name.clone())
+                        .collect()
+                })
+                .unwrap_or_default();
+            held.push((path, names));
+        }
+    }
+
+    let holds = |names: &[String], name: &str| names.iter().any(|one| one.eq_ignore_ascii_case(name));
+    let mut single = UdlSet::new();
+    for udl in set.langs() {
+        if !held.iter().any(|(_, names)| holds(names, &udl.name)) {
+            single.add(udl.clone());
+        }
+    }
+    // One document per folder file, holding every language of the set that the
+    // file named: a file with two languages in it stays a file with two.
+    for (path, names) in &held {
+        let mut written = UdlSet::new();
+        for udl in set.langs() {
+            if holds(names, &udl.name) {
+                written.add(udl.clone());
+            }
+        }
+        if written.is_empty() {
+            if let Err(error) = std::fs::remove_file(path) {
+                said.push(format!("cannot remove {}: {error}", path.display()));
+            }
+        } else {
+            nn_core::paths::write(path, &written.render());
+        }
+    }
+    save(dir, &single);
+    if said.is_empty() {
+        Ok(())
+    } else {
+        Err(said)
+    }
+}
+
 /// Writes every language in `path` into the folder, one document each.
 ///
 /// This is the other half of the folder: a file somebody sent over -- one
@@ -339,5 +422,76 @@ mod tests {
         assert_eq!(file_stem("SQL (MySQL)"), "SQL _MySQL_");
         assert_eq!(file_stem("../etc/passwd"), "_etc_passwd");
         assert_eq!(file_stem("   "), "language");
+    }
+
+    #[test]
+    fn a_folder_language_is_written_back_into_its_own_document() {
+        let dir = scratch("edited-folder");
+        std::fs::create_dir_all(dir.join(FOLDER)).expect("the folder");
+        std::fs::write(dir.join(FOLDER).join("Logfile.xml"), ONE).expect("a document");
+        let mut set = load(&dir);
+        assert_eq!(set.names(), vec!["Logfile"]);
+        // The form's edit: a second extension, through the same set type.
+        let mut edited = UdlSet::new();
+        for udl in set.langs() {
+            let mut one = udl.clone();
+            one.extensions = vec!["log".to_string(), "lg".to_string()];
+            edited.add(one);
+        }
+        save_edited(&dir, &edited).expect("written");
+        set = load(&dir);
+        assert_eq!(
+            set.get(0).map(|udl| udl.extensions.clone()),
+            Some(vec!["log".to_string(), "lg".to_string()]),
+            "the folder's copy is the one that changed"
+        );
+        let single = std::fs::read_to_string(dir.join(FILE)).unwrap_or_default();
+        assert_eq!(
+            UdlSet::parse(&single).len(),
+            0,
+            "a language the folder holds is not copied into the file"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_new_language_goes_into_the_single_document() {
+        let dir = scratch("edited-new");
+        std::fs::create_dir_all(dir.join(FOLDER)).expect("the folder");
+        std::fs::write(dir.join(FOLDER).join("Logfile.xml"), ONE).expect("a document");
+        let mut set = load(&dir);
+        set.add(UdlSet::parse(OTHER).langs()[0].clone());
+        save_edited(&dir, &set).expect("written");
+        // The folder keeps its own; the new one is in the file every version
+        // of Notepad++ reads.
+        let single = std::fs::read_to_string(dir.join(FILE)).expect("the file");
+        assert_eq!(UdlSet::parse(&single).names(), vec!["Ini"]);
+        assert_eq!(load(&dir).names(), vec!["Ini", "Logfile"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn removing_a_folder_language_removes_its_document() {
+        let dir = scratch("edited-remove");
+        std::fs::create_dir_all(dir.join(FOLDER)).expect("the folder");
+        std::fs::write(dir.join(FOLDER).join("Logfile.xml"), ONE).expect("a document");
+        save_edited(&dir, &UdlSet::new()).expect("written");
+        assert!(
+            !dir.join(FOLDER).join("Logfile.xml").exists(),
+            "the copy that would shadow the file is gone"
+        );
+        assert_eq!(load(&dir).len(), 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_language_removed_from_the_single_document_leaves_it() {
+        let dir = scratch("edited-single");
+        std::fs::write(dir.join(FILE), ONE).expect("the file");
+        save_edited(&dir, &UdlSet::new()).expect("written");
+        let single = std::fs::read_to_string(dir.join(FILE)).expect("the file");
+        assert_eq!(UdlSet::parse(&single).len(), 0);
+        assert_eq!(load(&dir).len(), 0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
