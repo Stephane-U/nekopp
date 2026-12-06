@@ -979,6 +979,28 @@ mod tests {
     }
 
     #[test]
+    fn the_error_list_s_pane_is_its_seven_classes_under_the_nine() {
+        // Notepad++'s Style Configurator colours the seven classes the error
+        // list paints, and the window reads them from the same table.
+        let mut set = Stylers::new("stylers");
+        set.tables
+            .push(LangStyles::new("errorlist", nn_core::errorlist::LANGUAGE));
+        let mut d = dialog();
+        d.open(Theme::DARK, set, Some(nn_core::errorlist::LANGUAGE));
+        assert_eq!(d.pane(), &Pane::Language("errorlist".to_string()));
+        assert_eq!(d.row_count(), nn_core::stylers::SLOTS);
+        for (index, (style, name)) in
+            nn_core::errorlist::STYLES.iter().skip(1).enumerate()
+        {
+            let row = d.row(nn_core::stylers::COUNT + index).expect("an error row");
+            assert_eq!(row, Row::Category(*style));
+            assert_eq!(d.label(row), *name);
+            // The table names none of them, so the box shows the theme's hue.
+            assert_eq!(d.colour(row), Theme::DARK.errors[index]);
+        }
+    }
+
+    #[test]
     fn a_category_with_no_colour_is_drawn_with_the_theme_s_slot() {
         let mut d = dialog();
         d.open(Theme::DARK, python(Rgb::new(1, 2, 3)), None);

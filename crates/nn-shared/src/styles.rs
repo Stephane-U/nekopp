@@ -284,12 +284,35 @@ pub fn pane_name(set: &Stylers, pane: &Pane) -> String {
 /// How many rows a pane has.
 ///
 /// The theme's sixteen, or a table's nine categories -- which are the theme's
-/// first nine, in the same order, so one list of names serves both.
+/// first nine, in the same order, so one list of names serves both. The error
+/// list's own table is the exception: its lexer paints seven classes the nine
+/// categories cannot name, so its pane carries those seven under the nine.
 pub fn rows_in(pane: &Pane) -> usize {
     match pane {
         Pane::Theme => Slot::ALL.len(),
+        Pane::Language(key) if is_error_list(key) => nn_core::stylers::SLOTS,
         Pane::Language(_) => nn_core::stylers::COUNT,
     }
+}
+
+/// Whether a table's name is the error list's, which has seven rows below its
+/// nine.
+fn is_error_list(key: &str) -> bool {
+    key.trim()
+        .eq_ignore_ascii_case(nn_core::errorlist::LANGUAGE)
+}
+
+/// The style a language pane's row stands for: the nine categories, then the
+/// seven error-list classes in [`nn_core::errorlist::STYLES`] order.
+fn style_at(index: usize) -> Option<Style> {
+    if index < nn_core::stylers::COUNT {
+        return Some(index as Style);
+    }
+    nn_core::errorlist::STYLES
+        .iter()
+        .skip(1)
+        .nth(index - nn_core::stylers::COUNT)
+        .map(|(style, _)| *style)
 }
 
 /// The row at `index` of a pane.
@@ -299,21 +322,27 @@ pub fn row_at(pane: &Pane, index: usize) -> Option<Row> {
     }
     match pane {
         Pane::Theme => Slot::ALL.get(index).copied().map(Row::Slot),
-        Pane::Language(_) => Some(Row::Category(index as Style)),
+        Pane::Language(_) => style_at(index).map(Row::Category),
     }
 }
 
-/// The name a row is drawn with: the theme slot's, for either kind of row.
+/// The name a row is drawn with: the theme slot's for a category, and the
+/// error-list class's own where the row is one of the seven.
 pub fn label(row: Row) -> &'static str {
     match row {
         Row::Slot(slot) => slot.label(),
-        Row::Category(style) => Slot::ALL
-            .get(style as usize)
-            .map(|slot| slot.label())
-            .unwrap_or("Default text"),
+        Row::Category(style) => {
+            let error = if style >= nn_core::style::ERROR_PYTHON {
+                nn_core::errorlist::name(style)
+            } else {
+                None
+            };
+            error
+                .or_else(|| Slot::ALL.get(style as usize).map(|slot| slot.label()))
+                .unwrap_or("Default text")
+        }
     }
 }
-
 /// The category a table row stands for, as the set resolves it.
 pub fn category(set: &Stylers, pane: &Pane, row: Row) -> Option<Category> {
     let Row::Category(style) = row else {
@@ -338,6 +367,7 @@ pub fn colour(set: &Stylers, pane: &Pane, row: Row, theme: &Theme) -> Rgb {
             let fallback = Slot::ALL
                 .get(style as usize)
                 .map(|slot| slot.get(theme))
+                .or_else(|| theme.error_color(style))
                 .unwrap_or(theme.foreground);
             match category(set, pane, row).and_then(|category| category.colour()) {
                 Some(colour) => Rgb::new(colour.r, colour.g, colour.b),
@@ -705,6 +735,96 @@ mod tests {
             .all(|slot| !nn_core::stylers::NAMES
                 .iter()
                 .any(|name| *name == slot.key().to_ascii_uppercase())));
+    }
+
+    /// A set with one error-list table and nothing in it.
+    fn error_list() -> Stylers {
+        let mut set = Stylers::new("stylers");
+        set.tables.push(LangStyles::new(
+            "errorlist",
+            nn_core::errorlist::LANGUAGE,
+        ));
+        set
+    }
+
+    #[test]
+    fn the_error_list_s_own_pane_has_its_seven_classes_under_the_nine() {
+        let pane = Pane::Language("errorlist".to_string());
+        assert_eq!(rows_in(&pane), nn_core::stylers::SLOTS);
+        assert_eq!(rows_in(&pane), 16);
+        // The nine come first, in the theme's order, so the two panes still
+        // agree on them.
+        for index in 0..nn_core::stylers::COUNT {
+            let row = row_at(&pane, index).expect("a category row");
+            assert_eq!(row, Row::Category(index as Style));
+            assert_eq!(label(row), Slot::ALL[index].label());
+        }
+        // And the seven under them are the classes the lexer paints, named the
+        // way Notepad++'s style file names them.
+        for (index, (style, name)) in nn_core::errorlist::STYLES.iter().skip(1).enumerate() {
+            let row = row_at(&pane, nn_core::stylers::COUNT + index).expect("an error row");
+            assert_eq!(row, Row::Category(*style));
+            assert_eq!(label(row), *name);
+        }
+        assert_eq!(row_at(&pane, 16), None);
+        // A language whose lexer is not the error list keeps its nine.
+        let python = Pane::Language("python".to_string());
+        assert_eq!(rows_in(&python), nn_core::stylers::COUNT);
+        assert_eq!(
+            row_at(&python, nn_core::stylers::COUNT),
+            None,
+            "a category past the ninth is the error list's own"
+        );
+    }
+
+    #[test]
+    fn an_error_row_shows_the_theme_s_hue_until_the_table_names_one() {
+        let set = error_list();
+        let pane = Pane::Language("errorlist".to_string());
+        let row = Row::Category(style::ERROR_GCC);
+        assert_eq!(
+            super::colour(&set, &pane, row, &Theme::DARK),
+            Theme::DARK.errors[1]
+        );
+        assert_eq!(super::attributes(&set, &pane, row), [false; 3]);
+        // A table that names it answers with its own colour, attributes and
+        // all, and leaves the other six to the theme.
+        let mut set = error_list();
+        set.tables[0].set(
+            style::ERROR_GCC,
+            Some(Category::new(Some(Rgb8::new(0x11, 0x22, 0x33)), None)),
+        );
+        assert_eq!(
+            super::colour(&set, &pane, row, &Theme::DARK),
+            Rgb::new(0x11, 0x22, 0x33)
+        );
+        assert_eq!(
+            super::colour(&set, &pane, Row::Category(style::ERROR_MS), &Theme::DARK),
+            Theme::DARK.errors[2]
+        );
+    }
+
+    #[test]
+    fn writing_an_error_row_creates_it_in_the_table() {
+        let mut set = error_list();
+        let pane = Pane::Language("errorlist".to_string());
+        let row = Row::Category(style::ERROR_DIFF_ADDITION);
+        assert!(super::write(
+            &mut set,
+            &pane,
+            row,
+            Some(Rgb::new(0x0A, 0x0B, 0x0C)),
+            Some(Attribute::Bold.bit()),
+            &Theme::DARK
+        ));
+        let written = set.tables[0]
+            .category(style::ERROR_DIFF_ADDITION)
+            .expect("the row the dialog wrote");
+        assert_eq!(written.colour(), Some(Rgb8::new(0x0A, 0x0B, 0x0C)));
+        assert_eq!(written.font_style(), Attribute::Bold.bit());
+        assert_eq!(super::attributes(&set, &pane, row), [true, false, false]);
+        // The other six stayed unnamed, which is what the theme is for.
+        assert!(set.tables[0].category(style::ERROR_MS).is_none());
     }
 
     /// A set with one Python table whose keyword colour is `colour`.

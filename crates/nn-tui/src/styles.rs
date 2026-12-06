@@ -750,6 +750,25 @@ mod tests {
     }
 
     #[test]
+    fn the_error_list_s_pane_is_its_seven_classes_under_the_nine() {
+        let mut set = Stylers::new("stylers");
+        set.tables
+            .push(LangStyles::new("errorlist", nn_core::errorlist::LANGUAGE));
+        let mut styles = Styles::new();
+        styles.open(set, Some(nn_core::errorlist::LANGUAGE));
+        assert_eq!(styles.row_count(), nn_core::stylers::SLOTS);
+        for (index, (style, name)) in
+            nn_core::errorlist::STYLES.iter().skip(1).enumerate()
+        {
+            let row = styles
+                .row(nn_core::stylers::COUNT + index)
+                .expect("an error row");
+            assert_eq!(row, Row::Category(*style));
+            assert_eq!(styles::label(row), *name);
+        }
+    }
+
+    #[test]
     fn a_language_row_writes_the_set_and_owes_the_file_a_save() {
         let mut styles = language_dialog();
         let mut settings = Settings::default();

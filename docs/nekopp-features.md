@@ -2727,11 +2727,26 @@ command.
 
 ## Languages and Syntax Highlighting
 
-One table describes 147 languages, rather than 147 lexers. Each entry says how a
+One table describes 147 languages, rather than 147 lexers. An entry says how a
 line comment starts, whether there is a block comment pair, which characters
 quote strings, which words are keywords, and whether keywords match without
-regard to case. That is enough for the languages people open in a text editor,
-and it means adding a language is a table entry rather than a new module.
+regard to case. That is enough for every language in the list but one, and it
+means adding a language is a table entry rather than a new module.
+
+`ErrorList` is the one the table cannot describe, and its row is there because
+Notepad++ has the language: what it opens is not code but a run of messages. A
+compiler's diagnostic, a Python traceback's `File "...", line 7` frame,
+Microsoft's `error C2065` or `error LNK2019`, a ctags row and the `!`, `+` and
+`-` sides of a diff are told apart by a pattern over the whole line rather than
+by walking its tokens, so the language has a scanner of its own,
+`nn_core::errorlist`, and none of the table's fields applies to it. `.err` and
+`.log` open as it, and a log that holds no diagnostics is prose to the scanner,
+which draws it in the default colour: such a file still reads as it did before
+the language existed. The seven classes that own a colour take it from the
+theme, one hue per tool, so telling a GCC diagnostic from a Python traceback
+needs nothing configured; a `stylers.xml` row that names one of the seven
+overrides it for that language, and the Style Configurator shows the seven under
+the nine.
 
 The lexer is stateful because constructs span lines: a block comment opened on
 line 3 is still a comment on line 40, and a raw string can carry its own quoting
@@ -3194,14 +3209,17 @@ of furniture (background, gutter, foreground, selection, caret, current line, li
 number). Choosing one opens a red-green-blue picker, and the change is applied
 live so the dialog can be judged against the text behind it.
 
-The rest are one pane per table the set in force names -- `Normal Text` first for
-the set's named default, then a pane for each language (`Python`, `C++`) -- each
-holding that language's nine categories with a colour and the three attribute
-letters beside it: `B`, `I` and `U`, and pressing one toggles the lit letter. What
-the pane writes is a `<WordsStyle>` row of a `stylers.xml`, which is where the
-colour and the `fontStyle` bits come from; a category the set does not name is
-drawn in the theme's slot, which is what makes an empty file look like the
-built-in palette.
+The rest are one pane per table the set in force names -- `Normal Text` first
+for the set's named default, then a pane for each language (`Python`, `C++`) --
+each holding that language's nine categories with a colour and the three
+attribute letters beside it: `B`, `I` and `U`, and pressing one toggles the lit
+letter. A pane for `ErrorList` holds sixteen: those nine, then the seven classes
+its scanner paints, named the way Notepad++'s style file names them (`PYTHON
+Error`, `GCC Error`, `MS Error`, `CTAG Error`, `DIFF Changed`, `DIFF Addition`,
+`DIFF Deletion`). What the pane writes is a `<WordsStyle>` row of a
+`stylers.xml`, which is where the colour and the `fontStyle` bits come from; a
+category the set does not name is drawn in the theme's slot, which is what makes
+an empty file look like the built-in palette.
 
 A theme slot is written to the settings file on the spot, and a table is held
 until the box closes and written then, and only when something changed: the save

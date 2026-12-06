@@ -131,8 +131,8 @@ impl Palette {
         let mut syntax = [theme.foreground; style::COUNT];
         syntax[..theme.syntax.len()].copy_from_slice(&theme.syntax);
         // An error list is coloured by which tool wrote the line rather than by
-        // a language's nine slots, so its seven come from the theme and no set
-        // can name them: [`Palette::styled`] leaves them as they are here.
+        // a language's nine slots, so its seven start at the theme's hues;
+        // [`Palette::styled`] is where a set's own rows for them land.
         for (index, colour) in theme.errors.iter().enumerate() {
             syntax[style::ERROR_PYTHON as usize + index] = *colour;
         }
@@ -165,26 +165,40 @@ impl Palette {
     pub fn styled(theme: Theme, set: &Stylers, language: &str) -> Palette {
         let mut palette = Palette::new(theme);
         for (slot, fallback) in theme.syntax.iter().enumerate() {
-            let fallback = Rgb8::new(fallback.0, fallback.1, fallback.2);
-            let colour = set.resolve(language, slot as Style, fallback);
-            palette.syntax[slot] = Rgb::new(colour.r, colour.g, colour.b);
-            // The attributes come from the same category the colour did, and
-            // from the same chain: a table that says `bold` and no colour means
-            // bold in the theme's ink.
-            if let Some(category) = set.category(language, slot as Style) {
-                palette.attributes[slot] = Attributes::of(category.clone());
-                // The name is kept as the file spelled it and resolved by
-                // [`Palette::with_faces`], which is the one place that can ask
-                // the font database whether it is there. Interned rather than
-                // owned because a `Family` borrows its name and a palette is
-                // rebuilt on every edit of the set.
-                palette.faces[slot] = category
-                    .family
-                    .as_deref()
-                    .map(|name| Family::Name(crate::fonts::remember(name)));
-            }
+            palette.resolve(set, language, slot as Style, *fallback);
+        }
+        // The seven classes an error list paints are rows of that language's
+        // table as well: Notepad++'s style file names them under the
+        // `ErrorList` lexer, so a set may repaint a compiler's output, and the
+        // theme's hue stands where it names none.
+        for (index, fallback) in theme.errors.iter().enumerate() {
+            let slot = style::ERROR_PYTHON + index as Style;
+            palette.resolve(set, language, slot, *fallback);
         }
         palette
+    }
+
+    /// Fills one slot from the set, the theme's colour standing where the set
+    /// names none.
+    fn resolve(&mut self, set: &Stylers, language: &str, slot: Style, fallback: Rgb) {
+        let fallback = Rgb8::new(fallback.0, fallback.1, fallback.2);
+        let colour = set.resolve(language, slot, fallback);
+        self.syntax[slot as usize] = Rgb::new(colour.r, colour.g, colour.b);
+        // The attributes come from the same category the colour did, and from
+        // the same chain: a table that says `bold` and no colour means bold in
+        // the theme's ink.
+        if let Some(category) = set.category(language, slot) {
+            self.attributes[slot as usize] = Attributes::of(category.clone());
+            // The name is kept as the file spelled it and resolved by
+            // [`Palette::with_faces`], which is the one place that can ask the
+            // font database whether it is there. Interned rather than owned
+            // because a `Family` borrows its name and a palette is rebuilt on
+            // every edit of the set.
+            self.faces[slot as usize] = category
+                .family
+                .as_deref()
+                .map(|name| Family::Name(crate::fonts::remember(name)));
+        }
     }
 
     /// The palette for a document highlighted by `udl`.
@@ -646,10 +660,24 @@ mod tests {
     }
 
     #[test]
-    fn a_language_table_leaves_the_error_colours_alone() {
-        // A set names nine categories per language and the seven are not among
-        // them, so a `stylers.xml` cannot repaint a compiler's output: the theme
-        // is the one place they come from.
+    fn a_table_that_names_an_error_class_repaints_it_and_leaves_the_six() {
+        // Notepad++'s style file names the seven classes under the error list's
+        // lexer, so a set can repaint a compiler's output; the six it does not
+        // name stay the theme's hues.
+        let set = set_with("errorlist", "ErrorList", style::ERROR_GCC, Rgb8::new(0x11, 0x22, 0x33));
+        let palette = Palette::styled(Theme::DARK, &set, "ErrorList");
+        assert_eq!(palette.color(style::ERROR_GCC), Rgb::new(0x11, 0x22, 0x33));
+        assert!(palette.attributes(style::ERROR_GCC).bold, "fontStyle=\"1\"");
+        for (index, colour) in Theme::DARK.errors.iter().enumerate() {
+            if index == 1 {
+                continue;
+            }
+            assert_eq!(palette.color(style::ERROR_PYTHON + index as Style), *colour);
+        }
+    }
+
+    #[test]
+    fn a_language_that_names_no_error_row_keeps_the_theme_s_hues() {
         let set = set_with("errorlist", "ErrorList", style::KEYWORD, Rgb8::new(0x11, 0x22, 0x33));
         let palette = Palette::styled(Theme::DARK, &set, "ErrorList");
         for (index, colour) in Theme::DARK.errors.iter().enumerate() {

@@ -53,7 +53,11 @@
 //! The *categories* are this editor's nine, not Notepad++'s per-lexer ones.
 //! Every built-in lexer here paints the same nine classes -- see
 //! [`crate::lexer::style`] -- so a table has nine rows and a file that names
-//! `INSTRUCTION WORD`, `KEYWORDS` or `KEYWORD` fills the same one. The seven
+//! `INSTRUCTION WORD`, `KEYWORDS` or `KEYWORD` fills the same one. An
+//! `ErrorList` table is the one exception: that lexer paints seven classes
+//! rather than token categories -- `PYTHON Error` through `DIFF Deletion`, see
+//! [`crate::errorlist`] -- so a table holds those seven rows after the nine,
+//! and a `<WordsStyle>` naming one is read rather than dropped. The seven
 //! unused slots between the nine and a user-defined language's first keyword
 //! group are not here: a UDL's colours come from the language file that defines
 //! the words, and two places to colour one group would be one too many.
@@ -88,6 +92,23 @@ pub const NAMES: [&str; COUNT] = [
     "OPERATOR",
     "PREPROCESSOR",
 ];
+
+/// The rows a table holds beyond the nine categories: the seven classes an
+/// `ErrorList` lexer paints.
+///
+/// That lexer's table names one row per tool that spoke rather than per token
+/// class, so the seven are [`crate::errorlist::STYLES`] above `DEFAULT` and
+/// their styles are [`style::ERROR_PYTHON`] through
+/// [`style::ERROR_DIFF_DELETION`].
+pub const ERROR_COUNT: usize = 7;
+
+/// The rows one table holds: the nine categories, then the seven an error list
+/// paints.
+///
+/// A [`Style`] is not a row number -- an error-list style is 32, not 9 -- so
+/// [`LangStyles`] stores them compacted and `row` is the one place that knows
+/// how the two numberings meet.
+pub const SLOTS: usize = COUNT + ERROR_COUNT;
 
 /// The other names a file may use for a category.
 ///
@@ -154,25 +175,57 @@ const NOTEPAD_KEYS: [(&str, &str); 8] = [
     ("vb", "visual_basic"),
 ];
 
-/// The slot a category name stands for, or `None` for a name this editor has no
-/// colour for.
+/// The slot a style table's row name stands for, or `None` for a name this
+/// editor has no colour for.
 ///
 /// The name is matched without regard to case or surrounding space, so a
-/// hand-edited `Keyword` fills the same row as `KEYWORD`.
+/// hand-edited `Keyword` fills the same row as `KEYWORD`. The seven names an
+/// error list's table writes -- `GCC Error`, `DIFF Addition` and the rest --
+/// are answered by [`crate::errorlist::slot`], which is the module that owns
+/// them.
 pub fn slot(name: &str) -> Option<Style> {
     let name = name.trim().to_ascii_uppercase();
     if let Some(at) = NAMES.iter().position(|known| *known == name) {
         return Some(at as Style);
     }
-    ALIASES
-        .iter()
-        .find(|(known, _)| *known == name)
-        .map(|(_, slot)| *slot)
+    if let Some((_, slot)) = ALIASES.iter().find(|(known, _)| *known == name) {
+        return Some(*slot);
+    }
+    crate::errorlist::slot(&name)
 }
 
-/// The name written for a category, or `None` for a slot no lexer paints.
+/// The name written for a row, or `None` for a slot no lexer paints.
 pub fn name(slot: Style) -> Option<&'static str> {
-    NAMES.get(slot as usize).copied()
+    NAMES
+        .get(slot as usize)
+        .copied()
+        .or_else(|| crate::errorlist::name(slot))
+}
+
+/// The row of [`LangStyles::categories`] a style is kept in, or `None` for a
+/// style a table has no row for.
+///
+/// The nine categories are their own rows, in slot order. The seven error-list
+/// styles follow them compacted rather than at their own numbers: indexed by
+/// style, a table would be sixteen rows of which twenty-three were holes
+/// nothing can ever write.
+fn row(slot: Style) -> Option<usize> {
+    let at = slot as usize;
+    if at < COUNT {
+        return Some(at);
+    }
+    let offset = at.checked_sub(style::ERROR_PYTHON as usize)?;
+    (offset < ERROR_COUNT).then_some(COUNT + offset)
+}
+
+/// The style a row of [`LangStyles::categories`] stands for, or `None` for a
+/// row past the last.
+fn style_of(row: usize) -> Option<Style> {
+    if row < COUNT {
+        return Some(row as Style);
+    }
+    let offset = row.checked_sub(COUNT)?;
+    (offset < ERROR_COUNT).then(|| style::ERROR_PYTHON + offset as Style)
 }
 
 /// One style of one table: the colour of a category, its face, and its
@@ -327,8 +380,7 @@ impl Category {
     }
 }
 
-/// One language's table: a category style per slot, `None` where the file said
-/// nothing.
+/// One language's table: a style per row, `None` where the file said nothing.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct LangStyles {
     /// The language, as its key: `cplusplus` rather than `C++`.
@@ -339,8 +391,9 @@ pub struct LangStyles {
     pub name: String,
     /// What the file calls the language, which is what a dialog shows.
     pub label: String,
-    /// One style per category, `None` where the table has no opinion.
-    categories: [Option<Category>; COUNT],
+    /// One style per row -- the nine categories, then the seven an error list
+    /// paints -- and `None` where the table has no opinion.
+    categories: [Option<Category>; SLOTS],
 }
 
 impl LangStyles {
@@ -349,26 +402,26 @@ impl LangStyles {
         LangStyles {
             name: name.to_string(),
             label: label.to_string(),
-            categories: [const { None }; COUNT],
+            categories: [const { None }; SLOTS],
         }
     }
 
-    /// The style for a category, if this table names one.
+    /// The style for a row, if this table names one.
     pub fn category(&self, slot: Style) -> Option<Category> {
-        self.categories.get(slot as usize).cloned().flatten()
+        self.categories.get(row(slot)?).cloned().flatten()
     }
 
-    /// Sets or clears one category, answering whether `slot` is one this table
-    /// can hold.
+    /// Sets or clears one row, answering whether `slot` is one this table can
+    /// hold.
     pub fn set(&mut self, slot: Style, category: Option<Category>) -> bool {
-        let Some(row) = self.categories.get_mut(slot as usize) else {
+        let Some(row) = row(slot).and_then(|row| self.categories.get_mut(row)) else {
             return false;
         };
         *row = category.filter(|style| !style.is_empty());
         true
     }
 
-    /// The colour of a category, if this table names one.
+    /// The colour of a row, if this table names one.
     pub fn colour(&self, slot: Style) -> Option<Rgb8> {
         self.category(slot).and_then(|category| category.colour())
     }
@@ -379,12 +432,12 @@ impl LangStyles {
         self.categories.iter().all(Option::is_none)
     }
 
-    /// The categories this table names, in slot order.
+    /// The rows this table names, in row order.
     pub fn named(&self) -> impl Iterator<Item = (Style, Category)> + '_ {
         self.categories
             .iter()
             .enumerate()
-            .filter_map(|(slot, style)| Some((slot as Style, style.clone()?)))
+            .filter_map(|(row, style)| Some((style_of(row)?, style.clone()?)))
     }
 
     /// This table as a `<LexerType>` element, indented by `indent`.
@@ -483,8 +536,9 @@ impl Stylers {
     ///
     /// Nothing fails. A file that is not XML reads as an empty set, and a
     /// half-written one keeps the half it got. What is dropped is a
-    /// `<WordsStyle>` whose name is no category this editor paints: it cannot
-    /// be drawn, and inventing a slot for it would paint something else.
+    /// `<WordsStyle>` whose name is no row this editor paints -- not one of the
+    /// nine categories nor one of the seven an error list has: it cannot be
+    /// drawn, and inventing a slot for it would paint something else.
     pub fn parse(text: &str, name: &str) -> Stylers {
         let mut set = Stylers::new(name);
         for element in elements(text, "WidgetStyle") {
@@ -582,11 +636,12 @@ impl Stylers {
         self.tables.iter().find(|table| table.name == key)
     }
 
-    /// The style for one category of one language.
+    /// The style for one row of one language.
     ///
     /// The language's own table first, then the named default, and `None` when
-    /// neither names the category -- which is the caller's signal to use the
-    /// theme's slot. A category is taken whole from the nearer table rather
+    /// neither names the row -- which is the caller's signal to use the theme's
+    /// slot. A row is one of the nine categories or one of the seven classes an
+    /// error list paints. A style is taken whole from the nearer table rather
     /// than mixed field by field: a table that sets `bold` and no colour means
     /// bold in whatever the caller draws with.
     pub fn category(&self, language: &str, slot: Style) -> Option<Category> {
@@ -595,7 +650,10 @@ impl Stylers {
             .or_else(|| self.default.category(slot))
     }
 
-    /// The colour for one category of one language, if a table names one.
+    /// The colour for one row of one language, if a table names one.
+    ///
+    /// Styles 32 to 38 -- the seven an error list paints -- are answered from
+    /// the table that names them and with `None` from one that does not.
     pub fn colour(&self, language: &str, slot: Style) -> Option<Rgb8> {
         self.category(language, slot)
             .and_then(|category| category.colour())
@@ -751,6 +809,22 @@ mod tests {
     </LexerStyles>
 </NotepadPlus>"#;
 
+    /// A `stylers.xml` whose `ErrorList` table names one of the seven classes
+    /// an error list paints, and whose Python table names another.
+    const ERRORS: &str = r#"<?xml version="1.0" encoding="UTF-8" ?>
+<NotepadPlus>
+    <LexerStyles>
+        <LexerType name="errorlist" desc="ErrorList" excluded="no">
+            <WordsStyle name="DEFAULT" styleID="0" fgColor="D0D0D0" fontStyle="0" />
+            <WordsStyle name="GCC Error" styleID="33" fgColor="FF5555" fontStyle="0" />
+        </LexerType>
+        <LexerType name="python" desc="Python" ext="py" excluded="no">
+            <WordsStyle name="KEYWORDS" styleID="1" fgColor="569CD6" fontStyle="0" />
+            <WordsStyle name="PYTHON Error" styleID="32" fgColor="00FF00" fontStyle="0" />
+        </LexerType>
+    </LexerStyles>
+</NotepadPlus>"#;
+
     /// A folder of this test's own, holding `text` as `stylers.xml`.
     fn scratch(name: &str, text: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!(
@@ -774,6 +848,135 @@ mod tests {
         }
         assert_eq!(name(COUNT as Style), None);
         assert_eq!(slot("not a category"), None);
+    }
+
+    #[test]
+    fn a_table_holds_the_nine_categories_and_the_seven_error_rows() {
+        assert_eq!(COUNT, 9);
+        assert_eq!(ERROR_COUNT, 7);
+        assert_eq!(SLOTS, COUNT + ERROR_COUNT);
+        assert_eq!(SLOTS, 16);
+        // The seven are the contiguous styles an error list paints, which is
+        // what lets the table store them compacted.
+        assert_eq!(
+            style::ERROR_DIFF_DELETION as usize - style::ERROR_PYTHON as usize + 1,
+            ERROR_COUNT
+        );
+        // Every row holds a style, and the styles are the nine and then the
+        // seven in slot order.
+        let mut expected: Vec<Style> = (0..COUNT as Style).collect();
+        expected.extend(style::ERROR_PYTHON..=style::ERROR_DIFF_DELETION);
+        let rows: Vec<Style> = (0..SLOTS).filter_map(style_of).collect();
+        assert_eq!(rows, expected);
+        for at in 0..SLOTS {
+            let style = style_of(at).expect("a style for every row");
+            assert_eq!(row(style), Some(at), "row {at}");
+        }
+        // And a row past the last is no row, as a style with none of its own
+        // is no style a table keeps.
+        assert_eq!(style_of(SLOTS), None);
+        assert_eq!(style_of(usize::MAX), None);
+        assert_eq!(row(COUNT as Style), None);
+        assert_eq!(row(style::UDL_KEYWORD1), None);
+        assert_eq!(row(style::ERROR_DIFF_DELETION + 1), None);
+        let mut table = LangStyles::new("errorlist", "ErrorList");
+        let bold = Category::default().with_font_style(1);
+        assert!(table.set(style::ERROR_GCC, Some(bold)));
+        assert!(!table.set(style::UDL_KEYWORD1, Some(Category::default())));
+    }
+
+    #[test]
+    fn the_seven_error_slots_round_trip_through_their_names() {
+        let seven: [(Style, &str); ERROR_COUNT] = [
+            (style::ERROR_PYTHON, "PYTHON Error"),
+            (style::ERROR_GCC, "GCC Error"),
+            (style::ERROR_MS, "MS Error"),
+            (style::ERROR_CTAG, "CTAG Error"),
+            (style::ERROR_DIFF_CHANGED, "DIFF Changed"),
+            (style::ERROR_DIFF_ADDITION, "DIFF Addition"),
+            (style::ERROR_DIFF_DELETION, "DIFF Deletion"),
+        ];
+        for (at, written) in seven {
+            assert_eq!(name(at), Some(written));
+            assert_eq!(slot(written), Some(at));
+            // Hand-typed the way a real file spells it: any case, any padding.
+            let padded = format!("  {} ", written.to_ascii_uppercase());
+            assert_eq!(slot(&padded), Some(at));
+            assert_eq!(style_of(row(at).expect("a row for every error")), Some(at));
+        }
+        // The seven are the lexer's own names, so a rename there is a red test
+        // rather than a row that silently stops being read.
+        assert_eq!(
+            crate::errorlist::STYLES
+                .iter()
+                .skip(1)
+                .copied()
+                .collect::<Vec<_>>(),
+            seven.to_vec()
+        );
+        assert_eq!(name(style::ERROR_DIFF_DELETION + 1), None);
+        assert_eq!(slot("no such error class"), None);
+        // A row this build writes for an error class is a row it reads back.
+        let set = Stylers::parse(ERRORS, "stylers");
+        let text = set.render();
+        assert!(
+            text.contains(r#"<WordsStyle name="GCC Error" styleID="33" fgColor="FF5555""#),
+            "{text}"
+        );
+        assert_eq!(Stylers::parse(&text, "stylers"), set);
+    }
+
+    #[test]
+    fn an_error_row_colours_its_own_class_and_leaves_the_others_to_the_theme() {
+        let set = Stylers::parse(ERRORS, "stylers");
+        assert_eq!(
+            set.colour("ErrorList", style::ERROR_GCC),
+            Some(Rgb8::new(0xFF, 0x55, 0x55))
+        );
+        // The six classes the table does not name are the theme's, and none of
+        // them borrows the row next door.
+        let theme = Rgb8::new(0x01, 0x02, 0x03);
+        for slot in [
+            style::ERROR_PYTHON,
+            style::ERROR_MS,
+            style::ERROR_CTAG,
+            style::ERROR_DIFF_CHANGED,
+            style::ERROR_DIFF_ADDITION,
+            style::ERROR_DIFF_DELETION,
+        ] {
+            assert_eq!(set.colour("ErrorList", slot), None, "slot {slot}");
+            assert_eq!(set.resolve("ErrorList", slot, theme), theme, "slot {slot}");
+        }
+        assert_eq!(
+            set.resolve("ErrorList", style::ERROR_GCC, theme),
+            Rgb8::new(0xFF, 0x55, 0x55)
+        );
+    }
+
+    #[test]
+    fn an_error_row_in_one_languages_table_does_not_colour_another() {
+        let set = Stylers::parse(ERRORS, "stylers");
+        // Python's table carries a `PYTHON Error` row, so a file that names it
+        // is read: the row answers for the language that wrote it.
+        assert_eq!(
+            set.colour("Python", style::ERROR_PYTHON),
+            Some(Rgb8::new(0x00, 0xFF, 0x00))
+        );
+        // And for nobody else: an error-list line, or a language whose table
+        // says nothing, is drawn with the theme's colour.
+        let theme = Rgb8::new(0x0A, 0x0B, 0x0C);
+        assert_eq!(set.colour("ErrorList", style::ERROR_PYTHON), None);
+        assert_eq!(set.resolve("ErrorList", style::ERROR_PYTHON, theme), theme);
+        assert_eq!(set.colour("Rust", style::ERROR_PYTHON), None);
+        // The row is in the error slot and not on a category of Python's,
+        // which is what a collision between the two numberings would do: its
+        // keyword is still the colour the file wrote for it.
+        assert_eq!(
+            set.colour("Python", style::KEYWORD),
+            Some(Rgb8::new(0x56, 0x9C, 0xD6))
+        );
+        assert_eq!(set.colour("Python", style::ERROR_GCC), None);
+        assert!(set.category("Python", style::ERROR_MS).is_none());
     }
 
     #[test]

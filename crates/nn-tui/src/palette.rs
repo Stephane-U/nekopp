@@ -372,14 +372,16 @@ impl Palette {
     /// is named in the reference rather than left to be discovered.
     pub fn of_language(theme: &Theme, set: &Stylers, language: &str) -> Self {
         let syntax = |index: u8| -> (Rgb, Rgb) {
+            let style = nn_core::Style::from(index);
+            // The seven an error list paints have no slot in the theme's nine,
+            // so their fallback is the theme's own hue for the class.
             let fallback = theme
-                .syntax
-                .get(usize::from(index))
-                .copied()
+                .error_color(style)
+                .or_else(|| theme.syntax.get(usize::from(index)).copied())
                 .unwrap_or(theme.foreground);
             let colour = set.resolve(
                 language,
-                nn_core::Style::from(index),
+                style,
                 nn_core::Rgb8::new(fallback.0, fallback.1, fallback.2),
             );
             (Rgb::new(colour.r, colour.g, colour.b), theme.background)
@@ -398,9 +400,9 @@ impl Palette {
             syntax(style::PREPROCESSOR),
         ];
         let mut pairs: Vec<(Rgb, Rgb)> = ink.to_vec();
-        // The seven an error list paints: the theme's own inks on the page,
-        // because no set can name them and a log is drawn like any other text.
-        pairs.extend(theme.errors.iter().map(|colour| (*colour, theme.background)));
+        // The seven an error list paints: the language's own rows where its
+        // table names them, the theme's inks otherwise, on the page.
+        pairs.extend((0..7).map(|index| syntax(style::ERROR_PYTHON + index as u8)));
         pairs.extend([
             (theme.gutter_foreground, theme.gutter_background),
             (theme.gutter_active, theme.gutter_background),
@@ -440,12 +442,10 @@ impl Palette {
         // The error list's seven take the same tint, for the reason they take a
         // band: a compiler's output is text, and the word under the caret is as
         // likely to be a repeated one there as anywhere else.
-        pairs.extend(
-            theme
-                .errors
-                .iter()
-                .map(|colour| (*colour, theme.smart_highlight)),
-        );
+        pairs.extend((0..7).map(|index| {
+            let ink = syntax(style::ERROR_PYTHON + index as u8).0;
+            (ink, theme.smart_highlight)
+        }));
         // And once more on the current-line band, which is the window's other
         // background behind a whole line of text.
         pairs.extend(
@@ -454,12 +454,10 @@ impl Palette {
         );
         // The error list's seven have a band twin too: the caret can stand on a
         // compiler's line, and a cell cannot carry a tint and an ink at once.
-        pairs.extend(
-            theme
-                .errors
-                .iter()
-                .map(|colour| (*colour, theme.current_line)),
-        );
+        pairs.extend((0..7).map(|index| {
+            let ink = syntax(style::ERROR_PYTHON + index as u8).0;
+            (ink, theme.current_line)
+        }));
         // The change-history margin: four inks from the shared vocabulary, on the
         // gutter's own background, because the bar stands in the margin beside the
         // line number.
@@ -816,10 +814,20 @@ mod tests {
             );
             seen.push(theme.errors[index]);
         }
-        // The theme is the only place they come from, so a set cannot repaint
-        // them: `of_language` asks it for the nine and for nothing else.
-        let set = set_with("errorlist", "ErrorList", style::KEYWORD, nn_core::Rgb8::new(1, 2, 3));
+        // A table that names one of the seven repaints it, and the six it does
+        // not name stay the theme's inks.
+        let set = set_with(
+            "errorlist",
+            "ErrorList",
+            style::ERROR_GCC,
+            nn_core::Rgb8::new(0x11, 0x22, 0x33),
+        );
         let styled = Palette::of_language(theme, &set, "ErrorList");
-        assert_eq!(ink(&styled, Tone::ErrorGcc), theme.errors[1]);
+        assert_eq!(ink(&styled, Tone::ErrorGcc), Rgb::new(0x11, 0x22, 0x33));
+        assert_eq!(ink(&styled, Tone::ErrorMs), theme.errors[2]);
+        // And a table that names none of them leaves all seven alone.
+        let plain = set_with("errorlist", "ErrorList", style::KEYWORD, nn_core::Rgb8::new(1, 2, 3));
+        let plain = Palette::of_language(theme, &plain, "ErrorList");
+        assert_eq!(ink(&plain, Tone::ErrorGcc), theme.errors[1]);
     }
 }
