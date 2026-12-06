@@ -339,7 +339,7 @@ pub fn colour(set: &Stylers, pane: &Pane, row: Row, theme: &Theme) -> Rgb {
                 .get(style as usize)
                 .map(|slot| slot.get(theme))
                 .unwrap_or(theme.foreground);
-            match category(set, pane, row).and_then(Category::colour) {
+            match category(set, pane, row).and_then(|category| category.colour()) {
                 Some(colour) => Rgb::new(colour.r, colour.g, colour.b),
                 None => fallback,
             }
@@ -350,7 +350,7 @@ pub fn colour(set: &Stylers, pane: &Pane, row: Row, theme: &Theme) -> Rgb {
 /// The three attribute flags a row carries, in `B`/`I`/`U` order.
 pub fn attributes(set: &Stylers, pane: &Pane, row: Row) -> [bool; 3] {
     let code = category(set, pane, row)
-        .map(Category::font_style)
+        .map(|category| category.font_style())
         .unwrap_or(0);
     [
         code & Attribute::Bold.bit() != 0,
@@ -395,23 +395,66 @@ pub fn write(
     code: Option<u8>,
     theme: &Theme,
 ) -> bool {
+    let shown = self::colour(set, pane, row, theme);
+    record(set, pane, row, |old| {
+        let foreground = Some(match colour {
+            Some(colour) => Rgb8::new(colour.0, colour.1, colour.2),
+            None => old
+                .colour()
+                .unwrap_or_else(|| Rgb8::new(shown.0, shown.1, shown.2)),
+        });
+        let code = code.unwrap_or_else(|| old.font_style());
+        let mut next = old.with_font_style(code);
+        next.foreground = foreground;
+        next
+    })
+}
+
+/// Records the face a category is drawn in, keeping the rest of the row.
+///
+/// `None` is the document's own family, and it clears the attribute rather than
+/// writing it empty, so a row a reader put back comes back as one that names no
+/// face at all. The name is kept as typed: whether the machine has that face is
+/// the renderer's question, and a stylers file that names a font this machine has
+/// not installed is read back and drawn in the document's own face rather than
+/// refused.
+pub fn write_family(set: &mut Stylers, pane: &Pane, row: Row, family: Option<&str>) -> bool {
+    record(set, pane, row, |old| old.with_family(family))
+}
+
+/// Records the size a category is drawn at, keeping the rest of the row.
+///
+/// In points, which is what `stylers.xml` carries and what the dialog shows. A
+/// size of nothing -- zero, negative, past what a renderer would allocate a page
+/// for -- clears the attribute instead of being written down.
+pub fn write_size(set: &mut Stylers, pane: &Pane, row: Row, points: Option<f32>) -> bool {
+    record(set, pane, row, |old| old.with_size(points))
+}
+
+/// Rewrites one category of the table `pane` names, giving `change` the row as
+/// the file had it.
+///
+/// The one place that knows what a row the file never named looks like, and the
+/// reason every field the change did not mention survives the write: a colour
+/// edit keeps the background, the face and the size, and a face edit keeps the
+/// colour. Answers `false` for the theme pane, which has no tables.
+fn record(
+    set: &mut Stylers,
+    pane: &Pane,
+    row: Row,
+    change: impl FnOnce(Category) -> Category,
+) -> bool {
     let Row::Category(style) = row else {
         return false;
     };
     let Pane::Language(key) = pane else {
         return false;
     };
-    let old = set.own(key).and_then(|table| table.category(style));
-    let shown = self::colour(set, pane, row, theme);
-    let foreground = Some(match colour {
-        Some(colour) => Rgb8::new(colour.0, colour.1, colour.2),
-        None => old
-            .and_then(Category::colour)
-            .unwrap_or_else(|| Rgb8::new(shown.0, shown.1, shown.2)),
-    });
-    let code = code.or_else(|| old.map(Category::font_style)).unwrap_or(0);
-    set.table_mut(key)
-        .set(style, Some(Category::new(foreground, None).with_font_style(code)));
+    let old = set
+        .own(key)
+        .and_then(|table| table.category(style))
+        .unwrap_or_default();
+    set.table_mut(key).set(style, Some(change(old)));
     true
 }
 
@@ -792,6 +835,82 @@ mod tests {
             Some(0),
             &Theme::DARK
         ));
+    }
+
+    #[test]
+    fn a_row_with_a_face_keeps_it_through_an_edit_of_something_else() {
+        // One row carrying every field a `WordsStyle` can: a colour, a second
+        // colour, a face, a size and a bit. An edit of one of them is an edit of
+        // that one.
+        let mut set = Stylers::new("stylers");
+        let mut table = LangStyles::new("python", "Python");
+        table.set(
+            style::KEYWORD,
+            Some(
+                Category::new(
+                    Some(Rgb8::new(0x11, 0x22, 0x33)),
+                    Some(Rgb8::new(0x01, 0x02, 0x03)),
+                )
+                .with_family(Some("DejaVu Sans Mono"))
+                .with_size(Some(9.0))
+                .with_font_style(Attribute::Bold.bit()),
+            ),
+        );
+        set.tables.push(table);
+        let pane = Pane::Language("python".to_string());
+        let row = Row::Category(style::KEYWORD);
+        let category = |set: &Stylers, pane: &Pane, row: Row| {
+            category(set, pane, row).expect("a category")
+        };
+
+        // A colour keeps the background, the face, the size and the bit.
+        assert!(write(
+            &mut set,
+            &pane,
+            row,
+            Some(Rgb::new(4, 5, 6)),
+            None,
+            &Theme::DARK
+        ));
+        let row_now = category(&set, &pane, row);
+        assert_eq!(row_now.foreground, Some(Rgb8::new(4, 5, 6)));
+        assert_eq!(row_now.background, Some(Rgb8::new(1, 2, 3)));
+        assert_eq!(row_now.family.as_deref(), Some("DejaVu Sans Mono"));
+        assert_eq!(row_now.size, Some(9.0));
+        assert!(row_now.bold);
+
+        // A face keeps the colour it was not told about, and an attribute keeps
+        // it too.
+        assert!(write_family(&mut set, &pane, row, Some("Fira Mono")));
+        assert!(write(&mut set, &pane, row, None, Some(0), &Theme::DARK));
+        let row_now = category(&set, &pane, row);
+        assert_eq!(row_now.family.as_deref(), Some("Fira Mono"));
+        assert_eq!(row_now.foreground, Some(Rgb8::new(4, 5, 6)));
+        assert!(!row_now.bold);
+
+        // A size is in points and is written as it was given; clearing a face
+        // drops the attribute rather than writing an empty one.
+        assert!(write_size(&mut set, &pane, row, Some(11.0)));
+        assert!(write_family(&mut set, &pane, row, None));
+        let row_now = category(&set, &pane, row);
+        assert_eq!(row_now.size, Some(11.0));
+        assert_eq!(row_now.family, None);
+
+        // And a save carries all of it, because the row is the file's.
+        let back = Stylers::parse(&set.render(), "stylers");
+        let row_now = category(&back, &pane, row);
+        assert_eq!(row_now.size, Some(11.0));
+        assert_eq!(row_now.background, Some(Rgb8::new(1, 2, 3)));
+        assert_eq!(row_now.foreground, Some(Rgb8::new(4, 5, 6)));
+
+        // The theme pane has no row of a table to write.
+        assert!(!write_family(
+            &mut set,
+            &Pane::Theme,
+            Row::Slot(Slot::Keyword),
+            Some("Fira Mono")
+        ));
+        assert!(!write_size(&mut set, &Pane::Theme, Row::Slot(Slot::Keyword), Some(9.0)));
     }
 
     #[test]

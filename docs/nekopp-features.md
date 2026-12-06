@@ -3162,9 +3162,32 @@ said here rather than left to be discovered -- a reader who ticks `I` in the
 terminal sees the colour it comes with, and the same file draws the italics in the
 window.
 
-What neither dialog offers is a font and a size per category. Notepad++ has both;
-here a category is a colour and the three bits, and the document has one family
-and one size, which the Zoom rows change for the whole page.
+A category carries a face as well as a colour. A `stylers.xml` writes it as
+`fontName` and `fontSize` on the `<WordsStyle>` row, and the model reads both: the
+family as the file spells it, and the size in *points*, which is the number
+Notepad++'s own dialog shows and not the pixels this editor draws in. A point is
+1/72 inch and a pixel is 1/96 of one, so twelve points is sixteen pixels; reading
+the number as pixels would draw every style a quarter of its size small. A whole
+size is written back as the integer it is, a fraction as itself, and a row that
+names neither attribute gains neither.
+
+In the box, `F` walks the families the machine actually has -- starting from the
+document's own face, wrapping at both ends, so the first entry is how a row puts a
+face down -- and `S` steps the size a point at a time, from the ten points
+Notepad++ gives a style it has no size for, down through one point to no size at
+all. Both are chosen from what exists rather than typed, which is the same rule the
+colours follow: a name nothing has installed would be written into the file and
+drawn as the document's face anyway. A file that names one is still read rather
+than refused, and the row keeps the name; one press of `F` takes it to the next
+family that can be drawn. The line under the title says what the row in front
+names, so walking the list with the arrows is also how a reader sees which rows
+carry a face.
+
+The terminal's box has neither key, for the reason it has no attributes: a cell is
+one ink and one paper at one size, its tones are built once per theme, and a second
+family or size per category is a table of escapes the cell grid cannot hold. The
+file it writes is the same file, so a face set in the window survives a save from
+either front-end.
 
 Overrides are stored sparsely: only slots that differ from the theme's palette are
 written to the settings file. That is what makes switching between light and dark

@@ -31,6 +31,22 @@
 //! underline. They are letters beside the hex value -- `#569CD6 B i u` -- and
 //! `B`, `I` and `U` on the keyboard toggle the lit one of the row in front.
 //!
+//! A category also has a face of its own, which is what a `stylers.xml` writes
+//! as `fontName` and `fontSize`: a comment may be nine-point monospace while a
+//! keyword is eleven-point something else. `F` walks the families this machine
+//! has, starting from the document's own face, and `S` steps the size a point at
+//! a time. Both are chosen from what exists rather than typed, for the reason the
+//! colours are: a name nothing has installed is a name that would be written into
+//! the file and drawn as the document's face anyway, and a dialog that could type
+//! it would be offering something it cannot honour. A file that names such a face
+//! is still read, and the row says which face it asked for; a step of `F` takes
+//! it to the next family in the list.
+//!
+//! The size is in points, and the line under the title says so. What the window
+//! does with it is the view's business and is written down there: one buffer has
+//! one set of metrics, so a document is drawn at one size and a category's size
+//! is carried rather than drawn.
+//!
 //! What a key means is [`command_for`]'s, and the window's event loop asks it
 //! rather than matching on the key itself: the mapping is the dialog's
 //! vocabulary, the same letters the rows print, so a copy of it in the loop is
@@ -68,6 +84,13 @@ const SWATCH_COLUMN: usize = 16;
 const VALUE_COLUMN: usize = 22;
 /// The width of a swatch, in pixels.
 const SWATCH_WIDTH: f32 = 34.0;
+/// The size a category with none of its own starts at when `S` is pressed: the
+/// ten points Notepad++ gives a style it has no size for.
+const DEFAULT_SIZE: f32 = 10.0;
+/// The smallest size `S` steps down to; below it the size is cleared.
+const MIN_STEP_SIZE: f32 = 1.0;
+/// The largest size `S` steps up to.
+const MAX_STEP_SIZE: f32 = 72.0;
 
 // `Slot`, the record of overrides and the theme they build moved to `nn-shared`
 // in the hundred-and-seventeenth pass: which colours a user may change, what each
@@ -107,6 +130,11 @@ pub enum Command {
     NextPane,
     /// Flip one attribute of the row in front.
     Toggle(Attribute),
+    /// Step the face of the row in front through the installed families, by
+    /// `delta` entries: `1` forward, `-1` back.
+    Family(i32),
+    /// Step its size by `delta` points, or clear it below one.
+    Size(i32),
     /// Close the box, writing what it holds.
     Close,
     /// A key the dialog has no answer for.
@@ -134,6 +162,11 @@ pub fn command_for(key: &Key, shift: bool) -> Command {
             "b" | "B" => Command::Toggle(Attribute::Bold),
             "i" | "I" => Command::Toggle(Attribute::Italic),
             "u" | "U" => Command::Toggle(Attribute::Underline),
+            // The two halves of a face. Shift walks either list backwards,
+            // which is what makes a list of families a walk rather than a
+            // one-way trip.
+            "f" | "F" => Command::Family(if shift { -1 } else { 1 }),
+            "s" | "S" => Command::Size(if shift { -1 } else { 1 }),
             _ => Command::Ignore,
         },
         _ => Command::Ignore,
@@ -171,6 +204,15 @@ pub struct StyleConfigurator {
     char_width: f32,
     /// Window size, so the dialog can centre itself.
     viewport: (f32, f32),
+    /// Every family this machine has a face for, sorted.
+    ///
+    /// Filled on the first frame the dialog is drawn, from the font database:
+    /// the list a reader walks is what can actually be drawn, and asking the
+    /// database per keypress would be a scan of every installed face for every
+    /// press of `F`.
+    installed: Vec<String>,
+    /// Whether the list above has been read yet for this opening.
+    installed_loaded: bool,
 }
 
 impl StyleConfigurator {
@@ -192,6 +234,8 @@ impl StyleConfigurator {
             metrics,
             char_width,
             viewport: (0.0, 0.0),
+            installed: Vec::new(),
+            installed_loaded: false,
         }
     }
 
@@ -233,6 +277,7 @@ impl StyleConfigurator {
         self.panes = panes;
         self.pane = wanted;
         self.set = set;
+        self.installed_loaded = false;
         self.open = true;
     }
 
@@ -430,6 +475,121 @@ impl StyleConfigurator {
         }
     }
 
+    /// The face the row in front names, or `None` for the document's own.
+    fn family_of(&self, row: Row) -> Option<String> {
+        nn_shared::styles::category(&self.set, self.pane(), row).and_then(|style| style.family)
+    }
+
+    /// The size the row in front names, in points, or `None` for the document's.
+    fn size_of(&self, row: Row) -> Option<f32> {
+        nn_shared::styles::category(&self.set, self.pane(), row).and_then(|style| style.size)
+    }
+
+    /// Steps the face of the row in front through the families this machine has.
+    ///
+    /// The list walked is the document's own face first, then every installed
+    /// family in order, wrapping at both ends: the first entry is how a row is
+    /// put back to "no face of its own". A row naming a family nothing here has
+    /// -- a file from another machine -- starts from the document's face, so one
+    /// step takes it to a name that can be drawn rather than leaving it stuck on
+    /// one that cannot.
+    ///
+    /// Answers whether the set changed, which is the caller's cue to repaint and
+    /// to remember that the file needs writing.
+    pub fn step_family(&mut self, delta: i32) -> bool {
+        let Some(row @ Row::Category(_)) = self.selected_row() else {
+            return false;
+        };
+        if delta == 0 || self.installed.is_empty() {
+            // A dialog whose first frame has not been drawn yet has no list to
+            // walk, and a machine with no font at all has nothing to offer.
+            return false;
+        }
+        let current = self.family_of(row);
+        let mut choices: Vec<Option<String>> = Vec::with_capacity(self.installed.len() + 1);
+        choices.push(None);
+        choices.extend(self.installed.iter().cloned().map(Some));
+        let at = current
+            .as_deref()
+            .and_then(|name| {
+                choices
+                    .iter()
+                    .position(|choice| choice.as_deref() == Some(name))
+            })
+            .unwrap_or(0) as i32;
+        let last = choices.len() as i32;
+        let next = (((at + delta) % last) + last) % last;
+        let family = choices[next as usize].clone();
+        self.write_family(row, family.as_deref())
+    }
+
+    /// Steps the size of the row in front by `delta` points.
+    ///
+    /// A row with no size of its own starts at [`DEFAULT_SIZE`], which is the
+    /// ten points Notepad++ gives a style it has no size for; a step below one
+    /// point clears the size again, which is how a row goes back to the
+    /// document's. The ladder stops at [`MAX_STEP_SIZE`], a size past which no
+    /// dialog has a row and no line fits a screen.
+    pub fn step_size(&mut self, delta: i32) -> bool {
+        let Some(row @ Row::Category(_)) = self.selected_row() else {
+            return false;
+        };
+        if delta == 0 {
+            return false;
+        }
+        let size = match self.size_of(row) {
+            None => Some(DEFAULT_SIZE),
+            Some(now) => {
+                let next = now + delta as f32;
+                if next < MIN_STEP_SIZE {
+                    None
+                } else {
+                    Some(next.min(MAX_STEP_SIZE))
+                }
+            }
+        };
+        self.write_size(row, size)
+    }
+
+    /// Records the face of one category, keeping the rest of the row.
+    fn write_family(&mut self, row: Row, family: Option<&str>) -> bool {
+        let pane = self.pane().clone();
+        let written = nn_shared::styles::write_family(&mut self.set, &pane, row, family);
+        if written {
+            self.dirty = true;
+        }
+        written
+    }
+
+    /// Records the size of one category, in points, keeping the rest of the row.
+    fn write_size(&mut self, row: Row, points: Option<f32>) -> bool {
+        let pane = self.pane().clone();
+        let written = nn_shared::styles::write_size(&mut self.set, &pane, row, points);
+        if written {
+            self.dirty = true;
+        }
+        written
+    }
+
+    /// The face of the row in front, as the line under the title says it.
+    ///
+    /// `None` on the theme's pane, whose colours have no face: a theme slot is a
+    /// colour an element of the window is drawn in, not a run of text.
+    fn font_line(&self) -> Option<String> {
+        let row = self.selected_row()?;
+        if !matches!(row, Row::Category(_)) {
+            return None;
+        }
+        let family = self
+            .family_of(row)
+            .unwrap_or_else(|| "the document's face".to_string());
+        let size = match self.size_of(row) {
+            Some(points) => format!("{points} pt"),
+            None => "the document's size".to_string(),
+        };
+        Some(format!("Font: {family}   Size: {size}   F/S change"))
+    }
+
     /// The width the dialog occupies.
     ///
     /// `WIDTH` is the width at the plain density; a display that asks for twice
@@ -473,6 +633,10 @@ impl StyleConfigurator {
     pub fn prepare(&mut self, font_system: &mut FontSystem) {
         if !self.open {
             return;
+        }
+        if !self.installed_loaded {
+            self.installed = crate::fonts::installed(font_system);
+            self.installed_loaded = true;
         }
         let title = self.title_text();
         if self.title_shaped != title {
@@ -598,14 +762,24 @@ impl StyleConfigurator {
     /// The pane's name is part of it, because the rows under it are a different
     /// list from one press of `Tab` to the next.
     pub fn title_text(&self) -> String {
-        format!("Style Configurator -- {}", self.pane_name())
+        let mut title = format!("Style Configurator -- {}", self.pane_name());
+        // The face of the row in front, under the pane's name: the rows show a
+        // colour and three letters, and a family would not fit in a column
+        // beside them.
+        if let Some(line) = self.font_line() {
+            title.push('\n');
+            title.push_str(&line);
+        }
+        title
     }
 
     /// The hint line under the rows.
     pub fn hint(&self) -> &'static str {
         match self.pane() {
             Pane::Theme => "Up/Down select   Left/Right change   Tab tables   Esc save & close",
-            Pane::Language(_) => "Left/Right colour   B I U attributes   Tab tables   Esc save & close",
+            Pane::Language(_) => {
+                "Left/Right colour   B I U attributes   F face   S size   Tab tables   Esc save & close"
+            }
         }
     }
 
@@ -871,6 +1045,144 @@ mod tests {
             .expect("a category");
         assert_eq!(category.foreground, Some(Rgb8::new(shown.0, shown.1, shown.2)));
         assert_eq!(category.font_style(), Attribute::Italic.bit());
+    }
+
+    #[test]
+    fn the_two_letters_of_a_face_are_family_and_size() {
+        // The vocabulary is the dialog's, and these are the two keys that walk a
+        // row's face; Shift is the way back along either list.
+        assert_eq!(
+            command_for(&Key::Character("f".into()), false),
+            Command::Family(1)
+        );
+        assert_eq!(
+            command_for(&Key::Character("F".into()), true),
+            Command::Family(-1)
+        );
+        assert_eq!(
+            command_for(&Key::Character("s".into()), false),
+            Command::Size(1)
+        );
+        assert_eq!(
+            command_for(&Key::Character("S".into()), true),
+            Command::Size(-1)
+        );
+    }
+
+    /// A dialog open on the Python table, with the families this machine has
+    /// read the way a frame reads them.
+    fn on_python() -> StyleConfigurator {
+        let mut d = dialog();
+        d.open(Theme::DARK, python(Rgb::new(0x11, 0x22, 0x33)), Some("Python"));
+        d.prepare(&mut crate::fonts::font_system());
+        d.set_selected(nn_core::style::KEYWORD as usize);
+        d
+    }
+
+    #[test]
+    fn a_category_steps_through_the_families_this_machine_has() {
+        let mut d = on_python();
+        let row = Row::Category(nn_core::style::KEYWORD);
+        // A table that names no face is the document's, which is where the walk
+        // starts: one step forward is the first family the machine has.
+        assert_eq!(d.family_of(row), None);
+        let installed = crate::fonts::installed(&mut crate::fonts::font_system());
+        assert!(!installed.is_empty(), "a machine with no face at all");
+        assert!(!d.is_dirty());
+        assert!(d.step_family(1));
+        assert!(d.is_dirty());
+        assert_eq!(d.family_of(row), Some(installed[0].clone()));
+        // The colour and the bits the file named are still there: a face is
+        // written into the row, not instead of it.
+        let category = d
+            .set()
+            .own("python")
+            .and_then(|table| table.category(nn_core::style::KEYWORD))
+            .expect("a category");
+        assert_eq!(category.foreground, Some(Rgb8::new(0x11, 0x22, 0x33)));
+
+        // Back one step is the document's face again, which is how a row puts a
+        // face down.
+        assert!(d.step_family(-1));
+        assert_eq!(d.family_of(row), None);
+
+        // A theme slot has no face to step: it is a colour, not a run of text.
+        d.step_pane(1);
+        d.set_selected(1);
+        assert!(!d.step_family(1));
+        assert!(!d.step_size(1));
+    }
+
+    #[test]
+    fn a_face_this_machine_has_not_starts_the_walk_at_the_document_s() {
+        // A file written elsewhere may name a font nothing here has installed.
+        // The row keeps the name -- a save does not lose it -- and one press of
+        // `F` takes it to a family that can actually be drawn.
+        let mut set = python(Rgb::new(0x11, 0x22, 0x33));
+        set.table_mut("python").set(
+            nn_core::style::KEYWORD,
+            Some(
+                Category::new(Some(Rgb8::new(0x11, 0x22, 0x33)), None)
+                    .with_family(Some("Some Face Nobody Has")),
+            ),
+        );
+        let mut d = dialog();
+        d.open(Theme::DARK, set, Some("Python"));
+        d.prepare(&mut crate::fonts::font_system());
+        d.set_selected(nn_core::style::KEYWORD as usize);
+        let row = Row::Category(nn_core::style::KEYWORD);
+        assert_eq!(d.family_of(row), Some("Some Face Nobody Has".to_string()));
+        assert!(d.step_family(1));
+        let installed = crate::fonts::installed(&mut crate::fonts::font_system());
+        assert_eq!(d.family_of(row), Some(installed[0].clone()));
+    }
+
+    #[test]
+    fn a_size_steps_a_point_at_a_time_and_clears_below_one() {
+        let mut d = on_python();
+        let row = Row::Category(nn_core::style::KEYWORD);
+        assert_eq!(d.size_of(row), None);
+        // A row with no size of its own starts at the ten points Notepad++ gives
+        // a style it has no size for.
+        assert!(d.step_size(1));
+        assert_eq!(d.size_of(row), Some(DEFAULT_SIZE));
+        assert!(d.step_size(1));
+        assert_eq!(d.size_of(row), Some(DEFAULT_SIZE + 1.0));
+        // Down through one point and one step further, which is no size: the row
+        // goes back to the document's.
+        for _ in 0..(DEFAULT_SIZE as i32 + 1) {
+            d.step_size(-1);
+        }
+        assert_eq!(d.size_of(row), None);
+        // The ladder stops at the top rather than running off it.
+        d.step_size(1); // ten again
+        for _ in 0..200 {
+            d.step_size(1);
+        }
+        assert_eq!(d.size_of(row), Some(MAX_STEP_SIZE));
+        // The size is in points, which is what the file carries.
+        let category = d
+            .set()
+            .own("python")
+            .and_then(|table| table.category(nn_core::style::KEYWORD))
+            .expect("a category");
+        assert_eq!(category.size, Some(MAX_STEP_SIZE));
+        assert_eq!(category.size_pixels(), Some(96.0), "72 points is 96 pixels");
+    }
+
+    #[test]
+    fn the_title_says_the_face_and_the_size_of_the_row_in_front() {
+        let mut d = on_python();
+        assert_eq!(d.title_text(), "Style Configurator -- Python\nFont: the document's face   Size: the document's size   F/S change");
+        d.step_family(1);
+        d.step_size(1);
+        let title = d.title_text();
+        assert!(title.contains("Font: "), "{title}");
+        assert!(title.contains(" Size: 10 pt"), "{title}");
+        // The theme's pane has colours and no face, so its title is the one line
+        // it always was.
+        d.step_pane(1);
+        assert_eq!(d.title_text(), "Style Configurator -- Theme colours");
     }
 
     #[test]

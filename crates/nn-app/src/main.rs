@@ -7124,6 +7124,20 @@ impl State {
                     self.after_style_change();
                 }
             }
+            // The face of the row in front: `F` walks the families this machine
+            // has, `S` steps the size, and Shift walks either list backwards.
+            // Applied through the same path a colour is, so the table the
+            // dialog holds and the palette the text is drawn in stay one answer.
+            Command::Family(delta) => {
+                if self.styles.step_family(delta) {
+                    self.after_style_change();
+                }
+            }
+            Command::Size(delta) => {
+                if self.styles.step_size(delta) {
+                    self.after_style_change();
+                }
+            }
             Command::Close => {
                 let changed = self.styles.close();
                 if changed {

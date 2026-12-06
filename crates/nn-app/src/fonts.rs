@@ -39,7 +39,8 @@
 //! fallback lists are computed from the faces present at construction, so a face
 //! added to the database afterwards is never consulted for a missing glyph.
 
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use cosmic_text::{fontdb, Attrs, Buffer, Family, FontSystem, Metrics};
 
@@ -107,6 +108,68 @@ pub fn missing_scripts(font_system: &mut FontSystem) -> Vec<&'static str> {
         .filter(|(_, sample)| !draws(font_system, sample))
         .map(|(name, _)| *name)
         .collect()
+}
+
+/// Every family this machine has at least one face for, sorted, without repeats.
+///
+/// The list a dialog offers when it asks which face a style should be drawn in.
+/// Read from the font database rather than from the configuration, because the
+/// only useful answer is what can actually be drawn: a name that is not here is a
+/// name that would fall back to the document's face.
+pub fn installed(font_system: &FontSystem) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for face in font_system.db().faces() {
+        for (family, _) in &face.families {
+            names.push(family.clone());
+        }
+    }
+    names.sort_unstable();
+    names.dedup();
+    names
+}
+
+/// The face `name` names, when this machine has it, spelled the way the font
+/// database spells it.
+///
+/// `None` is the answer for a name nothing has installed, and it is the whole
+/// fallback rule: a `stylers.xml` written on another machine may name a font this
+/// one has never had, and the style is then drawn in the document's own face
+/// rather than the file being refused or the run drawn as boxes.
+///
+/// The comparison ignores case, because a family is a name and people type
+/// `dejavu sans mono`; the answer carries the database's own capitals, because
+/// the shaper looks a family up by exact name.
+pub fn family(font_system: &FontSystem, name: &str) -> Option<Family<'static>> {
+    let wanted = name.trim();
+    if wanted.is_empty() {
+        return None;
+    }
+    installed(font_system)
+        .into_iter()
+        .find(|family| family.eq_ignore_ascii_case(wanted))
+        .map(|family| Family::Name(intern(&family)))
+}
+
+/// A copy of `name` that lives as long as the process, so a [`Family`] can name
+/// it.
+///
+/// An `Attrs` carries `Family<'static>`, which is a borrowed name, while the
+/// family a style table carries came from a file and lives in a `String`. Copying
+/// each distinct name once is what lets the two meet without the renderer
+/// rebuilding a table of names every frame. What is kept is a handful of family
+/// names, which is bytes rather than a leak that grows with the frames.
+fn intern(name: &str) -> &'static str {
+    static NAMES: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
+    let mut names = NAMES
+        .get_or_init(|| Mutex::new(HashSet::new()))
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    if let Some(known) = names.get(name) {
+        return known;
+    }
+    let copied: &'static str = Box::leak(name.to_string().into_boxed_str());
+    names.insert(copied);
+    copied
 }
 
 #[cfg(test)]
@@ -196,6 +259,39 @@ mod tests {
         let missing = missing_scripts(&mut font_system);
         assert_eq!(missing, vec!["Chinese", "Japanese"]);
         assert!(draws(&mut font_system, SAMPLES[2].1));
+    }
+
+    #[test]
+    fn a_family_the_machine_has_resolves_and_one_it_has_not_does_not() {
+        let font_system = font_system();
+        // The face the program brings is in the database whatever else is
+        // installed, which is what makes this test the same on every machine.
+        let resolved = family(&font_system, "Neko Hangul").expect("the bundled face");
+        assert_eq!(resolved, Family::Name("Neko Hangul"));
+        // A family is a name, and a name is typed in whatever case it is typed.
+        assert_eq!(
+            family(&font_system, "neko hangul"),
+            Some(Family::Name("Neko Hangul")),
+            "a family name is matched without regard to case"
+        );
+        // And a name nothing here has is `None`: the caller draws the document's
+        // own face rather than asking for a font that is not there.
+        assert_eq!(family(&font_system, "No Such Face At All"), None);
+        assert_eq!(family(&font_system, "   "), None);
+    }
+
+    #[test]
+    fn the_installed_families_are_sorted_without_repeats() {
+        let font_system = font_system();
+        let families = installed(&font_system);
+        assert!(
+            families.iter().any(|family| family == "Neko Hangul"),
+            "the bundled face is not in the list"
+        );
+        let mut sorted = families.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(families, sorted, "a family is listed twice or out of order");
     }
 
     #[test]

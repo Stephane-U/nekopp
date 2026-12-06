@@ -25,10 +25,20 @@
 //! Style Configurator edits.
 //!
 //! This module is the model: [`Stylers`] is one such file, [`LangStyles`] is a
-//! table, and [`Category`] is one style in it -- a colour, a background, and the
-//! three attributes Notepad++ carries. Reading is [`Stylers::parse`], writing is
-//! [`Stylers::render`], and the two round trip, so a file the dialog saves is a
-//! file this reads back.
+//! table, and [`Category`] is one style in it -- a colour, a background, a face,
+//! a size, and the three attributes Notepad++ carries. Reading is
+//! [`Stylers::parse`], writing is [`Stylers::render`], and the two round trip, so
+//! a file the dialog saves is a file this reads back.
+//!
+//! The face is two more fields, `fontName` and `fontSize`, and they belong to
+//! the category rather than to the table: Notepad++ writes them on every
+//! `<WordsStyle>` row, so a language may draw its comment in nine-point
+//! monospace and its keyword in eleven-point something else. The size is in
+//! *points*, which is the number Notepad++'s own dialog shows and not the pixels
+//! this editor draws in; [`Category::size_pixels`] is the conversion, and getting
+//! it wrong makes every style a few fractions of its size off. A name the
+//! machine has not installed is kept as written and drawn in the document's own
+//! face, which is what makes an imported file readable rather than refused.
 //!
 //! Three things are deliberately not here.
 //!
@@ -165,17 +175,40 @@ pub fn name(slot: Style) -> Option<&'static str> {
     NAMES.get(slot as usize).copied()
 }
 
-/// One style of one table: the colour of a category, and its attributes.
+/// One style of one table: the colour of a category, its face, and its
+/// attributes.
 ///
 /// Every field is optional in the sense that only what a file names is set. A
 /// `None` colour is not black -- it is "this table has no opinion", and the
-/// caller draws it with the theme's slot instead.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// caller draws it with the theme's slot instead. A `None` family or size is the
+/// same kind of answer: the document's own face and size.
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Category {
     /// The colour of the text.
     pub foreground: Option<Rgb8>,
     /// The colour behind it, when the file names one that is not the page.
     pub background: Option<Rgb8>,
+    /// The face this category is drawn in, as Notepad++'s `fontName` spells it.
+    ///
+    /// `None` is the document's own family, which is what a table that says
+    /// nothing means. The name is kept exactly as the file wrote it -- a row the
+    /// dialog did not touch comes back spelled the same -- and whether the
+    /// machine has that face is the renderer's question, not this module's: a
+    /// family that is not installed falls back to the document's face rather
+    /// than refusing the file.
+    pub family: Option<String>,
+    /// The size this category is drawn at, in **points**, as Notepad++'s
+    /// `fontSize` spells it.
+    ///
+    /// Points, not pixels: Notepad++ writes the number its own dialog shows,
+    /// which is a point size, and a point is 1/72 of an inch while a pixel is
+    /// 1/96 of one at the 96 dpi this editor works in. Taking `10` for ten
+    /// pixels would draw every style about three quarters of its size.
+    /// [`Category::size_pixels`] is the conversion, the same 4/3 that
+    /// `nn_shared::nppconfig` applies to the font size of a `config.xml`.
+    ///
+    /// `None` is the document's own size.
+    pub size: Option<f32>,
     /// Drawn in the bold face.
     pub bold: bool,
     /// Drawn in the italic face.
@@ -191,6 +224,13 @@ impl Category {
     const ITALIC: u8 = 2;
     /// The bit that says underline.
     const UNDERLINE: u8 = 4;
+
+    /// The smallest size a file may name, in points: a size of nothing would
+    /// draw nothing, and a negative one is not a size at all.
+    const MIN_SIZE: f32 = 1.0;
+    /// The largest, which is beyond any dialog's list and short of a number a
+    /// renderer would have to allocate a page of texture for.
+    const MAX_SIZE: f32 = 200.0;
 
     /// A category that only names colours.
     pub fn new(foreground: Option<Rgb8>, background: Option<Rgb8>) -> Category {
@@ -213,8 +253,46 @@ impl Category {
         self
     }
 
+    /// The same category drawn in `family`, or in the document's face for
+    /// `None`.
+    ///
+    /// A name of nothing but spaces is `None`: `fontName=""` is what Notepad++
+    /// writes for a row that has no face of its own, and it means the same as
+    /// the attribute being absent.
+    pub fn with_family(mut self, family: Option<&str>) -> Category {
+        self.family = family
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(str::to_string);
+        self
+    }
+
+    /// The same category drawn at `points`, or at the document's size for
+    /// `None`.
+    ///
+    /// A size outside [`Category::MIN_SIZE`]..=[`Category::MAX_SIZE`] is no size
+    /// at all rather than a number to work around: a file naming `0` is a row a
+    /// user cleared, and one naming `400` is a decimal point in the wrong place.
+    pub fn with_size(mut self, points: Option<f32>) -> Category {
+        self.size = points.filter(|points| {
+            points.is_finite() && (Self::MIN_SIZE..=Self::MAX_SIZE).contains(points)
+        });
+        self
+    }
+
+    /// The size in pixels, or `None` for the document's own.
+    ///
+    /// The conversion from the points a file carries to the pixels a renderer
+    /// works in, at the 96 dpi this editor draws at: a pixel is 3/4 of a point,
+    /// so twelve points is sixteen pixels. Rounded, because a size of 10.7
+    /// pixels is a fraction of a pixel nobody can see and every metric in the
+    /// view is a whole one.
+    pub fn size_pixels(&self) -> Option<f32> {
+        self.size.map(|points| (points * 4.0 / 3.0).round())
+    }
+
     /// The `fontStyle` value these attributes are.
-    pub fn font_style(self) -> u8 {
+    pub fn font_style(&self) -> u8 {
         let mut code = 0;
         if self.bold {
             code |= Self::BOLD;
@@ -230,26 +308,28 @@ impl Category {
 
     /// Whether this says anything at all.
     ///
-    /// A `<WordsStyle>` with no colour and no attribute says nothing, and
-    /// reading it as an override would paint the category in the file's
+    /// A `<WordsStyle>` with no colour, no face and no attribute says nothing,
+    /// and reading it as an override would paint the category in the file's
     /// foreground -- which is how a row a user cleared comes back black.
-    pub fn is_empty(self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.foreground.is_none()
             && self.background.is_none()
+            && self.family.is_none()
+            && self.size.is_none()
             && !self.bold
             && !self.italic
             && !self.underline
     }
 
     /// The colour the text is drawn in, which is the foreground.
-    pub fn colour(self) -> Option<Rgb8> {
+    pub fn colour(&self) -> Option<Rgb8> {
         self.foreground
     }
 }
 
 /// One language's table: a category style per slot, `None` where the file said
 /// nothing.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct LangStyles {
     /// The language, as its key: `cplusplus` rather than `C++`.
     ///
@@ -269,13 +349,13 @@ impl LangStyles {
         LangStyles {
             name: name.to_string(),
             label: label.to_string(),
-            categories: [None; COUNT],
+            categories: [const { None }; COUNT],
         }
     }
 
     /// The style for a category, if this table names one.
     pub fn category(&self, slot: Style) -> Option<Category> {
-        self.categories.get(slot as usize).copied().flatten()
+        self.categories.get(slot as usize).cloned().flatten()
     }
 
     /// Sets or clears one category, answering whether `slot` is one this table
@@ -290,7 +370,7 @@ impl LangStyles {
 
     /// The colour of a category, if this table names one.
     pub fn colour(&self, slot: Style) -> Option<Rgb8> {
-        self.category(slot).and_then(Category::colour)
+        self.category(slot).and_then(|category| category.colour())
     }
 
     /// Whether the table holds nothing, which is a language the file only
@@ -304,7 +384,7 @@ impl LangStyles {
         self.categories
             .iter()
             .enumerate()
-            .filter_map(|(slot, style)| Some((slot as Style, (*style)?)))
+            .filter_map(|(slot, style)| Some((slot as Style, style.clone()?)))
     }
 
     /// This table as a `<LexerType>` element, indented by `indent`.
@@ -324,6 +404,12 @@ impl LangStyles {
             }
             if let Some(colour) = category.background {
                 out.push_str(&format!(" bgColor=\"{}\"", hex(colour)));
+            }
+            if let Some(family) = &category.family {
+                out.push_str(&format!(" fontName=\"{}\"", escape(family)));
+            }
+            if let Some(points) = category.size {
+                out.push_str(&format!(" fontSize=\"{}\"", points_text(points)));
             }
             out.push_str(&format!(" fontStyle=\"{}\" />\n", category.font_style()));
         }
@@ -364,7 +450,7 @@ impl WidgetStyle {
 
 /// A stylers file: a named set of tables, one per language, and the named
 /// default a language without a table is drawn with.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Stylers {
     /// What the set is called, which is the file's stem: `stylers` for
     /// `stylers.xml`, `stylers_dark` for the dark one.
@@ -456,6 +542,12 @@ impl Stylers {
                     attribute(&words_style, "fgColor").and_then(Rgb8::from_hex),
                     attribute(&words_style, "bgColor").and_then(Rgb8::from_hex),
                 )
+                .with_family(attribute(&words_style, "fontName").map(unescape).as_deref())
+                .with_size(
+                    attribute(&words_style, "fontSize")
+                        .map(str::trim)
+                        .and_then(|points| points.parse::<f32>().ok()),
+                )
                 .with_font_style(code);
                 table.set(slot, Some(category));
             }
@@ -505,7 +597,8 @@ impl Stylers {
 
     /// The colour for one category of one language, if a table names one.
     pub fn colour(&self, language: &str, slot: Style) -> Option<Rgb8> {
-        self.category(language, slot).and_then(Category::colour)
+        self.category(language, slot)
+            .and_then(|category| category.colour())
     }
 
     /// The colour a category is drawn in, given what the theme would use.
@@ -613,6 +706,20 @@ fn hex(colour: Rgb8) -> String {
     format!("{:02X}{:02X}{:02X}", colour.r, colour.g, colour.b)
 }
 
+/// A point size as Notepad++ writes it: `10`, not `10.0`.
+///
+/// The attribute is a number and Notepad++'s own dialog offers whole points, so a
+/// whole size comes out as the integer it is. A size that is not whole keeps its
+/// fraction rather than being rounded away: a file that names `9.5` reads back as
+/// `9.5`, which is what the round trip promises.
+fn points_text(points: f32) -> String {
+    if points.fract() == 0.0 {
+        format!("{}", points as i64)
+    } else {
+        format!("{points}")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -631,7 +738,7 @@ mod tests {
         <LexerType name="python" desc="Python" ext="py" excluded="no">
             <WordsStyle name="DEFAULT" styleID="0" fgColor="C0C0C0" bgColor="101820" fontStyle="0" />
             <WordsStyle name="KEYWORDS" styleID="5" fgColor="569CD6" bgColor="101820" fontStyle="1" />
-            <WordsStyle name="COMMENT" styleID="1" fgColor="6A9955" bgColor="101820" fontStyle="2" />
+            <WordsStyle name="COMMENT" styleID="1" fgColor="6A9955" bgColor="101820" fontName="DejaVu Sans Mono" fontSize="9" fontStyle="2" />
             <WordsStyle name="DEFNAME" styleID="9" fgColor="DCDCAA" bgColor="101820" fontStyle="0" />
             <WordsStyle name="URL" styleID="15" fgColor="FF0000" bgColor="101820" fontStyle="0" />
         </LexerType>
@@ -696,6 +803,125 @@ mod tests {
         ] {
             assert_eq!(slot(written), Some(expected), "{written}");
         }
+    }
+
+    #[test]
+    fn a_row_reads_the_family_and_the_size_it_names() {
+        let set = Stylers::parse(STYLERS, "stylers");
+        let comment = set
+            .category("Python", style::COMMENT)
+            .expect("the comment row");
+        assert_eq!(comment.family.as_deref(), Some("DejaVu Sans Mono"));
+        assert_eq!(comment.size, Some(9.0));
+        // Beside the row's own colour and its two bits, not instead of them.
+        assert_eq!(comment.foreground, Some(Rgb8::new(0x6A, 0x99, 0x55)));
+        assert!(comment.italic);
+        // A row that says nothing about a face is the document's, which is what
+        // an absent attribute means.
+        let keyword = set
+            .category("Python", style::KEYWORD)
+            .expect("the keyword row");
+        assert_eq!(keyword.family, None);
+        assert_eq!(keyword.size, None);
+    }
+
+    #[test]
+    fn the_size_is_in_points_and_grows_by_four_thirds_into_pixels() {
+        // Notepad++ writes the number its own dialog shows, which is a point
+        // size: a point is 1/72 inch and a pixel is 1/96 of one, so twelve
+        // points is sixteen pixels. Reading the twelve as pixels would draw
+        // every style a quarter small, which is the mistake this pins.
+        let set = Stylers::parse(STYLERS, "stylers");
+        let comment = set
+            .category("Python", style::COMMENT)
+            .expect("the comment row");
+        assert_eq!(comment.size, Some(9.0), "nine points, as the file says");
+        assert_eq!(comment.size_pixels(), Some(12.0), "9 * 4/3");
+        let nine = Category::default().with_size(Some(12.0));
+        assert_eq!(nine.size_pixels(), Some(16.0));
+        // A size that is not whole is kept as written and still converted.
+        let half = Category::default().with_size(Some(10.5));
+        assert_eq!(half.size, Some(10.5));
+        assert_eq!(half.size_pixels(), Some(14.0), "10.5 * 4/3, rounded");
+        // And a category that names no size is the document's, in either unit.
+        assert_eq!(Category::default().size_pixels(), None);
+    }
+
+    #[test]
+    fn rendering_writes_the_family_and_the_size_in_notepads_spelling() {
+        let set = Stylers::parse(STYLERS, "stylers");
+        let text = set.render();
+        assert!(
+            text.contains(
+                r#"<WordsStyle name="COMMENT" styleID="4" fgColor="6A9955" bgColor="101820" fontName="DejaVu Sans Mono" fontSize="9" fontStyle="2" />"#
+            ),
+            "{text}"
+        );
+        // A row with neither writes neither attribute, so a file this build
+        // saves does not grow two empty ones on every row.
+        let plain = r#"<NotepadPlus><LexerStyles>
+            <LexerType name="c" desc="C">
+                <WordsStyle name="KEYWORD" fgColor="111111" fontStyle="1" />
+            </LexerType>
+        </LexerStyles></NotepadPlus>"#;
+        let rendered = Stylers::parse(plain, "stylers").render();
+        assert!(!rendered.contains("fontName"), "{rendered}");
+        assert!(!rendered.contains("fontSize"), "{rendered}");
+        // A whole size is written as the integer it is, a fraction as itself.
+        let whole = Category::default().with_size(Some(10.0));
+        assert_eq!(points_text(whole.size.expect("a size")), "10");
+        let fraction = Category::default().with_size(Some(9.5));
+        assert_eq!(points_text(fraction.size.expect("a size")), "9.5");
+    }
+
+    #[test]
+    fn a_family_or_a_size_that_names_nothing_is_absent() {
+        // Every spelling of "this row has no face of its own": the empty
+        // attribute Notepad++ writes, a name of spaces, a size that is not a
+        // number, a zero, a negative and a decimal point in the wrong place.
+        let silent = r#"<NotepadPlus><LexerStyles>
+            <LexerType name="c" desc="C">
+                <WordsStyle name="KEYWORD" fontName="" fontSize="" />
+                <WordsStyle name="COMMENT" fontName="   " fontSize="abc" />
+                <WordsStyle name="STRING" fontSize="0" />
+                <WordsStyle name="NUMBER" fontSize="-3" />
+                <WordsStyle name="TYPE" fontSize="400" />
+            </LexerType>
+        </LexerStyles></NotepadPlus>"#;
+        let set = Stylers::parse(silent, "stylers");
+        for slot in [
+            style::KEYWORD,
+            style::COMMENT,
+            style::STRING,
+            style::NUMBER,
+            style::TYPE,
+        ] {
+            let category = set.category("C", slot);
+            assert_eq!(
+                category.as_ref().and_then(|style| style.family.clone()),
+                None,
+                "slot {slot} kept a family"
+            );
+            assert_eq!(
+                category.as_ref().and_then(|style| style.size),
+                None,
+                "slot {slot} kept a size"
+            );
+        }
+        // A family is an XML attribute, so a name carrying an ampersand has to
+        // come back as the name it is.
+        let named = Category::default().with_family(Some("A & B Mono"));
+        assert_eq!(named.family.as_deref(), Some("A & B Mono"));
+        let mut set = Stylers::parse(STYLERS, "stylers");
+        set.table_mut("C")
+            .set(style::KEYWORD, Some(named.clone()));
+        let again = Stylers::parse(&set.render(), "stylers");
+        assert_eq!(
+            again
+                .category("C", style::KEYWORD)
+                .and_then(|style| style.family),
+            Some("A & B Mono".to_string())
+        );
     }
 
     #[test]
@@ -957,7 +1183,7 @@ mod tests {
         assert_eq!(
             python
                 .category("Python", style::COMMENT)
-                .map(Category::font_style),
+                .map(|category| category.font_style()),
             Some(2)
         );
     }

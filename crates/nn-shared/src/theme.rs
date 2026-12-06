@@ -1204,7 +1204,11 @@ pub fn to_stylers(theme: &Theme, set: &nn_core::stylers::Stylers) -> String {
             slot,
             Some(
                 nn_core::stylers::Category::new(Some(rgb8(*colour)), None)
-                    .with_font_style(old.map(nn_core::stylers::Category::font_style).unwrap_or(0)),
+                    .with_font_style(
+                        old.as_ref()
+                            .map(nn_core::stylers::Category::font_style)
+                            .unwrap_or(0),
+                    ),
             ),
         );
     }
