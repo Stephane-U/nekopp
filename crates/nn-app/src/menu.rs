@@ -3123,6 +3123,13 @@ mod tests {
         let bar = bar();
         for (file, source) in crate::i18n::BUNDLED {
             let catalog = Catalog::parse(None, source).expect(file);
+            // A draft -- imported from Notepad++ -- translates what Notepad++
+            // had a row for and reads English elsewhere, which is the state
+            // Notepad++ ships its own files in. Only a file that claims to be
+            // complete is held to the whole bar.
+            if !crate::i18n::COMPLETE.contains(file) {
+                continue;
+            }
             let missing: Vec<&str> = bar
                 .english_labels()
                 .into_iter()
@@ -3130,6 +3137,28 @@ mod tests {
                 .filter(|label| !catalog.translates(label))
                 .collect();
             assert!(missing.is_empty(), "{file} leaves {} in English: {missing:?}", missing.len());
+        }
+    }
+
+    /// A bundled draft still has to be worth listing.
+    ///
+    /// A file that parses and translates nothing is a row in the Languages menu
+    /// that changes no word of the window; this is the check that the import
+    /// worked rather than produced an empty shell.
+    #[test]
+    fn every_bundled_draft_translates_something() {
+        for (file, source) in crate::i18n::BUNDLED {
+            if crate::i18n::COMPLETE.contains(file) {
+                continue;
+            }
+            let catalog = Catalog::parse(None, source).expect(file);
+            let translated = bar()
+                .english_labels()
+                .into_iter()
+                .filter(|label| !is_literal(label))
+                .filter(|label| catalog.translates(label))
+                .count();
+            assert!(translated >= 20, "{file} translates {translated} menu labels");
         }
     }
 

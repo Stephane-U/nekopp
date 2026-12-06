@@ -1990,7 +1990,10 @@ mod tests {
         // Language row, and hiding the last two behind a scroll with no
         // scrollbar is how a translation looks missing when it is not.
         let mut prefs = dialog();
-        prefs.set_viewport(1000.0, 800.0);
+        // A window tall enough for every row: the build carries ninety-odd
+        // languages now, so the point of the test -- the list moves up rather
+        // than being clipped under its row -- needs the room to show them.
+        prefs.set_viewport(1000.0, 3000.0);
         prefs.set_languages(&crate::i18n::Catalog::languages(None));
         prefs.open(&Settings::default());
         open_row(&mut prefs, Row::Language);
@@ -1998,6 +2001,18 @@ mod tests {
         assert_eq!(visible(&prefs), entries);
         let panel = prefs.picker_layout().expect("a panel");
         assert!(panel.top >= 0.0);
+        assert!(panel.top + panel.height <= 3000.0);
+
+        // And in a window that cannot hold them, the list scrolls rather than
+        // standing taller than the window: ninety rows is a list to page, not a
+        // list that runs off the bottom.
+        let mut short = dialog();
+        short.set_viewport(1000.0, 800.0);
+        short.set_languages(&crate::i18n::Catalog::languages(None));
+        short.open(&Settings::default());
+        open_row(&mut short, Row::Language);
+        assert!(visible(&short) < entries, "{} of {entries}", visible(&short));
+        let panel = short.picker_layout().expect("a panel");
         assert!(panel.top + panel.height <= 800.0);
     }
 

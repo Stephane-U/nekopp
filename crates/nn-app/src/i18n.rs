@@ -64,6 +64,12 @@ mod coverage_tests {
         let labels = chrome_labels();
         assert!(labels.len() > 80, "{} labels", labels.len());
         for (file, source) in BUNDLED {
+            // The drafts are held to the menu bar, which is where a reader
+            // notices; this test is about the complete ones, where a window in
+            // two languages is the fault it exists to catch.
+            if !crate::i18n::COMPLETE.contains(file) {
+                continue;
+            }
             let catalog = Catalog::parse(None, source).expect(file);
             let missing: Vec<&str> = labels
                 .iter()
@@ -76,6 +82,18 @@ mod coverage_tests {
                 "{file} leaves {} in English: {missing:?}",
                 missing.len()
             );
+        }
+    }
+
+    /// A draft is not a claim about the window, only that its file is real.
+    #[test]
+    fn a_bundled_draft_parses_and_names_itself() {
+        for (file, source) in BUNDLED {
+            if crate::i18n::COMPLETE.contains(file) {
+                continue;
+            }
+            let catalog = Catalog::parse(None, source).expect(file);
+            assert!(catalog.translates("File"), "{file} does not translate the File menu");
         }
     }
 }
