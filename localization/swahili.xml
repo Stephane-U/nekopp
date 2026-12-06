@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Swahili (Kiswahili).
+     A first draft, written for Said: the menus and the preferences panel are
+     translated, and the rows this file does not hold read English, which is
+     what a catalog does with a key it has no entry for. A speaker who reads
+     this file finds the words that want theirs beside the ones that do not
+     need them; correcting one is editing one line. -->
+<NotepadPlus>
+    <Native-Langue name="Kiswahili" english="Swahili" filename="swahili.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Faili"/>
+                <Item id="Edit" name="Hariri"/>
+                <Item id="Search" name="Tafuta"/>
+                <Item id="View" name="Angalia"/>
+                <Item id="Encoding" name="Usimbaji"/>
+                <Item id="Language" name="Lugha"/>
+                <Item id="Settings" name="Mipangilio"/>
+                <Item id="Tools" name="Zana"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="Endesha"/>
+                <Item id="Plugins" name="Programu-jalizi"/>
+                <Item id="Window" name="Dirisha"/>
+                <Item id="Help" name="Msaada"/>
+                <Item id="New" name="Mpya"/>
+                <Item id="Open..." name="Fungua..."/>
+                <Item id="Save" name="Hifadhi"/>
+                <Item id="Save As..." name="Hifadhi Kama..."/>
+                <Item id="Save All" name="Hifadhi Zote"/>
+                <Item id="Close" name="Funga"/>
+                <Item id="Close All" name="Funga Zote"/>
+                <Item id="Close All to the Left" name="Funga Zote Kuelekea Kushoto"/>
+                <Item id="Close All to the Right" name="Funga Zote Kuelekea Kulia"/>
+                <Item id="Reload from Disk" name="Pakia Upya Kutoka Diski"/>
+                <Item id="Load Session..." name="Pakia Kipindi..."/>
+                <Item id="Save Session..." name="Hifadhi Kipindi..."/>
+                <Item id="Move to Recycle Bin" name="Hamisha kwenye Kikapu"/>
+                <Item id="Print..." name="Chapisha..."/>
+                <Item id="Print Now" name="Chapisha Sasa"/>
+                <Item id="Exit" name="Toka"/>
+                <Item id="Undo" name="Tendua"/>
+                <Item id="Redo" name="Rudia"/>
+                <Item id="Cut" name="Kata"/>
+                <Item id="Copy" name="Nakili"/>
+                <Item id="Paste" name="Bandika"/>
+                <Item id="Delete" name="Futa"/>
+                <Item id="Select All" name="Chagua Zote"/>
+                <Item id="Duplicate Current Line" name="Rudufu Mstari wa Sasa"/>
+                <Item id="Join Lines" name="Unganisha Mistari"/>
+                <Item id="Split Lines" name="Gawanya Mistari"/>
+                <Item id="Move Up Current Line" name="Sogeza Juu Mstari wa Sasa"/>
+                <Item id="Move Down Current Line" name="Sogeza Chini Mstari wa Sasa"/>
+                <Item id="Insert Blank Line Above Current" name="Weka Mstari Tupu Juu ya wa Sasa"/>
+                <Item id="Insert Blank Line Below Current" name="Weka Mstari Tupu Chini ya wa Sasa"/>
+                <Item id="Toggle Single Line Comment" name="Washa/Zima Maoni ya Mstari Mmoja"/>
+                <Item id="Single Line Comment" name="Maoni ya Mstari Mmoja"/>
+                <Item id="Block Comment" name="Maoni ya Kundi"/>
+                <Item id="UPPERCASE" name="HERUFI KUBWA"/>
+                <Item id="lowercase" name="herufi ndogo"/>
+                <Item id="Proper Case" name="Herufi Kubwa Mwanzoni"/>
+                <Item id="Sentence case" name="Sentensi kwa Herufi Kubwa"/>
+                <Item id="Increase Line Indent" name="Ongeza Nafasi ya Kuanzia Mstari"/>
+                <Item id="Decrease Line Indent" name="Punguza Nafasi ya Kuanzia Mstari"/>
+                <Item id="Find..." name="Tafuta..."/>
+                <Item id="Find Next" name="Tafuta Ifuatayo"/>
+                <Item id="Find Previous" name="Tafuta Iliyotangulia"/>
+                <Item id="Replace..." name="Badilisha..."/>
+                <Item id="Find in Files..." name="Tafuta katika Faili..."/>
+                <Item id="Replace in Files..." name="Badilisha katika Faili..."/>
+                <Item id="Incremental Search" name="Utafutaji wa Hatua kwa Hatua"/>
+                <Item id="Go to..." name="Nenda kwa..."/>
+                <Item id="Select and Find Next" name="Chagua na Tafuta Ifuatayo"/>
+                <Item id="Select and Find Previous" name="Chagua na Tafuta Iliyotangulia"/>
+                <Item id="Mark..." name="Weka Alama..."/>
+                <Item id="Toggle Bookmark" name="Washa/Zima Alama"/>
+                <Item id="Next Bookmark" name="Alama Ifuatayo"/>
+                <Item id="Previous Bookmark" name="Alama Iliyotangulia"/>
+                <Item id="Clear All Bookmarks" name="Ondoa Alama Zote"/>
+                <Item id="Search Results Window" name="Dirisha la Matokeo ya Utafutaji"/>
+                <Item id="Word wrap" name="Vunja Maneno"/>
+                <Item id="Show All Characters" name="Onyesha Herufi Zote"/>
+                <Item id="Show Indent Guide" name="Onyesha Mwongozo wa Kuanzia"/>
+                <Item id="Show Wrap Symbol" name="Onyesha Alama ya Kuvunja"/>
+                <Item id="Show End of Line" name="Onyesha Mwisho wa Mstari"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Kuza (Ctrl+Gurudumu Juu)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Punguza (Ctrl+Gurudumu Chini)"/>
+                <Item id="Restore Default Zoom" name="Rejesha Ukubwa wa Kawaida"/>
+                <Item id="Toggle Full Screen Mode" name="Washa/Zima Skrini Nzima"/>
+                <Item id="Distraction Free Mode" name="Hali Bila Vurugu"/>
+                <Item id="Function List" name="Orodha ya Kazi"/>
+                <Item id="Dock Panels" name="Paneli Zilizowekwa"/>
+                <Item id="Find Results" name="Matokeo ya Utafutaji"/>
+                <Item id="Document List" name="Orodha ya Nyaraka"/>
+                <Item id="Folder as Workspace" name="Folda kama Eneo la Kazi"/>
+                <Item id="Summary..." name="Muhtasari..."/>
+                <Item id="Monitoring (tail -f)" name="Ufuatiliaji (tail -f)"/>
+                <Item id="Always on Top" name="Juu Daima"/>
+                <Item id="Move to Other View" name="Hamisha hadi Mwonekano Mwingine"/>
+                <Item id="Clone to Other View" name="Nakili hadi Mwonekano Mwingine"/>
+                <Item id="Preferences..." name="Mipangilio..."/>
+                <Item id="Style Configurator..." name="Mpangilio wa Mitindo..."/>
+                <Item id="Import style theme(s)..." name="Leta Mandhari za Mitindo..."/>
+                <Item id="Export style theme..." name="Toa Mandhari ya Mtindo..."/>
+                <Item id="Import Notepad++ Config..." name="Leta Mipangilio ya Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Toa Njia za Mkato..."/>
+                <Item id="User-Defined" name="Zilizoainishwa na Mtumiaji"/>
+                <Item id="Define your language..." name="Eleza lugha yako..."/>
+                <Item id="None (Normal Text)" name="Hakuna (Maandishi ya Kawaida)"/>
+                <Item id="Start Recording" name="Anza Kurekodi"/>
+                <Item id="Stop Recording" name="Acha Kurekodi"/>
+                <Item id="Playback" name="Cheza"/>
+                <Item id="Run a Macro Multiple Times..." name="Endesha Makro Mara Nyingi..."/>
+                <Item id="Run..." name="Endesha..."/>
+                <Item id="Search on Internet" name="Tafuta Mtandaoni"/>
+                <Item id="Open in Default Viewer" name="Fungua kwa Kionyeshi cha Kawaida"/>
+                <Item id="Windows..." name="Madirisha..."/>
+                <Item id="First Tab" name="Kichupo cha Kwanza"/>
+                <Item id="Next Tab" name="Kichupo Kifuatacho"/>
+                <Item id="Previous Tab" name="Kichupo Kilichotangulia"/>
+                <Item id="Last Tab" name="Kichupo cha Mwisho"/>
+                <Item id="No Plugins Installed" name="Hakuna Programu-jalizi Iliyowekwa"/>
+                <Item id="About Neko++" name="Kuhusu Neko++"/>
+                <Item id="Neko++ Home" name="Mwanzo wa Neko++"/>
+                <Item id="Debug Info..." name="Taarifa za Urekebishaji..."/>
+                <Item id="Check for Updates..." name="Angalia Sasisho..."/>
+                <Item id="Command Line Arguments..." name="Hoja za Mstari wa Amri..."/>
+                <Item id="Dark" name="Giza"/>
+                <Item id="Date Time (customized)" name="Tarehe na Saa (maalum)"/>
+                <Item id="Date Time (long)" name="Tarehe na Saa (ndefu)"/>
+                <Item id="Date Time (short)" name="Tarehe na Saa (fupi)"/>
+                <Item id="Edit Popup ContextMenu" name="Hariri Menyu ya Muktadha"/>
+                <Item id="Import" name="Leta"/>
+                <Item id="Import plugin(s)..." name="Leta Programu-jalizi..."/>
+                <Item id="Light" name="Nuru"/>
+                <Item id="Match Case Only" name="Oanisha Herufi Pekee"/>
+                <Item id="Match Whole Word Only" name="Oanisha Neno Zima Pekee"/>
+                <Item id="Move Tab Backward" name="Sogeza Kichupo Nyuma"/>
+                <Item id="Move Tab Forward" name="Sogeza Kichupo Mbele"/>
+                <Item id="Move to End" name="Hamisha hadi Mwisho"/>
+                <Item id="Move to New Instance" name="Hamisha hadi Programu Mpya"/>
+                <Item id="Move to Start" name="Hamisha hadi Mwanzo"/>
+                <Item id="Multi-select All" name="Chagua Zote kwa Wingi"/>
+                <Item id="Multi-select Next" name="Chagua Ifuatayo kwa Wingi"/>
+                <Item id="Neko++ Community (LinkedIn)" name="Jumuiya ya Neko++"/>
+                <Item id="Neko++ Online User Manual" name="Mwongozo wa Mtumiaji Mtandaoni"/>
+                <Item id="Neko++ Issues" name="Matatizo ya Neko++"/>
+                <Item id="Neko++ License (GPLv3)" name="Leseni ya Neko++ (GPLv3)"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Mkusanyiko wa Lugha za Notepad++"/>
+                <Item id="Open Function List folder..." name="Fungua folda ya Orodha ya Kazi..."/>
+                <Item id="Open User Defined Language folder..." name="Fungua folda ya Lugha Iliyoainishwa..."/>
+                <Item id="Open in New Instance" name="Fungua katika Programu Mpya"/>
+                <Item id="Rename..." name="Badilisha Jina..."/>
+                <Item id="Save Current Recorded Macro..." name="Hifadhi Makro Iliyorekodiwa..."/>
+                <Item id="Shortcut Mapper" name="Mchoraji wa Njia za Mkato"/>
+                <Item id="Skip Current &amp;amp; Go to Next Multi-select" name="Ruka la Sasa na Nenda kwa Ifuatayo"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Oanisha Kusogeza Mlalo"/>
+                <Item id="Synchronize Vertical Scrolling" name="Oanisha Kusogeza Wima"/>
+                <Item id="System" name="Mfumo"/>
+                <Item id="Tab" name="Kichupo"/>
+                <Item id="Theme" name="Mandhari"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Tendua Chaguo la Mwisho la Wingi"/>
+                <Item id="User Defined Language" name="Lugha Iliyoainishwa na Mtumiaji"/>
+                <Item id="Zoom" name="Kukuza"/>
+                <Item id="Open" name="Fungua"/>
+                <Item id="Open:" name="Fungua:"/>
+                <Item id="Play which macro (0 = the recording):" name="Cheza makro gani (0 = iliyorekodiwa):"/>
+                <Item id="Play macro times (a number or `all`):" name="Cheza makro mara ngapi (namba au `all`):"/>
+                <Item id="Autosave" name="Hifadhi Kiotomatiki"/>
+                <Item id="Remember Inaccessible Files" name="Kumbuka Faili Zisizofikika"/>
+                <Item id="Date time format:" name="Muundo wa tarehe na saa:"/>
+                <Item id="Verbose" name="Kirefu"/>
+                <Item id="Export to:" name="Toa hadi:"/>
+                <Item id="Simple" name="Rahisi"/>
+                <Item id="Replace" name="Badilisha"/>
+                <Item id="Replace All" name="Badilisha Zote"/>
+                <Item id="File Dialog" name="Kidadisi cha Faili"/>
+                <Item id="Append Extension" name="Ongeza Kiendelezi"/>
+                <Item id="Default Directory" name="Folda ya Kawaida"/>
+                <Item id="Follow the document" name="Fuata hati"/>
+                <Item id="Last used" name="Iliyotumika mwisho"/>
+                <Item id="Recent Files Count" name="Idadi ya Faili za Hivi Karibuni"/>
+                <Item id="Recent Files in Submenu" name="Faili za Hivi Karibuni katika Menyu Ndogo"/>
+                <Item id="Hide Menu Bar" name="Ficha Upau wa Menyu"/>
+                <Item id="Menu Bar Buttons" name="Vitufe vya Upau wa Menyu"/>
+                <Item id="Toolbar Buttons" name="Vitufe vya Upau wa Zana"/>
+                <Item id="Hide Status Bar" name="Ficha Upau wa Hali"/>
+                <Item id="Summary" name="Muhtasari"/>
+                <Item id="Path" name="Njia"/>
+                <Item id="Size" name="Ukubwa"/>
+                <Item id="Characters" name="Herufi"/>
+                <Item id="Words" name="Maneno"/>
+                <Item id="Lines" name="Mistari"/>
+                <Item id="Created" name="Imeundwa"/>
+                <Item id="Modified" name="Ilibadilishwa"/>
+                <Item id="Tab Bar" name="Upau wa Vichupo"/>
+                <Item id="Tab Double Click Closes" name="Bofya Mara Mbili Kwenye Kichupo Hufunga"/>
+                <Item id="Tab Exit On Last" name="Toka Kwenye Kichupo cha Mwisho"/>
+                <Item id="Tab Label Length" name="Urefu wa Lebo ya Kichupo"/>
+                <Item id="No limit" name="Bila kikomo"/>
+                <Item id="Single Row" name="Mstari Mmoja"/>
+                <Item id="Multi-line" name="Mistari Mingi"/>
+                <Item id="Vertical" name="Wima"/>
+                <Item id="Recent Files" name="Faili za Hivi Karibuni"/>
+                <Item id="New Document: EOL" name="Hati Mpya: Mwisho wa Mstari"/>
+                <Item id="New Document: Encoding" name="Hati Mpya: Usimbaji"/>
+                <Item id="New Document: Language" name="Hati Mpya: Lugha"/>
+                <Item id="Volatile Find" name="Utafutaji wa Muda"/>
+                <Item id="Off" name="Imezimwa"/>
+                <Item id="Go to line:" name="Nenda kwenye mstari:"/>
+                <Item id="Save Current Macro" name="Hifadhi Makro ya Sasa"/>
+                <Item id="Save a copy as:" name="Hifadhi nakala kama:"/>
+                <Item id="Save session as:" name="Hifadhi kipindi kama:"/>
+                <Item id="Save as:" name="Hifadhi kama:"/>
+                <Item id="Shortcuts" name="Njia za Mkato"/>
+                <Item id="Import from:" name="Leta kutoka:"/>
+                <Item id="Import theme from:" name="Leta mandhari kutoka:"/>
+                <Item id="Export theme to:" name="Toa mandhari hadi:"/>
+                <Item id="Import plugin from:" name="Leta programu-jalizi kutoka:"/>
+                <Item id="Built-in browser" name="Kivinjari kilichojengwa"/>
+                <Item id="Load session:" name="Pakia kipindi:"/>
+                <Item id="Preferences" name="Mipangilio"/>
+                <Item id="Insert at column:" name="Weka kwenye safu:"/>
+                <Item id="Insert numbers:" name="Weka namba:"/>
+                <Item id="None" name="Hakuna"/>
+                <Item id="no match" name="hakuna kinacholingana"/>
+                <Item id="Col:" name="Safu:"/>
+                <Item id="Hash file:" name="Faili la hashi:"/>
+                <Item id="Text to hash (empty: the document):" name="Maandishi ya kuhashi (tupu: hati):"/>
+                <Item id="Run Multiple Macros" name="Endesha Makro Nyingi"/>
+                <Item id="Run:" name="Endesha:"/>
+                <Item id="Ln:" name="Mst:"/>
+                <Item id="lines:" name="mistari:"/>
+                <Item id="length:" name="urefu:"/>
+                <Item id="Folder:" name="Folda:"/>
+                <Item id="Sel:" name="Chg:"/>
+                <Item id="Minimap" name="Ramani ndogo"/>
+                <Item id="Rename to:" name="Badilisha jina kuwa:"/>
+                <Item id="Split on:" name="Gawanya kwa:"/>
+                <Item id="Edit..." name="Hariri..."/>
+                <Item id="Font Size" name="Ukubwa wa Fonti"/>
+                <Item id="Window Scale" name="Ukubwa wa Dirisha"/>
+                <Item id="Follow the display" name="Fuata skrini"/>
+                <Item id="LARGE" name="KUBWA"/>
+                <Item id="Sync Vertical Scroll" name="Oanisha Kusogeza Wima"/>
+                <Item id="Sync Horizontal Scroll" name="Oanisha Kusogeza Mlalo"/>
+                <Item id="System dialog" name="Kidadisi cha Mfumo"/>
+                <Item id="Find" name="Tafuta"/>
+                <Item id="Tab Width" name="Upana wa Kichupo"/>
+                <Item id="Indent Using" name="Tumia kwa Kuanzia"/>
+                <Item id="Backspace Unindents" name="Backspace Huondoa Nafasi ya Kuanzia"/>
+                <Item id="Auto-Indent" name="Kujipanga Kiotomatiki"/>
+                <Item id="Language Tab Width" name="Upana wa Kichupo cha Lugha"/>
+                <Item id="Language Indent Using" name="Nafasi ya Kuanzia ya Lugha"/>
+                <Item id="Language Extensions and Words" name="Viendelezi na Maneno ya Lugha"/>
+                <Item id="Language extensions and words:" name="Viendelezi na maneno ya lugha:"/>
+                <Item id="Same as default" name="Sawa na kawaida"/>
+                <Item id="File Status Check" name="Ukaguzi wa Hali ya Faili"/>
+                <Item id="Scroll After Reload" name="Sogeza Baada ya Kupakia Upya"/>
+                <Item id="Auto-Close Tags" name="Funga Lebo Kiotomatiki"/>
+                <Item id="Search Hidden Folders" name="Tafuta katika Folda Zilizofichwa"/>
+                <Item id="Search Depth" name="Kina cha Utafutaji"/>
+                <Item id="Character code:" name="Msimbo wa herufi:"/>
+                <Item id="On" name="Imewaka"/>
+                <Item id="Print" name="Chapisha"/>
+                <Item id="bad regex" name="usemi mbaya"/>
+                <Item id="Toolbar" name="Upau wa Zana"/>
+                <Item id="Zoom In" name="Kuza"/>
+                <Item id="Zoom Out" name="Punguza"/>
+                <Item id="Count" name="Hesabu"/>
+                <Item id="Find All in Current Document" name="Tafuta Zote katika Hati ya Sasa"/>
+                <Item id="Find All in All Opened Documents" name="Tafuta Zote katika Hati Zote Zilizofunguliwa"/>
+                <Item id="Replace All in All Opened Documents" name="Badilisha Zote katika Hati Zote Zilizofunguliwa"/>
+                <Item id="Mark All" name="Alamisha Zote"/>
+                <Item id="Clear Marks" name="Ondoa Alama"/>
+                <Item id="Floating Search" name="Utafutaji Elea"/>
+                <Item id="Mark" name="Alamisha"/>
+                <Item id="Find what:" name="Tafuta nini:"/>
+                <Item id="Replace with:" name="Badilisha na:"/>
+                <Item id="Direction" name="Mwelekeo"/>
+                <Item id="Search Mode" name="Hali ya Utafutaji"/>
+                <Item id="Transparency" name="Uwazi"/>
+                <Item id="On losing focus" name="Ikikosa kuzingatiwa"/>
+                <Item id="Always" name="Daima"/>
+                <Item id="Match whole word only" name="Oanisha neno zima pekee"/>
+                <Item id="Match case" name="Oanisha herufi"/>
+                <Item id="Wrap around" name="Zunguka"/>
+                <Item id="In selection" name="Katika chaguo"/>
+                <Item id="Bookmark line" name="Weka alama kwenye mstari"/>
+                <Item id="Purge for each search" name="Safisha kwa kila utafutaji"/>
+                <Item id=". matches newline" name=". huoanisha mstari mpya"/>
+                <Item id="Up" name="Juu"/>
+                <Item id="Down" name="Chini"/>
+                <Item id="Normal" name="Kawaida"/>
+                <Item id="Extended" name="Imepanuliwa"/>
+                <Item id="Regular expression" name="Usemi wa kawaida"/>
+                <Item id="Playground" name="Uwanja wa Mazoezi"/>
+                <Item id="Playground After" name="Uwanja Baada"/>
+                <Item id="Never" name="Kamwe"/>
+                <Item id="Cancel" name="Ghairi"/>
+                <Item id="Don't Save" name="Usihifadhi"/>
+                <Item id="Save changes to %s?" name="Hifadhi mabadiliko kwa %s?"/>
+                <Item id="Save this new file?" name="Hifadhi faili hili jipya?"/>
+                <Item id="Update Silently" name="Sasisha Kimya"/>
+                <Item id="Keep" name="Weka"/>
+                <Item id="Reload" name="Pakia Upya"/>
+                <Item id="%s changed on disk. Reload it?" name="%s imebadilika kwenye diski. Pakia upya?"/>
+                <Item id="Custom Backup Directory" name="Folda Maalum ya Nakala"/>
+                <Item id="Backup directory:" name="Folda ya nakala:"/>
+                <Item id="Smart Highlighting" name="Uangaziaji Mahiri"/>
+                <Item id="Smart Match Case" name="Oanisha Herufi Mahiri"/>
+                <Item id="Smart Whole Word" name="Neno Zima Mahiri"/>
+                <Item id="Smart Follows Find Bar" name="Mahiri Hufuata Upau wa Utafutaji"/>
+                <Item id="Current Line Indicator" name="Kiashiria cha Mstari wa Sasa"/>
+                <Item id="Highlight Background" name="Usuli wa Uangaziaji"/>
+                <Item id="Frame" name="Fremu"/>
+                <Item id="Word Characters" name="Herufi za Neno"/>
+                <Item id="Word characters:" name="Herufi za neno:"/>
+                <Item id="Auto-Insert Pairs" name="Weka Jozi Kiotomatiki"/>
+                <Item id="Vertical Edges" name="Kingo Wima"/>
+                <Item id="Edge Background" name="Usuli wa Kingo"/>
+                <Item id="Vertical edges:" name="Kingo wima:"/>
+                <Item id="Auto-insert pairs:" name="Jozi za kiotomatiki:"/>
+                <Item id="Large File Restriction" name="Kizuizi cha Faili Kubwa"/>
+                <Item id="Large File Size" name="Ukubwa wa Faili Kubwa"/>
+                <Item id="Allow Auto-completion" name="Ruhusu Ukamilishaji Kiotomatiki"/>
+                <Item id="Allow Smart Highlighting" name="Ruhusu Uangaziaji Mahiri"/>
+                <Item id="Allow Brace Match" name="Ruhusu Uoanishaji wa Mabano"/>
+                <Item id="Auto-Complete" name="Ukamilishaji Kiotomatiki"/>
+                <Item id="Auto-Complete: Characters" name="Ukamilishaji: Herufi"/>
+                <Item id="Auto-Complete: Inside Words" name="Ukamilishaji: Ndani ya Maneno"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Ukamilishaji: Ruka Namba"/>
+                <Item id="Auto-Complete: Insert One" name="Ukamilishaji: Weka Moja"/>
+                <Item id="Auto-Complete: List Offers" name="Ukamilishaji: Mapendekezo ya Orodha"/>
+                <Item id="Auto-Complete: From API File" name="Ukamilishaji: Kutoka Faili la API"/>
+                <Item id="Auto-Complete: Learned Words" name="Ukamilishaji: Maneno Yaliyojifunza"/>
+                <Item id="Word Wrap: New Documents" name="Vunja Maneno: Hati Mpya"/>
+                <Item id="Forget Learned Words" name="Sahau Maneno Yaliyojifunza"/>
+                <Item id="IME Input" name="Uingizaji wa IME"/>
+                <Item id="Caret Width" name="Upana wa Kielekezi"/>
+                <Item id="Blink Rate" name="Kasi ya Kupepesa"/>
+                <Item id="Frame Width" name="Upana wa Fremu"/>
+                <Item id="Steady" name="Imara"/>
+                <Item id="Block" name="Kizuizi"/>
+                <Item id="Block After" name="Kizuizi Baada"/>
+                <Item id="Scroll Beyond Last Line" name="Sogeza Zaidi ya Mstari wa Mwisho"/>
+                <Item id="Virtual Space" name="Nafasi Pepe"/>
+                <Item id="Ask Before Save All" name="Uliza Kabla ya Kuhifadhi Zote"/>
+                <Item id="Save all open files?" name="Hifadhi faili zote zilizofunguliwa?"/>
+                <Item id="Yes" name="Ndiyo"/>
+                <Item id="Yes to All" name="Ndiyo kwa Zote"/>
+                <Item id="No" name="Hapana"/>
+                <Item id="Always Yes" name="Ndiyo Daima"/>
+                <Item id="Allow Loading Symlinks" name="Ruhusu Kupakia Viungo"/>
+                <Item id="Blank Page At Startup" name="Ukurasa Tupu Wakati wa Kuanza"/>
+                <Item id="Session File Extension" name="Kiendelezi cha Faili la Kipindi"/>
+                <Item id="Session file extension:" name="Kiendelezi cha faili la kipindi:"/>
+                <Item id="Workspace File Extension" name="Kiendelezi cha Faili la Eneo la Kazi"/>
+                <Item id="Multi-Instance" name="Programu Nyingi"/>
+                <Item id="Reverse Date Time Order" name="Pindua Mpangilio wa Tarehe na Saa"/>
+                <Item id="Custom Date Time Format" name="Muundo Maalum wa Tarehe na Saa"/>
+                <Item id="Workspace file extension:" name="Kiendelezi cha faili la eneo la kazi:"/>
+                <Item id="Import a Language File..." name="Leta Faili la Lugha..."/>
+                <Item id="Export the Language in Front..." name="Toa Lugha Iliyo Mbele..."/>
+                <Item id="Import language from:" name="Leta lugha kutoka:"/>
+                <Item id="Export language to:" name="Toa lugha hadi:"/>
+                <Item id="Delete Macro..." name="Futa Makro..."/>
+                <Item id="Delete macro number:" name="Futa makro namba:"/>
+                <Item id="Delete run command number:" name="Futa amri ya endesha namba:"/>
+                <Item id="Paste Special" name="Bandika Maalum"/>
+                <Item id="Paste HTML Content" name="Bandika Maudhui ya HTML"/>
+                <Item id="Copy Binary Content" name="Nakili Maudhui ya Binary"/>
+                <Item id="Cut Binary Content" name="Kata Maudhui ya Binary"/>
+                <Item id="Paste Binary Content" name="Bandika Maudhui ya Binary"/>
+                <Item id="Text Direction RTL" name="Mwelekeo wa Maandishi RTL"/>
+                <Item id="Text Direction LTR" name="Mwelekeo wa Maandishi LTR"/>
+                <Item id="Function Completion from File" name="Ukamilishaji wa Kazi kutoka Faili"/>
+                <Item id="Motions" name="Miondoko"/>
+                <Item id="Paragraph Up" name="Aya Juu"/>
+                <Item id="Paragraph Down" name="Aya Chini"/>
+                <Item id="Word Part Left" name="Sehemu ya Neno Kushoto"/>
+                <Item id="Word Part Right" name="Sehemu ya Neno Kulia"/>
+                <Item id="Transpose Lines" name="Badilisha Mpangilio wa Mistari"/>
+                <Item id="Insert Form Feed" name="Weka Form Feed"/>
+                <Item id="Scroll Line Up" name="Sogeza Mstari Juu"/>
+                <Item id="Scroll Line Down" name="Sogeza Mstari Chini"/>
+                <Item id="Scroll Page Up" name="Sogeza Ukurasa Juu"/>
+                <Item id="Scroll Page Down" name="Sogeza Ukurasa Chini"/>
+                <Item id="Centre the Caret's Line" name="Weka Mstari wa Kielekezi Katikati"/>
+                <Item id="Dark Mode Tone" name="Sauti ya Hali ya Giza"/>
+                <Item id="Black" name="Nyeusi"/>
+                <Item id="Red" name="Nyekundu"/>
+                <Item id="Green" name="Kijani"/>
+                <Item id="Blue" name="Bluu"/>
+                <Item id="Purple" name="Zambarau"/>
+                <Item id="Cyan" name="Samawati"/>
+                <Item id="Olive" name="Zaituni"/>
+                <Item id="Customized" name="Iliyobinafsishwa"/>
+                <Item id="Languages" name="Lugha"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

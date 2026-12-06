@@ -490,6 +490,10 @@ pub const BUNDLED: &[(&str, &str)] = &[
         include_str!("../../../localization/spanish.xml"),
     ),
     (
+        "swahili.xml",
+        include_str!("../../../localization/swahili.xml"),
+    ),
+    (
         "swedish.xml",
         include_str!("../../../localization/swedish.xml"),
     ),
