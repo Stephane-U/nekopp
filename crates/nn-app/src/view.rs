@@ -32,6 +32,31 @@
 //! second per frame when a minimap drag put forty of them on screen; only the
 //! seventy-eight columns that fit can be drawn, so only those are shaped, plus a
 //! margin that keeps a scroll from reshaping on every pixel.
+//!
+//! A style may name a face of its own, and this view draws one half of it. The
+//! *family* is free: the shaper takes one per run through `Attrs`, so a comment
+//! in `DejaVu Sans Mono` beside a keyword in the document's own face is one
+//! buffer with two families in it, and nothing else in the layout notices.
+//!
+//! The *size* is not free, and it is not drawn. One `Buffer` has one `Metrics`,
+//! and every number this file computes rests on it: `char_width` places the
+//! caret and converts a click back to a column, `line_height` is what the scroll,
+//! the selection and the wrap width are counted in, the gutter and the minimap
+//! measure with the same width, and the shape cache is keyed by `(line, segment)`
+//! with the metrics assumed constant. Drawing a nine-point comment on a
+//! fifteen-pixel line would take a buffer per size, a row whose height depends on
+//! which runs it happens to hold, and a caret that could no longer be placed by
+//! multiplying a column by one width -- and the wrap would have to be recomputed
+//! per run. So the document is drawn at the size the Font Size row and the zoom
+//! keys set, and a category's size is read, edited and saved without being
+//! drawn. A documented half that works beats a renderer that stutters on every
+//! line; the reference says the same where styles are described, and
+//! `nn-app::palette` from its own side.
+//!
+//! A run in a proportional family is as wide as its face makes it, and the two
+//! places that assume one character width say so: the caret is placed from the
+//! shaped row, which keeps it on the glyph, while the wrap point and the
+//! horizontal scroll are counted in the document's cells.
 
 use std::collections::HashMap;
 use std::ops::Range;
@@ -265,11 +290,21 @@ fn style_runs(styles: &[Style]) -> Vec<(usize, Style)> {
 
 /// Cuts `text` into one slice per run, each carrying its own colour and face.
 ///
-/// The face is the two attributes a shaper can be asked for -- bold and italic
-/// -- and it is asked of the family the document already uses, so an italic
-/// keyword is the italic member of the same monospace face rather than another
-/// font. The third attribute, underline, cannot be shaped at all: glyphon draws
-/// glyphs and nothing under them, so [`EditorView::underline_rects`] draws it.
+/// The face is the two attributes a shaper can be asked for -- bold and italic --
+/// and the family the run is drawn in, which the palette resolves to the
+/// document's own when the table names none or names one this machine has not
+/// installed. So an italic keyword in a table that says nothing about a family is
+/// the italic member of the same monospace face, and a comment in `DejaVu Sans
+/// Mono` is that face and nothing else. The third attribute, underline, cannot be
+/// shaped at all: glyphon draws glyphs and nothing under them, so
+/// [`EditorView::underline_rects`] draws it.
+///
+/// What is *not* here is a size. A run is shaped into the line's one `Buffer`,
+/// which has one `Metrics`, and every number around it -- the character width the
+/// caret is placed by, the row height, the gutter, the cache's key -- is built on
+/// that one metrics; a second size would be a second buffer and a row whose
+/// height depends on what it holds. `palette` says the same thing from its own
+/// side, and the reference says it where a reader looks for styles.
 fn spans<'a>(
     text: &'a str,
     runs: &[(usize, Style)],
@@ -292,8 +327,12 @@ fn spans<'a>(
         let end = chars.peek().map_or(text.len(), |&(b, _)| b);
         if begin < end {
             let attributes = palette.attributes(style);
+            // The family the table named, when this machine has it; the
+            // document's own otherwise, which is what an empty row and a font
+            // from another machine both come to.
+            let face_family = palette.family(style).unwrap_or(family);
             let mut attrs = Attrs::new()
-                .family(family)
+                .family(face_family)
                 .color(palette.color(style).to_cosmic());
             if attributes.bold {
                 attrs = attrs.weight(Weight::BOLD);
@@ -3487,6 +3526,43 @@ mod tests {
         assert_eq!(cut[1].0, "main");
         assert_eq!(cut[1].1.weight, Weight::NORMAL);
         assert_eq!(cut[1].1.style, Face::Normal);
+    }
+
+    /// A palette whose table for Rust draws `slot` in `family`, resolved against
+    /// the fonts this machine has.
+    fn palette_in(slot: Style, family: &str) -> Palette {
+        let mut set = nn_core::stylers::Stylers::new("stylers");
+        let mut table = nn_core::stylers::LangStyles::new("rust", "Rust");
+        table.set(
+            slot,
+            Some(nn_core::stylers::Category::default().with_family(Some(family))),
+        );
+        set.tables.push(table);
+        Palette::styled(Theme::default(), &set, "Rust").with_faces(&crate::fonts::font_system())
+    }
+
+    #[test]
+    fn a_family_of_a_category_reaches_the_attrs_of_its_run() {
+        // The family half of a category's face is free: the shaper takes one per
+        // run, so the keyword is drawn in the face the table names and the rest of
+        // the line in the document's own.
+        let palette = palette_in(style::KEYWORD, "Neko Hangul");
+        let runs = vec![(0, style::KEYWORD), (3, style::DEFAULT)];
+        let cut = spans("fn main", &runs, &palette, Family::Monospace);
+        assert_eq!(cut.len(), 2);
+        assert_eq!(cut[0].1.family, Family::Name("Neko Hangul"));
+        assert_eq!(cut[1].1.family, Family::Monospace);
+    }
+
+    #[test]
+    fn a_family_nothing_has_draws_the_document_s_own_face() {
+        // A file from another machine names a font this one has not got. The run
+        // is the document's face rather than a substitution the shaper would
+        // pick on its own, which is what the palette resolves the name away.
+        let palette = palette_in(style::COMMENT, "Some Face Nobody Has");
+        let runs = vec![(0, style::COMMENT)];
+        let cut = spans("# x", &runs, &palette, Family::Monospace);
+        assert_eq!(cut[0].1.family, Family::Monospace);
     }
 
     #[test]

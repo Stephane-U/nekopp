@@ -32,12 +32,34 @@
 //! A theme has no opinion about them, which is why [`Palette::new`] sets none of
 //! the three and a fresh install draws exactly the plain face it always drew.
 //!
+//! A category may also name a *face*, and the family half of that lives here for
+//! the third time for the same reason: the shaper is handed one family per run,
+//! so the palette is what answers which family a run belongs to. Type is a
+//! `Family` the shaper can be asked for, resolved against the fonts this machine
+//! has -- a name nothing installed falls back to the document's own face, which
+//! is `None` here -- and it is resolved once, when the palette is built, because
+//! the answer only changes when the set or the machine's fonts do.
+//!
+//! The size half of a face is deliberately **not** here. One `Buffer` has one
+//! `Metrics`, and every number the view computes -- the character width the caret
+//! is placed by, the row height the scroll and the selection are measured in, the
+//! gutter, the minimap, the shape cache's key -- is built on that one metrics. A
+//! second size on a line would need a buffer per size and a row whose height
+//! depends on which runs it holds, and every column boundary would stop being a
+//! multiple of one character width. So a category's size is read, edited and
+//! saved, and the document is drawn at the size the Zoom rows set. That is a
+//! choice rather than an oversight, and it is written down here and in the
+//! reference instead of being left to be discovered from a `stylers.xml` that
+//! says nine points and a page that draws fifteen pixels.
+//!
 //! The one judgement call is [`MIN_CONTRAST`]. A language file is written
 //! against *some* theme -- usually Notepad++'s light default -- and applying its
 //! colours verbatim in a dark theme produces black text on a near-black
 //! background. Refusing them all would make the import pointless. So a colour
 //! within [`MIN_CONTRAST`] of the background is replaced by the theme's colour
 //! for that role, and everything else is honoured.
+
+use cosmic_text::{Family, FontSystem};
 
 use nn_core::style;
 use nn_core::stylers::Stylers;
@@ -99,6 +121,8 @@ pub struct Palette {
     pub theme: Theme,
     syntax: [Rgb; style::COUNT],
     attributes: [Attributes; style::COUNT],
+    /// The face a slot asks the shaper for, or `None` for the document's own.
+    faces: [Option<Family<'static>>; style::COUNT],
 }
 
 impl Palette {
@@ -123,6 +147,7 @@ impl Palette {
             theme,
             syntax,
             attributes: [Attributes::NONE; style::COUNT],
+            faces: [None; style::COUNT],
         }
     }
 
@@ -147,7 +172,16 @@ impl Palette {
             // from the same chain: a table that says `bold` and no colour means
             // bold in the theme's ink.
             if let Some(category) = set.category(language, slot as Style) {
-                palette.attributes[slot] = Attributes::of(category);
+                palette.attributes[slot] = Attributes::of(category.clone());
+                // The name is kept as the file spelled it and resolved by
+                // [`Palette::with_faces`], which is the one place that can ask
+                // the font database whether it is there. Interned rather than
+                // owned because a `Family` borrows its name and a palette is
+                // rebuilt on every edit of the set.
+                palette.faces[slot] = category
+                    .family
+                    .as_deref()
+                    .map(|name| Family::Name(crate::fonts::remember(name)));
             }
         }
         palette
@@ -173,6 +207,34 @@ impl Palette {
             self.syntax[index as usize] = Rgb::new(colour.r, colour.g, colour.b);
         }
         self
+    }
+
+    /// The palette with each slot's face resolved against what this machine has.
+    ///
+    /// A family a `stylers.xml` names may be a font this machine has never had:
+    /// the file came from elsewhere, and refusing it would make the import
+    /// pointless. So a name the font database does not know becomes `None`,
+    /// which is the document's own face -- the run is drawn exactly as it would
+    /// be if the row had named nothing, rather than in whatever face the shaper
+    /// would substitute or in a row of boxes.
+    ///
+    /// Asks [`crate::fonts::family`], so the comparison ignores case and the
+    /// answer carries the database's own spelling. Done once per palette rather
+    /// than once per run: the question is about the machine's fonts, which do
+    /// not change between two lines of one frame.
+    pub fn with_faces(mut self, font_system: &FontSystem) -> Palette {
+        for face in &mut self.faces {
+            let Some(Family::Name(name)) = *face else {
+                continue;
+            };
+            *face = crate::fonts::family(font_system, name);
+        }
+        self
+    }
+
+    /// The face a style index is drawn in, or `None` for the document's own.
+    pub fn family(&self, style: Style) -> Option<Family<'static>> {
+        self.faces.get(style as usize).copied().flatten()
     }
 
     /// The colour for a style index.
@@ -269,6 +331,65 @@ mod tests {
         );
         set.tables.push(table);
         set
+    }
+
+    /// A set whose table for `language` gives `slot` the family `family`.
+    fn set_with_family(language: &str, label: &str, slot: Style, family: &str) -> Stylers {
+        let mut set = Stylers::new("stylers");
+        let mut table = nn_core::stylers::LangStyles::new(language, label);
+        table.set(
+            slot,
+            Some(nn_core::stylers::Category::default().with_family(Some(family))),
+        );
+        set.tables.push(table);
+        set
+    }
+
+    #[test]
+    fn a_category_that_names_an_installed_family_reaches_its_slot_only() {
+        // The face a table names is the slot's, like its colour and its three
+        // bits: `Neko Hangul` is the face the program brings, so it is installed
+        // wherever this test runs.
+        let font_system = crate::fonts::font_system();
+        let set = set_with_family("python", "Python", style::COMMENT, "Neko Hangul");
+        let palette = Palette::styled(Theme::DARK, &set, "Python").with_faces(&font_system);
+        assert_eq!(
+            palette.family(style::COMMENT),
+            Some(cosmic_text::Family::Name("Neko Hangul"))
+        );
+        // Every other slot is the document's own face, and so is a language the
+        // set has no table for.
+        for slot in [style::DEFAULT, style::KEYWORD, style::STRING] {
+            assert_eq!(palette.family(slot), None, "slot {slot}");
+        }
+        let other = Palette::styled(Theme::DARK, &set, "C++").with_faces(&font_system);
+        assert_eq!(other.family(style::COMMENT), None);
+    }
+
+    #[test]
+    fn a_family_this_machine_has_not_falls_back_to_the_document_s() {
+        // The file came from somewhere else and names a font nothing here has.
+        // The palette is what turns that into the document's own face rather
+        // than a substitution the shaper would pick.
+        let font_system = crate::fonts::font_system();
+        let set = set_with_family("python", "Python", style::KEYWORD, "Some Face Nobody Has");
+        let palette = Palette::styled(Theme::DARK, &set, "Python").with_faces(&font_system);
+        assert_eq!(palette.family(style::KEYWORD), None);
+        // Before the resolution the name is what the file said, which is what a
+        // test without a font system sees.
+        let unresolved = Palette::styled(Theme::DARK, &set, "Python");
+        assert_eq!(
+            unresolved.family(style::KEYWORD),
+            Some(cosmic_text::Family::Name("Some Face Nobody Has"))
+        );
+        // And a family name is matched without regard to case.
+        let set = set_with_family("python", "Python", style::KEYWORD, "neko hangul");
+        let palette = Palette::styled(Theme::DARK, &set, "Python").with_faces(&font_system);
+        assert_eq!(
+            palette.family(style::KEYWORD),
+            Some(cosmic_text::Family::Name("Neko Hangul")),
+            "the database's own spelling is what the shaper is asked for"
+        );
     }
 
     #[test]

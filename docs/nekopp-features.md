@@ -3189,6 +3189,27 @@ family or size per category is a table of escapes the cell grid cannot hold. The
 file it writes is the same file, so a face set in the window survives a save from
 either front-end.
 
+The window draws the family and not the size. cosmic-text takes a family per run,
+so a comment set in `DejaVu Sans Mono` is drawn in that face beside a keyword in
+the document's own, on the same line and in the same buffer, and a family nothing
+here has installed is drawn in the document's face -- the same fallback the box
+makes when it shows the row. The size is carried, read, edited and saved, and not
+drawn: one buffer has one set of metrics, and the character width that places the
+caret, the row height the scroll and the selection are counted in, the gutter, the
+minimap and the wrap width all come from it, so a second size on a line would need
+a buffer per size, a row whose height depends on which runs it holds, and a caret
+that could no longer be placed by multiplying a column by one width. A documented
+half that works beats a renderer that stutters on every line, and the view's own
+module documentation says the same thing from the side that would have to pay for
+it.
+
+One consequence is worth saying rather than leaving to be found: the columns this
+build computes are the document's monospace cells, so a run drawn in a proportional
+family is as wide as its face makes it. The caret follows the shaped row rather
+than the count, which keeps it on the glyph; the wrap point and the horizontal
+scroll are counted in cells, so such a run can run past the column a break was
+computed at.
+
 Overrides are stored sparsely: only slots that differ from the theme's palette are
 written to the settings file. That is what makes switching between light and dark
 keep the user's edits on top of whichever base they picked. A theme import from

@@ -12412,7 +12412,12 @@ impl State {
     /// assuming the focused one speaks for the window.
     fn sync_palette(&mut self) {
         let theme = self.view.theme();
+        // The palette a document is drawn with carries a face per category as
+        // well as a colour, and which faces exist is a question for the font
+        // database: the one place that has it is the renderer, so the palette is
+        // asked to resolve its names on the way to the view.
         let palette = self.palette_for(self.tab().language);
+        let palette = palette.with_faces(self.renderer.font_system());
         self.view.set_palette(palette);
 
         let langs = &self.langs;
@@ -12432,6 +12437,7 @@ impl State {
                 }
                 (_, label) => Palette::styled(theme, &self.stylers, &label),
             };
+            let palette = palette.with_faces(self.renderer.font_system());
             pane.view.set_palette(palette);
         }
     }

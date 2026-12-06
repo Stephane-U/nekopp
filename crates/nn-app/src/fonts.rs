@@ -147,7 +147,7 @@ pub fn family(font_system: &FontSystem, name: &str) -> Option<Family<'static>> {
     installed(font_system)
         .into_iter()
         .find(|family| family.eq_ignore_ascii_case(wanted))
-        .map(|family| Family::Name(intern(&family)))
+        .map(|family| Family::Name(remember(&family)))
 }
 
 /// A copy of `name` that lives as long as the process, so a [`Family`] can name
@@ -157,8 +157,9 @@ pub fn family(font_system: &FontSystem, name: &str) -> Option<Family<'static>> {
 /// family a style table carries came from a file and lives in a `String`. Copying
 /// each distinct name once is what lets the two meet without the renderer
 /// rebuilding a table of names every frame. What is kept is a handful of family
-/// names, which is bytes rather than a leak that grows with the frames.
-fn intern(name: &str) -> &'static str {
+/// names -- the nine a table can hold, and whatever the dialog walks -- which is
+/// bytes rather than a leak that grows with the frames.
+pub fn remember(name: &str) -> &'static str {
     static NAMES: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
     let mut names = NAMES
         .get_or_init(|| Mutex::new(HashSet::new()))
