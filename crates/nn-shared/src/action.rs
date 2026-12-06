@@ -362,6 +362,13 @@ pub enum Action {
     /// is a list to choose from, not a knob to turn, and the menu can
     /// only show what each row does if each row is its own action.
     Theme(usize),
+    /// Switch the interface to the `n`th translation the Settings menu lists.
+    ///
+    /// The first entry is English -- the empty file name -- because a reader who
+    /// picked a language they cannot read has to be able to pick their way back.
+    /// Like [`Action::Theme`], one action per row rather than a "next language"
+    /// command: the list is what the menu draws, and a press decides.
+    InterfaceLanguage(usize),
     GotoLine,
     ToggleBookmark,
     NextBookmark,
@@ -829,6 +836,7 @@ impl Action {
             Action::TextDirectionLtr => "text_direction_ltr",
             Action::ToggleTheme => "toggle_theme",
             Action::Theme(_) => "theme",
+            Action::InterfaceLanguage(_) => "interface_language",
             Action::GotoLine => "goto_line",
             Action::ToggleBookmark => "toggle_bookmark",
             Action::NextBookmark => "next_bookmark",

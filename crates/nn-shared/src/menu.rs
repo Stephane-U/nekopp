@@ -366,6 +366,7 @@ pub fn action_from_name(name: &str) -> Option<Action> {
 }
 
 pub const LANGUAGE_MENU: usize = 5;
+pub const SETTINGS_MENU: usize = 6;
 pub const MACRO_MENU: usize = 8;
 pub const RUN_MENU: usize = 9;
 pub const PLUGIN_MENU: usize = 10;
@@ -402,6 +403,12 @@ pub struct Contents<'a> {
     pub language_plugins: &'a [(usize, String)],
     /// The themes, in the order the preference row steps through them.
     pub themes: &'a [&'a str],
+    /// The interface translations, English first, as `(file, label)`.
+    ///
+    /// The file name is what the settings store; the label is what the menu
+    /// draws. Empty for a front-end that offers no list, and then the Settings
+    /// menu has no Languages submenu.
+    pub interface_languages: &'a [(String, String)],
 }
 
 /// The whole menu bar, in bar order.
@@ -450,7 +457,7 @@ pub fn menus(contents: Contents<'_>) -> Vec<Menu> {
         Menu {
             title: "Settings".to_string(),
             english: "Settings",
-            items: settings_items(contents.themes),
+            items: settings_items(contents.themes, contents.interface_languages),
         },
         Menu {
             title: "Tools".to_string(),
@@ -1445,10 +1452,32 @@ pub fn file_items(recent: &[String], submenu: bool) -> Vec<Item> {
 /// labels belong to the settings, and a menu builder that assumed them would be
 /// the second copy of that list. `Action::Theme(n)` carries the position in this
 /// slice, so the two agree by construction.
-pub fn settings_items(themes: &[&str]) -> Vec<Item> {
-    vec![
+///
+/// `interface_languages` is the same shape for the translations: `("", "English")`
+/// first, then one row per localization file, in the order the Preferences
+/// Language row offers them. Empty means "this front-end has no list to offer",
+/// and then the submenu is not there at all rather than an empty arrow. The two
+/// submenus stand together under Preferences because they are the same kind of
+/// decision -- how the window looks and what it says -- and both are a list to
+/// choose from, which is what the Language menu above them already does for the
+/// document.
+pub fn settings_items(
+    themes: &[&str],
+    interface_languages: &[(String, String)],
+) -> Vec<Item> {
+    let languages: Vec<Item> = interface_languages
+        .iter()
+        .enumerate()
+        .map(|(index, (_, label))| Item::new(label.clone(), Action::InterfaceLanguage(index)))
+        .collect();
+    let mut items = vec![
         Item::new("Preferences...", Action::Preferences),
         Item::new("Style Configurator...", Action::StyleConfigurator),
+    ];
+    if !languages.is_empty() {
+        items.push(Item::submenu("Languages", languages));
+    }
+    items.extend(vec![
         Item::submenu(
             "Theme",
             themes
@@ -1484,7 +1513,8 @@ pub fn settings_items(themes: &[&str]) -> Vec<Item> {
         // such row because it has no such store.
         Item::new("Forget Learned Words", Action::ForgetLearnedWords),
         Item::new("Edit Popup ContextMenu", Action::EditContextMenu),
-    ]
+    ]);
+    items
 }
 
 /// The rows Notepad++ keeps outside the letter groups.

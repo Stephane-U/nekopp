@@ -157,6 +157,10 @@ impl Menus {
             language_problems,
             language_plugins,
             themes: &themes,
+            // The terminal offers no interface-language row: its Preferences
+            // dialog has the Language row, and a menu of translations in a
+            // terminal would be a second list to keep in step for one shell.
+            interface_languages: &[],
         });
         for menu in &mut menus {
             fill_shortcuts(keymap, &[], &mut menu.items, erase);

@@ -1318,6 +1318,7 @@ pub fn run(action: Action, host: &mut impl Host) {
             | Action::TextDirectionLtr
             | Action::TextDirectionRtl
             | Action::Theme(..)
+            | Action::InterfaceLanguage(..)
             | Action::ToggleMinimap
             | Action::ToggleTheme
             | Action::ToggleToolbar

@@ -46,7 +46,7 @@ pub use nn_shared::action::{Action, BrowserKind, MatchMode, Sort, WindowSort};
 // `MenuBar`, the shaped buffers, the panel arithmetic -- plus the two passes that
 // fill a column from outside: the keymap's chords and the catalogue's labels.
 pub use nn_shared::menu::{
-    LANGUAGE_MENU, MACRO_MENU, PLUGIN_MENU, RUN_MENU,
+    LANGUAGE_MENU, MACRO_MENU, PLUGIN_MENU, RUN_MENU, SETTINGS_MENU,
     edit_items, encoding_items, file_items, help_items, language_items_with,
     line_operation_items, macro_items, multi_select_items, row_items, run_items,
     same_rows, search_items, settings_items, tools_items, view_items, window_items,
@@ -555,6 +555,26 @@ impl MenuBar {
             return;
         }
         self.menus[LANGUAGE_MENU].items = items;
+        relabel(self.catalog.as_ref(), &mut self.menus);
+        self.refresh_shortcuts();
+        self.close();
+    }
+
+    /// Replaces the translations the Settings menu's Languages submenu offers.
+    ///
+    /// The list is the Preferences Language row's own, English first, so the two
+    /// cannot disagree about which languages exist or what they are called.
+    /// Rebuilding the whole Settings table rather than inserting one row keeps
+    /// the positions that `Action::Theme(n)` and `Action::InterfaceLanguage(n)`
+    /// count on: both index into the submenus this table builds.
+    pub fn set_interface_languages(&mut self, languages: &[(String, String)]) {
+        let labels = theme_labels();
+        let themes: Vec<&str> = labels.iter().map(String::as_str).collect();
+        let items = nn_shared::menu::settings_items(&themes, languages);
+        if same_rows(&self.menus[SETTINGS_MENU].items, &items) {
+            return;
+        }
+        self.menus[SETTINGS_MENU].items = items;
         relabel(self.catalog.as_ref(), &mut self.menus);
         self.refresh_shortcuts();
         self.close();
@@ -2555,6 +2575,50 @@ mod tests {
             "the rows are labelled in the same order the row steps"
         );
         assert!(theme.children.len() >= ThemeChoice::ALL.len());
+    }
+
+    #[test]
+    fn the_settings_menu_lists_the_translations_under_preferences() {
+        // The row is built from the list the app hands in, English first, and
+        // the action carries the position in that list -- the same contract the
+        // Theme rows above it keep.
+        let mut b = bar();
+        assert!(
+            !b.menus[SETTINGS_MENU]
+                .items
+                .iter()
+                .any(|item| item.label == "Languages"),
+            "no list handed in, no row to open"
+        );
+        b.set_interface_languages(&[
+            (String::new(), "English".to_string()),
+            ("french.xml".to_string(), "French".to_string()),
+            ("german.xml".to_string(), "German".to_string()),
+        ]);
+        let items = &b.menus[SETTINGS_MENU].items;
+        let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
+        assert_eq!(labels[0], "Preferences...");
+        assert_eq!(labels[1], "Style Configurator...");
+        assert_eq!(
+            labels[2], "Languages",
+            "the two submenus stand together under Preferences"
+        );
+        assert_eq!(labels[3], "Theme");
+        let row = &items[2];
+        let offered: Vec<&str> = row.children.iter().map(|c| c.label.as_str()).collect();
+        assert_eq!(offered, ["English", "French", "German"]);
+        let actions: Vec<Action> = row.children.iter().map(|c| c.action).collect();
+        assert_eq!(
+            actions,
+            [
+                Action::InterfaceLanguage(0),
+                Action::InterfaceLanguage(1),
+                Action::InterfaceLanguage(2)
+            ]
+        );
+        // Empty means English, which is how a reader who picked a language they
+        // cannot read finds their way back.
+        assert_eq!(row.children[0].action.name(), "interface_language");
     }
 
     #[test]

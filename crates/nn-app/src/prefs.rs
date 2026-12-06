@@ -320,6 +320,15 @@ impl Preferences {
             .collect();
     }
 
+    /// The translations the Language row offers, English first.
+    ///
+    /// The window's Settings menu draws the same list, so it is read from here
+    /// rather than built a second time: `(file, label)`, with the empty file
+    /// name standing for English.
+    pub fn languages(&self) -> &[(String, String)] {
+        &self.languages
+    }
+
     /// Swaps in a localization, or clears it with `None`.
     pub fn set_catalog(&mut self, catalog: Option<Catalog>) {
         self.catalog = catalog;

@@ -3136,6 +3136,11 @@ impl State {
     fn apply_language(&mut self) {
         let dir = nn_app::paths::config_file("localization");
         self.prefs.set_languages(&Catalog::languages(dir.as_deref()));
+        // The Settings menu's Languages submenu is the same list, so it is
+        // rebuilt here rather than kept beside it: a localization dropped in
+        // while the editor runs is a row the next redraw shows.
+        let offered = self.prefs.languages().to_vec();
+        self.menu.set_interface_languages(&offered);
         let catalog = match self.settings.language.as_deref() {
             Some(file) => match Catalog::load(dir.as_deref(), file) {
                 Ok(catalog) => Some(catalog),
@@ -9898,6 +9903,27 @@ impl State {
             .set_message(Some(format!("Theme: {}", row.label())));
     }
 
+    /// Switches the interface to the translation the Settings menu names.
+    ///
+    /// The row carries the position in the Preferences Language list, so the
+    /// choice is read from there rather than from a second copy of the names.
+    /// An empty file name is English; `apply_settings` reloads the catalogue and
+    /// so relabels the whole window, menus included, on the press.
+    fn choose_interface_language(&mut self, index: usize) {
+        let Some((file, label)) = self.prefs.languages().get(index).cloned() else {
+            return;
+        };
+        let mut settings = self.settings.clone();
+        settings.language = if file.is_empty() { None } else { Some(file) };
+        if settings.language == self.settings.language {
+            return;
+        }
+        self.prefs.set_settings(settings);
+        self.apply_settings();
+        let message = format!("Language: {label}");
+        self.status.set_message(Some(message));
+    }
+
     /// Draws the theme row under the highlight, without recording it.
     ///
     /// A palette is judged by looking at it, and twenty-one of them read one
@@ -15308,6 +15334,7 @@ impl nn_shared::host::Host for State {
             }
             Action::ToggleTheme => self.toggle_theme(),
             Action::Theme(index) => self.choose_theme_row(index),
+            Action::InterfaceLanguage(index) => self.choose_interface_language(index),
             Action::ImportNotepad => self.import_prompt(),
             Action::Language(index) => self.set_language(Language::Udl(index)),
             Action::LanguagePlain => self.set_language(Language::Plain),
