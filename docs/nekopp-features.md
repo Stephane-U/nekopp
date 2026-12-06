@@ -3320,6 +3320,13 @@ repaints the window on the press: the chrome, the toolbar, the gutter and the
 text, in both panes of a split. Nothing waits for a restart, which is what makes
 the list worth browsing -- a palette is a thing you judge by looking at it.
 
+Looking is the point, so the menu previews: the row under the pointer is drawn
+as soon as it is reached, without being recorded. Leaving the row, pressing
+Escape or clicking elsewhere puts back the theme the settings name, and only the
+pick writes one down -- a hover that recorded itself would leave the editor in
+whatever palette the pointer crossed last. The terminal has no pointer, so its
+menu waits for Enter like every other row there.
+
 ## Playground
 
 "View > Playground" (`Ctrl+Alt+K`) hands the window to a page: a line-number

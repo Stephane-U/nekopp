@@ -1513,6 +1513,12 @@ struct State {
     /// One for the process rather than one per document: there is one program
     /// installed, whichever tab has the caret.
     updates: nn_shared::update::Flow,
+    /// The theme row the pointer is on, when a menu is previewing one.
+    ///
+    /// `Some` while a `Settings > Theme` row is under the highlight: the screen
+    /// is drawn in that palette and the settings still name the recorded one, so
+    /// leaving the row or closing the menu puts the reader back where they were.
+    theme_preview: Option<usize>,
     /// Whether the question on screen is the updater's.
     ///
     /// The updater borrows the Confirm box and the About sheet rather than
@@ -2795,6 +2801,7 @@ impl State {
                 nn_core::paths::config_app_dir().as_deref(),
             ),
             updates,
+            theme_preview: None,
             pending_update: false,
             update_box: false,
             clipboard_history: nn_shared::clipboard::History::new(),
@@ -6188,6 +6195,9 @@ impl State {
     }
 
     fn render(&mut self) {
+        // A theme row under the highlight is drawn in its own palette before
+        // anything else is decided, so the frame is one palette from end to end.
+        self.update_theme_preview();
         // The document this frame is drawn for is the one the reader is in, so
         // this is where the order of the two document lists is told. Every path
         // that switches tabs -- a chord, a row of the list, a click on the strip,
@@ -9857,6 +9867,9 @@ impl State {
     /// "Dark" in the menu used to be told nothing while the screen kept the
     /// imported colours.
     fn choose_theme_row(&mut self, index: usize) {
+        // The pick is the recorded theme from here, so the preview stops being a
+        // separate thing: everything below draws and writes what was chosen.
+        self.theme_preview = None;
         let Some(row) = nn_shared::themes::rows().get(index).cloned() else {
             return;
         };
@@ -9883,6 +9896,66 @@ impl State {
         self.apply_settings();
         self.status
             .set_message(Some(format!("Theme: {}", row.label())));
+    }
+
+    /// Draws the theme row under the highlight, without recording it.
+    ///
+    /// A palette is judged by looking at it, and twenty-one of them read one
+    /// menu at a time is not a way to look. The row under the pointer is drawn
+    /// as soon as it is reached; leaving it, or closing the menu, puts the theme
+    /// the settings name back, and only the pick writes one down. Called from
+    /// every frame, and acts only when the row under the highlight changed.
+    fn update_theme_preview(&mut self) {
+        let target = if self.menu.is_open() {
+            match self.menu.hovered_action() {
+                Some(Action::Theme(index)) => Some(index),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        if target == self.theme_preview {
+            return;
+        }
+        self.theme_preview = target;
+        match target {
+            Some(index) => self.preview_theme(index),
+            None => self.restore_recorded_theme(),
+        }
+    }
+
+    /// The theme a row names, drawn without touching the settings.
+    ///
+    /// The list is built from the themes folder each time, which is a scan of a
+    /// handful of files once per row crossed rather than once per pixel, and it
+    /// keeps the preview on the same rows the menu was built from.
+    fn preview_theme(&mut self, index: usize) {
+        let Some(row) = nn_shared::themes::rows().get(index).cloned() else {
+            return;
+        };
+        if let Some(choice) = row.choice() {
+            let mut settings = self.settings.clone();
+            settings.theme = choice;
+            settings.theme_path = None;
+            self.apply_theme(nn_shared::theme::settings_theme(&settings, self.system_light));
+            return;
+        }
+        if let Some(path) = row.path() {
+            // A file that will not parse previews nothing: the pick refuses it
+            // with a sentence, and a hover has no business saying anything.
+            if let Some(theme) = nn_shared::theme::saved_theme(&path.to_string_lossy()) {
+                self.apply_theme(nn_shared::tone::toned(theme, self.settings.tone));
+            }
+        }
+    }
+
+    /// Puts the theme the settings name back on the screen.
+    fn restore_recorded_theme(&mut self) {
+        self.apply_theme(nn_shared::theme::settings_theme(
+            &self.settings,
+            self.system_light,
+        ));
+        self.apply_saved_theme();
     }
 
     /// Flips between the dark and the light palette.

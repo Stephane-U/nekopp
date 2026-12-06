@@ -956,6 +956,16 @@ impl MenuBar {
         true
     }
 
+    /// The action of the row the pointer, or the keyboard, is on.
+    ///
+    /// The deepest open level, because a submenu's rows are the ones under the
+    /// highlight once it is open. A separator and a greyed row answer nothing:
+    /// neither can be run, so neither is a thing to show a preview of.
+    pub fn hovered_action(&self) -> Option<Action> {
+        let item = self.level_items(self.path.len()).get(self.hover?)?;
+        (item.enabled && !item.separator).then_some(item.action)
+    }
+
     /// Handles a click. Returns the action to run, if the click hit an item.
     ///
     /// A click on a title opens or closes that menu; a click elsewhere closes it.
@@ -1468,6 +1478,36 @@ mod tests {
             8.0,
             Keymap::default(),
         )
+    }
+
+    #[test]
+    fn the_highlighted_row_answers_its_action_and_a_line_answers_nothing() {
+        // What a preview asks: the row under the highlight, and nothing else.
+        // A separator is a line rather than a row to run, and a greyed row is a
+        // sentence, so neither may answer -- a preview of one would draw a theme
+        // the pick then refuses.
+        let mut bar = submenu_bar();
+        bar.prepare(&mut FontSystem::new());
+        assert_eq!(bar.hovered_action(), None, "nothing highlighted yet");
+        bar.open_menu(0);
+        bar.hover = Some(0);
+        assert_eq!(bar.hovered_action(), Some(Action::New));
+        // The separator lives in the submenu, which is the level the pointer is
+        // on once the submenu is open.
+        bar.path = vec![1];
+        let line = bar
+            .level_items(1)
+            .iter()
+            .position(|item| item.separator)
+            .expect("a separator in the fixture");
+        bar.hover = Some(line);
+        assert_eq!(bar.hovered_action(), None);
+        // And a row of the submenu does answer, so the level the test reads is
+        // the one that holds the rows.
+        bar.hover = Some(0);
+        assert_eq!(bar.hovered_action(), Some(Action::OpenContainingFolder));
+        bar.hover = Some(bar.level_items(1).len());
+        assert_eq!(bar.hovered_action(), None, "a row past the end");
     }
 
     #[test]
