@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Samogitian (Samogitian), imported from Notepad++'s
+     samogitian.xml by packaging/import-npp-localization.py.
+     71 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Samogitian" english="Samogitian" filename="samogitian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Failaa"/>
+                <Item id="Edit" name="Keistea"/>
+                <Item id="Search" name="Eaishkuotea"/>
+                <Item id="View" name="Ruodiitea"/>
+                <Item id="Encoding" name="Format's"/>
+                <Item id="Language" name="Shnekta"/>
+                <Item id="Settings" name="Nostatimaa"/>
+                <Item id="Run" name="Veakdiitea..."/>
+                <Item id="New" name="Koortea Ctrl+N"/>
+                <Item id="Open..." name="Atdariitea Ctrl+O"/>
+                <Item id="Save" name="Sauguotea Ctrl+S"/>
+                <Item id="Save As..." name="Keateep Sauguotea .."/>
+                <Item id="Save All" name="Veasas Sauguotea Ctrl+Shift+S"/>
+                <Item id="Close" name="Sheaata Ozhdariitea Ctrl+W"/>
+                <Item id="Close All" name="Veasas  Ozhdariitea"/>
+                <Item id="Print..." name="Spausdintea... Ctrl+P"/>
+                <Item id="Exit" name="Pabonga"/>
+                <Item id="Undo" name="Atshaukt' Ctrl+Z"/>
+                <Item id="Redo" name="Atstatiitea Ctrl+Y"/>
+                <Item id="Cut" name="Eashkearpt' Ctrl+X"/>
+                <Item id="Copy" name="Pasdaugeantea Ctrl+C"/>
+                <Item id="Paste" name="Keeltea Ctrl+V"/>
+                <Item id="Delete" name="Eashtriintea Del"/>
+                <Item id="Select All" name="Veaskou Zheamietea Ctrl+A"/>
+                <Item id="Find..." name="Eaiskuot'... Ctrl+F"/>
+                <Item id="Find Next" name="Keaata Eaiskuotea F3"/>
+                <Item id="Replace..." name="Keist'... Ctrl+H"/>
+                <Item id="Go to..." name="Eitea ea... Ctrl+G"/>
+                <Item id="Toggle Bookmark" name="Veait' Atmiint' Ctrl+F2"/>
+                <Item id="Next Bookmark" name="Veait' Keat' Atmiint' F2"/>
+                <Item id="Previous Bookmark" name="Veait' Boovus' Atmiint' Shift+F2"/>
+                <Item id="Clear All Bookmarks" name="Veait's Veasas Ozhmeaarshtea"/>
+                <Item id="Word wrap" name="Tekst' liigiout'"/>
+                <Item id="Show All Characters" name="Zheanklos veasos ruodiit"/>
+                <Item id="Show Indent Guide" name="Zhiim's Tabuliaveam'"/>
+                <Item id="Show End of Line" name="Skeartoka eilooteas roudiit'"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Didint' Ctrl-pelies ratok's aukshtiin"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Mazhint' Ctrl-pelies ratok's zhemiin"/>
+                <Item id="Distraction Free Mode" name="Long's kalbuos naujuos apeapreazheaama"/>
+                <Item id="Move to Other View" name="Ean vaizd' keaat'"/>
+                <Item id="Clone to Other View" name="Vaizd's dveagob's"/>
+                <Item id="Windows (CR LF)" name="Windows formato veerstea"/>
+                <Item id="Unix (LF)" name="UNIX  formato veerstea"/>
+                <Item id="Macintosh (CR)" name="MAC  formato veerstea"/>
+                <Item id="Style Configurator..." name="Reankeaniis Steaalio..."/>
+                <Item id="Run..." name="Veakdiitea..."/>
+                <Item id="ANSI" name="ANSI kodout'"/>
+                <Item id="Match Whole Word Only" name="Zhuodee eashteasea"/>
+                <Item id="Rename..." name="Keist'"/>
+                <Item id="Show Space and Tab" name="Zheaanklos tarpa ear tabuliaveaam ruodiit'"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 Big Endian kodout'"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 Little Endian kodout'"/>
+                <Item id="UTF-8" name="MAC formato kodout'"/>
+                <Item id="UTF-8-BOM" name="UTF-8 kodout'"/>
+                <Item id="Print" name="Spausdintea... Ctrl+P"/>
+                <Item id="Open" name="Atdariitea Ctrl+O"/>
+                <Item id="Replace" name="Keist'... Ctrl+H"/>
+                <Item id="Replace All" name="Veasos Keistea"/>
+                <Item id="Find" name="Eaiskuot'... Ctrl+F"/>
+                <Item id="Edit..." name="Keistea"/>
+                <Item id="Count" name="Skaichiuotea"/>
+                <Item id="Mark All" name="Veasas Eaishkuotea"/>
+                <Item id="Find what:" name="Kuun rast'?"/>
+                <Item id="Replace with:" name="Eaa kou pakeeistea?"/>
+                <Item id="Match whole word only" name="Zhuodee eashteasea"/>
+                <Item id="Match case" name="Deadzhiuoseas/mazhuosias"/>
+                <Item id="Wrap around" name="Apleankou Liigiuotea"/>
+                <Item id="Bookmark line" name="Eiloot' zhiimiet'"/>
+                <Item id="Purge for each search" name="Po paieshkuos eashseavaliitea"/>
+                <Item id="Regular expression" name="Reishkeanee"/>
+                <Item id="Cancel" name="atshaukt'"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

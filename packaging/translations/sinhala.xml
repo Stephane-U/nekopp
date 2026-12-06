@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Sinhala (Sinhala), imported from Notepad++'s
+     sinhala.xml by packaging/import-npp-localization.py.
+     187 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Sinhala" english="Sinhala" filename="sinhala.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="ගොනුව"/>
+                <Item id="Edit" name="සකසන්න"/>
+                <Item id="Search" name="සොයන්න"/>
+                <Item id="View" name="දක්වන්න"/>
+                <Item id="Encoding" name="කේතන"/>
+                <Item id="Language" name="භාෂාව"/>
+                <Item id="Settings" name="සිටවුම්"/>
+                <Item id="Macro" name="නියෝග එකලස"/>
+                <Item id="Run" name="ධාවනය"/>
+                <Item id="Plugins" name="පේනු මෘදුකාංග"/>
+                <Item id="Window" name="කවුළුව"/>
+                <Item id="New" name="නව"/>
+                <Item id="Open..." name="විවෘත කරන්න"/>
+                <Item id="Save" name="සුරකින්න"/>
+                <Item id="Save As..." name="මෙලෙස සුරකින්න..."/>
+                <Item id="Save All" name="සියල්ල සුරකින්න"/>
+                <Item id="Close" name="වසන්න"/>
+                <Item id="Close All" name="සියල්ල වසන්න"/>
+                <Item id="Reload from Disk" name="තැටියෙන් නැවත ප්‍රවේශනය කරන්න"/>
+                <Item id="Load Session..." name="සැසිය ප්‍රවේශනය කරන්න..."/>
+                <Item id="Save Session..." name="සැසිය සුරකින්න..."/>
+                <Item id="Move to Recycle Bin" name="තැටියෙන් මකන්න"/>
+                <Item id="Print..." name="මුද්‍රණය කරන්න..."/>
+                <Item id="Print Now" name="දැන් මුද්‍රණය කරන්න"/>
+                <Item id="Exit" name="පිටවන්න"/>
+                <Item id="Undo" name="නිෂ්ප්‍රභ කරන්න"/>
+                <Item id="Redo" name="නැවත කරන්න"/>
+                <Item id="Cut" name="කපන්න"/>
+                <Item id="Copy" name="පිටපත් කරන්න"/>
+                <Item id="Paste" name="අලවන්න"/>
+                <Item id="Delete" name="මකන්න"/>
+                <Item id="Select All" name="සියල්ල තෝරන්න"/>
+                <Item id="Duplicate Current Line" name="වර්තමාන පේලිය අනුපිටපත් කරන්න "/>
+                <Item id="Join Lines" name="පේලි එක්කරන්න"/>
+                <Item id="Split Lines" name="පේලි බෙදන්න"/>
+                <Item id="Move Up Current Line" name="වත්මන් පේලිය ඉහලට ගෙන යන්න"/>
+                <Item id="Move Down Current Line" name="වත්මන් පේලිය පහලට ගෙන යන්න"/>
+                <Item id="Toggle Single Line Comment" name="ඒකක ටොගල විවේචන"/>
+                <Item id="Single Line Comment" name="විවේචන පහසුකම සිර කරන්න"/>
+                <Item id="Block Comment" name="ප්‍රවාහ විවේචන"/>
+                <Item id="UPPERCASE" name="ලොකු අකුරු"/>
+                <Item id="lowercase" name="කුඩා අකුරු"/>
+                <Item id="Increase Line Indent" name="පේලි එබුම වැඩිකරන්න"/>
+                <Item id="Decrease Line Indent" name="පේලි එබුම අඩුකරන්න"/>
+                <Item id="Find..." name="සොයන්න..."/>
+                <Item id="Find Next" name="ඊලඟ සෙවීම "/>
+                <Item id="Find Previous" name="පෙර සොයන්න"/>
+                <Item id="Replace..." name="ප්‍රතිස්ථාපනය කරන්න..."/>
+                <Item id="Find in Files..." name="ගොනු තුල සොයන්න"/>
+                <Item id="Replace in Files..." name="ගොනු තුල ප්‍රතිස්ථාපනය කරන්න"/>
+                <Item id="Incremental Search" name="වෘද්ධිමය සෙවීම"/>
+                <Item id="Go to..." name="වෙත යන්න..."/>
+                <Item id="Select and Find Next" name="මෙවැනි ඊලග සෙවුම"/>
+                <Item id="Select and Find Previous" name="මෙවැනි කලින් සෙවුම"/>
+                <Item id="Toggle Bookmark" name="ටොගල පිටුසන"/>
+                <Item id="Next Bookmark" name="ඊලඟ පිටුසන"/>
+                <Item id="Previous Bookmark" name="පෙර පිටුසන"/>
+                <Item id="Clear All Bookmarks" name="සියලු පිටුසන් හිස් කරන්න"/>
+                <Item id="Search Results Window" name="ප්‍රතිඵල කවුළුව සොයන්න"/>
+                <Item id="Word wrap" name="දවටන්න"/>
+                <Item id="Show All Characters" name="සියලු අක්ෂර පෙන්වන්න"/>
+                <Item id="Show Indent Guide" name="අනුඡේද  නියමුව පෙන්වන්න"/>
+                <Item id="Show Wrap Symbol" name="දැවටු සලකුණ පෙන්වන්න"/>
+                <Item id="Show End of Line" name="පේලියේ අවසානය පෙන්වන්න"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="විශාල කරන්න තුළට  Ctrl+Mouse Wheel Up"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="විශාල කරන්න පිටට Ctrl+Mouse Wheel Down"/>
+                <Item id="Restore Default Zoom" name="පෙරනිමි විශාලනයට පිළිනගන්න"/>
+                <Item id="Toggle Full Screen Mode" name="ටොගල පුන් තිර ප්‍රකාරය"/>
+                <Item id="Distraction Free Mode" name="පරිශීලක නිර්වාචිත  සංවාදය"/>
+                <Item id="Summary..." name="සාරාංශය..."/>
+                <Item id="Always on Top" name="සැමවිටම ඉහලින්"/>
+                <Item id="Move to Other View" name="වෙනත් පෙනුමක් සදහා යොමුවන්න"/>
+                <Item id="Clone to Other View" name="පෙනුම ක්ලෝන් කරන්න"/>
+                <Item id="Windows (CR LF)" name="වින්ඩෝස් ආකෘතියට හරවන්න"/>
+                <Item id="Unix (LF)" name="යුනික්ස් ආකෘතියට හරවන්න"/>
+                <Item id="Macintosh (CR)" name="මැක් ආකෘතියට හරවන්න"/>
+                <Item id="Preferences..." name="අභිරුචීන්..."/>
+                <Item id="Style Configurator..." name="විලාස වින්‍යාසකය..."/>
+                <Item id="Import style theme(s)..." name="තේමා ආයාත කරන්න ..."/>
+                <Item id="User-Defined" name="පරිශීලක-අර්ථ දැක්වූ"/>
+                <Item id="Start Recording" name="රෙකෝඩය ආරම්භ   කිරීම "/>
+                <Item id="Stop Recording" name="රෙකෝඩය අවසාන කිරීම "/>
+                <Item id="Playback" name="නැවත වාදනය"/>
+                <Item id="Run a Macro Multiple Times..." name="නියෝග එකලස වරකට වඩා ක්‍රියා කරවීම"/>
+                <Item id="Run..." name="ධාවනය"/>
+                <Item id="1st Style" name="පලමු විලාසය"/>
+                <Item id="2nd Style" name="දෙවන විලාසය"/>
+                <Item id="3rd Style" name="තෙවන විලාසය"/>
+                <Item id="4th Style" name="සිව්වන විලාසය"/>
+                <Item id="5th Style" name="පස්වන විලාසය"/>
+                <Item id="ANSI" name="ANSI කේතාංකනය"/>
+                <Item id="Block Uncomment" name="හිඩැස්  සිට  පටිත්ත දක්වා "/>
+                <Item id="Clear 1st Style" name="පළමු විලාසය හිස් කරන්න"/>
+                <Item id="Clear 2nd Style" name="දෙවන විලාසය හිස් කරන්න"/>
+                <Item id="Clear 3rd Style" name="තෙවන විලාසය හිස් කරන්න"/>
+                <Item id="Clear 4th Style" name="සිව් වැනි විලාසය හිස් කරන්න"/>
+                <Item id="Clear 5th Style" name="පස් වැනි විලාස හිස් කරන්න"/>
+                <Item id="Clear all Styles" name="සියලු විලාසයන් හිස් කරන්න"/>
+                <Item id="Column Editor..." name="පේලි  සකසනය..."/>
+                <Item id="Convert to ANSI" name="ANSI වලට පරිවර්තනය කරන්න"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UCS-2 වලට පරිවර්තනය කරන්න(Big Endian)"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UCS-2 වලට පරිවර්තනය කරන්න(Little Endian)"/>
+                <Item id="Convert to UTF-8" name="UTF-8 වලට පරිවර්තනය කරන්න BOM නොමැතිව"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8 වලට පරිවර්තනය කරන්න"/>
+                <Item id="Copy Bookmarked Lines" name="පිටුසන්කල පේලි පිටපත්කරන්න"/>
+                <Item id="Copy Current Dir. Path" name="වත්මන් ඩිරෙක්ටරිය ඇමුණුම් පුවරුවට"/>
+                <Item id="Copy Current Filename" name="වත්මන් ගොනු නාමය ඇමුණුම් පුවරුවට"/>
+                <Item id="Cut Bookmarked Lines" name="පිටුසන්කල පේලි කපන්න"/>
+                <Item id="EOL to Space" name="EOL සිට හිඩැස්  දක්වා "/>
+                <Item id="Edit Popup ContextMenu" name="උත්පතන ප්‍රකරණ මෙනුව සකසන්න"/>
+                <Item id="Find (Volatile) Next" name="මීළඟ සෙවුම (චංචල)"/>
+                <Item id="Find (Volatile) Previous" name="පෙර සෙවුම (චංචල)  "/>
+                <Item id="Find Mark Style" name="විලාසය සොයන්න"/>
+                <Item id="Focus on Another View" name="තවත් නිරීක්ෂණයක් සදහා නාභිගත කරන්න"/>
+                <Item id="Fold All" name="සියල්ල නවන්න"/>
+                <Item id="Fold Current Level" name="වත්මන් මට්ටම හකුලන්න"/>
+                <Item id="Function Completion" name="ශ්‍රිතය සම්පූර්ණ කිරීම"/>
+                <Item id="Function Parameters Hint" name="ශ්‍රිත පරාමිතීන්ගේ ඉඟිය"/>
+                <Item id="Go to Matching Brace" name="ගැලපෙන සඟල වරහනට යන්න"/>
+                <Item id="Hide Lines" name="පේලි සඟවන්න"/>
+                <Item id="Import" name="ආයාත..."/>
+                <Item id="Import plugin(s)..." name="පේනු මෘදුකාංග ආයාතකරන්න..."/>
+                <Item id="Indent" name="අනුඡේදය"/>
+                <Item id="Inverse Bookmarks" name="ප්‍රතිලෝම පොත් යොමුව"/>
+                <Item id="Match Whole Word Only" name="සම්පූර්ණ වචනය ගලපන්න "/>
+                <Item id="Move to New Instance" name="නව ප්‍රස්තාවක් සඳහා යොමු වන්න"/>
+                <Item id="Next Search Result" name="ඊලඟ සෙවුම් ප්‍රතිඵලය"/>
+                <Item id="Open in New Instance" name="නව ප්‍රස්තාවක විවෘත කරන්න"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="පිටුසන් කල පේලි වලට අලවන්න (ප්‍රතිස්ථාපනය)"/>
+                <Item id="Post-It" name="පල කරන්න"/>
+                <Item id="Previous Search Result" name="පෙර සෙවුම් ප්‍රතිඵලය"/>
+                <Item id="Project Panel 1" name="ව්‍යාපෘති පුවරුව 1"/>
+                <Item id="Project Panel 2" name="ව්‍යාපෘති පුවරුව 2"/>
+                <Item id="Project Panel 3" name="ව්‍යාපෘති පුවරුව 3"/>
+                <Item id="Read-Only on Current Document" name="පඨන  මාත්‍ර  සක්‍රීය කරන්න "/>
+                <Item id="Remove Bookmarked Lines" name="පිටුසන්කල පේලි මකන්න"/>
+                <Item id="Rename..." name="නැවත නම්කරන්න..."/>
+                <Item id="Save a Copy As..." name="පිටපතක් මෙලෙස සුරකින්න..."/>
+                <Item id="Shortcut Mapper" name="කෙටිමං සිතියම්කාරකය..."/>
+                <Item id="Show Space and Tab" name="ඉඩ සහ පිම්ම පෙන්වන්න"/>
+                <Item id="Single Line Uncomment" name="අවිවේචන පහසුකම සිර කරන්න"/>
+                <Item id="TAB to Space" name="පටිත්ත  සිට හිඩැස් දක්වා "/>
+                <Item id="Trim Leading Space" name="ප්‍රමුඛ හිඩැස සිඳීම"/>
+                <Item id="Trim Leading and Trailing Space" name="ප්‍රමුඛ  හා  දිවෙන  හිඩැස්  සිඳීම "/>
+                <Item id="Trim Trailing Space" name="දිවෙන හිඩැස්  සිඳීම "/>
+                <Item id="Trim both and EOL to Space" name="අනවශ්‍ය  හිඩැස්  හා  EOL ඉවත්  කිරීම "/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 Big Endian කේතාංකනය"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 Little Endian කේතාංකනය"/>
+                <Item id="UTF-8" name="UTF-8 කේතාංකනය BOM නොමැතිව"/>
+                <Item id="UTF-8-BOM" name="UTF-8 කේතාංකනය"/>
+                <Item id="Unfold All" name="සියල්ල දිගහරින්න"/>
+                <Item id="Unfold Current Level" name="වත්මන් මට්ටම දිග හරින්න"/>
+                <Item id="Word Completion" name="වචනය සම්පූර්ණ කිරීම"/>
+                <Item id="Backup on Save" name="රක්ෂිතය"/>
+                <Item id="Print" name="මුද්‍රණය කරන්න..."/>
+                <Item id="Open" name="විවෘත කරන්න"/>
+                <Item id="Summary" name="සාරාංශය..."/>
+                <Item id="None" name="කිසිවක් නැත"/>
+                <Item id="Replace" name="ප්‍රතිස්ථාපනය කරන්න..."/>
+                <Item id="Replace All" name="සියල්ල ප්‍රතිස්ථානගත කිරීම"/>
+                <Item id="Find" name="සොයන්න..."/>
+                <Item id="Edit..." name="සකසන්න"/>
+                <Item id="Preferences" name="අභිරුචීන්..."/>
+                <Item id="Count" name="ගනින්න"/>
+                <Item id="Find All in Current Document" name="වත්මන් ගොනුව තුල සියල්ල සොයන්න"/>
+                <Item id="Find All in All Opened Documents" name="විවෘත සියලු ගොනු තුල සියල්ල සොයන්න"/>
+                <Item id="Replace All in All Opened Documents" name="විවෘත සියලු ගොනු තුල ප්‍රතිස්ථාන ගත කරන්න"/>
+                <Item id="Mark All" name="සියල්ල සොයන්න"/>
+                <Item id="Find what:" name="මෙය සොයන්න:"/>
+                <Item id="Replace with:" name="මෙය සමඟ ප්‍රතිස්ථාන ගත කරන්න:"/>
+                <Item id="Search Mode" name="සෙවීම් ප්‍රකාරය"/>
+                <Item id="Transparency" name="විනිවිදභාවය"/>
+                <Item id="On losing focus" name="යොමු වීම අහිමි වීමේදී"/>
+                <Item id="Always" name="සැමවිටම"/>
+                <Item id="Match whole word only" name="සම්පූර්ණ වචනය ගලපන්න "/>
+                <Item id="Match case" name="අක්ෂර තත්වය ගලපන්න"/>
+                <Item id="Wrap around" name="වටේ ඔතන්න"/>
+                <Item id="In selection" name="තේරීම් තුලදී"/>
+                <Item id="Bookmark line" name="පේලිය ලකුණු කරන්න"/>
+                <Item id="Purge for each search" name="සෑම සෙවීමක් පවිත්‍ර කිරීම"/>
+                <Item id="Normal" name="සාමාන්‍ය"/>
+                <Item id="Regular expression" name="නිත්‍ය ප්‍රකාශනය"/>
+                <Item id="Cancel" name="අවලංගුකරන්න"/>
+                <Item id="Update Silently" name="යාවත්කාල කිරීම පසුබිමින්"/>
+                <Item id="Custom Backup Directory" name="අභිමත රක්ෂණ ඩිරෙක්ටරිය"/>
+                <Item id="Text Direction RTL" name="දකුණේ සිට වමට අක්ෂර"/>
+                <Item id="Text Direction LTR" name="වමේ සිට දකුණට අක්ෂර"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

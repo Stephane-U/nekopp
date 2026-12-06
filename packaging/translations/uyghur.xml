@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Uyghur (Uyghurche), imported from Notepad++'s
+     uyghur.xml by packaging/import-npp-localization.py.
+     187 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Uyghurche" english="Uyghur" filename="uyghur.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="ھۈججەت"/>
+                <Item id="Edit" name="تەھرىرلەش"/>
+                <Item id="Search" name="ئىزدەش"/>
+                <Item id="View" name="كۆرۈنۈش"/>
+                <Item id="Encoding" name="كودلاش"/>
+                <Item id="Language" name="پروگرامما تىلى"/>
+                <Item id="Settings" name="تەڭشەك"/>
+                <Item id="Macro" name="ماكرو"/>
+                <Item id="Run" name="ئىجرا"/>
+                <Item id="Plugins" name="قېتىلما"/>
+                <Item id="Window" name="كۆزنەك"/>
+                <Item id="New" name="يېڭى"/>
+                <Item id="Open..." name="ئېچىش"/>
+                <Item id="Save" name="ساقلاش"/>
+                <Item id="Save As..." name=" پەرىقلىق ساقلاش..."/>
+                <Item id="Save All" name=" ھەممىنى ساقلاش"/>
+                <Item id="Close" name="يېپىش"/>
+                <Item id="Close All" name="ھەممىنى يېپىش"/>
+                <Item id="Reload from Disk" name=" دېسكىدىن يۈكلەش"/>
+                <Item id="Load Session..." name=" سۆھبەت يۈكلەش ..."/>
+                <Item id="Save Session..." name=" سۆھبەت ساقلاش..."/>
+                <Item id="Move to Recycle Bin" name=" دېسكىدىن ئۆچۈرۈش"/>
+                <Item id="Print..." name="بېسىش..."/>
+                <Item id="Print Now" name=" ھازىرلا بېسىش "/>
+                <Item id="Exit" name="چىقىش"/>
+                <Item id="Undo" name="يېنىۋېلىش"/>
+                <Item id="Redo" name="قايتىلاش"/>
+                <Item id="Cut" name="كېسىش"/>
+                <Item id="Copy" name="كۆچۈرۈش"/>
+                <Item id="Paste" name="چاپلاش"/>
+                <Item id="Delete" name="ئۆچۈرۈش"/>
+                <Item id="Select All" name=" ھەممىنى تاللاش"/>
+                <Item id="Duplicate Current Line" name="قۇرنى كۆچۈرۈش"/>
+                <Item id="Join Lines" name="قۇرلارنى ئۇلاش"/>
+                <Item id="Split Lines" name="قۇرلارغا بۈلۈش"/>
+                <Item id="Move Up Current Line" name="قۇرنى يۇقۇرىغا يۆتكەش"/>
+                <Item id="Move Down Current Line" name="قۇرنى تۆۋەنگە يۆتكەش"/>
+                <Item id="Toggle Single Line Comment" name="قۇر ئىزاھاتى قوشۇش\ئۆچۈرۈش"/>
+                <Item id="Single Line Comment" name="قۇر ئىزاھلاش"/>
+                <Item id="Block Comment" name="بۆلەك ئىزاھاتى"/>
+                <Item id="UPPERCASE" name="چوڭ يېزىلىشى"/>
+                <Item id="lowercase" name="كىچىك يېزىلىشى"/>
+                <Item id="Increase Line Indent" name="ئابزاسبېشىنى كېڭەيتىش"/>
+                <Item id="Decrease Line Indent" name="ئابزاسبېشىنى تارايتىش"/>
+                <Item id="Find..." name="ئىزدەش..."/>
+                <Item id="Find Next" name=" تۆۋەنگە ئىزدەش"/>
+                <Item id="Find Previous" name="يۇقۇرىغا ئىزدەش"/>
+                <Item id="Replace..." name="ئالماشتۇرۇش..."/>
+                <Item id="Find in Files..." name="ھۈججەتلەردىن ئىزدەش"/>
+                <Item id="Replace in Files..." name="ھۈججەتلەردە ئالماشتۇرۇش "/>
+                <Item id="Incremental Search" name="ئاشۇرۇلما ئىزدەش"/>
+                <Item id="Go to..." name="قۇرغا بېرىش..."/>
+                <Item id="Select and Find Next" name=" تۆۋەنگە تاللاش ۋە ئىزدەش "/>
+                <Item id="Select and Find Previous" name="يۇقۇرىغا تاللاش ۋە ئىزدەش "/>
+                <Item id="Toggle Bookmark" name="بەتكۈش قوشۇش\ئۆچۈرۈش "/>
+                <Item id="Next Bookmark" name="تۆۋەنكى بەتكۈش"/>
+                <Item id="Previous Bookmark" name="يۇقۇرىقى بەتكۈش"/>
+                <Item id="Clear All Bookmarks" name="بەتكۈشلەرنى تازىلاش"/>
+                <Item id="Search Results Window" name="ئىزدەش نەتىجىسى كۆزنەكى"/>
+                <Item id="Word wrap" name="قۇر ئالماشتۇرۇش"/>
+                <Item id="Show All Characters" name="  ھەرپنى كۆرسىتىش"/>
+                <Item id="Show Indent Guide" name=" ئابزاسبېشى سىزىقىنى كۆرسىتىش"/>
+                <Item id="Show Wrap Symbol" name=" قۇر ئالماشتۇرۇشنى كۆرسىتىش"/>
+                <Item id="Show End of Line" name=" قۇر ئاخىرىنى كۆرسىتىش"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="نىسبەتنى چوڭايتىش    Ctrl+مائۇس دومىلىغىچىنى يۇقۇرىغا دومىلاتقاندا"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="نىسبەتنى كىچكلىتىش    Ctrl+مائۇس دومىلىغىچىنى تۆۋەنگە دومىلاتقاندا"/>
+                <Item id="Restore Default Zoom" name="كۆڭۈلدىكى نىسبەتگە ئەكىلىش"/>
+                <Item id="Toggle Full Screen Mode" name=" چوڭ ئېكران شەكلى قوشۇش\ئۆچۈرۈش"/>
+                <Item id="Distraction Free Mode" name="ئۆزى بېكىتىش سۆھبەت رامكىسى..."/>
+                <Item id="Summary..." name="خۇلاسىلاش..."/>
+                <Item id="Always on Top" name="ھەمىشە يۇقۇرىدا"/>
+                <Item id="Move to Other View" name=" باشقا كۆرۈنۈشكە يۆتكەش"/>
+                <Item id="Clone to Other View" name=" باشقا كۆرۈنۈشكە كۆچۈرۈش"/>
+                <Item id="Windows (CR LF)" name="ئۇسلوبىغا ئۆزگەرتىش Windows "/>
+                <Item id="Unix (LF)" name="ئۇسلوبىغا ئۆزگەرتىش UNIX "/>
+                <Item id="Macintosh (CR)" name=" ئۇسلوبىغا ئۆزگەرتىش MAC"/>
+                <Item id="Preferences..." name="تاللاشلار..."/>
+                <Item id="Style Configurator..." name="ئۇسلوب تەڭشىكى..."/>
+                <Item id="Import style theme(s)..." name=" تېما كىرگۈزۈش ..."/>
+                <Item id="User-Defined" name="ئۆزى بېكىتىش"/>
+                <Item id="Start Recording" name="خاتىرلەشنى باشلاش"/>
+                <Item id="Stop Recording" name="خاتىرلەشنى توختىتىش"/>
+                <Item id="Playback" name="قايتا قويۇش"/>
+                <Item id="Run a Macro Multiple Times..." name=" ماكرونى قايتا ئىجرا قىلىش ..."/>
+                <Item id="Run..." name="ئىجرا"/>
+                <Item id="1st Style" name="بىرىنجى ئۇسلوب  "/>
+                <Item id="2nd Style" name="ئككىنجى ئۇسلوب  "/>
+                <Item id="3rd Style" name="ئۈچىنجى ئۇسلوب  "/>
+                <Item id="4th Style" name="تۆتىنجى ئۇسلوب  "/>
+                <Item id="5th Style" name="بەشىنجى ئۇسلوب  "/>
+                <Item id="ANSI" name="دا كودلاش ANSI"/>
+                <Item id="Block Uncomment" name="غا ئالماشتۇرۇش TAB  بوشلۇقنى "/>
+                <Item id="Clear 1st Style" name="بىرىنجى ئۇسلوبنى تازىلاش  "/>
+                <Item id="Clear 2nd Style" name="ئىككىنجى ئۇسلوبنى تازىلاش  "/>
+                <Item id="Clear 3rd Style" name="ئۈچىنجى ئۇسلوبنى تازىلاش  "/>
+                <Item id="Clear 4th Style" name="تۆتىنجى ئۇسلوبنى تازىلاش  "/>
+                <Item id="Clear 5th Style" name="بەشىنجى ئۇسلوبنى تازىلاش  "/>
+                <Item id="Clear all Styles" name="ئۇسلوبلارنى تازىلاش"/>
+                <Item id="Column Editor..." name="ئىستون تەھرىرلىگۈچ..."/>
+                <Item id="Convert to ANSI" name="غا ئۆزگەرتىش ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="غا ئۆزگەرتىش UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="غا ئۆزگەرتىش UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="غا ئۆزگەرتىش UTF-8 without BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="غا ئۆزگەرتىش UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="بەتكۈشلەنگەن قۇرلارنى كۆچۈرۈش "/>
+                <Item id="Copy Current Dir. Path" name="مۇندەرىجە يولىنى ئىشتاختىغا كۆچۈرۈش"/>
+                <Item id="Copy Current Filename" name="ھۆججەت   نامىنى  ئىشتاختىغا كۆچۈرۈش"/>
+                <Item id="Cut Bookmarked Lines" name=" بەتكۈشلەنگەن قۇرلارنى كېسىش"/>
+                <Item id="EOL to Space" name="نى بوشلۇققا ئالماشتۇرۇشEOL"/>
+                <Item id="Edit Popup ContextMenu" name=" ئاسما تىزىملىكنى تەھرىرلەش"/>
+                <Item id="Find (Volatile) Next" name="تۆۋەنگە ئىزدەش (Volatile) "/>
+                <Item id="Find (Volatile) Previous" name="يۇقۇرىغا ئىزدەش (Volatile) "/>
+                <Item id="Find Mark Style" name="ئىزدەش ئۇسلوبى"/>
+                <Item id="Focus on Another View" name="باشقا كۆرۈنۈشكە توغۇرلاش "/>
+                <Item id="Fold All" name=" ھەممە قاتلاملارنى يىغىش"/>
+                <Item id="Fold Current Level" name=" ھازىرقى قاتلامنى يىغىش"/>
+                <Item id="Function Completion" name="فونكىتسىيەلەرنى تاماملاش"/>
+                <Item id="Function Parameters Hint" name="فونكىتسىيە پارامېتېرلىرىنى ئەسكەرتىش"/>
+                <Item id="Go to Matching Brace" name=" ماس بەلگىگە بېرىش"/>
+                <Item id="Hide Lines" name=" قۇرلارنى يوشۇرۇش"/>
+                <Item id="Import" name="چىقىرىش..."/>
+                <Item id="Import plugin(s)..." name=" قېتىلما كىرگۈزۈش ..."/>
+                <Item id="Indent" name="ئابزاسبېشى"/>
+                <Item id="Inverse Bookmarks" name="ئەكسىچە بەتكۈشلەش"/>
+                <Item id="Match Whole Word Only" name="پۈتۈن سۆز ماس كەلسۇن"/>
+                <Item id="Move to New Instance" name="  يېڭى كۆزنەككە يۆتكەش"/>
+                <Item id="Next Search Result" name="تۆۋەنگە ئىزدەش نەتىجىسى"/>
+                <Item id="Open in New Instance" name=" يېڭى كۆزنەكتە ئېچىش"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name=" (بەتكۈشلەنگەن قۇرلارنى چاپلاش( ئالماشتۇرۇش "/>
+                <Item id="Post-It" name="قولاي بەتكۈش شەكلىدە"/>
+                <Item id="Previous Search Result" name="يۇقۇرىغا ئىزدەش نەتىجىسى"/>
+                <Item id="Project Panel 1" name=" بىرىنجى ئىشتۈرى تاختىسى "/>
+                <Item id="Project Panel 2" name=" ئىككىنجى ئىشتۈرى تاختىسى "/>
+                <Item id="Project Panel 3" name=" ئۈچىنجى ئىشتۈرى تاختىسى "/>
+                <Item id="Read-Only on Current Document" name="پەقەت ئوقۇش خاسلىقىغا تەڭشەش"/>
+                <Item id="Remove Bookmarked Lines" name=" بەتكۈشلەنگەن قۇرلارنى ئۆچۈرۈش"/>
+                <Item id="Rename..." name="نامىنى ئۆزگەرتىش..."/>
+                <Item id="Save a Copy As..." name=" نۇسخىسىنى  ساقلاش..."/>
+                <Item id="Shortcut Mapper" name="تېزكۆرگۈچ باشقۇرغۇچ..."/>
+                <Item id="Show Space and Tab" name="ۋە بوشلۇقنى كۆرسىتىش TAB"/>
+                <Item id="Single Line Uncomment" name="قۇر ئىزاھسىزلاش"/>
+                <Item id="TAB to Space" name="نى بوشلۇققا ئالماشتۇرۇش  TAB"/>
+                <Item id="Trim Leading Space" name=" قۇربېشىدىكى بوشلۇقنى ئۆچۈرۈش"/>
+                <Item id="Trim Leading and Trailing Space" name=" قۇربېشى ۋە ئاخىرىدىكى بوشلۇقنى ئۆچۈرۈش"/>
+                <Item id="Trim Trailing Space" name="قۇرئاخىرىدىكى بوشلۇقنى ئۆچۈرۈش"/>
+                <Item id="Trim both and EOL to Space" name="ۋە بوشلۇقنى ئالماشتۇرۇش EOL  ئارتۇقچە"/>
+                <Item id="UTF-16 BE BOM" name="دا كودلاش UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="دا كودلاش UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="دا كودلاش UTF-8 without BOM"/>
+                <Item id="UTF-8-BOM" name="دا كودلاش UTF-8"/>
+                <Item id="Unfold All" name=" ھەممىنى يېيىش"/>
+                <Item id="Unfold Current Level" name="ھازىرقى قاتلامنى يېيىش "/>
+                <Item id="Word Completion" name="سۆزلەرنى تاماملاش"/>
+                <Item id="Backup on Save" name="زاپاسلاش"/>
+                <Item id="Print" name="بېسىش..."/>
+                <Item id="Open" name="ئېچىش"/>
+                <Item id="Summary" name="خۇلاسىلاش..."/>
+                <Item id="None" name="يوق"/>
+                <Item id="Replace" name="ئالماشتۇرۇش..."/>
+                <Item id="Replace All" name=" ھەممىنى ئالماشتۇرۇش "/>
+                <Item id="Find" name="ئىزدەش..."/>
+                <Item id="Edit..." name="تەھرىرلەش"/>
+                <Item id="Preferences" name="تاللاشلار..."/>
+                <Item id="Count" name="ساناش"/>
+                <Item id="Find All in Current Document" name="ھۈججەتتە ئىزدەش"/>
+                <Item id="Find All in All Opened Documents" name=" ئېچىلغان ھۈججەتلەردە ئىزدەش"/>
+                <Item id="Replace All in All Opened Documents" name="ئېچىلغان ھۈججەتلەردە ئالماشتۇرۇش"/>
+                <Item id="Mark All" name=" ھەممىنى ئىزدەش"/>
+                <Item id="Find what:" name="ئىزدەش ئوبېكتى:"/>
+                <Item id="Replace with:" name="بىلەن ئالماشتۇرۇش:"/>
+                <Item id="Search Mode" name="ئىزدەش شەكلى "/>
+                <Item id="Transparency" name="سۈزۈكلىكى"/>
+                <Item id="On losing focus" name="توغۇرلانمىغاندا"/>
+                <Item id="Always" name="ھەرۋاقىت"/>
+                <Item id="Match whole word only" name="پۈتۈن سۆز ماس كەلسۇن"/>
+                <Item id="Match case" name="چوڭكىچىك يېزىلىشى ماس كەلسۇن"/>
+                <Item id="Wrap around" name="قۇر ئالماشتۇرۇپ دەۋرىي ئىزدەش"/>
+                <Item id="In selection" name="تاللاندى"/>
+                <Item id="Bookmark line" name=" قۇر بەلگىلەش"/>
+                <Item id="Purge for each search" name=" تاپتىم بەلگىسىنى ئۆچۈرۈش"/>
+                <Item id="Normal" name="ئادەتتىكى"/>
+                <Item id="Regular expression" name="تۇراقلىق ئىبارىلەر"/>
+                <Item id="Cancel" name="قالدۇرۇش"/>
+                <Item id="Update Silently" name="جىممىدە يېڭىلاش"/>
+                <Item id="Custom Backup Directory" name=" ئۆزەمنىڭ مۇندەرىجىسىگە زاپاسلاش"/>
+                <Item id="Text Direction RTL" name="يېزىش يۆنىلىشى ئوڭدىن سولغا RTL"/>
+                <Item id="Text Direction LTR" name="يېزىش يۆنىلىشى سولدىن ئوڭغا LTR"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

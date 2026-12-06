@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Lithuanian (Lithuanian), imported from Notepad++'s
+     lithuanian.xml by packaging/import-npp-localization.py.
+     259 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Lithuanian" english="Lithuanian" filename="lithuanian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Failas"/>
+                <Item id="Edit" name="Keisti"/>
+                <Item id="Search" name="Paieška"/>
+                <Item id="View" name="Vaizdas"/>
+                <Item id="Encoding" name="Koduotė"/>
+                <Item id="Language" name="Kalba"/>
+                <Item id="Settings" name="Nustatymai"/>
+                <Item id="Tools" name="Įrankiai"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="Paleidimas"/>
+                <Item id="Plugins" name="Papildiniai"/>
+                <Item id="Window" name="Langas"/>
+                <Item id="New" name="Naujas"/>
+                <Item id="Open..." name="Atidaryti"/>
+                <Item id="Save" name="Išsaugoti"/>
+                <Item id="Save As..." name="Išsaugoti kaip..."/>
+                <Item id="Save All" name="Išsaugoti viską"/>
+                <Item id="Close" name="Uždaryti"/>
+                <Item id="Close All" name="Uždaryti viską"/>
+                <Item id="Close All to the Left" name="Uždaryti visus kairėje"/>
+                <Item id="Close All to the Right" name="Uždaryti visus dešinėje"/>
+                <Item id="Reload from Disk" name="Iš naujo įkelti iš disko"/>
+                <Item id="Load Session..." name="Įkelti sesiją..."/>
+                <Item id="Save Session..." name="Išsaugoti sesiją..."/>
+                <Item id="Move to Recycle Bin" name="Pašalinti iš disko"/>
+                <Item id="Print..." name="Spausdinti..."/>
+                <Item id="Print Now" name="Spausdinti dabar"/>
+                <Item id="Exit" name="Baigti darbą"/>
+                <Item id="Undo" name="Atšaukti"/>
+                <Item id="Redo" name="Atstatyti"/>
+                <Item id="Cut" name="Iškirpti"/>
+                <Item id="Copy" name="Kopijuoti"/>
+                <Item id="Paste" name="Įklijuoti"/>
+                <Item id="Delete" name="Pašalinti"/>
+                <Item id="Select All" name="Pažymėti viską"/>
+                <Item id="Duplicate Current Line" name="Pakartoti dabartinę eilutę"/>
+                <Item id="Join Lines" name="Sujungti eilutes"/>
+                <Item id="Split Lines" name="Dalinti eilutes"/>
+                <Item id="Move Up Current Line" name="Perkelti dabartinę eilutę į viršų"/>
+                <Item id="Move Down Current Line" name="Perkelti dabartinę eilutę į apačią"/>
+                <Item id="Insert Blank Line Above Current" name="Įterpti tuščią eilutę virš šios"/>
+                <Item id="Insert Blank Line Below Current" name="Įterpti tuščią eilutę po šia"/>
+                <Item id="Toggle Single Line Comment" name="Perjungti eilutės komentavimą"/>
+                <Item id="Single Line Comment" name="Komentuoti eilutę"/>
+                <Item id="Block Comment" name="Komentuoti kas pažymėta"/>
+                <Item id="UPPERCASE" name="DIDŽIOSIOS"/>
+                <Item id="lowercase" name="mažosios"/>
+                <Item id="Proper Case" name="Žodžiai Iš Didžiosios"/>
+                <Item id="Sentence case" name="Sakiniai iš didžiosios"/>
+                <Item id="Increase Line Indent" name="Didinti eilutės įtrauką"/>
+                <Item id="Decrease Line Indent" name="Mažinti eilutės įtrauką"/>
+                <Item id="Find..." name="Rasti..."/>
+                <Item id="Find Next" name="Rasti kitą"/>
+                <Item id="Find Previous" name="Rasti ankstesnį"/>
+                <Item id="Replace..." name="Keisti..."/>
+                <Item id="Find in Files..." name="Rasti failuose"/>
+                <Item id="Replace in Files..." name="Keisti failuose"/>
+                <Item id="Incremental Search" name="Tęstinė paieška"/>
+                <Item id="Go to..." name="Pereiti į..."/>
+                <Item id="Select and Find Next" name="Pažymėti ir rasti kitą"/>
+                <Item id="Select and Find Previous" name="Pažymėti ir rasti ankstesnį"/>
+                <Item id="Mark..." name="Žymėti..."/>
+                <Item id="Toggle Bookmark" name="Perjungti žymelę"/>
+                <Item id="Next Bookmark" name="Kita žymelė"/>
+                <Item id="Previous Bookmark" name="Ankstesnė žymelės"/>
+                <Item id="Clear All Bookmarks" name="Valyti visas žymeles"/>
+                <Item id="Search Results Window" name="Paieškos rezultatų langas"/>
+                <Item id="Word wrap" name="Eilučių pernešimas"/>
+                <Item id="Show All Characters" name="Rodyti visus simbolius"/>
+                <Item id="Show Indent Guide" name="Rodyti įtraukų vedlį"/>
+                <Item id="Show Wrap Symbol" name="Rodyti perneštų eilučių simbolį"/>
+                <Item id="Show End of Line" name="Rodyti eilučių pabaigą"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Didinti (Ctrl+Pelės ratelis į viršų)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Mažinti (Ctrl+Pelės ratelis į apačią)"/>
+                <Item id="Restore Default Zoom" name="Atstatyti numatytą mastelį"/>
+                <Item id="Toggle Full Screen Mode" name="Visas ekranas"/>
+                <Item id="Function List" name="Funkcijų sąrašas"/>
+                <Item id="Folder as Workspace" name="Katalogas kaip darbo aplinka"/>
+                <Item id="Summary..." name="Santrauka..."/>
+                <Item id="Monitoring (tail -f)" name="Nuolatinis stebėjimas (tail -f)"/>
+                <Item id="Always on Top" name="Visada viršuje"/>
+                <Item id="Move to Other View" name="Perkelti į kitą vaizdą"/>
+                <Item id="Clone to Other View" name="Klonuoti į kitą vaizdą"/>
+                <Item id="Windows (CR LF)" name="Konvertuoti į Windows formatą (CR LF)"/>
+                <Item id="Unix (LF)" name="Konvertuoti į UNIX formatą (LF)"/>
+                <Item id="Macintosh (CR)" name="Konvertuoti į MAC formatą (CR)"/>
+                <Item id="Preferences..." name="Nustatymai..."/>
+                <Item id="Style Configurator..." name="Stilių redaktorius..."/>
+                <Item id="Import style theme(s)..." name="Importuoti temą(as) ..."/>
+                <Item id="User-Defined" name="Vartotojo apibrėžta"/>
+                <Item id="Define your language..." name="Apibrėžti savo kalbą..."/>
+                <Item id="Start Recording" name="Pradėti įrašymą"/>
+                <Item id="Stop Recording" name="Stabdyti įrašymą"/>
+                <Item id="Playback" name="Atsukti atgal"/>
+                <Item id="Run a Macro Multiple Times..." name="Paleisti Makro daug kartų..."/>
+                <Item id="Run..." name="Paleidimas"/>
+                <Item id="Search on Internet" name="Ieškoti internete"/>
+                <Item id="Open in Default Viewer" name="Atidaryti su numatyta peržiūros programa"/>
+                <Item id="Next Tab" name="Kita kortelė"/>
+                <Item id="Previous Tab" name="Ankstesnė kortelė"/>
+                <Item id="Debug Info..." name="Derinimo informacija..."/>
+                <Item id="Command Line Arguments..." name="Komandų eilutės parametrai..."/>
+                <Item id="1st Style" name="1as stilius"/>
+                <Item id="1st Tab" name="1a kortelė"/>
+                <Item id="2nd Style" name="2as stilius"/>
+                <Item id="2nd Tab" name="2a kortelė"/>
+                <Item id="3rd Style" name="3as stilius"/>
+                <Item id="3rd Tab" name="3a kortelė"/>
+                <Item id="4th Style" name="4as stilius"/>
+                <Item id="4th Tab" name="4a kortelė"/>
+                <Item id="5th Style" name="5as stilius"/>
+                <Item id="5th Tab" name="5a kortelė"/>
+                <Item id="6th Tab" name="6a kortelė"/>
+                <Item id="7th Tab" name="7a kortelė"/>
+                <Item id="8th Tab" name="8a kortelė"/>
+                <Item id="9th Tab" name="9a kortelė"/>
+                <Item id="ANSI" name="Šifruoti kaip ANSI"/>
+                <Item id="Auto-Completion" name="Automatinis baigimas"/>
+                <Item id="Begin/End Select" name="Pradėti/Baigti žymėjimą"/>
+                <Item id="Block Uncomment" name="Nekomentuoti kas pažymėta"/>
+                <Item id="Change Search Engine..." name="Keisti paieškos sistemą..."/>
+                <Item id="Character Panel" name="Simbolių skydelis"/>
+                <Item id="Clear 1st Style" name="Valyti 1ą stilių"/>
+                <Item id="Clear 2nd Style" name="Valyti 2ą stilių"/>
+                <Item id="Clear 3rd Style" name="Valyti 3ą stilių"/>
+                <Item id="Clear 4th Style" name="Valyti 4ą stilių"/>
+                <Item id="Clear 5th Style" name="Valyti 5ą stilių"/>
+                <Item id="Clear all Styles" name="Valyti visus stilius"/>
+                <Item id="Clipboard History" name="Mainų srities istorija"/>
+                <Item id="Column Editor..." name="Stulpelių redaktorius..."/>
+                <Item id="Column Mode..." name="Stulpelių režimas..."/>
+                <Item id="Convert to ANSI" name="Konvertuoti į ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Konvertuoti į UCS-2 BE BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Konvertuoti į UCS-2 LE BOM"/>
+                <Item id="Convert to UTF-8" name="Konvertuoti į UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Konvertuoti į UTF-8-BOM"/>
+                <Item id="Copy Bookmarked Lines" name="Kopijuoti eilutes su žymelėmis"/>
+                <Item id="Copy Current Dir. Path" name="Dabartinio katalogo kelias į mainų sritį"/>
+                <Item id="Copy Current Filename" name="Dabartinio failo pavadinimas į mainų sritį"/>
+                <Item id="Copy to Clipboard" name="Kopijuoti į mainų sritį"/>
+                <Item id="Cut Bookmarked Lines" name="Iškirpti eilutes su žymelėmis"/>
+                <Item id="Document Map" name="Detalus vaizdas"/>
+                <Item id="EOL to Space" name="Eilutės pabaigos simbolį į tarpą"/>
+                <Item id="Edit Popup ContextMenu" name="Keisti kontekstinį meniu"/>
+                <Item id="Explorer" name="Naršyklė (Explorer)"/>
+                <Item id="Find (Volatile) Next" name="Rasti kitą (Kintamas)"/>
+                <Item id="Find (Volatile) Previous" name="Rasti ankstesnį (Kintamas)"/>
+                <Item id="Find Mark Style" name="Surasti stilių"/>
+                <Item id="Find characters in range..." name="Rasti ženklus iš sekos..."/>
+                <Item id="Focus on Another View" name="Perjungti į kitą vaizdą"/>
+                <Item id="Fold All" name="Suskleisti viską"/>
+                <Item id="Fold Current Level" name="Suskleisti dabartinį lygį"/>
+                <Item id="Function Completion" name="Funkcijos užbaigimas"/>
+                <Item id="Function Parameters Hint" name="Funkcijos parametrų pasiūlymai"/>
+                <Item id="Generate from files..." name="Generuoti failams..."/>
+                <Item id="Generate from selection into clipboard" name="Generuoti į mainų sritį"/>
+                <Item id="Generate..." name="Generuoti..."/>
+                <Item id="Go to Matching Brace" name="Pereiti prie atitinkančio skliausto"/>
+                <Item id="Hide Lines" name="Slėpti eilutes"/>
+                <Item id="Import" name="Importuoti..."/>
+                <Item id="Import plugin(s)..." name="Importuoti priedą(us) ..."/>
+                <Item id="Indent" name="Įtrauktas"/>
+                <Item id="Inverse Bookmarks" name="Sukeisti eilučių žymeles"/>
+                <Item id="Match Whole Word Only" name="Tik pilnus žodžius"/>
+                <Item id="Move Tab Backward" name="Perkelti kortelę atgal"/>
+                <Item id="Move Tab Forward" name="Perkelti kortelę į priekį"/>
+                <Item id="Move to New Instance" name="Perkelti į naują programos langą"/>
+                <Item id="Next Search Result" name="Kitas paieškos rezultatas"/>
+                <Item id="Open Containing Folder in Explorer" name="Atidaryti katalogą failų naršyklėje"/>
+                <Item id="Open File" name="Atidaryti failą"/>
+                <Item id="Open Folder as Workspace..." name="Atidaryti katalogą kaip darbo aplinką..."/>
+                <Item id="Open in New Instance" name="Atidaryti naujame programos lange"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Įklijuoti į (Perrašyti) eilutes su žymelėmis"/>
+                <Item id="Path Completion" name="Kelio užbaigimas"/>
+                <Item id="Post-It" name="Tik tekstas (per visą langą)"/>
+                <Item id="Previous Search Result" name="Ankstesnis paieškos rezultatas"/>
+                <Item id="Project Panel 1" name="1a projekto kortelė"/>
+                <Item id="Project Panel 2" name="2a projekto kortelė"/>
+                <Item id="Project Panel 3" name="3a projekto kortelė"/>
+                <Item id="Proper Case (blend)" name="Žodžiai Iš Didžiosios (nekeičiant kitų raidžių)"/>
+                <Item id="Read-Only on Current Document" name="Tik skaitymas"/>
+                <Item id="Remove Bookmarked Lines" name="Šalinti eilutes su žymelėmis"/>
+                <Item id="Remove Empty Lines" name="Šalinti tuščias eilutes"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Šalinti tuščias eilutes (turinčias ne grafinių ženklų)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Šalinti eilutes be žymelių"/>
+                <Item id="Rename..." name="Pervadinti..."/>
+                <Item id="Save a Copy As..." name="Išsaugoti kopiją kaip..."/>
+                <Item id="Select All In-between {} [] or ()" name="Žymėti viską tarp riestinių skliaustų"/>
+                <Item id="Sentence case (blend)" name="Sakiniai iš didžiosios (nekeičiant kitų raidžių)"/>
+                <Item id="Shortcut Mapper" name="Spartieji klavišai..."/>
+                <Item id="Show Space and Tab" name="Rodyti tarpus ir tabuliaciją"/>
+                <Item id="Single Line Uncomment" name="Nekomentuoti eilutės"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Rūšiuoti eilutes kaip dešimtainius skaičius (per kablelį) didėjančiai"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Rūšiuoti eilutes kaip dešimtainius skaičius (per kablelį) mažėjančiai"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Rūšiuoti eilutes kaip dešimtainius skaičius (per tašką) didėjančiai"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Rūšiuoti eilutes kaip dešimtainius skaičius (per tašką) mažėjančiai"/>
+                <Item id="Sort Lines As Integers Ascending" name="Rūšiuoti eilutes kaip sveikus skaičius didėjančiai"/>
+                <Item id="Sort Lines As Integers Descending" name="Rūšiuoti eilutes kaip sveikus skaičius mažėjančiai"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Rūšiuoti eilutes leksikografiškai didėjančiai"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Rūšiuoti eilutes leksikografiškai mažėjančiai"/>
+                <Item id="Space to TAB (All)" name="Tarpus į tabuliatorius (visus)"/>
+                <Item id="Space to TAB (Leading)" name="Tarpus į tabuliatorius (pradžioje)"/>
+                <Item id="TAB to Space" name="Tabuliatorių į tarpą"/>
+                <Item id="Trim Leading Space" name="Šalinti pradžios tarpus"/>
+                <Item id="Trim Leading and Trailing Space" name="Šalinti pradžios ir pabaigos tarpus"/>
+                <Item id="Trim Trailing Space" name="Šalinti pabaigos tarpus"/>
+                <Item id="Trim both and EOL to Space" name="Šalinti nereikalingus tarpus ir eil. pabaigos simbolius"/>
+                <Item id="UTF-16 BE BOM" name="Šifruoti kaip UCS-2 BE BOM"/>
+                <Item id="UTF-16 LE BOM" name="Šifruoti kaip UCS-2 LE BOM"/>
+                <Item id="UTF-8" name="Šifruoti kaip UTF-8"/>
+                <Item id="UTF-8-BOM" name="Šifruoti kaip UTF-8-BOM"/>
+                <Item id="Unfold All" name="Išskleisti viską"/>
+                <Item id="Unfold Current Level" name="Išskleisti dabartinį lygį"/>
+                <Item id="Word Completion" name="Žodžio užbaigimas"/>
+                <Item id="Backup on Save" name="Atsarginė kopija išsaugojimo metu"/>
+                <Item id="Print" name="Spausdinti..."/>
+                <Item id="Open" name="Atidaryti"/>
+                <Item id="Open:" name="Prasideda:"/>
+                <Item id="Summary" name="Santrauka..."/>
+                <Item id="None" name="Išjungta"/>
+                <Item id="Replace" name="Keisti..."/>
+                <Item id="Replace All" name="Keisti viską"/>
+                <Item id="Find" name="Rasti..."/>
+                <Item id="Edit..." name="Keisti"/>
+                <Item id="Preferences" name="Nustatymai..."/>
+                <Item id="Count" name="Skaičiuoti"/>
+                <Item id="Find All in Current Document" name="Rasti viską dabartiniame dokumente"/>
+                <Item id="Find All in All Opened Documents" name="Surasti viską visuose atidarytuose dok."/>
+                <Item id="Replace All in All Opened Documents" name="Pakeisti viską visuose atidarytuose dok."/>
+                <Item id="Mark All" name="Rasti viską"/>
+                <Item id="Mark" name="Žymėti..."/>
+                <Item id="Find what:" name="Ką rasti:"/>
+                <Item id="Replace with:" name="Sukeisti su:"/>
+                <Item id="Direction" name="Kryptis"/>
+                <Item id="Search Mode" name="Paieškos režimas"/>
+                <Item id="Transparency" name="Permatomumas"/>
+                <Item id="On losing focus" name="Kai neaktyvus"/>
+                <Item id="Always" name="Visada"/>
+                <Item id="Match whole word only" name="Tik pilnus žodžius"/>
+                <Item id="Match case" name="Įvertinti registrą"/>
+                <Item id="Wrap around" name="Ciklinė paieška"/>
+                <Item id="In selection" name="Pažymėtuose"/>
+                <Item id="Bookmark line" name="Žymėti eilutę"/>
+                <Item id="Purge for each search" name="Išvalyti prieš paiešką"/>
+                <Item id=". matches newline" name=". žymi naują eil."/>
+                <Item id="Up" name="Aukštyn"/>
+                <Item id="Down" name="Žemyn"/>
+                <Item id="Normal" name="Įprastas"/>
+                <Item id="Regular expression" name="Reguliarus reiškinys"/>
+                <Item id="Cancel" name="Atšaukti"/>
+                <Item id="Update Silently" name="Atnaujinti neklausiant"/>
+                <Item id="Custom Backup Directory" name="Atsarginių kopijų katalogas"/>
+                <Item id="Smart Highlighting" name="Gudrus paryškinimas"/>
+                <Item id="Paste HTML Content" name="Įklijuoti HTML turinį"/>
+                <Item id="Copy Binary Content" name="Kopijuoti dvejetainį turinį"/>
+                <Item id="Cut Binary Content" name="Iškirpti dvejetainį turinį"/>
+                <Item id="Paste Binary Content" name="Įklijuoti dvejetainį turinį"/>
+                <Item id="Text Direction RTL" name="Teksto kryptis iš dešinės į kairę"/>
+                <Item id="Text Direction LTR" name="Teksto kryptis iš kairės į dešinę"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

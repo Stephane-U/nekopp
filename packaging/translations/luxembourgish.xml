@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Luxembourgish (Lëtzebuergesch), imported from Notepad++'s
+     luxembourgish.xml by packaging/import-npp-localization.py.
+     150 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Lëtzebuergesch" english="Luxembourgish" filename="luxembourgish.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Datei"/>
+                <Item id="Edit" name="Beaarbechten"/>
+                <Item id="Search" name="Sichen"/>
+                <Item id="View" name="Usiicht"/>
+                <Item id="Encoding" name="Format"/>
+                <Item id="Language" name="Sprooch"/>
+                <Item id="Settings" name="Astellungen"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="Ausféieren"/>
+                <Item id="Plugins" name="Erweiderungen"/>
+                <Item id="Window" name="Fënster"/>
+                <Item id="New" name="Nei"/>
+                <Item id="Open..." name="Opmaachen"/>
+                <Item id="Save" name="Späicheren"/>
+                <Item id="Save As..." name="Späicheren ënnert ..."/>
+                <Item id="Save All" name="Alles späicheren"/>
+                <Item id="Close" name="Zoumaachen"/>
+                <Item id="Close All" name="Alles zoumaachen"/>
+                <Item id="Reload from Disk" name="Nei lueden"/>
+                <Item id="Load Session..." name="Sëtzung opmaachen ..."/>
+                <Item id="Save Session..." name="Sëtzung späicheren ..."/>
+                <Item id="Move to Recycle Bin" name="Vum Datendréier läschen"/>
+                <Item id="Print..." name="Drécken ..."/>
+                <Item id="Print Now" name="Elo drécken!"/>
+                <Item id="Exit" name="Beenden"/>
+                <Item id="Undo" name="Réckgängeg"/>
+                <Item id="Redo" name="Widderhuelen"/>
+                <Item id="Cut" name="Ausschneiden"/>
+                <Item id="Copy" name="Kopéieren"/>
+                <Item id="Paste" name="Afügen"/>
+                <Item id="Delete" name="Läschen"/>
+                <Item id="Select All" name="Alles auswielen"/>
+                <Item id="Duplicate Current Line" name="Zeil wiederhuelen"/>
+                <Item id="Join Lines" name="Zeilen zesummefaassen"/>
+                <Item id="Split Lines" name="Zeil am Fënsterrand deelen"/>
+                <Item id="Move Up Current Line" name="Zeil erop réckelen"/>
+                <Item id="Move Down Current Line" name="Zeil erof réckelen"/>
+                <Item id="Toggle Single Line Comment" name="Zeilenwais an-/auskommentéieren"/>
+                <Item id="Single Line Comment" name="Block auskommentéieren"/>
+                <Item id="Block Comment" name="Markéierung auskommentéieren"/>
+                <Item id="UPPERCASE" name="An Groussbuschtawen ëmwandelen"/>
+                <Item id="lowercase" name="An Klengbuschtawen ëmwandelen"/>
+                <Item id="Increase Line Indent" name="Tab afügen (arécken)"/>
+                <Item id="Decrease Line Indent" name="Tab läschen (ausrécken)"/>
+                <Item id="Find..." name="Sichen ..."/>
+                <Item id="Find Next" name="Weidersichen"/>
+                <Item id="Find Previous" name="Hannertzeg sichen"/>
+                <Item id="Replace..." name="Ersetzen ..."/>
+                <Item id="Find in Files..." name="An Dateien sichen"/>
+                <Item id="Incremental Search" name="Inkrementel Sich"/>
+                <Item id="Go to..." name="Goen bei ..."/>
+                <Item id="Toggle Bookmark" name="Lieszeechen setzen/läschen"/>
+                <Item id="Next Bookmark" name="Nächst Lieszeechen"/>
+                <Item id="Previous Bookmark" name="Viregt Lieszeechen"/>
+                <Item id="Clear All Bookmarks" name="Lieszeechen alleguer läschen"/>
+                <Item id="Word wrap" name="Zeilenëmbroch"/>
+                <Item id="Show All Characters" name="D'Zeechen alleguer uweisen"/>
+                <Item id="Show Indent Guide" name="Anzich uweisen"/>
+                <Item id="Show Wrap Symbol" name="Symbol bei Zeilenëmbroch uweisen"/>
+                <Item id="Show End of Line" name="Zeilenenn uweisen"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Schrëft vergréisseren"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Schrëft verklengeren"/>
+                <Item id="Restore Default Zoom" name="Standardgréisst"/>
+                <Item id="Toggle Full Screen Mode" name="Vollbild"/>
+                <Item id="Distraction Free Mode" name="Benotzerdefinéiert Sprooch ..."/>
+                <Item id="Document List" name="Primär Usiicht aktivéieren"/>
+                <Item id="Always on Top" name="Ëmmer am Vierdergrond halen"/>
+                <Item id="Move to Other View" name="An déi zweet Usiicht réckelen"/>
+                <Item id="Clone to Other View" name="An der zweeter Usiicht kopéieren"/>
+                <Item id="Windows (CR LF)" name="Zu Windows konvertéieren"/>
+                <Item id="Unix (LF)" name="Zu Unix konvertéieren"/>
+                <Item id="Macintosh (CR)" name="Zu Mac konvertéieren"/>
+                <Item id="Preferences..." name="Astellungen ..."/>
+                <Item id="Style Configurator..." name="Stile ..."/>
+                <Item id="User-Defined" name="Benotzerdefinéiert"/>
+                <Item id="Start Recording" name="Opzeechnung starten"/>
+                <Item id="Stop Recording" name="Opzeechnung stoppen"/>
+                <Item id="Playback" name="Makro ausféieren"/>
+                <Item id="Run a Macro Multiple Times..." name="Makro puer mol ausféieren ..."/>
+                <Item id="Run..." name="Ausféieren"/>
+                <Item id="ANSI" name="ANSI"/>
+                <Item id="Column Editor..." name="Block-Editor ..."/>
+                <Item id="Convert to ANSI" name="Zu ANSI Konvertéieren"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Zu UCS-2 Big Endian konvertéieren"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Zu UCS-2 Little Endian konvertéieren"/>
+                <Item id="Convert to UTF-8" name="Zu UTF-8 ouni BOM konvertéieren"/>
+                <Item id="Convert to UTF-8-BOM" name="Zu UTF-8 konvertéieren"/>
+                <Item id="Copy Bookmarked Lines" name="Zeilen mat Lieszeechen kopéieren"/>
+                <Item id="Copy Current Dir. Path" name="Aktiven Repertoire kopéieren"/>
+                <Item id="Copy Current Filename" name="Aktiven Dateinumm kopéieren"/>
+                <Item id="Cut Bookmarked Lines" name="Zeilen mat Lieszeechen ausschneiden"/>
+                <Item id="Find (Volatile) Next" name="Wuert ab dem Cursor sichen"/>
+                <Item id="Find (Volatile) Previous" name="Wuert ab dem Cursor hannertzeg sichen"/>
+                <Item id="Fold All" name="D'Textbléck alleguer zoumaachen"/>
+                <Item id="Fold Current Level" name="Textblock zoumaachen"/>
+                <Item id="Function Completion" name="Funktiounsvervollstännegung"/>
+                <Item id="Function Parameters Hint" name="Funktiounsparameter uweisen"/>
+                <Item id="Go to Matching Brace" name="Déi zugehéiereg Klammer sichen"/>
+                <Item id="Hide Lines" name="Zeilen ausblenden"/>
+                <Item id="Match Whole Word Only" name="Nëmmen ganz Wierder sichen"/>
+                <Item id="Move to New Instance" name="An eng nei Instanz réckelen"/>
+                <Item id="Open in New Instance" name="An eng nei Instanz kopéieren"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Zeilen mat Lieszeechen duerch Tëschentablag ersetzen"/>
+                <Item id="Read-Only on Current Document" name="Schreifschutz"/>
+                <Item id="Remove Bookmarked Lines" name="Zeilen mat Lieszeechen läschen"/>
+                <Item id="Rename..." name="Ëmbenennen ..."/>
+                <Item id="Save a Copy As..." name="Kopie späicheren ënnert ..."/>
+                <Item id="Shortcut Mapper" name="Tastatur ..."/>
+                <Item id="Show Space and Tab" name="Ofstänn an Tabulatoren uweisen"/>
+                <Item id="Single Line Uncomment" name="Block ankommentéieren"/>
+                <Item id="Trim Trailing Space" name="Ofstand um Zeilenenn läschen"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="UTF-8 ouni BOM"/>
+                <Item id="UTF-8-BOM" name="UTF-8"/>
+                <Item id="Unfold All" name="D'Textbléck alleguer opmaachen"/>
+                <Item id="Unfold Current Level" name="Textblock opmaachen"/>
+                <Item id="Word Completion" name="Wuertvervollstännegung"/>
+                <Item id="Backup on Save" name="Sécherheetskopie"/>
+                <Item id="Print" name="Drécken ..."/>
+                <Item id="Open" name="Opmaachen"/>
+                <Item id="None" name="Keng"/>
+                <Item id="Replace" name="Ersetzen ..."/>
+                <Item id="Replace All" name="Alles remplacéieren"/>
+                <Item id="Find" name="Sichen ..."/>
+                <Item id="Edit..." name="Beaarbechten"/>
+                <Item id="Preferences" name="Astellungen ..."/>
+                <Item id="Count" name="Zielen"/>
+                <Item id="Find All in All Opened Documents" name="Sichen an allen oppen Dateien"/>
+                <Item id="Replace All in All Opened Documents" name="Alles wat fonnd ginn ass, an allen oppenen Dateien ersetzen"/>
+                <Item id="Mark All" name="Alleguer sichen"/>
+                <Item id="Find what:" name="Sichen no"/>
+                <Item id="Replace with:" name="Remplacéieren duerch"/>
+                <Item id="Search Mode" name="Sichmodus"/>
+                <Item id="Transparency" name="Transparenz"/>
+                <Item id="On losing focus" name="Wann inaktiv"/>
+                <Item id="Always" name="Ëmmer"/>
+                <Item id="Match whole word only" name="Nëmmen ganz Wierder sichen"/>
+                <Item id="Match case" name="Grouss-/Klengbuschtawen"/>
+                <Item id="Wrap around" name="Um Enn erëm vun vir ufängen"/>
+                <Item id="In selection" name="An d'Markéierung"/>
+                <Item id="Bookmark line" name="Lieszeechen setzen"/>
+                <Item id="Purge for each search" name="Fir jidder Sich läschen"/>
+                <Item id="Normal" name="Normal"/>
+                <Item id="Regular expression" name="Regulär Ausdréck"/>
+                <Item id="Cancel" name="Ofbriechen"/>
+                <Item id="Update Silently" name="Ouni Réckfro aktualiséieren"/>
+                <Item id="Custom Backup Directory" name="Repertoire uginn fir d'Sécherheetskopien"/>
+                <Item id="Text Direction RTL" name="Schreifrichtung R-&gt;L"/>
+                <Item id="Text Direction LTR" name="Schreifrichtung L-&gt;R"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

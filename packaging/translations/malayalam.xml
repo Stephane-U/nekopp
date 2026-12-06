@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Malayalam (Malayalam), imported from Notepad++'s
+     malayalam.xml by packaging/import-npp-localization.py.
+     346 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Malayalam" english="Malayalam" filename="malayalam.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="ഫയൽ"/>
+                <Item id="Edit" name="എഡിറ്റ്"/>
+                <Item id="Search" name="തിരയുക"/>
+                <Item id="View" name="കാണുക"/>
+                <Item id="Encoding" name="എൻകോഡിംഗ്"/>
+                <Item id="Language" name="ഭാഷ"/>
+                <Item id="Settings" name="സജ്ജീകരണങ്ങൾ"/>
+                <Item id="Tools" name="ഉപകരണങ്ങൾ"/>
+                <Item id="Macro" name="മാക്രോ"/>
+                <Item id="Run" name="പ്രവർത്തിപ്പിക്കുക"/>
+                <Item id="Plugins" name="പ്ലഗിനുകൾ"/>
+                <Item id="Window" name="വിൻഡോ"/>
+                <Item id="New" name="പുതിയത്"/>
+                <Item id="Open..." name="തുറക്കുക..."/>
+                <Item id="Save" name="സംരക്ഷിക്കുക"/>
+                <Item id="Save As..." name="പുതുതായി സംരക്ഷിക്കുക..."/>
+                <Item id="Save All" name="സ്അവ്എ എല്ലാ"/>
+                <Item id="Close" name="അടയ്ക്കുക"/>
+                <Item id="Close All" name="എല്ലാം അടയ്ക്കുക"/>
+                <Item id="Close All to the Left" name="ഇടത്തുള്ള എല്ലാം അടയ്ക്കുക"/>
+                <Item id="Close All to the Right" name="വലത്തുള്ള എല്ലാം അടയ്ക്കുക"/>
+                <Item id="Reload from Disk" name="ഡിസ്കിൽ നിന്ന് വീണ്ടും ലോഡ് ചെയ്യുക"/>
+                <Item id="Load Session..." name="സെഷൻ ലോഡ് ചെയ്യുക..."/>
+                <Item id="Save Session..." name="സെഷൻ സംരക്ഷിക്കുക..."/>
+                <Item id="Move to Recycle Bin" name="റീസൈക്കിൾ ബിന്നിലേക്ക് നീക്കുക"/>
+                <Item id="Print..." name="പ്രിന്റ്..."/>
+                <Item id="Print Now" name="പ്രിന്റ് ഇല്ലവ്"/>
+                <Item id="Exit" name="എക്സ്ഇറ്റ്"/>
+                <Item id="Undo" name="പഴയപടിയാക്കുക"/>
+                <Item id="Redo" name="വീണ്ടും ചെയ്യുക"/>
+                <Item id="Cut" name="ക്ഉറ്റ്"/>
+                <Item id="Copy" name="പകർത്തുക"/>
+                <Item id="Paste" name="ഒട്ടിക്കുക"/>
+                <Item id="Delete" name="ഇല്ലാതാക്കുക"/>
+                <Item id="Select All" name="തിരഞ്ഞെടുക്കുക എല്ലാ"/>
+                <Item id="Duplicate Current Line" name="നിലവിലെ വരിയുടെ തനിപ്പകർപ്പ്"/>
+                <Item id="Join Lines" name="വരികൾ ചേർക്കുക"/>
+                <Item id="Split Lines" name="വരികൾ വിഭജിക്കുക"/>
+                <Item id="Move Up Current Line" name="നിലവിലെ വരി മുകളിലേക്ക് നീക്കുക"/>
+                <Item id="Move Down Current Line" name="നിലവിലെ വരി താഴേക്ക് നീക്കുക"/>
+                <Item id="Insert Blank Line Above Current" name="നിലവിലെ വരിക്ക് മുകളിൽ ശൂന്യവരി ചേർക്കുക"/>
+                <Item id="Insert Blank Line Below Current" name="നിലവിലെ വരിക്ക് താഴെ ശൂന്യവരി ചേർക്കുക"/>
+                <Item id="Toggle Single Line Comment" name="ഒറ്റവരി കമന്റ് മാറ്റുക"/>
+                <Item id="Single Line Comment" name="ഒറ്റ വരി കമന്റ്"/>
+                <Item id="Block Comment" name="ബ്ലോക്ക് കമന്റ്"/>
+                <Item id="UPPERCASE" name="ഉപ്പ്ർക്അസ്എ"/>
+                <Item id="lowercase" name="ൽഔർക്അസ്എ"/>
+                <Item id="Proper Case" name="ശരിയായ കേസ്"/>
+                <Item id="Sentence case" name="വാക്യം ക്അസ്എ"/>
+                <Item id="Increase Line Indent" name="വരി ഇൻഡന്റ് വർദ്ധിപ്പിക്കുക"/>
+                <Item id="Decrease Line Indent" name="വരി ഇൻഡന്റ് കുറയ്ക്കുക"/>
+                <Item id="Find..." name="കണ്ടെത്തുക..."/>
+                <Item id="Find Next" name="അടുത്തത് കണ്ടെത്തുക"/>
+                <Item id="Find Previous" name="കണ്ടെത്തുക മുമ്പത്തെ"/>
+                <Item id="Replace..." name="മാറ്റിസ്ഥാപിക്കുക..."/>
+                <Item id="Find in Files..." name="ഫയലുകളിൽ തിരയുക"/>
+                <Item id="Replace in Files..." name="ഫയലുകളിൽ മാറ്റിസ്ഥാപിക്കുക"/>
+                <Item id="Incremental Search" name="ഇൻക്രിമെന്റൽ തിരയൽ"/>
+                <Item id="Go to..." name="പോകുക..."/>
+                <Item id="Select and Find Next" name="തിരഞ്ഞെടുക്കുക അൻഡ് കണ്ടെത്തുക അടുത്ത"/>
+                <Item id="Select and Find Previous" name="തിരഞ്ഞെടുക്കുക അൻഡ് കണ്ടെത്തുക മുമ്പത്തെ"/>
+                <Item id="Mark..." name="ംആർക്..."/>
+                <Item id="Toggle Bookmark" name="ബുക്ക്‌മാർക്ക് മാറ്റുക"/>
+                <Item id="Next Bookmark" name="അടുത്ത ബുക്ക്‌മാർക്ക്"/>
+                <Item id="Previous Bookmark" name="മുമ്പത്തെ ബുക്ക്‌മാർക്ക്"/>
+                <Item id="Clear All Bookmarks" name="എല്ലാ ബുക്ക്‌മാർക്കുകളും മായ്ക്കുക"/>
+                <Item id="Search Results Window" name="തിരയുക ഫലങ്ങൾ വിൻഡോ"/>
+                <Item id="Word wrap" name="വേഡ് റാപ്പ്"/>
+                <Item id="Show All Characters" name="എല്ലാ അക്ഷരങ്ങളും കാണിക്കുക"/>
+                <Item id="Show Indent Guide" name="ഇൻഡന്റ് ഗൈഡ് കാണിക്കുക"/>
+                <Item id="Show Wrap Symbol" name="റാപ്പ് ചിഹ്നം കാണിക്കുക"/>
+                <Item id="Show End of Line" name="വരിയുടെ അവസാനം കാണിക്കുക"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="സൂം ഇതിൽ (Ctrl+ംഔസ്എ വീൽ മുകളിലേക്ക്)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="സൂം ഔറ്റ് (Ctrl+ംഔസ്എ വീൽ താഴേക്ക്)"/>
+                <Item id="Restore Default Zoom" name="പുനഃസ്ഥാപിക്കുക സ്ഥിരസ്ഥിതി സൂം"/>
+                <Item id="Toggle Full Screen Mode" name="റ്റ്ഒഗ്ഗ്ലഎ ഫ്ഉൽൽ സ്ക്രീൻ മോഡ്"/>
+                <Item id="Distraction Free Mode" name="ശ്രദ്ധവ്യതിചലന രഹിത മോഡ്"/>
+                <Item id="Function List" name="ഫംഗ്ഷൻ ലിസ്റ്റ്"/>
+                <Item id="Document List" name="ഡ്ഒക്ഉംഎൻറ്റ് ലിസ്റ്റ്"/>
+                <Item id="Folder as Workspace" name="ഫോൾഡർ വർക്ക്സ്പേസായി"/>
+                <Item id="Summary..." name="സ്ഉംംആർയ്..."/>
+                <Item id="Monitoring (tail -f)" name="ംഒൻഇറ്റ്ഒർിങ് (റ്റ്േൽ -ഫ്)"/>
+                <Item id="Always on Top" name="എപ്പോഴും മുകളിൽ"/>
+                <Item id="Move to Other View" name="മറ്റൊരു കാഴ്ചയിലേക്ക് നീക്കുക"/>
+                <Item id="Clone to Other View" name="മറ്റൊരു കാഴ്ചയിലേക്ക് ക്ലോൺ ചെയ്യുക"/>
+                <Item id="Windows (CR LF)" name="വിൻഡോസ് (ക്ര ൽഫ്)"/>
+                <Item id="Unix (LF)" name="യൂണിക്സ് (ൽഫ്)"/>
+                <Item id="Macintosh (CR)" name="മാക്കിന്റോഷ് (ക്ര)"/>
+                <Item id="Preferences..." name="മുൻഗണനകൾ..."/>
+                <Item id="Style Configurator..." name="സ്റ്റൈൽ കോൺഫിഗറേറ്റർ..."/>
+                <Item id="Import style theme(s)..." name="സ്റ്റൈൽ തീം(കൾ) ഇറക്കുമതി ചെയ്യുക..."/>
+                <Item id="User-Defined" name="ഉപയോക്തൃ നിർവചിതം"/>
+                <Item id="Define your language..." name="നിങ്ങളുടെ ഭാഷ നിർവചിക്കുക..."/>
+                <Item id="None (Normal Text)" name="ഒന്നുമില്ല (സാധാരണ ടെക്സ്റ്റ്)"/>
+                <Item id="Start Recording" name="റെക്കോർഡിംഗ് ആരംഭിക്കുക"/>
+                <Item id="Stop Recording" name="റെക്കോർഡിംഗ് നിർത്തുക"/>
+                <Item id="Playback" name="പ്ലേബാക്ക്"/>
+                <Item id="Run a Macro Multiple Times..." name="പ്രവർത്തിപ്പിക്കുക അ മാക്രോ ഒന്നിലധികം തവണ..."/>
+                <Item id="Run..." name="പ്രവർത്തിപ്പിക്കുക"/>
+                <Item id="Search on Internet" name="ഇന്റർനെറ്റിൽ തിരയുക"/>
+                <Item id="Open in Default Viewer" name="സ്ഥിരസ്ഥിതി വ്യൂവറിൽ തുറക്കുക"/>
+                <Item id="Windows..." name="വിൻഡോസ്..."/>
+                <Item id="First Tab" name="ആദ്യ ടാബ്"/>
+                <Item id="Next Tab" name="അടുത്ത ടാബ്"/>
+                <Item id="Previous Tab" name="മുമ്പത്തെ ടാബ്"/>
+                <Item id="Last Tab" name="അവസാന ടാബ്"/>
+                <Item id="Debug Info..." name="ഡീബഗ് വിവരം..."/>
+                <Item id="Command Line Arguments..." name="കമാൻഡ് ലൈൻ ആർഗ്യുമെന്റുകൾ..."/>
+                <Item id="1st Style" name="1സ്റ്റ് സ്റ്റ്യ്ൽഎ"/>
+                <Item id="1st Tab" name="1സ്റ്റ് ടാബ്"/>
+                <Item id="2nd Style" name="2ൻഡ് സ്റ്റ്യ്ൽഎ"/>
+                <Item id="2nd Tab" name="2ൻഡ് ടാബ്"/>
+                <Item id="3rd Style" name="3ർഡ് സ്റ്റ്യ്ൽഎ"/>
+                <Item id="3rd Tab" name="3ർഡ് ടാബ്"/>
+                <Item id="4th Style" name="4ത് സ്റ്റ്യ്ൽഎ"/>
+                <Item id="4th Tab" name="4ത് ടാബ്"/>
+                <Item id="5th Style" name="5ത് സ്റ്റ്യ്ൽഎ"/>
+                <Item id="5th Tab" name="5ത് ടാബ്"/>
+                <Item id="6th Tab" name="6ത് ടാബ്"/>
+                <Item id="7th Tab" name="7ത് ടാബ്"/>
+                <Item id="8th Tab" name="8ത് ടാബ്"/>
+                <Item id="9th Tab" name="9ത് ടാബ്"/>
+                <Item id="ANSI" name="എഎൻഎസ്ഐ"/>
+                <Item id="All Styles" name="എല്ലാ ശൈലികൾ"/>
+                <Item id="Apply Color 1" name="നിറം 1 പ്രയോഗിക്കുക"/>
+                <Item id="Apply Color 2" name="നിറം 2 പ്രയോഗിക്കുക"/>
+                <Item id="Apply Color 3" name="നിറം 3 പ്രയോഗിക്കുക"/>
+                <Item id="Apply Color 4" name="നിറം 4 പ്രയോഗിക്കുക"/>
+                <Item id="Apply Color 5" name="നിറം 5 പ്രയോഗിക്കുക"/>
+                <Item id="Auto-Completion" name="ഓട്ടോ-കംപ്ലീഷൻ"/>
+                <Item id="Begin/End Select" name="തിരഞ്ഞെടുപ്പ് ആരംഭിക്കുക/അവസാനിപ്പിക്കുക"/>
+                <Item id="Begin/End Select in Column Mode" name="നിര മോഡിൽ തിരഞ്ഞെടുപ്പ് ആരംഭിക്കുക/അവസാനിപ്പിക്കുക"/>
+                <Item id="Block Uncomment" name="ബ്ലോക്ക് അൺകമന്റ് ചെയ്യുക"/>
+                <Item id="Change History" name="മാറ്റ ചരിത്രം"/>
+                <Item id="Change Search Engine..." name="തിരയൽ എഞ്ചിൻ മാറ്റുക..."/>
+                <Item id="Character Panel" name="അക്ഷരം പാനൽ"/>
+                <Item id="Clear 1st Style" name="മായ്ക്കുക 1സ്റ്റ് ശൈലി"/>
+                <Item id="Clear 2nd Style" name="മായ്ക്കുക 2ൻഡ് ശൈലി"/>
+                <Item id="Clear 3rd Style" name="മായ്ക്കുക 3ർഡ് ശൈലി"/>
+                <Item id="Clear 4th Style" name="മായ്ക്കുക 4ത് ശൈലി"/>
+                <Item id="Clear 5th Style" name="മായ്ക്കുക 5ത് ശൈലി"/>
+                <Item id="Clear Change History" name="മാറ്റ ചരിത്രം മായ്ക്കുക"/>
+                <Item id="Clear Read-Only for All Documents" name="മായ്ക്കുക വായിക്കാൻ മാത്രം ഫ്ർ എല്ലാ ഡോക്യുമെന്റുകൾ"/>
+                <Item id="Clear all Styles" name="എല്ലാ ശൈലികളും മായ്ക്കുക"/>
+                <Item id="Clipboard History" name="ക്ലിപ്പ്ബോർഡ് ചരിത്രം"/>
+                <Item id="Close All Unchanged" name="മാറ്റമില്ലാത്തവയെല്ലാം അടയ്ക്കുക"/>
+                <Item id="Close All but Pinned Documents" name="പിൻ ചെയ്ത ഡോക്യുമെന്റുകൾ ഒഴികെ എല്ലാം അടയ്ക്കുക"/>
+                <Item id="Column Editor..." name="ക്ഒൽഉംൻ എഡിറ്റർ..."/>
+                <Item id="Column Mode..." name="നിര മോഡ്..."/>
+                <Item id="Content Length Ascending" name="ഉള്ളടക്ക നീളം ആരോഹണം"/>
+                <Item id="Content Length Descending" name="ഉള്ളടക്ക നീളം അവരോഹണം"/>
+                <Item id="Convert to ANSI" name="എഎൻഎസ്ഐ-യിലേക്ക് പരിവർത്തനം ചെയ്യുക"/>
+                <Item id="Convert to UTF-16 BE BOM" name="യുടിഎഫ്-16 ബി ഇ ബിഒഎം-ലേക്ക് പരിവർത്തനം ചെയ്യുക"/>
+                <Item id="Convert to UTF-16 LE BOM" name="യുടിഎഫ്-16 എൽ ഇ ബിഒഎം-ലേക്ക് പരിവർത്തനം ചെയ്യുക"/>
+                <Item id="Convert to UTF-8" name="യുടിഎഫ്-8-ലേക്ക് പരിവർത്തനം ചെയ്യുക"/>
+                <Item id="Convert to UTF-8-BOM" name="യുടിഎഫ്-8-ബിഒഎം-ലേക്ക് പരിവർത്തനം ചെയ്യുക"/>
+                <Item id="Copy All File Paths" name="എല്ലാ ഫയൽ പാതകളും പകർത്തുക"/>
+                <Item id="Copy All Filenames" name="എല്ലാ ഫയൽനാമങ്ങളും പകർത്തുക"/>
+                <Item id="Copy Bookmarked Lines" name="ബുക്ക്‌മാർക്ക് ചെയ്ത വരികൾ പകർത്തുക"/>
+                <Item id="Copy Current Dir. Path" name="പകർത്തുക നിലവിലെ ഡ്ഇർ. പാത"/>
+                <Item id="Copy Current Filename" name="നിലവിലെ ഫയൽനാമം പകർത്തുക"/>
+                <Item id="Copy to Clipboard" name="ക്ഒപ്യ് റ്റ്ഒ ക്ലിപ്പ്ബോർഡ്"/>
+                <Item id="Cut Bookmarked Lines" name="ബുക്ക്‌മാർക്ക് ചെയ്ത വരികൾ മുറിക്കുക"/>
+                <Item id="Date Time (customized)" name="തീയതി സമയം (ഇഷ്ടാനുസൃതം)"/>
+                <Item id="Date Time (long)" name="തീയതി സമയം (പൂർണ്ണം)"/>
+                <Item id="Date Time (short)" name="തീയതി സമയം (ചുരുക്കം)"/>
+                <Item id="Document Map" name="ഡോക്യുമെന്റ് മാപ്പ്"/>
+                <Item id="EOL to Space" name="ഇഒഎൽ റ്റ്ഒ സ്പേസ്"/>
+                <Item id="Edge" name="അറ്റം"/>
+                <Item id="Edit Popup ContextMenu" name="പോപ്പപ്പ് കോൺടെക്സ്റ്റ് മെനു എഡിറ്റ് ചെയ്യുക"/>
+                <Item id="Explorer" name="എക്സ്പ്ലോറർ"/>
+                <Item id="Find (Volatile) Next" name="കണ്ടെത്തുക (വോളറ്റൈൽ) അടുത്ത"/>
+                <Item id="Find (Volatile) Previous" name="കണ്ടെത്തുക (വോളറ്റൈൽ) മുമ്പത്തെ"/>
+                <Item id="Find Mark Style" name="കണ്ടെത്തുക അടയാളപ്പെടുത്തുക ശൈലി"/>
+                <Item id="Find characters in range..." name="കണ്ടെത്തുക ച്ആർഅക്റ്റ്ർസ് ഇൻ ർഅൻഗ്എ..."/>
+                <Item id="Focus on Another View" name="മറ്റൊരു കാഴ്ചയിൽ ഫോക്കസ് ചെയ്യുക"/>
+                <Item id="Fold All" name="എല്ലാം മടക്കുക"/>
+                <Item id="Fold Current Level" name="നിലവിലെ ലെവൽ മടക്കുക"/>
+                <Item id="Function Completion" name="ഫംഗ്ഷൻ പൂർത്തീകരണം"/>
+                <Item id="Function Parameters Hint" name="ഫംഗ്ഷൻ പാരാമീറ്റർ സൂചന"/>
+                <Item id="Function Parameters Next Hint" name="ഫംഗ്ഷൻ പാരാമീറ്ററുകൾ അടുത്ത സൂചന"/>
+                <Item id="Function Parameters Previous Hint" name="ഫംഗ്ഷൻ പാരാമീറ്ററുകൾ മുമ്പത്തെ സൂചന"/>
+                <Item id="Generate from files..." name="ഫയലുകളിൽ നിന്ന് സൃഷ്ടിക്കുക..."/>
+                <Item id="Generate from selection into clipboard" name="തിരഞ്ഞെടുപ്പിൽ നിന്ന് ക്ലിപ്പ്ബോർഡിലേക്ക് സൃഷ്ടിക്കുക"/>
+                <Item id="Generate..." name="സൃഷ്ടിക്കുക..."/>
+                <Item id="Go to Matching Brace" name="പൊരുത്തപ്പെടുന്ന ബ്രേസിലേക്ക് പോകുക"/>
+                <Item id="Go to Next Change" name="അടുത്ത മാറ്റത്തിലേക്ക് പോകുക"/>
+                <Item id="Go to Previous Change" name="മുമ്പത്തെ മാറ്റത്തിലേക്ക് പോകുക"/>
+                <Item id="Hide Lines" name="മറയ്ക്കുക വരികൾ"/>
+                <Item id="Import" name="ഇംപോർട്ട്..."/>
+                <Item id="Import plugin(s)..." name="പ്ലഗിൻ(കൾ) ഇറക്കുമതി ചെയ്യുക..."/>
+                <Item id="Indent" name="ഇൻഡന്റ്"/>
+                <Item id="Inverse Bookmarks" name="ബുക്ക്‌മാർക്കുകൾ വിപരീതമാക്കുക"/>
+                <Item id="Match Case Only" name="പൊരുത്തപ്പെടുത്തുക കേസ് മാത്രം"/>
+                <Item id="Match Whole Word Only" name="പൊരുത്തപ്പെടുത്തുക മുഴുവൻ വാക്ക് മാത്രം"/>
+                <Item id="Modified Time Ascending" name="മാറ്റിയ സമയം ആരോഹണം"/>
+                <Item id="Modified Time Descending" name="മാറ്റിയ സമയം അവരോഹണം"/>
+                <Item id="Move Tab Backward" name="ടാബ് പിന്നോട്ട് നീക്കുക"/>
+                <Item id="Move Tab Forward" name="ടാബ് മുന്നോട്ട് നീക്കുക"/>
+                <Item id="Move to End" name="അവസാനത്തിലേക്ക് നീക്കുക"/>
+                <Item id="Move to New Instance" name="ംഒവ്എ റ്റ്ഒ പുതിയ ഇൻസ്റ്റൻസ്"/>
+                <Item id="Move to Start" name="ആരംഭത്തിലേക്ക് നീക്കുക"/>
+                <Item id="Name A to Z" name="പേര് എ മുതൽ സെഡ് വരെ"/>
+                <Item id="Name Z to A" name="പേര് സെഡ് മുതൽ എ വരെ"/>
+                <Item id="Next Search Result" name="അടുത്ത തിരയുക ർഎസ്ഉൽറ്റ്"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="നോട്ട്പാഡ്++ ഉപയോക്തൃ നിർവചിത ഭാഷകളുടെ ശേഖരം"/>
+                <Item id="Open Containing Folder in Explorer" name="ഉൾക്കൊള്ളുന്ന ഫോൾഡർ എക്സ്പ്ലോററിൽ തുറക്കുക"/>
+                <Item id="Open File" name="തുറക്കുക ഫയൽ"/>
+                <Item id="Open Folder as Workspace..." name="ഫോൾഡർ വർക്ക്സ്പേസായി തുറക്കുക..."/>
+                <Item id="Open Plugins Folder..." name="പ്ലഗിനുകളുടെ ഫോൾഡർ തുറക്കുക..."/>
+                <Item id="Open User Defined Language folder..." name="ഉപയോക്തൃ നിർവചിത ഭാഷ ഫോൾഡർ തുറക്കുക..."/>
+                <Item id="Open in New Instance" name="പുതിയ ഇൻസ്റ്റൻസിൽ തുറക്കുക"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="ഒട്ടിക്കുക റ്റ്ഒ (മാറ്റിസ്ഥാപിക്കുക) ബ്ൂക്ംആർക്ഡ് വരികൾ"/>
+                <Item id="Path A to Z" name="പാത എ മുതൽ സെഡ് വരെ"/>
+                <Item id="Path Completion" name="പാത പൂർത്തീകരണം"/>
+                <Item id="Path Z to A" name="പാത സെഡ് മുതൽ എ വരെ"/>
+                <Item id="Post-It" name="പോസ്റ്റ്-ഇറ്റ്"/>
+                <Item id="Previous Search Result" name="മുമ്പത്തെ തിരയുക ർഎസ്ഉൽറ്റ്"/>
+                <Item id="Project Panel 1" name="പ്രോജക്റ്റ് പാനൽ 1"/>
+                <Item id="Project Panel 2" name="പ്രോജക്റ്റ് പാനൽ 2"/>
+                <Item id="Project Panel 3" name="പ്രോജക്റ്റ് പാനൽ 3"/>
+                <Item id="Project Panels" name="പ്രഒജ്എക്റ്റ് പാനലുകൾ"/>
+                <Item id="Proper Case (blend)" name="ശരിയായ കേസ് (ബ്ലഎൻഡ്)"/>
+                <Item id="Randomize Line Order" name="വരികളുടെ ക്രമം ക്രമരഹിതമാക്കുക"/>
+                <Item id="Read-Only for All Documents" name="വായിക്കാൻ മാത്രം ഫ്ർ എല്ലാ ഡോക്യുമെന്റുകൾ"/>
+                <Item id="Read-Only on Current Document" name="വായിക്കാൻ മാത്രം ഒൻ നിലവിലെ ഡോക്യുമെന്റ്"/>
+                <Item id="Remove Bookmarked Lines" name="ബുക്ക്‌മാർക്ക് ചെയ്ത വരികൾ നീക്കം ചെയ്യുക"/>
+                <Item id="Remove Color" name="നിറം നീക്കം ചെയ്യുക"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="തുടർച്ചയായ തനിപ്പകർപ്പ് വരികൾ നീക്കം ചെയ്യുക"/>
+                <Item id="Remove Duplicate Lines" name="തനിപ്പകർപ്പ് വരികൾ നീക്കം ചെയ്യുക"/>
+                <Item id="Remove Empty Lines" name="ശൂന്യ വരികൾ നീക്കം ചെയ്യുക"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="ശൂന്യ വരികൾ നീക്കം ചെയ്യുക (ഉൾക്കൊള്ളുന്ന ബ്ലഅൻക് ച്ആർഅക്റ്റ്ർസ്)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="ബുക്ക്‌മാർക്ക് ചെയ്യാത്ത വരികൾ നീക്കം ചെയ്യുക"/>
+                <Item id="Rename..." name="പേര് മാറ്റുക..."/>
+                <Item id="Reverse Line Order" name="വരികളുടെ ക്രമം വിപരീതമാക്കുക"/>
+                <Item id="Save a Copy As..." name="സംരക്ഷിക്കുക അ ക്ഒപ്യ് ആയി..."/>
+                <Item id="Select All In-between {} [] or ()" name="തിരഞ്ഞെടുക്കുക എല്ലാ ഇൻ-ബ്എറ്റ്വ്ീൻ {} [] ർ ()"/>
+                <Item id="Sentence case (blend)" name="വാക്യം ക്അസ്എ (ബ്ലഎൻഡ്)"/>
+                <Item id="Shortcut Mapper" name="ഷോർട്ട്കട്ട് മാപ്പർ..."/>
+                <Item id="Show Non-Printing Characters" name="പ്രിന്റ് ചെയ്യാത്ത അക്ഷരങ്ങൾ കാണിക്കുക"/>
+                <Item id="Show Space and Tab" name="സ്പേസും ടാബും കാണിക്കുക"/>
+                <Item id="Single Line Uncomment" name="ഒറ്റ വരി ഉൻക്ഒംംഎൻറ്റ്"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="ക്രമീകരിക്കുക വരികൾ ആയി ദശാംശംഇംഅൽസ് (കോമ) ആരോഹണം"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="ക്രമീകരിക്കുക വരികൾ ആയി ദശാംശംഇംഅൽസ് (കോമ) അവരോഹണം"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="ക്രമീകരിക്കുക വരികൾ ആയി ദശാംശംഇംഅൽസ് (ഡോട്ട്) ആരോഹണം"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="ക്രമീകരിക്കുക വരികൾ ആയി ദശാംശംഇംഅൽസ് (ഡോട്ട്) അവരോഹണം"/>
+                <Item id="Sort Lines As Integers Ascending" name="ക്രമീകരിക്കുക വരികൾ ആയി പൂർണ്ണസംഖ്യകൾ ആരോഹണം"/>
+                <Item id="Sort Lines As Integers Descending" name="ക്രമീകരിക്കുക വരികൾ ആയി പൂർണ്ണസംഖ്യകൾ അവരോഹണം"/>
+                <Item id="Sort Lines By Length Ascending" name="ക്രമീകരിക്കുക വരികൾ ബ്യ് നീളം ആരോഹണം"/>
+                <Item id="Sort Lines By Length Descending" name="ക്രമീകരിക്കുക വരികൾ ബ്യ് നീളം അവരോഹണം"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="ക്രമീകരിക്കുക വരികൾ ഇതിൽ ലൊക്കേൽ ർഡ്ർ ആരോഹണം"/>
+                <Item id="Sort Lines In Locale Order Descending" name="ക്രമീകരിക്കുക വരികൾ ഇതിൽ ലൊക്കേൽ ർഡ്ർ അവരോഹണം"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="ക്രമീകരിക്കുക വരികൾ ൽഎക്സ്. ആരോഹണം അവഗണിച്ച് കേസ്"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="ക്രമീകരിക്കുക വരികൾ ൽഎക്സ്. അവരോഹണം അവഗണിച്ച് കേസ്"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="ക്രമീകരിക്കുക വരികൾ ൽഎക്സ്ഇക്ഒഗ്രഅഫ്ഇക്അൽൽയ് ആരോഹണം"/>
+                <Item id="Sort Lines Lexicographically Descending" name="ക്രമീകരിക്കുക വരികൾ ൽഎക്സ്ഇക്ഒഗ്രഅഫ്ഇക്അൽൽയ് അവരോഹണം"/>
+                <Item id="Space to TAB (All)" name="സ്പേസ് റ്റ്ഒ ടാബ് (എല്ലാ)"/>
+                <Item id="Space to TAB (Leading)" name="സ്പേസ് റ്റ്ഒ ടാബ് (ആരംഭത്തിലെ)"/>
+                <Item id="Style All Occurrences of Token" name="ടോക്കന്റെ എല്ലാ സംഭവങ്ങൾക്കും ശൈലി നൽകുക"/>
+                <Item id="Synchronize Across Views" name="കാഴ്ചകളിലുടനീളം സമന്വയിപ്പിക്കുക"/>
+                <Item id="TAB to Space" name="ടാബ് റ്റ്ഒ സ്പേസ്"/>
+                <Item id="Tab" name="ടാബ്"/>
+                <Item id="Trim Leading Space" name="ആരംഭത്തിലെ സ്പേസ് നീക്കം ചെയ്യുക"/>
+                <Item id="Trim Leading and Trailing Space" name="ആരംഭത്തെയും അവസാനത്തെയും സ്പേസ് നീക്കം ചെയ്യുക"/>
+                <Item id="Trim Trailing Space" name="അവസാനത്തെ സ്പേസ് നീക്കം ചെയ്യുക"/>
+                <Item id="Trim both and EOL to Space" name="ട്രിം ചെയ്യുക ബ്ഒത് അൻഡ് ഇഒഎൽ റ്റ്ഒ സ്പേസ്"/>
+                <Item id="Type A to Z" name="തരം എ മുതൽ സെഡ് വരെ"/>
+                <Item id="Type Z to A" name="തരം സെഡ് മുതൽ എ വരെ"/>
+                <Item id="UTF-16 BE BOM" name="യുടിഎഫ്-16 ബി ഇ ബിഒഎം"/>
+                <Item id="UTF-16 LE BOM" name="യുടിഎഫ്-16 എൽ ഇ ബിഒഎം"/>
+                <Item id="UTF-8" name="യുടിഎഫ്-8"/>
+                <Item id="UTF-8-BOM" name="യുടിഎഫ്-8-ബിഒഎം"/>
+                <Item id="Undo the Latest Added Multi-Select" name="അവസാനം ചേർത്ത മൾട്ടി-സെലക്ഷൻ പഴയപടിയാക്കുക"/>
+                <Item id="Unfold All" name="എല്ലാം തുറക്കുക"/>
+                <Item id="Unfold Current Level" name="നിലവിലെ ലെവൽ തുറക്കുക"/>
+                <Item id="Validate shortcuts.xml" name="ഷോർട്ട്കട്ടുകൾ. എക്സ്എംഎൽ സാധൂകരിക്കുക"/>
+                <Item id="Word Completion" name="വാക്ക് പൂർത്തീകരണം"/>
+                <Item id="Backup on Save" name="സംരക്ഷിക്കുമ്പോൾ ബാക്കപ്പ് ചെയ്യുക"/>
+                <Item id="Auto-Indent" name="ഓട്ടോ-ഇൻഡന്റ്"/>
+                <Item id="Print" name="പ്രിന്റ്..."/>
+                <Item id="Open" name="തുറക്കുക..."/>
+                <Item id="Open:" name="തുറക്കുക:"/>
+                <Item id="Summary" name="സ്ഉംംആർയ്..."/>
+                <Item id="Multi-line" name="ംഉൽറ്റ്ഇ-ൽഇൻഎ"/>
+                <Item id="Vertical" name="ലംബ"/>
+                <Item id="None" name="ഒന്നുമില്ല"/>
+                <Item id="Replace" name="മാറ്റിസ്ഥാപിക്കുക..."/>
+                <Item id="Replace All" name="മാറ്റിസ്ഥാപിക്കുക എല്ലാ"/>
+                <Item id="Find" name="കണ്ടെത്തുക..."/>
+                <Item id="Find:" name="കണ്ടെത്തുക:"/>
+                <Item id="Simple" name="ലളിതം"/>
+                <Item id="Edit..." name="എഡിറ്റ്"/>
+                <Item id="Preferences" name="മുൻഗണനകൾ..."/>
+                <Item id="Count" name="എണ്ണുക"/>
+                <Item id="Find All in Current Document" name="നിലവിലെ ഡോക്യുമെന്റിൽ എല്ലാം കണ്ടെത്തുക"/>
+                <Item id="Find All in All Opened Documents" name="തുറന്ന എല്ലാ ഡോക്യുമെന്റുകളിലും എല്ലാം കണ്ടെത്തുക"/>
+                <Item id="Replace All in All Opened Documents" name="തുറന്ന എല്ലാ ഡോക്യുമെന്റുകളിലും എല്ലാം മാറ്റിസ്ഥാപിക്കുക"/>
+                <Item id="Mark All" name="എല്ലാം അടയാളപ്പെടുത്തുക"/>
+                <Item id="Mark" name="ംആർക്..."/>
+                <Item id="Find what:" name="കണ്ടെത്തുക വഅറ്റ്:"/>
+                <Item id="Replace with:" name="ർഎപ്ൽഅക്എ വ്ഇത്:"/>
+                <Item id="Direction" name="ദിശ"/>
+                <Item id="Search Mode" name="തിരയൽ മോഡ്"/>
+                <Item id="Transparency" name="ട്രഅൻസ്പ്ആർഎൻക്യ്"/>
+                <Item id="On losing focus" name="ൽ ൽഒസ്ിങ് ഫ്ഒക്ഉസ്"/>
+                <Item id="Always" name="എപ്പോഴും"/>
+                <Item id="Match whole word only" name="പൊരുത്തപ്പെടുത്തുക മുഴുവൻ വാക്ക് മാത്രം"/>
+                <Item id="Match case" name="കേസ് പൊരുത്തപ്പെടുത്തുക"/>
+                <Item id="Wrap around" name="ചുറ്റും റാപ്പ് ചെയ്യുക"/>
+                <Item id="In selection" name="ഇതിൽ സ്എൽഎക്റ്റ്ഇഒൻ"/>
+                <Item id="Bookmark line" name="ബ്ൂക്ംആർക് ൽഇൻഎ"/>
+                <Item id="Purge for each search" name="മായ്ക്കുക ഫ്ർ ീച് സ്ീർച്"/>
+                <Item id=". matches newline" name=". ംഅറ്റ്ച്എസ് ൻഎവ്ൽഇൻഎ"/>
+                <Item id="Up" name="മുകളിലേക്ക്"/>
+                <Item id="Down" name="താഴേക്ക്"/>
+                <Item id="Normal" name="സാധാരണ"/>
+                <Item id="Regular expression" name="റെഗുലർ എക്സ്പ്രഷൻ"/>
+                <Item id="Cancel" name="റദ്ദാക്കുക"/>
+                <Item id="Update Silently" name="നിശ്ശബ്ദമായി അപ്‌ഡേറ്റ് ചെയ്യുക"/>
+                <Item id="Custom Backup Directory" name="ഇഷ്ടാനുസൃത ബാക്കപ്പ് ഡയറക്ടറി"/>
+                <Item id="Smart Highlighting" name="സ്മാർട്ട് ഹൈലൈറ്റിംഗ്"/>
+                <Item id="Current Line Indicator" name="നിലവിലെ വരി സൂചകം"/>
+                <Item id="Highlight Background" name="ഹൈലൈറ്റ് പശ്ചാത്തലം"/>
+                <Item id="Frame" name="ഫ്രെയിം"/>
+                <Item id="Large File Restriction" name="വലിയ ഫയൽ നിയന്ത്രണം"/>
+                <Item id="Allow Auto-completion" name="ഓട്ടോ-കംപ്ലീഷൻ അനുവദിക്കുക"/>
+                <Item id="Allow Smart Highlighting" name="സ്മാർട്ട് ഹൈലൈറ്റിംഗ് അനുവദിക്കുക"/>
+                <Item id="Allow Brace Match" name="ബ്രേസ് പൊരുത്തപ്പെടുത്തൽ അനുവദിക്കുക"/>
+                <Item id="Yes" name="അതെ"/>
+                <Item id="Yes to All" name="എല്ലാത്തിനും അതെ"/>
+                <Item id="No" name="ഇല്ല"/>
+                <Item id="Always Yes" name="എപ്പോഴും അതെ"/>
+                <Item id="Paste HTML Content" name="എച്ച്ടിഎംഎൽ ഉള്ളടക്കം ഒട്ടിക്കുക"/>
+                <Item id="Copy Binary Content" name="ബൈനറി ഉള്ളടക്കം പകർത്തുക"/>
+                <Item id="Cut Binary Content" name="ബൈനറി ഉള്ളടക്കം മുറിക്കുക"/>
+                <Item id="Paste Binary Content" name="ബൈനറി ഉള്ളടക്കം ഒട്ടിക്കുക"/>
+                <Item id="Text Direction RTL" name="റ്റ്എക്സ്റ്റ് ദിശ ആർടിഎൽ"/>
+                <Item id="Text Direction LTR" name="റ്റ്എക്സ്റ്റ് ദിശ എൽടിആർ"/>
+                <Item id="Black" name="കറുപ്പ്"/>
+                <Item id="Red" name="ചുവപ്പ്"/>
+                <Item id="Green" name="പച്ച"/>
+                <Item id="Blue" name="നീല"/>
+                <Item id="Purple" name="ധൂമ്രനിറം"/>
+                <Item id="Cyan" name="സിയാൻ"/>
+                <Item id="Olive" name="ഒലീവ്"/>
+                <Item id="Customized" name="ഇഷ്ടാനുസൃതമാക്കിയ"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

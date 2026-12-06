@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Lao (ລາວ), imported from Notepad++'s
+     lao.xml by packaging/import-npp-localization.py.
+     334 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="ລາວ" english="Lao" filename="lao.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="ແຟ້ມ"/>
+                <Item id="Edit" name="ແກ້ໄຂ"/>
+                <Item id="Search" name="ຄົ້ນຫາ"/>
+                <Item id="View" name="ມຸມມອງ"/>
+                <Item id="Encoding" name="ລະຫັດຕົວອັກສອນ"/>
+                <Item id="Language" name="ພາສາ"/>
+                <Item id="Settings" name="ການຕັ້ງຄ່າ"/>
+                <Item id="Tools" name="ເຄື່ອງມື"/>
+                <Item id="Macro" name="ມາກໂຄຣ"/>
+                <Item id="Run" name="ເອີ້ນໃຊ້"/>
+                <Item id="Plugins" name="ປລັກອິນ"/>
+                <Item id="Window" name="ປ່ອງຢ້ຽມ"/>
+                <Item id="New" name="ໃໝ່"/>
+                <Item id="Open..." name="ເປີດ..."/>
+                <Item id="Save" name="ບັນທຶກ"/>
+                <Item id="Save As..." name="ບັນທຶກເປັນ..."/>
+                <Item id="Save All" name="ບັນທຶກທັງໝົດ"/>
+                <Item id="Close" name="ປິດ"/>
+                <Item id="Close All" name="ປິດທັງໝົດ"/>
+                <Item id="Close All to the Left" name="ປິດທັງໝົດທາງດ້ານຊ້າຍ"/>
+                <Item id="Close All to the Right" name="ປິດທັງໝົດທາງດ້ານຂວາ"/>
+                <Item id="Reload from Disk" name="ໂຫຼດໃໝ່ຈາກດິສກ໌"/>
+                <Item id="Load Session..." name="ໂຫຼດເຊດຊັນ..."/>
+                <Item id="Save Session..." name="ບັນທຶກເຊດຊັນ..."/>
+                <Item id="Move to Recycle Bin" name="ຍ້າຍໄປທີ່ຖັງຂີ້ເຫຍື້ອ"/>
+                <Item id="Print..." name="ພິມ..."/>
+                <Item id="Print Now" name="ພິມທັນທີ"/>
+                <Item id="Exit" name="ອອກຈາກໂປຣແກຣມ"/>
+                <Item id="Undo" name="ຍົກເລີກການເຮັດ"/>
+                <Item id="Redo" name="ເຮັດຄືນ"/>
+                <Item id="Cut" name="ຕັດ"/>
+                <Item id="Copy" name="ສຳເນົາ"/>
+                <Item id="Paste" name="ວາງ"/>
+                <Item id="Delete" name="ລຶບ"/>
+                <Item id="Select All" name="ເລືອກທັງໝົດ"/>
+                <Item id="Duplicate Current Line" name="ເຮັດຊ້ຳແຖວປັດຈຸບັນ"/>
+                <Item id="Join Lines" name="ລວມແຖວ"/>
+                <Item id="Split Lines" name="ແຍກແຖວ"/>
+                <Item id="Move Up Current Line" name="ຍ້າຍແຖວຂຶ້ນ"/>
+                <Item id="Move Down Current Line" name="ຍ້າຍແຖວລົງ"/>
+                <Item id="Insert Blank Line Above Current" name="ແຊກແຖວວ່າງທາງເທິງ"/>
+                <Item id="Insert Blank Line Below Current" name="ແຊກແຖວວ່າງທາງລຸ່ມ"/>
+                <Item id="Toggle Single Line Comment" name="ສະຫຼັບໝາຍເຫດແຖວດຽວ"/>
+                <Item id="Single Line Comment" name="ໝາຍເຫດແຖວດຽວ"/>
+                <Item id="Block Comment" name="ໝາຍເຫດແບບບລັອກ"/>
+                <Item id="UPPERCASE" name="ໂຕພິມໃຫຍ່ທັງໝົດ"/>
+                <Item id="lowercase" name="ໂຕພິມນ້ອຍທັງໝົດ"/>
+                <Item id="Proper Case" name="ໂຕພິມໃຫຍ່ສະເພາະຕົວໜ້າ"/>
+                <Item id="Sentence case" name="ໂຕພິມໃຫຍ່ຕົ້ນປະໂຫຍກ"/>
+                <Item id="Increase Line Indent" name="ເພີ່ມການຍໍ້ໜ້າ"/>
+                <Item id="Decrease Line Indent" name="ຫຼຸດການຍໍ້ໜ້າ"/>
+                <Item id="Find..." name="ຄົ້ນຫາ..."/>
+                <Item id="Find Next" name="ຄົ້ນຫາຖັດໄປ"/>
+                <Item id="Find Previous" name="ຄົ້ນຫາກ່ອນໜ້າ"/>
+                <Item id="Replace..." name="ແທນທີ່..."/>
+                <Item id="Find in Files..." name="ຄົ້ນຫາໃນແຟ້ມ"/>
+                <Item id="Replace in Files..." name="ແທັນທີ່ໃນໄຟລ໌"/>
+                <Item id="Incremental Search" name="ຄົ້ນຫາແບບລະອຽດ"/>
+                <Item id="Go to..." name="ໄປຫາ..."/>
+                <Item id="Select and Find Next" name="ເລືອກ ແລະ ຄົ້ນຫາຖັດໄປ"/>
+                <Item id="Select and Find Previous" name="ເລືອກ ແລະ ຄົ້ນຫາກ່ອນໜ້າ"/>
+                <Item id="Mark..." name="ເນັ້ນ (Mark)..."/>
+                <Item id="Toggle Bookmark" name="ສະຫຼັບບຸກມາກ"/>
+                <Item id="Next Bookmark" name="ບຸກມາກຖັດໄປ"/>
+                <Item id="Previous Bookmark" name="ບຸກມາກກ່ອນໜ້າ"/>
+                <Item id="Clear All Bookmarks" name="ລ້າງບຸກມາກທັງໝົດ"/>
+                <Item id="Search Results Window" name="ປ່ອງຢ້ຽມຜົນການຄົ້ນຫາ"/>
+                <Item id="Word wrap" name="ຕັດແຖວອັດຕະໂນມັດ"/>
+                <Item id="Show All Characters" name="ສະແດງທຸກຕົວອັກສອນ"/>
+                <Item id="Show Indent Guide" name="ສະແດງເສັ້ນນຳການຍໍ້ໜ້າ"/>
+                <Item id="Show Wrap Symbol" name="ສະແດງສັນຍະລັກການຕັດແຖວ"/>
+                <Item id="Show End of Line" name="ສະແດງຈຸດຈົບແຖວ"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="ຊູມເຂົ້າ (Ctrl+ລູກກິ້ງຂຶ້ນ)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="ຊູມອອກ (Ctrl+ລູກກິ້ງລົງ)"/>
+                <Item id="Restore Default Zoom" name="ຄືນຄ່າການຊູມເລີ່ມຕົ້ນ"/>
+                <Item id="Toggle Full Screen Mode" name="ສະຫຼັບໂໝດເຕັມຈໍ"/>
+                <Item id="Distraction Free Mode" name="ໂໝດໄຮ້ສິ່ງລົບກວນ"/>
+                <Item id="Function List" name="ລາຍຊື່ຟັງຊັນ"/>
+                <Item id="Document List" name="ລາຍຊື່ເອກະສານ"/>
+                <Item id="Folder as Workspace" name="ເປີດໂຟນເດີເປັນພື້ນທີ່ເຮັດວຽກ"/>
+                <Item id="Summary..." name="ສະຫຼຸບຂໍ້ມູນ..."/>
+                <Item id="Monitoring (tail -f)" name="ຕິດຕາມການປ່ຽນແປງ (tail -f)"/>
+                <Item id="Always on Top" name="ຢູ່ເທິງສຸດສະເໝີ"/>
+                <Item id="Move to Other View" name="ຍ້າຍໄປອີກມຸມມອງໜຶ່ງ"/>
+                <Item id="Clone to Other View" name="ໂຄລນໄປອີກມຸມມອງໜຶ່ງ"/>
+                <Item id="Preferences..." name="ປັບແຕ່ງ..."/>
+                <Item id="Style Configurator..." name="ການຕັ້ງຄ່າຮູບແບບ..."/>
+                <Item id="Import style theme(s)..." name="ນຳເຂົ້າ ຮູບແບບ (Theme)..."/>
+                <Item id="User-Defined" name="ກຳນົດເອງ"/>
+                <Item id="Define your language..." name="ກຳນົດພາສາຂອງທ່ານເອງ..."/>
+                <Item id="None (Normal Text)" name="ບໍ່ມີ (ຂໍ້ຄວາມທຳມະດອ)"/>
+                <Item id="Start Recording" name="ເລີ່ມບັນທຶກມາກໂຄຣ"/>
+                <Item id="Stop Recording" name="ຢຸດການບັນທຶກ"/>
+                <Item id="Playback" name="ຫຼິ້ນຄືນ"/>
+                <Item id="Run a Macro Multiple Times..." name="ເອີ້ນໃຊ້ມາກໂຄຣຫຼາຍຄັ້ງ..."/>
+                <Item id="Run..." name="ເອີ້ນໃຊ້"/>
+                <Item id="Search on Internet" name="ຄົ້ນຫາໃນອິນເຕີເນັດ"/>
+                <Item id="Open in Default Viewer" name="ເປີດໃນໂປຣແກຣມເບິ່ງເລີ່ມຕົ້ນ"/>
+                <Item id="Windows..." name="ປ່ອງຢ້ຽມ..."/>
+                <Item id="First Tab" name="ແທັບທຳອິດ"/>
+                <Item id="Next Tab" name="ແທັບຖັດໄປ"/>
+                <Item id="Previous Tab" name="ແທັບກ່ອນໜ້າ"/>
+                <Item id="Last Tab" name="ແທັບສຸດທ້າຍ"/>
+                <Item id="Debug Info..." name="ຂໍ້ມູນການດີບັກ..."/>
+                <Item id="Command Line Arguments..." name="ພາຣາມິເຕີ Command Line..."/>
+                <Item id="1st Style" name="ຮູບແບບທີ 1"/>
+                <Item id="1st Tab" name="ແທັບທີ 1"/>
+                <Item id="2nd Style" name="ຮູບແບບທີ 2"/>
+                <Item id="2nd Tab" name="ແທັບທີ 2"/>
+                <Item id="3rd Style" name="ຮູບແບບທີ 3"/>
+                <Item id="3rd Tab" name="ແທັບທີ 3"/>
+                <Item id="4th Style" name="ຮູບແບບທີ 4"/>
+                <Item id="4th Tab" name="ແທັບທີ 4"/>
+                <Item id="5th Style" name="ຮູບແບບທີ 5"/>
+                <Item id="5th Tab" name="ແທັບທີ 5"/>
+                <Item id="6th Tab" name="ແທັບທີ 6"/>
+                <Item id="7th Tab" name="ແທັບທີ 7"/>
+                <Item id="8th Tab" name="ແທັບທີ 8"/>
+                <Item id="9th Tab" name="ແທັບທີ 9"/>
+                <Item id="All Styles" name="ທຸກຮູບແບບ"/>
+                <Item id="Apply Color 1" name="ໃຊ້ສີ 1"/>
+                <Item id="Apply Color 2" name="ໃຊ້ສີ 2"/>
+                <Item id="Apply Color 3" name="ໃຊ້ສີ 3"/>
+                <Item id="Apply Color 4" name="ໃຊ້ສີ 4"/>
+                <Item id="Apply Color 5" name="ໃຊ້ສີ 5"/>
+                <Item id="Begin/End Select" name="ເລີ່ມ/ສິ້ນສຸດ ການເລືອກ"/>
+                <Item id="Begin/End Select in Column Mode" name="ເລີ່ມ/ສິ້ນສຸດ ການເລືອກໃນໂໝດຖັນ"/>
+                <Item id="Block Uncomment" name="ຍົກເລີກໝາຍເຫດແບບບລັອກ"/>
+                <Item id="Change History" name="ປະຫວັດການປ່ຽນແປງ"/>
+                <Item id="Change Search Engine..." name="ປ່ຽນເຄື່ອງມືຄົ້ນຫາ..."/>
+                <Item id="Character Panel" name="ແຜງຕົວອັກສອນ"/>
+                <Item id="Clear 1st Style" name="ລ້າງຮູບແບບທີ 1"/>
+                <Item id="Clear 2nd Style" name="ລ້າງຮູບແບບທີ 2"/>
+                <Item id="Clear 3rd Style" name="ລ້າງຮູບແບບທີ 3"/>
+                <Item id="Clear 4th Style" name="ລ້າງຮູບແບບທີ 4"/>
+                <Item id="Clear 5th Style" name="ລ້າງຮູບແບບທີ 5"/>
+                <Item id="Clear Change History" name="ລ້າງປະຫວັດການປ່ຽນແປງ"/>
+                <Item id="Clear Read-Only for All Documents" name="ຍົກເລີກອ່ານຢ່າງດຽວສຳລັບທຸກເອກະສານ"/>
+                <Item id="Clear all Styles" name="ລ້າງຮູບແບບທັງໝົດ"/>
+                <Item id="Clipboard History" name="ປະຫວັດຄລິບບອດ"/>
+                <Item id="Close All Unchanged" name="ປິດທັງໝົດທີ່ບໍ່ມີການປ່ຽນແປງ"/>
+                <Item id="Close All but Pinned Documents" name="ປິດທັງໝົດ ຍົກເວັ້ນທີ່ປັກໝຸດໄວ້"/>
+                <Item id="Column Editor..." name="ແກ້ໄຂແບບຖັນ..."/>
+                <Item id="Column Mode..." name="ໂໝດຖັນ..."/>
+                <Item id="Content Length Ascending" name="ຄວາມຍາວເນື້ອຫາ (ນ້ອຍໄປຫຼາຍ)"/>
+                <Item id="Content Length Descending" name="ຄວາມຍາວເນື້ອຫາ (ຫຼາຍໄປນ້ອຍ)"/>
+                <Item id="Convert to ANSI" name="ແປງເປັນ ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="ແປງເປັນ UTF-16 BE BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="ແປງເປັນ UTF-16 LE BOM"/>
+                <Item id="Convert to UTF-8" name="ແປງເປັນ UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="ແປງເປັນ UTF-8-BOM"/>
+                <Item id="Copy All File Paths" name="ສຳເນົາເສັ້ນທາງແຟ້ມທັງໝົດ"/>
+                <Item id="Copy All Filenames" name="ສຳເນົາຊື່ແຟ້ມທັງໝົດ"/>
+                <Item id="Copy Bookmarked Lines" name="ສຳເນົາແຖວທີ່ມີບຸກມາກ"/>
+                <Item id="Copy Current Dir. Path" name="ສຳເນົາເສັ້ນທາງໂຟນເດີປັດຈຸບັນ"/>
+                <Item id="Copy Current Filename" name="ສຳເນົາຊື່ແຟ້ມປັດຈຸບັນ"/>
+                <Item id="Copy to Clipboard" name="ສຳເນາໄປທີ່ຄລິບບອດ"/>
+                <Item id="Cut Bookmarked Lines" name="ຕັດແຖວທີ່ມີບຸກມາກ"/>
+                <Item id="Date Time (customized)" name="ວັນທີ ແລະ ເວລາ (ກຳນົດເອງ)"/>
+                <Item id="Date Time (long)" name="ວັນທີ ແລະ ເວລາ (ແບບຍາວ)"/>
+                <Item id="Date Time (short)" name="ວັນທີ ແລະ ເວລາ (ແບບສັ້ນ)"/>
+                <Item id="Document Map" name="ແຜນຜັງເອກະສານ"/>
+                <Item id="EOL to Space" name="ປ່ຽນ EOL ເປັນຊ່ອງວ່າງ"/>
+                <Item id="Edge" name="ຂອບ"/>
+                <Item id="Edit Popup ContextMenu" name="ແກ້ໄຂເມນູຄລິກຂວາ (ContextMenu)"/>
+                <Item id="Explorer" name="ເປີດໃນ Explorer"/>
+                <Item id="Find (Volatile) Next" name="ຄົ້ນຫາຖັດໄປ (ແບບໄວ)"/>
+                <Item id="Find (Volatile) Previous" name="ຄົ້ນຫາກ່ອນໜ້າ (ແບບໄວ)"/>
+                <Item id="Find Mark Style" name="ຄົ້ນຫາຮູບແບບ Mark"/>
+                <Item id="Find characters in range..." name="ຄົ້ນຫາຕົວອັກສອນໃນຊ່ວງ..."/>
+                <Item id="Focus on Another View" name="ໂຟກັດໄປອີກມຸມມອງໜຶ່ງ"/>
+                <Item id="Fold All" name="ຍຸບທັງໝົດ"/>
+                <Item id="Fold Current Level" name="ຍຸບລະດັບປັດຈຸບັນ"/>
+                <Item id="Function Completion" name="ການເຕີມຟັງຊັນໃຫ້ສົມບູນ"/>
+                <Item id="Function Parameters Hint" name="ຄຳແນະນຳພາຣາມິເຕີຟັງຊັນ"/>
+                <Item id="Function Parameters Next Hint" name="ຄຳແນະນຳພາຣາມິເຕີຟັງຊັນ ຖັດໄປ"/>
+                <Item id="Function Parameters Previous Hint" name="ຄຳແນະນຳພາຣາມິເຕີຟັງຊັນ ກ່ອນໜ້າ"/>
+                <Item id="Generate from files..." name="ສ້າງຈາກແຟ້ມ..."/>
+                <Item id="Generate from selection into clipboard" name="ສ້າງຈາກສ່ວນທີ່ເລືອກໄປທີ່ຄລິບບອດ"/>
+                <Item id="Generate..." name="ສ້າງ..."/>
+                <Item id="Go to Matching Brace" name="ໄປຫາວົງເລັບທີ່ຄູ່ກັນ"/>
+                <Item id="Go to Next Change" name="ໄປຫາການປ່ຽນແປງຖັດໄປ"/>
+                <Item id="Go to Previous Change" name="ໄປຫາການປ່ຽນແປງກ່ອນໜ້າ"/>
+                <Item id="Hide Lines" name="ເຊື່ອງແຖວ"/>
+                <Item id="Import" name="ນຳເຂົ້າ..."/>
+                <Item id="Import plugin(s)..." name="ນຳເຂົ້າ ປລັກອິນ..."/>
+                <Item id="Indent" name="ຍໍ້ໜ້າ"/>
+                <Item id="Inverse Bookmarks" name="ປີ້ນການເລືອກບຸກມາກ"/>
+                <Item id="Match Case Only" name="ກົງກັບໂຕພິມເທົ່ານັ້ນ"/>
+                <Item id="Match Whole Word Only" name="ກົງກັນທັງຄຳເທົ່ານັ້ນ"/>
+                <Item id="Modified Time Ascending" name="ເວລາແກ້ໄຂ (ເກົ່າໄປໃໝ່)"/>
+                <Item id="Modified Time Descending" name="ເວລາແກ້ໄຂ (ໃໝ່ໄປເກົ່າ)"/>
+                <Item id="Move Tab Backward" name="ຍ້າຍແທັບໄປທາງຫຼັງ"/>
+                <Item id="Move Tab Forward" name="ຍ້າຍແທັບໄປທາງໜ້າ"/>
+                <Item id="Move to End" name="ຍ້າຍໄປໄວ້ທາງຫຼັງ"/>
+                <Item id="Move to New Instance" name="ຍ້າຍໄປທີ່ Instance ໃໝ່"/>
+                <Item id="Move to Start" name="ຍ້າຍໄປໄວ້ທາງໜ້າ"/>
+                <Item id="Name A to Z" name="ຊື່ A ຫາ Z"/>
+                <Item id="Name Z to A" name="ຊື່ Z ຫາ A"/>
+                <Item id="Next Search Result" name="ຜົນການຄົ້ນຫາຖັດໄປ"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="ຄໍເລັກຊັນພາສາທີ່ກຳນົດເອງຂອງ Notepad++"/>
+                <Item id="Open Containing Folder in Explorer" name="ເປີດໂຟນເດີໃນ Explorer"/>
+                <Item id="Open File" name="ເປີດແຟ້ມ"/>
+                <Item id="Open Folder as Workspace..." name="ເປີດໂຟນເດີເປັນພື້ນທີ່ເຮັດວຽກ..."/>
+                <Item id="Open Plugins Folder..." name="ເປີດໂຟນເດີປລັກອິນ..."/>
+                <Item id="Open User Defined Language folder..." name="ເປີດໂຟນເດີພາສາທີ່ກຳນົດເອງ..."/>
+                <Item id="Open in New Instance" name="ເປີດໃນ Instance ໃໝ່"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="ວາງເພື່ອ (ແທນທີ່) ແຖວທີ່ມີບຸກມາກ"/>
+                <Item id="Path A to Z" name="ເສັ້ນທາງ A ຫາ Z"/>
+                <Item id="Path Completion" name="ການເຕີມເສັ້ນທາງໃຫ້ສົມບູນ"/>
+                <Item id="Path Z to A" name="ເສັ້ນທາງ Z ຫາ A"/>
+                <Item id="Post-It" name="ໂໝດ Post-It"/>
+                <Item id="Previous Search Result" name="ຜົນການຄົ້ນຫາກ່ອນໜ້າ"/>
+                <Item id="Project Panel 1" name="ແຜງໂຄງການ 1"/>
+                <Item id="Project Panel 2" name="ແຜງໂຄງການ 2"/>
+                <Item id="Project Panel 3" name="ແຜງໂຄງການ 3"/>
+                <Item id="Project Panels" name="Project Panels"/>
+                <Item id="Proper Case (blend)" name="ໂຕພິມໃຫຍ່ສະເພາະຕົວໜ້າ (ປະສົມ)"/>
+                <Item id="Randomize Line Order" name="ສຸ່ມລຳດັບແຖວ"/>
+                <Item id="Read-Only for All Documents" name="ອ່ານຢ່າງດຽວສຳລັບທຸກເອກະສານ"/>
+                <Item id="Read-Only on Current Document" name="ອ່ານຢ່າງດຽວສຳລັບເອກະສານປັດຈຸບັນ"/>
+                <Item id="Remove Bookmarked Lines" name="ລຶບແຖວທີ່ມີບຸກມາກ"/>
+                <Item id="Remove Color" name="ລຶບສີ"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="ລຶບແຖວທີ່ຊ້ຳກັນຕໍ່ເນື່ອງ"/>
+                <Item id="Remove Duplicate Lines" name="ລຶບແຖວທີ່ຊ້ຳກັນ"/>
+                <Item id="Remove Empty Lines" name="ລຶບແຖວວ່າງ"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="ລຶບແຖວວ່າງ (ທີ່ມີແຕ່ຊ່ອງວ່າງ)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="ລຶບແຖວທີ່ບໍ່ມີບຸກມາກ"/>
+                <Item id="Rename..." name="ປ່ຽນຊື່..."/>
+                <Item id="Reverse Line Order" name="ປີ້ນລຳດັບແຖວ"/>
+                <Item id="Save a Copy As..." name="ບັນທຶກສຳເນົາເປັນ..."/>
+                <Item id="Select All In-between {} [] or ()" name="ເລືອກຂໍ້ຄວາມພາຍໃນ {} [] ຫຼື ()"/>
+                <Item id="Sentence case (blend)" name="ໂຕພິມໃຫຍ່ຕົ້ນປະໂຫຍກ (ປະສົມ)"/>
+                <Item id="Shortcut Mapper" name="ແຜນຜັງປຸ່ມລັດ..."/>
+                <Item id="Show Non-Printing Characters" name="ສະແດງຕົວອັກສອນທີ່ພິມບໍ່ໄດ້"/>
+                <Item id="Show Space and Tab" name="ສະແດງຊ່ອງວ່າງ ແລະ TAB"/>
+                <Item id="Single Line Uncomment" name="ຍົກເລີກໝາຍເຫດແຖວດຽວ"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="ຈັດລຽງແຖວຕາມທົດສະນິຍົມ (ຈຸດຈຸດພາກ) (ນ້ອຍໄປຫາຫຼາຍ)"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="ຈັດລຽງແຖວຕາມທົດສະນິຍົມ (ຈຸດຈຸດພາກ) (ຫຼາຍໄປຫານ້ອຍ)"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="ຈັດລຽງແຖວຕາມທົດສະນິຍົມ (ຈຸດ) (ນ້ອຍໄປຫາຫຼາຍ)"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="ຈັດລຽງແຖວຕາມທົດສະນິຍົມ (ຈຸດ) (ຫຼາຍໄປຫານ້ອຍ)"/>
+                <Item id="Sort Lines As Integers Ascending" name="ຈັດລຽງແຖວຕາມຕົວເລກຈຳນວນຖ້ວນ (ນ້ອຍໄປຫາຫຼາຍ)"/>
+                <Item id="Sort Lines As Integers Descending" name="ຈັດລຽງແຖວຕາມຕົວເລກຈຳນວນຖ້ວນ (ຫຼາຍໄປຫານ້ອຍ)"/>
+                <Item id="Sort Lines By Length Ascending" name="ຈັດລຽງແຖວຕາມຄວາມຍາວ (ນ້ອຍໄປຫາຫຼາຍ)"/>
+                <Item id="Sort Lines By Length Descending" name="ຈັດລຽງແຖວຕາມຄວາມຍາວ (ຫຼາຍໄປຫານ້ອຍ)"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="ຈັດລຽງແຖວຕາມທ້ອງຖິ່ນ (ນ້ອຍໄປຫາຫຼາຍ)"/>
+                <Item id="Sort Lines In Locale Order Descending" name="ຈັດລຽງແຖວຕາມທ້ອງຖິ່ນ (ຫຼາຍໄປຫານ້ອຍ)"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="ຈັດລຽງແຖວຕາມຕົວອັກສອນ ໂດຍບໍ່ສົນໂຕພິມ (ນ້ອຍໄປຫາຫຼາຍ)"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="ຈັດລຽງແຖວຕາມຕົວອັກສອນ ໂດຍບໍ່ສົນໂຕພິມ (ຫຼາຍໄປຫານ້ອຍ)"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="ຈັດລຽງແຖວຕາມຕົວອັກສອນ (ນ້ອຍໄປຫາຫຼາຍ)"/>
+                <Item id="Sort Lines Lexicographically Descending" name="ຈັດລຽງແຖວຕາມຕົວອັກສອນ (ຫຼາຍໄປຫານ້ອຍ)"/>
+                <Item id="Space to TAB (All)" name="ປ່ຽນຊ່ອງວ່າງເປັນ TAB (ທັງໝົດ)"/>
+                <Item id="Space to TAB (Leading)" name="ປ່ຽນຊ່ອງວ່າງເປັນ TAB (ຕົ້ນແຖວ)"/>
+                <Item id="Synchronize Across Views" name="ເລື່ອນໄປພ້ອມກັນທຸກມຸມມອງ"/>
+                <Item id="TAB to Space" name="ປ່ຽນ TAB ເປັນຊ່ອງວ່າງ"/>
+                <Item id="Tab" name="TAB"/>
+                <Item id="Trim Leading Space" name="ລຶບຊ່ອງວ່າງຕົ້ນແຖວ"/>
+                <Item id="Trim Leading and Trailing Space" name="ລຶບຊ່ອງວ່າງຕົ້ນ ແລະ ທ້າຍແຖວ"/>
+                <Item id="Trim Trailing Space" name="ລຶບຊ່ອງວ່າງທ້າຍແຖວ"/>
+                <Item id="Trim both and EOL to Space" name="ລຶບທັງສອງ ແລະ EOL ເປັນຊ່ອງວ່າງ"/>
+                <Item id="Type A to Z" name="ປະເພດ A ຫາ Z"/>
+                <Item id="Type Z to A" name="ປະເພດ Z ຫາ A"/>
+                <Item id="Undo the Latest Added Multi-Select" name="ຍົກເລີກການເລືອກຫຼາຍຈຸດຫຼ້າສຸດ"/>
+                <Item id="Unfold All" name="ຂະຫຍາຍທັງໝົດ"/>
+                <Item id="Unfold Current Level" name="ຂະຫຍາຍລະດັບປັດຈຸບັນ"/>
+                <Item id="Validate shortcuts.xml" name="ກວດສອບ shortcuts.xml"/>
+                <Item id="Word Completion" name="ການເຕີມຄຳໃຫ້ສົມບູນ"/>
+                <Item id="Backup on Save" name="Backup on save"/>
+                <Item id="Auto-Indent" name="Auto-indent"/>
+                <Item id="Print" name="ພິມ..."/>
+                <Item id="Open" name="ເປີດ..."/>
+                <Item id="Open:" name="ເປີດ:"/>
+                <Item id="Summary" name="ສະຫຼຸບຂໍ້ມູນ..."/>
+                <Item id="Multi-line" name="ຫຼາຍແຖວ (Multi-line)"/>
+                <Item id="Vertical" name="ແນວຕັ້ງ (Vertical)"/>
+                <Item id="None" name="ບໍ່ມີ"/>
+                <Item id="Replace" name="ແທນທີ່..."/>
+                <Item id="Replace All" name="ແທນທີ່ທັງໝົດ"/>
+                <Item id="Find" name="ຄົ້ນຫາ..."/>
+                <Item id="Find:" name="ຄົ້ນຫາ:"/>
+                <Item id="Simple" name="ທຳມະດາ"/>
+                <Item id="Edit..." name="ແກ້ໄຂ"/>
+                <Item id="Preferences" name="ປັບແຕ່ງ..."/>
+                <Item id="Count" name="ນັບ"/>
+                <Item id="Find All in Current Document" name="ຄົ້ນຫາທັງໝົດໃນເອກະສານປັດຈຸບັນ"/>
+                <Item id="Find All in All Opened Documents" name="ຄົ້ນຫາທັງໝົດໃນທຸກເອກະສານທີ່ເປີດ"/>
+                <Item id="Replace All in All Opened Documents" name="ແທນທີ່ທັງໝົດໃນທຸກເອກະສານທີ່ເປີດ"/>
+                <Item id="Mark All" name="ເນັ້ນທັງໝົດ"/>
+                <Item id="Mark" name="ເນັ້ນ (Mark)..."/>
+                <Item id="Find what:" name="ຄົ້ນຫາຫຍັງ:"/>
+                <Item id="Replace with:" name="ແທນທີ່ດ້ວຍ:"/>
+                <Item id="Direction" name="ທິດທາງ"/>
+                <Item id="Search Mode" name="ໂໝດການຄົ້ນຫາ"/>
+                <Item id="Transparency" name="ຄວາມໂປ່ງໃສ"/>
+                <Item id="On losing focus" name="ເມື່ອຫຼຸດໂຟກັດ"/>
+                <Item id="Always" name="ຕະຫຼອດເວລາ"/>
+                <Item id="Match whole word only" name="ກົງກັນທັງຄຳເທົ່ານັ້ນ"/>
+                <Item id="Match case" name="ກົງກັນຕົວພິມໃຫຍ່ນ້ອຍ"/>
+                <Item id="Wrap around" name="ຄົ້ນຫາວົນຮອບ"/>
+                <Item id="In selection" name="ໃນສ່ວນທີ່ເລືອກ"/>
+                <Item id="Bookmark line" name="ຄັ່ນໜ້າແຖວ"/>
+                <Item id="Purge for each search" name="ລ້າງຂໍ້ມູນເກົ່າທຸກຄັ້ງທີ່ຄົ້ນຫາ"/>
+                <Item id=". matches newline" name=". ກົງກັບແຖວໃໝ່"/>
+                <Item id="Up" name="ຂຶ້ນເທິງ"/>
+                <Item id="Down" name="ລົງລຸ່ມ"/>
+                <Item id="Normal" name="ປົກກະຕິ"/>
+                <Item id="Regular expression" name="ນິພົດເຣກູລາ (Regular expression)"/>
+                <Item id="Cancel" name="ຍົກເລີກ"/>
+                <Item id="Update Silently" name="ອັບເດດແບບງຽບໆ"/>
+                <Item id="Current Line Indicator" name="ຕົວຊີ້ບອກແຖວປັດຈຸບັນ"/>
+                <Item id="Highlight Background" name="ເນັ້ນພື້ນຫຼັງ"/>
+                <Item id="Frame" name="ຂອບ (Frame)"/>
+                <Item id="Large File Restriction" name="ການຈຳກັດໄຟລ໌ຂະໜາດໃຫຍ່"/>
+                <Item id="Allow Auto-completion" name="ອະນຸຍາດໃຫ້ເຕີມຄຳອັດຕະໂນມັດ"/>
+                <Item id="Allow Smart Highlighting" name="ອະນຸຍາດໃຫ້ເນັ້ນອັດສະລິຍະ"/>
+                <Item id="Allow Brace Match" name="ອະນຸຍາດໃຫ້ຈັບຄູ່ວົງເລັບ (Brace Match)"/>
+                <Item id="Yes" name="ແມ່ນ (Yes)"/>
+                <Item id="Yes to All" name="ແມ່ນທັງໝົດ (Yes to all)"/>
+                <Item id="No" name="ບໍ່ (No)"/>
+                <Item id="Always Yes" name="ແມ່ນສະເໝີ"/>
+                <Item id="Paste HTML Content" name="ວາງເນື້ອຫາ HTML"/>
+                <Item id="Copy Binary Content" name="ສຳເນົາເນື້ອຫາ Binary"/>
+                <Item id="Cut Binary Content" name="ຕັດເນື້ອຫາ Binary"/>
+                <Item id="Paste Binary Content" name="ວາງເນື້ອຫາ Binary"/>
+                <Item id="Text Direction RTL" name="ທິດທາງຂໍ້ຄວາມ ຂວາຫາຊ້າຍ"/>
+                <Item id="Text Direction LTR" name="ທິດທາງຂໍ້ຄວາມ ຊ້າຍຫາຂວາ"/>
+                <Item id="Black" name="ດຳ"/>
+                <Item id="Red" name="ແດງ"/>
+                <Item id="Green" name="ຂຽວ"/>
+                <Item id="Blue" name="ຟ້າ"/>
+                <Item id="Purple" name="ມ່ວງ"/>
+                <Item id="Cyan" name="ຟ້າອ່ອນ (Cyan)"/>
+                <Item id="Olive" name="ຂຽວໝາກກອກ"/>
+                <Item id="Customized" name="ກຳນົດເອງ"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

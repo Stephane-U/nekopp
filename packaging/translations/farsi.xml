@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Farsi (Farsi), imported from Notepad++'s
+     farsi.xml by packaging/import-npp-localization.py.
+     253 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Farsi" english="Farsi" filename="farsi.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="فایل"/>
+                <Item id="Edit" name="ویرایش"/>
+                <Item id="Search" name="جستجو"/>
+                <Item id="View" name="مشاهده"/>
+                <Item id="Encoding" name="رمزگذاری"/>
+                <Item id="Language" name="زبان"/>
+                <Item id="Settings" name="تنظیمات"/>
+                <Item id="Macro" name="ماکرو"/>
+                <Item id="Run" name="اِجرا"/>
+                <Item id="Plugins" name="افزونه ها"/>
+                <Item id="Window" name="پنجره"/>
+                <Item id="New" name="جدید"/>
+                <Item id="Open..." name="بازکردن"/>
+                <Item id="Save" name="ذخیره"/>
+                <Item id="Save As..." name="ذخیره بعنوان.."/>
+                <Item id="Save All" name="ذخیره همه"/>
+                <Item id="Close" name="بستن"/>
+                <Item id="Close All" name="بستن همه"/>
+                <Item id="Close All to the Left" name="بستن همه به چپ"/>
+                <Item id="Close All to the Right" name="بستن همه به راست"/>
+                <Item id="Reload from Disk" name="بارگیری مجدد از دیسک"/>
+                <Item id="Load Session..." name="بارگیری جلسه..."/>
+                <Item id="Save Session..." name="ذخیره جلسه..."/>
+                <Item id="Move to Recycle Bin" name="حذف از دیسک"/>
+                <Item id="Print..." name="چاپ.."/>
+                <Item id="Print Now" name="حالا چاپ کن"/>
+                <Item id="Exit" name="خروج"/>
+                <Item id="Undo" name="آندو"/>
+                <Item id="Redo" name="ریدو"/>
+                <Item id="Cut" name="کات"/>
+                <Item id="Copy" name="کپی"/>
+                <Item id="Paste" name="چسباندن"/>
+                <Item id="Delete" name="حذف"/>
+                <Item id="Select All" name="انتخاب همه"/>
+                <Item id="Duplicate Current Line" name="تکثیر خط فعلی"/>
+                <Item id="Join Lines" name="ادغام خطوط"/>
+                <Item id="Split Lines" name="تقسیم خطوط"/>
+                <Item id="Move Up Current Line" name="انتقال خط فعلی به بالا"/>
+                <Item id="Move Down Current Line" name="انتقال خط فعلی به پایین"/>
+                <Item id="Insert Blank Line Above Current" name="قراردادن خط خالی بالای فعلی"/>
+                <Item id="Insert Blank Line Below Current" name="قراردادن خط خالی زیر فعلی"/>
+                <Item id="Toggle Single Line Comment" name="ضامن خط توضیح تکی"/>
+                <Item id="Single Line Comment" name="خط توضیح تکی"/>
+                <Item id="Block Comment" name="انسداد توضیح"/>
+                <Item id="UPPERCASE" name="حروف بزرگ"/>
+                <Item id="lowercase" name="حروف کوچک"/>
+                <Item id="Proper Case" name="اولین حرف هر کلمه بزرگ"/>
+                <Item id="Sentence case" name="اولین حرف هر جمله بزرگ"/>
+                <Item id="Increase Line Indent" name="افزایش لبه خط"/>
+                <Item id="Decrease Line Indent" name="کاهش لبه خط"/>
+                <Item id="Find..." name="یافتن.."/>
+                <Item id="Find Next" name="یافتن بعدی"/>
+                <Item id="Find Previous" name="یافتن قبلی"/>
+                <Item id="Replace..." name="جایگزینی.."/>
+                <Item id="Find in Files..." name="یافتن در فایل ها"/>
+                <Item id="Replace in Files..." name="جایگزینی در فایل ها"/>
+                <Item id="Incremental Search" name="جستجوی ساده"/>
+                <Item id="Go to..." name="برو به.."/>
+                <Item id="Select and Find Next" name="انتخاب و یافتن بعدی"/>
+                <Item id="Select and Find Previous" name="انتخاب و یافتن قبلی"/>
+                <Item id="Mark..." name="علامت گذاری..."/>
+                <Item id="Toggle Bookmark" name="ضامن بوکمارک"/>
+                <Item id="Next Bookmark" name="بوکمارک بعدی"/>
+                <Item id="Previous Bookmark" name="بوکمارک قبلی"/>
+                <Item id="Clear All Bookmarks" name="پاکسازی همه بوکمارک ها"/>
+                <Item id="Search Results Window" name="پنجره نتایج جستجو"/>
+                <Item id="Word wrap" name="پیچیدن خط"/>
+                <Item id="Show All Characters" name="نمایش همه کاراکترها"/>
+                <Item id="Show Indent Guide" name="نمایش راهنمای لبه"/>
+                <Item id="Show Wrap Symbol" name="نمایش نماد پیچیدن خط"/>
+                <Item id="Show End of Line" name="نمایش انتهای خط"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="بزرگنمایی Ctrl+چرخش دکمه وسط ماوس به بالا"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="کوچک نمایی&amp;    Ctrl+چرخش دکمه وسط ماوس به پایین"/>
+                <Item id="Restore Default Zoom" name="بازگردانی زوم پیش فرض"/>
+                <Item id="Toggle Full Screen Mode" name="ضامن حالت تمام صفحه"/>
+                <Item id="Function List" name="لیست تابع"/>
+                <Item id="Folder as Workspace" name="پوشه بعنوان فضای کاری&amp;"/>
+                <Item id="Summary..." name="خلاصه وضعیت.."/>
+                <Item id="Monitoring (tail -f)" name="(نظارت کردن (دنبال کردن -اِف"/>
+                <Item id="Always on Top" name="همیشه در بالا"/>
+                <Item id="Move to Other View" name="انتقال به نمای دیگر"/>
+                <Item id="Clone to Other View" name="شبیه سازی در نمای دیگر"/>
+                <Item id="Windows (CR LF)" name="تبدیل به فرمت ویندوز"/>
+                <Item id="Unix (LF)" name="تبدیل به فرمت یونیکس"/>
+                <Item id="Macintosh (CR)" name="تبدیل به فرمت مَک"/>
+                <Item id="Preferences..." name="مزیت ها.."/>
+                <Item id="Style Configurator..." name="پیکربندی کننده سبک..."/>
+                <Item id="Import style theme(s)..." name="واردکردن پوسته.."/>
+                <Item id="User-Defined" name="تعریف شده توسط کاربر"/>
+                <Item id="Define your language..." name="زبان خود را تعریف کنید.."/>
+                <Item id="Start Recording" name="شروع ضبط"/>
+                <Item id="Stop Recording" name="توقف ضبط"/>
+                <Item id="Playback" name="پخش"/>
+                <Item id="Run a Macro Multiple Times..." name="ماکرو را در چندین زمان اجراکن.."/>
+                <Item id="Run..." name="اِجرا"/>
+                <Item id="Search on Internet" name="جستجو در اینترنت"/>
+                <Item id="Next Tab" name="تب بعدی"/>
+                <Item id="Previous Tab" name="تب قبلی"/>
+                <Item id="Debug Info..." name="اطلاعات عیب یابی..."/>
+                <Item id="Command Line Arguments..." name="شناسه فرمان خطی..."/>
+                <Item id="1st Style" name="اولین سبک"/>
+                <Item id="1st Tab" name="اولین تب"/>
+                <Item id="2nd Style" name="دومین سبک"/>
+                <Item id="2nd Tab" name="دومین تب"/>
+                <Item id="3rd Style" name="سومین سبک"/>
+                <Item id="3rd Tab" name="سومین تب"/>
+                <Item id="4th Style" name="چهرمین سبک"/>
+                <Item id="4th Tab" name="چهارمین تب"/>
+                <Item id="5th Style" name="پنجمین سبک"/>
+                <Item id="5th Tab" name="پنجمین تب"/>
+                <Item id="6th Tab" name="ششمین تب"/>
+                <Item id="7th Tab" name="هفتمین تب"/>
+                <Item id="8th Tab" name="هشتمین تب"/>
+                <Item id="9th Tab" name="نهمین تب"/>
+                <Item id="ANSI" name="ANSI کُد گذاری در"/>
+                <Item id="Auto-Completion" name="تکمیل-خودکار"/>
+                <Item id="Begin/End Select" name="انتخاب ابتدا/انتها"/>
+                <Item id="Block Uncomment" name="انسداد بی توضیح"/>
+                <Item id="Change Search Engine..." name="تغییر موتور جستجو..."/>
+                <Item id="Character Panel" name="پنل کاراکتر"/>
+                <Item id="Clear 1st Style" name="پاکسازی اولین سبک"/>
+                <Item id="Clear 2nd Style" name="پاکسازی دومین سبک"/>
+                <Item id="Clear 3rd Style" name="پاکسازی سومین سبک"/>
+                <Item id="Clear 4th Style" name="پاکسازی چهارمین سبک"/>
+                <Item id="Clear 5th Style" name="پاکسازی پنجمین سبک"/>
+                <Item id="Clear all Styles" name="پاکسازی همه سبک ها"/>
+                <Item id="Clipboard History" name="تاریخچه کلیپ برد"/>
+                <Item id="Column Editor..." name="ویرایشگر ستون.."/>
+                <Item id="Column Mode..." name="حالت ستون..."/>
+                <Item id="Convert to ANSI" name="ANSI تبدیل به"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UCS-2 Big Endian تبدیل به"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UCS-2 Little Endian تبدیل به"/>
+                <Item id="Convert to UTF-8" name="BOM بدون UTF-8 تبدیل به"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8 تبدیل به"/>
+                <Item id="Copy Bookmarked Lines" name="کپی خطوط بوکمارک شده"/>
+                <Item id="Copy Current Dir. Path" name="مسیر دایرکتوری فعلی به کلیپ برد"/>
+                <Item id="Copy Current Filename" name="نام فایل فعلی به کلیپ برد"/>
+                <Item id="Cut Bookmarked Lines" name="کات خطوط بوکمارک شده"/>
+                <Item id="Document Map" name="نقشه سند"/>
+                <Item id="EOL to Space" name="ای اُو اِل به فاصله"/>
+                <Item id="Edit Popup ContextMenu" name="ویرایش کلیک راست"/>
+                <Item id="Explorer" name="اکسپلورر"/>
+                <Item id="Find (Volatile) Next" name="یافتن فرار بعدی"/>
+                <Item id="Find (Volatile) Previous" name="یافتن فرار قبلی"/>
+                <Item id="Find Mark Style" name="یافتن سبک"/>
+                <Item id="Find characters in range..." name="یافتن کاراکترها در محدوده..."/>
+                <Item id="Focus on Another View" name="کانون در نمایی دیگر"/>
+                <Item id="Fold All" name="بستن همه"/>
+                <Item id="Fold Current Level" name="بستن سطح فعلی"/>
+                <Item id="Function Completion" name="تکمیل تابع"/>
+                <Item id="Function Parameters Hint" name="تابع پارامترهای اشاره"/>
+                <Item id="Go to Matching Brace" name="برو به آکولاد مطابق"/>
+                <Item id="Hide Lines" name="مخفی کردن خطوط"/>
+                <Item id="Import" name="واردکردن.."/>
+                <Item id="Import plugin(s)..." name="واردکردن افزونه.."/>
+                <Item id="Indent" name="لبه دادن"/>
+                <Item id="Inverse Bookmarks" name="بوکمارک معکوس"/>
+                <Item id="Match Whole Word Only" name="فقط تطبیق لغت کامل"/>
+                <Item id="Move Tab Backward" name="انتقال تب به عقب"/>
+                <Item id="Move Tab Forward" name="انتقال تب به جلو"/>
+                <Item id="Move to New Instance" name="انتقال به نمونه جدید"/>
+                <Item id="Next Search Result" name="نتیجه جستجوی بعدی"/>
+                <Item id="Open Containing Folder in Explorer" name="بازکردن پوشه شامل در اکسپلورر"/>
+                <Item id="Open File" name="بازکردن فایل"/>
+                <Item id="Open Folder as Workspace..." name="بازکردن پوشه بعنوان فضای کاری&amp;"/>
+                <Item id="Open in New Instance" name="بازکردن در نمونه جدید"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="جایگزینی خطوط بوکمارک شده"/>
+                <Item id="Path Completion" name="کامل کردن مسیر"/>
+                <Item id="Post-It" name="حالت پست ایت"/>
+                <Item id="Previous Search Result" name="نتیجه جستجوی قبلی"/>
+                <Item id="Project Panel 1" name="پنل پروژه 1"/>
+                <Item id="Project Panel 2" name="پنل پروژه 2"/>
+                <Item id="Project Panel 3" name="پنل پروژه 3"/>
+                <Item id="Proper Case (blend)" name="(اولین حرف هر کلمه بزرگ (ترکیبی"/>
+                <Item id="Read-Only on Current Document" name="تنظیم به فقط-خواندنی"/>
+                <Item id="Remove Bookmarked Lines" name="حذف خطوط بوکمارک شده"/>
+                <Item id="Remove Empty Lines" name="حذف خطوط خالی"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="(حذف خطوط خالی (شامل کاراکترهای خالی"/>
+                <Item id="Remove Non-Bookmarked Lines" name="حذف خطوط بی علامت شده"/>
+                <Item id="Rename..." name="تغییرنام.."/>
+                <Item id="Save a Copy As..." name="ذخیره یک کپی بعنوان.."/>
+                <Item id="Select All In-between {} [] or ()" name="انتخاب همه بین پرانتز مطابق"/>
+                <Item id="Sentence case (blend)" name="(اولین حرف هر جمله بزرگ (ترکیبی"/>
+                <Item id="Shortcut Mapper" name="مسیردهی میانبر.."/>
+                <Item id="Show Space and Tab" name="نمایش فضای خالی و تب"/>
+                <Item id="Single Line Uncomment" name="خط بی توضیح تکی"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="مرتبسازی خطوط با اعشار (ویرگول) صعودی"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="مرتبسازی خطوط با اعشار (ویرگول) نزولی"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="مرتبسازی خطوط با اعشار (نقطه) صعودی"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="مرتبسازی خطوط با اعشار (نقطه) نزولی"/>
+                <Item id="Sort Lines As Integers Ascending" name="مرتبسازی خطوط با عدد صحیح صعودی"/>
+                <Item id="Sort Lines As Integers Descending" name="مرتبسازی خطوط با عدد صحیح نزولی"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="مرتبسازی خطوط لغت نویسی صعودی"/>
+                <Item id="Sort Lines Lexicographically Descending" name="مرتبسازی خطوط لغت نویسی نزولی"/>
+                <Item id="Space to TAB (All)" name="(فاصله به تب (همه"/>
+                <Item id="Space to TAB (Leading)" name="(فاصله به تب (فاصله بین سطری"/>
+                <Item id="TAB to Space" name="تب به فاصله"/>
+                <Item id="Trim Leading Space" name="ترتیب فاصله مقدم"/>
+                <Item id="Trim Leading and Trailing Space" name="ترتیب مقدم و پشت فاصله"/>
+                <Item id="Trim Trailing Space" name="ترتیب فاصله پشتی"/>
+                <Item id="Trim both and EOL to Space" name="حذف ای اُو اِل و فاصله خالی بی مورد"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 Big Endian کُد گذاری در"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 Little Endian کُد گذاری در"/>
+                <Item id="UTF-8" name="BOM بدون UTF-8 کُد گذاری در"/>
+                <Item id="UTF-8-BOM" name="UTF-8 کُد گذاری در"/>
+                <Item id="Unfold All" name="بازکردن همه"/>
+                <Item id="Unfold Current Level" name="بازکردن سطح فعلی"/>
+                <Item id="Word Completion" name="تکمیل کلمه"/>
+                <Item id="Backup on Save" name="پشتیبان"/>
+                <Item id="Print" name="چاپ.."/>
+                <Item id="Open" name="بازکردن"/>
+                <Item id="Open:" name="بازکردن:"/>
+                <Item id="Summary" name="خلاصه وضعیت.."/>
+                <Item id="None" name="هیچکدام"/>
+                <Item id="Replace" name="جایگزینی.."/>
+                <Item id="Replace All" name="جایگزینی همه"/>
+                <Item id="Find" name="یافتن.."/>
+                <Item id="Edit..." name="ویرایش"/>
+                <Item id="Preferences" name="مزیت ها.."/>
+                <Item id="Count" name="شمردن"/>
+                <Item id="Find All in Current Document" name="یافتن همه در سند فعلی"/>
+                <Item id="Find All in All Opened Documents" name="یافتن همه در همه اسناد باز شده"/>
+                <Item id="Replace All in All Opened Documents" name="جایگزینی همه در همه اسناد باز شده"/>
+                <Item id="Mark All" name="یافتن همه"/>
+                <Item id="Mark" name="علامت گذاری..."/>
+                <Item id="Find what:" name="یافتن:"/>
+                <Item id="Replace with:" name="جایگزینی با:"/>
+                <Item id="Direction" name="جهت"/>
+                <Item id="Search Mode" name="حالت جستجو"/>
+                <Item id="Transparency" name="پشت نمایی"/>
+                <Item id="On losing focus" name="در خروج ازکانون"/>
+                <Item id="Always" name="همیشه"/>
+                <Item id="Match whole word only" name="فقط تطبیق لغت کامل"/>
+                <Item id="Match case" name="تطبیق حروف"/>
+                <Item id="Wrap around" name="پیچیدن پیرامون"/>
+                <Item id="In selection" name="در انتخاب"/>
+                <Item id="Bookmark line" name="علامت گذاری خط"/>
+                <Item id="Purge for each search" name="برای هر جستجو، خالی شو"/>
+                <Item id=". matches newline" name=". تطبیق با خط جدید"/>
+                <Item id="Up" name="بالا"/>
+                <Item id="Down" name="پایین"/>
+                <Item id="Normal" name="عادی"/>
+                <Item id="Regular expression" name="عبارت معمولی"/>
+                <Item id="Cancel" name="لغو"/>
+                <Item id="Update Silently" name="بروزرسانی در پس زمینه"/>
+                <Item id="Custom Backup Directory" name="دایرکتوری پشتیبان دستی"/>
+                <Item id="Smart Highlighting" name="برجسته سازی هوشمند"/>
+                <Item id="Paste HTML Content" name="چسباندن محتوای اِچ تی اِم اِل"/>
+                <Item id="Copy Binary Content" name="کپی محتوای باینری"/>
+                <Item id="Cut Binary Content" name="کات محتوای باینری"/>
+                <Item id="Paste Binary Content" name="چسباندن محتوای باینری"/>
+                <Item id="Text Direction RTL" name="جهت متن راست به چپ"/>
+                <Item id="Text Direction LTR" name="جهت متن چپ به راست"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

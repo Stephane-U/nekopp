@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Basque (Basque), imported from Notepad++'s
+     basque.xml by packaging/import-npp-localization.py.
+     301 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Basque" english="Basque" filename="basque.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Fitxategia"/>
+                <Item id="Edit" name="Editatu"/>
+                <Item id="Search" name="Bilatu"/>
+                <Item id="View" name="Ikusi"/>
+                <Item id="Encoding" name="Kodifikazioa"/>
+                <Item id="Language" name="Hizkuntza"/>
+                <Item id="Settings" name="Ezarpenak"/>
+                <Item id="Tools" name="Tresnak"/>
+                <Item id="Macro" name="Makroa"/>
+                <Item id="Run" name="Exekutatu"/>
+                <Item id="Plugins" name="Pluginak"/>
+                <Item id="Window" name="Leihoa"/>
+                <Item id="New" name="Berria"/>
+                <Item id="Open..." name="Ireki"/>
+                <Item id="Save" name="Gorde"/>
+                <Item id="Save As..." name="Gorde Honela..."/>
+                <Item id="Save All" name="Gorde Guztiak"/>
+                <Item id="Close" name="Itxi"/>
+                <Item id="Close All" name="Itxi Guztiak"/>
+                <Item id="Close All to the Left" name="Itxi Ezkerreko Guztiak"/>
+                <Item id="Close All to the Right" name="Itxi Eskuineko Guztiak"/>
+                <Item id="Reload from Disk" name="Berriz Kargatu Diskotik"/>
+                <Item id="Load Session..." name="Kargatu Saioa..."/>
+                <Item id="Save Session..." name="Gorde Saioa..."/>
+                <Item id="Move to Recycle Bin" name="Eraman Zakarrontzira"/>
+                <Item id="Print..." name="Inprimatu..."/>
+                <Item id="Print Now" name="Inprimatu Orain"/>
+                <Item id="Exit" name="Irten"/>
+                <Item id="Undo" name="Desegin"/>
+                <Item id="Redo" name="Berregin"/>
+                <Item id="Cut" name="Ebaki"/>
+                <Item id="Copy" name="Kopiatu"/>
+                <Item id="Paste" name="Itsatsi"/>
+                <Item id="Delete" name="Ezabatu"/>
+                <Item id="Select All" name="Hautatu Guztia"/>
+                <Item id="Duplicate Current Line" name="Bikoiztu Oraingo Lerroa"/>
+                <Item id="Join Lines" name="Elkartu Lerroak"/>
+                <Item id="Split Lines" name="Banandu Lerroak"/>
+                <Item id="Move Up Current Line" name="Mugitu Gora Oraingo Lerroa"/>
+                <Item id="Move Down Current Line" name="Mugitu Behera Oraingo Lerroa"/>
+                <Item id="Insert Blank Line Above Current" name="Txertatu Lerro Hutsa Oraingoaren Gainean"/>
+                <Item id="Insert Blank Line Below Current" name="Txertatu Lerro Hutsa Oraingoaren Azpian"/>
+                <Item id="Toggle Single Line Comment" name="Gaitu/Ezgaitu Lerroa Bakarreko Iruzkina"/>
+                <Item id="Single Line Comment" name="Gehitu Lerro Bakarreko Iruzkina"/>
+                <Item id="Block Comment" name="Gehitu bloke-iruzkina"/>
+                <Item id="UPPERCASE" name="MAIUSKULAK"/>
+                <Item id="lowercase" name="minuskulak"/>
+                <Item id="Proper Case" name="Izenburu Modua"/>
+                <Item id="Sentence case" name="Esaldi modua"/>
+                <Item id="Increase Line Indent" name="Handitu Lerro-koska"/>
+                <Item id="Decrease Line Indent" name="Gutxitu Lerro-koska"/>
+                <Item id="Find..." name="Bilatu..."/>
+                <Item id="Find Next" name="Bilatu Hurrengoa"/>
+                <Item id="Find Previous" name="Bilatu Aurrekoa"/>
+                <Item id="Replace..." name="Ordeztu..."/>
+                <Item id="Find in Files..." name="Bilatu Fitxategietan"/>
+                <Item id="Replace in Files..." name="Ordeztu Fitxategietan"/>
+                <Item id="Incremental Search" name="Bilaketa Inkrementala..."/>
+                <Item id="Go to..." name="Joan Hona..."/>
+                <Item id="Select and Find Next" name="Hautatu eta Bilatu Hurrengoa"/>
+                <Item id="Select and Find Previous" name="Hautatu eta Bilatu Aurrekoa"/>
+                <Item id="Mark..." name="Markatu..."/>
+                <Item id="Toggle Bookmark" name="Aldatu Laster-marka"/>
+                <Item id="Next Bookmark" name="Hurrengo Laster-marka"/>
+                <Item id="Previous Bookmark" name="Aurreko Laster-marka"/>
+                <Item id="Clear All Bookmarks" name="Garbitu Laster-marka Guztiak"/>
+                <Item id="Search Results Window" name="Bilaketa-emaitzen Leihoa"/>
+                <Item id="Word wrap" name="Lerroen Itzulbiraketa"/>
+                <Item id="Show All Characters" name="Erakutsi Karaktere Guztiak"/>
+                <Item id="Show Indent Guide" name="Erakutsi Kosken Gida"/>
+                <Item id="Show Wrap Symbol" name="Erakutsi Itzulbiratu Sinboloa"/>
+                <Item id="Show End of Line" name="Erakutsi Lerro Amaiera"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zooma Handitu (Ktrl+sagu-gurpila Gora)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zooma Gutxitu (Ktrl+sagu-gurpila Behera)"/>
+                <Item id="Restore Default Zoom" name="Itzuli Lehenetsitako Zoom-era"/>
+                <Item id="Toggle Full Screen Mode" name="Gaitu/Ezgaitu Pantaila Osoko Modua"/>
+                <Item id="Distraction Free Mode" name="Distrazio Gabeko Modua"/>
+                <Item id="Function List" name="Funtzioen Zerrenda"/>
+                <Item id="Document List" name="Dokumentu-zerrenda"/>
+                <Item id="Folder as Workspace" name="Karpeta laneko area gisa"/>
+                <Item id="Summary..." name="Laburpena..."/>
+                <Item id="Monitoring (tail -f)" name="Monitorizatzen (tail -f)"/>
+                <Item id="Always on Top" name="Beti Gainean"/>
+                <Item id="Move to Other View" name="Mugitu Beste Ikuspegira"/>
+                <Item id="Clone to Other View" name="Klonatu Beste Ikuspegira"/>
+                <Item id="Windows (CR LF)" name="Windows formatua (CR LF)"/>
+                <Item id="Unix (LF)" name="UNIX formatua (LF)"/>
+                <Item id="Macintosh (CR)" name="MAC formatua (CR)"/>
+                <Item id="Preferences..." name="Hobespenak..."/>
+                <Item id="Style Configurator..." name="Estilo Konfiguratzailea..."/>
+                <Item id="Import style theme(s)..." name="Inportatu Azala(k) ..."/>
+                <Item id="User-Defined" name="Erabiltzaileak Zehaztuta"/>
+                <Item id="Define your language..." name="Zehaztu zure hizkuntza..."/>
+                <Item id="Start Recording" name="Hasi Grabaketa"/>
+                <Item id="Stop Recording" name="Gelditu Grabaketa"/>
+                <Item id="Playback" name="Erreproduzitu"/>
+                <Item id="Run a Macro Multiple Times..." name="Exekutatu Makro bat Hainbat Aldiz..."/>
+                <Item id="Run..." name="Exekutatu"/>
+                <Item id="Search on Internet" name="Bilatu Interneten"/>
+                <Item id="Open in Default Viewer" name="Ireki Lehenetsitako Ikusgailuan"/>
+                <Item id="Windows..." name="Leihoak..."/>
+                <Item id="Next Tab" name="Hurrengo Fitxa"/>
+                <Item id="Previous Tab" name="Aurreko Fitxa"/>
+                <Item id="Debug Info..." name="Arazte-informazioa..."/>
+                <Item id="Command Line Arguments..." name="Komando Lerroko Argumentuak..."/>
+                <Item id="1st Style" name="1. estiloa"/>
+                <Item id="1st Tab" name="1. Fitxa"/>
+                <Item id="2nd Style" name="2. estiloa"/>
+                <Item id="2nd Tab" name="2. Fitxa"/>
+                <Item id="3rd Style" name="3. estiloa"/>
+                <Item id="3rd Tab" name="3. Fitxa"/>
+                <Item id="4th Style" name="4. estiloa"/>
+                <Item id="4th Tab" name="4. Fitxa"/>
+                <Item id="5th Style" name="5. estiloa"/>
+                <Item id="5th Tab" name="5. Fitxa"/>
+                <Item id="6th Tab" name="6. Fitxa"/>
+                <Item id="7th Tab" name="7. Fitxa"/>
+                <Item id="8th Tab" name="8. Fitxa"/>
+                <Item id="9th Tab" name="9. Fitxa"/>
+                <Item id="All Styles" name="Estilo Guztiak"/>
+                <Item id="Auto-Completion" name="Osaketa automatikoa"/>
+                <Item id="Begin/End Select" name="Hasi/Amaitu Hautapena"/>
+                <Item id="Block Uncomment" name="Kendu bloke-iruzkina"/>
+                <Item id="Change Search Engine..." name="Aldatu Bilaketa-motorra..."/>
+                <Item id="Character Panel" name="Karaktere-panela"/>
+                <Item id="Clear 1st Style" name="Garbitu 1. Estiloa"/>
+                <Item id="Clear 2nd Style" name="Garbitu 2. Estiloa"/>
+                <Item id="Clear 3rd Style" name="Garbitu 3. Estiloa"/>
+                <Item id="Clear 4th Style" name="Garbitu 4. Estiloa"/>
+                <Item id="Clear 5th Style" name="Garbitu 5. Estiloa"/>
+                <Item id="Clear all Styles" name="Garbitu Estilo Guztiak"/>
+                <Item id="Clipboard History" name="Arbelaren Historia"/>
+                <Item id="Close All Unchanged" name="Itxi Aldatu Gabeko Guztiak"/>
+                <Item id="Column Editor..." name="Zutabe Editorea..."/>
+                <Item id="Column Mode..." name="Zutabe Modua..."/>
+                <Item id="Content Length Ascending" name="Tamaina Txikienetik Handienera"/>
+                <Item id="Content Length Descending" name="Tamaina Handienetik Txikienera"/>
+                <Item id="Convert to ANSI" name="Bihurtu ANSI-ra"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Bihurtu UTF-16 BE BOM-era"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Bihurtu UTF-16 LE BOM-era"/>
+                <Item id="Convert to UTF-8" name="Bihurtu UTF-8-ra"/>
+                <Item id="Convert to UTF-8-BOM" name="Bihurtu UTF-8-BOM-era"/>
+                <Item id="Copy All File Paths" name="Fitxategi guztien bideak Arbelera"/>
+                <Item id="Copy All Filenames" name="Fitxategi guztien izenak Arbelera"/>
+                <Item id="Copy Bookmarked Lines" name="Kopiatu Laster-markadun Lerroak"/>
+                <Item id="Copy Current Dir. Path" name="Kopiatu Arbelera oraingo Direktorioaren Bidea"/>
+                <Item id="Copy Current Filename" name="Kopiatu Arbelera Oraingo Fitxategiaren Izena"/>
+                <Item id="Copy to Clipboard" name="Kopiatu Arbelera"/>
+                <Item id="Cut Bookmarked Lines" name="Ebaki Laster-markadun Lerroak"/>
+                <Item id="Date Time (customized)" name="Data Ordua (pertsonalizatua)"/>
+                <Item id="Date Time (long)" name="Data Ordua (luzea)"/>
+                <Item id="Date Time (short)" name="Data Ordua (laburra)"/>
+                <Item id="Document Map" name="Dokumentu-Mapa"/>
+                <Item id="EOL to Space" name="EOL-ak Zuriune Bihurtu"/>
+                <Item id="Edge" name="Ertza"/>
+                <Item id="Edit Popup ContextMenu" name="Editatu Popup-en Testuinguru-Menua"/>
+                <Item id="Explorer" name="Esploratzailea"/>
+                <Item id="Find (Volatile) Next" name="Bilatu Hurrengoa (hegakorra)"/>
+                <Item id="Find (Volatile) Previous" name="Bilatu Aurrekoa (hegakorra)"/>
+                <Item id="Find Mark Style" name="Aurkitu nabarmentze-estiloa"/>
+                <Item id="Find characters in range..." name="Bilatu karaktereak hurrengo tartean..."/>
+                <Item id="Focus on Another View" name="Fokua Beste Ikuspegian"/>
+                <Item id="Fold All" name="Tolestu dena"/>
+                <Item id="Fold Current Level" name="Tolestu Oraingo Maila"/>
+                <Item id="Function Completion" name="Funtzio Osaketa"/>
+                <Item id="Function Parameters Hint" name="Funtzioen Parametroen Iradokizuna"/>
+                <Item id="Generate from files..." name="Sortu fitxategietatik..."/>
+                <Item id="Generate from selection into clipboard" name="Sortu hautatutakotik arbelera"/>
+                <Item id="Generate..." name="Sortu..."/>
+                <Item id="Go to Matching Brace" name="Joan Bat Datorren Giltzara"/>
+                <Item id="Hide Lines" name="Ezkutatu Lerroak"/>
+                <Item id="Import" name="Inportatu..."/>
+                <Item id="Import plugin(s)..." name="Inportatu Plugina(k) ..."/>
+                <Item id="Indent" name="Lerro-koska"/>
+                <Item id="Inverse Bookmarks" name="Alderantzikatu Laster-marka"/>
+                <Item id="Match Whole Word Only" name="Soilik hitz osoarekin bat datozenak"/>
+                <Item id="Move Tab Backward" name="Mugitu Fitxa Atzera"/>
+                <Item id="Move Tab Forward" name="Mugitu Fitxa Aurrera"/>
+                <Item id="Move to New Instance" name="Mugitu Instantzia Berrira"/>
+                <Item id="Name A to Z" name="Izena Atik Zra"/>
+                <Item id="Name Z to A" name="Izena Ztik Ara"/>
+                <Item id="Next Search Result" name="Bilaketaren Hurrengo Emaitza"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Notepad++ Erabiltzaileak Zehaztutako Hizkuntzen Bilduma"/>
+                <Item id="Open Containing Folder in Explorer" name="Ireki Dagoen Karpeta Esploratzailean"/>
+                <Item id="Open File" name="Ireki Fitxategia"/>
+                <Item id="Open Folder as Workspace..." name="Ireki Karpeta laneko area gisa"/>
+                <Item id="Open Plugins Folder..." name="Ireki Pluginen Karpeta..."/>
+                <Item id="Open User Defined Language folder..." name="Ireki Erabiltzaileak Zehaztutako Hizkuntza Karpeta..."/>
+                <Item id="Open in New Instance" name="Ireki Instantzia Berrian"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Itsatsi (eta Ordeztu) Laster-markadun Lerroak"/>
+                <Item id="Path A to Z" name="Bidea Atik Zra"/>
+                <Item id="Path Completion" name="Bide Osaketa"/>
+                <Item id="Path Z to A" name="Bidea Ztik Ara"/>
+                <Item id="Post-It" name="Oharra"/>
+                <Item id="Previous Search Result" name="Bilaketaren Aurreko Emaitza"/>
+                <Item id="Project Panel 1" name="1. Proiektu-panela"/>
+                <Item id="Project Panel 2" name="2. Proiektu-panela"/>
+                <Item id="Project Panel 3" name="3. Proiektu-panela"/>
+                <Item id="Proper Case (blend)" name="Izenburu Modua (nahastua)"/>
+                <Item id="Randomize Line Order" name="Ausazkotu Lerroen Ordena"/>
+                <Item id="Read-Only on Current Document" name="Markatu Irakurtzeko-Bakarrik"/>
+                <Item id="Remove Bookmarked Lines" name="Kendu Laster-markadun Lerroak"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Kendu Bikoiztutako Lerro Kontsekutiboak"/>
+                <Item id="Remove Duplicate Lines" name="Kendu Bikoiztutako Lerroak"/>
+                <Item id="Remove Empty Lines" name="Kendu Lerro Hutsak"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Kendu Lerro Hutsak (Zuriuneak dituztenak)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Kendu Markatugabeko Lerroak"/>
+                <Item id="Rename..." name="Aldatu Izena..."/>
+                <Item id="Reverse Line Order" name="Ordenatu Lerroak Alderantziz"/>
+                <Item id="Save a Copy As..." name="Gorde Kopia Bat Honela..."/>
+                <Item id="Select All In-between {} [] or ()" name="Hautatu Giltza Arteko Guztiak"/>
+                <Item id="Sentence case (blend)" name="Esaldi modua (nahastua)"/>
+                <Item id="Shortcut Mapper" name="Laster-teklen Mapa..."/>
+                <Item id="Show Space and Tab" name="Erakutsi Zuriuneak eta Tabulazioak"/>
+                <Item id="Single Line Uncomment" name="Kendu Lerro Bakarreko Iruzkina"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Ordenatu Lerroak Zenbaki Hamartar Gisa (Koma) Gorantz"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Ordenatu Lerroak Zenbaki Hamartar Gisa (Koma) Beherantz"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Ordenatu Lerroak Zenbaki Hamartar Gisa (Puntua) Gorantz"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Ordenatu Lerroak Zenbaki Hamartar Gisa (Puntua) Beherantz"/>
+                <Item id="Sort Lines As Integers Ascending" name="Ordenatu Lerroak Zenbaki Oso Gisa Gorantz"/>
+                <Item id="Sort Lines As Integers Descending" name="Ordenatu Lerroak Zenbaki Oso Gisa Beherantz"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Ordenatu Lerr. Lex. Gorantz Maius./Minus. kontuan hartu gabe"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Ordenatu Lerr. Lex. Beherantz Maius./Minus. kontuan hartu gabe"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Ordenatu Lerroak Lexikografikoki Gorantz"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Ordenatu Lerroak Lexikografikoki Beherantz"/>
+                <Item id="Space to TAB (All)" name="Zuriuneak Tabulazio Bihurtu (Guztiak)"/>
+                <Item id="Space to TAB (Leading)" name="Zuriuneak Tabulazio Bihurtu (Lehenengoa)"/>
+                <Item id="Style All Occurrences of Token" name="Nabarmendu katearen bat-etortze Guztiak"/>
+                <Item id="TAB to Space" name="Tabulazioak Zuriune Bihurtu"/>
+                <Item id="Tab" name="TAB"/>
+                <Item id="Trim Leading Space" name="Ezabatu Lerro Hasierako Zuriuneak"/>
+                <Item id="Trim Leading and Trailing Space" name="Ezabatu Lerro Hasiera eta Amaierako Zuriuneak"/>
+                <Item id="Trim Trailing Space" name="Ezabatu Lerro Amaierako Zuriuneak"/>
+                <Item id="Trim both and EOL to Space" name="Kendu Beharrezkoak ez diren Zuriune eta EOL-ak"/>
+                <Item id="Type A to Z" name="Mota Atik Zra"/>
+                <Item id="Type Z to A" name="Mota Ztik Ara"/>
+                <Item id="Unfold All" name="Zabaldu Dena"/>
+                <Item id="Unfold Current Level" name="Zabaldu Oraingo Maila"/>
+                <Item id="Word Completion" name="Hitz Osaketa"/>
+                <Item id="Backup on Save" name="Egin babeskopia gordetzean"/>
+                <Item id="Print" name="Inprimatu..."/>
+                <Item id="Open" name="Ireki"/>
+                <Item id="Open:" name="Ireki:"/>
+                <Item id="Summary" name="Laburpena..."/>
+                <Item id="None" name="Bat ere ez"/>
+                <Item id="Replace" name="Ordeztu..."/>
+                <Item id="Replace All" name="Ordeztu Guztiak"/>
+                <Item id="Find" name="Bilatu..."/>
+                <Item id="Find:" name="Aurkitu"/>
+                <Item id="Simple" name="Sinplea"/>
+                <Item id="Edit..." name="Editatu"/>
+                <Item id="Preferences" name="Hobespenak..."/>
+                <Item id="Count" name="Zenbatu"/>
+                <Item id="Find All in Current Document" name="Bilatu Guztiak Oraingo Fitxategian"/>
+                <Item id="Find All in All Opened Documents" name="Bilatu Dena Irekitako Fitxategi Guztietan"/>
+                <Item id="Replace All in All Opened Documents" name="Ordeztu Dena Irekitako Fitxategi Guztietan"/>
+                <Item id="Mark All" name="Markatu Guztiak"/>
+                <Item id="Mark" name="Markatu..."/>
+                <Item id="Find what:" name="Bilatu beharrekoa:"/>
+                <Item id="Replace with:" name="Ordeztu honekin:"/>
+                <Item id="Direction" name="Norantza"/>
+                <Item id="Search Mode" name="Bilaketa modua"/>
+                <Item id="Transparency" name="Gardentasuna"/>
+                <Item id="On losing focus" name="Fokua galtzean"/>
+                <Item id="Always" name="Beti"/>
+                <Item id="Match whole word only" name="Soilik hitz osoarekin bat datozenak"/>
+                <Item id="Match case" name="Ezberdindu maiuskula eta minuskulak"/>
+                <Item id="Wrap around" name="Inguratu"/>
+                <Item id="In selection" name="Aukeratutakoan"/>
+                <Item id="Bookmark line" name="Markatu Lerroa"/>
+                <Item id="Purge for each search" name="Garbitu bilaketa bakoitzean"/>
+                <Item id=". matches newline" name=". lerro-berri gisa"/>
+                <Item id="Up" name="Gora"/>
+                <Item id="Down" name="Behera"/>
+                <Item id="Normal" name="Arrunta"/>
+                <Item id="Regular expression" name="Adierazpen erregularra"/>
+                <Item id="Cancel" name="Utzi"/>
+                <Item id="Update Silently" name="Eguneratu isiliean"/>
+                <Item id="Custom Backup Directory" name="Babeskopien direktorio pertsonalizatua"/>
+                <Item id="Smart Highlighting" name="Nabarmentze Adimentsua"/>
+                <Item id="Current Line Indicator" name="Uneko Lerroaren Adierazlea"/>
+                <Item id="Highlight Background" name="Nabarmendu Atzeko Planoa"/>
+                <Item id="Frame" name="Ertza"/>
+                <Item id="Yes" name="Bai"/>
+                <Item id="Yes to All" name="Bai guztiari"/>
+                <Item id="No" name="Ez"/>
+                <Item id="Always Yes" name="Bai, beti"/>
+                <Item id="Paste HTML Content" name="Itsatsi HTML Edukia"/>
+                <Item id="Copy Binary Content" name="Kopiatu Eduki Bitarra"/>
+                <Item id="Cut Binary Content" name="Ebaki Eduki Bitarra"/>
+                <Item id="Paste Binary Content" name="Itsatsi Eduki Bitarra"/>
+                <Item id="Text Direction RTL" name="Testu-norabidea Esk--&gt;Ezk"/>
+                <Item id="Text Direction LTR" name="Testu-norabidea Ezk--&gt;Esk"/>
+                <Item id="Black" name="Tonu beltza"/>
+                <Item id="Red" name="Tonu gorria"/>
+                <Item id="Green" name="Tonu berdea"/>
+                <Item id="Blue" name="Tonu urdina"/>
+                <Item id="Purple" name="Tonu morea"/>
+                <Item id="Cyan" name="Tonu urdin argia"/>
+                <Item id="Olive" name="Tonu berde iluna"/>
+                <Item id="Customized" name="Tonu pertsonalizatua"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

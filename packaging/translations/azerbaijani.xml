@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Azerbaijani (Azərbaycan), imported from Notepad++'s
+     azerbaijani.xml by packaging/import-npp-localization.py.
+     318 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Azərbaycan" english="Azerbaijani" filename="azerbaijani.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Fayl"/>
+                <Item id="Edit" name="Düzəliş"/>
+                <Item id="Search" name="Axtarış"/>
+                <Item id="View" name="Görünüş"/>
+                <Item id="Encoding" name="Kodlaşdırma"/>
+                <Item id="Language" name="Dil"/>
+                <Item id="Settings" name="Parametrlər"/>
+                <Item id="Tools" name="Alətlər"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="İcraya"/>
+                <Item id="Plugins" name="Əlavələr"/>
+                <Item id="Window" name="Pəncərə"/>
+                <Item id="New" name="Yeni"/>
+                <Item id="Open..." name="Aç..."/>
+                <Item id="Save" name="Yadda Saxla"/>
+                <Item id="Save As..." name="Başqa Adla Yadda Saxla..."/>
+                <Item id="Save All" name="Hamısını Yadda Saxla"/>
+                <Item id="Close" name="Bağla"/>
+                <Item id="Close All" name="Hamısını Bağla"/>
+                <Item id="Close All to the Left" name="Soldan Hamısını Bağla"/>
+                <Item id="Close All to the Right" name="Sağdan Hamısını Bağla"/>
+                <Item id="Reload from Disk" name="Diskdən Yüklə"/>
+                <Item id="Load Session..." name="Sessiyanı Yüklə..."/>
+                <Item id="Save Session..." name="Sessiyanı Yadda Saxla..."/>
+                <Item id="Move to Recycle Bin" name="Təkrarı Qaytar"/>
+                <Item id="Print..." name="Çap et..."/>
+                <Item id="Print Now" name="İndi Çap Et"/>
+                <Item id="Exit" name="Çıxış"/>
+                <Item id="Undo" name="Geri alın"/>
+                <Item id="Redo" name="Yenidən et"/>
+                <Item id="Cut" name="Kəsmək"/>
+                <Item id="Copy" name="Kopyalamaq"/>
+                <Item id="Paste" name="Yapışdır"/>
+                <Item id="Delete" name="Sil"/>
+                <Item id="Select All" name="Hamısını Seç"/>
+                <Item id="Duplicate Current Line" name="Cari Sətiri Təkrarla"/>
+                <Item id="Join Lines" name="Sətirləri Birləşdir"/>
+                <Item id="Split Lines" name="Sətirləri Ayır"/>
+                <Item id="Move Up Current Line" name="Cari Sətiri Yuxarı Hərəkət etdir"/>
+                <Item id="Move Down Current Line" name="Cari Sətiri Aşağı Hərəkət etdir"/>
+                <Item id="Insert Blank Line Above Current" name="Cari Yuxarıya Boş Sətir Əlavə Et"/>
+                <Item id="Insert Blank Line Below Current" name="Cari Aşağıya Boş Sətir Əlavə Et"/>
+                <Item id="Single Line Comment" name="Tək Sətirli Şərh"/>
+                <Item id="UPPERCASE" name="BÖYÜK HƏRF"/>
+                <Item id="lowercase" name="kiçik hərf"/>
+                <Item id="Sentence case" name="Cümlə halda"/>
+                <Item id="Increase Line Indent" name="Sətir Daxilində İndent artır"/>
+                <Item id="Decrease Line Indent" name="Sətir Daxilində İndent Azalt"/>
+                <Item id="Find..." name="Axtar..."/>
+                <Item id="Find Next" name="Sonrakını Axtar"/>
+                <Item id="Find Previous" name="Əvvəlki Axtar"/>
+                <Item id="Replace..." name="Əvəz Et..."/>
+                <Item id="Find in Files..." name="Fayllarda Axtar"/>
+                <Item id="Replace in Files..." name="Fayllarda Əvəz Et"/>
+                <Item id="Incremental Search" name="İncremental Axtar"/>
+                <Item id="Go to..." name="Ged..."/>
+                <Item id="Select and Find Next" name="Seç və Sonrakını Axtar"/>
+                <Item id="Select and Find Previous" name="Seç və Əvvəlkini Axtar"/>
+                <Item id="Mark..." name="İşarə..."/>
+                <Item id="Toggle Bookmark" name="İşarə Kitabını Dəyiş"/>
+                <Item id="Next Bookmark" name="Sonrakı İşarə Kitabını Tap"/>
+                <Item id="Previous Bookmark" name="Əvvəlki İşarə Kitabını Tap"/>
+                <Item id="Clear All Bookmarks" name="Bütün İşarə Kitablarını Təmizlə"/>
+                <Item id="Search Results Window" name="Axtarış Nəticələri Pəncərəsi"/>
+                <Item id="Word wrap" name="Söz Sarmasını Aktivləşdir"/>
+                <Item id="Show All Characters" name="Bütün Simvolları Göstər"/>
+                <Item id="Show Indent Guide" name="Girinti Bələdçisini Göstər"/>
+                <Item id="Show Wrap Symbol" name="Sarmada Simvolu Göstər"/>
+                <Item id="Show End of Line" name="Sətir Sonunu Göstər"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zoom İn (Ctrl+Mouse Wheel Up)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zoom Out (Ctrl+Mouse Wheel Down)"/>
+                <Item id="Restore Default Zoom" name="Standart Zoom-u Bərpa Et"/>
+                <Item id="Toggle Full Screen Mode" name="Tam Ekran Modunu Dəyiş"/>
+                <Item id="Distraction Free Mode" name="Diqqət Dağıtmayan Rejim"/>
+                <Item id="Function List" name="Funksiya Siyahısı"/>
+                <Item id="Document List" name="Sənəd Siyahısı"/>
+                <Item id="Folder as Workspace" name="Fayl Kimi Yerləşdirmə"/>
+                <Item id="Summary..." name="Xülasə..."/>
+                <Item id="Monitoring (tail -f)" name="Monitorinq (tail -f)"/>
+                <Item id="Always on Top" name="Həmişə Üstündə"/>
+                <Item id="Move to Other View" name="Başqa Görünüşə Keç"/>
+                <Item id="Clone to Other View" name="Başqa Görünüşə Klonla"/>
+                <Item id="Preferences..." name="Parametrlər..."/>
+                <Item id="Style Configurator..." name="Stil Konfiquratoru..."/>
+                <Item id="Import style theme(s)..." name="Stil mövzularını idxal et..."/>
+                <Item id="User-Defined" name="İstifadəçi Tərtibindəki"/>
+                <Item id="Define your language..." name="Öz dilinizi müəyyən edin..."/>
+                <Item id="None (Normal Text)" name="Heç bir şey (Normal Mətn)"/>
+                <Item id="Start Recording" name="Yazmağa Başla"/>
+                <Item id="Run a Macro Multiple Times..." name="Makronu Çoxsaylı Dəfə İşə Sal..."/>
+                <Item id="Run..." name="İcraya"/>
+                <Item id="Search on Internet" name="İnternetdə Axtarış et"/>
+                <Item id="Open in Default Viewer" name="Varsayılan Görüntüləyicidə Aç"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="First Tab" name="Birinci Tab"/>
+                <Item id="Next Tab" name="Sonraki Tab"/>
+                <Item id="Previous Tab" name="Əvvəlki Tab"/>
+                <Item id="Last Tab" name="Son Tab"/>
+                <Item id="Debug Info..." name="Yazılım məlumatları..."/>
+                <Item id="Command Line Arguments..." name="Komanda Sətiri Arqümentləri..."/>
+                <Item id="1st Style" name="1-ci stil"/>
+                <Item id="1st Tab" name="1-ci Tab"/>
+                <Item id="2nd Style" name="2-ci stil"/>
+                <Item id="2nd Tab" name="2-ci Tab"/>
+                <Item id="3rd Style" name="3-cü stil"/>
+                <Item id="3rd Tab" name="3-cü Tab"/>
+                <Item id="4th Style" name="4-cü stil"/>
+                <Item id="4th Tab" name="4-cü Tab"/>
+                <Item id="5th Style" name="5-ci stil"/>
+                <Item id="5th Tab" name="5-ci Tab"/>
+                <Item id="6th Tab" name="6-cı Tab"/>
+                <Item id="7th Tab" name="7-ci Tab"/>
+                <Item id="8th Tab" name="8-ci Tab"/>
+                <Item id="9th Tab" name="9-cu Tab"/>
+                <Item id="All Styles" name="Bütün Stillər"/>
+                <Item id="Apply Color 1" name="Rəng 1-i Tətbiq Et"/>
+                <Item id="Apply Color 2" name="Rəng 2-ni Tətbiq Et"/>
+                <Item id="Apply Color 3" name="Rəng 3-ü Tətbiq Et"/>
+                <Item id="Apply Color 4" name="Rəng 4-ü Tətbiq Et"/>
+                <Item id="Apply Color 5" name="Rəng 5-i Tətbiq Et"/>
+                <Item id="Auto-Completion" name="Avtomatik Tamamlama"/>
+                <Item id="Begin/End Select" name="Başla/Sonlandır Seçim"/>
+                <Item id="Begin/End Select in Column Mode" name="Başla/Sonlandır Seçimi Sütun Modunda"/>
+                <Item id="Block Uncomment" name="Blok Şərhini Ləğv Et"/>
+                <Item id="Change History" name="Dəyişiklik Tarixçəsi"/>
+                <Item id="Change Search Engine..." name="Axtarış Mühərrikini Dəyiş..."/>
+                <Item id="Character Panel" name="Simvol və Panel"/>
+                <Item id="Clear 1st Style" name="1-ci Stili Təmizlə"/>
+                <Item id="Clear 2nd Style" name="2-ci Stili Təmizlə"/>
+                <Item id="Clear 3rd Style" name="3-cü Stili Təmizlə"/>
+                <Item id="Clear 4th Style" name="4-cü Stili Təmizlə"/>
+                <Item id="Clear 5th Style" name="5-ci Stili Təmizlə"/>
+                <Item id="Clear Change History" name="Dəyişiklik Tarixini Təmizlə"/>
+                <Item id="Clear all Styles" name="Bütün Stilləri Təmizlə"/>
+                <Item id="Clipboard History" name="Klipbord və Tarix"/>
+                <Item id="Close All Unchanged" name="Dəyişilməyənləri Hamısını Bağla"/>
+                <Item id="Close All but Pinned Documents" name="Sabitlənmiş Sənədləri İstisna Etməklə Hamısını Bağla"/>
+                <Item id="Column Editor..." name="Sütun və Redaktor..."/>
+                <Item id="Column Mode..." name="Sütun Modu..."/>
+                <Item id="Content Length Ascending" name="Məzmun Uzunluğu Artan"/>
+                <Item id="Content Length Descending" name="Məzmun Uzunluğu Azalan"/>
+                <Item id="Convert to ANSI" name="ANSI-yə Keç"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UTF-16 BE BOM-a Keç"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UTF-16 LE BOM-a Keç"/>
+                <Item id="Convert to UTF-8" name="UTF-8-ə Keç"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8-BOM-a Keç"/>
+                <Item id="Copy All File Paths" name="Bütün Fayl Yollarını Kopyala"/>
+                <Item id="Copy All Filenames" name="Bütün Fayl Adlarını Kopyala"/>
+                <Item id="Copy Bookmarked Lines" name="İşarələnmiş Sətirləri Kopyala"/>
+                <Item id="Copy Current Dir. Path" name="Hal-hazırki Qovluq Yolunu Kopyala"/>
+                <Item id="Copy Current Filename" name="Hal-hazırki Fayl Adını Kopyala"/>
+                <Item id="Copy to Clipboard" name="Buferə kopyala"/>
+                <Item id="Cut Bookmarked Lines" name="İşarələnmiş Sətirləri Kəs"/>
+                <Item id="Date Time (customized)" name="Xüsusi Tarix"/>
+                <Item id="Date Time (long)" name="Uzun Tarix"/>
+                <Item id="Date Time (short)" name="Qısa Tarix"/>
+                <Item id="Document Map" name="Sənəd Xəritəsi"/>
+                <Item id="EOL to Space" name="EOL-i Məkanla Dəyiş"/>
+                <Item id="Edge" name="Kənar"/>
+                <Item id="Edit Popup ContextMenu" name="Pop-up Kontekst Menyusunu redaktə et"/>
+                <Item id="Find (Volatile) Next" name="Növbəti (Dəyişən) Axtar"/>
+                <Item id="Find (Volatile) Previous" name="Əvvəlki (Dəyişən) Axtar"/>
+                <Item id="Find Mark Style" name="Axtarış Stili"/>
+                <Item id="Find characters in range..." name="Rəng Aralığında Simvolları Axtar..."/>
+                <Item id="Focus on Another View" name="Başqa Görünüşə Fokuslan"/>
+                <Item id="Fold All" name="Hamısını Bük"/>
+                <Item id="Fold Current Level" name="Cari Səviyyəni Bük"/>
+                <Item id="Function Completion" name="Funksiya Tamamlama"/>
+                <Item id="Function Parameters Hint" name="Funksiya Parametrləri İpucu"/>
+                <Item id="Function Parameters Next Hint" name="Funksiya Parametrləri Növbəti İpucu"/>
+                <Item id="Function Parameters Previous Hint" name="Funksiya Parametrləri Əvvəlki İpucu"/>
+                <Item id="Generate from files..." name="Fayllardan yarat..."/>
+                <Item id="Generate from selection into clipboard" name="Seçimdən təqdim edilən məlumatla yarat"/>
+                <Item id="Generate..." name="Yarat..."/>
+                <Item id="Go to Matching Brace" name="Uyğun Parantezi Tap"/>
+                <Item id="Go to Next Change" name="Növbəti Dəyişikliyə Get"/>
+                <Item id="Go to Previous Change" name="Əvvəlki Dəyişikliyə Get"/>
+                <Item id="Hide Lines" name="Sətirləri Gizlət"/>
+                <Item id="Import" name="İdxal..."/>
+                <Item id="Import plugin(s)..." name="Plaginləri idxal et..."/>
+                <Item id="Indent" name="Girinti"/>
+                <Item id="Inverse Bookmarks" name="Tərsinə İşarələmək"/>
+                <Item id="Match Case Only" name="Yalnız Hərf Uyğunluğu"/>
+                <Item id="Match Whole Word Only" name="Yalnız Tam Söz Uyğunluğu"/>
+                <Item id="Move Tab Backward" name="Tabı Geriyə Götür"/>
+                <Item id="Move Tab Forward" name="Tabı İrəlilət"/>
+                <Item id="Move to End" name="Sonuncuya Keç"/>
+                <Item id="Move to New Instance" name="Yeni Nüsxəyə Keç"/>
+                <Item id="Move to Start" name="Başlanğıca Keç"/>
+                <Item id="Name A to Z" name="Ad A-dan Z-yə"/>
+                <Item id="Name Z to A" name="Ad Z-dən A-ya"/>
+                <Item id="Next Search Result" name="Sonrakı Axtarış Nəticəsi"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Notepad++ İstifadəçi Tərtibindəki Diller Kolleksiyası"/>
+                <Item id="Open Containing Folder in Explorer" name="Explorer-də Aç"/>
+                <Item id="Open File" name="Faylı Aç"/>
+                <Item id="Open Folder as Workspace..." name="Faylı Yerləşdirmə Kimi Aç..."/>
+                <Item id="Open Plugins Folder..." name="Plaginlər qovluğunu aç..."/>
+                <Item id="Open User Defined Language folder..." name="İstifadəçi Tərtibindəki Dil Qovluğunu Aç..."/>
+                <Item id="Open in New Instance" name="Yeni Nüsxədə Aç"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="İşarələnmiş Sətirləri Yapışdır (Əvəz Et)"/>
+                <Item id="Path A to Z" name="Yol A-dan Z-yə"/>
+                <Item id="Path Completion" name="Yol Tamamlama"/>
+                <Item id="Path Z to A" name="Yol Z-dən A-ya"/>
+                <Item id="Post-It" name="Post-it"/>
+                <Item id="Previous Search Result" name="Əvvəlki Axtarış Nəticəsi"/>
+                <Item id="Project Panel 1" name="Layihə Paneli 1"/>
+                <Item id="Project Panel 2" name="Layihə Paneli 2"/>
+                <Item id="Project Panel 3" name="Layihə Paneli 3"/>
+                <Item id="Project Panels" name="Layihə Panelləri"/>
+                <Item id="Randomize Line Order" name="Sətir Sırasını Təsadüfi Hərəkət et"/>
+                <Item id="Read-Only on Current Document" name="Yalnız Oxumağa Təyin Et"/>
+                <Item id="Remove Bookmarked Lines" name="İşarələnmiş Sətirləri Sil"/>
+                <Item id="Remove Color" name="Rəng Sil"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Ardıcıl Dublikat Sətirləri Sil"/>
+                <Item id="Remove Duplicate Lines" name="Yenə Dublikat Sətirləri Sil"/>
+                <Item id="Remove Empty Lines" name="Boş Sətirləri Sil"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Boş Sətirləri Sil (Ağ Karakterlər Təşkil Edənlər)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="İşarələnməmiş Sətirləri Sil"/>
+                <Item id="Rename..." name="Adı Dəyiş..."/>
+                <Item id="Reverse Line Order" name="Sətir Sırasını Tərsinə Çevirmək"/>
+                <Item id="Save a Copy As..." name="Kopya Yadda Saxla..."/>
+                <Item id="Select All In-between {} [] or ()" name="{} [] və ya () Arasında Hamısını Seç"/>
+                <Item id="Sentence case (blend)" name="Cümlə halda (blend)"/>
+                <Item id="Shortcut Mapper" name="Qısa yollara baxış..."/>
+                <Item id="Show Non-Printing Characters" name="Çap Olunmayan Simvolları Göstər"/>
+                <Item id="Show Space and Tab" name="Boşluq və TAB Göstər"/>
+                <Item id="Single Line Uncomment" name="Tək Sətirli Şərh Ləğv Et"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Sətirləri Onluq ədədlər (Vergül) Artan Sıralama"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Sətirləri Onluq ədədlər (Vergül) Azalan Sıralama"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Sətirləri Onluq ədədlər (Nöqtə) Artan Sıralama"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Sətirləri Onluq ədədlər (Nöqtə) Azalan Sıralama"/>
+                <Item id="Sort Lines As Integers Ascending" name="Sətirləri Tam ədəd olaraq Artan Sıralama"/>
+                <Item id="Sort Lines As Integers Descending" name="Sətirləri Tam ədəd olaraq Azalan Sıralama"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Sətirləri Lexik Artan Sıralama, Böyük Kiçik Hərfə Baxılmadan"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Sətirləri Lexik Azalan Sıralama, Böyük Kiçik Hərfə Baxılmadan"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Sətirləri Lexik Cəhətdən Artan Sıralama"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Sətirləri Lexik Cəhətdən Azalan Sıralama"/>
+                <Item id="Space to TAB (All)" name="Məkanları TAB-a Dəyiş (Hamısı)"/>
+                <Item id="Space to TAB (Leading)" name="Məkanları TAB-a Dəyiş (İlkin)"/>
+                <Item id="Style All Occurrences of Token" name="Tokenin bütün hallarını vurğula"/>
+                <Item id="TAB to Space" name="TAB-ı Məkanla Dəyiş"/>
+                <Item id="Tab" name="TAB"/>
+                <Item id="Trim Leading Space" name="İlkin Məkanları Kəs"/>
+                <Item id="Trim Leading and Trailing Space" name="İlkin və Sonrakı Məkanları Kəs"/>
+                <Item id="Trim Trailing Space" name="Sonrakı Məkanları Kəs"/>
+                <Item id="Trim both and EOL to Space" name="İkisini də Kəs və EOL-i Məkanla Dəyiş"/>
+                <Item id="Type A to Z" name="Növ A-dan Z-yə"/>
+                <Item id="Type Z to A" name="Növ Z-dən A-ya"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Sonra Seçilmiş Multi-seçimi Undo et"/>
+                <Item id="Unfold All" name="Hamısını Açı"/>
+                <Item id="Unfold Current Level" name="Cari Səviyyəni Açı"/>
+                <Item id="Word Completion" name="Söz Tamamlama"/>
+                <Item id="Backup on Save" name="Saxlama zamanı ehtiyat nüsxə"/>
+                <Item id="Auto-Indent" name="Avtomatik girinti"/>
+                <Item id="Print" name="Çap et..."/>
+                <Item id="Open" name="Aç..."/>
+                <Item id="Open:" name="Açıq:"/>
+                <Item id="Summary" name="Xülasə..."/>
+                <Item id="None" name="Heç biri"/>
+                <Item id="Replace" name="Əvəz Et..."/>
+                <Item id="Replace All" name="Hamısını əvəz et"/>
+                <Item id="Find" name="Axtar..."/>
+                <Item id="Find:" name="Axtar:"/>
+                <Item id="Simple" name="Sadə"/>
+                <Item id="Edit..." name="Düzəliş"/>
+                <Item id="Preferences" name="Parametrlər..."/>
+                <Item id="Count" name="Say"/>
+                <Item id="Find All in Current Document" name="Cari sənəddə hamısını axtar"/>
+                <Item id="Find All in All Opened Documents" name="Bütün açıq sənədlərdə hamısını axtar"/>
+                <Item id="Replace All in All Opened Documents" name="Bütün açıq sənədlərdə hamısını əvəz et"/>
+                <Item id="Mark All" name="Hamısını işarələyin"/>
+                <Item id="Mark" name="İşarə..."/>
+                <Item id="Find what:" name="Axtardığınız nədir:"/>
+                <Item id="Replace with:" name="Əvəz edin:"/>
+                <Item id="Direction" name="İstiqamət"/>
+                <Item id="Search Mode" name="Axtarış rejimi"/>
+                <Item id="Transparency" name="Şəffaflıq"/>
+                <Item id="On losing focus" name="Fokus itirildikdə"/>
+                <Item id="Always" name="Həmişə"/>
+                <Item id="Match whole word only" name="Yalnız Tam Söz Uyğunluğu"/>
+                <Item id="Match case" name="Hərf böyük/kiçik uyğunsuzluğuna diqqət et"/>
+                <Item id="Wrap around" name="Dönüşüm"/>
+                <Item id="In selection" name="Seçimdə"/>
+                <Item id="Bookmark line" name="Sətiri işarələyin"/>
+                <Item id="Purge for each search" name="Hər axtarış üçün təmizləyin"/>
+                <Item id=". matches newline" name=". yeni sətir ilə uyğun gəlir"/>
+                <Item id="Up" name="Yuxarı"/>
+                <Item id="Down" name="Aşağı"/>
+                <Item id="Regular expression" name="Regulyar ifadə"/>
+                <Item id="Cancel" name="Ləğv et"/>
+                <Item id="Update Silently" name="Sessiz şəkildə yenilə"/>
+                <Item id="Custom Backup Directory" name="Xüsusi Ehtiyat Nüsxə Qovluğu"/>
+                <Item id="Smart Highlighting" name="Ağıllı Vurğulama"/>
+                <Item id="Current Line Indicator" name="Cari Xətt Göstəricisi"/>
+                <Item id="Highlight Background" name="Arxa fonu vurğula"/>
+                <Item id="Frame" name="Çərçivə"/>
+                <Item id="Large File Restriction" name="Böyük Fayl Məhdudiyyəti"/>
+                <Item id="Allow Auto-completion" name="Avtomatik tamamlamaya icazə ver"/>
+                <Item id="Allow Smart Highlighting" name="Ağıllı vurğulamaya icazə ver"/>
+                <Item id="Allow Brace Match" name="Qıvrım mötərizə uyğunluğuna icazə ver"/>
+                <Item id="Yes" name="Bəli"/>
+                <Item id="Yes to All" name="Hamısına Bəli"/>
+                <Item id="No" name="Xeyr"/>
+                <Item id="Always Yes" name="Həmişə Bəli"/>
+                <Item id="Paste HTML Content" name="HTML Məzmununu Yapışdır"/>
+                <Item id="Copy Binary Content" name="İkilik Məzmununu Kopyala"/>
+                <Item id="Cut Binary Content" name="İkilik Məzmununu Kəs"/>
+                <Item id="Paste Binary Content" name="İkilik Məzmununu Yapışdır"/>
+                <Item id="Text Direction RTL" name="Yazı Yönü RTL"/>
+                <Item id="Text Direction LTR" name="Yazı Yönü LTR"/>
+                <Item id="Black" name="Qara"/>
+                <Item id="Red" name="Qırmızı"/>
+                <Item id="Green" name="Yaşıl"/>
+                <Item id="Blue" name="Mavi"/>
+                <Item id="Purple" name="Bənövşəyi"/>
+                <Item id="Cyan" name="Mavi-yaşıl"/>
+                <Item id="Olive" name="Zeytun"/>
+                <Item id="Customized" name="Xüsusi"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Extremaduran (Estremeñu), imported from Notepad++'s
+     extremaduran.xml by packaging/import-npp-localization.py.
+     137 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Estremeñu" english="Extremaduran" filename="extremaduran.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Archivu"/>
+                <Item id="Edit" name="Eital"/>
+                <Item id="Search" name="Landeal"/>
+                <Item id="View" name="Vel"/>
+                <Item id="Encoding" name="Hormatu"/>
+                <Item id="Language" name="Luenga"/>
+                <Item id="Settings" name="Configurazión"/>
+                <Item id="Macro" name="Macru"/>
+                <Item id="Run" name="Ehecutal"/>
+                <Item id="Plugins" name="'Plugins'"/>
+                <Item id="Window" name="Ventana"/>
+                <Item id="New" name="Nuevu"/>
+                <Item id="Open..." name="Abril"/>
+                <Item id="Save" name="Guardal"/>
+                <Item id="Save As..." name="Guardal comu..."/>
+                <Item id="Save All" name="Guardal tós"/>
+                <Item id="Close" name="Fechal"/>
+                <Item id="Close All" name="Fechal tó"/>
+                <Item id="Reload from Disk" name="Recargal dendi'l discu"/>
+                <Item id="Load Session..." name="Cargal sesión..."/>
+                <Item id="Save Session..." name="Guardal sesión..."/>
+                <Item id="Print..." name="Imprental..."/>
+                <Item id="Print Now" name="Imprental zuta!"/>
+                <Item id="Exit" name="Salil"/>
+                <Item id="Undo" name="Deshazel"/>
+                <Item id="Redo" name="Rehazel"/>
+                <Item id="Cut" name="Cortal"/>
+                <Item id="Copy" name="Copial"/>
+                <Item id="Paste" name="Pegal"/>
+                <Item id="Delete" name="Borral"/>
+                <Item id="Select All" name="Selezional tó"/>
+                <Item id="Duplicate Current Line" name="Duplical línia ahtual"/>
+                <Item id="Join Lines" name="Unil línias"/>
+                <Item id="Split Lines" name="Desapartal línias"/>
+                <Item id="Move Up Current Line" name="Movel línia ahtual pa zimará"/>
+                <Item id="Move Down Current Line" name="Movel línia ahtual pa embahu"/>
+                <Item id="Toggle Single Line Comment" name="(Des)comental selezión"/>
+                <Item id="Single Line Comment" name="Comental selezión"/>
+                <Item id="Block Comment" name="Convertil en comentariu"/>
+                <Item id="UPPERCASE" name="Escambial a mayúsculas"/>
+                <Item id="lowercase" name="Escambial a minúsculas"/>
+                <Item id="Increase Line Indent" name="Insertal tabulazión"/>
+                <Item id="Decrease Line Indent" name="Borral tabulazión"/>
+                <Item id="Find..." name="Landeal..."/>
+                <Item id="Find Next" name="Landeal siguienti"/>
+                <Item id="Find Previous" name="Landeal anteriol"/>
+                <Item id="Replace..." name="Remprazal..."/>
+                <Item id="Find in Files..." name="Landeal en ficherus"/>
+                <Item id="Incremental Search" name="Landéu incremental..."/>
+                <Item id="Go to..." name="Dil pa la línia..."/>
+                <Item id="Toggle Bookmark" name="(Des)marcal amelgaol"/>
+                <Item id="Next Bookmark" name="Siguienti amelgaol"/>
+                <Item id="Previous Bookmark" name="Anteriol amelgaol"/>
+                <Item id="Clear All Bookmarks" name="Achinal tolus amelgaoris"/>
+                <Item id="Word wrap" name="Ahusti e línia"/>
+                <Item id="Show All Characters" name="Muestral tolus carahteris"/>
+                <Item id="Show Indent Guide" name="Muestral guías de sangráu"/>
+                <Item id="Show Wrap Symbol" name="Muestral símbolu d'ahusti"/>
+                <Item id="Show End of Line" name="Muestral acabaizu e línia"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Aumental 'zoom' Ctrl-Mouse Wheel Up"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Disminuil 'zoom' Ctrl-Mouse Wheel Down"/>
+                <Item id="Restore Default Zoom" name="Golvel a 'zoom' pol defeutu Ctrl+/(keypad)"/>
+                <Item id="Toggle Full Screen Mode" name="Escambial a pantalla compreta"/>
+                <Item id="Distraction Free Mode" name="Panel de definizionis del usuariu"/>
+                <Item id="Always on Top" name="Siempri'n zimará"/>
+                <Item id="Move to Other View" name="Dil pa otra vista"/>
+                <Item id="Clone to Other View" name="Clonal n'otra vista"/>
+                <Item id="Windows (CR LF)" name="Convertil a hormatu Windows"/>
+                <Item id="Unix (LF)" name="Convertil a hormatu UNIX"/>
+                <Item id="Macintosh (CR)" name="Convertil a hormatu MAC"/>
+                <Item id="Preferences..." name="Configurazión..."/>
+                <Item id="Style Configurator..." name="Configuraol d'estilus..."/>
+                <Item id="Start Recording" name="Cominzial grabazión"/>
+                <Item id="Stop Recording" name="Paral grabazión"/>
+                <Item id="Playback" name="Ehecutal macru"/>
+                <Item id="Run a Macro Multiple Times..." name="Ehecutal un macru varias vezis..."/>
+                <Item id="Run..." name="Ehecutal"/>
+                <Item id="ANSI" name="Coifical en ANSI"/>
+                <Item id="Column Editor..." name="Eitol de colunas..."/>
+                <Item id="Convert to ANSI" name="Convertil a ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Convertil a UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Convertil a UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="Convertil a UTF-8 sin BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Convertil a UTF-8"/>
+                <Item id="Copy Current Dir. Path" name="Copial ruta el ficheru al portapapelis"/>
+                <Item id="Copy Current Filename" name="Copial nombri el ficheru al portapapelis"/>
+                <Item id="Find (Volatile) Next" name="Landeal siguienti (volatil)"/>
+                <Item id="Find (Volatile) Previous" name="Landeal anteriol (siguienti)"/>
+                <Item id="Fold All" name="Plegal tó"/>
+                <Item id="Fold Current Level" name="Estrechal el nivel ahtual"/>
+                <Item id="Function Completion" name="Compretal hunzionis"/>
+                <Item id="Go to Matching Brace" name="Dil pa testu coincienti"/>
+                <Item id="Hide Lines" name="Escuendel línias"/>
+                <Item id="Match Whole Word Only" name="Coincíl parabra compreta sólu"/>
+                <Item id="Read-Only on Current Document" name="Sólu lehtura"/>
+                <Item id="Rename..." name="Renombral"/>
+                <Item id="Shortcut Mapper" name="Atahus de tecláu..."/>
+                <Item id="Show Space and Tab" name="Muestral espazius en brancu i tabulazionis"/>
+                <Item id="Single Line Uncomment" name="Descomental selezión"/>
+                <Item id="Trim Trailing Space" name="Eliminal espazius finalis"/>
+                <Item id="UTF-16 BE BOM" name="Coifical en UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="Coifical en UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="Coifical en UTF-8 sin BOM"/>
+                <Item id="UTF-8-BOM" name="Coifical en UTF-8"/>
+                <Item id="Unfold All" name="Despregal tó"/>
+                <Item id="Unfold Current Level" name="Espandil"/>
+                <Item id="Word Completion" name="Compretal parabras"/>
+                <Item id="Backup on Save" name="Copia e siguriá"/>
+                <Item id="Print" name="Imprental..."/>
+                <Item id="Open" name="Abril"/>
+                <Item id="None" name="Nengunu"/>
+                <Item id="Replace" name="Remprazal..."/>
+                <Item id="Replace All" name="Remprazar tó"/>
+                <Item id="Find" name="Landeal..."/>
+                <Item id="Edit..." name="Eital"/>
+                <Item id="Preferences" name="Configurazión..."/>
+                <Item id="Count" name="Cuental"/>
+                <Item id="Find All in All Opened Documents" name="Landeal tó en tolos documentus abiertus"/>
+                <Item id="Replace All in All Opened Documents" name="Remprazal tó en tolos documentus abiertus"/>
+                <Item id="Mark All" name="Landeal tó"/>
+                <Item id="Find what:" name="Landeal qué :"/>
+                <Item id="Replace with:" name="Remprazal con :"/>
+                <Item id="Transparency" name="Trasparenzia"/>
+                <Item id="On losing focus" name="Nel focu escambullíu"/>
+                <Item id="Always" name="Siempri"/>
+                <Item id="Match whole word only" name="Coincíl parabra compreta sólu"/>
+                <Item id="Match case" name="Coincíl may./min."/>
+                <Item id="Wrap around" name="Landeal en tó el documentu"/>
+                <Item id="In selection" name="Ena selezión"/>
+                <Item id="Bookmark line" name="Marcal la línia"/>
+                <Item id="Purge for each search" name="Achinal en cá landéu"/>
+                <Item id="Regular expression" name="Espresión regulal"/>
+                <Item id="Cancel" name="Canzelal"/>
+                <Item id="Update Silently" name="Ahtualizal automáticamenti"/>
+                <Item id="Custom Backup Directory" name="Direhtoriu pa copias de siguriá personalizau"/>
+                <Item id="Text Direction RTL" name="Testu e direcha a gocha"/>
+                <Item id="Text Direction LTR" name="Testu e gocha a direcha"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

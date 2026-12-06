@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Belarusian (Беларуская), imported from Notepad++'s
+     belarusian.xml by packaging/import-npp-localization.py.
+     309 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Беларуская" english="Belarusian" filename="belarusian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Файл"/>
+                <Item id="Edit" name="Праўка"/>
+                <Item id="Search" name="Пошук"/>
+                <Item id="View" name="Выгляд"/>
+                <Item id="Encoding" name="Кадаванне"/>
+                <Item id="Language" name="Сінтаксіс"/>
+                <Item id="Settings" name="Налады"/>
+                <Item id="Tools" name="Інструменты"/>
+                <Item id="Macro" name="Макрас"/>
+                <Item id="Run" name="Выканаць"/>
+                <Item id="Plugins" name="Убудовы"/>
+                <Item id="Window" name="Акно"/>
+                <Item id="New" name="Стварыць"/>
+                <Item id="Open..." name="Адкрыць..."/>
+                <Item id="Save" name="Захаваць"/>
+                <Item id="Save As..." name="Захаваць як..."/>
+                <Item id="Save All" name="Захаваць усе"/>
+                <Item id="Close" name="Закрыць"/>
+                <Item id="Close All" name="Закрыць усе"/>
+                <Item id="Close All to the Left" name="Закрыць усе злева"/>
+                <Item id="Close All to the Right" name="Закрыць усе справа"/>
+                <Item id="Reload from Disk" name="Перазагрузіць з дыска"/>
+                <Item id="Load Session..." name="Загрузіць сеанс..."/>
+                <Item id="Save Session..." name="Захаваць сеанс..."/>
+                <Item id="Move to Recycle Bin" name="Перамясціць у сметніцу"/>
+                <Item id="Print..." name="Друк..."/>
+                <Item id="Print Now" name="Надрукаваць"/>
+                <Item id="Exit" name="Выйсці"/>
+                <Item id="Undo" name="Адрабіць"/>
+                <Item id="Redo" name="Вярнуць"/>
+                <Item id="Cut" name="Выразаць"/>
+                <Item id="Copy" name="Капіяваць"/>
+                <Item id="Paste" name="Уставіць"/>
+                <Item id="Delete" name="Выдаліць"/>
+                <Item id="Select All" name="Выбраць усе"/>
+                <Item id="Duplicate Current Line" name="Дубліраваць бягучы радок"/>
+                <Item id="Join Lines" name="Аб'яднаць радкі"/>
+                <Item id="Split Lines" name="Раздзяліць радкі"/>
+                <Item id="Move Up Current Line" name="Перамясціць уверх бягучы радок"/>
+                <Item id="Move Down Current Line" name="Перамясціць уніз бягучы радок"/>
+                <Item id="Insert Blank Line Above Current" name="Уставіць пустыя радкі над бягучым"/>
+                <Item id="Insert Blank Line Below Current" name="Уставіць пустыя радкі пад бягучым"/>
+                <Item id="Toggle Single Line Comment" name="Пераключыць у каментарый аднаго радка"/>
+                <Item id="Single Line Comment" name="Закаментаваць радок"/>
+                <Item id="Block Comment" name="Закаментаваць блок"/>
+                <Item id="UPPERCASE" name="ВЯЛІКІМІ"/>
+                <Item id="lowercase" name="маленькімі"/>
+                <Item id="Proper Case" name="Першыя Літары Вялікія"/>
+                <Item id="Sentence case" name="Як у сказах"/>
+                <Item id="Increase Line Indent" name="Павялічыць водступ радка"/>
+                <Item id="Decrease Line Indent" name="Паменшыць водступ радка"/>
+                <Item id="Find..." name="Знайсці..."/>
+                <Item id="Find Next" name="Знайсці наступны"/>
+                <Item id="Find Previous" name="Знайсці папярэдні"/>
+                <Item id="Replace..." name="Замяніць..."/>
+                <Item id="Find in Files..." name="Знайсці ў файлах"/>
+                <Item id="Replace in Files..." name="Замяніць у файлах"/>
+                <Item id="Incremental Search" name="Пакрокавы пошук"/>
+                <Item id="Go to..." name="Перайсці да..."/>
+                <Item id="Select and Find Next" name="Выбраць і шукаць далей"/>
+                <Item id="Select and Find Previous" name="Выбраць і шукаць папярэдні"/>
+                <Item id="Mark..." name="Пазнака..."/>
+                <Item id="Toggle Bookmark" name="Пераключыць закладку"/>
+                <Item id="Next Bookmark" name="Наступная закладка"/>
+                <Item id="Previous Bookmark" name="Папярэдняя закладка"/>
+                <Item id="Clear All Bookmarks" name="Ачысціць усе закладкі"/>
+                <Item id="Search Results Window" name="Акно вынікаў пошуку"/>
+                <Item id="Word wrap" name="Перанос па словах"/>
+                <Item id="Show All Characters" name="Паказаць усе сімвалы"/>
+                <Item id="Show Indent Guide" name="Значэнні водступаў"/>
+                <Item id="Show Wrap Symbol" name="Паказваць сімвал пераносу радка"/>
+                <Item id="Show End of Line" name="Паказваць сімвал заканчэння радка"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Павялічыць (Ctrl+колца мышкі ўверх)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Паменшыць (Ctrl+колца мышкі ўніз)"/>
+                <Item id="Restore Default Zoom" name="Аднавіць маштаб"/>
+                <Item id="Toggle Full Screen Mode" name="Поўнаэкранны рэжым"/>
+                <Item id="Distraction Free Mode" name="Рэжым канцэнтрацыі"/>
+                <Item id="Function List" name="Спіс функцый"/>
+                <Item id="Document List" name="Спіс дакументаў"/>
+                <Item id="Folder as Workspace" name="Папка як працоўная вобласць"/>
+                <Item id="Summary..." name="Зводка..."/>
+                <Item id="Monitoring (tail -f)" name="Маніторынг (tail -f)"/>
+                <Item id="Always on Top" name="Заўсёды зверху"/>
+                <Item id="Move to Other View" name="Перамясціць у іншы выгляд"/>
+                <Item id="Clone to Other View" name="Кланіраваць у іншы выгляд"/>
+                <Item id="Preferences..." name="Параметры..."/>
+                <Item id="Style Configurator..." name="Канфігуратар стылю..."/>
+                <Item id="Import style theme(s)..." name="Імпартаванне тэм стыляў..."/>
+                <Item id="User-Defined" name="Вызначана карыстальнікам"/>
+                <Item id="Define your language..." name="Вызначыце сваю мову..."/>
+                <Item id="Start Recording" name="Пачаць запіс"/>
+                <Item id="Stop Recording" name="Спыніць запіс"/>
+                <Item id="Playback" name="Прайграванне"/>
+                <Item id="Run a Macro Multiple Times..." name="Шматразовае выкананне макраса..."/>
+                <Item id="Run..." name="Выканаць"/>
+                <Item id="Search on Internet" name="Шукаць у інтэрнэце"/>
+                <Item id="Open in Default Viewer" name="Адкрыць у прадвызначаным аглядальніку"/>
+                <Item id="Next Tab" name="Наступная ўкладка"/>
+                <Item id="Previous Tab" name="Папярэдняя ўкладка"/>
+                <Item id="Debug Info..." name="Адладачная інфармацыя..."/>
+                <Item id="Command Line Arguments..." name="Аргументы каманднага радка..."/>
+                <Item id="1st Style" name="1-ы стыль"/>
+                <Item id="1st Tab" name="1-ая ўкладка"/>
+                <Item id="2nd Style" name="2-і стыль"/>
+                <Item id="2nd Tab" name="2-ая ўкладка"/>
+                <Item id="3rd Style" name="3-і стыль"/>
+                <Item id="3rd Tab" name="3-я ўкладка"/>
+                <Item id="4th Style" name="4-ы стыль"/>
+                <Item id="4th Tab" name="4-ая ўкладка"/>
+                <Item id="5th Style" name="5-ы стыль"/>
+                <Item id="5th Tab" name="5-ая ўкладка"/>
+                <Item id="6th Tab" name="6-ая ўкладка"/>
+                <Item id="7th Tab" name="7-ая ўкладка"/>
+                <Item id="8th Tab" name="8-ая ўкладка"/>
+                <Item id="9th Tab" name="9-ая ўкладка"/>
+                <Item id="All Styles" name="Усе стылі"/>
+                <Item id="Apply Color 1" name="Ужыць колер 1"/>
+                <Item id="Apply Color 2" name="Ужыць колер 2"/>
+                <Item id="Apply Color 3" name="Ужыць колер 3"/>
+                <Item id="Apply Color 4" name="Ужыць колер 4"/>
+                <Item id="Apply Color 5" name="Ужыць колер 5"/>
+                <Item id="Auto-Completion" name="Аўтазавяршэнне"/>
+                <Item id="Begin/End Select" name="Выбраць пачатак/канец"/>
+                <Item id="Block Uncomment" name="Раскаментаваць блок"/>
+                <Item id="Change Search Engine..." name="Змяніць сістэму пошуку..."/>
+                <Item id="Character Panel" name="Панэль сімвалаў"/>
+                <Item id="Clear 1st Style" name="Ачысціць 1-ы стыль"/>
+                <Item id="Clear 2nd Style" name="Ачысціць 2-і стыль"/>
+                <Item id="Clear 3rd Style" name="Ачысціць 3-і стыль"/>
+                <Item id="Clear 4th Style" name="Ачысціць 4-ы стыль"/>
+                <Item id="Clear 5th Style" name="Ачысціць 5-ы стыль"/>
+                <Item id="Clear all Styles" name="Ачысціць усе стылі"/>
+                <Item id="Clipboard History" name="Гісторыя буфера абмену"/>
+                <Item id="Close All Unchanged" name="Закрыць усе не змененыя"/>
+                <Item id="Column Editor..." name="Рэдактар слупкоў..."/>
+                <Item id="Column Mode..." name="Рэжым слупкоў..."/>
+                <Item id="Content Length Ascending" name="Па павелічэнні памеру"/>
+                <Item id="Content Length Descending" name="Па змяншэнні памеру"/>
+                <Item id="Convert to ANSI" name="Пераўтварыць у ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Пераўтварыць у UTF-16 BE BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Пераўтварыць у UTF-16 LE BOM"/>
+                <Item id="Convert to UTF-8" name="Пераўтварыць у UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Пераўтварыць у UTF-8 BOM"/>
+                <Item id="Copy All File Paths" name="Капіяваць усе шляхі да файлаў"/>
+                <Item id="Copy All Filenames" name="Капіяваць усе назвы файлаў"/>
+                <Item id="Copy Bookmarked Lines" name="Капіяваць закладзеныя радкі"/>
+                <Item id="Copy Current Dir. Path" name="Капіяваць шлях да бягучага каталога"/>
+                <Item id="Copy Current Filename" name="Капіяваць бягучую назву файла"/>
+                <Item id="Copy to Clipboard" name="Капіяваць у буфер абмену"/>
+                <Item id="Cut Bookmarked Lines" name="Выразаць закладзеныя радкі"/>
+                <Item id="Date Time (customized)" name="Дата і час (карыстальніцкі)"/>
+                <Item id="Date Time (long)" name="Дата і час (доўгі)"/>
+                <Item id="Date Time (short)" name="Дата і час (кароткі)"/>
+                <Item id="Document Map" name="Карта дакумента"/>
+                <Item id="EOL to Space" name="Сімвал канца радка ў прабел"/>
+                <Item id="Edge" name="Край"/>
+                <Item id="Edit Popup ContextMenu" name="Рэдагаваць кантэкстнае меню"/>
+                <Item id="Explorer" name="Праваднік"/>
+                <Item id="Find (Volatile) Next" name="Знайсці далей (зменлівае)"/>
+                <Item id="Find (Volatile) Previous" name="Знайсці папярэдняе (зменлівае)"/>
+                <Item id="Find Mark Style" name="Знайсці стыль пазнак"/>
+                <Item id="Find characters in range..." name="Знайсці сімвалы ў дыяпазоне..."/>
+                <Item id="Focus on Another View" name="Факусіравацца на іншым выглядзе"/>
+                <Item id="Fold All" name="Згарнуць усе"/>
+                <Item id="Fold Current Level" name="Згарнуць бягучы ўзровень"/>
+                <Item id="Function Completion" name="Завяршэнне функцый"/>
+                <Item id="Function Parameters Hint" name="Падказка параметраў функцый"/>
+                <Item id="Function Parameters Next Hint" name="Наступная падказка параметраў функцый"/>
+                <Item id="Function Parameters Previous Hint" name="Папярэдняя падказка параметраў функцый"/>
+                <Item id="Generate from files..." name="Генерыраваць з файла..."/>
+                <Item id="Generate from selection into clipboard" name="Генерыраваць з выбранага ў буфер абмену"/>
+                <Item id="Generate..." name="Генерыраваць..."/>
+                <Item id="Go to Matching Brace" name="Перайсці да парнай дужкі"/>
+                <Item id="Hide Lines" name="Схаваць радкі"/>
+                <Item id="Import" name="Імпарт..."/>
+                <Item id="Import plugin(s)..." name="Імпартаванне ўбудоў..."/>
+                <Item id="Indent" name="З водступам"/>
+                <Item id="Inverse Bookmarks" name="Інвертаваць закладкі"/>
+                <Item id="Match Whole Word Only" name="Толькі цэлыя словы"/>
+                <Item id="Move Tab Backward" name="Перамясціць укладку назад"/>
+                <Item id="Move Tab Forward" name="Перамясціць укладку ўперад"/>
+                <Item id="Move to New Instance" name="Перамясціць у новы экзэмпляр"/>
+                <Item id="Name A to Z" name="Назва ад А да Я"/>
+                <Item id="Name Z to A" name="Назва ад Я да А"/>
+                <Item id="Next Search Result" name="Наступны вынік пошуку"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Калекцыя моў вызначаных карыстальнікамі Notepad++"/>
+                <Item id="Open Containing Folder in Explorer" name="Адкрыць папку размяшчэння ў правадніку"/>
+                <Item id="Open File" name="Адкрыць файл"/>
+                <Item id="Open Folder as Workspace..." name="Адкрыць папку як працоўную вобласць..."/>
+                <Item id="Open Plugins Folder..." name="Адкрыць папку з убудовамі..."/>
+                <Item id="Open User Defined Language folder..." name="Адкрыць карыстальніцкую папку мовы..."/>
+                <Item id="Open in New Instance" name="Адкрыць у новым экзэмпляры"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Уставіць у (замяняючы) закладзеныя радкі"/>
+                <Item id="Path A to Z" name="Шлях ад А да Я"/>
+                <Item id="Path Completion" name="Завяршэнне шляху"/>
+                <Item id="Path Z to A" name="Шлях ад Я да А"/>
+                <Item id="Post-It" name="Тэкст на ўсё акно"/>
+                <Item id="Previous Search Result" name="Папярэдні вынік пошуку"/>
+                <Item id="Project Panel 1" name="Панэль праекта 1"/>
+                <Item id="Project Panel 2" name="Панэль праекта 2"/>
+                <Item id="Project Panel 3" name="Панэль праекта 3"/>
+                <Item id="Proper Case (blend)" name="Першыя Літары Вялікія (змешаны)"/>
+                <Item id="Randomize Line Order" name="Выпадковы парадак радкоў"/>
+                <Item id="Read-Only on Current Document" name="Толькі чытанне"/>
+                <Item id="Remove Bookmarked Lines" name="Выдаліць закладзеныя радкі"/>
+                <Item id="Remove Color" name="Выдаліць колер"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Выдаліць паслядоўныя дублікаты радкоў"/>
+                <Item id="Remove Duplicate Lines" name="Выдаліць дублікаты радкоў"/>
+                <Item id="Remove Empty Lines" name="Выдаліць пустыя радкі"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Выдаліць пустыя радкі (уключаючы пустыя сімвалы)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Выдаліць непазначаныя радкі"/>
+                <Item id="Rename..." name="Перайменаваць..."/>
+                <Item id="Reverse Line Order" name="Адваротны парадак радкоў"/>
+                <Item id="Save a Copy As..." name="Захаваць копію як..."/>
+                <Item id="Select All In-between {} [] or ()" name="Выбраць усе паміж парнымі дужкамі"/>
+                <Item id="Sentence case (blend)" name="Як у сказах (змешаны)"/>
+                <Item id="Shortcut Mapper" name="Карта спалучэнняў клавіш..."/>
+                <Item id="Show Space and Tab" name="Паказваць прабелы і табуляцыю"/>
+                <Item id="Single Line Uncomment" name="Раскаментаваць радок"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Сартаваць радкі як дзесятковыя (коска) па ўзрастанні"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Сартаваць радкі як дзесятковыя (коска) па змяншэнні"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Сартаваць радкі як дзесятковыя (кропка) па ўзрастанні"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Сартаваць радкі як дзесятковыя (кропка) па змяншэнні"/>
+                <Item id="Sort Lines As Integers Ascending" name="Сартаваць радкі як цэлыя па ўзрастанні"/>
+                <Item id="Sort Lines As Integers Descending" name="Сартаваць радкі як цэлыя па змяншэнні"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Сартаваць радкі Lex. па ўзрастанні ігнаруючы рэгістр"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Сартаваць радкі Lex. па змяншэнні ігнаруючы рэгістр"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Сартаваць радкі па ўзрастанні"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Сартаваць радкі па змяншэнні"/>
+                <Item id="Space to TAB (All)" name="Прабел у табуляцыю (усе)"/>
+                <Item id="Space to TAB (Leading)" name="Прабел у табуляцыю (у пачатку)"/>
+                <Item id="Style All Occurrences of Token" name="Стыль для ўсіх выпадкаў токена"/>
+                <Item id="TAB to Space" name="Табуляцыю ў прабел"/>
+                <Item id="Tab" name="TAB"/>
+                <Item id="Trim Leading Space" name="Прыбраць прабелы"/>
+                <Item id="Trim Leading and Trailing Space" name="Прыбраць прабелы з пачатку і ў канцы"/>
+                <Item id="Trim Trailing Space" name="Прыбраць прабелы"/>
+                <Item id="Trim both and EOL to Space" name="Выдаліць непатрэбныя прабелы і сімвалы канца радка"/>
+                <Item id="Type A to Z" name="Тып ад А да Я"/>
+                <Item id="Type Z to A" name="Тып ад Я да А"/>
+                <Item id="Unfold All" name="Разгарнуць усе"/>
+                <Item id="Unfold Current Level" name="Разгарнуць бягучы ўзровень"/>
+                <Item id="Word Completion" name="Завяршэнне слоў"/>
+                <Item id="Backup on Save" name="Рэзервовая копія пры захаванні"/>
+                <Item id="Print" name="Друк..."/>
+                <Item id="Open" name="Адкрыць..."/>
+                <Item id="Open:" name="Адкрыць:"/>
+                <Item id="Summary" name="Зводка..."/>
+                <Item id="None" name="Няма"/>
+                <Item id="Replace" name="Замяніць..."/>
+                <Item id="Replace All" name="Замяніць усе"/>
+                <Item id="Find" name="Знайсці..."/>
+                <Item id="Find:" name="Знайсці"/>
+                <Item id="Simple" name="Просты"/>
+                <Item id="Edit..." name="Праўка"/>
+                <Item id="Preferences" name="Параметры..."/>
+                <Item id="Count" name="Падлік"/>
+                <Item id="Find All in Current Document" name="Знайсці ўсе ў бягучым дакуменце"/>
+                <Item id="Find All in All Opened Documents" name="Знайсці ўсе ў ва ўсіх адкрытых дакументах"/>
+                <Item id="Replace All in All Opened Documents" name="Замяніць усе ў ва ўсіх адкрытых дакументах"/>
+                <Item id="Mark All" name="Пазначыць усе"/>
+                <Item id="Mark" name="Пазнака..."/>
+                <Item id="Find what:" name="Што шукаць:"/>
+                <Item id="Replace with:" name="Замяніць на:"/>
+                <Item id="Direction" name="Напрамак"/>
+                <Item id="Search Mode" name="Рэжым пошуку"/>
+                <Item id="Transparency" name="Празрыстасць"/>
+                <Item id="On losing focus" name="Калі не актыўна"/>
+                <Item id="Always" name="Заўсёды"/>
+                <Item id="Match whole word only" name="Толькі цэлыя словы"/>
+                <Item id="Match case" name="Улічваць рэгістр"/>
+                <Item id="Wrap around" name="Цыклічны пошук"/>
+                <Item id="In selection" name="У выбраным"/>
+                <Item id="Bookmark line" name="Закладка радка"/>
+                <Item id="Purge for each search" name="Ачышчаць для кожнага пошуку"/>
+                <Item id=". matches newline" name=". адпавядае новаму радку"/>
+                <Item id="Up" name="Уверх"/>
+                <Item id="Down" name="Уніз"/>
+                <Item id="Normal" name="Звычайны"/>
+                <Item id="Regular expression" name="Рэгулярны выраз"/>
+                <Item id="Cancel" name="Скасаваць"/>
+                <Item id="Update Silently" name="Абнаўляць без апавяшчэння"/>
+                <Item id="Custom Backup Directory" name="Карыстальніцкі каталог рэзервовай копіі"/>
+                <Item id="Smart Highlighting" name="Інтэлектуальнае вылучэнне"/>
+                <Item id="Current Line Indicator" name="Індыкатар бягучага радка"/>
+                <Item id="Highlight Background" name="Падсвятляць фон"/>
+                <Item id="Frame" name="Рамка"/>
+                <Item id="Large File Restriction" name="Забараняць вялікія файлы"/>
+                <Item id="Allow Auto-completion" name="Дазваляць аўтазавяршэнне"/>
+                <Item id="Allow Smart Highlighting" name="Дазваляць інтэлектуальнае падсветку"/>
+                <Item id="Allow Brace Match" name="Дазваляць парныя дужкі"/>
+                <Item id="Yes" name="Так"/>
+                <Item id="Yes to All" name="Так для ўсіх"/>
+                <Item id="No" name="Не"/>
+                <Item id="Always Yes" name="Заўсёды так"/>
+                <Item id="Paste HTML Content" name="Уставіць змесціва HTML"/>
+                <Item id="Copy Binary Content" name="Капіяваць двайковае змесціва"/>
+                <Item id="Cut Binary Content" name="Выразаць двайковае змесціва"/>
+                <Item id="Paste Binary Content" name="Уставіць двайковае змесціва"/>
+                <Item id="Text Direction RTL" name="Тэкст справа налева"/>
+                <Item id="Text Direction LTR" name="Тэкст злева направа"/>
+                <Item id="Black" name="Чорны"/>
+                <Item id="Red" name="Чырвоны"/>
+                <Item id="Green" name="Зялёны"/>
+                <Item id="Blue" name="Блакітны"/>
+                <Item id="Purple" name="Фіялетавы"/>
+                <Item id="Cyan" name="Блакiтны"/>
+                <Item id="Olive" name="Аліўкавы"/>
+                <Item id="Customized" name="Дапасавана"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

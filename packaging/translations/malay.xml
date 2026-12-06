@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Malay (Bahasa Melayu), imported from Notepad++'s
+     malay.xml by packaging/import-npp-localization.py.
+     147 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Bahasa Melayu" english="Malay" filename="malay.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Fail"/>
+                <Item id="Edit" name="Sunting"/>
+                <Item id="Search" name="Carian"/>
+                <Item id="View" name="Pandangan"/>
+                <Item id="Encoding" name="Format"/>
+                <Item id="Language" name="Bahasa"/>
+                <Item id="Settings" name="Ketetapan"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="Jalan"/>
+                <Item id="Plugins" name="Plugin"/>
+                <Item id="Window" name="Tetingkap"/>
+                <Item id="New" name="Baru"/>
+                <Item id="Open..." name="Buka"/>
+                <Item id="Save" name="Simpan"/>
+                <Item id="Save As..." name="Simpan Sebagai..."/>
+                <Item id="Save All" name="Simpan Semua"/>
+                <Item id="Close" name="Tutup"/>
+                <Item id="Close All" name="Tutup Semua"/>
+                <Item id="Reload from Disk" name="Muat Semula daripada Cakera"/>
+                <Item id="Load Session..." name="Muat Sesi..."/>
+                <Item id="Save Session..." name="Simpan Sesi..."/>
+                <Item id="Move to Recycle Bin" name="Hapus daripada Cakera"/>
+                <Item id="Print..." name="Cetak..."/>
+                <Item id="Print Now" name="Cetak Sekarang!"/>
+                <Item id="Exit" name="Keluar"/>
+                <Item id="Undo" name="Buat Asal"/>
+                <Item id="Redo" name="Buat Semula"/>
+                <Item id="Cut" name="Potong"/>
+                <Item id="Copy" name="Salin"/>
+                <Item id="Paste" name="Tampal"/>
+                <Item id="Delete" name="Hapus"/>
+                <Item id="Select All" name="Pilih Semua"/>
+                <Item id="Duplicate Current Line" name="Duakan baris kini"/>
+                <Item id="Join Lines" name="Gabungkan barisan"/>
+                <Item id="Split Lines" name="Pisahkan barisan"/>
+                <Item id="Move Up Current Line" name="Naikkan baris kini"/>
+                <Item id="Move Down Current Line" name="Turunkan baris kini"/>
+                <Item id="Toggle Single Line Comment" name="Komen/nyahkomen blok"/>
+                <Item id="Single Line Comment" name="Komen blok"/>
+                <Item id="Block Comment" name="Komen strim"/>
+                <Item id="UPPERCASE" name="huruf Besarkan"/>
+                <Item id="lowercase" name="huruf Kecilkan"/>
+                <Item id="Increase Line Indent" name="Masukkan TAB (Inden)"/>
+                <Item id="Decrease Line Indent" name="Buang TAB (Nyahinden)"/>
+                <Item id="Find..." name="Temukan..."/>
+                <Item id="Find Next" name="Temukan Berikutnya"/>
+                <Item id="Find Previous" name="Temukan sebelumnya"/>
+                <Item id="Replace..." name="Ganti..."/>
+                <Item id="Find in Files..." name="Temukan dalam fail"/>
+                <Item id="Incremental Search" name="Carian meningkat..."/>
+                <Item id="Go to..." name="Pergi ke baris..."/>
+                <Item id="Toggle Bookmark" name="Togol Tanda Buku"/>
+                <Item id="Next Bookmark" name="Tanda buku berikutnya"/>
+                <Item id="Previous Bookmark" name="Tanda buku seterusnya"/>
+                <Item id="Clear All Bookmarks" name="Bersihkan semua Tanda Buku"/>
+                <Item id="Word wrap" name="Balut"/>
+                <Item id="Show All Characters" name="Tunjuk semua aksara"/>
+                <Item id="Show Indent Guide" name="Tunjuk Panduan inden"/>
+                <Item id="Show Wrap Symbol" name="Tunjuk simbol balut"/>
+                <Item id="Show End of Line" name="Tunjuk Penamat Baris"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zum masuk Ctrl-Mouse Wheel Up"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zum keluar Ctrl-Mouse Wheel Down"/>
+                <Item id="Restore Default Zoom" name="Pulihkan ketetapan zum lalai Ctrl+/(keypad)"/>
+                <Item id="Toggle Full Screen Mode" name="Togol Mod Layar Penuh"/>
+                <Item id="Distraction Free Mode" name="Dialog Takrif Pengguna"/>
+                <Item id="Document List" name="Aktifkan pandangan utama"/>
+                <Item id="Always on Top" name="Sentiasa di Puncak"/>
+                <Item id="Move to Other View" name="Pergi ke Pandangan seterusnya"/>
+                <Item id="Clone to Other View" name="Klonkan ke Pandangan seterusnya"/>
+                <Item id="Windows (CR LF)" name="Tukar kepada Format Windows"/>
+                <Item id="Unix (LF)" name="Tukar kepada Format UNIX"/>
+                <Item id="Macintosh (CR)" name="Tukar kepada Format MAC"/>
+                <Item id="Preferences..." name="Kehendak..."/>
+                <Item id="Style Configurator..." name="Penatarajah Penggaya..."/>
+                <Item id="Start Recording" name="Mulakan Rakaman"/>
+                <Item id="Stop Recording" name="Hentikan Rakaman"/>
+                <Item id="Playback" name="Main semula"/>
+                <Item id="Run a Macro Multiple Times..." name="Jalankan makro berulang kali..."/>
+                <Item id="Run..." name="Jalan"/>
+                <Item id="ANSI" name="Kodkan dalam ANSI"/>
+                <Item id="Column Editor..." name="Penyunting Lajur..."/>
+                <Item id="Convert to ANSI" name="Tukar kepada ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Tukar kepada UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Tukar kepada UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="Tukar kepada UTF-8 tanpa BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Tukar kepada UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="Salin barisan yg ditandabukukan"/>
+                <Item id="Copy Current Dir. Path" name="Laluan dir kini ke Papan keratan"/>
+                <Item id="Copy Current Filename" name="Nama fail kini ke Papan keratan"/>
+                <Item id="Cut Bookmarked Lines" name="Potong barisan yg ditandabukukan"/>
+                <Item id="Find (Volatile) Next" name="Temukan (ruap) Berikutnya"/>
+                <Item id="Find (Volatile) Previous" name="Temukan (ruap) Sebelumnya"/>
+                <Item id="Fold All" name="Lipat semua"/>
+                <Item id="Fold Current Level" name="Lipat peringkat kini"/>
+                <Item id="Function Completion" name="Lengkapi fungsi"/>
+                <Item id="Function Parameters Hint" name="Petua parameter fungsi"/>
+                <Item id="Go to Matching Brace" name="Pergi ke kurungan yg padan"/>
+                <Item id="Hide Lines" name="Sorok barisan"/>
+                <Item id="Match Whole Word Only" name="Padankan kata penuh sahaja"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Tampal kpd (Ganti) barisan yg ditandabukukan"/>
+                <Item id="Read-Only on Current Document" name="Tetapkan Baca Sahaja"/>
+                <Item id="Remove Bookmarked Lines" name="Hapus barisan yg ditandabukukan"/>
+                <Item id="Rename..." name="Namai Semula..."/>
+                <Item id="Save a Copy As..." name="Simpan satu Salinan Sebagai..."/>
+                <Item id="Shortcut Mapper" name="Pemeta kekunci pintasan..."/>
+                <Item id="Show Space and Tab" name="Tunjuk Ruang Putih dan TAB"/>
+                <Item id="Single Line Uncomment" name="Nyahkomen blok"/>
+                <Item id="Trim Trailing Space" name="Pepat Ruang Menjalar"/>
+                <Item id="UTF-16 BE BOM" name="Kodkan dalam UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="Kodkan dalam UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="Kodkan dalam UTF-8 tanpa BOM"/>
+                <Item id="UTF-8-BOM" name="Kodkan dalam UTF-8"/>
+                <Item id="Unfold All" name="Bentang Semua"/>
+                <Item id="Unfold Current Level" name="Bentang peringkat kini"/>
+                <Item id="Word Completion" name="Lengkapi kata"/>
+                <Item id="Backup on Save" name="Sandaran"/>
+                <Item id="Print" name="Cetak..."/>
+                <Item id="Open" name="Buka"/>
+                <Item id="None" name="Tiada"/>
+                <Item id="Replace" name="Ganti..."/>
+                <Item id="Replace All" name="Ganti Semua"/>
+                <Item id="Find" name="Temukan..."/>
+                <Item id="Edit..." name="Sunting"/>
+                <Item id="Preferences" name="Kehendak..."/>
+                <Item id="Count" name="Kira"/>
+                <Item id="Find All in All Opened Documents" name="Temukan semua dlm semua dokumen dibuka"/>
+                <Item id="Replace All in All Opened Documents" name="Ganti semua dlm semua dokumen dibuka"/>
+                <Item id="Mark All" name="Temukan Semua"/>
+                <Item id="Find what:" name="Temukan apa :"/>
+                <Item id="Replace with:" name="Ganti dengan :"/>
+                <Item id="Search Mode" name="Mod carian"/>
+                <Item id="Transparency" name="Kelutsinaran"/>
+                <Item id="On losing focus" name="Tika hilang fokus"/>
+                <Item id="Always" name="Sentiasa"/>
+                <Item id="Match whole word only" name="Padankan kata penuh sahaja"/>
+                <Item id="Match case" name="Padankan atur huruf"/>
+                <Item id="Wrap around" name="Baluti"/>
+                <Item id="In selection" name="Dalam pilihan"/>
+                <Item id="Bookmark line" name="Tandakan Baris"/>
+                <Item id="Purge for each search" name="Singkir bagi setiap carian"/>
+                <Item id="Normal" name="Biasa"/>
+                <Item id="Regular expression" name="Ungkapan nalar"/>
+                <Item id="Cancel" name="Batal"/>
+                <Item id="Update Silently" name="Kemaskini secara senyap"/>
+                <Item id="Custom Backup Directory" name="Direktori sandaran pilihan pengguna"/>
+                <Item id="Text Direction RTL" name="Arah Teks Kn-Kr"/>
+                <Item id="Text Direction LTR" name="Arah Teks Kr-Kn"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

@@ -1,0 +1,352 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Slovak (Slovenčina), imported from Notepad++'s
+     slovak.xml by packaging/import-npp-localization.py.
+     339 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Slovenčina" english="Slovak" filename="slovak.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Súbor"/>
+                <Item id="Edit" name="Úpravy"/>
+                <Item id="Search" name="Hľadať"/>
+                <Item id="View" name="Zobraziť"/>
+                <Item id="Encoding" name="Kódovanie"/>
+                <Item id="Language" name="Jazyk"/>
+                <Item id="Settings" name="Nastavenia"/>
+                <Item id="Tools" name="Nástroje"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="Spustiť"/>
+                <Item id="Plugins" name="Doplnky"/>
+                <Item id="Window" name="Okná"/>
+                <Item id="New" name="Nový"/>
+                <Item id="Open..." name="Otvoriť…"/>
+                <Item id="Save" name="Uložiť"/>
+                <Item id="Save As..." name="Uložiť ako…"/>
+                <Item id="Save All" name="Uložiť všetko"/>
+                <Item id="Close" name="Zavrieť"/>
+                <Item id="Close All" name="Zavrieť všetky"/>
+                <Item id="Close All to the Left" name="Zavrieť všetky vľavo"/>
+                <Item id="Close All to the Right" name="Zavrieť všetky vpravo"/>
+                <Item id="Reload from Disk" name="Obnoviť z disku"/>
+                <Item id="Load Session..." name="Načítať reláciu…"/>
+                <Item id="Save Session..." name="Uložiť reláciu…"/>
+                <Item id="Move to Recycle Bin" name="Presunúť do koša…"/>
+                <Item id="Print..." name="Tlačiť…"/>
+                <Item id="Print Now" name="Tlačiť okamžite"/>
+                <Item id="Exit" name="Ukončiť"/>
+                <Item id="Undo" name="Späť"/>
+                <Item id="Redo" name="Opakovať"/>
+                <Item id="Cut" name="Vystrihnúť"/>
+                <Item id="Copy" name="Kopírovať"/>
+                <Item id="Paste" name="Prilepiť"/>
+                <Item id="Delete" name="Odstrániť"/>
+                <Item id="Select All" name="Vybrať všetko"/>
+                <Item id="Duplicate Current Line" name="Duplikovať aktuálny riadok"/>
+                <Item id="Join Lines" name="Spojiť riadky"/>
+                <Item id="Split Lines" name="Rozdeliť riadky"/>
+                <Item id="Move Up Current Line" name="Posunúť aktuálny riadok nahor"/>
+                <Item id="Move Down Current Line" name="Posunúť aktuálny riadok nadol"/>
+                <Item id="Insert Blank Line Above Current" name="Vložiť prázdny riadok nad aktuálny"/>
+                <Item id="Insert Blank Line Below Current" name="Vložiť prázdny riadok pod aktuálny"/>
+                <Item id="Toggle Single Line Comment" name="Zakomentovať/Odkomentovať riadok"/>
+                <Item id="Single Line Comment" name="Zakomentovať riadok"/>
+                <Item id="Block Comment" name="Zakomentovať blok textu"/>
+                <Item id="UPPERCASE" name="VEĽKÉ PÍSMENÁ"/>
+                <Item id="lowercase" name="malé písmená"/>
+                <Item id="Proper Case" name="Prvý Znak Slova Veľký"/>
+                <Item id="Sentence case" name="Prvý znak vety veľký"/>
+                <Item id="Increase Line Indent" name="Zväčšiť odsadenie riadka"/>
+                <Item id="Decrease Line Indent" name="Zmenšiť odsadenie riadka"/>
+                <Item id="Find..." name="Hľadať…"/>
+                <Item id="Find Next" name="Hľadať ďalší"/>
+                <Item id="Find Previous" name="Hľadať predchádzajúci"/>
+                <Item id="Replace..." name="Nahradiť…"/>
+                <Item id="Find in Files..." name="Hľadať v súboroch…"/>
+                <Item id="Replace in Files..." name="Nahradiť v súboroch"/>
+                <Item id="Incremental Search" name="Postupné vyhľadávanie"/>
+                <Item id="Go to..." name="Ísť na…"/>
+                <Item id="Select and Find Next" name="Vybrať a hľadať ďalší"/>
+                <Item id="Select and Find Previous" name="Vybrať a hľadať predchádzajúci"/>
+                <Item id="Mark..." name="Označiť…"/>
+                <Item id="Toggle Bookmark" name="Prepnúť záložku"/>
+                <Item id="Next Bookmark" name="Ďalšia záložka"/>
+                <Item id="Previous Bookmark" name="Predchádzajúca záložka"/>
+                <Item id="Clear All Bookmarks" name="Odstrániť všetky záložky"/>
+                <Item id="Search Results Window" name="Okno s výsledkami hľadania"/>
+                <Item id="Word wrap" name="Zalomiť riadky"/>
+                <Item id="Show All Characters" name="Zobraziť všetky znaky"/>
+                <Item id="Show Indent Guide" name="Zobraziť pomocné čiary odsadenia"/>
+                <Item id="Show Wrap Symbol" name="Zobraziť symboly zalomenia"/>
+                <Item id="Show End of Line" name="Zobraziť konce riadkov"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Priblížiť  (Ctrl+Koliesko myši nahor)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Oddialiť  (Ctrl+Koliesko myši nadol)"/>
+                <Item id="Restore Default Zoom" name="Obnoviť predvolené priblíženie"/>
+                <Item id="Toggle Full Screen Mode" name="Prepnúť zobrazenie na celú obrazovku"/>
+                <Item id="Distraction Free Mode" name="Režim bez vyrušovania"/>
+                <Item id="Function List" name="Zoznam funkcií"/>
+                <Item id="Document List" name="Zoznam dokumentov"/>
+                <Item id="Folder as Workspace" name="Priečinok ako pracovný priestor"/>
+                <Item id="Summary..." name="Súhrnné informácie…"/>
+                <Item id="Monitoring (tail -f)" name="Sledovanie zmien (tail -f)"/>
+                <Item id="Always on Top" name="Vždy navrchu"/>
+                <Item id="Move to Other View" name="Presunúť do druhého zobrazenia"/>
+                <Item id="Clone to Other View" name="Klonovať do druhého zobrazenia"/>
+                <Item id="Preferences..." name="Predvoľby…"/>
+                <Item id="Style Configurator..." name="Nastavenie štýlov…"/>
+                <Item id="Import style theme(s)..." name="Importovať motívy…"/>
+                <Item id="User-Defined" name="Definovaný používateľom"/>
+                <Item id="Define your language..." name="Definovať vlastný jazyk…"/>
+                <Item id="None (Normal Text)" name="Žiadny (Obyčajný text)"/>
+                <Item id="Start Recording" name="Spustiť nahrávanie"/>
+                <Item id="Stop Recording" name="Zastaviť nahrávanie"/>
+                <Item id="Playback" name="Spustiť makro"/>
+                <Item id="Run a Macro Multiple Times..." name="Spustiť makro viacnásobne…"/>
+                <Item id="Run..." name="Spustiť"/>
+                <Item id="Search on Internet" name="Hľadať na Internete"/>
+                <Item id="Open in Default Viewer" name="Otvoriť v predvolenom prehliadači"/>
+                <Item id="Windows..." name="Okná…"/>
+                <Item id="First Tab" name="Prvá karta"/>
+                <Item id="Next Tab" name="Nasledujúca karta"/>
+                <Item id="Previous Tab" name="Predchádzajúca karta"/>
+                <Item id="Last Tab" name="Posledná karta"/>
+                <Item id="Debug Info..." name="Informácie o ladení…"/>
+                <Item id="Command Line Arguments..." name="Parametre príkazového riadka…"/>
+                <Item id="1st Style" name="1. štýl"/>
+                <Item id="1st Tab" name="1. karta"/>
+                <Item id="2nd Style" name="2. štýl"/>
+                <Item id="2nd Tab" name="2. karta"/>
+                <Item id="3rd Style" name="3. štýl"/>
+                <Item id="3rd Tab" name="3. karta"/>
+                <Item id="4th Style" name="4. štýl"/>
+                <Item id="4th Tab" name="4. karta"/>
+                <Item id="5th Style" name="5. štýl"/>
+                <Item id="5th Tab" name="5. karta"/>
+                <Item id="6th Tab" name="6. karta"/>
+                <Item id="7th Tab" name="7. karta"/>
+                <Item id="8th Tab" name="8. karta"/>
+                <Item id="9th Tab" name="9. karta"/>
+                <Item id="All Styles" name="Všetky štýly"/>
+                <Item id="Apply Color 1" name="Použiť farbu 1"/>
+                <Item id="Apply Color 2" name="Použiť farbu 2"/>
+                <Item id="Apply Color 3" name="Použiť farbu 3"/>
+                <Item id="Apply Color 4" name="Použiť farbu 4"/>
+                <Item id="Apply Color 5" name="Použiť farbu 5"/>
+                <Item id="Auto-Completion" name="Automatické dokončovanie"/>
+                <Item id="Begin/End Select" name="Začať/Ukončiť výber"/>
+                <Item id="Begin/End Select in Column Mode" name="Začať/Ukončiť výber v stĺpcovom režime"/>
+                <Item id="Block Uncomment" name="Odkomentovať blok textu"/>
+                <Item id="Change History" name="História zmien"/>
+                <Item id="Change Search Engine..." name="Zmeniť vyhľadávač…"/>
+                <Item id="Character Panel" name="Panel ASCII znakov"/>
+                <Item id="Clear 1st Style" name="Odstrániť 1. štýl"/>
+                <Item id="Clear 2nd Style" name="Odstrániť 2. štýl"/>
+                <Item id="Clear 3rd Style" name="Odstrániť 3. štýl"/>
+                <Item id="Clear 4th Style" name="Odstrániť 4. štýl"/>
+                <Item id="Clear 5th Style" name="Odstrániť 5. štýl"/>
+                <Item id="Clear Change History" name="Vymazať históriu zmien"/>
+                <Item id="Clear Read-Only for All Documents" name="Odstrániť 'Iba na čítanie' pre všetky dokumenty"/>
+                <Item id="Clear all Styles" name="Odstrániť všetky štýly"/>
+                <Item id="Clipboard History" name="História schránky"/>
+                <Item id="Close All Unchanged" name="Zavrieť všetky nezmenené"/>
+                <Item id="Close All but Pinned Documents" name="Zavrieť všetky OKREM pripnutých"/>
+                <Item id="Column Editor..." name="Stĺpcový editor…"/>
+                <Item id="Column Mode..." name="Stĺpcový režim…"/>
+                <Item id="Content Length Ascending" name="Dĺžka obsahu ↑"/>
+                <Item id="Content Length Descending" name="Dĺžka obsahu ↓"/>
+                <Item id="Convert to ANSI" name="Konvertovať do ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Konvertovať do UTF-16 BE BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Konvertovať do UTF-16 LE BOM"/>
+                <Item id="Convert to UTF-8" name="Konvertovať do UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Konvertovať do UTF-8 BOM"/>
+                <Item id="Copy All File Paths" name="Všetky cesty súborov"/>
+                <Item id="Copy All Filenames" name="Všetky názvy súborov"/>
+                <Item id="Copy Bookmarked Lines" name="Kopírovať riadky označené záložkami"/>
+                <Item id="Copy Current Dir. Path" name="Skopírovať cestu k aktuálnemu priečinku"/>
+                <Item id="Copy Current Filename" name="Skopírovať názov aktuálneho súboru"/>
+                <Item id="Copy to Clipboard" name="Skopírovať do schránky"/>
+                <Item id="Cut Bookmarked Lines" name="Vystrihnúť riadky označené záložkami"/>
+                <Item id="Date Time (customized)" name="Dátum čas (vlastný)"/>
+                <Item id="Date Time (long)" name="Dátum čas (dlhý)"/>
+                <Item id="Date Time (short)" name="Dátum čas (krátky)"/>
+                <Item id="Document Map" name="Mapa dokumentu"/>
+                <Item id="EOL to Space" name="Konvertovať konce riadkov (EOL) na medzery"/>
+                <Item id="Edge" name="Orámovanie"/>
+                <Item id="Edit Popup ContextMenu" name="Úprava kontextovej ponuky…"/>
+                <Item id="Explorer" name="Prieskumník"/>
+                <Item id="Find (Volatile) Next" name="Hľadať ďalší (Volatilne)"/>
+                <Item id="Find (Volatile) Previous" name="Hľadať predchádzajúci (Volatilne)"/>
+                <Item id="Find Mark Style" name="Hľadať štýl označenia"/>
+                <Item id="Find characters in range..." name="Hľadať znaky v rozsahu…"/>
+                <Item id="Focus on Another View" name="Prepnúť na ďalšie zobrazenie"/>
+                <Item id="Fold All" name="Zbaliť všetko"/>
+                <Item id="Fold Current Level" name="Zbaliť aktuálnu úroveň"/>
+                <Item id="Function Completion" name="Dokončovanie funkcií"/>
+                <Item id="Function Parameters Hint" name="Pomôcka k parametrom funkcie"/>
+                <Item id="Function Parameters Next Hint" name="Nasledujúca pomôcka k parametrom funkcie"/>
+                <Item id="Function Parameters Previous Hint" name="Predchádzajúca pomôcka k parametrom funkcie"/>
+                <Item id="Generate from files..." name="Vytvoriť zo súborov…"/>
+                <Item id="Generate from selection into clipboard" name="Vytvoriť z výberu do schránky"/>
+                <Item id="Generate..." name="Vytvoriť…"/>
+                <Item id="Go to Matching Brace" name="Prejsť na párovú zátvorku"/>
+                <Item id="Go to Next Change" name="Prejsť na ďalšiu zmenu"/>
+                <Item id="Go to Previous Change" name="Prejsť na predchádzajúcu zmenu"/>
+                <Item id="Hide Lines" name="Skryť riadky"/>
+                <Item id="Import" name="Import…"/>
+                <Item id="Import plugin(s)..." name="Importovať doplnky…"/>
+                <Item id="Indent" name="Odsadené"/>
+                <Item id="Inverse Bookmarks" name="Invertovať záložky"/>
+                <Item id="Match Case Only" name="Iba rovnaká veľkosť písmen"/>
+                <Item id="Match Whole Word Only" name="Iba celé slová"/>
+                <Item id="Modified Time Ascending" name="Čas úpravy ↑"/>
+                <Item id="Modified Time Descending" name="Čas úpravy ↓"/>
+                <Item id="Move Tab Backward" name="Presunúť kartu dozadu"/>
+                <Item id="Move Tab Forward" name="Presunúť kartu dopredu"/>
+                <Item id="Move to End" name="Presunúť na koniec"/>
+                <Item id="Move to New Instance" name="Presunúť do novej inštancie"/>
+                <Item id="Move to Start" name="Presunúť na začiatok"/>
+                <Item id="Name A to Z" name="Názov od A po Z"/>
+                <Item id="Name Z to A" name="Názov od Z po A"/>
+                <Item id="Next Search Result" name="Ďalší výsledok hľadania"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Zbierka používateľom definovaných jazykov programu Notepad++"/>
+                <Item id="Open Containing Folder in Explorer" name="Otvoriť priečinok súboru v Prieskumníkovi"/>
+                <Item id="Open File" name="Otvoriť súbor"/>
+                <Item id="Open Folder as Workspace..." name="Otvoriť priečinok ako pracovný priestor…"/>
+                <Item id="Open Plugins Folder..." name="Otvoriť priečinok doplnkov…"/>
+                <Item id="Open User Defined Language folder..." name="Otvoriť priečinok Používateľom definovaný jazyk…"/>
+                <Item id="Open in New Instance" name="Otvoriť v novej inštancii"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Prilepiť do (Nahradiť) riadky označené záložkami"/>
+                <Item id="Path A to Z" name="Cesta od A po Z"/>
+                <Item id="Path Completion" name="Dokončovanie cesty"/>
+                <Item id="Path Z to A" name="Cesta od Z po A"/>
+                <Item id="Post-It" name="Pripnúť"/>
+                <Item id="Previous Search Result" name="Predchádzajúci výsledok hľadania"/>
+                <Item id="Project Panel 1" name="Panel projektu 1"/>
+                <Item id="Project Panel 2" name="Panel projektu 2"/>
+                <Item id="Project Panel 3" name="Panel projektu 3"/>
+                <Item id="Project Panels" name="Panely projektu"/>
+                <Item id="Proper Case (blend)" name="Prvý Znak Slova Veľký (Ostatné bez zmeny)"/>
+                <Item id="Randomize Line Order" name="Náhodné poradie riadkov"/>
+                <Item id="Read-Only for All Documents" name="'Iba na čítanie' pre všetky dokumenty"/>
+                <Item id="Read-Only on Current Document" name="'Iba na čítanie' pre aktuálny dokument"/>
+                <Item id="Remove Bookmarked Lines" name="Odstrániť riadky označené záložkami"/>
+                <Item id="Remove Color" name="Odstrániť farbu"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Odstrániť po sebe idúce duplicitné riadky"/>
+                <Item id="Remove Duplicate Lines" name="Odstrániť duplicitné riadky"/>
+                <Item id="Remove Empty Lines" name="Odstrániť prázdne riadky"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Odstrániť prázdne riadky (Obsahujúce prázdne znaky)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Odstrániť riadky neoznačené záložkami"/>
+                <Item id="Rename..." name="Premenovať…"/>
+                <Item id="Reverse Line Order" name="Usporiadať riadky opačne"/>
+                <Item id="Save a Copy As..." name="Uložiť kópiu ako…"/>
+                <Item id="Select All In-between {} [] or ()" name="Vybrať všetko medzi párovými zátvorkami"/>
+                <Item id="Sentence case (blend)" name="Prvý znak vety veľký (Ostatné bez zmeny)"/>
+                <Item id="Shortcut Mapper" name="Nastavenie klávesových skratiek…"/>
+                <Item id="Show Non-Printing Characters" name="Zobraziť netlačiteľné znaky"/>
+                <Item id="Show Space and Tab" name="Zobraziť medzery a tabulátory"/>
+                <Item id="Single Line Uncomment" name="Odkomentovať riadok"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Usporiadať riadky ako desatinné čísla (s čiarkou) vzostupne"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Usporiadať riadky ako desatinné čísla (s čiarkou) zostupne"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Usporiadať riadky ako desatinné čísla (s bodkou) vzostupne"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Usporiadať riadky ako desatinné čísla (s bodkou) zostupne"/>
+                <Item id="Sort Lines As Integers Ascending" name="Usporiadať riadky ako celé čísla vzostupne"/>
+                <Item id="Sort Lines As Integers Descending" name="Usporiadať riadky ako celé čísla zostupne"/>
+                <Item id="Sort Lines By Length Ascending" name="Usporiadať riadky vzostupne podľa dĺžky"/>
+                <Item id="Sort Lines By Length Descending" name="Usporiadať riadky zostupne podľa dĺžky"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Usporiadať riadky vzostupne podľa abecedy"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Usporiadať riadky zostupne podľa abecedy"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Usporiadať riadky vzostupne (nerozlišovať veľkosť písma)"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Usporiadať riadky zostupne (nerozlišovať veľkosť písma)"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Usporiadať riadky vzostupne"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Usporiadať riadky zostupne"/>
+                <Item id="Space to TAB (All)" name="Konvertovať medzery na tabulátor (Všetky)"/>
+                <Item id="Space to TAB (Leading)" name="Konvertovať medzery na tabulátor (Začiatočné)"/>
+                <Item id="Style All Occurrences of Token" name="Použiť štýl na všetky výskyty tokenu"/>
+                <Item id="Synchronize Across Views" name="Synchronizovať medzi zobrazeniami"/>
+                <Item id="TAB to Space" name="Konvertovať tabulátor na medzery"/>
+                <Item id="Tab" name="TAB"/>
+                <Item id="Trim Leading Space" name="Odstrániť začiatočné medzery"/>
+                <Item id="Trim Leading and Trailing Space" name="Odstrániť začiatočné a koncové medzery"/>
+                <Item id="Trim Trailing Space" name="Odstrániť koncové medzery"/>
+                <Item id="Trim both and EOL to Space" name="Odstrániť zbytočné prázdne znaky a konce riadkov"/>
+                <Item id="Type A to Z" name="Typ od A po Z"/>
+                <Item id="Type Z to A" name="Typ od Z po A"/>
+                <Item id="UTF-8-BOM" name="UTF-8 BOM"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Vrátiť naposledy pridaný viacnásobný výber"/>
+                <Item id="Unfold All" name="Rozbaliť všetko"/>
+                <Item id="Unfold Current Level" name="Rozbaliť aktuálnu úroveň"/>
+                <Item id="Validate shortcuts.xml" name="Overiť súbor shortcuts.xml"/>
+                <Item id="Word Completion" name="Dokončovanie slov"/>
+                <Item id="Backup on Save" name="Záloha pri uložení"/>
+                <Item id="Auto-Indent" name="Automaticky odsadiť"/>
+                <Item id="Print" name="Tlačiť…"/>
+                <Item id="Open" name="Otvoriť…"/>
+                <Item id="Open:" name="Začiatok:"/>
+                <Item id="Summary" name="Súhrnné informácie…"/>
+                <Item id="Multi-line" name="Viacriadkový"/>
+                <Item id="Vertical" name="Vertikálny"/>
+                <Item id="None" name="Žiadny"/>
+                <Item id="Replace" name="Nahradiť…"/>
+                <Item id="Replace All" name="Nahradiť všetko"/>
+                <Item id="Find" name="Hľadať…"/>
+                <Item id="Find:" name="Hľadať:"/>
+                <Item id="Simple" name="Jednoduchý"/>
+                <Item id="Edit..." name="Úpravy"/>
+                <Item id="Preferences" name="Predvoľby…"/>
+                <Item id="Count" name="Spočítať"/>
+                <Item id="Find All in Current Document" name="Hľadať všetko v aktuálnom dokumente"/>
+                <Item id="Find All in All Opened Documents" name="Hľadať všetko vo všetkých otvorených dok."/>
+                <Item id="Replace All in All Opened Documents" name="Nahradiť všetko vo všetkých otvorených dok."/>
+                <Item id="Mark All" name="Označiť všetko"/>
+                <Item id="Mark" name="Označiť…"/>
+                <Item id="Find what:" name="Hľadať:"/>
+                <Item id="Replace with:" name="Nahradiť čím:"/>
+                <Item id="Direction" name="Smer"/>
+                <Item id="Search Mode" name="Režim vyhľadávania"/>
+                <Item id="Transparency" name="Priehľadnosť"/>
+                <Item id="On losing focus" name="Pri strate fokusu"/>
+                <Item id="Always" name="Vždy"/>
+                <Item id="Match whole word only" name="Iba celé slová"/>
+                <Item id="Match case" name="Rozlišovať malé/VEĽKÉ písmená"/>
+                <Item id="Wrap around" name="Cyklicky"/>
+                <Item id="In selection" name="Vo výbere"/>
+                <Item id="Bookmark line" name="Označiť riadok"/>
+                <Item id="Purge for each search" name="Odstrániť pred každým vyhľadávaním"/>
+                <Item id=". matches newline" name=". -&gt; nový riadok"/>
+                <Item id="Up" name="Hore"/>
+                <Item id="Down" name="Dole"/>
+                <Item id="Normal" name="Normálny"/>
+                <Item id="Regular expression" name="Regulárny výraz"/>
+                <Item id="Cancel" name="Zrušiť"/>
+                <Item id="Update Silently" name="Tichá aktualizácia"/>
+                <Item id="Custom Backup Directory" name="Voliteľný priečinok zálohy"/>
+                <Item id="Smart Highlighting" name="Inteligentné zvýrazňovanie"/>
+                <Item id="Current Line Indicator" name="Indikátor aktuálneho riadku"/>
+                <Item id="Highlight Background" name="Zvýraznenie pozadia"/>
+                <Item id="Frame" name="Orámovanie"/>
+                <Item id="Large File Restriction" name="Obmedzenie veľkých súborov"/>
+                <Item id="Allow Auto-completion" name="Povoliť automatické dokončovanie"/>
+                <Item id="Allow Smart Highlighting" name="Povoliť inteligentné zvýrazňovanie"/>
+                <Item id="Allow Brace Match" name="Povoliť párové zátvorky"/>
+                <Item id="Yes" name="Áno"/>
+                <Item id="Yes to All" name="Áno pre všetky"/>
+                <Item id="No" name="Nie"/>
+                <Item id="Always Yes" name="Vždy áno"/>
+                <Item id="Paste HTML Content" name="Prilepiť HTML obsah"/>
+                <Item id="Copy Binary Content" name="Kopírovať binárny obsah"/>
+                <Item id="Cut Binary Content" name="Vystrihnúť binárny obsah"/>
+                <Item id="Paste Binary Content" name="Prilepiť binárny obsah"/>
+                <Item id="Text Direction RTL" name="Smer textu sprava doľava"/>
+                <Item id="Text Direction LTR" name="Smer textu zľava doprava"/>
+                <Item id="Black" name="Čierna"/>
+                <Item id="Red" name="Červená"/>
+                <Item id="Green" name="Zelená"/>
+                <Item id="Blue" name="Modrá"/>
+                <Item id="Purple" name="Fialová"/>
+                <Item id="Cyan" name="Azúrová"/>
+                <Item id="Olive" name="Olivová"/>
+                <Item id="Customized" name="Vlastná"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

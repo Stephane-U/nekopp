@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Mongolian (Mongolian), imported from Notepad++'s
+     mongolian.xml by packaging/import-npp-localization.py.
+     226 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Mongolian" english="Mongolian" filename="mongolian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Файл"/>
+                <Item id="Edit" name="Засах"/>
+                <Item id="Search" name="Хайх"/>
+                <Item id="View" name="Харах"/>
+                <Item id="Encoding" name="Кодчилол"/>
+                <Item id="Language" name="Хэл"/>
+                <Item id="Settings" name="Тохиргоо"/>
+                <Item id="Macro" name="Макро"/>
+                <Item id="Run" name="Ажиллуулах"/>
+                <Item id="Plugins" name="Нэмэлтүүд"/>
+                <Item id="Window" name="Цонх"/>
+                <Item id="New" name="Шинэ"/>
+                <Item id="Open..." name="Нээх"/>
+                <Item id="Save" name="Хадгалах"/>
+                <Item id="Save As..." name="Өөрчилж хадгалах..."/>
+                <Item id="Save All" name="Бүгдийг хадгалах"/>
+                <Item id="Close" name="Хаах"/>
+                <Item id="Close All" name="Бүгдийг хаах"/>
+                <Item id="Close All to the Left" name="Зүүн талруу бүгдийг хаах"/>
+                <Item id="Close All to the Right" name="Баруун талруу бүгдийг хаах"/>
+                <Item id="Reload from Disk" name="Дискнээс дахин дуудах"/>
+                <Item id="Load Session..." name="Session-г дуудах..."/>
+                <Item id="Save Session..." name="Session-г хадгалах..."/>
+                <Item id="Move to Recycle Bin" name="Дискнээс устгах"/>
+                <Item id="Print..." name="Хэвлэх..."/>
+                <Item id="Print Now" name="Шууд хэвлэх"/>
+                <Item id="Exit" name="Гарах"/>
+                <Item id="Undo" name="Буцаах"/>
+                <Item id="Redo" name="Давтах"/>
+                <Item id="Cut" name="Огтлох"/>
+                <Item id="Copy" name="Хуулах"/>
+                <Item id="Paste" name="Наах"/>
+                <Item id="Delete" name="Устгах"/>
+                <Item id="Select All" name="Бүгийг сонгох"/>
+                <Item id="Duplicate Current Line" name="Идэвхижүүлсэн мөрийг хувилах"/>
+                <Item id="Join Lines" name="Мөрүүдийг нэгтгэх"/>
+                <Item id="Split Lines" name="Мөрүүдийг салгах"/>
+                <Item id="Move Up Current Line" name="Идэвхижүүлсэн мөрийг дээш шилжүүлэх"/>
+                <Item id="Move Down Current Line" name="Идэвхижүүлсэн мөрийг доош шилжүүлэх"/>
+                <Item id="Insert Blank Line Above Current" name="Идэвхижүүлсэн мөрний дээр шинэ мөр оруулах"/>
+                <Item id="Insert Blank Line Below Current" name="Идэвхижүүлсэн мөрний доор шинэ мөр оруулах"/>
+                <Item id="Toggle Single Line Comment" name="Нэг мөр сэтгэгдэлд шилжих"/>
+                <Item id="Single Line Comment" name="Мөрийг сэтгэгдэл болгох"/>
+                <Item id="Block Comment" name="Сэтгэгдлийн блок оруулах"/>
+                <Item id="UPPERCASE" name="БҮХ ҮСЭГ ТОМООР"/>
+                <Item id="lowercase" name="бүх үсэг жижгээр"/>
+                <Item id="Increase Line Indent" name="Догол нэмэх"/>
+                <Item id="Decrease Line Indent" name="Доголыг багасгах"/>
+                <Item id="Find..." name="Хайх..."/>
+                <Item id="Find Next" name="Дараагийнхийг хайх"/>
+                <Item id="Find Previous" name="Өмнөхийг хайх"/>
+                <Item id="Replace..." name="Солих..."/>
+                <Item id="Find in Files..." name="Файл дотроос хайх"/>
+                <Item id="Replace in Files..." name="Файлуудад солих"/>
+                <Item id="Incremental Search" name="Боловсронгуй хайлт"/>
+                <Item id="Go to..." name="Очих..."/>
+                <Item id="Select and Find Next" name="Дараагийнхийг олоод идэвхижүүлэх"/>
+                <Item id="Select and Find Previous" name="Өмнөхийг олоод идэвхижүүлэх"/>
+                <Item id="Toggle Bookmark" name="Онцолсныг солих"/>
+                <Item id="Next Bookmark" name="Дараагийн онцолсон"/>
+                <Item id="Previous Bookmark" name="Өмнөх онцолсон"/>
+                <Item id="Clear All Bookmarks" name="Бүх онцолсоныг арилгах"/>
+                <Item id="Search Results Window" name="Хайлтын илэрцийн цонх"/>
+                <Item id="Word wrap" name="Цонхонд багтаах"/>
+                <Item id="Show All Characters" name="Бүх тэмдэгтийг харуулах"/>
+                <Item id="Show Indent Guide" name="Доголын хөтчийг харуулах"/>
+                <Item id="Show Wrap Symbol" name="Цонхонд багтаасан гэсэн тэмдгийг харуулах"/>
+                <Item id="Show End of Line" name="Мөрний төгсгөлий харуулах"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Томоор харах   Ctrl+Хулганы голын өнхрүүшийг дээш эргүүлэх"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Жижигрүүлж харах   Ctrl+Хулганы голын өнхрүүшийг доош эргүүлэх"/>
+                <Item id="Restore Default Zoom" name="Үндсэн хэмжээг сэргээх"/>
+                <Item id="Toggle Full Screen Mode" name="Дэлгэц дүүрэн харуулах"/>
+                <Item id="Function List" name="Функцын жагсаалт"/>
+                <Item id="Summary..." name="Тодорхойлолт..."/>
+                <Item id="Always on Top" name="Үргэлж хамгийн дээр харуулах"/>
+                <Item id="Move to Other View" name="Харах цонхыг тусгаарлах"/>
+                <Item id="Clone to Other View" name="Нөгөө цонхруу хуулах"/>
+                <Item id="Windows (CR LF)" name="Windows-н загварт хөрвүүлэх"/>
+                <Item id="Unix (LF)" name="UNIX-н загварт хөрвүүлэх"/>
+                <Item id="Macintosh (CR)" name="MAC-н загварт хөрвүүлэх"/>
+                <Item id="Preferences..." name="Тохиргоо..."/>
+                <Item id="Style Configurator..." name="Загвар тохируулагч..."/>
+                <Item id="Import style theme(s)..." name="Загвар(ууд) импортлох..."/>
+                <Item id="User-Defined" name="Хэрэглэгчийн тохируулснаар"/>
+                <Item id="Define your language..." name="Хэлээ сонгоно уу..."/>
+                <Item id="Start Recording" name="Бичиж эхлэх"/>
+                <Item id="Stop Recording" name="Бичихээ&amp; зогсоох"/>
+                <Item id="Playback" name="Ухраах"/>
+                <Item id="Run a Macro Multiple Times..." name="Макрог олон дахин уншуулах..."/>
+                <Item id="Run..." name="Ажиллуулах"/>
+                <Item id="Next Tab" name="Дараагийн таб"/>
+                <Item id="Previous Tab" name="Өмнөх таб"/>
+                <Item id="Command Line Arguments..." name="Тушаалын мөрний өгөгдлүүд..."/>
+                <Item id="1st Style" name="Эхний загвар"/>
+                <Item id="1st Tab" name="Эхний таб"/>
+                <Item id="2nd Style" name="2дах загвар"/>
+                <Item id="2nd Tab" name="2дах таб"/>
+                <Item id="3rd Style" name="3дах загвар"/>
+                <Item id="3rd Tab" name="3дах таб"/>
+                <Item id="4th Style" name="4дэх загвар"/>
+                <Item id="4th Tab" name="4дэх таб"/>
+                <Item id="5th Style" name="5дах загвар"/>
+                <Item id="5th Tab" name="5дах таб"/>
+                <Item id="6th Tab" name="6дах таб"/>
+                <Item id="7th Tab" name="7дах таб"/>
+                <Item id="8th Tab" name="8дах таб"/>
+                <Item id="9th Tab" name="9дэх таб"/>
+                <Item id="ANSI" name="ANSI-р кодчилсон"/>
+                <Item id="Auto-Completion" name="Авто-гүйцээлт"/>
+                <Item id="Begin/End Select" name="Эхлэл/Төсгөлийг сонгох"/>
+                <Item id="Block Uncomment" name="Сэтгэгдлийн блок арилгах"/>
+                <Item id="Character Panel" name="Тэмдэгтийн талбар"/>
+                <Item id="Clear 1st Style" name="Эхнийг загварыг"/>
+                <Item id="Clear 2nd Style" name="2дах загварыг"/>
+                <Item id="Clear 3rd Style" name="3дах загварыг"/>
+                <Item id="Clear 4th Style" name="4дэх загварыг"/>
+                <Item id="Clear 5th Style" name="5дах загварыг"/>
+                <Item id="Clear all Styles" name="Бүх загварыг"/>
+                <Item id="Clipboard History" name="Түр-санах ойн түүх"/>
+                <Item id="Column Editor..." name="Баган засварлагч..."/>
+                <Item id="Column Mode..." name="Баганан горим..."/>
+                <Item id="Convert to ANSI" name="ANSI-руу хөрвүүлэх"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UCS-2 Big Endian-руу хөрвүүлэх"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UCS-2 Little Endian-руу хөрвүүлэх"/>
+                <Item id="Convert to UTF-8" name="UTF-8 without BOM-руу хөрвүүлэх"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8-руу хөрвүүлэх"/>
+                <Item id="Copy Bookmarked Lines" name="Онцолсон мөрүүдийг хуулж авах"/>
+                <Item id="Copy Current Dir. Path" name="Хавтсын замыг түр-санах ойд"/>
+                <Item id="Copy Current Filename" name="Файлын нэрийг түр-санах ойд"/>
+                <Item id="Cut Bookmarked Lines" name="Онцолсон мөрүүдийг тасдаж авах"/>
+                <Item id="Document Map" name="Баримтын бүтэц"/>
+                <Item id="EOL to Space" name="Бүгдийг 1 эгнээд"/>
+                <Item id="Edit Popup ContextMenu" name="Хулганы баруун товчыг дарахад гарч ирэх цэсийг тохируулах"/>
+                <Item id="Find (Volatile) Next" name="Дараагийнхруу нь очих"/>
+                <Item id="Find (Volatile) Previous" name="Өмнөхрүү нь очих"/>
+                <Item id="Find Mark Style" name="Загвар хайх"/>
+                <Item id="Find characters in range..." name="Хязгаарт багтах тэмдэгтийг хайх..."/>
+                <Item id="Focus on Another View" name="Өөр байдлаар харах"/>
+                <Item id="Fold All" name="Бүгдийг хураах"/>
+                <Item id="Fold Current Level" name="Энэ мөрийг хураах"/>
+                <Item id="Function Completion" name="Фунцийг гүйцээх"/>
+                <Item id="Function Parameters Hint" name="Функцийн өгөгдлийн таамаг"/>
+                <Item id="Go to Matching Brace" name="Блокын хаалтруу очих"/>
+                <Item id="Hide Lines" name="Мөрүүдийг нуух"/>
+                <Item id="Import" name="Импорт..."/>
+                <Item id="Import plugin(s)..." name="Нэмэлт(үүд) импортлох..."/>
+                <Item id="Indent" name="Догол"/>
+                <Item id="Inverse Bookmarks" name="Онцолсныг эсрэгээр солих"/>
+                <Item id="Match Whole Word Only" name="Яг ижил үг"/>
+                <Item id="Move to New Instance" name="Тусдаа цонхонд харуулах"/>
+                <Item id="Next Search Result" name="Дараагийн илэрц"/>
+                <Item id="Open in New Instance" name="Шинэ цонхонд давхар нээх"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Онцолсон мөрүүдийг наах(солих)"/>
+                <Item id="Path Completion" name="Замыг гүйцээх"/>
+                <Item id="Post-It" name="Нийтлэх"/>
+                <Item id="Previous Search Result" name="Өмнөх илэрц"/>
+                <Item id="Project Panel 1" name="Төслийн 1-р хавтан"/>
+                <Item id="Project Panel 2" name="Төслийн 1-р хавтан"/>
+                <Item id="Project Panel 3" name="Төслийн 1-р хавтан"/>
+                <Item id="Read-Only on Current Document" name="Зөвхөн-уншиж-болохоор болгох"/>
+                <Item id="Remove Bookmarked Lines" name="Онцолсон мөрүүдийг устгах"/>
+                <Item id="Remove Empty Lines" name="Хоосон мөрүүдийг арилгах"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Хоосон мөрүүдийг хоосон тэмдэгтийн хамт арилгах"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Тэмдэглэгдээгүй мөрүүдийг устгах"/>
+                <Item id="Rename..." name="Нэрийг өөрчлөх..."/>
+                <Item id="Save a Copy As..." name="Хуулбарыг хадгалах..."/>
+                <Item id="Select All In-between {} [] or ()" name="Блокын хаалт доторхыг бүгдийг нь сонгох"/>
+                <Item id="Shortcut Mapper" name="Гараас өгөх тушаалыг тохируулах..."/>
+                <Item id="Show Space and Tab" name="Табын болон хоосон зайг харуулах"/>
+                <Item id="Single Line Uncomment" name="Мөрийг сэтгэгдэл биш болгох"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Мөрнүүдийг үсгийн дарааллаар эрэмбэлэх"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Мөрнүүдийг үсгийн дараалын эсрэг жагсаах"/>
+                <Item id="Space to TAB (All)" name="Бүх зайг табаар"/>
+                <Item id="Space to TAB (Leading)" name="Урд талын бүх зайг табаар"/>
+                <Item id="TAB to Space" name="Табыг зайгаар"/>
+                <Item id="Trim Leading Space" name="Урд талын зайг арилгах"/>
+                <Item id="Trim Leading and Trailing Space" name="Урдах болон арын зайг арилгах"/>
+                <Item id="Trim Trailing Space" name="Төгсгөлийн зайг арилгах"/>
+                <Item id="Trim both and EOL to Space" name="Бүх шаардлагагүй сул зайг арилгах"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 Big Endian-р кодчилсон"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 Little Endian-р кодчилсон"/>
+                <Item id="UTF-8" name="UTF-8 without BOM-р кодчилсон"/>
+                <Item id="UTF-8-BOM" name="UTF-8-р кодчилсон"/>
+                <Item id="Unfold All" name="Бүгдийг дэлгэх"/>
+                <Item id="Unfold Current Level" name="Энэ мөрийг дэлгэх"/>
+                <Item id="Word Completion" name="Үгийг гүйцээх"/>
+                <Item id="Backup on Save" name="Нөөц"/>
+                <Item id="Print" name="Хэвлэх..."/>
+                <Item id="Open" name="Нээх"/>
+                <Item id="Open:" name="Нээх:"/>
+                <Item id="Summary" name="Тодорхойлолт..."/>
+                <Item id="None" name="Хоосон"/>
+                <Item id="Replace" name="Солих..."/>
+                <Item id="Replace All" name="Бүгдийг солих"/>
+                <Item id="Find" name="Хайх..."/>
+                <Item id="Edit..." name="Засах"/>
+                <Item id="Preferences" name="Тохиргоо..."/>
+                <Item id="Count" name="Тоолох"/>
+                <Item id="Find All in Current Document" name="Идэвхитэй байгаа файлаас бүгдийг олох"/>
+                <Item id="Find All in All Opened Documents" name="Бүх нээлттэй байгаа файлаас олох"/>
+                <Item id="Replace All in All Opened Documents" name="Бүх нээлттэй байгаа файлд бүгдийг солих"/>
+                <Item id="Mark All" name="Бүгдийг олох"/>
+                <Item id="Find what:" name="Хайх утга:"/>
+                <Item id="Replace with:" name="Солих утга:"/>
+                <Item id="Search Mode" name="Хайх горим"/>
+                <Item id="Transparency" name="Уусалт"/>
+                <Item id="On losing focus" name="Цонхыг орхих үед"/>
+                <Item id="Always" name="Үргэлж"/>
+                <Item id="Match whole word only" name="Яг ижил үг"/>
+                <Item id="Match case" name="Үсгийн том жижиг хамаарах"/>
+                <Item id="Wrap around" name="Тодруул"/>
+                <Item id="In selection" name="Сонгосон үед"/>
+                <Item id="Bookmark line" name="Мөрийг тэмдэглэх"/>
+                <Item id="Purge for each search" name="Хайлт хийх болгонд хайх талбарыг цэвэрлэсан байх"/>
+                <Item id=". matches newline" name=". ижил шинэ мөр"/>
+                <Item id="Normal" name="Энгийн"/>
+                <Item id="Regular expression" name="Энгийн илэрхийлэл"/>
+                <Item id="Cancel" name="Цуцлах"/>
+                <Item id="Update Silently" name="Шинэчлэлтийг чимээгүй гүйцэтгэх"/>
+                <Item id="Custom Backup Directory" name="Нөөцлөх хавтасыг сонгох"/>
+                <Item id="Paste HTML Content" name="HTML контент наах"/>
+                <Item id="Copy Binary Content" name="2-тын тоог хуулбарлаж авах"/>
+                <Item id="Cut Binary Content" name="2-тын тоог тасдаж авах"/>
+                <Item id="Paste Binary Content" name="2-тын тоог наах"/>
+                <Item id="Text Direction RTL" name="Текстийг баруунаас зүүнд чиглүүлэх"/>
+                <Item id="Text Direction LTR" name="Tекстийг зүүнээс баруунд чиглүүлэх"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

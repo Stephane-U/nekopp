@@ -2605,19 +2605,19 @@ mod tests {
         );
         assert_eq!(labels[3], "Theme");
         let row = &items[2];
-        let offered: Vec<&str> = row.children.iter().map(|c| c.label.as_str()).collect();
-        assert_eq!(offered, ["English", "French", "German"]);
-        let actions: Vec<Action> = row.children.iter().map(|c| c.action).collect();
-        assert_eq!(
-            actions,
-            [
-                Action::InterfaceLanguage(0),
-                Action::InterfaceLanguage(1),
-                Action::InterfaceLanguage(2)
-            ]
-        );
-        // Empty means English, which is how a reader who picked a language they
-        // cannot read finds their way back.
+        // English stands on its own above the letters, which is how a reader who
+        // picked a language they cannot read finds their way back: by position.
+        assert_eq!(row.children[0].label, "English");
+        assert_eq!(row.children[0].action, Action::InterfaceLanguage(0));
+        assert!(row.children[1].separator, "English is set apart");
+        // Then one submenu per letter, in alphabetical order, the way the
+        // Language menu above it groups ninety syntaxes.
+        let groups: Vec<&str> = row.children[2..].iter().map(|c| c.label.as_str()).collect();
+        assert_eq!(groups, ["F", "G"]);
+        let french: Vec<Action> = row.children[2].children.iter().map(|c| c.action).collect();
+        assert_eq!(french, [Action::InterfaceLanguage(1)]);
+        let german: Vec<Action> = row.children[3].children.iter().map(|c| c.action).collect();
+        assert_eq!(german, [Action::InterfaceLanguage(2)]);
         assert_eq!(row.children[0].action.name(), "interface_language");
     }
 

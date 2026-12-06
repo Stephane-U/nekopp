@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Friulian (Furlan), imported from Notepad++'s
+     friulian.xml by packaging/import-npp-localization.py.
+     181 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Furlan" english="Friulian" filename="friulian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="File"/>
+                <Item id="Edit" name="Modifiche"/>
+                <Item id="Search" name="Cîr"/>
+                <Item id="View" name="Viodude"/>
+                <Item id="Encoding" name="Formât"/>
+                <Item id="Language" name="Lengaç"/>
+                <Item id="Settings" name="Impostazions"/>
+                <Item id="Run" name="Invie"/>
+                <Item id="Window" name="Barcon"/>
+                <Item id="New" name="Gnûf"/>
+                <Item id="Open..." name="Vierç"/>
+                <Item id="Save" name="Salve"/>
+                <Item id="Save As..." name="Salve cul non..."/>
+                <Item id="Save All" name="Salve dut"/>
+                <Item id="Close" name="Siere"/>
+                <Item id="Close All" name="Siere dut"/>
+                <Item id="Reload from Disk" name="Torne a cjamâ dal disc"/>
+                <Item id="Load Session..." name="Cjame session..."/>
+                <Item id="Save Session..." name="Salve session..."/>
+                <Item id="Move to Recycle Bin" name="Elimine dal disc"/>
+                <Item id="Print..." name="Stampe..."/>
+                <Item id="Print Now" name="Stampe cumò"/>
+                <Item id="Exit" name="Va fûr"/>
+                <Item id="Undo" name="Anule"/>
+                <Item id="Redo" name="Torne a fâ"/>
+                <Item id="Cut" name="Taie"/>
+                <Item id="Copy" name="Copie"/>
+                <Item id="Paste" name="Tache"/>
+                <Item id="Delete" name="Elimine"/>
+                <Item id="Select All" name="Selezione dut"/>
+                <Item id="Duplicate Current Line" name="Dupliche rie atuâl"/>
+                <Item id="Join Lines" name="Unìs riis"/>
+                <Item id="Split Lines" name="Divît riis"/>
+                <Item id="Move Up Current Line" name="Pare sù la rie atuâl"/>
+                <Item id="Move Down Current Line" name="Pare jù la rie atuâl"/>
+                <Item id="Toggle Single Line Comment" name="Gjave/Zonte coment al bloc"/>
+                <Item id="Single Line Comment" name="Comente bloc"/>
+                <Item id="Block Comment" name="Fâs fluî il coment"/>
+                <Item id="UPPERCASE" name="in MAIUSCUL"/>
+                <Item id="lowercase" name="in minuscul"/>
+                <Item id="Increase Line Indent" name="Inserìs TAB (Pare dentri)"/>
+                <Item id="Decrease Line Indent" name="Gjave TAB (Pare fûr)"/>
+                <Item id="Find..." name="Cjate..."/>
+                <Item id="Find Next" name="Cjate chel dopo"/>
+                <Item id="Find Previous" name="Cjate chel prime"/>
+                <Item id="Replace..." name="Sostituìs..."/>
+                <Item id="Find in Files..." name="Cjate files"/>
+                <Item id="Replace in Files..." name="Sostituìs tai files"/>
+                <Item id="Incremental Search" name="Ricercje incrementâl..."/>
+                <Item id="Go to..." name="Va ae rie..."/>
+                <Item id="Select and Find Next" name="Selezione e cjate il prossim"/>
+                <Item id="Select and Find Previous" name="Selezione e cjate il precedent"/>
+                <Item id="Toggle Bookmark" name="Impueste segnelibri"/>
+                <Item id="Next Bookmark" name="Segnelibri sucessîf"/>
+                <Item id="Previous Bookmark" name="Segnelibri precedent"/>
+                <Item id="Clear All Bookmarks" name="Nete ducj i segnelibris"/>
+                <Item id="Search Results Window" name="Barcon dai risultâts de ricercje"/>
+                <Item id="Word wrap" name="Comede riis lungjis"/>
+                <Item id="Show All Characters" name="Mostre ducj i caratars"/>
+                <Item id="Show Indent Guide" name="Mostre vuidis par fâ viodi il rientri"/>
+                <Item id="Show Wrap Symbol" name="Mostre simbul di tai"/>
+                <Item id="Show End of Line" name="Mostre fin de rie"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zoom in Ctrl-Mouse Ravuedute sù"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zoom out Ctrl-Mouse Ravuedute jù"/>
+                <Item id="Restore Default Zoom" name="Torne al zoom predeterminât Ctrl+/(tastierute numeriche)"/>
+                <Item id="Toggle Full Screen Mode" name="Modalitât a dut il visôr"/>
+                <Item id="Distraction Free Mode" name="Definizion dai lengaçs dal utent"/>
+                <Item id="Summary..." name="Somari..."/>
+                <Item id="Always on Top" name="Simpri in prin plan"/>
+                <Item id="Move to Other View" name="Va a une altre viodude"/>
+                <Item id="Clone to Other View" name="Clone intune altre viodude"/>
+                <Item id="Windows (CR LF)" name="Convertìs tal formât Windows"/>
+                <Item id="Unix (LF)" name="Convertìs tal formât UNIX"/>
+                <Item id="Macintosh (CR)" name="Convertìs tal formât MAC"/>
+                <Item id="Preferences..." name="Preferencis..."/>
+                <Item id="Style Configurator..." name="Configurazion dai stîi..."/>
+                <Item id="Import style theme(s)..." name="Impuarte temis..."/>
+                <Item id="User-Defined" name="Definît dal utent"/>
+                <Item id="Start Recording" name="Scomence a regjistrâ"/>
+                <Item id="Stop Recording" name="Ferme di regjistrâ"/>
+                <Item id="Playback" name="Riproduzion"/>
+                <Item id="Run a Macro Multiple Times..." name="Riprodûs une macro plui voltis..."/>
+                <Item id="Run..." name="Invie"/>
+                <Item id="1st Style" name="Prin stîl"/>
+                <Item id="2nd Style" name="Secont stîl"/>
+                <Item id="3rd Style" name="Tierç stîl"/>
+                <Item id="4th Style" name="Cuart stîl"/>
+                <Item id="5th Style" name="Cuint stîl"/>
+                <Item id="ANSI" name="Codifiche in ANSI"/>
+                <Item id="Block Uncomment" name="Spazi in TAB"/>
+                <Item id="Clear 1st Style" name="Nete il prin stîl"/>
+                <Item id="Clear 2nd Style" name="Nete il secont stîl"/>
+                <Item id="Clear 3rd Style" name="Nete il tierç stîl"/>
+                <Item id="Clear 4th Style" name="Nete il cuart stîl"/>
+                <Item id="Clear 5th Style" name="Nete il cuint stîl"/>
+                <Item id="Clear all Styles" name="Nete ducj i stîi"/>
+                <Item id="Column Editor..." name="Editôr des colonis..."/>
+                <Item id="Convert to ANSI" name="Convertìs in ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Convertìs in UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Convertìs in UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="Convertìs in UTF-8 cence BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Convertìs in UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="Copie riis salvadis tai segnelibris"/>
+                <Item id="Copy Current Dir. Path" name="Cartele dal percors atuâl tai Aponts"/>
+                <Item id="Copy Current Filename" name="Non dal file atuâl tai Aponts"/>
+                <Item id="Cut Bookmarked Lines" name="Taie riis salvadis tai segnelibris"/>
+                <Item id="EOL to Space" name="EOL in Spazi"/>
+                <Item id="Edit Popup ContextMenu" name="Personalize il menù contestuâl"/>
+                <Item id="Find (Volatile) Next" name="Cjate (volatil) chel dopo"/>
+                <Item id="Find (Volatile) Previous" name="Cjate (volatil) chel prime"/>
+                <Item id="Find Mark Style" name="Cjate stîl"/>
+                <Item id="Focus on Another View" name="Focus suntune altre viodude"/>
+                <Item id="Fold All" name="Sclace dut"/>
+                <Item id="Fold Current Level" name="Sclace il nivel atuâl"/>
+                <Item id="Function Completion" name="Completament funzions"/>
+                <Item id="Function Parameters Hint" name="Sugjeriment parametris funzions"/>
+                <Item id="Go to Matching Brace" name="Va ae parentesi corispuindinte"/>
+                <Item id="Hide Lines" name="Plate riis"/>
+                <Item id="Import" name="Espuarte..."/>
+                <Item id="Import plugin(s)..." name="Impuarte plugins..."/>
+                <Item id="Indent" name="Indentât"/>
+                <Item id="Inverse Bookmarks" name="Segnelibri invertît"/>
+                <Item id="Match Whole Word Only" name="Cjate dome peraulis intiris"/>
+                <Item id="Move to New Instance" name="Môf intune gnove istance"/>
+                <Item id="Next Search Result" name="Prossim risultât de ricercje"/>
+                <Item id="Open in New Instance" name="Vierç intune gnove istance"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Tache (Sostituìs) tes riis salvadis tai segnelibris"/>
+                <Item id="Previous Search Result" name="Precedent risultât de ricercje"/>
+                <Item id="Read-Only on Current Document" name="Impueste Dome in leture"/>
+                <Item id="Remove Bookmarked Lines" name="Elimine riis salvadis tai segnelibris"/>
+                <Item id="Rename..." name="Cambie non..."/>
+                <Item id="Save a Copy As..." name="Salve une copie come..."/>
+                <Item id="Shortcut Mapper" name="Configurazion des scurtis..."/>
+                <Item id="Show Space and Tab" name="Mostre spazis blancs e TAB"/>
+                <Item id="Single Line Uncomment" name="Gjave coment al bloc"/>
+                <Item id="TAB to Space" name="TAB in Spazi"/>
+                <Item id="Trim Leading Space" name="Gjave i spazis che a vegnin prime"/>
+                <Item id="Trim Leading and Trailing Space" name="Gjave i spazis che a vegnin prime e chei dopo"/>
+                <Item id="Trim Trailing Space" name="Gjave i spazis che a vegnin dopo"/>
+                <Item id="Trim both and EOL to Space" name="Gjave i spazis che no coventin e EOL"/>
+                <Item id="UTF-16 BE BOM" name="Codifiche in UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="Codifiche in UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="Codifiche in UTF-8 cence BOM"/>
+                <Item id="UTF-8-BOM" name="Codifiche in UTF-8"/>
+                <Item id="Unfold All" name="Espant dut"/>
+                <Item id="Unfold Current Level" name="Espant il nivel atuâl"/>
+                <Item id="Word Completion" name="Completament peraulis"/>
+                <Item id="Backup on Save" name="Backup"/>
+                <Item id="Print" name="Stampe..."/>
+                <Item id="Open" name="Vierç"/>
+                <Item id="Summary" name="Somari..."/>
+                <Item id="None" name="Nissun"/>
+                <Item id="Replace" name="Sostituìs..."/>
+                <Item id="Replace All" name="Sostituìs dut"/>
+                <Item id="Find" name="Cjate..."/>
+                <Item id="Edit..." name="Modifiche"/>
+                <Item id="Preferences" name="Preferencis..."/>
+                <Item id="Count" name="Conte"/>
+                <Item id="Find All in Current Document" name="Cjate dut tal document atuâl"/>
+                <Item id="Find All in All Opened Documents" name="Cjate dut in ducj i documents vierts"/>
+                <Item id="Replace All in All Opened Documents" name="Sostituìs dut in ducj i documents vierts"/>
+                <Item id="Mark All" name="Cjate dut"/>
+                <Item id="Find what:" name="Ce cjatâ:"/>
+                <Item id="Replace with:" name="Sostituìs cun:"/>
+                <Item id="Search Mode" name="Mût ricercje"/>
+                <Item id="Transparency" name="Trasparence"/>
+                <Item id="On losing focus" name="Ae pierdite dal focus"/>
+                <Item id="Always" name="Simpri"/>
+                <Item id="Match whole word only" name="Cjate dome peraulis intiris"/>
+                <Item id="Match case" name="Maiuscul/Minuscul"/>
+                <Item id="Wrap around" name="Wrap around"/>
+                <Item id="In selection" name="Te selezion"/>
+                <Item id="Bookmark line" name="Segne la rie"/>
+                <Item id="Purge for each search" name="Nete a ogni ricercje"/>
+                <Item id="Normal" name="Normâl"/>
+                <Item id="Regular expression" name="Espression regolâr"/>
+                <Item id="Cancel" name="Scancele"/>
+                <Item id="Update Silently" name="Inzorne cidin"/>
+                <Item id="Custom Backup Directory" name="Cartele personalizade pal backup"/>
+                <Item id="Text Direction RTL" name="Direzion dal test RTL"/>
+                <Item id="Text Direction LTR" name="Direzion dal test LTR"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

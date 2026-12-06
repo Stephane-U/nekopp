@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Croatian (Hrvatski), imported from Notepad++'s
+     croatian.xml by packaging/import-npp-localization.py.
+     346 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Hrvatski" english="Croatian" filename="croatian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Datoteka"/>
+                <Item id="Edit" name="Uređivanje"/>
+                <Item id="Search" name="Pretraga"/>
+                <Item id="View" name="Prikaz"/>
+                <Item id="Encoding" name="Format"/>
+                <Item id="Language" name="Sintakse"/>
+                <Item id="Settings" name="Postavke"/>
+                <Item id="Tools" name="Alati"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="Pokretanje"/>
+                <Item id="Plugins" name="Dodaci"/>
+                <Item id="Window" name="Kartice"/>
+                <Item id="New" name="Novo"/>
+                <Item id="Open..." name="Otvori..."/>
+                <Item id="Save" name="Spremi"/>
+                <Item id="Save As..." name="Spremi kao..."/>
+                <Item id="Save All" name="Spremi sve"/>
+                <Item id="Close" name="Zatvori"/>
+                <Item id="Close All" name="Zatvori sve"/>
+                <Item id="Close All to the Left" name="Zatvori sve s lijeve strane"/>
+                <Item id="Close All to the Right" name="Zatvori sve s desne strane"/>
+                <Item id="Reload from Disk" name="Ponovno učitaj datoteku kako je spremljena"/>
+                <Item id="Load Session..." name="Učitaj sesiju..."/>
+                <Item id="Save Session..." name="Spremi sesiju..."/>
+                <Item id="Move to Recycle Bin" name="Premjesti u koš za smeće"/>
+                <Item id="Print..." name="Ispiši..."/>
+                <Item id="Print Now" name="Ispiši odmah"/>
+                <Item id="Exit" name="Izlaz"/>
+                <Item id="Undo" name="Poništi"/>
+                <Item id="Redo" name="Vrati poništeno"/>
+                <Item id="Cut" name="Izreži"/>
+                <Item id="Copy" name="Kopiraj"/>
+                <Item id="Paste" name="Zalijepi"/>
+                <Item id="Delete" name="Izbriši"/>
+                <Item id="Select All" name="Odaberi sve"/>
+                <Item id="Duplicate Current Line" name="Udvostruči trenutni redak"/>
+                <Item id="Join Lines" name="Spoji retke"/>
+                <Item id="Split Lines" name="Prelomi retke"/>
+                <Item id="Move Up Current Line" name="Trenutni redak pomakni gore"/>
+                <Item id="Move Down Current Line" name="Trenutni redak pomakni dolje"/>
+                <Item id="Insert Blank Line Above Current" name="Dodaj prazni redak iznad trenutnog"/>
+                <Item id="Insert Blank Line Below Current" name="Dodaj prazni redak ispod trenutnog"/>
+                <Item id="Toggle Single Line Comment" name="Zakomentiraj/odkomentiraj redak"/>
+                <Item id="Single Line Comment" name="Zakomentiraj redak"/>
+                <Item id="Block Comment" name="Zakomentiraj blok"/>
+                <Item id="UPPERCASE" name="VELIKA SLOVA"/>
+                <Item id="lowercase" name="mala slova"/>
+                <Item id="Proper Case" name="Kao Naslov (Prvo Slovo Veliko, Ostala Mala)"/>
+                <Item id="Sentence case" name="Kao rečenica (Prvo slovo veliko, ostala mala)"/>
+                <Item id="Increase Line Indent" name="Povećaj uvlaku retka"/>
+                <Item id="Decrease Line Indent" name="Smanji uvlaku retka"/>
+                <Item id="Find..." name="Pronađi..."/>
+                <Item id="Find Next" name="Pronađi sljedeće"/>
+                <Item id="Find Previous" name="Pronađi prethodno"/>
+                <Item id="Replace..." name="Zamijeni..."/>
+                <Item id="Find in Files..." name="Pronađi u datotekama..."/>
+                <Item id="Replace in Files..." name="Zamijeni u datotekama"/>
+                <Item id="Incremental Search" name="Inkrementalno pretraživanje..."/>
+                <Item id="Go to..." name="Idi na redak/poziciju..."/>
+                <Item id="Select and Find Next" name="Izaberi i pronađi sljedeće"/>
+                <Item id="Select and Find Previous" name="Izaberi i pronađi prethodno"/>
+                <Item id="Mark..." name="Označi..."/>
+                <Item id="Toggle Bookmark" name="Stavi/odstrani oznaku"/>
+                <Item id="Next Bookmark" name="Sljedeća oznaka"/>
+                <Item id="Previous Bookmark" name="Prethodna oznaka"/>
+                <Item id="Clear All Bookmarks" name="Odstrani sve oznake"/>
+                <Item id="Search Results Window" name="Prozor rezultata pretraživanja"/>
+                <Item id="Word wrap" name="Prijelom teksta"/>
+                <Item id="Show All Characters" name="Prikaži sve znakove"/>
+                <Item id="Show Indent Guide" name="Prikaži vodilice tabulatora"/>
+                <Item id="Show Wrap Symbol" name="Prikaži prijelome redaka"/>
+                <Item id="Show End of Line" name="Prikaži kraj retka"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Uvećaj (Ctrl + kotačić miša gore)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Umanji (Ctrl + kotačić miša dolje)"/>
+                <Item id="Restore Default Zoom" name="Vrati zadane postavke uvećavanja"/>
+                <Item id="Toggle Full Screen Mode" name="Cijeli zaslon"/>
+                <Item id="Distraction Free Mode" name="Bez ometanja (samo tekst)"/>
+                <Item id="Function List" name="Popis funkcija"/>
+                <Item id="Document List" name="Popis dokumenata"/>
+                <Item id="Folder as Workspace" name="U mapi kao radnom prostoru"/>
+                <Item id="Summary..." name="Statistika (broj slova i riječi)..."/>
+                <Item id="Monitoring (tail -f)" name="Nadzor u pozadini (tail -f)"/>
+                <Item id="Always on Top" name="Uvijek na vrhu"/>
+                <Item id="Move to Other View" name="Premjesti u drugi prikaz"/>
+                <Item id="Clone to Other View" name="Kloniraj u drugi prikaz"/>
+                <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
+                <Item id="Unix (LF)" name="Unix (LF)"/>
+                <Item id="Macintosh (CR)" name="Macintosh (CR)"/>
+                <Item id="Preferences..." name="Postavke..."/>
+                <Item id="Style Configurator..." name="Prilagodba stilova..."/>
+                <Item id="Import style theme(s)..." name="Uvoz tema..."/>
+                <Item id="User-Defined" name="Vlastita sintaksa"/>
+                <Item id="Define your language..." name="Definiraj svoju sintaksu..."/>
+                <Item id="None (Normal Text)" name="Obični tekst"/>
+                <Item id="Start Recording" name="Započni snimanje"/>
+                <Item id="Stop Recording" name="Zaustavi snimanje"/>
+                <Item id="Playback" name="Pokreni snimljeno"/>
+                <Item id="Run a Macro Multiple Times..." name="Pokreni makro više puta..."/>
+                <Item id="Run..." name="Pokretanje"/>
+                <Item id="Search on Internet" name="Traži na Internetu"/>
+                <Item id="Open in Default Viewer" name="Otvori u zadanom pregledniku"/>
+                <Item id="Windows..." name="Otvoreni dokumenti..."/>
+                <Item id="First Tab" name="Prva kartica"/>
+                <Item id="Next Tab" name="Sljedeća kartica"/>
+                <Item id="Previous Tab" name="Prethodna kartica"/>
+                <Item id="Last Tab" name="Zadnja kartica"/>
+                <Item id="Debug Info..." name="Debug informacije..."/>
+                <Item id="Command Line Arguments..." name="Argumenti naredbenog retka..."/>
+                <Item id="1st Style" name="1. stil"/>
+                <Item id="1st Tab" name="1. kartica"/>
+                <Item id="2nd Style" name="2. stil"/>
+                <Item id="2nd Tab" name="2. kartica"/>
+                <Item id="3rd Style" name="3. stil"/>
+                <Item id="3rd Tab" name="3. kartica"/>
+                <Item id="4th Style" name="4. stil"/>
+                <Item id="4th Tab" name="4. kartica"/>
+                <Item id="5th Style" name="5. stil"/>
+                <Item id="5th Tab" name="5. kartica"/>
+                <Item id="6th Tab" name="6. kartica"/>
+                <Item id="7th Tab" name="7. kartica"/>
+                <Item id="8th Tab" name="8. kartica"/>
+                <Item id="9th Tab" name="9. kartica"/>
+                <Item id="ANSI" name="ANSI"/>
+                <Item id="All Styles" name="Svi stilovi"/>
+                <Item id="Apply Color 1" name="Primijeni boju 1"/>
+                <Item id="Apply Color 2" name="Primijeni boju 2"/>
+                <Item id="Apply Color 3" name="Primijeni boju 3"/>
+                <Item id="Apply Color 4" name="Primijeni boju 4"/>
+                <Item id="Apply Color 5" name="Primijeni boju 5"/>
+                <Item id="Auto-Completion" name="Automatsko dopunjavanje"/>
+                <Item id="Begin/End Select" name="Početak/kraj izbora"/>
+                <Item id="Begin/End Select in Column Mode" name="Početak/kraj izbora u Radu u stupcima"/>
+                <Item id="Block Uncomment" name="Odkomentiraj blok"/>
+                <Item id="Change History" name="Povijest promjena"/>
+                <Item id="Change Search Engine..." name="Promijeni tražilicu..."/>
+                <Item id="Character Panel" name="Panel ASCII znakova"/>
+                <Item id="Clear 1st Style" name="Ukloni 1. stil"/>
+                <Item id="Clear 2nd Style" name="Ukloni 2. stil"/>
+                <Item id="Clear 3rd Style" name="Ukloni 3. stil"/>
+                <Item id="Clear 4th Style" name="Ukloni 4. stil"/>
+                <Item id="Clear 5th Style" name="Ukloni 5. stil"/>
+                <Item id="Clear Change History" name="Izbriši povijest promjena"/>
+                <Item id="Clear Read-Only for All Documents" name="Očisti samo za čitanje za sve dokumente"/>
+                <Item id="Clear all Styles" name="Ukloni sve stilove"/>
+                <Item id="Clipboard History" name="Povijest međuspremnika"/>
+                <Item id="Close All Unchanged" name="Zatvori sve nepromijenjene"/>
+                <Item id="Close All but Pinned Documents" name="Zatvori sve osim prikvačenih"/>
+                <Item id="Column Editor..." name="Uređivanje stupaca..."/>
+                <Item id="Column Mode..." name="Rad u stupcima..."/>
+                <Item id="Content Length Ascending" name="Duljina sadržaja od manje do veće"/>
+                <Item id="Content Length Descending" name="Duljina sadržaja od veće do manje"/>
+                <Item id="Convert to ANSI" name="Konverzija u ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Konverzija u UTF-16 Big Endian BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Konverzija u UTF-16 Little Endian BOM"/>
+                <Item id="Convert to UTF-8" name="Konverzija u UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Konverzija u UTF-8 BOM"/>
+                <Item id="Copy All File Paths" name="Kopiraj nazive i putove svih otvorenih datoteka"/>
+                <Item id="Copy All Filenames" name="Kopiraj nazive svih otvorenih datoteka"/>
+                <Item id="Copy Bookmarked Lines" name="Kopiraj retke s oznakama"/>
+                <Item id="Copy Current Dir. Path" name="Kopiraj naziv i put mape trenutne datoteke"/>
+                <Item id="Copy Current Filename" name="Kopiraj naziv trenutne datoteke"/>
+                <Item id="Copy to Clipboard" name="Kopiraj u međuspremnik"/>
+                <Item id="Cut Bookmarked Lines" name="Izreži retke s oznakama"/>
+                <Item id="Date Time (customized)" name="Vrijeme i datum (prilagođeno)"/>
+                <Item id="Date Time (long)" name="Vrijeme i datum (dugo)"/>
+                <Item id="Date Time (short)" name="Vrijeme i datum (kratko)"/>
+                <Item id="Document Map" name="Pregledni prikaz dokumenta"/>
+                <Item id="EOL to Space" name="Krajevi retka (EOL) u razmake"/>
+                <Item id="Edge" name="Rub"/>
+                <Item id="Edit Popup ContextMenu" name="Uredi skočni kontekstni izbornik"/>
+                <Item id="Explorer" name="U Eksploreru"/>
+                <Item id="Find (Volatile) Next" name="Pronađi označeno sljedeće (nepostojano)"/>
+                <Item id="Find (Volatile) Previous" name="Pronađi označeno prethodno (nepostojano)"/>
+                <Item id="Find Mark Style" name="Stil s oznakom pronađenog"/>
+                <Item id="Find characters in range..." name="Pronađi znakove u rasponu..."/>
+                <Item id="Focus on Another View" name="Fokus na drugi prikaz"/>
+                <Item id="Fold All" name="Smotaj sve"/>
+                <Item id="Fold Current Level" name="Smotaj trenutnu razinu"/>
+                <Item id="Function Completion" name="Dopunjavanje funkcija"/>
+                <Item id="Function Parameters Hint" name="Podsjetnik funkcijskih parametara"/>
+                <Item id="Function Parameters Next Hint" name="Sljedeći savjet o parametrima funkcije"/>
+                <Item id="Function Parameters Previous Hint" name="Prethodni savjet o parametrima funkcije"/>
+                <Item id="Generate from files..." name="Generiraj iz datoteka..."/>
+                <Item id="Generate from selection into clipboard" name="Generiraj iz izbora u međuspremnik"/>
+                <Item id="Generate..." name="Generiraj..."/>
+                <Item id="Go to Matching Brace" name="Pronađi pripadajuću zagradu"/>
+                <Item id="Go to Next Change" name="Idi na sljedeću promjenu"/>
+                <Item id="Go to Previous Change" name="Idi na prethodnu promjenu"/>
+                <Item id="Hide Lines" name="Sakrij retke"/>
+                <Item id="Import" name="Uvoz..."/>
+                <Item id="Import plugin(s)..." name="Uvoz dodataka..."/>
+                <Item id="Indent" name="Uvlaka"/>
+                <Item id="Inverse Bookmarks" name="Preokreni oznake"/>
+                <Item id="Match Case Only" name="Samo podudaranje velikih i malih slova"/>
+                <Item id="Match Whole Word Only" name="Samo podudaranje cijele riječi"/>
+                <Item id="Modified Time Ascending" name="Modificirano vrijeme rastuće"/>
+                <Item id="Modified Time Descending" name="Modificirano vrijeme padajuće"/>
+                <Item id="Move Tab Backward" name="Premjesti karticu natrag"/>
+                <Item id="Move Tab Forward" name="Premjesti karticu naprijed"/>
+                <Item id="Move to End" name="Premjesti na kraj"/>
+                <Item id="Move to New Instance" name="Premjesti u novu instancu"/>
+                <Item id="Move to Start" name="Premjesti na početak"/>
+                <Item id="Name A to Z" name="Ime od A do Z"/>
+                <Item id="Name Z to A" name="Ime od Z do A"/>
+                <Item id="Next Search Result" name="Sljedeći rezultat pretraživanja"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Online zbirka korisnički definiranih sintaksi"/>
+                <Item id="Open Containing Folder in Explorer" name="Otvori mapu u Eksploreru"/>
+                <Item id="Open File" name="Otvori datoteku"/>
+                <Item id="Open Folder as Workspace..." name="Otvori mapu kao radni prostor..."/>
+                <Item id="Open Plugins Folder..." name="Otvori mapu dodataka..."/>
+                <Item id="Open User Defined Language folder..." name="Otvori mapu korisnički definiranih sintaksi..."/>
+                <Item id="Open in New Instance" name="Otvori u novoj instanci"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Retke s oznakama zamijeni sadržajem međuspremnika"/>
+                <Item id="Path A to Z" name="Put od A do Z"/>
+                <Item id="Path Completion" name="Dopunjavanje puta"/>
+                <Item id="Path Z to A" name="Put od Z do A"/>
+                <Item id="Post-It" name="Post-it (samo dokument)"/>
+                <Item id="Previous Search Result" name="Prethodni rezultat pretraživanja"/>
+                <Item id="Project Panel 1" name="Projektni panel 1"/>
+                <Item id="Project Panel 2" name="Projektni panel 2"/>
+                <Item id="Project Panel 3" name="Projektni panel 3"/>
+                <Item id="Project Panels" name="Projektni paneli"/>
+                <Item id="Proper Case (blend)" name="Kao Naslov (Prvo Slovo Veliko, Ostala NEPROMIJENJENA)"/>
+                <Item id="Randomize Line Order" name="Sortiraj retke slučajno"/>
+                <Item id="Read-Only for All Documents" name="Samo za čitanje za sve dokumente"/>
+                <Item id="Read-Only on Current Document" name="Samo za čitanje u trenutačnom dokumentu"/>
+                <Item id="Remove Bookmarked Lines" name="Izbriši retke s oznakama"/>
+                <Item id="Remove Color" name="Ukloni boju"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Izbriši uzastopne dvostruke retke"/>
+                <Item id="Remove Duplicate Lines" name="Izbriši sve dvostruke retke"/>
+                <Item id="Remove Empty Lines" name="Izbriši prazne retke"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Izbriši prazne retke (i one koji sadrže razmake i tabulatore)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Izbriši retke bez oznaka"/>
+                <Item id="Rename..." name="Preimenuj..."/>
+                <Item id="Reverse Line Order" name="Obrni redoslijed redaka"/>
+                <Item id="Save a Copy As..." name="Spremi kopiju kao..."/>
+                <Item id="Select All In-between {} [] or ()" name="Odaberi sve između pripadajućih zagrada {} [] ()"/>
+                <Item id="Sentence case (blend)" name="Kao rečenica (Prvo slovo veliko, ostala NEPROMIJENJENA)"/>
+                <Item id="Shortcut Mapper" name="Tipkovni prečaci..."/>
+                <Item id="Show Non-Printing Characters" name="Prikaži neispisive znakove"/>
+                <Item id="Show Space and Tab" name="Prikaži razmake i tabulatore"/>
+                <Item id="Single Line Uncomment" name="Odkomentiraj redak"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Sortiraj retke s decimalnim brojevima (zarez) rastuće"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Sortiraj retke s decimalnim brojevima (zarez) padajuće"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Sortiraj retke s decimalnim brojevima (točka) rastuće"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Sortiraj retke s decimalnim brojevima (točka) padajuće"/>
+                <Item id="Sort Lines As Integers Ascending" name="Sortiraj retke s cijelim brojevima rastuće (2 prije 10)"/>
+                <Item id="Sort Lines As Integers Descending" name="Sortiraj retke s cijelim brojevima padajuće (10 prije 2)"/>
+                <Item id="Sort Lines By Length Ascending" name="Sortiraj retke po duljini rastuće"/>
+                <Item id="Sort Lines By Length Descending" name="Sortiraj retke po duljini padajuće"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Sortiraj retke rastuće prema lokalnom jeziku"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Sortiraj retke padajuće prema lokalnom jeziku"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Sortiraj retke rastuće ignorirajući velika i mala slova"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Sortiraj retke padajuće ignorirajući velika i mala slova"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Sortiraj retke rastuće (velika slova prije malih, 10 prije 2)"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Sortiraj retke padajuće (mala slova prije velikih, 2 prije 10)"/>
+                <Item id="Space to TAB (All)" name="Razmaci u tabulatore (svi)"/>
+                <Item id="Space to TAB (Leading)" name="Razmaci u tabulatore (na početku retka)"/>
+                <Item id="Style All Occurrences of Token" name="Označi sva pojavljivanja"/>
+                <Item id="Synchronize Across Views" name="Sinkroniziraj među prikazima"/>
+                <Item id="TAB to Space" name="Tabulatori u razmake"/>
+                <Item id="Tab" name="TAB"/>
+                <Item id="Trim Leading Space" name="Izbriši vodeće razmake"/>
+                <Item id="Trim Leading and Trailing Space" name="Izbriši vodeće i prateće razmake"/>
+                <Item id="Trim Trailing Space" name="Izbriši prateće razmake"/>
+                <Item id="Trim both and EOL to Space" name="Izbriši vodeće i prateće razmake, a krajevi retka u razmake"/>
+                <Item id="Type A to Z" name="Tip od A do Z"/>
+                <Item id="Type Z to A" name="Tip od Z do A"/>
+                <Item id="UTF-16 BE BOM" name="UTF-16 Big Endian BOM"/>
+                <Item id="UTF-16 LE BOM" name="UTF-16 Little Endian BOM"/>
+                <Item id="UTF-8" name="UTF-8"/>
+                <Item id="UTF-8-BOM" name="UTF-8 BOM"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Poništi posljednje dodani višestruki odabir"/>
+                <Item id="Unfold All" name="Razmotaj sve razine"/>
+                <Item id="Unfold Current Level" name="Razmotaj trenutnu razinu"/>
+                <Item id="Validate shortcuts.xml" name="Validiraj shortcuts.xml"/>
+                <Item id="Word Completion" name="Dopunjavanje riječi"/>
+                <Item id="Backup on Save" name="Sigurnosna kopija pri spremanju"/>
+                <Item id="Auto-Indent" name="Automatske uvlake"/>
+                <Item id="Print" name="Ispiši..."/>
+                <Item id="Open" name="Otvori..."/>
+                <Item id="Open:" name="Otvaranje:"/>
+                <Item id="Summary" name="Statistika (broj slova i riječi)..."/>
+                <Item id="Multi-line" name="U više redaka"/>
+                <Item id="Vertical" name="Okomito"/>
+                <Item id="None" name="Ništa"/>
+                <Item id="Replace" name="Zamijeni..."/>
+                <Item id="Replace All" name="Zamijeni sve"/>
+                <Item id="Find" name="Pronađi..."/>
+                <Item id="Find:" name="Pronađi: "/>
+                <Item id="Simple" name="Crtice"/>
+                <Item id="Edit..." name="Uređivanje"/>
+                <Item id="Preferences" name="Postavke..."/>
+                <Item id="Count" name="Prebroji"/>
+                <Item id="Find All in Current Document" name="Pronađi sve u trenutnom dokumentu"/>
+                <Item id="Find All in All Opened Documents" name="Pronađi sve u svim otvorenim dokumentima"/>
+                <Item id="Replace All in All Opened Documents" name="Zamijeni sve u svim otvorenim dokumentima"/>
+                <Item id="Mark All" name="Pronađi sve"/>
+                <Item id="Mark" name="Označi..."/>
+                <Item id="Find what:" name="Pronađi: "/>
+                <Item id="Replace with:" name="Zamijeni sa: "/>
+                <Item id="Direction" name="Smjer"/>
+                <Item id="Search Mode" name="Način pretraživanja"/>
+                <Item id="Transparency" name="Prozirnost"/>
+                <Item id="On losing focus" name="Pri gubitku fokusa"/>
+                <Item id="Always" name="Uvijek"/>
+                <Item id="Match whole word only" name="Samo podudaranje cijele riječi"/>
+                <Item id="Match case" name="Razlikuj velika i mala slova"/>
+                <Item id="Wrap around" name="Na kraju opet od početka"/>
+                <Item id="In selection" name="U odabranom tekstu"/>
+                <Item id="Bookmark line" name="Označi redak"/>
+                <Item id="Purge for each search" name="Pri svakoj pretrazi očisti"/>
+                <Item id=". matches newline" name=". znači i novi redak"/>
+                <Item id="Up" name="Prema gore"/>
+                <Item id="Down" name="Prema dolje"/>
+                <Item id="Normal" name="Normalno"/>
+                <Item id="Regular expression" name="Regularni izrazi"/>
+                <Item id="Cancel" name="Poništi"/>
+                <Item id="Update Silently" name="Tiho ažuriranje"/>
+                <Item id="Custom Backup Directory" name="Korisnički zadana mapa sigurnosnih kopija"/>
+                <Item id="Smart Highlighting" name="Pametno označavanje"/>
+                <Item id="Current Line Indicator" name="Indikator trenutno aktivnog retka"/>
+                <Item id="Highlight Background" name="Istaknuta pozadina"/>
+                <Item id="Frame" name="Okvir"/>
+                <Item id="Large File Restriction" name="Ograničenja za velike datoteke"/>
+                <Item id="Allow Auto-completion" name="Omogući automatsko dopunjavanje"/>
+                <Item id="Allow Smart Highlighting" name="Omogući pametno označavanje"/>
+                <Item id="Allow Brace Match" name="Omogući nalaženje pripadajućih zagrada"/>
+                <Item id="Yes" name="Da"/>
+                <Item id="Yes to All" name="Da za sve"/>
+                <Item id="No" name="Ne"/>
+                <Item id="Always Yes" name="Uvijek da"/>
+                <Item id="Paste HTML Content" name="Zalijepi HTML sadržaj"/>
+                <Item id="Copy Binary Content" name="Kopiraj binarni sadržaj"/>
+                <Item id="Cut Binary Content" name="Izreži binarni sadržaj"/>
+                <Item id="Paste Binary Content" name="Zalijepi binarni sadržaj"/>
+                <Item id="Text Direction RTL" name="Smjer teksta s desna na lijevo"/>
+                <Item id="Text Direction LTR" name="Smjer teksta s lijeva na desno"/>
+                <Item id="Black" name="Crno"/>
+                <Item id="Red" name="Crveno"/>
+                <Item id="Green" name="Zeleno"/>
+                <Item id="Blue" name="Plavo"/>
+                <Item id="Purple" name="Ljubičasto"/>
+                <Item id="Cyan" name="Cijan"/>
+                <Item id="Olive" name="Maslinasto"/>
+                <Item id="Customized" name="Prilagođeno"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

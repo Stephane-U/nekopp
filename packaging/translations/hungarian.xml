@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Hungarian (Magyar), imported from Notepad++'s
+     hungarian.xml by packaging/import-npp-localization.py.
+     346 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Magyar" english="Hungarian" filename="hungarian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Fájl"/>
+                <Item id="Edit" name="Szerkesztés"/>
+                <Item id="Search" name="Keresés"/>
+                <Item id="View" name="Nézet"/>
+                <Item id="Encoding" name="Kódolás"/>
+                <Item id="Language" name="Nyelv"/>
+                <Item id="Settings" name="Beállítások"/>
+                <Item id="Tools" name="Eszközök"/>
+                <Item id="Macro" name="Makró"/>
+                <Item id="Run" name="Futtatás"/>
+                <Item id="Plugins" name="Bővítmények"/>
+                <Item id="Window" name="Ablak"/>
+                <Item id="New" name="Új"/>
+                <Item id="Open..." name="Megnyitás…"/>
+                <Item id="Save" name="Mentés"/>
+                <Item id="Save As..." name="Mentés másként…"/>
+                <Item id="Save All" name="Az összes mentése"/>
+                <Item id="Close" name="Bezárás"/>
+                <Item id="Close All" name="Az összes bezárása"/>
+                <Item id="Close All to the Left" name="Balra lévők bezárása"/>
+                <Item id="Close All to the Right" name="Jobbra lévők bezárása"/>
+                <Item id="Reload from Disk" name="Újratöltés a lemezről"/>
+                <Item id="Load Session..." name="Munkamenet betöltése…"/>
+                <Item id="Save Session..." name="Munkamenet mentése…"/>
+                <Item id="Move to Recycle Bin" name="Lomtárba helyezés"/>
+                <Item id="Print..." name="Nyomtatás…"/>
+                <Item id="Print Now" name="Közvetlen nyomtatás"/>
+                <Item id="Exit" name="Kilépés"/>
+                <Item id="Undo" name="Visszavonás"/>
+                <Item id="Redo" name="Mégis"/>
+                <Item id="Cut" name="Kivágás"/>
+                <Item id="Copy" name="Másolás"/>
+                <Item id="Paste" name="Beillesztés"/>
+                <Item id="Delete" name="Törlés"/>
+                <Item id="Select All" name="Az összes kijelölése"/>
+                <Item id="Duplicate Current Line" name="Aktuális sor megkettőzése"/>
+                <Item id="Join Lines" name="Sorok egyesítése"/>
+                <Item id="Split Lines" name="Sorok szétvágása (jobb margónál)"/>
+                <Item id="Move Up Current Line" name="Aktuális sor mozgatása feljebb"/>
+                <Item id="Move Down Current Line" name="Aktuális sor mozgatása lejjebb"/>
+                <Item id="Insert Blank Line Above Current" name="Üres sor beszúrása a jelenlegi fölé"/>
+                <Item id="Insert Blank Line Below Current" name="Üres sor beszúrása a jelenlegi alá"/>
+                <Item id="Toggle Single Line Comment" name="Sor megjegyzéssé alakítása vagy feloldása"/>
+                <Item id="Single Line Comment" name="Sor megjegyzéssé alakítása"/>
+                <Item id="Block Comment" name="Megjegyzésblokk készítése"/>
+                <Item id="UPPERCASE" name="NAGYBETŰSSÉ ALAKÍTÁS"/>
+                <Item id="lowercase" name="kisbetűssé alakítás"/>
+                <Item id="Proper Case" name="Szókezdő Nagybetűssé Alakítás"/>
+                <Item id="Sentence case" name="Mondatkezdő. Nagybetűssé alakítás"/>
+                <Item id="Increase Line Indent" name="Behúzás növelése"/>
+                <Item id="Decrease Line Indent" name="Behúzás csökkentése"/>
+                <Item id="Find..." name="Keresés…"/>
+                <Item id="Find Next" name="Következő keresése"/>
+                <Item id="Find Previous" name="Előző keresése"/>
+                <Item id="Replace..." name="Csere…"/>
+                <Item id="Find in Files..." name="Keresés fájlokban…"/>
+                <Item id="Replace in Files..." name="Csere a fájlokban"/>
+                <Item id="Incremental Search" name="Böngészőstílusú (inkrementális) keresés"/>
+                <Item id="Go to..." name="Ugrás…"/>
+                <Item id="Select and Find Next" name="Kijelölés és következő keresése"/>
+                <Item id="Select and Find Previous" name="Kijelölés és előző keresése"/>
+                <Item id="Mark..." name="Kiemelés…"/>
+                <Item id="Toggle Bookmark" name="Könyvjelző hozzáadása vagy eltávolítása"/>
+                <Item id="Next Bookmark" name="Következő könyvjelző"/>
+                <Item id="Previous Bookmark" name="Előző könyvjelző"/>
+                <Item id="Clear All Bookmarks" name="Összes könyvjelző eltávolítása"/>
+                <Item id="Search Results Window" name="A keresési eredmények ablaka"/>
+                <Item id="Word wrap" name="Sorok tördelése"/>
+                <Item id="Show All Characters" name="Minden karakter megjelenítése"/>
+                <Item id="Show Indent Guide" name="Behúzásvezetők megjelenítése"/>
+                <Item id="Show Wrap Symbol" name="Sortörésszimbólum megjelenítése"/>
+                <Item id="Show End of Line" name="Sorvégjelek megjelenítése"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Nagyítás (Ctrl + görgetés felfelé)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Kicsinyítés (Ctrl + görgetés lefelé)"/>
+                <Item id="Restore Default Zoom" name="Alapértelmezett nagyítás visszaállítása"/>
+                <Item id="Toggle Full Screen Mode" name="Teljes képernyős mód"/>
+                <Item id="Distraction Free Mode" name="Ne zavarjanak mód"/>
+                <Item id="Function List" name="Függvénylista"/>
+                <Item id="Document List" name="Dokumentumlista"/>
+                <Item id="Folder as Workspace" name="Mappa munkaterületként"/>
+                <Item id="Summary..." name="Dokumentum összegzése…"/>
+                <Item id="Monitoring (tail -f)" name="Fájlfelügyelet (tail -f)"/>
+                <Item id="Always on Top" name="Mindig felül"/>
+                <Item id="Move to Other View" name="Áthelyezés másik nézetbe"/>
+                <Item id="Clone to Other View" name="Megnyitás másik nézetben is"/>
+                <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
+                <Item id="Unix (LF)" name="Unix (LF)"/>
+                <Item id="Macintosh (CR)" name="Macintosh (CR)"/>
+                <Item id="Preferences..." name="Gépház…"/>
+                <Item id="Style Configurator..." name="Stílusbeállítások…"/>
+                <Item id="Import style theme(s)..." name="Stílustémák importálása…"/>
+                <Item id="User-Defined" name="Felhasználói nyelv"/>
+                <Item id="Define your language..." name="Felhasználói nyelvek beállítása…"/>
+                <Item id="None (Normal Text)" name="Nincs (hagyományos szöveg)"/>
+                <Item id="Start Recording" name="Felvétel indítása"/>
+                <Item id="Stop Recording" name="Felvétel megállítása"/>
+                <Item id="Playback" name="Lejátszás"/>
+                <Item id="Run a Macro Multiple Times..." name="Makró többszöri futtatása…"/>
+                <Item id="Run..." name="Futtatás"/>
+                <Item id="Search on Internet" name="Keresés az interneten"/>
+                <Item id="Open in Default Viewer" name="Megnyitás a társított alkalmazásban"/>
+                <Item id="Windows..." name="Ablakok…"/>
+                <Item id="First Tab" name="Első fül"/>
+                <Item id="Next Tab" name="Következő fül"/>
+                <Item id="Previous Tab" name="Előző fül"/>
+                <Item id="Last Tab" name="Utolsó fül"/>
+                <Item id="Debug Info..." name="Hibakeresési adatok…"/>
+                <Item id="Command Line Arguments..." name="Parancssori paraméterek…"/>
+                <Item id="1st Style" name="1. stílusú kiemeléshez"/>
+                <Item id="1st Tab" name="1. fül"/>
+                <Item id="2nd Style" name="2. stílusú kiemeléshez"/>
+                <Item id="2nd Tab" name="2. fül"/>
+                <Item id="3rd Style" name="3. stílusú kiemeléshez"/>
+                <Item id="3rd Tab" name="3. fül"/>
+                <Item id="4th Style" name="4. stílusú kiemeléshez"/>
+                <Item id="4th Tab" name="4. fül"/>
+                <Item id="5th Style" name="5. stílusú kiemeléshez"/>
+                <Item id="5th Tab" name="5. fül"/>
+                <Item id="6th Tab" name="6. fül"/>
+                <Item id="7th Tab" name="7. fül"/>
+                <Item id="8th Tab" name="8. fül"/>
+                <Item id="9th Tab" name="9. fül"/>
+                <Item id="ANSI" name="ANSI"/>
+                <Item id="All Styles" name="Az összes, stílussal kiemelt másolása"/>
+                <Item id="Apply Color 1" name="1. fülszín alkalmazása"/>
+                <Item id="Apply Color 2" name="2. fülszín alkalmazása"/>
+                <Item id="Apply Color 3" name="3. fülszín alkalmazása"/>
+                <Item id="Apply Color 4" name="4. fülszín alkalmazása"/>
+                <Item id="Apply Color 5" name="5. fülszín alkalmazása"/>
+                <Item id="Auto-Completion" name="Automatikus kiegészítés"/>
+                <Item id="Begin/End Select" name="Kijelölés kezdőponttól/végpontig"/>
+                <Item id="Begin/End Select in Column Mode" name="Oszlopos kijelölés kezdőponttól/végpontig"/>
+                <Item id="Block Uncomment" name="Megjegyzésblokk feloldása"/>
+                <Item id="Change History" name="Változáselőzmények"/>
+                <Item id="Change Search Engine..." name="Keresőmotor módosítása…"/>
+                <Item id="Character Panel" name="Karaktertábla"/>
+                <Item id="Clear 1st Style" name="1. stílusú kiemelések eltávolítása"/>
+                <Item id="Clear 2nd Style" name="2. stílusú kiemelések eltávolítása"/>
+                <Item id="Clear 3rd Style" name="3. stílusú kiemelések eltávolítása"/>
+                <Item id="Clear 4th Style" name="4. stílusú kiemelések eltávolítása"/>
+                <Item id="Clear 5th Style" name="5. stílusú kiemelések eltávolítása"/>
+                <Item id="Clear Change History" name="Módosítási előzmények törlése"/>
+                <Item id="Clear Read-Only for All Documents" name="Az összes dokumentum csak olvasható beállításának törlése"/>
+                <Item id="Clear all Styles" name="Az összes, stílussal történt kiemelés eltávolítása"/>
+                <Item id="Clipboard History" name="Vágólapelőzmények"/>
+                <Item id="Close All Unchanged" name="Az összes változatlan bezárása"/>
+                <Item id="Close All but Pinned Documents" name="Az összes bezárása, KIVÉVE a kitűzötteket"/>
+                <Item id="Column Editor..." name="Oszlopszerkesztő…"/>
+                <Item id="Column Mode..." name="Oszlopos kijelölés…"/>
+                <Item id="Content Length Ascending" name="A tartalom hossza szerint növekvő sorrendben"/>
+                <Item id="Content Length Descending" name="A tartalom hossza szerint csökkenő sorrendben"/>
+                <Item id="Convert to ANSI" name="Átalakítás ANSI-kódolásra"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Átalakítás UTF-16 BE BOM-kódolásra"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Átalakítás UTF-16 LE BOM-kódolásra"/>
+                <Item id="Convert to UTF-8" name="Átalakítás UTF-8-kódolásra"/>
+                <Item id="Convert to UTF-8-BOM" name="Átalakítás UTF-8 BOM-kódolásra"/>
+                <Item id="Copy All File Paths" name="Minden elérési útvonal"/>
+                <Item id="Copy All Filenames" name="Minden fájlnév"/>
+                <Item id="Copy Bookmarked Lines" name="Könyvjelzős sorok másolása"/>
+                <Item id="Copy Current Dir. Path" name="A mappa útvonala"/>
+                <Item id="Copy Current Filename" name="A fájl neve"/>
+                <Item id="Copy to Clipboard" name="Másolás a vágólapra"/>
+                <Item id="Cut Bookmarked Lines" name="Könyvjelzős sorok kivágása"/>
+                <Item id="Date Time (customized)" name="Dátum és idő (egyéni)"/>
+                <Item id="Date Time (long)" name="Dátum és idő (hosszú)"/>
+                <Item id="Date Time (short)" name="Dátum és idő (rövid)"/>
+                <Item id="Document Map" name="Dokumentumtérkép"/>
+                <Item id="EOL to Space" name="Sorvégjelek szóközökké alakítása"/>
+                <Item id="Edge" name="Élek"/>
+                <Item id="Edit Popup ContextMenu" name="Felugró menü szerkesztése"/>
+                <Item id="Explorer" name="Megnyitás Fájlkezelőben"/>
+                <Item id="Find (Volatile) Next" name="Következő keresése (kurzor alatti szó)"/>
+                <Item id="Find (Volatile) Previous" name="Előző keresése (kurzor alatti szó)"/>
+                <Item id="Find Mark Style" name="„Keresés”-sel kiemelt találathoz"/>
+                <Item id="Find characters in range..." name="Keresés karaktertartományban…"/>
+                <Item id="Focus on Another View" name="Fókuszálás a másik nézetre"/>
+                <Item id="Fold All" name="Minden blokk összecsukása"/>
+                <Item id="Fold Current Level" name="Az aktuális blokk összecsukása"/>
+                <Item id="Function Completion" name="Függvénykiegészítés (nyelvfüggő)"/>
+                <Item id="Function Parameters Hint" name="Függvényparaméter-javaslatok"/>
+                <Item id="Function Parameters Next Hint" name="Következő függvényparaméter-javaslat"/>
+                <Item id="Function Parameters Previous Hint" name="Előző függvényparaméter-javaslat"/>
+                <Item id="Generate from files..." name="Létrehozás fájlokból…"/>
+                <Item id="Generate from selection into clipboard" name="Létrehozás a kijelölésből a vágólapra"/>
+                <Item id="Generate..." name="Létrehozás…"/>
+                <Item id="Go to Matching Brace" name="Ugrás a zárójel párjához"/>
+                <Item id="Go to Next Change" name="Ugrás a követező módosításhoz"/>
+                <Item id="Go to Previous Change" name="Ugrás az előző módosításhoz"/>
+                <Item id="Hide Lines" name="Sorok elrejtése"/>
+                <Item id="Import" name="Importálás…"/>
+                <Item id="Import plugin(s)..." name="Bővítmények importálása…"/>
+                <Item id="Indent" name="Behúzott"/>
+                <Item id="Inverse Bookmarks" name="Könyvjelzők megfordítása"/>
+                <Item id="Match Case Only" name="Csak kis- és nagybetű-egyezés esetén"/>
+                <Item id="Match Whole Word Only" name="Csak teljes szóegyezés esetén"/>
+                <Item id="Modified Time Ascending" name="Módosítás dátuma szerint növekvő sorrendben"/>
+                <Item id="Modified Time Descending" name="Módosítás dátuma szerint csökkenő sorrendben"/>
+                <Item id="Move Tab Backward" name="Fül hátrább mozgatása"/>
+                <Item id="Move Tab Forward" name="Fül előrébb mozgatása"/>
+                <Item id="Move to End" name="Fül legutolsó helyre mozgatása"/>
+                <Item id="Move to New Instance" name="Áthelyezés egy új alkalmazáspéldányba"/>
+                <Item id="Move to Start" name="Fül legelső helyre mozgatása"/>
+                <Item id="Name A to Z" name="Név szerint A-tól Z-ig"/>
+                <Item id="Name Z to A" name="Név szerint Z-től A-ig"/>
+                <Item id="Next Search Result" name="A keresési eredmények következő találata"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="A Notepad++ felhasználóinyelv-gyűjteménye"/>
+                <Item id="Open Containing Folder in Explorer" name="Tartalmazó mappa megnyitása"/>
+                <Item id="Open File" name="Fájl megnyitása"/>
+                <Item id="Open Folder as Workspace..." name="Mappa megnyitása munkaterületként…"/>
+                <Item id="Open Plugins Folder..." name="A bővítmények mappája…"/>
+                <Item id="Open User Defined Language folder..." name="A felhasználói nyelvek mappája…"/>
+                <Item id="Open in New Instance" name="Megnyitás egy új alkalmazáspéldányban is"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Beillesztés (csere) a könyvjelzős sorokba"/>
+                <Item id="Path A to Z" name="Elérési út szerint A-tól Z-ig"/>
+                <Item id="Path Completion" name="Elérésiútvonal-kiegészítés"/>
+                <Item id="Path Z to A" name="Elérési út szerint Z-től A-ig"/>
+                <Item id="Post-It" name="Cetlimód"/>
+                <Item id="Previous Search Result" name="A keresési eredmények előző találata"/>
+                <Item id="Project Panel 1" name="1. projektpanel"/>
+                <Item id="Project Panel 2" name="2. projektpanel"/>
+                <Item id="Project Panel 3" name="3. projektpanel"/>
+                <Item id="Project Panels" name="Projektpanelek"/>
+                <Item id="Proper Case (blend)" name="Csak A SzóKezdő Karakterek NagyBetűssé Alakítása"/>
+                <Item id="Randomize Line Order" name="Sorok rendezése véletlenszerűen"/>
+                <Item id="Read-Only for All Documents" name="Az összes dokumentum csak olvasható"/>
+                <Item id="Read-Only on Current Document" name="Az aktuális dokumentum csak olvasható"/>
+                <Item id="Remove Bookmarked Lines" name="Könyvjelzős sorok törlése"/>
+                <Item id="Remove Color" name="Egyéni fülszín eltávolítása"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Egymás után ismétlődő sorok törlése"/>
+                <Item id="Remove Duplicate Lines" name="Ismétlődő sorok törlése"/>
+                <Item id="Remove Empty Lines" name="Üres sorok eltávolítása"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Üres vagy üres karaktereket tartalmazó sorok eltávolítása"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Könyvjelző nélküli sorok törlése"/>
+                <Item id="Rename..." name="Átnevezés…"/>
+                <Item id="Reverse Line Order" name="Sorok sorrendjének megfordítása"/>
+                <Item id="Save a Copy As..." name="Másolat mentése…"/>
+                <Item id="Select All In-between {} [] or ()" name="A zárójelben lévő rész kijelölése – (), [], {}"/>
+                <Item id="Sentence case (blend)" name="Csak a mondatKezdő karakterek. NagyBetűssé alakítása"/>
+                <Item id="Shortcut Mapper" name="Billentyűparancs-összerendelések…"/>
+                <Item id="Show Non-Printing Characters" name="Nem nyomtatható karakterek megjelenítése"/>
+                <Item id="Show Space and Tab" name="Szóközök és tabulátorok megjelenítése"/>
+                <Item id="Single Line Uncomment" name="Sor megjegyzésének feloldása"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Sorok rendezése tizedes számok szerint növekvően (tizedesvessző alapján)"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Sorok rendezése tizedes számok szerint csökkenően (tizedesvessző alapján)"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Sorok rendezése tizedes számok szerint növekvően (tizedespont alapján)"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Sorok rendezése tizedes számok szerint csökkenően (tizedespont alapján)"/>
+                <Item id="Sort Lines As Integers Ascending" name="Sorok rendezése egész számok szerint növekvően"/>
+                <Item id="Sort Lines As Integers Descending" name="Sorok rendezése egész számok szerint csökkenően"/>
+                <Item id="Sort Lines By Length Ascending" name="Sorok rendezése hosszúság szerint növekvően"/>
+                <Item id="Sort Lines By Length Descending" name="Sorok rendezése hosszúság szerint csökkenően"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Sorok rendezése területi beállítások szerint"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Sorok rendezése területi beállítások szerinti fordított sorrendben"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Sorok rendezése betűrendben, kis- és nagybetűtől függetlenül"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Sorok rendezése fordított betűrendben, kis- és nagybetűtől függetlenül"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Sorok rendezése betűrendben"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Sorok rendezése fordított betűrendben"/>
+                <Item id="Space to TAB (All)" name="Szóközök tabulátorokká alakítása (összes)"/>
+                <Item id="Space to TAB (Leading)" name="Szóközök tabulátorokká alakítása (sor eleji)"/>
+                <Item id="Style All Occurrences of Token" name="Az összes előfordulás kiemelése"/>
+                <Item id="Synchronize Across Views" name="Nézetek közötti szinkronizálás"/>
+                <Item id="TAB to Space" name="Tabulátorok szóközökké alakítása"/>
+                <Item id="Tab" name="Tabulátor"/>
+                <Item id="Trim Leading Space" name="Sor eleji üres karakterek eltávolítása"/>
+                <Item id="Trim Leading and Trailing Space" name="Sor eleji és sorvégi üres karakterek eltávolítása"/>
+                <Item id="Trim Trailing Space" name="Sorvégi üres karakterek eltávolítása"/>
+                <Item id="Trim both and EOL to Space" name="A sor eleji és -végi üres karakterek eltávolítása, ill. a sorvégjelek szóközökké alakítása"/>
+                <Item id="Type A to Z" name="Típus szerint A-tól Z-ig"/>
+                <Item id="Type Z to A" name="Típus szerint Z-től A-ig"/>
+                <Item id="UTF-16 BE BOM" name="UTF-16 BE BOM"/>
+                <Item id="UTF-16 LE BOM" name="UTF-16 LE BOM"/>
+                <Item id="UTF-8" name="UTF-8"/>
+                <Item id="UTF-8-BOM" name="UTF-8 BOM"/>
+                <Item id="Undo the Latest Added Multi-Select" name="A legutóbbi többszörös kijelölés visszavonása"/>
+                <Item id="Unfold All" name="Minden blokk kibontása"/>
+                <Item id="Unfold Current Level" name="Az aktuális blokk kibontása"/>
+                <Item id="Validate shortcuts.xml" name="A shortcuts.xml érvényesítése"/>
+                <Item id="Word Completion" name="Szókiegészítés (dokumentumfüggő)"/>
+                <Item id="Backup on Save" name="Biztonsági mentés fájlmentéskor"/>
+                <Item id="Auto-Indent" name="Automatikus behúzás"/>
+                <Item id="Print" name="Nyomtatás…"/>
+                <Item id="Open" name="Megnyitás…"/>
+                <Item id="Open:" name="Nyitóelem(ek):"/>
+                <Item id="Summary" name="Dokumentum összegzése…"/>
+                <Item id="Multi-line" name="Többsoros elrendezés"/>
+                <Item id="Vertical" name="Függőleges megjelenítés"/>
+                <Item id="None" name="Nincs"/>
+                <Item id="Replace" name="Csere…"/>
+                <Item id="Replace All" name="Az összes cseréje"/>
+                <Item id="Find" name="Keresés…"/>
+                <Item id="Find:" name="Keresés:"/>
+                <Item id="Simple" name="Egyszerű"/>
+                <Item id="Edit..." name="Szerkesztés"/>
+                <Item id="Preferences" name="Gépház…"/>
+                <Item id="Count" name="Számlálás"/>
+                <Item id="Find All in Current Document" name="Az összes keresése ebben a dokumentumban"/>
+                <Item id="Find All in All Opened Documents" name="Keresés a megnyitott dokumentumokban"/>
+                <Item id="Replace All in All Opened Documents" name="Csere a megnyitott dokumentumokban"/>
+                <Item id="Mark All" name="Az összes kiemelése"/>
+                <Item id="Mark" name="Kiemelés…"/>
+                <Item id="Find what:" name="Keresendő:"/>
+                <Item id="Replace with:" name="Csere erre:"/>
+                <Item id="Direction" name="Keresés iránya"/>
+                <Item id="Search Mode" name="Keresési mód"/>
+                <Item id="Transparency" name="Átlátszóság"/>
+                <Item id="On losing focus" name="Fókusz elvesztésekor"/>
+                <Item id="Always" name="Mindig"/>
+                <Item id="Match whole word only" name="Csak teljes szóegyezés esetén"/>
+                <Item id="Match case" name="Kis- és nagybetűk megkülönböztetése"/>
+                <Item id="Wrap around" name="Körkörös keresés"/>
+                <Item id="In selection" name="A kijelölésben"/>
+                <Item id="Bookmark line" name="Könyvjelzők hozzáadása/eltávolítása"/>
+                <Item id="Purge for each search" name="Új kiemelés(ek) minden kereséskor"/>
+                <Item id=". matches newline" name="A pont (.) „újsor”-t is jelent"/>
+                <Item id="Up" name="Visszafelé"/>
+                <Item id="Down" name="Előre"/>
+                <Item id="Normal" name="Hagyományos"/>
+                <Item id="Regular expression" name="Reguláris kifejezés"/>
+                <Item id="Cancel" name="Mégse"/>
+                <Item id="Update Silently" name="Figyelmeztetés nélküli fájlfrissítés"/>
+                <Item id="Custom Backup Directory" name="Egyéni mappa a biztonsági mentésekhez"/>
+                <Item id="Smart Highlighting" name="Intelligens kiemelés"/>
+                <Item id="Current Line Indicator" name="Aktuálissor-jelölés"/>
+                <Item id="Highlight Background" name="Háttérkiemelés"/>
+                <Item id="Frame" name="Keret"/>
+                <Item id="Large File Restriction" name="Nagyméretű fájlok korlátozásai"/>
+                <Item id="Allow Auto-completion" name="Automatikus kiegészítés engedélyezése"/>
+                <Item id="Allow Smart Highlighting" name="Intelligens kiemelés engedélyezése"/>
+                <Item id="Allow Brace Match" name="Zárójel-illeszkedés engedélyezése"/>
+                <Item id="Yes" name="Igen"/>
+                <Item id="Yes to All" name="Igen, mindet"/>
+                <Item id="No" name="Nem"/>
+                <Item id="Always Yes" name="Igen, mindig"/>
+                <Item id="Paste HTML Content" name="HTML-tartalom beillesztése"/>
+                <Item id="Copy Binary Content" name="Bináris tartalom másolása"/>
+                <Item id="Cut Binary Content" name="Bináris tartalom kivágása"/>
+                <Item id="Paste Binary Content" name="Bináris tartalom beillesztése"/>
+                <Item id="Text Direction RTL" name="Szövegirány: jobbról balra"/>
+                <Item id="Text Direction LTR" name="Szövegirány: balról jobbra"/>
+                <Item id="Black" name="Fekete"/>
+                <Item id="Red" name="Piros"/>
+                <Item id="Green" name="Zöld"/>
+                <Item id="Blue" name="Kék"/>
+                <Item id="Purple" name="Lila"/>
+                <Item id="Cyan" name="Cián"/>
+                <Item id="Olive" name="Olajzöld"/>
+                <Item id="Customized" name="Egyedi"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

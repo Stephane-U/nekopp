@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Breton (Brezhoneg), imported from Notepad++'s
+     breton.xml by packaging/import-npp-localization.py.
+     263 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Brezhoneg" english="Breton" filename="breton.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Restr"/>
+                <Item id="Edit" name="Aozañ"/>
+                <Item id="Search" name="Klask"/>
+                <Item id="View" name="Diskouez"/>
+                <Item id="Encoding" name="Enkodañ"/>
+                <Item id="Language" name="Yezh"/>
+                <Item id="Settings" name="Arventennoù"/>
+                <Item id="Tools" name="Ostilhoù"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="Sekutiñ"/>
+                <Item id="Plugins" name="Lugantoù"/>
+                <Item id="Window" name="Prenestr"/>
+                <Item id="New" name="Nevez"/>
+                <Item id="Open..." name="Digeriñ"/>
+                <Item id="Save" name="Enrollañ"/>
+                <Item id="Save As..." name="Enrollañ dindan..."/>
+                <Item id="Save All" name="Enrollañ pep-tra"/>
+                <Item id="Close" name="Serriñ"/>
+                <Item id="Close All" name="Serriñ pep-tra"/>
+                <Item id="Close All to the Left" name="Serriñ pep-tra war-gleiz"/>
+                <Item id="Close All to the Right" name="Serriñ pep-tra war-zehoù"/>
+                <Item id="Reload from Disk" name="Adkargañ adalek an disk"/>
+                <Item id="Load Session..." name="Kargañ an dalc'h"/>
+                <Item id="Save Session..." name="Enrollañ an dalc'h..."/>
+                <Item id="Move to Recycle Bin" name="Kas d'ar pod-lastez"/>
+                <Item id="Print..." name="Moullañ..."/>
+                <Item id="Print Now" name="Moullañ bremañ"/>
+                <Item id="Exit" name="Kuitaat"/>
+                <Item id="Undo" name="Nullañ"/>
+                <Item id="Redo" name="Adober"/>
+                <Item id="Cut" name="Troc'hañ"/>
+                <Item id="Copy" name="Eilañ"/>
+                <Item id="Paste" name="Pegañ"/>
+                <Item id="Delete" name="Dilemel"/>
+                <Item id="Select All" name="Diuzañ pep-tra"/>
+                <Item id="Duplicate Current Line" name="Eiladiñ al linenn-red"/>
+                <Item id="Join Lines" name="Stagañ linennoù"/>
+                <Item id="Split Lines" name="Skejañ al linennoù"/>
+                <Item id="Move Up Current Line" name="Fiñval war-grec'h al linenn-red"/>
+                <Item id="Move Down Current Line" name="Fiñval war-draoñ al linenn-red"/>
+                <Item id="Insert Blank Line Above Current" name="Enlakaat ul linenn wenn a-us al linenn-red"/>
+                <Item id="Insert Blank Line Below Current" name="Enlakaat ul linenn wenn dindan al linenn-red"/>
+                <Item id="Toggle Single Line Comment" name="Leuskel evezhiadennoù pe get"/>
+                <Item id="Single Line Comment" name="Evezhiadenniñ (mod linenn)"/>
+                <Item id="Block Comment" name="Evezhiadenniñ ar bloc'had"/>
+                <Item id="UPPERCASE" name="E lizherennoù 'BRAS'"/>
+                <Item id="lowercase" name="E lizherennoù 'munut'"/>
+                <Item id="Proper Case" name="Lizherennoù Bras E-Barzh An Titloù"/>
+                <Item id="Sentence case" name="Lizherennoù bras e deroù ar frazennoù"/>
+                <Item id="Increase Line Indent" name="Brasaat linenn an endantadur"/>
+                <Item id="Decrease Line Indent" name="Bihanaat linenn an endantadur"/>
+                <Item id="Find..." name="Kavout..."/>
+                <Item id="Find Next" name="Da-heul"/>
+                <Item id="Find Previous" name="Kent"/>
+                <Item id="Replace..." name="Erlec'hiañ..."/>
+                <Item id="Find in Files..." name="Kavout er restroù"/>
+                <Item id="Replace in Files..." name="Erlec'hiañ er restroù"/>
+                <Item id="Incremental Search" name="Klask enkremantel"/>
+                <Item id="Go to..." name="Mont da..."/>
+                <Item id="Select and Find Next" name="Diuzañ ha kavout an hini da-heul"/>
+                <Item id="Select and Find Previous" name="Diuzañ ha kavout an hini kent"/>
+                <Item id="Mark..." name="Merkañ..."/>
+                <Item id="Toggle Bookmark" name="Lakaat/Tennañ Sined"/>
+                <Item id="Next Bookmark" name="Sined da-heul"/>
+                <Item id="Previous Bookmark" name="Sined kent"/>
+                <Item id="Clear All Bookmarks" name="Diverkañ an holl sinedoù"/>
+                <Item id="Search Results Window" name="Prenestr disoc'hoù an enklaskoù"/>
+                <Item id="Word wrap" name="Goloiñ ar gerioù"/>
+                <Item id="Show All Characters" name="Diskouez an holl arouezioù"/>
+                <Item id="Show Indent Guide" name="Diskouez an heñcher endantadur"/>
+                <Item id="Show Wrap Symbol" name="Diskouez an arouezioù troc'hañ linennoù"/>
+                <Item id="Show End of Line" name="Diskouez an holl arouezioù e fin al linenn"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zoumiñ (Ktrl+Rodellig al logodenn war-grec'h)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Dizoumiñ (Ktrl+Rodellig al logodenn war-draoñ)"/>
+                <Item id="Restore Default Zoom" name="Adlakaat ar zoum dre ziouer"/>
+                <Item id="Toggle Full Screen Mode" name="Enaouiñ/Lazhañ ar mod skramm-leun"/>
+                <Item id="Function List" name="Listenn an arc'hweladurioù"/>
+                <Item id="Folder as Workspace" name="Doser evel spas-labour"/>
+                <Item id="Summary..." name="Berradenn..."/>
+                <Item id="Monitoring (tail -f)" name="Mererezh renabl (tail -f)"/>
+                <Item id="Always on Top" name="Dirak dalc'hmat"/>
+                <Item id="Move to Other View" name="Fiñval er mod-gwelet all"/>
+                <Item id="Clone to Other View" name="Klonañ d'ar mod-gwelet all"/>
+                <Item id="Windows (CR LF)" name="Emdreiñ e stumm Windows (CR LF)"/>
+                <Item id="Unix (LF)" name="Emdreiñ e stumm Unix (LF)"/>
+                <Item id="Macintosh (CR)" name="Emdreiñ e stumm Macintosh (CR)"/>
+                <Item id="Preferences..." name="Arventennoù..."/>
+                <Item id="Style Configurator..." name="Kefluniadur stil..."/>
+                <Item id="Import style theme(s)..." name="Emporzhiañ un tem(où)..."/>
+                <Item id="User-Defined" name="Termenet gant an implijader"/>
+                <Item id="Define your language..." name="Termenit ho yezh..."/>
+                <Item id="Start Recording" name="Stagañ gant an enrollañ"/>
+                <Item id="Stop Recording" name="Paouez da enrollañ"/>
+                <Item id="Playback" name="Adlenn ar makro"/>
+                <Item id="Run a Macro Multiple Times..." name="Sevenniñ ur makro dibaouez..."/>
+                <Item id="Run..." name="Sekutiñ"/>
+                <Item id="Search on Internet" name="Klask e-barzh ar Genrouedad"/>
+                <Item id="Open in Default Viewer" name="Digeriñ er Gweler dre ziouer"/>
+                <Item id="Next Tab" name="Ivinell da-heul"/>
+                <Item id="Previous Tab" name="Ivinell gent"/>
+                <Item id="Debug Info..." name="Titouroù diveugiñ..."/>
+                <Item id="Command Line Arguments..." name="Arguzennoù al linenn-urzhiad..."/>
+                <Item id="1st Style" name="Stil 1añ"/>
+                <Item id="1st Tab" name="Ivinell 1añ"/>
+                <Item id="2nd Style" name="2eil stil"/>
+                <Item id="2nd Tab" name="2eil ivinell"/>
+                <Item id="3rd Style" name="3de stil"/>
+                <Item id="3rd Tab" name="3de ivinell"/>
+                <Item id="4th Style" name="4re stil"/>
+                <Item id="4th Tab" name="4re ivinell"/>
+                <Item id="5th Style" name="5vet stil"/>
+                <Item id="5th Tab" name="5vet ivinell"/>
+                <Item id="6th Tab" name="6vet ivinell"/>
+                <Item id="7th Tab" name="7vet ivinell"/>
+                <Item id="8th Tab" name="8vet ivinell"/>
+                <Item id="9th Tab" name="9vet ivinell"/>
+                <Item id="Auto-Completion" name="Em-glokaat"/>
+                <Item id="Begin/End Select" name="Deroù/Fin an diuzañ"/>
+                <Item id="Block Uncomment" name="Dievezhiedennañ ar bloc'had"/>
+                <Item id="Change Search Engine..." name="Cheñch lusker enklask..."/>
+                <Item id="Character Panel" name="Panell an arouezioù"/>
+                <Item id="Clear 1st Style" name="Diverkañ ar stil 1añ"/>
+                <Item id="Clear 2nd Style" name="Diverkañ an 2eil stil"/>
+                <Item id="Clear 3rd Style" name="Diverkañ an 3de stil"/>
+                <Item id="Clear 4th Style" name="Diverkañ ar 4re stil"/>
+                <Item id="Clear 5th Style" name="Diverkañ ar 5vet stil"/>
+                <Item id="Clear all Styles" name="Diverkañ an holl stiloù"/>
+                <Item id="Clipboard History" name="Roll-istor ar golver"/>
+                <Item id="Close All Unchanged" name="Serriñ an holl chomet dicheñch"/>
+                <Item id="Column Editor..." name="Aozer kolonennoù..."/>
+                <Item id="Column Mode..." name="Mod kolonenn..."/>
+                <Item id="Convert to ANSI" name="Emdreiñ e ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Emdreiñ e UCS-2 BE BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Emdreiñ e UCS-2 LE BOM"/>
+                <Item id="Convert to UTF-8" name="Emdreiñ e UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Emdreiñ e UTF-8-BOM"/>
+                <Item id="Copy Bookmarked Lines" name="Eilañ al linennoù sinedet"/>
+                <Item id="Copy Current Dir. Path" name="Eilañ an doser-red er golver"/>
+                <Item id="Copy Current Filename" name="Eilañ an anv-restr-red er golver"/>
+                <Item id="Copy to Clipboard" name="Eilañ er golver"/>
+                <Item id="Cut Bookmarked Lines" name="Troc'hañ al linennoù sinedet"/>
+                <Item id="Document Map" name="Kartenn an teuliad"/>
+                <Item id="EOL to Space" name="Lamm-linennoù d'ar spasoù"/>
+                <Item id="Edit Popup ContextMenu" name="Aozañ al lañser kendestennel"/>
+                <Item id="Explorer" name="Ergerzhout"/>
+                <Item id="Find (Volatile) Next" name="Askellek da-heul"/>
+                <Item id="Find (Volatile) Previous" name="Askellek kent"/>
+                <Item id="Find Mark Style" name="Kavout ar stil"/>
+                <Item id="Find characters in range..." name="Kavout an arouezioù er bladigenn..."/>
+                <Item id="Focus on Another View" name="Tremen d'ar mod-gwelet all"/>
+                <Item id="Fold All" name="Plegañ pep-tra"/>
+                <Item id="Fold Current Level" name="Plegañ ar bloc'had linenn-red"/>
+                <Item id="Function Completion" name="Klokadur arc'hweladurioù"/>
+                <Item id="Function Parameters Hint" name="Lagadennoù arventennoù an arc'hweladurioù"/>
+                <Item id="Generate from files..." name="Genel diwar ar restroù..."/>
+                <Item id="Generate from selection into clipboard" name="Genel e-barzh ar golver diwar an diuzadenn"/>
+                <Item id="Generate..." name="Genel..."/>
+                <Item id="Go to Matching Brace" name="Mont d'ar vriataenn '{}' a genglot"/>
+                <Item id="Hide Lines" name="Kuzhaat al linennoù"/>
+                <Item id="Import" name="Emporzhiañ..."/>
+                <Item id="Import plugin(s)..." name="Emporzhiañ al lugant(où)..."/>
+                <Item id="Indent" name="Endantet"/>
+                <Item id="Inverse Bookmarks" name="Eilpennañ ar sinedoù"/>
+                <Item id="Match Whole Word Only" name="Ger klok hepken"/>
+                <Item id="Move Tab Backward" name="Fiñval war-gil an ivinell"/>
+                <Item id="Move Tab Forward" name="Fiñval war-raok an ivinell"/>
+                <Item id="Move to New Instance" name="Fiñval d'an iñstañs nevez"/>
+                <Item id="Next Search Result" name="Disoc'h an enklask da-heul"/>
+                <Item id="Open Containing Folder in Explorer" name="Digeriñ an doser endelc'her e-barzh an Ergerzher"/>
+                <Item id="Open File" name="Digeriñ ar restr"/>
+                <Item id="Open Folder as Workspace..." name="Digeriñ an doser evel ur spas-labour..."/>
+                <Item id="Open Plugins Folder..." name="Digeriñ doser al lugantoù..."/>
+                <Item id="Open User Defined Language folder..." name="Digeriñ doser yezhoù an implijader..."/>
+                <Item id="Open in New Instance" name="Digeriñ en un iñstañs nevez"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Pegañ (erlec'hiañ) al linennoù sinedet"/>
+                <Item id="Path Completion" name="Klokadur an hent evit tizhout ar restr"/>
+                <Item id="Post-It" name="Post-it"/>
+                <Item id="Previous Search Result" name="Disoc'h an enklask kent"/>
+                <Item id="Project Panel 1" name="Panell ar raktres #1"/>
+                <Item id="Project Panel 2" name="Panell ar raktres #2"/>
+                <Item id="Project Panel 3" name="Panell ar raktres #3"/>
+                <Item id="Proper Case (blend)" name="Lizherennoù Bras E-Barzh An Titloù (ket ken strizh)"/>
+                <Item id="Read-Only on Current Document" name="Termeniñ al Lenn-Hepken"/>
+                <Item id="Remove Bookmarked Lines" name="Dilemel al linennoù sinedet"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Dilemel al linennoù lerc'h-ouzh-lerc'h"/>
+                <Item id="Remove Empty Lines" name="Dilemel al linennoù goullo"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Dilemel al linennoù goullo (en ur enderc'hel an arouezioù gwenn)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Dilemel al linennoù amsinedet"/>
+                <Item id="Rename..." name="Adenvel..."/>
+                <Item id="Save a Copy As..." name="Enrollañ un eilad evel..."/>
+                <Item id="Select All In-between {} [] or ()" name="Diuzañ pep-tra etre 2 vriataenn '{}'"/>
+                <Item id="Sentence case (blend)" name="Lizherennoù bras e deroù ar frazennoù (ket ken strizh)"/>
+                <Item id="Shortcut Mapper" name="Berradurioù-klavier..."/>
+                <Item id="Show Space and Tab" name="Diskouez an holl spasoù hag an taolennataoù"/>
+                <Item id="Single Line Uncomment" name="Dievezhiedennañ (mod linenn)"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Rummañ al linennoù dre zegel (virgulenn) war-greskiñ"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Rummañ al linennoù dre zegel (virgulenn) war-zigreskiñ"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Rummañ al linennoù dre zegel (pik) war-greskiñ"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Rummañ al linennoù dre zegel (pik) war-zigreskiñ"/>
+                <Item id="Sort Lines As Integers Ascending" name="Rummañ al linennoù dre anterinoù war-greskiñ"/>
+                <Item id="Sort Lines As Integers Descending" name="Rummañ al linennoù dre anterinoù war-zigreskiñ"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Rummañ al linennoù dre urzh al Leksikografiezh war-greskiñ"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Rummañ al linennoù dre urzh al Leksikografiezh war-zigreskiñ"/>
+                <Item id="Space to TAB (All)" name="Emdreiñ ar spasoù e taolennataoù (pep-tra)"/>
+                <Item id="Space to TAB (Leading)" name="Emdreiñ ar spasoù e taolennataoù (e deroù)"/>
+                <Item id="TAB to Space" name="Emdreiñ an taolennataoù e spasoù"/>
+                <Item id="Trim Leading Space" name="Tennañ ar spasoù e deroù al linennoù"/>
+                <Item id="Trim Leading and Trailing Space" name="Tennañ ar spasoù e deroù hag e fin al linennoù"/>
+                <Item id="Trim Trailing Space" name="Tennañ ar spasoù e fin al linennoù"/>
+                <Item id="Trim both and EOL to Space" name="Dilemel ar gwennoù hag al lamm-linennoù diret"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 BE BOM"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 LE BOM"/>
+                <Item id="Unfold All" name="Diblegañ pep-tra"/>
+                <Item id="Unfold Current Level" name="Diblegañ ar bloc'had linenn-red"/>
+                <Item id="Word Completion" name="Klokadur gerioù"/>
+                <Item id="Backup on Save" name="Adsevel diwar an enrolladenn"/>
+                <Item id="Print" name="Moullañ..."/>
+                <Item id="Open" name="Digeriñ"/>
+                <Item id="Open:" name="Digeriñ:"/>
+                <Item id="Summary" name="Berradenn..."/>
+                <Item id="None" name="Hini ebet"/>
+                <Item id="Replace" name="Erlec'hiañ..."/>
+                <Item id="Replace All" name="Erlec'hiañ pep-tra"/>
+                <Item id="Find" name="Kavout..."/>
+                <Item id="Edit..." name="Aozañ"/>
+                <Item id="Preferences" name="Arventennoù..."/>
+                <Item id="Count" name="Kontañ"/>
+                <Item id="Find All in Current Document" name="Kavout pep-tra en teuliad-red"/>
+                <Item id="Find All in All Opened Documents" name="Kavout en holl restroù digoret"/>
+                <Item id="Replace All in All Opened Documents" name="Erlec'hiañ pep-tra e kement restr digor"/>
+                <Item id="Mark All" name="Merkañ pep-tra"/>
+                <Item id="Mark" name="Merkañ..."/>
+                <Item id="Find what:" name="Klask war:"/>
+                <Item id="Replace with:" name="Erlec'hiañ gant:"/>
+                <Item id="Direction" name="Tuadur"/>
+                <Item id="Search Mode" name="Mod klask"/>
+                <Item id="Transparency" name="Treuzwelusted"/>
+                <Item id="On losing focus" name="Pa goll ar fokus"/>
+                <Item id="Always" name="Dalc'hmat"/>
+                <Item id="Match whole word only" name="Ger klok hepken"/>
+                <Item id="Match case" name="Doujañ d'ar skritur"/>
+                <Item id="Wrap around" name="Bouklañ"/>
+                <Item id="In selection" name="En diuzadenn"/>
+                <Item id="Bookmark line" name="Sinedañ al linennoù"/>
+                <Item id="Purge for each search" name="Spurjañ da bep enklask"/>
+                <Item id=". matches newline" name=". a genglot gant linennoù nevez"/>
+                <Item id="Up" name="Krec'h"/>
+                <Item id="Down" name="Traoñ"/>
+                <Item id="Normal" name="Normal"/>
+                <Item id="Regular expression" name="Troienn-reoliata"/>
+                <Item id="Cancel" name="Nullañ"/>
+                <Item id="Update Silently" name="Hizivaat hep trouz ebet"/>
+                <Item id="Custom Backup Directory" name="Kavlec'h adsevel personelaet"/>
+                <Item id="Smart Highlighting" name="Sklaerijennadur speredek"/>
+                <Item id="Yes" name="Ya"/>
+                <Item id="Yes to All" name="Ya da bep-tra"/>
+                <Item id="No" name="Ket"/>
+                <Item id="Paste HTML Content" name="Pegañ an endalc'had HTML"/>
+                <Item id="Copy Binary Content" name="Eilañ an endalc'had daouel"/>
+                <Item id="Cut Binary Content" name="Troc'hañ an endalc'had daouel"/>
+                <Item id="Paste Binary Content" name="Pegañ an endalc'had daouel"/>
+                <Item id="Text Direction RTL" name="Tuadur an destenn RTL"/>
+                <Item id="Text Direction LTR" name="Tuadur an destenn LTR"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

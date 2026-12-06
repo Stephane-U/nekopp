@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Latvian (Latviešu), imported from Notepad++'s
+     latvian.xml by packaging/import-npp-localization.py.
+     232 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Latviešu" english="Latvian" filename="latvian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Fails"/>
+                <Item id="Edit" name="Labot"/>
+                <Item id="Search" name="Meklēt"/>
+                <Item id="View" name="Skats"/>
+                <Item id="Encoding" name="Kodējums"/>
+                <Item id="Language" name="Valoda"/>
+                <Item id="Settings" name="Iestatījumi"/>
+                <Item id="Macro" name="Makrokomandas"/>
+                <Item id="Run" name="Palaist"/>
+                <Item id="Plugins" name="Spraudņi"/>
+                <Item id="Window" name="Cilnes"/>
+                <Item id="New" name="Jauns"/>
+                <Item id="Open..." name="Atvērt"/>
+                <Item id="Save" name="Saglabāt"/>
+                <Item id="Save As..." name="Saglabāt kā..."/>
+                <Item id="Save All" name="Saglabāt visus"/>
+                <Item id="Close" name="Aizvērt"/>
+                <Item id="Close All" name="Aizvērt visus"/>
+                <Item id="Close All to the Left" name="Aizvērt tos, kuri pa kreisi"/>
+                <Item id="Close All to the Right" name="Aizvērt tos, kuri pa labi"/>
+                <Item id="Reload from Disk" name="Ielasīt failu vēlreiz"/>
+                <Item id="Load Session..." name="Ielasīt sesiju..."/>
+                <Item id="Save Session..." name="Saglabāt sesiju..."/>
+                <Item id="Move to Recycle Bin" name="Izdzēst pavisam (no diska)"/>
+                <Item id="Print..." name="Drukāt..."/>
+                <Item id="Print Now" name="Drukāt tūlīt"/>
+                <Item id="Exit" name="Iziet"/>
+                <Item id="Undo" name="Atsaukt"/>
+                <Item id="Redo" name="Atcelt atsaukšanu"/>
+                <Item id="Cut" name="Izgriezt"/>
+                <Item id="Copy" name="Kopēt"/>
+                <Item id="Paste" name="Ielīmēt"/>
+                <Item id="Delete" name="Izdzēst"/>
+                <Item id="Select All" name="Iezīmēt visu"/>
+                <Item id="Duplicate Current Line" name="Pavairot esošo rindu"/>
+                <Item id="Join Lines" name="Apvienot rindas"/>
+                <Item id="Split Lines" name="Sadalīt rindas"/>
+                <Item id="Move Up Current Line" name="Pārvietot rindu augšup"/>
+                <Item id="Move Down Current Line" name="Pārvietot rindu lejup"/>
+                <Item id="Insert Blank Line Above Current" name="Ievietot tukšu rindu pirms dotās rindas"/>
+                <Item id="Insert Blank Line Below Current" name="Ievietot tukšu rindu aiz dotās rindas"/>
+                <Item id="Toggle Single Line Comment" name="Ieslēgt/izlēgt rindu kā paskaidrojumu"/>
+                <Item id="Single Line Comment" name="Pievienot paskaidrojuma zīmi"/>
+                <Item id="Block Comment" name="Izveidot paskaidrojumu bloku"/>
+                <Item id="UPPERCASE" name="LIELIE BURTI"/>
+                <Item id="lowercase" name="mazie burti"/>
+                <Item id="Increase Line Indent" name="Palielināt atkāpi"/>
+                <Item id="Decrease Line Indent" name="Samazināt atkāpi"/>
+                <Item id="Find..." name="Atrast ..."/>
+                <Item id="Find Next" name="Atrast nākošo"/>
+                <Item id="Find Previous" name="Atrast iepriekšējo"/>
+                <Item id="Replace..." name="Aizstāt ..."/>
+                <Item id="Find in Files..." name="Atrast failos"/>
+                <Item id="Replace in Files..." name="Aizstāt failos"/>
+                <Item id="Incremental Search" name="Ātrā meklēšana"/>
+                <Item id="Go to..." name="Iet uz ..."/>
+                <Item id="Select and Find Next" name="Atrast un izvēlēties nākošo"/>
+                <Item id="Select and Find Previous" name="Atrast un izvēlēties iepriekšējo"/>
+                <Item id="Mark..." name="Izcelt atrasto ..."/>
+                <Item id="Toggle Bookmark" name="Ievietot grāmatzīmi"/>
+                <Item id="Next Bookmark" name="Nākošā grāmatzīme"/>
+                <Item id="Previous Bookmark" name="Iepriekšējā grāmatzīme"/>
+                <Item id="Clear All Bookmarks" name="Notīrīt visas grāmatzīmes"/>
+                <Item id="Search Results Window" name="Meklēšanas rezultātu logs"/>
+                <Item id="Word wrap" name="Vārdu aplaušana"/>
+                <Item id="Show All Characters" name="Rādīt visas rakstzīmes"/>
+                <Item id="Show Indent Guide" name="Rādīt atkāpju ceļvedi"/>
+                <Item id="Show Wrap Symbol" name="Rādīt aplaušanas simbolu"/>
+                <Item id="Show End of Line" name="Rādīt rindu beigas (EOL)"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Tuvināt Ctrl+peles rullītis uz augšu"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Tālināt Ctrl+peles rullītis uz leju"/>
+                <Item id="Restore Default Zoom" name="Atjaunot noklusēto attālumu"/>
+                <Item id="Toggle Full Screen Mode" name="Pārslēgties uz pilnekrāna režīmu"/>
+                <Item id="Function List" name="Funkciju saraksts"/>
+                <Item id="Summary..." name="Kopsavilkums..."/>
+                <Item id="Always on Top" name="Vienmēr virspusē"/>
+                <Item id="Move to Other View" name="Pārvietot citā skatā"/>
+                <Item id="Clone to Other View" name="Klonēt citā skatā"/>
+                <Item id="Windows (CR LF)" name="Pārveidot Windows formātā"/>
+                <Item id="Unix (LF)" name="Pārveidot UNIX formātā"/>
+                <Item id="Macintosh (CR)" name="Pārveidot MAC formātā"/>
+                <Item id="Preferences..." name="Iestatījumi..."/>
+                <Item id="Style Configurator..." name="Stilu izveide..."/>
+                <Item id="Import style theme(s)..." name="Importēt motīvu(us) ..."/>
+                <Item id="User-Defined" name="Lietotāja definēta"/>
+                <Item id="Define your language..." name="Izveidot savu valodas aprakstu ..."/>
+                <Item id="Start Recording" name="Sākt ierakstīšanu"/>
+                <Item id="Stop Recording" name="Beigt ierakstīšanu"/>
+                <Item id="Playback" name="Atskaņot"/>
+                <Item id="Run a Macro Multiple Times..." name="Palaist makro komandu vairākas reizes..."/>
+                <Item id="Run..." name="Palaist"/>
+                <Item id="Next Tab" name="Nākošā cilne"/>
+                <Item id="Previous Tab" name="Iepriekšējā cilne"/>
+                <Item id="Command Line Arguments..." name="Komandrindas parametri..."/>
+                <Item id="1st Style" name="1. stils"/>
+                <Item id="1st Tab" name="1. cilne"/>
+                <Item id="2nd Style" name="2. stils"/>
+                <Item id="2nd Tab" name="2. cilne"/>
+                <Item id="3rd Style" name="3. stils"/>
+                <Item id="3rd Tab" name="3. cilne"/>
+                <Item id="4th Style" name="4. stils"/>
+                <Item id="4th Tab" name="4. cilne"/>
+                <Item id="5th Style" name="5. stils"/>
+                <Item id="5th Tab" name="5. cilne"/>
+                <Item id="6th Tab" name="6. cilne"/>
+                <Item id="7th Tab" name="7. cilne"/>
+                <Item id="8th Tab" name="8. cilne"/>
+                <Item id="9th Tab" name="9. cilne"/>
+                <Item id="ANSI" name="Kodēt ANSI kodējumā"/>
+                <Item id="Auto-Completion" name="Automātiskā pabeigšana"/>
+                <Item id="Begin/End Select" name="Sākt/beigt iezīmēt"/>
+                <Item id="Block Uncomment" name="Noņemt paskaidrojuma bloka zīmes"/>
+                <Item id="Character Panel" name="Rakstzīmes un simboli"/>
+                <Item id="Clear 1st Style" name="Notīrīt 1. stilu"/>
+                <Item id="Clear 2nd Style" name="Notīrīt 2. stilu"/>
+                <Item id="Clear 3rd Style" name="Notīrīt 3. stilu"/>
+                <Item id="Clear 4th Style" name="Notīrīt 4. stilu"/>
+                <Item id="Clear 5th Style" name="Notīrīt 5. stilu"/>
+                <Item id="Clear all Styles" name="Notīrīt visus stilus"/>
+                <Item id="Clipboard History" name="Starpliktuve"/>
+                <Item id="Column Editor..." name="Sleju redaktors..."/>
+                <Item id="Column Mode..." name="Sleju iezīmēšana ..."/>
+                <Item id="Convert to ANSI" name="Pārveidot ANSI kodējumā"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Pārveidot UCS-2 Big Endian kodējumā"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Pārveidot UCS-2 Little Endian kodējumā"/>
+                <Item id="Convert to UTF-8" name="Pārveidot UTF-8 kodējumā bez BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Pārveidot UTF-8 kodējumā"/>
+                <Item id="Copy Bookmarked Lines" name="Kopēt iegrāmatotās rindas"/>
+                <Item id="Copy Current Dir. Path" name="Pašreizējās mapes atrašanās vietu"/>
+                <Item id="Copy Current Filename" name="Pašreizējā faila nosaukumu"/>
+                <Item id="Cut Bookmarked Lines" name="Izgriezt iegrāmatotās rindas"/>
+                <Item id="Document Map" name="Samazināts kopskats"/>
+                <Item id="EOL to Space" name="Apvieno rindas ievietojot atstarpes"/>
+                <Item id="Edit Popup ContextMenu" name="Labot peles izvēlni"/>
+                <Item id="Explorer" name="ar „Windows Explorer”"/>
+                <Item id="Find (Volatile) Next" name="Atrast nākošo (nepastāvīgā meklēšana)"/>
+                <Item id="Find (Volatile) Previous" name="Atrast iepriekšējo (nepatstāvīgā meklēšana)"/>
+                <Item id="Find Mark Style" name="Atrast stilu"/>
+                <Item id="Find characters in range..." name="Meklēt pēc koda ..."/>
+                <Item id="Focus on Another View" name="Pāriet uz citu skatu"/>
+                <Item id="Fold All" name="Sakļaut visus"/>
+                <Item id="Fold Current Level" name="Sakļaut pašreizējo līmeni"/>
+                <Item id="Function Completion" name="Funkcijas pabeigšana"/>
+                <Item id="Function Parameters Hint" name="Funkcijas parametru priekšāteicējs"/>
+                <Item id="Go to Matching Brace" name="Iet uz saistīto atdalītāju"/>
+                <Item id="Hide Lines" name="Paslēpt rindas"/>
+                <Item id="Import" name="Importēt..."/>
+                <Item id="Import plugin(s)..." name="Importēt spradni(ņus) ..."/>
+                <Item id="Indent" name="Ar atkāpi"/>
+                <Item id="Inverse Bookmarks" name="Grāmatzīmes ielikt otrādi"/>
+                <Item id="Match Whole Word Only" name="Meklēt tikai kā pilnu vārdu"/>
+                <Item id="Move to New Instance" name="Pārvietot jaunā instancē (programmā)"/>
+                <Item id="Next Search Result" name="Nākošais meklēšanas rezultāts"/>
+                <Item id="Open in New Instance" name="Atvērt jaunā instancē (programmā)"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Ielīmēt (aizstājot) iegrāmatotās rindas"/>
+                <Item id="Path Completion" name="Pabeigt faila ceļu"/>
+                <Item id="Post-It" name="Noņemt rīkjoslu, izvēlnes un apmales"/>
+                <Item id="Previous Search Result" name="Iepriekšējais meklēšanas rezultāts"/>
+                <Item id="Project Panel 1" name="1. projekta panelis"/>
+                <Item id="Project Panel 2" name="2. projekta panelis"/>
+                <Item id="Project Panel 3" name="3. projekta panelis"/>
+                <Item id="Read-Only on Current Document" name="Iestatīt kā tikai-lasāmu"/>
+                <Item id="Remove Bookmarked Lines" name="Izdzēst iegrāmatotās rindas"/>
+                <Item id="Remove Empty Lines" name="Izmest tukšās rindas"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Izmest tukšās rindas (kurās ir tukšuma simboli)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Izmest neatzīmētās rindas"/>
+                <Item id="Rename..." name="Pārdēvēt..."/>
+                <Item id="Save a Copy As..." name="Saglabāt kopiju kā..."/>
+                <Item id="Select All In-between {} [] or ()" name="Iezīmēt visu starp atbilstošiem atdalītājiem"/>
+                <Item id="Shortcut Mapper" name="Īsceļu pārvaldnieks..."/>
+                <Item id="Show Space and Tab" name="Rādīt atstarpes un tabulācijas (TAB)"/>
+                <Item id="Single Line Uncomment" name="Noņemt paskaidrojuma zīmi"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Kārtot rindas pieaugošā secībā"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Kārtot rindas dilstošā secībā"/>
+                <Item id="Space to TAB (All)" name="Visas atstarpes uz tabulāciju"/>
+                <Item id="Space to TAB (Leading)" name="Sākuma atstarpes uz tabulāciju"/>
+                <Item id="TAB to Space" name="Tabulāciju uz atstarpi"/>
+                <Item id="Trim Leading Space" name="Nodzēst sākuma tukšumus"/>
+                <Item id="Trim Leading and Trailing Space" name="Nodzēst sākuma un beigu tukšumus"/>
+                <Item id="Trim Trailing Space" name="Nodzēst beigu tukšumus"/>
+                <Item id="Trim both and EOL to Space" name="Izmet liekos tukšumus un rindas"/>
+                <Item id="UTF-16 BE BOM" name="Kodēt UCS-2 Big Endian kodējumā"/>
+                <Item id="UTF-16 LE BOM" name="Kodēt UCS-2 Little Endian kodējumā"/>
+                <Item id="UTF-8" name="Kodēt UTF-8 kodējumā bez BOM (baitu secības marķiera)"/>
+                <Item id="UTF-8-BOM" name="Kodēt UTF-8 kodējumā"/>
+                <Item id="Unfold All" name="Izvērst visus"/>
+                <Item id="Unfold Current Level" name="Izvērst pašreizējo līmeni"/>
+                <Item id="Word Completion" name="Vārdu pabeigšana"/>
+                <Item id="Backup on Save" name="Dublējums"/>
+                <Item id="Print" name="Drukāt..."/>
+                <Item id="Open" name="Atvērt"/>
+                <Item id="Open:" name="Atverošā:"/>
+                <Item id="Summary" name="Kopsavilkums..."/>
+                <Item id="None" name="Neveidot"/>
+                <Item id="Replace" name="Aizstāt ..."/>
+                <Item id="Replace All" name="Aizstāt visus"/>
+                <Item id="Find" name="Atrast ..."/>
+                <Item id="Edit..." name="Labot"/>
+                <Item id="Preferences" name="Iestatījumi..."/>
+                <Item id="Count" name="Skaits"/>
+                <Item id="Find All in Current Document" name="Atrast visu pašreizējā dokumentā"/>
+                <Item id="Find All in All Opened Documents" name="Atrast visu visos atvētajos dokumentos"/>
+                <Item id="Replace All in All Opened Documents" name="Aizstāt visos atvērtajos dokumentos"/>
+                <Item id="Mark All" name="Atrast visus"/>
+                <Item id="Mark" name="Izcelt atrasto ..."/>
+                <Item id="Find what:" name="Ko atrast:"/>
+                <Item id="Replace with:" name="Aizstāt ar:"/>
+                <Item id="Direction" name="Virziens"/>
+                <Item id="Search Mode" name="Meklēšanas režīms"/>
+                <Item id="Transparency" name="Caurspīdīgums"/>
+                <Item id="On losing focus" name="Zaudējot fokusu"/>
+                <Item id="Always" name="Vienmēr"/>
+                <Item id="Match whole word only" name="Meklēt tikai kā pilnu vārdu"/>
+                <Item id="Match case" name="Saskaņot reģistru"/>
+                <Item id="Wrap around" name="Meklēt visā dokumentā"/>
+                <Item id="In selection" name="Izvēlētajā"/>
+                <Item id="Bookmark line" name="Atzīmēt rindu"/>
+                <Item id="Purge for each search" name="Mainīt stilu katrai meklēšanai"/>
+                <Item id=". matches newline" name=". arī jaunu rindu"/>
+                <Item id="Up" name="Atpakaļ"/>
+                <Item id="Down" name="Uz priekšu"/>
+                <Item id="Normal" name="Parastais"/>
+                <Item id="Regular expression" name="Regulārā izteiksme"/>
+                <Item id="Cancel" name="Atcelt"/>
+                <Item id="Update Silently" name="Atjaunināt klusi"/>
+                <Item id="Custom Backup Directory" name="Kopēja dublējumu mape"/>
+                <Item id="Paste HTML Content" name="Ievietot HTML saturu"/>
+                <Item id="Copy Binary Content" name="Kopēt bināro saturu"/>
+                <Item id="Cut Binary Content" name="Izgriezt bināro saturu"/>
+                <Item id="Paste Binary Content" name="Ievietot bināro saturu"/>
+                <Item id="Text Direction RTL" name="Teksta virziens RTL (no labās uz kreiso)"/>
+                <Item id="Text Direction LTR" name="Teksta virziens LTR (no kreisās uz labo)"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

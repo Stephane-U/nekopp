@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Tatar (Татарча), imported from Notepad++'s
+     tatar.xml by packaging/import-npp-localization.py.
+     258 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Татарча" english="Tatar" filename="tatar.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Файл"/>
+                <Item id="Edit" name="Төзәтү"/>
+                <Item id="Search" name="Эзләү"/>
+                <Item id="View" name="Шәкел"/>
+                <Item id="Encoding" name="Кодлау"/>
+                <Item id="Language" name="Синтакслар"/>
+                <Item id="Settings" name="Көйләүләр"/>
+                <Item id="Tools" name="Кораллар"/>
+                <Item id="Macro" name="Макрослар"/>
+                <Item id="Run" name="Җибәрү"/>
+                <Item id="Plugins" name="Плагиннар"/>
+                <Item id="Window" name="Тәрәзәләр"/>
+                <Item id="New" name="Яңа"/>
+                <Item id="Open..." name="Ачарга"/>
+                <Item id="Save" name="Сакларга"/>
+                <Item id="Save As..." name="Саклау рәвеше..."/>
+                <Item id="Save All" name="Бөтенесен сакларга"/>
+                <Item id="Close" name="Ябарга"/>
+                <Item id="Close All" name="Бөтенесен ябарга"/>
+                <Item id="Close All to the Left" name="Бөтен Сулдагыларын ябарга"/>
+                <Item id="Close All to the Right" name="Бөтен Уңдагыларын ябарга"/>
+                <Item id="Reload from Disk" name="Дисктан яңабаштан йөкләргә"/>
+                <Item id="Load Session..." name="Сессияны йөкләргә..."/>
+                <Item id="Save Session..." name="Сессияны сакларга..."/>
+                <Item id="Move to Recycle Bin" name="Файлны бетерергә (кәрзингә)"/>
+                <Item id="Print..." name="Бастыру..."/>
+                <Item id="Print Now" name="Бастырырга"/>
+                <Item id="Exit" name="Чыгу"/>
+                <Item id="Undo" name="Кире үзгәртергә"/>
+                <Item id="Redo" name="Кайтарырга"/>
+                <Item id="Cut" name="Кисеп алырга"/>
+                <Item id="Copy" name="Күчермә алырга"/>
+                <Item id="Paste" name="Куярга"/>
+                <Item id="Delete" name="Бетерергә"/>
+                <Item id="Select All" name="Бөтенесен аерырга"/>
+                <Item id="Duplicate Current Line" name="Хәзерге юлны кабатларга"/>
+                <Item id="Join Lines" name="Юлларны берләштерергә"/>
+                <Item id="Split Lines" name="Юлларны бүләргә"/>
+                <Item id="Move Up Current Line" name="Юлны өскә күчерергә"/>
+                <Item id="Move Down Current Line" name="Юлны аска күчерергә"/>
+                <Item id="Insert Blank Line Above Current" name="Хәзерге юлга кадәр буш юл куярга"/>
+                <Item id="Insert Blank Line Below Current" name="Хәзерге юлдан соң буш юл куярга"/>
+                <Item id="Toggle Single Line Comment" name="Юл аңлатмасын Сүн./Каб."/>
+                <Item id="Single Line Comment" name="Юлдан аңлатма ясарга"/>
+                <Item id="Block Comment" name="Аерылганнан аңлатма ясарга"/>
+                <Item id="UPPERCASE" name="БАШ ХӘРЕФЛӘР"/>
+                <Item id="lowercase" name="юл хәрефләр"/>
+                <Item id="Proper Case" name="Бөтенесе Баш хәрефтән"/>
+                <Item id="Sentence case" name="Җөмлә"/>
+                <Item id="Increase Line Indent" name="Табуляцияны куярга"/>
+                <Item id="Decrease Line Indent" name="Табуляцияны бетерергә"/>
+                <Item id="Find..." name="Табарга..."/>
+                <Item id="Find Next" name="Алга эзләргә"/>
+                <Item id="Find Previous" name="Элеккене эзләргә"/>
+                <Item id="Replace..." name="Алыштыру..."/>
+                <Item id="Find in Files..." name="Файлларда табарга"/>
+                <Item id="Replace in Files..." name="Файлларда алыштыру"/>
+                <Item id="Incremental Search" name="Җыя бару белән эзләү..."/>
+                <Item id="Go to..." name="Күчәргә монда..."/>
+                <Item id="Select and Find Next" name="Алдагы аерылганны эзләргә"/>
+                <Item id="Select and Find Previous" name="Элек аерылганны эзләргә"/>
+                <Item id="Mark..." name="Тамгалар..."/>
+                <Item id="Toggle Bookmark" name="Билге (куярга/алырга)"/>
+                <Item id="Next Bookmark" name="Киләсе Билгегә"/>
+                <Item id="Previous Bookmark" name="Үткән Билгегә"/>
+                <Item id="Clear All Bookmarks" name="Бөтен Билгеләрне алырга"/>
+                <Item id="Search Results Window" name="Эзләү нәтиҗәсенең тәрәзәсе"/>
+                <Item id="Word wrap" name="Юлларны күчерү"/>
+                <Item id="Show All Characters" name="Бөтен символларны күрсәтергә"/>
+                <Item id="Show Indent Guide" name="Кызыл юлларны күрсәтергә"/>
+                <Item id="Show Wrap Symbol" name="Юлларны күчерү билгесен күрсәтергә"/>
+                <Item id="Show End of Line" name="Яңа юл символын күрсәтергә"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Эрерәк (Ctrl+Тәг. Өскә)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Ваграк (Ctrl+Тәг. Аска)"/>
+                <Item id="Restore Default Zoom" name="Масштабны кайтарырга..."/>
+                <Item id="Toggle Full Screen Mode" name="Тулы экран режимы"/>
+                <Item id="Function List" name="Функцияләр исемлеге"/>
+                <Item id="Folder as Workspace" name="Папка Проект буларак"/>
+                <Item id="Summary..." name="Файл турында мәгълүмат..."/>
+                <Item id="Monitoring (tail -f)" name="Мониторинг (tail -f)"/>
+                <Item id="Always on Top" name="Бөтен тәрәзәләрдән өстен"/>
+                <Item id="Move to Other View" name="Башка Өлкәгә күчерергә"/>
+                <Item id="Clone to Other View" name="Башка Өлкәдә кабатларга"/>
+                <Item id="Windows (CR LF)" name="Win-форматка үзгәртергә (CRLF)"/>
+                <Item id="Unix (LF)" name="UNIX-форматка үзгәртергә (LF)"/>
+                <Item id="Macintosh (CR)" name="MAC-форматка үзгәртергә (CR)"/>
+                <Item id="Preferences..." name="Көйләүләр..."/>
+                <Item id="Style Configurator..." name="Стильләрне билгеләү..."/>
+                <Item id="Import style theme(s)..." name="Шәкел(ләр)не импортларга"/>
+                <Item id="User-Defined" name="Үземнең көйләүләрем"/>
+                <Item id="Define your language..." name="Үземнең синтаксисны бирергә..."/>
+                <Item id="None (Normal Text)" name="Гади Текст"/>
+                <Item id="Start Recording" name="Язуны башлау"/>
+                <Item id="Stop Recording" name="Язуны туктату"/>
+                <Item id="Playback" name="Язманы кабатларга"/>
+                <Item id="Run a Macro Multiple Times..." name="Макросларны берничә тапкыр җибәрергә..."/>
+                <Item id="Run..." name="Җибәрү"/>
+                <Item id="Search on Internet" name="Интернетта Эзләү"/>
+                <Item id="Next Tab" name="Киләсе Бит"/>
+                <Item id="Previous Tab" name="Элекке Бит"/>
+                <Item id="Debug Info..." name="Хаталар мәгълүматы"/>
+                <Item id="Command Line Arguments..." name="Команда Юлының параметрлары"/>
+                <Item id="1st Style" name="1-нче стиль"/>
+                <Item id="1st Tab" name="1-нче Бит"/>
+                <Item id="2nd Style" name="2-нче стиль"/>
+                <Item id="2nd Tab" name="2-нче Бит"/>
+                <Item id="3rd Style" name="3-нче стиль"/>
+                <Item id="3rd Tab" name="3-нче Бит"/>
+                <Item id="4th Style" name="4-нче стиль"/>
+                <Item id="4th Tab" name="4-нче Бит "/>
+                <Item id="5th Style" name="5-нче стиль"/>
+                <Item id="5th Tab" name="5-нче Бит"/>
+                <Item id="6th Tab" name="6-нче Бит"/>
+                <Item id="7th Tab" name="7-нче Бит"/>
+                <Item id="8th Tab" name="8-нче Бит"/>
+                <Item id="9th Tab" name="9-нче Бит"/>
+                <Item id="ANSI" name="ANSI -га кодларга"/>
+                <Item id="Auto-Completion" name="Авто-тәмамлау"/>
+                <Item id="Begin/End Select" name="Аеруны куярга (башы/ахыры)"/>
+                <Item id="Block Uncomment" name="Аерылганнан аңлатманы бетерергә"/>
+                <Item id="Change Search Engine..." name="Эзләү Системасын Алыштыру..."/>
+                <Item id="Character Panel" name="Символлар җәдвәле"/>
+                <Item id="Clear 1st Style" name="1-нче стильне бетерергә"/>
+                <Item id="Clear 2nd Style" name="2-нче стильне бетерергә"/>
+                <Item id="Clear 3rd Style" name="3-нче стильне бетерергә"/>
+                <Item id="Clear 4th Style" name="4-нче стильне бетерергә"/>
+                <Item id="Clear 5th Style" name="5-нче стильне бетерергә"/>
+                <Item id="Clear all Styles" name="Бөтен стильләрне бетерергә"/>
+                <Item id="Clipboard History" name="Алмашыну буферының тарихы панеле"/>
+                <Item id="Column Editor..." name="Багана генераторы..."/>
+                <Item id="Column Mode..." name="Баганалап аеру..."/>
+                <Item id="Convert to ANSI" name="ANSI -га үзгәртергә"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UCS-2 Big Endian -га үзгәртергә"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UCS-2 Little Endian -га үзгәртергә"/>
+                <Item id="Convert to UTF-8" name="UTF-8 BOM -сызга үзгәртергә"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8 -гә үзгәртергә"/>
+                <Item id="Copy Bookmarked Lines" name="Бөтен Билгеле юллардан күчермә алырга"/>
+                <Item id="Copy Current Dir. Path" name="Файлның Юлын буферга"/>
+                <Item id="Copy Current Filename" name="Файлның Исемен буферга"/>
+                <Item id="Cut Bookmarked Lines" name="Бөтен Билгеле юлларны кисеп алырга"/>
+                <Item id="Document Map" name="Документ Картасы"/>
+                <Item id="EOL to Space" name="Яңа юл билгесен Арага үзгәртергә"/>
+                <Item id="Edit Popup ContextMenu" name="Контекст Менюны үзгәртергә"/>
+                <Item id="Explorer" name="Документ папкасын ачарга"/>
+                <Item id="Find (Volatile) Next" name="Алдагы билгеләнгәннәрне Регистр белән эзләргә"/>
+                <Item id="Find (Volatile) Previous" name="Элекке билгеләнгәннәрне Регистр белән эзләргә"/>
+                <Item id="Find Mark Style" name="Стильне табарга"/>
+                <Item id="Find characters in range..." name="Арада символларны табарга..."/>
+                <Item id="Focus on Another View" name="Башка өлкәгә күчәргә"/>
+                <Item id="Fold All" name="Бөтен блокларны җыярга"/>
+                <Item id="Fold Current Level" name="Хәзерге блокны җыярга"/>
+                <Item id="Function Completion" name="Функцияны тәмамлау"/>
+                <Item id="Function Parameters Hint" name="Функцияләр буенча өстәмә мәгълүмат"/>
+                <Item id="Generate from files..." name="Файллардан ясарга..."/>
+                <Item id="Generate from selection into clipboard" name="Алмашыну буферына ясарга"/>
+                <Item id="Generate..." name="Ясарга..."/>
+                <Item id="Go to Matching Brace" name="Парлы җәягә күчәргә"/>
+                <Item id="Hide Lines" name="Сайланган юлларны яшерергә"/>
+                <Item id="Import" name="Импортларга..."/>
+                <Item id="Import plugin(s)..." name="Плагин(нар)ны импортларга"/>
+                <Item id="Indent" name="Ара белән"/>
+                <Item id="Inverse Bookmarks" name="Билгеләрне инвертлаштырырга (бөтен юллар)"/>
+                <Item id="Match Whole Word Only" name="Тулы сүзләрне генә"/>
+                <Item id="Move Tab Backward" name="Салынманы Артка Күчерергә"/>
+                <Item id="Move Tab Forward" name="Салынманы Алга Күчерергә"/>
+                <Item id="Move to New Instance" name="Яңа Нөсхәгә күчерергә"/>
+                <Item id="Next Search Result" name="Эзләүнең киләсе нәтиҗәсе"/>
+                <Item id="Open Containing Folder in Explorer" name="Документның папкасын Ачарга"/>
+                <Item id="Open File" name="Файлны Ачарга"/>
+                <Item id="Open Folder as Workspace..." name="Папканы Проект буларак ачарга"/>
+                <Item id="Open in New Instance" name="Яңа Нөсхәдә ачарга"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Билгеләр булган юлларга куярга (алмаштыру белән)"/>
+                <Item id="Path Completion" name="Юлны тәмамлау"/>
+                <Item id="Post-It" name="Текст кына (бөтен тәрәзәгә)"/>
+                <Item id="Previous Search Result" name="Эзләүнең үткән нәтиҗәсе"/>
+                <Item id="Project Panel 1" name="Проект Панеле 1"/>
+                <Item id="Project Panel 2" name="Проект Панеле 2"/>
+                <Item id="Project Panel 3" name="Проект Панеле 3"/>
+                <Item id="Proper Case (blend)" name="Бөтенесе Баш хәрефтән (катнаш)"/>
+                <Item id="Read-Only on Current Document" name="Уку гына"/>
+                <Item id="Remove Bookmarked Lines" name="Бөтен Билгеләр булган юлларны бетерергә"/>
+                <Item id="Remove Empty Lines" name="Буш юлларны бетерергә"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Буш юлларны бетерергә (Ара симв. булган)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Бөтен Билгесез юлларны бетерергә"/>
+                <Item id="Rename..." name="Исемен үзгәртергә..."/>
+                <Item id="Save a Copy As..." name="Күчермәне саклау рәвеше..."/>
+                <Item id="Select All In-between {} [] or ()" name="Парлы җәяләр арасында бөтенесен аерырга"/>
+                <Item id="Sentence case (blend)" name="Җөмлә (катнаш)"/>
+                <Item id="Shortcut Mapper" name="Кайнар төймәләр..."/>
+                <Item id="Show Space and Tab" name="Араларны һәм Табуляцияларны күрсәтергә"/>
+                <Item id="Single Line Uncomment" name="Юлдан аңлатманы бетрергә"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Унарлы саннар Үсү буенча Урнаштыру (Өтер)"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Унарлы саннар Кимү буенча Урнаштыру (Өтер)"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Унарлы саннар Үсү буенча Урнаштыру (Нокта)"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Унарлы саннар Кимү буенча Урнаштыру (Нокта)"/>
+                <Item id="Sort Lines As Integers Ascending" name="Тулы саннар Үсү буенча Урнаштыру"/>
+                <Item id="Sort Lines As Integers Descending" name="Тулы саннар Кимү буенча Урнаштыру"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Юлларны Арту тәртибендә санау"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Юлларны Кимү тәртибендә санау"/>
+                <Item id="Space to TAB (All)" name="Араны Табуляцияга (бөтенесе)"/>
+                <Item id="Space to TAB (Leading)" name="Араны Табуляцияга (юл башында)"/>
+                <Item id="TAB to Space" name="Табуляцияны Арага үзгәртергә"/>
+                <Item id="Trim Leading Space" name="Башлангыч араларны бетерергә"/>
+                <Item id="Trim Leading and Trailing Space" name="Башлангыч һәм Ахыргы араларны бетерергә"/>
+                <Item id="Trim Trailing Space" name="Ахыргы Араларны Бетерү"/>
+                <Item id="Trim both and EOL to Space" name="Артык Араларны бетерергә һәм Яңа юлны Арага үзгәртергә"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 Big Endian -га кодларга"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 Little Endian -га кодларга"/>
+                <Item id="UTF-8" name="UTF-8 (BOM -сыз)"/>
+                <Item id="UTF-8-BOM" name="UTF-8 -га кодларга"/>
+                <Item id="Unfold All" name="Бөтен блокларны җәергә"/>
+                <Item id="Unfold Current Level" name="Хәзерге блокны җәергә"/>
+                <Item id="Word Completion" name="Сүзләрне тәмамлау"/>
+                <Item id="Backup on Save" name="Резерв Күчермәләү (саклаганда)"/>
+                <Item id="Print" name="Бастыру..."/>
+                <Item id="Open" name="Ачарга"/>
+                <Item id="Open:" name="Ачу:"/>
+                <Item id="Summary" name="Файл турында мәгълүмат..."/>
+                <Item id="None" name="Сүндерелгән"/>
+                <Item id="Replace" name="Алыштыру..."/>
+                <Item id="Replace All" name="Бөтенесен алыштыру"/>
+                <Item id="Find" name="Табарга..."/>
+                <Item id="Edit..." name="Төзәтү"/>
+                <Item id="Preferences" name="Көйләүләр..."/>
+                <Item id="Count" name="Санап чыгарырга"/>
+                <Item id="Find All in Current Document" name="Хәзерге Документта
+Бөтенесен табарга"/>
+                <Item id="Find All in All Opened Documents" name="Ачык документларда бөтенесен табарга"/>
+                <Item id="Replace All in All Opened Documents" name="Ачык документларда бөтенесен алыштыру"/>
+                <Item id="Mark All" name="Бөтенесен тамгаларга"/>
+                <Item id="Mark" name="Тамгалар..."/>
+                <Item id="Find what:" name="Табарга:"/>
+                <Item id="Replace with:" name="Алыштырырга моңа:"/>
+                <Item id="Direction" name="Юнәлеш"/>
+                <Item id="Search Mode" name="Эзләү режимы"/>
+                <Item id="Transparency" name="Үтә-күренмәлек"/>
+                <Item id="On losing focus" name="Актив булмаганда"/>
+                <Item id="Always" name="Гел"/>
+                <Item id="Match whole word only" name="Тулы сүзләрне генә"/>
+                <Item id="Match case" name="Регистрны исәптә тотарга"/>
+                <Item id="Wrap around" name="Эзләүне әйләнмә итәргә"/>
+                <Item id="In selection" name="Аер. җирдә"/>
+                <Item id="Bookmark line" name="Билге белән тамгаларга"/>
+                <Item id="Purge for each search" name="Элекке тамгаларны бетерергә"/>
+                <Item id=". matches newline" name="һәм яңа юллар"/>
+                <Item id="Up" name="Өскә"/>
+                <Item id="Down" name="Аска"/>
+                <Item id="Normal" name="Гади"/>
+                <Item id="Regular expression" name="Даими аңлатма"/>
+                <Item id="Cancel" name="Баш тарту"/>
+                <Item id="Update Silently" name="Сорамыйча яңартырга"/>
+                <Item id="Custom Backup Directory" name="Кулланучы сайлаган күчермәләү юлы"/>
+                <Item id="Smart Highlighting" name="Cүзләрне яктырту"/>
+                <Item id="Paste HTML Content" name="HTML кебек куярга"/>
+                <Item id="Copy Binary Content" name="Икеле код итеп күчермә алырга"/>
+                <Item id="Cut Binary Content" name="Икеле код итеп кисеп алырга"/>
+                <Item id="Paste Binary Content" name="Икеле код итеп куярга"/>
+                <Item id="Text Direction RTL" name="Текст уңнан Сулга"/>
+                <Item id="Text Direction LTR" name="Текст сулдан Уңга"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

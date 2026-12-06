@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Telugu (తెలుగు), imported from Notepad++'s
+     telugu.xml by packaging/import-npp-localization.py.
+     184 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="తెలుగు" english="Telugu" filename="telugu.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="ఫైల్ (F)"/>
+                <Item id="Edit" name="ఎడిట్ (E)"/>
+                <Item id="Search" name="సర్చ్ (S)"/>
+                <Item id="View" name="వ్యూ (V)"/>
+                <Item id="Encoding" name="ఎన్‌కోడింగ్ (N)"/>
+                <Item id="Language" name="ల్యాంగ్వేజ్ (L)"/>
+                <Item id="Settings" name="సెట్టింగ్స్ (T)"/>
+                <Item id="Macro" name="మ్యాక్రో"/>
+                <Item id="Run" name="రన్"/>
+                <Item id="Plugins" name="ప్లగిన్స్"/>
+                <Item id="Window" name="విండొ"/>
+                <Item id="New" name="న్యూ (N)"/>
+                <Item id="Open..." name="ఓపెన్ (O)"/>
+                <Item id="Save" name="సేవ్ (S)"/>
+                <Item id="Save As..." name="సేవ్ యాస్... (A)"/>
+                <Item id="Save All" name="సేవ్ ఆల్ (E)"/>
+                <Item id="Close" name="క్లోస్"/>
+                <Item id="Close All" name="క్లోస్ ఆల్ (L)"/>
+                <Item id="Reload from Disk" name="రీలోడ్ ఫ్రమ్ డిస్క్"/>
+                <Item id="Load Session..." name="లోడ్ సెషన్..."/>
+                <Item id="Save Session..." name="సేవ్ సెషన్..."/>
+                <Item id="Move to Recycle Bin" name="డెలీట్ ఫ్రమ్ డిస్క్"/>
+                <Item id="Print..." name="ప్రింట్..."/>
+                <Item id="Print Now" name="ప్రింట్ నౌ"/>
+                <Item id="Exit" name="ఎగ్సిట్ (X)"/>
+                <Item id="Undo" name="అండూ (U)"/>
+                <Item id="Redo" name="రిడూ (R)"/>
+                <Item id="Cut" name="కట్ (T)"/>
+                <Item id="Copy" name="కాపీ (C)"/>
+                <Item id="Paste" name="పేస్ట్ (P)"/>
+                <Item id="Delete" name="డెలీట్ (D)"/>
+                <Item id="Select All" name="సెలెక్ట్ ఆల్ (L)"/>
+                <Item id="Duplicate Current Line" name="డ్యూప్లికేట్ కరెంట్ లైన్"/>
+                <Item id="Join Lines" name="జాఇన్ లైన్స్"/>
+                <Item id="Split Lines" name="స్ప్లిట్ లైన్స్"/>
+                <Item id="Move Up Current Line" name="మూవ్ అప్ కరెంట్ లైన్"/>
+                <Item id="Move Down Current Line" name="మూవ్ డౌన్ కరెంట్ లైన్"/>
+                <Item id="Toggle Single Line Comment" name="టాగల్ బ్లాక్ కామెంట్"/>
+                <Item id="Single Line Comment" name="బ్లాక్ కామెంట్"/>
+                <Item id="Block Comment" name=" స్ట్రీమ్ కామెంట్"/>
+                <Item id="UPPERCASE" name="అప్పర్‌కేస్"/>
+                <Item id="lowercase" name="లోవెర్కసే"/>
+                <Item id="Increase Line Indent" name="ఇన్‌క్రీస్ లైన్ ఇన్‌డెంట్"/>
+                <Item id="Decrease Line Indent" name="డిక్రీస్ లైన్ ఇన్‌డెంట్"/>
+                <Item id="Find..." name="ఫైండ్... (F)"/>
+                <Item id="Find Next" name="ఫైండ్ నెక్స్ట్ (N)"/>
+                <Item id="Find Previous" name="ఫైండ్ ప్రీవియస్"/>
+                <Item id="Replace..." name="రీప్లేస్..."/>
+                <Item id="Find in Files..." name=" ఫైండ్ ఇన్ ఫైల్స్"/>
+                <Item id="Replace in Files..." name="రీప్లేస్ ఇన్ ఫైల్స్"/>
+                <Item id="Incremental Search" name="ఇంక్రిమెంటల్ సర్చ్ (I)"/>
+                <Item id="Go to..." name=" గో టు..."/>
+                <Item id="Select and Find Next" name="సెలెక్ట్ అండ్ ఫైండ్ నెక్స్ట్"/>
+                <Item id="Select and Find Previous" name="సెలెక్ట్ అండ్ ఫైండ్ ప్రీవియస్"/>
+                <Item id="Toggle Bookmark" name="టాగల్ బుక్‌మార్క్"/>
+                <Item id="Next Bookmark" name="నెక్స్ట్ బుక్‌మార్క్"/>
+                <Item id="Previous Bookmark" name="ప్రీవియస్ బుక్‌మార్క్"/>
+                <Item id="Clear All Bookmarks" name="క్లియర్ ఆల్ బుక్‌మర్క్స్"/>
+                <Item id="Search Results Window" name="సర్చ్ రిసల్ట్స్ విండొ"/>
+                <Item id="Word wrap" name="ర్యాప్"/>
+                <Item id="Show All Characters" name="షో ఆల్ క్యారెక్టర్స్"/>
+                <Item id="Show Indent Guide" name="షో ఇన్‌డెంట్ గైడ్"/>
+                <Item id="Show Wrap Symbol" name="షో ర్యాప్ సింబల్"/>
+                <Item id="Show End of Line" name="షో ఎండ్ ఆఫ్ లైన్"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="జూమ్ ఇన్ కంట్రోల్+మౌస్ వీల్ అప్ (I)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="జూమ్ ఔట్ కంట్రోల్+మౌస్ వీల్ డౌన్ (O)"/>
+                <Item id="Restore Default Zoom" name="రిస్టోర్ డిఫాల్ట్ జూమ్"/>
+                <Item id="Toggle Full Screen Mode" name="టాగల్ ఫుల్ స్క్రీన్ మోడ్"/>
+                <Item id="Distraction Free Mode" name="యూసర్-డిఫైండ్ డైలాగ్..."/>
+                <Item id="Summary..." name="సమ్మరీ... "/>
+                <Item id="Always on Top" name="ఆల్వేస్ ఆన్ టాప్"/>
+                <Item id="Move to Other View" name="మూవ్ టు అదర్ వ్యూ"/>
+                <Item id="Clone to Other View" name="క్లోన్ టు అదర్ వ్యూ"/>
+                <Item id="Windows (CR LF)" name="కొన్వెర్ట టు విండొస్ ఫార్మ్యాట్"/>
+                <Item id="Unix (LF)" name=" కొన్వెర్ట టు యూనిక్స్ ఫార్మ్యాట్"/>
+                <Item id="Macintosh (CR)" name="కొన్వెర్ట టు మ్యాక్ ఫార్మ్యాట్"/>
+                <Item id="Preferences..." name="ప్రిఫరెన్సస్..."/>
+                <Item id="Style Configurator..." name="స్టైల్ కాన్‌ఫిగరేటర్..."/>
+                <Item id="Import style theme(s)..." name="ఇంపోర్ట్ థీమ్(శ్)"/>
+                <Item id="User-Defined" name="యూసర్-డిఫైండ్"/>
+                <Item id="Start Recording" name="స్టార్ట్ రెకార్డింగ్ (S)"/>
+                <Item id="Stop Recording" name="స్టాప్ రెకార్డింగ్ (S)"/>
+                <Item id="Playback" name="ప్లేబ్యాక్ (P)"/>
+                <Item id="Run a Macro Multiple Times..." name="రన్ ఏ మ్యాక్రో మల్టిపల్ టైమ్స్..."/>
+                <Item id="Run..." name="రన్"/>
+                <Item id="1st Style" name="1స్ట్ స్టైల్"/>
+                <Item id="2nd Style" name="2న్డ్ స్టైల్"/>
+                <Item id="3rd Style" name="3ర్డ్ స్టైల్"/>
+                <Item id="4th Style" name="4త్ స్టైల్"/>
+                <Item id="5th Style" name=" 5త్ స్టైల్"/>
+                <Item id="ANSI" name="ఎన్‌కోడ్ ఇన్ ఆన్సి"/>
+                <Item id="Block Uncomment" name="స్పేస్ టు ట్యాబ్"/>
+                <Item id="Clear 1st Style" name="క్లియర్ 1స్ట్ స్టైల్"/>
+                <Item id="Clear 2nd Style" name="క్లియర్ 2న్డ్ స్టైల్"/>
+                <Item id="Clear 3rd Style" name="క్లియర్ 3ర్డ్ స్టైల్"/>
+                <Item id="Clear 4th Style" name="క్లియర్ 4త్ స్టైల్"/>
+                <Item id="Clear 5th Style" name="క్లియర్ 5త్ స్టైల్"/>
+                <Item id="Clear all Styles" name="క్లియర్ ఆల్ స్టైల్స్"/>
+                <Item id="Column Editor..." name="కాలమ్ ఎడిటర్..."/>
+                <Item id="Convert to ANSI" name="కొన్వెర్ట టు ఆన్సి"/>
+                <Item id="Convert to UTF-16 BE BOM" name="కొన్వెర్ట టు యూసీఎస్-2 బిగ్ ఎన్డీయన్"/>
+                <Item id="Convert to UTF-16 LE BOM" name="కొన్వెర్ట టు యూసీఎస్-2 లిట్ల్ ఎన్డీయన్"/>
+                <Item id="Convert to UTF-8" name="కొన్వెర్ట టు యూటీఎఫ్-8 విదౌట్ బామ్"/>
+                <Item id="Convert to UTF-8-BOM" name="కొన్వెర్ట టు యూటీఎఫ్-8"/>
+                <Item id="Copy Bookmarked Lines" name="కాపీ బుక్‌మార్క్డ్ లైన్స్"/>
+                <Item id="Copy Current Dir. Path" name="కరెంట్ డైర్. పాత్ టు క్లిప్‌బోర్డ్"/>
+                <Item id="Copy Current Filename" name="కరెంట్ ఫైల్‌నేమ్ టు క్లిప్‌బోర్డ్"/>
+                <Item id="Cut Bookmarked Lines" name="కట్ బుక్‌మార్క్డ్ లైన్స్"/>
+                <Item id="EOL to Space" name="ఈఓఎల్ టు స్పేస్"/>
+                <Item id="Edit Popup ContextMenu" name="ఎడిట్ పోప్అప్ కాంటెక్స్ట్మెనూ"/>
+                <Item id="Find (Volatile) Next" name="ఫైండ్ (వొలటైల్) నెక్స్ట్"/>
+                <Item id="Find (Volatile) Previous" name="ఫైండ్ (వొలటైల్) ప్రీవియస్"/>
+                <Item id="Find Mark Style" name="ఫైండ్ స్టైల్"/>
+                <Item id="Focus on Another View" name="ఫోకస్ ఆన్ అనదర్ వ్యూ"/>
+                <Item id="Fold All" name="ఫోల్డ్ ఆల్"/>
+                <Item id="Fold Current Level" name="కొల్యాప్స్ కరెంట్ లెవెల్"/>
+                <Item id="Function Completion" name="ఫంక్షన్ కంప్లీషన్"/>
+                <Item id="Function Parameters Hint" name="ఫంక్షన్ ప్యారమీటర్స్ హింట్"/>
+                <Item id="Go to Matching Brace" name="గో టు మ్యాచింగ్ బ్రేస్"/>
+                <Item id="Hide Lines" name="హైడ్ లైన్స్"/>
+                <Item id="Import" name="ఎక్స్‌పోర్ట్..."/>
+                <Item id="Import plugin(s)..." name="ఇంపోర్ట్ ప్లగిన్(శ్) ..."/>
+                <Item id="Indent" name="ఇన్‌డెంట్"/>
+                <Item id="Inverse Bookmarks" name="ఇన్‌వర్స్ బుక్‌మార్క్"/>
+                <Item id="Match Whole Word Only" name="మ్యాచ్ హోల్ వర్డ్ ఓన్లీ (W)"/>
+                <Item id="Move to New Instance" name="మూవ్ టు న్యూ ఇన్స్టెన్స్"/>
+                <Item id="Next Search Result" name="నెక్స్ట్ సర్చ్ రిసల్ట్"/>
+                <Item id="Open in New Instance" name="ఓపెన్ ఇన్ న్యూ ఇన్స్టెన్స్"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="పేస్ట్ టు (రీప్లేస్) బుక్‌మార్క్డ్ లైన్స్"/>
+                <Item id="Post-It" name="పోస్ట్-ఇట్"/>
+                <Item id="Previous Search Result" name="ప్రీవియస్ సర్చ్ రిసల్ట్"/>
+                <Item id="Read-Only on Current Document" name="సెట్ రీడ్-ఓన్లీ"/>
+                <Item id="Remove Bookmarked Lines" name="డెలీట్ బుక్‌మార్క్డ్ లైన్స్"/>
+                <Item id="Rename..." name="రీనేమ్..."/>
+                <Item id="Save a Copy As..." name="సేవ్ ఏ కాపీ యాస్..."/>
+                <Item id="Shortcut Mapper" name="షార్ట్‌కట్ మ్యాపర్..."/>
+                <Item id="Show Space and Tab" name="షో వైట్ స్పేస్ అండ్ ట్యాబ్"/>
+                <Item id="Single Line Uncomment" name=" బ్లాక్ అన్‌కమెంట్"/>
+                <Item id="TAB to Space" name=" ట్యాబ్ టు స్పేస్"/>
+                <Item id="Trim Leading Space" name="ట్రిమ్ లీడింగ్ స్పేస్"/>
+                <Item id="Trim Leading and Trailing Space" name="ట్రిమ్ లీడింగ్ అండ్ ట్రేలింగ్ స్పేస్"/>
+                <Item id="Trim Trailing Space" name="ట్రిమ్ ట్రేలింగ్ స్పేస్"/>
+                <Item id="Trim both and EOL to Space" name="రిమూవ్ అన్నెసెసరీ బ్ల్యాంక్ అండ్ ఈఓఎల్"/>
+                <Item id="UTF-16 BE BOM" name="ఎన్‌కోడ్ ఇన్ యూసీఎస్-2 బిగ్ ఎన్డీయన్"/>
+                <Item id="UTF-16 LE BOM" name="ఎన్‌కోడ్ ఇన్ యూసీఎస్-2 లిట్ల్ ఎన్డీయన్"/>
+                <Item id="UTF-8" name="ఎన్‌కోడ్ ఇన్ యూటీఎఫ్-8 విదౌట్ బామ్"/>
+                <Item id="UTF-8-BOM" name="ఎన్‌కోడ్ ఇన్ యూటీఎఫ్-8"/>
+                <Item id="Unfold All" name="అన్‌ఫోల్డ్ ఆల్"/>
+                <Item id="Unfold Current Level" name=" అన్‌కోల్యాప్స్ కరెంట్ లెవెల్"/>
+                <Item id="Word Completion" name="వర్డ్ కంప్లీషన్"/>
+                <Item id="Backup on Save" name="బ్యాకప్"/>
+                <Item id="Print" name="ప్రింట్..."/>
+                <Item id="Open" name="ఓపెన్ (O)"/>
+                <Item id="Summary" name="సమ్మరీ... "/>
+                <Item id="None" name="నన్"/>
+                <Item id="Replace" name="రీప్లేస్..."/>
+                <Item id="Replace All" name="రీప్లేస్ ఆల్ (A)"/>
+                <Item id="Find" name="ఫైండ్... (F)"/>
+                <Item id="Edit..." name="ఎడిట్ (E)"/>
+                <Item id="Preferences" name="ప్రిఫరెన్సస్..."/>
+                <Item id="Count" name="కౌంట్"/>
+                <Item id="Find All in Current Document" name="ఫైండ్ ఆల్ ఇన్ కరెంట్ డాక్యుమెంట్"/>
+                <Item id="Find All in All Opened Documents" name="ఫైండ్ ఆల్ ఇన్ ఆల్ ఓపెనెడ్ డాక్యుమెంట్స్"/>
+                <Item id="Replace All in All Opened Documents" name="రీప్లేస్ ఆల్ ఇన్ ఆల్ ఓపెనెడ్ డాక్యుమెంట్స్"/>
+                <Item id="Mark All" name="ఫైండ్ ఆల్"/>
+                <Item id="Find what:" name="ఫైండ్ వాట్:"/>
+                <Item id="Replace with:" name="రీప్లేస్ విత్ (P):"/>
+                <Item id="Search Mode" name="సర్చ్ మోడ్"/>
+                <Item id="Transparency" name="ట్ర్యాన్స్పరెన్సీ"/>
+                <Item id="On losing focus" name="ఆన్ లూసింగ్ ఫోకస్"/>
+                <Item id="Always" name="ఆల్వేస్"/>
+                <Item id="Match whole word only" name="మ్యాచ్ హోల్ వర్డ్ ఓన్లీ (W)"/>
+                <Item id="Match case" name="మ్యాచ్ కేస్ (C)"/>
+                <Item id="Wrap around" name="ర్యాప్ అరౌండ్ (D)"/>
+                <Item id="In selection" name="ఇన్ సెలెక్షన్"/>
+                <Item id="Bookmark line" name="మార్క్ లైన్"/>
+                <Item id="Purge for each search" name="పర్జ్ ఫోర్ ఈచ్ సర్చ్"/>
+                <Item id="Normal" name="నార్మల్"/>
+                <Item id="Regular expression" name="రెగ్యులర్ ఎక్స్‌ప్రెషన్ (E)"/>
+                <Item id="Cancel" name="క్యాన్సల్"/>
+                <Item id="Update Silently" name="అప్‌డేట్ సైలెంట్లీ"/>
+                <Item id="Custom Backup Directory" name="కస్టమ్ బ్యాకప్ డైరెక్టరీ"/>
+                <Item id="Text Direction RTL" name="టెక్స్ట్ డైరెక్షన్ ఆర్టీఎల్"/>
+                <Item id="Text Direction LTR" name="టెక్స్ట్ డైరెక్షన్ ఎల్టీఆర్"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

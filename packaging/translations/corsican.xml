@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Corsican (Corsu), imported from Notepad++'s
+     corsican.xml by packaging/import-npp-localization.py.
+     341 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Corsu" english="Corsican" filename="corsican.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Schedariu"/>
+                <Item id="Edit" name="Mudificazione"/>
+                <Item id="Search" name="Ricerca"/>
+                <Item id="View" name="Affissera"/>
+                <Item id="Encoding" name="Cudificazione"/>
+                <Item id="Language" name="Linguaghju"/>
+                <Item id="Settings" name="Parametri"/>
+                <Item id="Tools" name="Attrezzi"/>
+                <Item id="Macro" name="Prucedura"/>
+                <Item id="Run" name="Lancià"/>
+                <Item id="Plugins" name="Estensioni"/>
+                <Item id="Window" name="Finestra"/>
+                <Item id="New" name="Novu"/>
+                <Item id="Open..." name="Apre…"/>
+                <Item id="Save" name="Arregistrà"/>
+                <Item id="Save As..." name="Arregistrà cù u nome…"/>
+                <Item id="Save All" name="Arregistralli tutti"/>
+                <Item id="Close" name="Chjode"/>
+                <Item id="Close All" name="Chjodeli tutti"/>
+                <Item id="Close All to the Left" name="Tuttu chjode ciò chì hè à manu manca"/>
+                <Item id="Close All to the Right" name="Tuttu chjode ciò chì hè à manu diritta"/>
+                <Item id="Reload from Disk" name="Ricaricà da u discu"/>
+                <Item id="Load Session..." name="Caricà una sessione…"/>
+                <Item id="Save Session..." name="Arregistrà una sessione…"/>
+                <Item id="Move to Recycle Bin" name="Dispiazzà in a curbella"/>
+                <Item id="Print..." name="Stampà…"/>
+                <Item id="Print Now" name="Stampà subitu"/>
+                <Item id="Exit" name="Esce"/>
+                <Item id="Undo" name="Disfà"/>
+                <Item id="Redo" name="Rifà"/>
+                <Item id="Cut" name="Taglià"/>
+                <Item id="Copy" name="Cupià"/>
+                <Item id="Paste" name="Incullà"/>
+                <Item id="Delete" name="Squassà"/>
+                <Item id="Select All" name="Tuttu selezziunà"/>
+                <Item id="Duplicate Current Line" name="Duppià a linea attuale"/>
+                <Item id="Join Lines" name="Unisce parechje linee"/>
+                <Item id="Split Lines" name="Frazziunà in parechje linee"/>
+                <Item id="Move Up Current Line" name="Dispiazzà insù a linea attuale"/>
+                <Item id="Move Down Current Line" name="Dispiazzà inghjò a linea attuale"/>
+                <Item id="Insert Blank Line Above Current" name="Framette una linea bianca sopra a linea attuale"/>
+                <Item id="Insert Blank Line Below Current" name="Framette una linea bianca sottu a linea attuale"/>
+                <Item id="Toggle Single Line Comment" name="Attivà o disattivà u cummentu di linea sola"/>
+                <Item id="Single Line Comment" name="Mette in cummentu a linea sola"/>
+                <Item id="Block Comment" name="Mette in cummentu u bloccu selezziunatu"/>
+                <Item id="UPPERCASE" name="MAIUSCULA"/>
+                <Item id="lowercase" name="minuscula"/>
+                <Item id="Proper Case" name="Maiuscula À Ogni Parolla"/>
+                <Item id="Sentence case" name="Maiuscula in capu di frasa"/>
+                <Item id="Increase Line Indent" name="Aghjunghje una tabulazione nant’à a linea"/>
+                <Item id="Decrease Line Indent" name="Caccià una tabulazione da a linea"/>
+                <Item id="Find..." name="Circà…"/>
+                <Item id="Find Next" name="Circà seguente"/>
+                <Item id="Find Previous" name="Circà precedente"/>
+                <Item id="Replace..." name="Rimpiazzà…"/>
+                <Item id="Find in Files..." name="Circà in schedarii"/>
+                <Item id="Replace in Files..." name="Rimpiazzà in schedarii"/>
+                <Item id="Incremental Search" name="Ricerca interattiva"/>
+                <Item id="Go to..." name="Andà à…"/>
+                <Item id="Select and Find Next" name="Selezzione è ricerca seguente"/>
+                <Item id="Select and Find Previous" name="Selezzione è ricerca precedente"/>
+                <Item id="Mark..." name="Marcà…"/>
+                <Item id="Toggle Bookmark" name="Attivà o disattivà l’indetta"/>
+                <Item id="Next Bookmark" name="Indetta seguente"/>
+                <Item id="Previous Bookmark" name="Indetta precedente"/>
+                <Item id="Clear All Bookmarks" name="Viutà tutte l’indette"/>
+                <Item id="Search Results Window" name="Finestra di risultatu di ricerca"/>
+                <Item id="Word wrap" name="Ritornu autumaticu à a linea"/>
+                <Item id="Show All Characters" name="Affissà tutti i caratteri"/>
+                <Item id="Show Indent Guide" name="Affissà a guida d’indentazione"/>
+                <Item id="Show Wrap Symbol" name="Affissà i simbuli di ritornu à a linea"/>
+                <Item id="Show End of Line" name="Affissà i simbuli di fine di linea"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Ingrandà u testu (Ctrl+rutulella insù)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Diminuì u testu (Ctrl+rutulella inghjò)"/>
+                <Item id="Restore Default Zoom" name="Risturà l’ingrandamentu predefinitu"/>
+                <Item id="Toggle Full Screen Mode" name="Attivà o disattivà u modu di screnu sanu"/>
+                <Item id="Distraction Free Mode" name="Modu senza distrazzione"/>
+                <Item id="Function List" name="Lista di e funzioni"/>
+                <Item id="Document List" name="Lista di i ducumenti"/>
+                <Item id="Folder as Workspace" name="Cartulare cum’è spaziu di travagliu"/>
+                <Item id="Summary..." name="Riassuntu…"/>
+                <Item id="Monitoring (tail -f)" name="Appustamentu (tail -f)"/>
+                <Item id="Always on Top" name="Sempre in primu pianu"/>
+                <Item id="Move to Other View" name="Dispiazzà in l’altra vista"/>
+                <Item id="Clone to Other View" name="Duppià in l’altra vista"/>
+                <Item id="Preferences..." name="Preferenze…"/>
+                <Item id="Style Configurator..." name="Cunfiguratore di stilu…"/>
+                <Item id="Import style theme(s)..." name="Impurtà unu o parechji temi di stilu…"/>
+                <Item id="User-Defined" name="Definitu da l’utilizatore"/>
+                <Item id="Define your language..." name="Definisce u vostru linguaghju…"/>
+                <Item id="None (Normal Text)" name="Nisunu (Testu nurmale)"/>
+                <Item id="Start Recording" name="Principià u ricordu"/>
+                <Item id="Stop Recording" name="Fermà u ricordu"/>
+                <Item id="Playback" name="Ripruduce"/>
+                <Item id="Run a Macro Multiple Times..." name="Lancià una prucedura parechje volte…"/>
+                <Item id="Run..." name="Lancià"/>
+                <Item id="Search on Internet" name="Circà nant’à Internet"/>
+                <Item id="Open in Default Viewer" name="Apre in l’appiecazione predefinita"/>
+                <Item id="Windows..." name="Ducumenti…"/>
+                <Item id="First Tab" name="Prima unghjetta"/>
+                <Item id="Next Tab" name="Unghjetta seguente"/>
+                <Item id="Previous Tab" name="Unghjetta precedente"/>
+                <Item id="Last Tab" name="Ultima unghjetta"/>
+                <Item id="Debug Info..." name="Infurmazioni di diagnosticu…"/>
+                <Item id="Command Line Arguments..." name="Argumenti di linea di cumanda…"/>
+                <Item id="1st Style" name="1ᵘ stilu"/>
+                <Item id="1st Tab" name="1ᵃ unghjetta"/>
+                <Item id="2nd Style" name="2ᵘ stilu"/>
+                <Item id="2nd Tab" name="2ᵃ unghjetta"/>
+                <Item id="3rd Style" name="3ᵘ stilu"/>
+                <Item id="3rd Tab" name="3ᵃ unghjetta"/>
+                <Item id="4th Style" name="4ᵘ stilu"/>
+                <Item id="4th Tab" name="4ᵃ unghjetta"/>
+                <Item id="5th Style" name="5ᵘ stilu"/>
+                <Item id="5th Tab" name="5ᵃ unghjetta"/>
+                <Item id="6th Tab" name="6ᵃ unghjetta"/>
+                <Item id="7th Tab" name="7ᵃ unghjetta"/>
+                <Item id="8th Tab" name="8ᵃ unghjetta"/>
+                <Item id="9th Tab" name="9ᵃ unghjetta"/>
+                <Item id="All Styles" name="Tutti i stili"/>
+                <Item id="Apply Color 1" name="Appiecà u culore 1"/>
+                <Item id="Apply Color 2" name="Appiecà u culore 2"/>
+                <Item id="Apply Color 3" name="Appiecà u culore 3"/>
+                <Item id="Apply Color 4" name="Appiecà u culore 4"/>
+                <Item id="Apply Color 5" name="Appiecà u culore 5"/>
+                <Item id="Auto-Completion" name="Empiimentu autumaticu"/>
+                <Item id="Begin/End Select" name="Principiu è fine di a selezzione"/>
+                <Item id="Begin/End Select in Column Mode" name="Principiu è fine di a selezzione in modu di culonna"/>
+                <Item id="Block Uncomment" name="Caccià u cummentu da u bloccu selezziunatu"/>
+                <Item id="Change History" name="Cronolugia di i cambiamenti"/>
+                <Item id="Change Search Engine..." name="Cambià u mutore di ricerca…"/>
+                <Item id="Character Panel" name="Pannellu di i caratteri"/>
+                <Item id="Clear 1st Style" name="Spurgulà u 1ᵘ stilu"/>
+                <Item id="Clear 2nd Style" name="Spurgulà u 2ᵘ stilu"/>
+                <Item id="Clear 3rd Style" name="Spurgulà u 3ᵘ stilu"/>
+                <Item id="Clear 4th Style" name="Spurgulà u 4ᵘ stilu"/>
+                <Item id="Clear 5th Style" name="Spurgulà u 5ᵘ stilu"/>
+                <Item id="Clear Change History" name="Squassà a cronolugia di i cambiamenti"/>
+                <Item id="Clear Read-Only for All Documents" name="Caccià a lettura sola per tutti i ducumenti"/>
+                <Item id="Clear all Styles" name="Spurgulà tutti i stili"/>
+                <Item id="Clipboard History" name="Cronolugia di u preme’papei"/>
+                <Item id="Close All Unchanged" name="Tuttu chjode ciò ch’ùn hè micca cambiatu"/>
+                <Item id="Close All but Pinned Documents" name="Tuttu chjode FOR di i ducumenti fissati"/>
+                <Item id="Column Editor..." name="Mudificazione in modu culonna…"/>
+                <Item id="Column Mode..." name="Selezzione in modu culonna…"/>
+                <Item id="Content Length Ascending" name="Lunghezza di cuntenutu crescente"/>
+                <Item id="Content Length Descending" name="Lunghezza di cuntenutu discendente"/>
+                <Item id="Convert to ANSI" name="Cunvertisce in furmatu ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Cunvertisce in furmatu UTF-16 Big Endian cù BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Cunvertisce in furmatu UTF-16 Little Endian cù BOM"/>
+                <Item id="Convert to UTF-8" name="Cunvertisce in furmatu UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Cunvertisce in furmatu UTF-8 cù BOM"/>
+                <Item id="Copy All File Paths" name="Cupià tutti i chjassi di schedariu"/>
+                <Item id="Copy All Filenames" name="Cupià tutti i nomi di schedariu"/>
+                <Item id="Copy Bookmarked Lines" name="Cupià e linee indettate"/>
+                <Item id="Copy Current Dir. Path" name="Cupià u chjassu cumpletu di u cartulare attuale"/>
+                <Item id="Copy Current Filename" name="Cupià u nome di schedariu di u schedariu attuale"/>
+                <Item id="Copy to Clipboard" name="Cupià in u preme’papei"/>
+                <Item id="Cut Bookmarked Lines" name="Taglià e linee indettate"/>
+                <Item id="Date Time (customized)" name="A data è l’ora (furmatu persunalizatu)"/>
+                <Item id="Date Time (long)" name="A data è l’ora (longa)"/>
+                <Item id="Date Time (short)" name="A data è l’ora (corta)"/>
+                <Item id="Document Map" name="Cartugrafia di u ducumentu"/>
+                <Item id="EOL to Space" name="Trasfurmà e fine di linea in spazii"/>
+                <Item id="Edge" name="Bordu"/>
+                <Item id="Edit Popup ContextMenu" name="Mudificà l’ozzioni di u listinu cuntestuale"/>
+                <Item id="Explorer" name="Espluratore"/>
+                <Item id="Find (Volatile) Next" name="Ricerca (vulatile) seguente"/>
+                <Item id="Find (Volatile) Previous" name="Ricerca (vulatile) precedente"/>
+                <Item id="Find Mark Style" name="Stilu di marca di ricerca"/>
+                <Item id="Find characters in range..." name="Circà caratteri in una stesa…"/>
+                <Item id="Focus on Another View" name="Attivà un’altra vista"/>
+                <Item id="Fold All" name="Piegà tutti i livelli"/>
+                <Item id="Fold Current Level" name="Ripiegà u livellu attuale"/>
+                <Item id="Function Completion" name="Cumpiimentu di funzione"/>
+                <Item id="Function Parameters Hint" name="Suggestione di parametri di funzione"/>
+                <Item id="Function Parameters Next Hint" name="Suggestione seguente di parametri di funzione"/>
+                <Item id="Function Parameters Previous Hint" name="Suggestione precedente di parametri di funzione"/>
+                <Item id="Generate from files..." name="Ingenerà per certi schedarii…"/>
+                <Item id="Generate from selection into clipboard" name="Ingenerà in u preme’papei per a selezzione"/>
+                <Item id="Generate..." name="Ingenerà…"/>
+                <Item id="Go to Matching Brace" name="Andà à a parentesi chì currisponde"/>
+                <Item id="Go to Next Change" name="Andà à u cambiamentu prossimu"/>
+                <Item id="Go to Previous Change" name="Andà à u cambiamentu precedente"/>
+                <Item id="Hide Lines" name="Piattà e linee"/>
+                <Item id="Import" name="Impurtà…"/>
+                <Item id="Import plugin(s)..." name="Impurtà unu o parechji moduli d’estensione…"/>
+                <Item id="Indent" name="Indentazione"/>
+                <Item id="Inverse Bookmarks" name="Invertisce l’indette"/>
+                <Item id="Match Case Only" name="Currispundenza solu di a cassa"/>
+                <Item id="Match Whole Word Only" name="Currispundenza solu di a parolla sana"/>
+                <Item id="Modified Time Ascending" name="Ora di mudificazione d’anziana à recente"/>
+                <Item id="Modified Time Descending" name="Ora di mudificazione da recente à anziana"/>
+                <Item id="Move Tab Backward" name="Dispiazzà à l’unghjetta dinanzu"/>
+                <Item id="Move Tab Forward" name="Dispiazzà à l’unghjetta davanti"/>
+                <Item id="Move to End" name="Dispiazzà à a fine"/>
+                <Item id="Move to New Instance" name="Dispiazzà in una finestra nova"/>
+                <Item id="Move to Start" name="Dispiazzà à u principiu"/>
+                <Item id="Name A to Z" name="Nome da A à Z"/>
+                <Item id="Name Z to A" name="Nome da Z à A"/>
+                <Item id="Next Search Result" name="Prossimu risultatu di ricerca"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Cullezzione di i linguaghji Notepad++ definiti da l’utilizatore"/>
+                <Item id="Open Containing Folder in Explorer" name="Apre cù l’espluratore u cartulare cuntenendu u schedariu"/>
+                <Item id="Open File" name="Apre u schedariu"/>
+                <Item id="Open Folder as Workspace..." name="Apre u cartulare cum’è spaziu di travagliu…"/>
+                <Item id="Open Plugins Folder..." name="Apre u cartulare di i moduli d’estensione…"/>
+                <Item id="Open User Defined Language folder..." name="Apre u cartulare di i linguaghji definiti da l’utilizatore…"/>
+                <Item id="Open in New Instance" name="Apre in una finestra nova"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Incullà (per rimpiazzà) e linee indettate"/>
+                <Item id="Path A to Z" name="Chjassu d’accessu da A à Z"/>
+                <Item id="Path Completion" name="Cumpiimentu di chjassu"/>
+                <Item id="Path Z to A" name="Chjassu d’accessu da Z à A"/>
+                <Item id="Post-It" name="Post-it"/>
+                <Item id="Previous Search Result" name="Precedente risultatu di ricerca"/>
+                <Item id="Project Panel 1" name="Pannellu di prughjettu 1"/>
+                <Item id="Project Panel 2" name="Pannellu di prughjettu 2"/>
+                <Item id="Project Panel 3" name="Pannellu di prughjettu 3"/>
+                <Item id="Project Panels" name="Pannelli di prughjettu"/>
+                <Item id="Proper Case (blend)" name="Maiuscula À Ogni Parolla (IgnUrà L’altRi)"/>
+                <Item id="Randomize Line Order" name="Cambià à l’azardu l’ordine di e linee"/>
+                <Item id="Read-Only for All Documents" name="Lettura sola per tutti i ducumenti"/>
+                <Item id="Read-Only on Current Document" name="Lettura sola per u ducumentu attuale"/>
+                <Item id="Remove Bookmarked Lines" name="Caccià e linee indettate"/>
+                <Item id="Remove Color" name="Caccià u culore"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Caccià e linee in doppiu chì si seguitanu"/>
+                <Item id="Remove Duplicate Lines" name="Caccià e linee in doppiu"/>
+                <Item id="Remove Empty Lines" name="Caccià e linee viote"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Caccià e linee viote (chì cuntenenu caratteri bianchi)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Caccià e linee senza indetta"/>
+                <Item id="Rename..." name="Rinuminà…"/>
+                <Item id="Reverse Line Order" name="Arritrusà l’ordine di e linee"/>
+                <Item id="Save a Copy As..." name="Arregistrà una copia cù u nome…"/>
+                <Item id="Select All In-between {} [] or ()" name="Tuttu selezziunà trà {} [] o ()"/>
+                <Item id="Sentence case (blend)" name="Maiuscula in capu di frasa (IgnUrà l’alTri)"/>
+                <Item id="Shortcut Mapper" name="Definizione di l’accurtatoghji di tastera…"/>
+                <Item id="Show Non-Printing Characters" name="Affissà i caratteri nonstampevule"/>
+                <Item id="Show Space and Tab" name="Affissà i spazii è e tabulazioni"/>
+                <Item id="Single Line Uncomment" name="Caccià u cummentu da a linea sola"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Ordinà e linee cum’è numeri decimali (virgula) crescente"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Ordinà e linee cum’è numeri decimali (virgula) discendente"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Ordinà e linee cum’è numeri decimali (puntu) crescente"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Ordinà e linee cum’è numeri decimali (puntu) discendente"/>
+                <Item id="Sort Lines As Integers Ascending" name="Ordinà e linee cum’è numeri interi crescente"/>
+                <Item id="Sort Lines As Integers Descending" name="Ordinà e linee cum’è numeri interi discendente"/>
+                <Item id="Sort Lines By Length Ascending" name="Ordinà e linee da a lunghezza crescente"/>
+                <Item id="Sort Lines By Length Descending" name="Ordinà e linee da a lunghezza discendente"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Ordinà e linee da manera linguistica crescente"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Ordinà e linee da manera linguistica discendente"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Ordinà e linee da manera less. crescente è rispittendu MAIU/minu"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Ordinà e linee da manera less. discendente è rispittendu MAIU/minu"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Ordinà e linee da manera lessicugrafica crescente"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Ordinà e linee da manera lessicugrafica discendente"/>
+                <Item id="Space to TAB (All)" name="Trasfurmà i spazii in tabulazioni (tutti)"/>
+                <Item id="Space to TAB (Leading)" name="Trasfurmà i spazii in tabulazioni (principiu)"/>
+                <Item id="Style All Occurrences of Token" name="Stilizà tutte l’occurenze di testu"/>
+                <Item id="Synchronize Across Views" name="Sincrunizà trà e viste"/>
+                <Item id="TAB to Space" name="Trasfurmà e tabulazioni in spazii"/>
+                <Item id="Tab" name="TAB"/>
+                <Item id="Trim Leading Space" name="Ammuzzà i spazii di principiu di linea"/>
+                <Item id="Trim Leading and Trailing Space" name="Ammuzzà i spazii di principiu è di fine di linea"/>
+                <Item id="Trim Trailing Space" name="Ammuzzà i spazii di fine di linea"/>
+                <Item id="Trim both and EOL to Space" name="Ammuzzà i spazii è trasfurmà e fine in spazii"/>
+                <Item id="Type A to Z" name="Tipu da A à Z"/>
+                <Item id="Type Z to A" name="Tipu da Z à A"/>
+                <Item id="UTF-16 BE BOM" name="UTF-16 Big Endian cù BOM"/>
+                <Item id="UTF-16 LE BOM" name="UTF-16 Little Endian cù BOM"/>
+                <Item id="UTF-8-BOM" name="UTF-8 cù BOM"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Disfà l’ultima selezzione multiple aghjunta"/>
+                <Item id="Unfold All" name="Spiegà tutti i livelli"/>
+                <Item id="Unfold Current Level" name="Spiegà u livellu attuale"/>
+                <Item id="Validate shortcuts.xml" name="Cunvalidà shortcuts.xml"/>
+                <Item id="Word Completion" name="Cumpiimentu di parolla"/>
+                <Item id="Backup on Save" name="Salvaguardia à l’arregistramentu"/>
+                <Item id="Auto-Indent" name="Indentazione autumatica"/>
+                <Item id="Print" name="Stampà…"/>
+                <Item id="Open" name="Apre…"/>
+                <Item id="Open:" name="Apertura :"/>
+                <Item id="Summary" name="Riassuntu…"/>
+                <Item id="Multi-line" name="Multilinea"/>
+                <Item id="Vertical" name="Verticale"/>
+                <Item id="None" name="Nisunu"/>
+                <Item id="Replace" name="Rimpiazzà…"/>
+                <Item id="Replace All" name="Rimpiazzalle tutte"/>
+                <Item id="Find" name="Circà…"/>
+                <Item id="Find:" name="Circà :"/>
+                <Item id="Simple" name="Simplice"/>
+                <Item id="Edit..." name="Mudificazione"/>
+                <Item id="Preferences" name="Preferenze…"/>
+                <Item id="Count" name="Contu"/>
+                <Item id="Find All in Current Document" name="Circalle tutte in u ducumentu attuale"/>
+                <Item id="Find All in All Opened Documents" name="Circalle tutte in tutti i ducumenti aperti"/>
+                <Item id="Replace All in All Opened Documents" name="Rimpiazzalle tutte in tutti i ducumenti aperti"/>
+                <Item id="Mark All" name="Marcalle tutte"/>
+                <Item id="Mark" name="Marcà…"/>
+                <Item id="Find what:" name="Cosa à circà :"/>
+                <Item id="Replace with:" name="Rimpiazzà cù :"/>
+                <Item id="Direction" name="Direzzione"/>
+                <Item id="Search Mode" name="Modu di ricerca"/>
+                <Item id="Transparency" name="Trasparenza"/>
+                <Item id="On losing focus" name="Finestra inattiva"/>
+                <Item id="Always" name="Sempre"/>
+                <Item id="Match whole word only" name="Currispundenza solu di a parolla sana"/>
+                <Item id="Match case" name="Rispettà a cassa (maiuscule è minuscule)"/>
+                <Item id="Wrap around" name="Circunvoglie"/>
+                <Item id="In selection" name="In a selezzione"/>
+                <Item id="Bookmark line" name="Indettà a linea"/>
+                <Item id="Purge for each search" name="Spurgulà à ogni ricerca"/>
+                <Item id=". matches newline" name=". include fine di linea"/>
+                <Item id="Up" name="Insù"/>
+                <Item id="Down" name="Inghjò"/>
+                <Item id="Normal" name="Modu nurmale"/>
+                <Item id="Regular expression" name="Espressione regulare"/>
+                <Item id="Cancel" name="Abbandunà"/>
+                <Item id="Update Silently" name="Mudificazione senza avertimentu"/>
+                <Item id="Custom Backup Directory" name="Cartulare persunalizatu di salvaguardia"/>
+                <Item id="Smart Highlighting" name="Sopralineamentu astutu"/>
+                <Item id="Current Line Indicator" name="Indicadore di linea currente"/>
+                <Item id="Highlight Background" name="Culurisce u sfondulu"/>
+                <Item id="Frame" name="Quadru"/>
+                <Item id="Large File Restriction" name="Ristrizzione di i schedarii tamanti"/>
+                <Item id="Allow Auto-completion" name="Permette d’attivà di l’empiimentu autumaticu"/>
+                <Item id="Allow Smart Highlighting" name="Permette d’attivà u sopralineamentu astutu"/>
+                <Item id="Allow Brace Match" name="Permette d’attivà a currispundenza trà e parentesi"/>
+                <Item id="Yes" name="Sì"/>
+                <Item id="Yes to All" name="Sì per tutti"/>
+                <Item id="No" name="Nò"/>
+                <Item id="Always Yes" name="Sempre sì"/>
+                <Item id="Paste HTML Content" name="Incullà cuntenutu HTML"/>
+                <Item id="Copy Binary Content" name="Cupià cuntenutu binariu"/>
+                <Item id="Cut Binary Content" name="Taglià cuntenutu binariu"/>
+                <Item id="Paste Binary Content" name="Incullà cuntenutu binariu"/>
+                <Item id="Text Direction RTL" name="Testu da diritta à manca"/>
+                <Item id="Text Direction LTR" name="Testu da manca à diritta"/>
+                <Item id="Black" name="Neru"/>
+                <Item id="Red" name="Rossu"/>
+                <Item id="Green" name="Verde"/>
+                <Item id="Blue" name="Turchinu"/>
+                <Item id="Purple" name="Purpura"/>
+                <Item id="Cyan" name="Cianu"/>
+                <Item id="Olive" name="Verde aliva"/>
+                <Item id="Customized" name="Persunalizatu"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

@@ -1465,11 +1465,7 @@ pub fn settings_items(
     themes: &[&str],
     interface_languages: &[(String, String)],
 ) -> Vec<Item> {
-    let languages: Vec<Item> = interface_languages
-        .iter()
-        .enumerate()
-        .map(|(index, (_, label))| Item::new(label.clone(), Action::InterfaceLanguage(index)))
-        .collect();
+    let languages = interface_language_rows(interface_languages);
     let mut items = vec![
         Item::new("Preferences...", Action::Preferences),
         Item::new("Style Configurator...", Action::StyleConfigurator),
@@ -1515,6 +1511,44 @@ pub fn settings_items(
         Item::new("Edit Popup ContextMenu", Action::EditContextMenu),
     ]);
     items
+}
+
+/// The `Languages` submenu: English on its own, then one submenu per letter.
+///
+/// Grouped for the same reason the Language menu above it is grouped, and by
+/// the same rule: ninety localizations in one column is a menu taller than the
+/// screen, and the editor draws no scroll bar in a dropdown. English is lifted
+/// out of its letter and put first because a reader who picked a language they
+/// cannot read has to be able to find their way back by position, not by
+/// spelling.
+///
+/// The label decides the letter, not the file name: `Português (Brasil)` is a
+/// `P` row, which is what a reader looking for it will scan for.
+fn interface_language_rows(languages: &[(String, String)]) -> Vec<Item> {
+    let mut rows: Vec<Item> = Vec::new();
+    let mut rest: Vec<(String, usize)> = Vec::new();
+    for (index, (file, label)) in languages.iter().enumerate() {
+        if file.is_empty() {
+            rows.push(Item::new(label.clone(), Action::InterfaceLanguage(index)));
+            rows.push(Item::separator());
+        } else {
+            rest.push((label.clone(), index));
+        }
+    }
+    rest.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+    let mut groups: Vec<(char, Vec<Item>)> = Vec::new();
+    for (label, index) in rest {
+        let letter = label.chars().next().unwrap_or('?').to_ascii_uppercase();
+        let row = Item::new(label, Action::InterfaceLanguage(index));
+        match groups.last_mut() {
+            Some((open, items)) if *open == letter => items.push(row),
+            _ => groups.push((letter, vec![row])),
+        }
+    }
+    for (letter, items) in groups {
+        rows.push(Item::submenu(letter.to_string(), items));
+    }
+    rows
 }
 
 /// The rows Notepad++ keeps outside the letter groups.

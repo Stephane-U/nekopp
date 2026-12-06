@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Hindi (हिन्दी), imported from Notepad++'s
+     hindi.xml by packaging/import-npp-localization.py.
+     259 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="हिन्दी" english="Hindi" filename="hindi.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="फाईल"/>
+                <Item id="Edit" name="एडिट"/>
+                <Item id="Search" name="सर्च"/>
+                <Item id="View" name="व्यू"/>
+                <Item id="Encoding" name="एन्कोडिंग"/>
+                <Item id="Language" name="भाषा"/>
+                <Item id="Settings" name="सेटिंग"/>
+                <Item id="Tools" name="टूल्स"/>
+                <Item id="Macro" name="मेक्रो"/>
+                <Item id="Run" name="चलाये"/>
+                <Item id="Plugins" name="प्लगिन्स"/>
+                <Item id="Window" name="विन्डों"/>
+                <Item id="New" name="नया"/>
+                <Item id="Open..." name="खोलें"/>
+                <Item id="Save" name="सेव करें"/>
+                <Item id="Save As..." name="की तरह सेव करें"/>
+                <Item id="Save All" name="सभी सेव करें"/>
+                <Item id="Close" name="बंद करें"/>
+                <Item id="Close All" name="सभी बंद करें"/>
+                <Item id="Close All to the Left" name="बाएं और सभी बंद करें"/>
+                <Item id="Close All to the Right" name="दाएं और सभी बंद करें"/>
+                <Item id="Reload from Disk" name="डिस्क से पुनः लोड करें"/>
+                <Item id="Load Session..." name="सत्र लोड करें"/>
+                <Item id="Save Session..." name="सत्र सेव करें..."/>
+                <Item id="Move to Recycle Bin" name="रीसायकल बिन में मूव करें"/>
+                <Item id="Print..." name="प्रिंट करें..."/>
+                <Item id="Print Now" name="अभी प्रिंट करें"/>
+                <Item id="Exit" name="निकास"/>
+                <Item id="Undo" name="पूर्ववत करें (Undo)"/>
+                <Item id="Redo" name="फिर से करें (Redo)"/>
+                <Item id="Cut" name="कट (Cut)"/>
+                <Item id="Copy" name="कॉपी (Copy)"/>
+                <Item id="Paste" name="पेस्ट (Paste)"/>
+                <Item id="Delete" name="मिटायें (Delete)"/>
+                <Item id="Select All" name="सभी चयनित करें (Select All)"/>
+                <Item id="Duplicate Current Line" name="वर्तमान लाईन की कॉपी करें"/>
+                <Item id="Join Lines" name="लाईन जोड़ें"/>
+                <Item id="Split Lines" name="लाईन विभाजित करें"/>
+                <Item id="Move Up Current Line" name="वर्तमान लाईन को ऊपर सरकायें"/>
+                <Item id="Move Down Current Line" name="वर्तमान लाईन को नीचे सरकायें"/>
+                <Item id="Insert Blank Line Above Current" name="रिक्त लाइन वर्तमान के ऊपर डालें"/>
+                <Item id="Insert Blank Line Below Current" name="रिक्त लाइन वर्तमान के नीचे डालें"/>
+                <Item id="Toggle Single Line Comment" name="सिंगल लाइन कमेंट टॉगल करें"/>
+                <Item id="Single Line Comment" name="सिंगल लाइन कमेंट"/>
+                <Item id="Block Comment" name="ब्लॉक कमेंट करें"/>
+                <Item id="UPPERCASE" name="अपर केस"/>
+                <Item id="lowercase" name="लोअर केस"/>
+                <Item id="Proper Case" name="प्रॉपर  केस"/>
+                <Item id="Sentence case" name="सेंटेंस  केस"/>
+                <Item id="Increase Line Indent" name="लाईन इंडेंट बढ़ायें"/>
+                <Item id="Decrease Line Indent" name="लाईन इंडेंट घटायें"/>
+                <Item id="Find..." name="खोजें..."/>
+                <Item id="Find Next" name="अगला खोजें"/>
+                <Item id="Find Previous" name="पिछला खोजें"/>
+                <Item id="Replace..." name="बदलें (replace)..."/>
+                <Item id="Find in Files..." name="फ़ाईलों मे खोजें"/>
+                <Item id="Replace in Files..." name="फ़ाईलों में बदलें"/>
+                <Item id="Incremental Search" name="इंक्रीमेंटल खोज"/>
+                <Item id="Go to..." name="गो टु..."/>
+                <Item id="Select and Find Next" name="चयनित करे और अगला खोजें"/>
+                <Item id="Select and Find Previous" name="चयनित करें और पिछला खोजें"/>
+                <Item id="Mark..." name="चिन्ह लगाएं (Mark)..."/>
+                <Item id="Toggle Bookmark" name="बुकमार्क टॉगल करें"/>
+                <Item id="Next Bookmark" name="अगला बुकमार्क"/>
+                <Item id="Previous Bookmark" name="पिछला बुकमार्क"/>
+                <Item id="Clear All Bookmarks" name="सभी बुकमार्क निकाल दें"/>
+                <Item id="Search Results Window" name="खोज परिणाम की विंडो"/>
+                <Item id="Word wrap" name="वर्ड रैप (Word Wrap)"/>
+                <Item id="Show All Characters" name="सभी कैरेक्टर्स दिखायें"/>
+                <Item id="Show Indent Guide" name="ईन्डेन्ट मार्ग दर्शक दिखायें"/>
+                <Item id="Show Wrap Symbol" name="wrap चिन्ह दिखायें"/>
+                <Item id="Show End of Line" name="लाईन का अंत दिखायें"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="बड़ा करें (Ctrl+Mouse Wheel Up)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="छोटा करें (Ctrl+Mouse Wheel Down)"/>
+                <Item id="Restore Default Zoom" name="डिफ़ॉल्ट जूम (zoom) पुनर्स्थापित करें"/>
+                <Item id="Toggle Full Screen Mode" name="फुल स्क्रीन मोड टॉगल करें"/>
+                <Item id="Function List" name="फंक्शन लिस्ट"/>
+                <Item id="Folder as Workspace" name="फोल्डर  वर्कस्पेस की तरह"/>
+                <Item id="Summary..." name="सारांश..."/>
+                <Item id="Monitoring (tail -f)" name="मॉनिटरिंग (tail -f)"/>
+                <Item id="Always on Top" name="हमेशा ऊपर"/>
+                <Item id="Move to Other View" name="दूसरे व्यू में जायें"/>
+                <Item id="Clone to Other View" name="दूसरे व्यू में क्लोन करें"/>
+                <Item id="Preferences..." name="पसंदगी (Preferences)..."/>
+                <Item id="Style Configurator..." name="स्टाइल कॉन्फिगुरेटर..."/>
+                <Item id="Import style theme(s)..." name="स्टाइल थीम (Theme) इम्पोर्ट करें..."/>
+                <Item id="User-Defined" name="उपयोगकर्ता निर्दीष्ट"/>
+                <Item id="Define your language..." name="अपनी भाषा बनायें..."/>
+                <Item id="Start Recording" name="रिकॉर्डिंग चालु करें"/>
+                <Item id="Stop Recording" name="रिकॉर्डिंग रोकें"/>
+                <Item id="Playback" name="प्लेबैक"/>
+                <Item id="Run a Macro Multiple Times..." name="मैक्रो को कई बार चलायें..."/>
+                <Item id="Run..." name="चलाये"/>
+                <Item id="Search on Internet" name="इन्टरनेट पर खोजें"/>
+                <Item id="Open in Default Viewer" name="डिफ़ॉल्ट व्यूअर में खोलें"/>
+                <Item id="Next Tab" name="अगला टैब"/>
+                <Item id="Previous Tab" name="पिछला टैब"/>
+                <Item id="Debug Info..." name="डिबग इन्फो (Debug Info)..."/>
+                <Item id="Command Line Arguments..." name="कमांड लाइन आर्ग्यूमेंट्स..."/>
+                <Item id="1st Style" name="1ला स्टाईल"/>
+                <Item id="1st Tab" name="1ला टैब"/>
+                <Item id="2nd Style" name="2रा स्टाईल"/>
+                <Item id="2nd Tab" name="2रा टैब"/>
+                <Item id="3rd Style" name="3रा स्टाईल"/>
+                <Item id="3rd Tab" name="3रा टैब"/>
+                <Item id="4th Style" name="4था स्टाईल"/>
+                <Item id="4th Tab" name="4था टैब"/>
+                <Item id="5th Style" name="5वा स्टाईल"/>
+                <Item id="5th Tab" name="5वा टैब"/>
+                <Item id="6th Tab" name="6था टैब"/>
+                <Item id="7th Tab" name="7वा टैब"/>
+                <Item id="8th Tab" name="8वा टैब"/>
+                <Item id="9th Tab" name="9वा टैब"/>
+                <Item id="Auto-Completion" name="स्वतः पूर्ति"/>
+                <Item id="Begin/End Select" name="शुरुआत/अंत चुनें"/>
+                <Item id="Block Uncomment" name="ब्लॉक अंकमेंट करें"/>
+                <Item id="Change Search Engine..." name="सर्च इंजन बदलें..."/>
+                <Item id="Character Panel" name="कैरेक्टर पैनल"/>
+                <Item id="Clear 1st Style" name="१ला स्टाईल निकालें"/>
+                <Item id="Clear 2nd Style" name="2रा स्टाईल निकालें"/>
+                <Item id="Clear 3rd Style" name="3रा स्टाईल निकालें"/>
+                <Item id="Clear 4th Style" name="4था स्टाईल निकालें"/>
+                <Item id="Clear 5th Style" name="5वा स्टाईल निकालें"/>
+                <Item id="Clear all Styles" name="सभी स्टाईल निकालें"/>
+                <Item id="Clipboard History" name="क्लिपबोर्ड हिस्ट्री"/>
+                <Item id="Close All Unchanged" name="सभी अनचेंज्ड बंद करें"/>
+                <Item id="Column Editor..." name="कॉलम एडिटर..."/>
+                <Item id="Column Mode..." name="कॉलम  मोड..."/>
+                <Item id="Convert to ANSI" name="ANSI में रूपांतरित करें"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UCS-2 BE BOM में रूपांतरित करें"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UCS-2 LE BOM में रूपांतरित करें"/>
+                <Item id="Convert to UTF-8" name="UTF-8 में रूपांतरित करें"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8-BOM में रूपांतरित करें"/>
+                <Item id="Copy Bookmarked Lines" name="बुकमार्कड लाइन को कॉपी करें"/>
+                <Item id="Copy Current Dir. Path" name="वर्तमान डायरेक्टरी पाथ क्लिपबोर्ड पर लें"/>
+                <Item id="Copy Current Filename" name="वर्तमान फाईल का नाम क्लिपबोर्ड पर लें"/>
+                <Item id="Copy to Clipboard" name="क्लिपबोर्ड पर कॉपी करें"/>
+                <Item id="Cut Bookmarked Lines" name="बुकमार्कड लाइन को कट करें"/>
+                <Item id="Document Map" name="डॉक्यूमेंट मैप"/>
+                <Item id="EOL to Space" name="EOL से स्पेस"/>
+                <Item id="Edit Popup ContextMenu" name="एडिट पॉपअप कॉन्टेक्स्ट मेनू"/>
+                <Item id="Explorer" name="एक्सप्लोरर"/>
+                <Item id="Find (Volatile) Next" name="अगला (Volatile) खोजें"/>
+                <Item id="Find (Volatile) Previous" name="पिछला (Volatile) खोजें"/>
+                <Item id="Find Mark Style" name="स्टाईल खोजें"/>
+                <Item id="Find characters in range..." name="रेंज में अक्षर का पता लगाएं..."/>
+                <Item id="Focus on Another View" name="दूसरे व्यू पर फोकस करें"/>
+                <Item id="Fold All" name="सभी फोल्ड करें"/>
+                <Item id="Fold Current Level" name="वर्तमान लेवल को संक्षिप्त (collapse) करें"/>
+                <Item id="Function Completion" name="फंक्शन समापन"/>
+                <Item id="Function Parameters Hint" name="फंक्शन पैरामीटर्स संकेत(हिंट)"/>
+                <Item id="Generate from files..." name="फाइल्स से जनरेट करें..."/>
+                <Item id="Generate from selection into clipboard" name="क्लिपबोर्ड पर सलेक्शन से जनरेट करें"/>
+                <Item id="Generate..." name="जनरेट करें..."/>
+                <Item id="Go to Matching Brace" name="मिलते ब्रेकेट पर जाओ"/>
+                <Item id="Hide Lines" name="लाइन छिपायें"/>
+                <Item id="Import" name="निर्यात..."/>
+                <Item id="Import plugin(s)..." name="प्लग इन (Plugin) इम्पोर्ट करें..."/>
+                <Item id="Indent" name="इंडेंट (Indent)"/>
+                <Item id="Inverse Bookmarks" name="उल्टा बुकमार्क"/>
+                <Item id="Match Whole Word Only" name="पुरा शब्द मिलायें"/>
+                <Item id="Move Tab Backward" name="टैब पीछे करें"/>
+                <Item id="Move Tab Forward" name="टैब आगे करें"/>
+                <Item id="Move to New Instance" name="नए इंस्टैंस पे जायें"/>
+                <Item id="Next Search Result" name="अगला खोज परिणाम"/>
+                <Item id="Open Containing Folder in Explorer" name="धारक फोल्डर को एक्सप्लोरर में खोलें"/>
+                <Item id="Open File" name="फाइल खोलें"/>
+                <Item id="Open Folder as Workspace..." name="फोल्डर को वर्कस्पेस की तरह खोलें"/>
+                <Item id="Open Plugins Folder..." name="प्लगइन्स फोल्डर को खोलें..."/>
+                <Item id="Open in New Instance" name="नया इंस्टैंस खोलें"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="बुकमार्कड लाइन में पेस्ट करें (Replace)"/>
+                <Item id="Path Completion" name="पाथ समापन"/>
+                <Item id="Post-It" name="इसे-डाले (post-it)"/>
+                <Item id="Previous Search Result" name="पिछला खोज परिणाम"/>
+                <Item id="Project Panel 1" name="प्रोजेक्ट पैनल 1"/>
+                <Item id="Project Panel 2" name="प्रोजेक्ट पैनल 2"/>
+                <Item id="Project Panel 3" name="प्रोजेक्ट पैनल 3"/>
+                <Item id="Proper Case (blend)" name="प्रॉपर  केस (blend)"/>
+                <Item id="Read-Only on Current Document" name="Read-Only सेट करें"/>
+                <Item id="Remove Bookmarked Lines" name="बुकमार्क लाइनों को हटाएँ"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="लगातार डुप्लिकेट लाइनें निकालें"/>
+                <Item id="Remove Empty Lines" name="खाली लाइनों को हटाएँ"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="खाली लाइनों को हटाएँ (रिक्त वर्ण युक्त)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="अनमार्केड (unmarked) लाइनों को हटाएँ"/>
+                <Item id="Rename..." name="पुनःनामांकन..."/>
+                <Item id="Save a Copy As..." name="कॉपी सेव करें..."/>
+                <Item id="Select All In-between {} [] or ()" name="मैचिंग ब्रेकेट के बीच में सभी का चयन करें"/>
+                <Item id="Sentence case (blend)" name="सेंटेंस  केस (blend)"/>
+                <Item id="Shortcut Mapper" name="शॉर्टकट मेपर..."/>
+                <Item id="Show Space and Tab" name="रिक्त जगह और टैब दिखायें"/>
+                <Item id="Single Line Uncomment" name="सिंगल लाइन अंकमेंट"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="लाइनों को दशमलव (Comma) आरोही क्रम में व्यवस्थित करें"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="लाइनों को दशमलव (Comma) अवरोही क्रम में व्यवस्थित करें"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="लाइनों को दशमलव (Dot) आरोही क्रम में व्यवस्थित करें"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="लाइनों को दशमलव (Dot) अवरोही क्रम में व्यवस्थित करें"/>
+                <Item id="Sort Lines As Integers Ascending" name="लाइनों को पूर्णांक आरोही क्रम में व्यवस्थित करें"/>
+                <Item id="Sort Lines As Integers Descending" name="लाइनों को पूर्णांक अवरोही क्रम में व्यवस्थित करें"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="लाइनों को लेक्सिकोग्राफिकल्ली आरोही क्रम में व्यवस्थित करें"/>
+                <Item id="Sort Lines Lexicographically Descending" name="लाइनों को लेक्सिकोग्राफिकल्ली अवरोही क्रम में व्यवस्थित करें"/>
+                <Item id="Space to TAB (All)" name="स्पेस से टैब (सभी)"/>
+                <Item id="Space to TAB (Leading)" name="स्पेस से टैब (शुरुआती)"/>
+                <Item id="TAB to Space" name="टैब से स्पेस"/>
+                <Item id="Trim Leading Space" name="शुरुआती स्पेस हटाएँ"/>
+                <Item id="Trim Leading and Trailing Space" name="शुरुआती और आखिरी स्पेस हटाएँ"/>
+                <Item id="Trim Trailing Space" name="आखिरी स्पेस हटाएँ"/>
+                <Item id="Trim both and EOL to Space" name="अनावश्यक स्पेस और EOL निकालें"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 BE BOM"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 LE BOM"/>
+                <Item id="Unfold All" name="सभी फोल्ड खोल दें"/>
+                <Item id="Unfold Current Level" name="वर्तमान लेवल को विस्तृत (Uncollapse) करें"/>
+                <Item id="Word Completion" name="शब्द समापन"/>
+                <Item id="Backup on Save" name="सेव करने पर बैकअप"/>
+                <Item id="Print" name="प्रिंट करें..."/>
+                <Item id="Open" name="खोलें"/>
+                <Item id="Open:" name="खोलें:"/>
+                <Item id="Summary" name="सारांश..."/>
+                <Item id="None" name="कुछ नहीं (None)"/>
+                <Item id="Replace" name="बदलें (replace)..."/>
+                <Item id="Replace All" name="सब बदलें"/>
+                <Item id="Find" name="खोजें..."/>
+                <Item id="Edit..." name="एडिट"/>
+                <Item id="Preferences" name="पसंदगी (Preferences)..."/>
+                <Item id="Count" name="गिनती"/>
+                <Item id="Find All in Current Document" name="वर्तमान दस्तावेज़ में सब खोजें"/>
+                <Item id="Find All in All Opened Documents" name="सभी खुले दस्तावेज़ों में सब खोजें"/>
+                <Item id="Replace All in All Opened Documents" name="सभी खुले दस्तावेजों में सब बदलें"/>
+                <Item id="Mark All" name="सब मार्क करो"/>
+                <Item id="Mark" name="चिन्ह लगाएं (Mark)..."/>
+                <Item id="Find what:" name="क्या खोजें:"/>
+                <Item id="Replace with:" name="के साथ बदलें:"/>
+                <Item id="Direction" name="दिशा"/>
+                <Item id="Search Mode" name="सर्च मोड"/>
+                <Item id="Transparency" name="पारदर्शिता"/>
+                <Item id="On losing focus" name="फोकस गँवाने पर"/>
+                <Item id="Always" name="हमेशा"/>
+                <Item id="Match whole word only" name="पुरा शब्द मिलायें"/>
+                <Item id="Match case" name="केस (case) मिलायें"/>
+                <Item id="Wrap around" name="आजुबाजु लपेटें"/>
+                <Item id="In selection" name="चयन में"/>
+                <Item id="Bookmark line" name="लाईन मार्क करें"/>
+                <Item id="Purge for each search" name="हरेक खोज साफ़ (Purge) करें"/>
+                <Item id=". matches newline" name=". न्यू लाइन मैच"/>
+                <Item id="Up" name="उपर"/>
+                <Item id="Down" name="नीचे"/>
+                <Item id="Normal" name="सामान्य"/>
+                <Item id="Regular expression" name="रेग्युलर एक्स्प्रेशन"/>
+                <Item id="Cancel" name="रद्द करें"/>
+                <Item id="Update Silently" name="साइलेंटली अपडेट करें"/>
+                <Item id="Custom Backup Directory" name="कस्टम बैकअप डायरेक्टरी"/>
+                <Item id="Smart Highlighting" name="स्मार्ट हाइलाइटिंग"/>
+                <Item id="Yes" name="हाँ"/>
+                <Item id="Yes to All" name="सभी के लिए हाँ"/>
+                <Item id="No" name="नहीं"/>
+                <Item id="Paste HTML Content" name="HTML कंटेंट पेस्ट करें"/>
+                <Item id="Copy Binary Content" name="बाइनरी कंटेंट कॉपी करें"/>
+                <Item id="Cut Binary Content" name="बाइनरी कंटेंट कट करें"/>
+                <Item id="Paste Binary Content" name="बाइनरी कंटेंट पेस्ट करें"/>
+                <Item id="Text Direction RTL" name="अक्षर की दिशा  RTL"/>
+                <Item id="Text Direction LTR" name="अक्षर की दिशा  LTR"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

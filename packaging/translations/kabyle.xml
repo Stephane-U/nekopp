@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Kabyle (Taqbaylit), imported from Notepad++'s
+     kabyle.xml by packaging/import-npp-localization.py.
+     176 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Taqbaylit" english="Kabyle" filename="kabyle.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Afaylu"/>
+                <Item id="Edit" name="Taẓrigt"/>
+                <Item id="Search" name="Nadi"/>
+                <Item id="View" name="Abeqqeḍ"/>
+                <Item id="Encoding" name="Asettengel"/>
+                <Item id="Language" name="Tameslayt"/>
+                <Item id="Settings" name="Iɣewwaren"/>
+                <Item id="Run" name="Selkem "/>
+                <Item id="Window" name="Asfaylu"/>
+                <Item id="New" name="Amaynut"/>
+                <Item id="Open..." name="Lli"/>
+                <Item id="Save" name="Sekles"/>
+                <Item id="Save As..." name="Sekles ddaw..."/>
+                <Item id="Save All" name="Sekles kulec"/>
+                <Item id="Close" name="Mdel"/>
+                <Item id="Close All" name="Mdel kulec"/>
+                <Item id="Close All to the Left" name="Mdel kulec ɣer zelmaḍ"/>
+                <Item id="Close All to the Right" name="Mdel kulec ɣer yeffus"/>
+                <Item id="Reload from Disk" name="Ales azdam seg uḍebsi"/>
+                <Item id="Load Session..." name="Zdem tissi..."/>
+                <Item id="Save Session..." name="Sekles tissi..."/>
+                <Item id="Move to Recycle Bin" name="Kkes seg uḍebsi"/>
+                <Item id="Print..." name="Siggez..."/>
+                <Item id="Print Now" name="Siggez tura"/>
+                <Item id="Exit" name="Ffeɣ"/>
+                <Item id="Undo" name="Semmet"/>
+                <Item id="Cut" name="Gzem"/>
+                <Item id="Copy" name="Nɣel"/>
+                <Item id="Paste" name="Senteḍ"/>
+                <Item id="Delete" name="Kkes"/>
+                <Item id="Select All" name="Fren kulec"/>
+                <Item id="Duplicate Current Line" name="Sleg ajerriḍ amiran"/>
+                <Item id="Join Lines" name="Sddukel ijerriḍen"/>
+                <Item id="Split Lines" name="Seftutes ajerriḍ"/>
+                <Item id="Move Up Current Line" name="Smutti ajerriḍ-agi d asawen"/>
+                <Item id="Move Down Current Line" name="Smutti ajerriḍ-agi d aksar"/>
+                <Item id="Toggle Single Line Comment" name="Ger/kkes awennit"/>
+                <Item id="Single Line Comment" name="Ger awennit"/>
+                <Item id="Block Comment" name="Wennet iḥder yettwafernen"/>
+                <Item id="UPPERCASE" name="ameqran"/>
+                <Item id="lowercase" name="amectuḥ"/>
+                <Item id="Increase Line Indent" name="Simɣur asiẓi"/>
+                <Item id="Decrease Line Indent" name="Simectuḥ asiẓi"/>
+                <Item id="Find..." name="Af-d..."/>
+                <Item id="Find Next" name="Af-d win ɣers"/>
+                <Item id="Find Previous" name="Af-d win iεeddan"/>
+                <Item id="Replace..." name="Semselsi"/>
+                <Item id="Find in Files..." name="Af-d deg yifuyla"/>
+                <Item id="Replace in Files..." name="Semselsi deg yifuyla"/>
+                <Item id="Go to..." name="Aweḍ ɣer..."/>
+                <Item id="Select and Find Next" name="Fren, af-d win ɣers"/>
+                <Item id="Select and Find Previous" name="Fren, af-d angarru"/>
+                <Item id="Toggle Bookmark" name="Ger/kkes asɣal"/>
+                <Item id="Next Bookmark" name="Asasɣal d-iteddun"/>
+                <Item id="Previous Bookmark" name="Asasɣal iεeddan"/>
+                <Item id="Clear All Bookmarks" name="Kkes isɣalen merra"/>
+                <Item id="Search Results Window" name="Asfaylu n ugmuḍ n unadi"/>
+                <Item id="Word wrap" name="Wrap"/>
+                <Item id="Show All Characters" name="Beqqeḍ iskilen merra"/>
+                <Item id="Show Indent Guide" name="Beqqeḍ amnir n usiẓi"/>
+                <Item id="Show Wrap Symbol" name="Beqqeḍ izamulen unegzum ujerriḍ"/>
+                <Item id="Show End of Line" name="Beqqeḍ tagarra n ujerriḍ"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zoom ɣer sdat"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zoom ɣer deffir"/>
+                <Item id="Restore Default Zoom" name="Err-d Zoom s lexṣas"/>
+                <Item id="Toggle Full Screen Mode" name="Rmed/ssens askar n ugdil aččuran"/>
+                <Item id="Distraction Free Mode" name="User-Defined Dialogue..."/>
+                <Item id="Summary..." name="Agzul..."/>
+                <Item id="Always on Top" name="Ddima sdat "/>
+                <Item id="Windows (CR LF)" name="Selket ɣer Windows Format"/>
+                <Item id="Unix (LF)" name="Selket ɣer UNIX Format"/>
+                <Item id="Macintosh (CR)" name="Selket ɣer MAC Format"/>
+                <Item id="Preferences..." name="Iɣewwaren..."/>
+                <Item id="Style Configurator..." name="Swel aɣanib..."/>
+                <Item id="Import style theme(s)..." name="Import Theme(s) ..."/>
+                <Item id="Define your language..." name="Sbadu tameslayt-ik/im..."/>
+                <Item id="Start Recording" name="Bdu asekles"/>
+                <Item id="Stop Recording" name="Ḥbes asekles"/>
+                <Item id="Playback" name="Allus n u macro"/>
+                <Item id="Run a Macro Multiple Times..." name="Selkem a Macro aṭas n tikkal..."/>
+                <Item id="Run..." name="Selkem "/>
+                <Item id="1st Style" name="Aɣanib 1u"/>
+                <Item id="2nd Style" name="Aɣanib 2w"/>
+                <Item id="3rd Style" name="Aɣanib 3w"/>
+                <Item id="4th Style" name="Aɣanib 4w"/>
+                <Item id="5th Style" name="Aɣanib 5w"/>
+                <Item id="ANSI" name="Settengel s ANSI"/>
+                <Item id="Block Uncomment" name="Err askil d tarigla"/>
+                <Item id="Clear 1st Style" name="Kkes aɣanib 1u"/>
+                <Item id="Clear 2nd Style" name="Kkes aɣanib 2w"/>
+                <Item id="Clear 3rd Style" name="Kkes aɣanib 3w"/>
+                <Item id="Clear 4th Style" name="Kkes aɣanib 4w"/>
+                <Item id="Clear 5th Style" name="Kkes aɣanib 5w"/>
+                <Item id="Clear all Styles" name="Kkes iɣunab merra"/>
+                <Item id="Column Editor..." name="Amaẓrag n tgejda..."/>
+                <Item id="Convert to ANSI" name="Selket ɣer ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Selket ɣer UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Selket ɣer UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="Selket ɣer UTF-8 without BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Selket ɣer UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="Nɣel ijerriḍen yettwacerḍen"/>
+                <Item id="Copy Current Dir. Path" name="Nɣel akaram n ufaylu amiran"/>
+                <Item id="Copy Current Filename" name="Nɣel isem n ufaylu amiran"/>
+                <Item id="Cut Bookmarked Lines" name="Gzem ijerriḍen yettwacerḍen"/>
+                <Item id="EOL to Space" name="Err tagarra ujerriḍ d askil amlal"/>
+                <Item id="Find (Volatile) Next" name="Anadi aylal ɣer sdat"/>
+                <Item id="Find (Volatile) Previous" name="Anadi aylal ɣer sdeffir"/>
+                <Item id="Find Mark Style" name="Af-d Aɣanib"/>
+                <Item id="Fold All" name="Ḍfes iḥedran merra"/>
+                <Item id="Fold Current Level" name="Ḍfes aswir amiran"/>
+                <Item id="Hide Lines" name="Ffer ijerriḍen"/>
+                <Item id="Import" name="Kter..."/>
+                <Item id="Import plugin(s)..." name="Import Plugin(s) ..."/>
+                <Item id="Indent" name="Asiẓi"/>
+                <Item id="Inverse Bookmarks" name="Tti isɣalen"/>
+                <Item id="Match Whole Word Only" name="Match whole word only"/>
+                <Item id="Move to New Instance" name="Smutti ɣer usfaylu amaynut"/>
+                <Item id="Next Search Result" name="Agmuḍ n unad ɣer sdat"/>
+                <Item id="Open in New Instance" name="Lli deg usfaylu amaynut"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Senteḍ deg umkan ijerriḍen yettwacerḍen"/>
+                <Item id="Previous Search Result" name="Agmuḍ n unad ɣer sdeffir"/>
+                <Item id="Project Panel 1" name="Agalis n usenfar #1"/>
+                <Item id="Project Panel 2" name="Agalis n usenfar #2"/>
+                <Item id="Project Panel 3" name="Agalis n usenfar #3"/>
+                <Item id="Read-Only on Current Document" name="Zzmam i tɣuri kan"/>
+                <Item id="Remove Bookmarked Lines" name="kkes ijerriḍen yettwacerḍen"/>
+                <Item id="Remove Empty Lines" name="Kkes ijerriḍen ilmawen"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Remove Unmarked Lines"/>
+                <Item id="Rename..." name="Beddel Isem..."/>
+                <Item id="Save a Copy As..." name="Sekles anɣel ddaw..."/>
+                <Item id="Select All In-between {} [] or ()" name="Select All Between Matching Braces"/>
+                <Item id="Shortcut Mapper" name="Inegzumen n unasiw..."/>
+                <Item id="Show Space and Tab" name="Beqqeḍ iskilen imlalen aked trigliwin"/>
+                <Item id="Single Line Uncomment" name="kkes awennit"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Sort Lines in Ascending Order"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Sort Lines in Descending Order"/>
+                <Item id="TAB to Space" name="Err tarigla d askil amlal"/>
+                <Item id="Trim Leading Space" name="Kkes isekilen imlalen di tazwara ujerriḍ"/>
+                <Item id="Trim Leading and Trailing Space" name="Kkes isekilen imlalen di tazwara d tagarra ujerriḍ"/>
+                <Item id="Trim Trailing Space" name="Kkes iskilen imlalen si tagarra ujerriḍ "/>
+                <Item id="Trim both and EOL to Space" name="Kkes si tagarra ujerriḍ iskilen imlalen ur nenfiε"/>
+                <Item id="UTF-16 BE BOM" name="Settengel s UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="Settengel s UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="Settengel s UTF-8 without BOM"/>
+                <Item id="UTF-8-BOM" name="Settengel s UTF-8"/>
+                <Item id="Unfold All" name="Fsi akk iḥedran"/>
+                <Item id="Unfold Current Level" name="Fsi aswir amiran"/>
+                <Item id="Backup on Save" name="Backup"/>
+                <Item id="Print" name="Siggez..."/>
+                <Item id="Open" name="Lli"/>
+                <Item id="Open:" name="Ldi:"/>
+                <Item id="Summary" name="Agzul..."/>
+                <Item id="Replace" name="Semselsi"/>
+                <Item id="Replace All" name="Semselsi kulec"/>
+                <Item id="Find" name="Af-d..."/>
+                <Item id="Edit..." name="Taẓrigt"/>
+                <Item id="Preferences" name="Iɣewwaren..."/>
+                <Item id="Count" name="Siḍen"/>
+                <Item id="Find All in Current Document" name="Af-d kulec di zzmam amiran"/>
+                <Item id="Find All in All Opened Documents" name="Af-d kulec deg ifuyla yellin"/>
+                <Item id="Replace All in All Opened Documents" name="Semselsi kulec deg ifuyla yellin"/>
+                <Item id="Mark All" name="Af-d kulec"/>
+                <Item id="Find what:" name="Nadi:"/>
+                <Item id="Replace with:" name="Semselsi s :"/>
+                <Item id="Search Mode" name="Askar n unadi"/>
+                <Item id="Match whole word only" name="Match whole word only"/>
+                <Item id="Match case" name="Match case"/>
+                <Item id="Wrap around" name="Wrap around"/>
+                <Item id="In selection" name="Di tefrayt"/>
+                <Item id="Bookmark line" name="Creḍ ijerrieḍn"/>
+                <Item id="Regular expression" name="Regular expression"/>
+                <Item id="Cancel" name="Semmet"/>
+                <Item id="Update Silently" name="Update silently"/>
+                <Item id="Paste HTML Content" name="Senteḍ agbur HTML"/>
+                <Item id="Text Direction RTL" name="Aḍris seg uyfus sɣer zelmaḍ"/>
+                <Item id="Text Direction LTR" name="Aḍris seg uzelmaḍ ɣer uyfus"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

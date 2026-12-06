@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Uzbek (Oʻzbekcha), imported from Notepad++'s
+     uzbek.xml by packaging/import-npp-localization.py.
+     274 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Oʻzbekcha" english="Uzbek" filename="uzbek.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Fayl"/>
+                <Item id="Edit" name="Tahrirlamoq"/>
+                <Item id="Search" name="Qidirmoq"/>
+                <Item id="View" name="Koʻrinish"/>
+                <Item id="Encoding" name="Kodlashlar"/>
+                <Item id="Language" name="Sintaksislar"/>
+                <Item id="Settings" name="Tanlovlar"/>
+                <Item id="Tools" name="Qoʻshimchalar"/>
+                <Item id="Macro" name="Makroslar"/>
+                <Item id="Run" name="Ishga tushirmoq"/>
+                <Item id="Plugins" name="Ilovalar"/>
+                <Item id="Window" name="Xatchoʻplar"/>
+                <Item id="New" name="Yangi fayl"/>
+                <Item id="Open..." name="Ochmoq"/>
+                <Item id="Save" name="Saqlamoq"/>
+                <Item id="Save As..." name="Quyidagidek saqlamoq..."/>
+                <Item id="Save All" name="Barini saqlamoq"/>
+                <Item id="Close" name="Yopmoq"/>
+                <Item id="Close All" name="Barini yopmoq"/>
+                <Item id="Close All to the Left" name="Chapdagilarni barini yopmoq"/>
+                <Item id="Close All to the Right" name="Oʻngdagilarni barini yopmoq"/>
+                <Item id="Reload from Disk" name="Diskdan yangilamoq"/>
+                <Item id="Load Session..." name="Sessiyani yuklamoq..."/>
+                <Item id="Save Session..." name="Sessiyani saqlamoq..."/>
+                <Item id="Move to Recycle Bin" name="Faylni olib tashlamoq (Savatga)"/>
+                <Item id="Print..." name="Chop etmoq..."/>
+                <Item id="Print Now" name="Pdf shaklida saqlamoq"/>
+                <Item id="Exit" name="Dasturdan chiqmoq"/>
+                <Item id="Undo" name="Bekor qilmoq"/>
+                <Item id="Redo" name="Qayta tiklamoq"/>
+                <Item id="Cut" name="Qirqib olmoq"/>
+                <Item id="Copy" name="Nusxa olmoq"/>
+                <Item id="Paste" name="Joylashtirmoq"/>
+                <Item id="Delete" name="Olib tashlamoq"/>
+                <Item id="Select All" name="Barini belgilamoq"/>
+                <Item id="Duplicate Current Line" name="Joriy satrdan nusxa olmoq"/>
+                <Item id="Join Lines" name="Satrlarni birlashtirmoq"/>
+                <Item id="Split Lines" name="Satrlarni ajratmoq"/>
+                <Item id="Move Up Current Line" name="Satrni yuqoriga koʻchirmoq"/>
+                <Item id="Move Down Current Line" name="Satrni pastga koʻchirmoq"/>
+                <Item id="Insert Blank Line Above Current" name="Joriydan oldinda boʻsh satr qoʻymoq"/>
+                <Item id="Insert Blank Line Below Current" name="Joriydan keyin boʻsh satr qoʻymoq"/>
+                <Item id="Toggle Single Line Comment" name="Satrlarni sharhlashni yoq./oʻch."/>
+                <Item id="Single Line Comment" name="Satrni sharhlamoq"/>
+                <Item id="Block Comment" name="Belgilangan qismni sharhlamoq"/>
+                <Item id="UPPERCASE" name="BOSH HARFLARDA"/>
+                <Item id="lowercase" name="kichik harflarda"/>
+                <Item id="Proper Case" name="Bari Bosh harflarda"/>
+                <Item id="Sentence case" name="Gap tarzida"/>
+                <Item id="Increase Line Indent" name="Chekinish qoʻymoq"/>
+                <Item id="Decrease Line Indent" name="Chekinishni olib tashlamoq"/>
+                <Item id="Find..." name="Izlamoq..."/>
+                <Item id="Find Next" name="Izlashda davom etmoq"/>
+                <Item id="Find Previous" name="Oldingini izlamoq"/>
+                <Item id="Replace..." name="Almashtirmoq..."/>
+                <Item id="Find in Files..." name="Faylni izlamoq"/>
+                <Item id="Replace in Files..." name="Fayllarda alishtirmoq"/>
+                <Item id="Incremental Search" name="Tera boshlaganda, izlamoq..."/>
+                <Item id="Go to..." name="Satrga oʻtmoq..."/>
+                <Item id="Select and Find Next" name="Belgilangandan keyingisini izlamoq"/>
+                <Item id="Select and Find Previous" name="Belgilangandan oldingisini izlamoq"/>
+                <Item id="Mark..." name="Nishonchalar..."/>
+                <Item id="Toggle Bookmark" name="Xatchoʻp (qoʻymoq/olmoq)"/>
+                <Item id="Next Bookmark" name="Keyingi xatchoʻpga"/>
+                <Item id="Previous Bookmark" name="Oldingi xatchoʻpga"/>
+                <Item id="Clear All Bookmarks" name="Barcha xatchoʻplarni yoʻqotmoq"/>
+                <Item id="Search Results Window" name="Qidiruv natijasi darchasi"/>
+                <Item id="Word wrap" name="Satrga koʻchirish"/>
+                <Item id="Show All Characters" name="Barcha belgilarni koʻrsatmoq"/>
+                <Item id="Show Indent Guide" name="Chekinishlarni koʻrsatmoq"/>
+                <Item id="Show Wrap Symbol" name="Satr Koʻchirish belgisini koʻrsatmoq"/>
+                <Item id="Show End of Line" name="Satr Soʻnggi belgilarini koʻrsatmoq"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Keng    (Ctrl+Yuqoriga)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Kichik    (Ctrl+Pastga)"/>
+                <Item id="Restore Default Zoom" name="Miqyosni tiklamoq..."/>
+                <Item id="Toggle Full Screen Mode" name="Matn butun Ekran boʻylab"/>
+                <Item id="Distraction Free Mode" name="Chalgʻitmaslik rejimi"/>
+                <Item id="Function List" name="Funksiyalar roʻyxati"/>
+                <Item id="Document List" name="Fayllar roʻyxati"/>
+                <Item id="Folder as Workspace" name="Loyiha tarzidagi hujjat jildi"/>
+                <Item id="Summary..." name="Fayl haqida ma’lumot..."/>
+                <Item id="Always on Top" name="Barcha darchadan yuqorida"/>
+                <Item id="Move to Other View" name="Boshqa Hududga koʻchirmoq"/>
+                <Item id="Clone to Other View" name="Boshqa Hududga nusxalamoq"/>
+                <Item id="Windows (CR LF)" name="Win-formatiga oʻtkazmoq (CRLF)"/>
+                <Item id="Unix (LF)" name="UNIX-formatiga oʻtkazmoq (LF)"/>
+                <Item id="Macintosh (CR)" name="MAC-formatiga oʻtkazmoq (CR)"/>
+                <Item id="Preferences..." name="Tanlovlar..."/>
+                <Item id="Style Configurator..." name="Uslubni aniqlamoq..."/>
+                <Item id="Import style theme(s)..." name="Tema(lar) importi"/>
+                <Item id="User-Defined" name="Oʻz tanlovlaringiz"/>
+                <Item id="Define your language..." name="Oʻz sintaksisingizni koʻrsating..."/>
+                <Item id="None (Normal Text)" name="Oddiy matn"/>
+                <Item id="Start Recording" name="Yozishni boshlamoq"/>
+                <Item id="Stop Recording" name="Yozishni toʻxtatmoq"/>
+                <Item id="Playback" name="Ijro etmoq"/>
+                <Item id="Run a Macro Multiple Times..." name="Koʻp marotabali kirish..."/>
+                <Item id="Run..." name="Ishga tushirmoq"/>
+                <Item id="Search on Internet" name="Internetda izlamoq"/>
+                <Item id="Open in Default Viewer" name="Standart ilovada ochmoq"/>
+                <Item id="Next Tab" name="Keyingi Xatchoʻp"/>
+                <Item id="Previous Tab" name="Oldingi Xatchoʻp"/>
+                <Item id="Debug Info..." name="Tuzatish haqida ma’lumot"/>
+                <Item id="Command Line Arguments..." name="Buyruqlar satri parametrlari"/>
+                <Item id="1st Style" name="1-uslub"/>
+                <Item id="1st Tab" name="1-xatchoʻp"/>
+                <Item id="2nd Style" name="2-uslub"/>
+                <Item id="2nd Tab" name="2-xatchoʻp"/>
+                <Item id="3rd Style" name="3-uslub"/>
+                <Item id="3rd Tab" name="3-xatchoʻp"/>
+                <Item id="4th Style" name="4-uslub"/>
+                <Item id="4th Tab" name="4-xatchoʻp"/>
+                <Item id="5th Style" name="5-uslub"/>
+                <Item id="5th Tab" name="5-xatchoʻp"/>
+                <Item id="6th Tab" name="6-xatchoʻp"/>
+                <Item id="7th Tab" name="7-xatchoʻp"/>
+                <Item id="8th Tab" name="8-xatchoʻp"/>
+                <Item id="9th Tab" name="9-xatchoʻp"/>
+                <Item id="ANSI" name="ANSI’da kodlamoq"/>
+                <Item id="All Styles" name="Barcha uslublar"/>
+                <Item id="Auto-Completion" name="Avtotugallash"/>
+                <Item id="Begin/End Select" name="Belgilashni koʻrsatmoq (boshi/oxiri)"/>
+                <Item id="Block Uncomment" name="Belgilashni sharhlamaslik"/>
+                <Item id="Change Search Engine..." name="Qidiruv Tizimini almashtirmoq..."/>
+                <Item id="Character Panel" name="Belgilar jadvali"/>
+                <Item id="Clear 1st Style" name="1-uslubni olib tashlamoq"/>
+                <Item id="Clear 2nd Style" name="2-uslubni olib tashlamoq"/>
+                <Item id="Clear 3rd Style" name="3-uslubni olib tashlamoq"/>
+                <Item id="Clear 4th Style" name="4-uslubni olib tashlamoq"/>
+                <Item id="Clear 5th Style" name="5-uslubni olib tashlamoq"/>
+                <Item id="Clear all Styles" name="Barcha uslublarni olib tashlamoq"/>
+                <Item id="Clipboard History" name="Bufer tarixi paneli"/>
+                <Item id="Close All Unchanged" name="Barcha oʻzgarmaganlarini yopmoq"/>
+                <Item id="Column Editor..." name="Ustun yaratuvchi..."/>
+                <Item id="Column Mode..." name="Ustunlarni belgilash..."/>
+                <Item id="Convert to ANSI" name="ANSI’ga oʻtkazmoq"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UCS-2 BE (BOMli)ga oʻtkazmoq"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UCS-2 LE (BOMli)ga oʻtkazmoq"/>
+                <Item id="Convert to UTF-8" name="UTF-8’ga oʻtkazmoq"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8 (BOMli)ga oʻtkazmoq"/>
+                <Item id="Copy Bookmarked Lines" name="Barcha xatchoʻpli satrlardan nusxa olmoq"/>
+                <Item id="Copy Current Dir. Path" name="Fayl yoʻlagi"/>
+                <Item id="Copy Current Filename" name="Fayl nomi"/>
+                <Item id="Copy to Clipboard" name="Buferdan nusxalamoq"/>
+                <Item id="Cut Bookmarked Lines" name="Barcha xatchoʻpli satrlarni qirqib olmoq"/>
+                <Item id="Document Map" name="Fayl xaritasi"/>
+                <Item id="EOL to Space" name="Probel oxirida Satr Tugashi belgisi"/>
+                <Item id="Edge" name="Hoshiya tusi"/>
+                <Item id="Edit Popup ContextMenu" name="Kontekst Menyuni tahrirlamoq"/>
+                <Item id="Explorer" name="Fayl jildini ochmoq"/>
+                <Item id="Find (Volatile) Next" name="Belgilangandan keyingisini Registr bilan izlamoq"/>
+                <Item id="Find (Volatile) Previous" name="Belgilangandan oldingisini Registr bilan izlamoq"/>
+                <Item id="Find Mark Style" name="Uslub izlamoq"/>
+                <Item id="Find characters in range..." name="Diapazonda belgilarni izlamoq..."/>
+                <Item id="Focus on Another View" name="Boshqa Hududga oʻtkazmoq"/>
+                <Item id="Fold All" name="Barcha bloklarni yigʻmoq"/>
+                <Item id="Fold Current Level" name="Joriy blokni yigʻmoq"/>
+                <Item id="Function Completion" name="Funksiyalarni tugallash"/>
+                <Item id="Function Parameters Hint" name="Funksiyalar boʻyicha yordamchi"/>
+                <Item id="Generate from files..." name="Fayldan tuzmoq..."/>
+                <Item id="Generate from selection into clipboard" name="Buferdagi nusxadan tuzmoq"/>
+                <Item id="Generate..." name="Tuzmoq..."/>
+                <Item id="Go to Matching Brace" name="Juft qavsga oʻtmoq"/>
+                <Item id="Hide Lines" name="Belgilangan satrlarni berkitmoq"/>
+                <Item id="Import" name="Import..."/>
+                <Item id="Import plugin(s)..." name="Ilova(lar) importi"/>
+                <Item id="Indent" name="Chekinishlar bilan"/>
+                <Item id="Inverse Bookmarks" name="Xatchoʻplarni teskari qilmoq"/>
+                <Item id="Match Whole Word Only" name="Faqat butun soʻzlarni"/>
+                <Item id="Move Tab Backward" name="Xatchoʻpni Orqaga koʻchirmoq"/>
+                <Item id="Move Tab Forward" name="Xatchoʻpni Oldinga koʻchirmoq"/>
+                <Item id="Move to New Instance" name="Yangi Namunada koʻchirmoq"/>
+                <Item id="Next Search Result" name="Keyingi qidiruv natijasi"/>
+                <Item id="Open Containing Folder in Explorer" name="Fayl jildini ochmoq"/>
+                <Item id="Open File" name="Faylni ochmoq"/>
+                <Item id="Open Folder as Workspace..." name="Loyiha tarzidagi jildni ochmoq"/>
+                <Item id="Open in New Instance" name="Yangi Namunada ochmoq"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Xatchoʻpli satrlarni qoʻymoq (almashtirish bilan)"/>
+                <Item id="Path Completion" name="Yoʻlaklarni tugallash"/>
+                <Item id="Post-It" name="Matn butun Darcha boʻylab"/>
+                <Item id="Previous Search Result" name="Oldingi qidiruv natijasi"/>
+                <Item id="Project Panel 1" name="1-loyiha paneli"/>
+                <Item id="Project Panel 2" name="2-loyiha paneli"/>
+                <Item id="Project Panel 3" name="3-loyiha paneli"/>
+                <Item id="Proper Case (blend)" name="Bari Bosh harflarda (aralash)"/>
+                <Item id="Read-Only on Current Document" name="&quot;Faqat oʻqish&quot; rejimi"/>
+                <Item id="Remove Bookmarked Lines" name="Barcha xatchoʻpli satrlarni oʻchirmoq"/>
+                <Item id="Remove Empty Lines" name="Boʻsh satrlarni olib tashlamoq"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Boʻsh satrlarni olib tashlamoq (Probellar bilan birga)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Barcha Xatchoʻpsiz satrlarni yoʻqotmoq"/>
+                <Item id="Rename..." name="Qayta nomlamoq..."/>
+                <Item id="Save a Copy As..." name="Quyidagi nusxada saqlamoq..."/>
+                <Item id="Select All In-between {} [] or ()" name="Barcha qavslar orasini belgilamoq"/>
+                <Item id="Sentence case (blend)" name="Gap tarzida (aralash)"/>
+                <Item id="Shortcut Mapper" name="Tezkor tugmalar..."/>
+                <Item id="Show Space and Tab" name="Probellar va Chekinishlarni koʻrsatmoq"/>
+                <Item id="Single Line Uncomment" name="Satrni sharhlamaslik"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Oʻnlik sonlarning oʻsishi boʻyicha saralamoq (vergulli) "/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Oʻnlik sonlarning kamayishi boʻyicha saralamoq (nuqtali)"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Oʻnlik sonlarning oʻsishi boʻyicha saralamoq (nuqtali)"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Oʻnlik sonlarning kamayishi boʻyicha saralamoq (nuqtali)"/>
+                <Item id="Sort Lines As Integers Ascending" name="Butun sonlarning oʻsishi boʻyicha saralamoq"/>
+                <Item id="Sort Lines As Integers Descending" name="Butun sonlarning kamayishi boʻyicha saralamoq"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Oʻsish boʻyicha saralamoq (Birinchi raqamda)"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Kamayuvchi boʻyicha saralamoq (Birinchi raqamda)"/>
+                <Item id="Space to TAB (All)" name="Chekinishda probel (barchasida)"/>
+                <Item id="Space to TAB (Leading)" name="Chekinishda probel (satr boshida)"/>
+                <Item id="Style All Occurrences of Token" name="Tokenning barcha hodisalari uslubi"/>
+                <Item id="TAB to Space" name="Probelda Chekinish"/>
+                <Item id="Trim Leading Space" name="Boshlangʻich Probelni olib tashlamoq"/>
+                <Item id="Trim Leading and Trailing Space" name="Boshlangʻich va Miltillovchi Probellarni olib tashlamoq"/>
+                <Item id="Trim Trailing Space" name="Miltillovchi Probellarni olib tashlamoq"/>
+                <Item id="Trim both and EOL to Space" name="Ortiqcha Probellar / Probelda Satr Oxiri belgisini yoʻqotmoq"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 BE (BOMli)da kodlamoq"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 LE (BOMli)da kodlamoq"/>
+                <Item id="UTF-8" name="UTF-8’da kodlamoq"/>
+                <Item id="UTF-8-BOM" name="UTF-8 (BOMli)da kodlamoq"/>
+                <Item id="Unfold All" name="Barcha bloklarni yoymoq"/>
+                <Item id="Unfold Current Level" name="Joriy blokni yoymoq"/>
+                <Item id="Word Completion" name="Soʻzlarni tugallash"/>
+                <Item id="Backup on Save" name="Zaxira nusxasi (saqlash vaqtida)"/>
+                <Item id="Print" name="Chop etmoq..."/>
+                <Item id="Open" name="Ochmoq"/>
+                <Item id="Open:" name="Ochilgan:"/>
+                <Item id="Summary" name="Fayl haqida ma’lumot..."/>
+                <Item id="None" name="Yoʻq"/>
+                <Item id="Replace" name="Almashtirmoq..."/>
+                <Item id="Replace All" name="Barini alishtirmoq"/>
+                <Item id="Find" name="Izlamoq..."/>
+                <Item id="Simple" name="Oddiy"/>
+                <Item id="Edit..." name="Tahrirlamoq"/>
+                <Item id="Preferences" name="Tanlovlar..."/>
+                <Item id="Count" name="Hisoblab chiqmoq"/>
+                <Item id="Find All in Current Document" name="Barini joriy faylda izlamoq"/>
+                <Item id="Find All in All Opened Documents" name="Barcha ochilgan faylllarda izlamoq"/>
+                <Item id="Replace All in All Opened Documents" name="Barcha ochilgan fayllarda alishtirmoq"/>
+                <Item id="Mark All" name="Barini belgilamoq"/>
+                <Item id="Mark" name="Nishonchalar..."/>
+                <Item id="Find what:" name="Izlash:"/>
+                <Item id="Replace with:" name="Bunga:"/>
+                <Item id="Direction" name="Yoʻnalish"/>
+                <Item id="Search Mode" name="Izlash rejimi"/>
+                <Item id="Transparency" name="Shaffoflik"/>
+                <Item id="On losing focus" name="Faol boʻlmaganda"/>
+                <Item id="Always" name="Doimoy"/>
+                <Item id="Match whole word only" name="Faqat butun soʻzlarni"/>
+                <Item id="Match case" name="Registr hisobini olmoq"/>
+                <Item id="Wrap around" name="Toʻxtovsiz izlamoq"/>
+                <Item id="In selection" name="Belgilanganlarda"/>
+                <Item id="Bookmark line" name="Xatchoʻpni belgilamoq"/>
+                <Item id="Purge for each search" name="Oldingi nishonni yoʻqotmoq"/>
+                <Item id=". matches newline" name="va yangi satrlar"/>
+                <Item id="Up" name="Yuqoriga"/>
+                <Item id="Down" name="Pastga"/>
+                <Item id="Normal" name="Odatiy"/>
+                <Item id="Regular expression" name="Doimiy ifoda"/>
+                <Item id="Cancel" name="Bekor qilmoq"/>
+                <Item id="Update Silently" name="Soʻrovsiz yangilamoq"/>
+                <Item id="Custom Backup Directory" name="Foydal. nusxalash jildi"/>
+                <Item id="Smart Highlighting" name="Oʻxshash soʻzlarni rang bilan ajratmoq"/>
+                <Item id="Paste HTML Content" name="HTML tarzida joylashtirmoq"/>
+                <Item id="Copy Binary Content" name="Ikkilik kodda nusxalamoq"/>
+                <Item id="Cut Binary Content" name="Ikkilik kodda qirqib olmoq"/>
+                <Item id="Paste Binary Content" name="Ikkilik kod tarzida qoʻymoq"/>
+                <Item id="Text Direction RTL" name="Matn oʻngdan chapga"/>
+                <Item id="Text Direction LTR" name="Matn chapdan oʻngga"/>
+                <Item id="Black" name="Qoramtir tusda"/>
+                <Item id="Red" name="Qizgʻish tusda"/>
+                <Item id="Green" name="Yashil tusda"/>
+                <Item id="Blue" name="Koʻkimtir tusda"/>
+                <Item id="Purple" name="Pushti tusda"/>
+                <Item id="Cyan" name="Toʻq koʻk tusda"/>
+                <Item id="Olive" name="Toʻq yashil tusda"/>
+                <Item id="Customized" name="Tanlovli tusda"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

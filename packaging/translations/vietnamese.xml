@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Vietnamese (Tiếng Việt), imported from Notepad++'s
+     vietnamese.xml by packaging/import-npp-localization.py.
+     334 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Tiếng Việt" english="Vietnamese" filename="vietnamese.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Tệp"/>
+                <Item id="Edit" name="Sửa"/>
+                <Item id="Search" name="Tìm"/>
+                <Item id="View" name="Xem"/>
+                <Item id="Encoding" name="Biên mã"/>
+                <Item id="Language" name="Ngôn ngữ"/>
+                <Item id="Settings" name="Thiết đặt"/>
+                <Item id="Tools" name="Công cụ"/>
+                <Item id="Macro" name="Vĩ lệnh"/>
+                <Item id="Run" name="Chạy"/>
+                <Item id="Plugins" name="Trình cắm"/>
+                <Item id="Window" name="Cửa sổ"/>
+                <Item id="New" name="Mới"/>
+                <Item id="Open..." name="Mở..."/>
+                <Item id="Save" name="Lưu"/>
+                <Item id="Save As..." name="Lưu như..."/>
+                <Item id="Save All" name="Lưu tất cả"/>
+                <Item id="Close" name="Đóng"/>
+                <Item id="Close All" name="Đóng tất cả"/>
+                <Item id="Close All to the Left" name="Đóng tất cả bên trái"/>
+                <Item id="Close All to the Right" name="Đóng tất cả bên phải"/>
+                <Item id="Reload from Disk" name="Tải lại từ đĩa"/>
+                <Item id="Load Session..." name="Nạp phiên làm việc..."/>
+                <Item id="Save Session..." name="Lưu phiên làm việc..."/>
+                <Item id="Move to Recycle Bin" name="Chuyển vào thùng rác"/>
+                <Item id="Print..." name="In..."/>
+                <Item id="Print Now" name="In ngay"/>
+                <Item id="Exit" name="Thoát"/>
+                <Item id="Undo" name="Hoàn tác"/>
+                <Item id="Redo" name="Làm lại"/>
+                <Item id="Cut" name="Cắt"/>
+                <Item id="Copy" name="Sao chép"/>
+                <Item id="Paste" name="Dán"/>
+                <Item id="Delete" name="Xóa"/>
+                <Item id="Select All" name="Chọn tất cả"/>
+                <Item id="Duplicate Current Line" name="Nhân đôi dòng hiện tại"/>
+                <Item id="Join Lines" name="Nối dòng"/>
+                <Item id="Split Lines" name="Tách dòng"/>
+                <Item id="Move Up Current Line" name="Di chuyển dòng hiện tại lên"/>
+                <Item id="Move Down Current Line" name="Di chuyển dòng hiện tại xuống"/>
+                <Item id="Insert Blank Line Above Current" name="Chèn dòng trống ở trên"/>
+                <Item id="Insert Blank Line Below Current" name="Chèn dòng trống ở dưới"/>
+                <Item id="Toggle Single Line Comment" name="Bật tắt dòng chú thích đơn"/>
+                <Item id="Single Line Comment" name="Chú thích dòng đơn"/>
+                <Item id="Block Comment" name="Khối chú thích"/>
+                <Item id="UPPERCASE" name="CHỮ HOA"/>
+                <Item id="lowercase" name="chữ thường"/>
+                <Item id="Proper Case" name="Viết Hoa Đầu Từ"/>
+                <Item id="Sentence case" name="Viết hoa đầu câu"/>
+                <Item id="Increase Line Indent" name="Tăng thụt lề dòng"/>
+                <Item id="Decrease Line Indent" name="Giảm thụt lề dòng"/>
+                <Item id="Find..." name="Tìm..."/>
+                <Item id="Find Next" name="Tìm tiếp"/>
+                <Item id="Find Previous" name="Tìm trước đó"/>
+                <Item id="Replace..." name="Thay thế..."/>
+                <Item id="Find in Files..." name="Tìm trong các tệp"/>
+                <Item id="Replace in Files..." name="Thay thế trong tệp"/>
+                <Item id="Incremental Search" name="Tìm kiếm tăng dần"/>
+                <Item id="Go to..." name="Đi tới..."/>
+                <Item id="Select and Find Next" name="Chọn và tìm tiếp theo"/>
+                <Item id="Select and Find Previous" name="Chọn và tìm trước đó"/>
+                <Item id="Mark..." name="Đánh dấu..."/>
+                <Item id="Toggle Bookmark" name="Bật/tắt dấu trang"/>
+                <Item id="Next Bookmark" name="Dấu trang kế tiếp"/>
+                <Item id="Previous Bookmark" name="Dấu trang trước đó"/>
+                <Item id="Clear All Bookmarks" name="Xóa tất cả dấu trang"/>
+                <Item id="Search Results Window" name="Cửa sổ kết quả tìm kiếm"/>
+                <Item id="Word wrap" name="Tự ngắt chữ"/>
+                <Item id="Show All Characters" name="Hiện tất cả kí tự"/>
+                <Item id="Show Indent Guide" name="Hiển thị hướng dẫn thụt lề"/>
+                <Item id="Show Wrap Symbol" name="Hiện kí hiệu ngắt chữ"/>
+                <Item id="Show End of Line" name="Hiện cuối dòng"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Phóng to (Ctrl+Lăn chuột lên)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Thu nhỏ (Ctrl+Lăn chuột xuống)"/>
+                <Item id="Restore Default Zoom" name="Khôi phục mức thu phóng mặc định"/>
+                <Item id="Toggle Full Screen Mode" name="Bật tắt chế độ toàn màn hình"/>
+                <Item id="Distraction Free Mode" name="Chế độ không gây xao lãng"/>
+                <Item id="Function List" name="Danh sách hàm"/>
+                <Item id="Document List" name="Danh sách tài liệu"/>
+                <Item id="Folder as Workspace" name="Thư mục như là không gian làm việc"/>
+                <Item id="Summary..." name="Tóm tắt..."/>
+                <Item id="Monitoring (tail -f)" name="Giám sát (tail -f)"/>
+                <Item id="Always on Top" name="Luôn nổi lên đầu"/>
+                <Item id="Move to Other View" name="Di chuyển đến khung nhìn khác"/>
+                <Item id="Clone to Other View" name="Sao đôi sang khung nhìn khác"/>
+                <Item id="Preferences..." name="Sở thích..."/>
+                <Item id="Style Configurator..." name="Cấu hình kiểu dáng..."/>
+                <Item id="Import style theme(s)..." name="Nhập chủ đề kiểu dáng..."/>
+                <Item id="User-Defined" name="Người dùng tự định nghĩa"/>
+                <Item id="Define your language..." name="Định nghĩa ngôn ngữ của bạn..."/>
+                <Item id="None (Normal Text)" name="Không có (văn bản thường)"/>
+                <Item id="Start Recording" name="Bắt đầu ghi"/>
+                <Item id="Stop Recording" name="Dừng ghi"/>
+                <Item id="Playback" name="Phát lại"/>
+                <Item id="Run a Macro Multiple Times..." name="Chạy một vĩ lệnh nhiều lần..."/>
+                <Item id="Run..." name="Chạy"/>
+                <Item id="Search on Internet" name="Tìm kiếm trên Internet"/>
+                <Item id="Open in Default Viewer" name="Mở trong trình xem mặc định"/>
+                <Item id="Windows..." name="Cửa sổ..."/>
+                <Item id="First Tab" name="Thẻ đầu tiên"/>
+                <Item id="Next Tab" name="Thẻ tiếp theo"/>
+                <Item id="Previous Tab" name="Thẻ trước đó"/>
+                <Item id="Last Tab" name="Thẻ cuối cùng"/>
+                <Item id="Debug Info..." name="Thông tin gỡ lỗi..."/>
+                <Item id="Command Line Arguments..." name="Các đối số dòng lệnh..."/>
+                <Item id="1st Style" name="Kiểu dáng thứ nhất"/>
+                <Item id="1st Tab" name="Thẻ thứ nhất"/>
+                <Item id="2nd Style" name="Kiểu dáng thứ 2"/>
+                <Item id="2nd Tab" name="Thẻ thứ 2"/>
+                <Item id="3rd Style" name="Kiểu dáng thứ 3"/>
+                <Item id="3rd Tab" name="Thẻ thứ 3"/>
+                <Item id="4th Style" name="Kiểu dáng thứ 4"/>
+                <Item id="4th Tab" name="Thẻ thứ 4"/>
+                <Item id="5th Style" name="Kiểu dáng thứ 5"/>
+                <Item id="5th Tab" name="Thẻ thứ 5"/>
+                <Item id="6th Tab" name="Thẻ thứ 6"/>
+                <Item id="7th Tab" name="Thẻ thứ 7"/>
+                <Item id="8th Tab" name="Thẻ thứ 8"/>
+                <Item id="9th Tab" name="Thẻ thứ 9"/>
+                <Item id="All Styles" name="Tất cả kiểu dáng"/>
+                <Item id="Apply Color 1" name="Áp dụng màu 1"/>
+                <Item id="Apply Color 2" name="Áp dụng màu 2"/>
+                <Item id="Apply Color 3" name="Áp dụng màu 3"/>
+                <Item id="Apply Color 4" name="Áp dụng màu 4"/>
+                <Item id="Apply Color 5" name="Áp dụng màu 5"/>
+                <Item id="Auto-Completion" name="Tự động hoàn thành"/>
+                <Item id="Begin/End Select" name="Bắt đầu/kết thúc chọn"/>
+                <Item id="Begin/End Select in Column Mode" name="Bắt đầu/kết thúc chọn trong chế độ cột"/>
+                <Item id="Block Uncomment" name="Bỏ khối chú thích"/>
+                <Item id="Change History" name="Lịch sử thay đổi"/>
+                <Item id="Change Search Engine..." name="Thay đổi máy tìm kiếm..."/>
+                <Item id="Character Panel" name="Bảng ký tự"/>
+                <Item id="Clear 1st Style" name="Dọn sạch kiểu dáng thứ nhất"/>
+                <Item id="Clear 2nd Style" name="Dọn sạch kiểu dáng thứ 2"/>
+                <Item id="Clear 3rd Style" name="Dọn sạch kiểu dáng thứ 3"/>
+                <Item id="Clear 4th Style" name="Dọn sạch kiểu dáng thứ 4"/>
+                <Item id="Clear 5th Style" name="Dọn sạch kiểu dáng thứ 5"/>
+                <Item id="Clear Change History" name="Dọn sạch lịch sử tìm kiếm"/>
+                <Item id="Clear Read-Only for All Documents" name="Xoá cờ chỉ-đọc của mọi tài liệu"/>
+                <Item id="Clear all Styles" name="Dọn sạch tất cả kiểu dáng"/>
+                <Item id="Clipboard History" name="Lịch sử bảng tạm"/>
+                <Item id="Close All Unchanged" name="Đóng tất cả không thay đổi"/>
+                <Item id="Close All but Pinned Documents" name="Đóng tất cả TRỪ tài liệu được ghim"/>
+                <Item id="Column Editor..." name="Chỉnh sửa cột..."/>
+                <Item id="Column Mode..." name="Chế độ cột..."/>
+                <Item id="Content Length Ascending" name="Kích cỡ nhỏ hơn đến lớn hơn"/>
+                <Item id="Content Length Descending" name="Kích cỡ lớn hơn đến nhỏ hơn"/>
+                <Item id="Convert to ANSI" name="Chuyển đổi sang ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Chuyển đổi sang UTF-16 BE BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Chuyển đổi sang UTF-16 LE BOM"/>
+                <Item id="Convert to UTF-8" name="Chuyển đổi sang UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Chuyển đổi sang UTF-8-BOM"/>
+                <Item id="Copy All File Paths" name="Sao chép tất cả đường dẫn tệp"/>
+                <Item id="Copy All Filenames" name="Sao chép tất cả tên tệp"/>
+                <Item id="Copy Bookmarked Lines" name="Chép các dòng được đánh dấu trang"/>
+                <Item id="Copy Current Dir. Path" name="Sao chép đường dẫn thư mục hiện tại"/>
+                <Item id="Copy Current Filename" name="Sao chép tên tệp hiện tại"/>
+                <Item id="Copy to Clipboard" name="Chép vào bảng tạm"/>
+                <Item id="Cut Bookmarked Lines" name="Cắt các dòng được đánh dấu trang"/>
+                <Item id="Date Time (customized)" name="Ngày giờ (được tuỳ chỉnh)"/>
+                <Item id="Date Time (long)" name="Ngày giờ (dài)"/>
+                <Item id="Date Time (short)" name="Ngày giờ (ngắn)"/>
+                <Item id="Document Map" name="Bản đồ tài liệu"/>
+                <Item id="EOL to Space" name="EOL thành dấu cách"/>
+                <Item id="Edge" name="Cạnh"/>
+                <Item id="Edit Popup ContextMenu" name="Chỉnh sửa bảng chọn ngữ cảnh bật lên"/>
+                <Item id="Find (Volatile) Next" name="Tìm (tạm thời) kế tiếp"/>
+                <Item id="Find (Volatile) Previous" name="Tìm (tạm thời) trước đó"/>
+                <Item id="Find Mark Style" name="Kiểu dáng đánh dấu tìm kiếm"/>
+                <Item id="Find characters in range..." name="Tìm các ký tự trong phạm vi..."/>
+                <Item id="Focus on Another View" name="Đặt tiêu điểm vào một khung nhìn khác"/>
+                <Item id="Fold All" name="Gập tất cả"/>
+                <Item id="Fold Current Level" name="Gập cấp độ hiện tại"/>
+                <Item id="Function Completion" name="Hoàn thành hàm"/>
+                <Item id="Function Parameters Hint" name="Gợi ý tham số hàm"/>
+                <Item id="Function Parameters Next Hint" name="Gợi ý tham số hàm tiếp theo"/>
+                <Item id="Function Parameters Previous Hint" name="Gợi ý tham số hàm trước đó"/>
+                <Item id="Generate from files..." name="Sinh mã từ các tệp..."/>
+                <Item id="Generate from selection into clipboard" name="Sinh mã từ phần được chọn vào bảng tạm"/>
+                <Item id="Generate..." name="Sinh mã..."/>
+                <Item id="Go to Matching Brace" name="Đi đến dấu ngoặc tương ứng"/>
+                <Item id="Go to Next Change" name="Đi đến thay đổi tiếp theo"/>
+                <Item id="Go to Previous Change" name="Đi đến thay đổi trước đó"/>
+                <Item id="Hide Lines" name="Ẩn dòng"/>
+                <Item id="Import" name="Nhập..."/>
+                <Item id="Import plugin(s)..." name="Nhập trình cắm..."/>
+                <Item id="Indent" name="Thụt lề"/>
+                <Item id="Inverse Bookmarks" name="Nghịch đảo dấu trang"/>
+                <Item id="Match Case Only" name="Chỉ phân biệt hoa thường"/>
+                <Item id="Match Whole Word Only" name="Chỉ khớp nguyên cả từ"/>
+                <Item id="Modified Time Ascending" name="Thời gian sửa đổi cũ hơn đến mới hơn"/>
+                <Item id="Modified Time Descending" name="Thời gian sửa đổi mới hơn đến cũ hơn"/>
+                <Item id="Move Tab Backward" name="Di chuyển thẻ về phía sau"/>
+                <Item id="Move Tab Forward" name="Di chuyển thẻ về phía trước"/>
+                <Item id="Move to End" name="Di chuyển xuống cuối"/>
+                <Item id="Move to New Instance" name="Di chuyển đến hiện thể mới"/>
+                <Item id="Move to Start" name="Di chuyển lên đầu"/>
+                <Item id="Name A to Z" name="Tên A đến Z"/>
+                <Item id="Name Z to A" name="Tên Z đến A"/>
+                <Item id="Next Search Result" name="Kết quả tìm kiếm tiếp theo"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Bộ sưu tập ngôn ngữ tự định nghĩa Notepad++"/>
+                <Item id="Open Containing Folder in Explorer" name="Mở thư mục chứa trong Explorer"/>
+                <Item id="Open File" name="Mở tệp"/>
+                <Item id="Open Folder as Workspace..." name="Mở thư mục như là không gian làm việc..."/>
+                <Item id="Open Plugins Folder..." name="Mở thư mục trình cắm..."/>
+                <Item id="Open User Defined Language folder..." name="Mở thư mục ngôn ngữ người dùng tự định nghĩa..."/>
+                <Item id="Open in New Instance" name="Mở trong hiện thể mới"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Dán (để thay thế) các dòng được đánh dấu trang"/>
+                <Item id="Path A to Z" name="Đường dẫn A đến Z"/>
+                <Item id="Path Completion" name="Hoàn thành đường dẫn"/>
+                <Item id="Path Z to A" name="Đường dẫn Z đến A"/>
+                <Item id="Previous Search Result" name="Kết quả tìm kiếm trước"/>
+                <Item id="Project Panel 1" name="Bảng điều khiển dự án 1"/>
+                <Item id="Project Panel 2" name="Bảng điều khiển dự án 2"/>
+                <Item id="Project Panel 3" name="Bảng điều khiển dự án 3"/>
+                <Item id="Project Panels" name="Bảng Dự án"/>
+                <Item id="Proper Case (blend)" name="Viết Hoa Đầu Từ (trộn)"/>
+                <Item id="Randomize Line Order" name="Xáo ngẫu nhiên thứ tự dòng"/>
+                <Item id="Read-Only for All Documents" name="Chỉ-đọc đối với mọi tài liệu"/>
+                <Item id="Read-Only on Current Document" name="Chỉ-đọc đối với tài liệu hiện tại"/>
+                <Item id="Remove Bookmarked Lines" name="Loại bỏ các dòng được đánh dấu trang"/>
+                <Item id="Remove Color" name="Loại bỏ màu"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Xoá các dòng trùng lặp liên tiếp nhau"/>
+                <Item id="Remove Duplicate Lines" name="Xoá các dòng trùng lặp"/>
+                <Item id="Remove Empty Lines" name="Loại bỏ dòng trống"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Loại bỏ dòng trống (chứa các kí tự trống)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Loại bỏ các dòng không được đánh dấu"/>
+                <Item id="Rename..." name="Đổi tên..."/>
+                <Item id="Reverse Line Order" name="Đảo ngược thứ tự dòng"/>
+                <Item id="Save a Copy As..." name="Lưu một bản sao thành..."/>
+                <Item id="Select All In-between {} [] or ()" name="Chọn tất cả giữa cặp ngoặc khớp nhau"/>
+                <Item id="Sentence case (blend)" name="Viết hoa đầu câu (trộn)"/>
+                <Item id="Shortcut Mapper" name="Ánh xạ phím tắt..."/>
+                <Item id="Show Non-Printing Characters" name="Hiển thị kí tự không in được"/>
+                <Item id="Show Space and Tab" name="Hiện khoảng trắng và TAB"/>
+                <Item id="Single Line Uncomment" name="Bỏ chú thích dòng đơn"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Sắp xếp các dòng như số thập phân (phẩy) tăng dần"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Sắp xếp các dòng như số thập phân (phẩy) giảm dần"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Sắp xếp các dòng như số thập phân (chấm) tăng dần"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Sắp xếp các dòng như số thập phân (chấm) giảm dần"/>
+                <Item id="Sort Lines As Integers Ascending" name="Sắp xếp các dòng như số nguyên tăng dần"/>
+                <Item id="Sort Lines As Integers Descending" name="Sắp xếp các dòng như số nguyên giảm dần"/>
+                <Item id="Sort Lines By Length Ascending" name="Sắp xếp các dòng theo độ dài tăng dần"/>
+                <Item id="Sort Lines By Length Descending" name="Sắp xếp các dòng theo độ dài giảm dần"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Sắp xếp các dòng theo ngữ cảnh địa phương thứ tự tăng dần"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Sắp xếp các dòng theo ngữ cảnh địa phương thứ tự giảm dần"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Sắp xếp các dòng kiểu từ điển tăng dần bỏ qua hoa thường"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Sắp xếp các dòng kiểu từ điển giảm dần bỏ qua hoa thường"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Sắp xếp các dòng theo kiểu từ điển tăng dần"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Sắp xếp các dòng theo kiểu từ điển giảm dần"/>
+                <Item id="Space to TAB (All)" name="Khoảng trắng sang TAB (tất cả)"/>
+                <Item id="Space to TAB (Leading)" name="Khoảng trắng sang TAB (đằng trước)"/>
+                <Item id="Style All Occurrences of Token" name="Đánh dấu tất cả trường hợp của từ tố"/>
+                <Item id="TAB to Space" name="TAB sang khoảng trắng"/>
+                <Item id="Tab" name="TAB"/>
+                <Item id="Trim Leading Space" name="Xén bớt khoảng trắng đằng trước"/>
+                <Item id="Trim Leading and Trailing Space" name="Xén bớt khoảng trắng đằng sau và trước"/>
+                <Item id="Trim Trailing Space" name="Xén bớt khoảng trắng đằng sau"/>
+                <Item id="Trim both and EOL to Space" name="Loại bỏ các khoảng trống và EOL không cần thiết"/>
+                <Item id="Type A to Z" name="Loại A đến Z"/>
+                <Item id="Type Z to A" name="Loại Z đến A"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Hoàn tác đa-vùng-chọn vừa được thêm vào"/>
+                <Item id="Unfold All" name="Duỗi tất cả"/>
+                <Item id="Unfold Current Level" name="Duỗi cấp độ hiện tại"/>
+                <Item id="Word Completion" name="Hoàn thành từ"/>
+                <Item id="Backup on Save" name="Sao lưu khi lưu"/>
+                <Item id="Auto-Indent" name="Tự thụt lề"/>
+                <Item id="Print" name="In..."/>
+                <Item id="Open" name="Mở..."/>
+                <Item id="Open:" name="Mở:"/>
+                <Item id="Summary" name="Tóm tắt..."/>
+                <Item id="Multi-line" name="Nhiều dòng"/>
+                <Item id="Vertical" name="Thẳng đứng"/>
+                <Item id="None" name="Không"/>
+                <Item id="Replace" name="Thay thế..."/>
+                <Item id="Replace All" name="Thay thế tất cả"/>
+                <Item id="Find" name="Tìm..."/>
+                <Item id="Find:" name="Tìm"/>
+                <Item id="Simple" name="Đơn giản"/>
+                <Item id="Edit..." name="Sửa"/>
+                <Item id="Preferences" name="Sở thích..."/>
+                <Item id="Count" name="Đếm"/>
+                <Item id="Find All in Current Document" name="Tìm tất cả trong tài liệu hiện thời"/>
+                <Item id="Find All in All Opened Documents" name="Tìm tất cả trong tất cả tài liệu đang mở"/>
+                <Item id="Replace All in All Opened Documents" name="Thay thế tất cả trong tất cả tài liệu đang mở"/>
+                <Item id="Mark All" name="Đánh dấu tất cả"/>
+                <Item id="Mark" name="Đánh dấu..."/>
+                <Item id="Find what:" name="Tìm gì:"/>
+                <Item id="Replace with:" name="Thay bằng:"/>
+                <Item id="Direction" name="Hướng"/>
+                <Item id="Search Mode" name="Chế độ tìm kiếm"/>
+                <Item id="Transparency" name="Trong suốt"/>
+                <Item id="On losing focus" name="Khi bị mất tiêu điểm"/>
+                <Item id="Always" name="Luôn luôn"/>
+                <Item id="Match whole word only" name="Chỉ khớp nguyên cả từ"/>
+                <Item id="Match case" name="Phân biệt hoa thường"/>
+                <Item id="Wrap around" name="Tìm vòng lại"/>
+                <Item id="In selection" name="Trong phần được chọn"/>
+                <Item id="Bookmark line" name="Đánh dấu dòng"/>
+                <Item id="Purge for each search" name="Tẩy sạch cho mỗi lần tìm kiếm"/>
+                <Item id=". matches newline" name=". khớp cả dòng mới"/>
+                <Item id="Up" name="Lên"/>
+                <Item id="Down" name="Xuống"/>
+                <Item id="Normal" name="Bình thường"/>
+                <Item id="Regular expression" name="Biểu thức chính quy"/>
+                <Item id="Cancel" name="Hủy"/>
+                <Item id="Update Silently" name="Lặng lẽ cập nhật"/>
+                <Item id="Custom Backup Directory" name="Thư mục sao lưu tuỳ chỉnh"/>
+                <Item id="Smart Highlighting" name="Tô sáng thông minh"/>
+                <Item id="Current Line Indicator" name="Chỉ báo dòng hiện tại"/>
+                <Item id="Highlight Background" name="Tô sáng nền"/>
+                <Item id="Frame" name="Khung"/>
+                <Item id="Large File Restriction" name="Giới hạn tệp lớn"/>
+                <Item id="Allow Auto-completion" name="Cho phép tự động hoàn thành"/>
+                <Item id="Allow Smart Highlighting" name="Cho phép tô sáng thông minh"/>
+                <Item id="Allow Brace Match" name="Cho phép khớp dấu ngoặc"/>
+                <Item id="Yes" name="Có"/>
+                <Item id="Yes to All" name="Có với tất cả"/>
+                <Item id="No" name="Không"/>
+                <Item id="Always Yes" name="Luôn có"/>
+                <Item id="Paste HTML Content" name="Dán nội dung HTML"/>
+                <Item id="Copy Binary Content" name="Sao chép nội dung nhị phân"/>
+                <Item id="Cut Binary Content" name="Cắt nội dung nhị phân"/>
+                <Item id="Paste Binary Content" name="Dán nội dung nhị phân"/>
+                <Item id="Text Direction RTL" name="Hướng văn bản phải sang trái"/>
+                <Item id="Text Direction LTR" name="Hướng văn bản trái sang phải"/>
+                <Item id="Black" name="Đen"/>
+                <Item id="Red" name="Đỏ"/>
+                <Item id="Green" name="Xanh lá cây"/>
+                <Item id="Blue" name="Xanh lam"/>
+                <Item id="Purple" name="Tím"/>
+                <Item id="Cyan" name="Xanh lơ"/>
+                <Item id="Olive" name="Xanh ôliu"/>
+                <Item id="Customized" name="Tuỳ chỉnh"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

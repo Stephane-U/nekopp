@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Hong Kong Cantonese (香港廣東話), imported from Notepad++'s
+     hongKongCantonese.xml by packaging/import-npp-localization.py.
+     331 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="香港廣東話" english="Hong Kong Cantonese" filename="hong-kong-cantonese.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="檔案(F)"/>
+                <Item id="Edit" name="編輯(E)"/>
+                <Item id="Search" name="搵(S)"/>
+                <Item id="View" name="睇(V)"/>
+                <Item id="Encoding" name="編碼(N)"/>
+                <Item id="Language" name="語言(L)"/>
+                <Item id="Settings" name="設定(T)"/>
+                <Item id="Tools" name="架撐(O)"/>
+                <Item id="Macro" name="Macro"/>
+                <Item id="Run" name="執行(R)"/>
+                <Item id="Plugins" name="外掛(P)"/>
+                <Item id="Window" name="視窗(W)"/>
+                <Item id="New" name="開新(N)"/>
+                <Item id="Open..." name="打開舊檔(O)..."/>
+                <Item id="Save" name="Save"/>
+                <Item id="Save As..." name="Save 做新檔案..."/>
+                <Item id="Save All" name="Save 晒所有檔案"/>
+                <Item id="Close" name="閂埋呢個檔案(C)"/>
+                <Item id="Close All" name="閂晒所有檔案(E)"/>
+                <Item id="Close All to the Left" name="閂晒左邊所有檔案"/>
+                <Item id="Close All to the Right" name="閂晒右邊所有檔案"/>
+                <Item id="Reload from Disk" name="喺磁碟重新 load 過"/>
+                <Item id="Load Session..." name="開返個工作階段出嚟(I)..."/>
+                <Item id="Save Session..." name="Save 低個工作階段(I)..."/>
+                <Item id="Move to Recycle Bin" name="掉去垃圾桶(B)"/>
+                <Item id="Print..." name="Print 出嚟..."/>
+                <Item id="Print Now" name="即刻 print 佢出嚟(W)"/>
+                <Item id="Exit" name="散水(X)"/>
+                <Item id="Undo" name="還原(U)"/>
+                <Item id="Redo" name="重做(R)"/>
+                <Item id="Cut" name="剪(T)"/>
+                <Item id="Copy" name="抄(C)"/>
+                <Item id="Paste" name="貼(P)"/>
+                <Item id="Delete" name="剷(D)"/>
+                <Item id="Select All" name="揀晒(S)"/>
+                <Item id="Duplicate Current Line" name="重複呢行"/>
+                <Item id="Join Lines" name="合併呢（幾）行"/>
+                <Item id="Split Lines" name="分割呢行"/>
+                <Item id="Move Up Current Line" name="移呢行上去"/>
+                <Item id="Move Down Current Line" name="移呢行落去"/>
+                <Item id="Insert Blank Line Above Current" name="喺上面加一行"/>
+                <Item id="Insert Blank Line Below Current" name="喺下面加一行"/>
+                <Item id="Toggle Single Line Comment" name="轉做/取消單行式註解"/>
+                <Item id="Single Line Comment" name="轉做單行式註解"/>
+                <Item id="Block Comment" name="轉做區塊式註解"/>
+                <Item id="UPPERCASE" name="轉大楷(U)"/>
+                <Item id="lowercase" name="轉細楷(L)"/>
+                <Item id="Proper Case" name="每個單字字首大楷，其它細楷(P)"/>
+                <Item id="Sentence case" name="每句第一個字大楷，其它細楷(S)"/>
+                <Item id="Increase Line Indent" name="增加縮排"/>
+                <Item id="Decrease Line Indent" name="減少縮排"/>
+                <Item id="Find..." name="搵(F)..."/>
+                <Item id="Find Next" name="搵下一個(N)"/>
+                <Item id="Find Previous" name="搵上一個(P)"/>
+                <Item id="Replace..." name="取代(R)..."/>
+                <Item id="Find in Files..." name="喺一咋檔案搵(L)"/>
+                <Item id="Replace in Files..." name="所有檔案全部取代"/>
+                <Item id="Incremental Search" name="遞增式咁搵(I)..."/>
+                <Item id="Go to..." name="跳去(G)..."/>
+                <Item id="Select and Find Next" name="揀字然後搵下個(S)"/>
+                <Item id="Select and Find Previous" name="揀字然後搵上個(S)"/>
+                <Item id="Mark..." name="搵料標記(K)..."/>
+                <Item id="Toggle Bookmark" name="加書籤/拎走書籤"/>
+                <Item id="Next Bookmark" name="下個書籤"/>
+                <Item id="Previous Bookmark" name="上個書籤"/>
+                <Item id="Clear All Bookmarks" name="清晒啲書籤佢"/>
+                <Item id="Search Results Window" name="顯示搜尋結果視窗(W)"/>
+                <Item id="Word wrap" name="自動換行"/>
+                <Item id="Show All Characters" name="顯示所有字元"/>
+                <Item id="Show Indent Guide" name="顯示縮排輔助線"/>
+                <Item id="Show Wrap Symbol" name="顯示換行符號"/>
+                <Item id="Show End of Line" name="顯示 EOL 字元 (End of Line)"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="放大(I)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="縮細(O)"/>
+                <Item id="Restore Default Zoom" name="回復預設 zoom 大細"/>
+                <Item id="Toggle Full Screen Mode" name="全螢幕模式"/>
+                <Item id="Distraction Free Mode" name="免干擾模式"/>
+                <Item id="Function List" name="函式清單"/>
+                <Item id="Document List" name="文件清單"/>
+                <Item id="Folder as Workspace" name="資料夾工作區"/>
+                <Item id="Summary..." name="統計資料..."/>
+                <Item id="Monitoring (tail -f)" name="監視模式 (tail --follow)"/>
+                <Item id="Always on Top" name="保持最上層"/>
+                <Item id="Move to Other View" name="搬呢個檔案去另一邊視窗"/>
+                <Item id="Clone to Other View" name="抄呢個檔案去另一邊視窗"/>
+                <Item id="Preferences..." name="偏好設定..."/>
+                <Item id="Style Configurator..." name="主題風格設定..."/>
+                <Item id="Import style theme(s)..." name="匯入主題風格..."/>
+                <Item id="User-Defined" name="通用使用者設定"/>
+                <Item id="Define your language..." name="定義你嘅程式語言..."/>
+                <Item id="None (Normal Text)" name="冇（齋字）"/>
+                <Item id="Start Recording" name="開始錄製(C)"/>
+                <Item id="Stop Recording" name="停止錄製(T)"/>
+                <Item id="Playback" name="執行(P)"/>
+                <Item id="Run a Macro Multiple Times..." name="係咁執行 macro..."/>
+                <Item id="Run..." name="執行(R)"/>
+                <Item id="Search on Internet" name="上網搵吓"/>
+                <Item id="Open in Default Viewer" name="喺系統預設程式度打開(D)"/>
+                <Item id="Windows..." name="視窗(W)..."/>
+                <Item id="First Tab" name="第一個分頁"/>
+                <Item id="Next Tab" name="下個分頁"/>
+                <Item id="Previous Tab" name="上個分頁"/>
+                <Item id="Last Tab" name="最尾個分頁"/>
+                <Item id="Debug Info..." name="除錯資訊 (debug info)..."/>
+                <Item id="Command Line Arguments..." name="Command line 參數..."/>
+                <Item id="1st Style" name="風格標記 1"/>
+                <Item id="1st Tab" name="1st"/>
+                <Item id="2nd Style" name="風格標記 2"/>
+                <Item id="2nd Tab" name="2nd"/>
+                <Item id="3rd Style" name="風格標記 3"/>
+                <Item id="3rd Tab" name="3rd"/>
+                <Item id="4th Style" name="風格標記 4"/>
+                <Item id="4th Tab" name="4th"/>
+                <Item id="5th Style" name="風格標記 5"/>
+                <Item id="5th Tab" name="5th"/>
+                <Item id="6th Tab" name="6th"/>
+                <Item id="7th Tab" name="7th"/>
+                <Item id="8th Tab" name="8th"/>
+                <Item id="9th Tab" name="9th"/>
+                <Item id="All Styles" name="所有風格標記"/>
+                <Item id="Apply Color 1" name="加顏色 1"/>
+                <Item id="Apply Color 2" name="加顏色 2"/>
+                <Item id="Apply Color 3" name="加顏色 3"/>
+                <Item id="Apply Color 4" name="加顏色 4"/>
+                <Item id="Apply Color 5" name="加顏色 5"/>
+                <Item id="Auto-Completion" name="自動完成"/>
+                <Item id="Begin/End Select" name="開始揀/揀完(S)"/>
+                <Item id="Begin/End Select in Column Mode" name="開始揀/揀完（欄位模式）"/>
+                <Item id="Block Uncomment" name="取消區塊式註解"/>
+                <Item id="Change History" name="修改紀錄"/>
+                <Item id="Change Search Engine..." name="換過個搜尋器..."/>
+                <Item id="Character Panel" name="打開 panel：ASCII 字元表"/>
+                <Item id="Clear 1st Style" name="清除風格標記 1"/>
+                <Item id="Clear 2nd Style" name="清除風格標記 2"/>
+                <Item id="Clear 3rd Style" name="清除風格標記 3"/>
+                <Item id="Clear 4th Style" name="清除風格標記 4"/>
+                <Item id="Clear 5th Style" name="清除風格標記 5"/>
+                <Item id="Clear Change History" name="剷走修改紀錄"/>
+                <Item id="Clear Read-Only for All Documents" name="將所有文件取消唯讀"/>
+                <Item id="Clear all Styles" name="清除所有風格標記"/>
+                <Item id="Clipboard History" name="打開 panel：剪貼簿記錄(H)"/>
+                <Item id="Close All Unchanged" name="閂晒啲 save 咗兼冇改過嘅檔案"/>
+                <Item id="Close All but Pinned Documents" name="除咗固定咗嘅文件，閂晒其它佢"/>
+                <Item id="Column Editor..." name="欄位編輯器(N)..."/>
+                <Item id="Column Mode..." name="欄位模式..."/>
+                <Item id="Content Length Ascending" name="內容長度短至長"/>
+                <Item id="Content Length Descending" name="內容長度長至短"/>
+                <Item id="Convert to ANSI" name="轉做 ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="轉做 UTF-16 BE BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="轉做 UTF-16 LE BOM"/>
+                <Item id="Convert to UTF-8" name="轉做 UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="轉做 UTF-8 with BOM"/>
+                <Item id="Copy All File Paths" name="抄低所有檔案路徑"/>
+                <Item id="Copy All Filenames" name="抄低所有檔名"/>
+                <Item id="Copy Bookmarked Lines" name="抄低書籤嗰幾行"/>
+                <Item id="Copy Current Dir. Path" name="抄低個資料夾路徑"/>
+                <Item id="Copy Current Filename" name="抄低個檔名"/>
+                <Item id="Copy to Clipboard" name="抄去剪貼簿(P)"/>
+                <Item id="Cut Bookmarked Lines" name="剪低書籤嗰幾行"/>
+                <Item id="Date Time (customized)" name="日期時間（自訂）"/>
+                <Item id="Date Time (long)" name="日期時間（完整）"/>
+                <Item id="Date Time (short)" name="日期時間（簡短）"/>
+                <Item id="Document Map" name="文件地圖"/>
+                <Item id="EOL to Space" name="EOL → 空格"/>
+                <Item id="Edge" name="邊緣線"/>
+                <Item id="Edit Popup ContextMenu" name="編輯快顯功能表"/>
+                <Item id="Explorer" name="檔案總管"/>
+                <Item id="Find (Volatile) Next" name="揀字然後搵下個（唔記錄關鍵字）(V)"/>
+                <Item id="Find (Volatile) Previous" name="揀字然後搵上個（唔記錄關鍵字）(V)"/>
+                <Item id="Find Mark Style" name="搵料標記"/>
+                <Item id="Find characters in range..." name="以字元編號搵字元(E)..."/>
+                <Item id="Focus on Another View" name="主副視窗切換"/>
+                <Item id="Fold All" name="摺埋所有層級"/>
+                <Item id="Fold Current Level" name="摺埋呢層"/>
+                <Item id="Function Completion" name="自動完成函數"/>
+                <Item id="Function Parameters Hint" name="功能參數提示"/>
+                <Item id="Function Parameters Next Hint" name="功能參數：下一個提示"/>
+                <Item id="Function Parameters Previous Hint" name="功能參數：上一個提示"/>
+                <Item id="Generate from files..." name="運算檔案..."/>
+                <Item id="Generate from selection into clipboard" name="運算揀咗嘅字再抄去剪貼簿"/>
+                <Item id="Generate..." name="運算..."/>
+                <Item id="Go to Matching Brace" name="跳去對應括號(M)"/>
+                <Item id="Go to Next Change" name="跳去下單修改記錄"/>
+                <Item id="Go to Previous Change" name="跳去上單修改記錄"/>
+                <Item id="Hide Lines" name="隱藏呢（幾）行"/>
+                <Item id="Import" name="匯入..."/>
+                <Item id="Import plugin(s)..." name="匯入外掛..."/>
+                <Item id="Indent" name="縮排"/>
+                <Item id="Inverse Bookmarks" name="反向標記書籤"/>
+                <Item id="Match Case Only" name="只符合大細楷"/>
+                <Item id="Match Whole Word Only" name="只符合完整單字"/>
+                <Item id="Modified Time Ascending" name="修改時間：由遠至近"/>
+                <Item id="Modified Time Descending" name="修改時間：由近至遠"/>
+                <Item id="Move Tab Backward" name="向後移個分頁"/>
+                <Item id="Move Tab Forward" name="向前移個分頁"/>
+                <Item id="Move to End" name="移去尾"/>
+                <Item id="Move to New Instance" name="搬呢個檔案去新視窗"/>
+                <Item id="Move to Start" name="移去頭"/>
+                <Item id="Name A to Z" name="檔名 A 至 Z"/>
+                <Item id="Name Z to A" name="檔名 Z 至 A"/>
+                <Item id="Next Search Result" name="下一個搜尋結果(T)"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Notepad++ 自訂程式語言收藏庫"/>
+                <Item id="Open Containing Folder in Explorer" name="喺檔案總管打開資料夾"/>
+                <Item id="Open File" name="打開檔案"/>
+                <Item id="Open Folder as Workspace..." name="喺工作區打開資料夾(W)..."/>
+                <Item id="Open Plugins Folder..." name="打開外掛資料夾..."/>
+                <Item id="Open User Defined Language folder..." name="打開自訂程式語言嘅資料夾..."/>
+                <Item id="Open in New Instance" name="抄呢個檔案去新視窗"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="貼去兼取代書籤嗰幾行"/>
+                <Item id="Path A to Z" name="路徑 A 至 Z"/>
+                <Item id="Path Completion" name="自動完成文件路徑"/>
+                <Item id="Path Z to A" name="路徑 Z 至 A"/>
+                <Item id="Post-It" name="Post-It 便利貼模式"/>
+                <Item id="Previous Search Result" name="上一個搜尋結果(T)"/>
+                <Item id="Proper Case (blend)" name="每個單字字首大楷，其它唔變"/>
+                <Item id="Randomize Line Order" name="求其排"/>
+                <Item id="Read-Only for All Documents" name="將所有文件 set 做唯讀"/>
+                <Item id="Read-Only on Current Document" name="將呢份文件 set 做唯讀"/>
+                <Item id="Remove Bookmarked Lines" name="剷走書籤嗰幾行"/>
+                <Item id="Remove Color" name="唔用顏色"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="剷走連續又重複嗰幾行"/>
+                <Item id="Remove Duplicate Lines" name="剷走重複嗰幾行"/>
+                <Item id="Remove Empty Lines" name="剷走空行"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="剷走空行（只有空白字元嘅都照剷）"/>
+                <Item id="Remove Non-Bookmarked Lines" name="剷走冇書籤標記嗰幾行"/>
+                <Item id="Rename..." name="改名(R)..."/>
+                <Item id="Reverse Line Order" name="調轉排"/>
+                <Item id="Save a Copy As..." name="Save 多份 copy..."/>
+                <Item id="Select All In-between {} [] or ()" name="揀選 {[(括號全部字元)]} (M)"/>
+                <Item id="Sentence case (blend)" name="每句第一個字大楷，其它唔變"/>
+                <Item id="Shortcut Mapper" name="快捷鍵配對..."/>
+                <Item id="Show Non-Printing Characters" name="顯示非打印字符"/>
+                <Item id="Show Space and Tab" name="顯示各種空格同 tab"/>
+                <Item id="Single Line Uncomment" name="取消單行式註解"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="跟小數位排（「,」當做小數點）"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="跟小數位調轉咁排（「,」當做小數點）"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="跟小數位排（「.」當做小數點）"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="跟小數位調轉咁排（「.」當做小數點）"/>
+                <Item id="Sort Lines As Integers Ascending" name="跟整數排"/>
+                <Item id="Sort Lines As Integers Descending" name="跟整數調轉咁排"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="跟地區設定嘅文字系統咁去排"/>
+                <Item id="Sort Lines In Locale Order Descending" name="跟地區設定嘅文字系統但調轉咁排"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="跟字母排（唔分大細楷）"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="跟字母調轉咁排（唔分大細楷）"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="跟字母排"/>
+                <Item id="Sort Lines Lexicographically Descending" name="跟字母調轉咁排"/>
+                <Item id="Space to TAB (All)" name="空格 → tab（成份檔案）"/>
+                <Item id="Space to TAB (Leading)" name="空格 → tab（淨係行首）"/>
+                <Item id="Style All Occurrences of Token" name="成份文件咁做標記"/>
+                <Item id="TAB to Space" name="Tab → 空格"/>
+                <Item id="Tab" name="用 Tab 掣"/>
+                <Item id="Trim Leading Space" name="剔走行頭啲空間"/>
+                <Item id="Trim Leading and Trailing Space" name="剔走呢行頭尾啲空間"/>
+                <Item id="Trim Trailing Space" name="剔走行尾啲空間"/>
+                <Item id="Trim both and EOL to Space" name="剔走頭尾空間，EOL → 空格"/>
+                <Item id="Type A to Z" name="副檔名 A 至 Z"/>
+                <Item id="Type Z to A" name="副檔名 Z 至 A"/>
+                <Item id="UTF-8-BOM" name="UTF-8 with BOM"/>
+                <Item id="Undo the Latest Added Multi-Select" name="還原上一個加入嘅多重選擇"/>
+                <Item id="Unfold All" name="展開所有層級"/>
+                <Item id="Unfold Current Level" name="展開呢層"/>
+                <Item id="Word Completion" name="自動完成字詞"/>
+                <Item id="Backup on Save" name="Save 嗰陣備份"/>
+                <Item id="Auto-Indent" name="自動縮排"/>
+                <Item id="Print" name="Print 出嚟..."/>
+                <Item id="Open" name="打開舊檔(O)..."/>
+                <Item id="Open:" name="起始："/>
+                <Item id="Summary" name="統計資料..."/>
+                <Item id="Multi-line" name="多行"/>
+                <Item id="Vertical" name="打直"/>
+                <Item id="None" name="唔搞"/>
+                <Item id="Replace" name="取代(R)..."/>
+                <Item id="Replace All" name="全部取代(A)"/>
+                <Item id="Find" name="搵(F)..."/>
+                <Item id="Find:" name="搵緊："/>
+                <Item id="Simple" name="精簡"/>
+                <Item id="Edit..." name="編輯(E)"/>
+                <Item id="Preferences" name="偏好設定..."/>
+                <Item id="Count" name="數量(T)"/>
+                <Item id="Find All in Current Document" name="喺目前文件搵晒出嚟"/>
+                <Item id="Find All in All Opened Documents" name="喺所有打開咗嘅文件度搵晒出嚟(O)"/>
+                <Item id="Replace All in All Opened Documents" name="喺所有打開咗嘅文件執行取代(O)"/>
+                <Item id="Mark All" name="全部標記"/>
+                <Item id="Mark" name="搵料標記(K)..."/>
+                <Item id="Find what:" name="搵乜嘢(F)："/>
+                <Item id="Replace with:" name="取代為(L)："/>
+                <Item id="Direction" name="方向"/>
+                <Item id="Search Mode" name="模式"/>
+                <Item id="Transparency" name="透明度(Y)"/>
+                <Item id="On losing focus" name="冇用呢個視窗嗰陣時"/>
+                <Item id="Always" name="一直保持"/>
+                <Item id="Match whole word only" name="只符合完整單字"/>
+                <Item id="Match case" name="符合大細楷(C)"/>
+                <Item id="Wrap around" name="循環(P)"/>
+                <Item id="In selection" name="限揀選範圍(I)"/>
+                <Item id="Bookmark line" name="加書籤(M)"/>
+                <Item id="Purge for each search" name="次次搵都重新標記"/>
+                <Item id=". matches newline" name="包含換行(.)"/>
+                <Item id="Up" name="向上(U)"/>
+                <Item id="Down" name="向下(D)"/>
+                <Item id="Normal" name="一般(N)"/>
+                <Item id="Regular expression" name="規則運算式(G)"/>
+                <Item id="Cancel" name="取消"/>
+                <Item id="Update Silently" name="靜靜雞喺背景更新"/>
+                <Item id="Custom Backup Directory" name="自訂備份資料夾"/>
+                <Item id="Smart Highlighting" name="醒目提示"/>
+                <Item id="Current Line Indicator" name="突顯改緊嘢嗰行"/>
+                <Item id="Highlight Background" name="突顯背景顏色"/>
+                <Item id="Frame" name="邊框"/>
+                <Item id="Large File Restriction" name="大型檔案限制"/>
+                <Item id="Allow Auto-completion" name="容許自動完成功能"/>
+                <Item id="Allow Smart Highlighting" name="容許醒目提示功能"/>
+                <Item id="Allow Brace Match" name="容許顯示對應括號"/>
+                <Item id="Yes" name="好(Y)"/>
+                <Item id="Yes to All" name="全部都要(A)"/>
+                <Item id="No" name="唔使(N)"/>
+                <Item id="Always Yes" name="幾時都要(A)"/>
+                <Item id="Paste HTML Content" name="貼上 HTML 內容"/>
+                <Item id="Copy Binary Content" name="抄低 binary 內容（包埋 NULL 字元）"/>
+                <Item id="Cut Binary Content" name="剪低 binary 內容（包埋 NULL 字元）"/>
+                <Item id="Paste Binary Content" name="貼上 binary 內容（包埋 NULL 字元）"/>
+                <Item id="Text Direction RTL" name="文字方向：右至左"/>
+                <Item id="Text Direction LTR" name="文字方向：左至右"/>
+                <Item id="Black" name="黑色"/>
+                <Item id="Red" name="紅色"/>
+                <Item id="Green" name="綠色"/>
+                <Item id="Blue" name="藍色"/>
+                <Item id="Purple" name="紫色"/>
+                <Item id="Cyan" name="青藍色"/>
+                <Item id="Olive" name="橄欖綠"/>
+                <Item id="Customized" name="自訂"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

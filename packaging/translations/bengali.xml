@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Bengali (বাঙালি), imported from Notepad++'s
+     bengali.xml by packaging/import-npp-localization.py.
+     226 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="বাঙালি" english="Bengali" filename="bengali.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="ফাইল"/>
+                <Item id="Edit" name="সম্পাদন করা"/>
+                <Item id="Search" name="অনুসন্ধান"/>
+                <Item id="View" name="দৃশ্য"/>
+                <Item id="Encoding" name="এনকোডিং"/>
+                <Item id="Language" name="ভাষা"/>
+                <Item id="Settings" name="বিন্যাস"/>
+                <Item id="Macro" name="ম্যাক্রো"/>
+                <Item id="Run" name="চালান"/>
+                <Item id="Plugins" name="প্লাগইন"/>
+                <Item id="Window" name="জানালা"/>
+                <Item id="New" name="নতুন"/>
+                <Item id="Open..." name="খোলা"/>
+                <Item id="Save" name="সংরক্ষণ করুন"/>
+                <Item id="Save As..." name="নতুন নাম সংরক্ষণ করুন ..."/>
+                <Item id="Save All" name="সব সংরক্ষণ করুন"/>
+                <Item id="Close" name="নিকট"/>
+                <Item id="Close All" name="সব নিকট"/>
+                <Item id="Close All to the Left" name="বাম দিকে সব বন্ধ করুন"/>
+                <Item id="Close All to the Right" name="ডান দিকে সব বন্ধ করুন"/>
+                <Item id="Reload from Disk" name="ডিস্ক থেকে পুনরায় লোড করুন"/>
+                <Item id="Load Session..." name="লোড সেশন ..."/>
+                <Item id="Save Session..." name="সময় সংরক্ষণ করুন ..."/>
+                <Item id="Move to Recycle Bin" name="ডিস্ক থেকে মুছে দিন"/>
+                <Item id="Print..." name="মুদ্রণ ..."/>
+                <Item id="Print Now" name="অমন প্রিন্ট করুন"/>
+                <Item id="Exit" name="প্রস্থান"/>
+                <Item id="Undo" name="বাতিল"/>
+                <Item id="Redo" name="পুনরায় করা"/>
+                <Item id="Cut" name="কাটা"/>
+                <Item id="Copy" name="কপি"/>
+                <Item id="Paste" name="লেই"/>
+                <Item id="Delete" name="মুছে দিন"/>
+                <Item id="Select All" name="সব নির্বাচন করুন"/>
+                <Item id="Duplicate Current Line" name="একটি বিদ্যমান লাইন অনুরূপ"/>
+                <Item id="Join Lines" name="লাইনস যোগ করুন"/>
+                <Item id="Split Lines" name="রাং লাইন চিত্কার"/>
+                <Item id="Move Up Current Line" name="বর্তমান লাইন উচ্চতর পদক্ষেপ"/>
+                <Item id="Move Down Current Line" name="বর্তমান লাইন নিচে যান"/>
+                <Item id="Insert Blank Line Above Current" name="বর্তমান লাইন উচ্চতর ফাঁকা লাইন লিখুন"/>
+                <Item id="Insert Blank Line Below Current" name="বর্তমান নিচের লাইন ফাঁকা লাইন  প্রবেশ করুন"/>
+                <Item id="Toggle Single Line Comment" name="টগল একক লাইন মন্তব্য"/>
+                <Item id="Single Line Comment" name="একক লাইন মন্তব্য"/>
+                <Item id="Block Comment" name="ব্লক মন্তব্য"/>
+                <Item id="UPPERCASE" name="য়ের বড়হাতের অক্ষর ছোটহাতের"/>
+                <Item id="lowercase" name="ছোট হাতের অক্ষর ব্যবহার"/>
+                <Item id="Increase Line Indent" name="লাইন ইন্ডেন্ট"/>
+                <Item id="Decrease Line Indent" name="লাইন ইনডেন্ট কমানো"/>
+                <Item id="Find..." name="অনুসন্ধান ..."/>
+                <Item id="Find Next" name="পরবর্তী অনুসন্ধান"/>
+                <Item id="Find Previous" name="পরবর্তী খুঁজে"/>
+                <Item id="Replace..." name="পরিবর্তন ..."/>
+                <Item id="Find in Files..." name="ফাইল খুঁজুন"/>
+                <Item id="Replace in Files..." name="ফাইল পরিবর্তনের জন্য সমগ্র প্রতিস্থাপন"/>
+                <Item id="Incremental Search" name="ক্রমবর্ধমান অনুসন্ধান"/>
+                <Item id="Go to..." name="যান ..."/>
+                <Item id="Select and Find Next" name="নির্বাচন করুন এবং পোস্ট অনুসন্ধান"/>
+                <Item id="Select and Find Previous" name="নির্বাচন করুন এবং পরবর্তী খুঁজুন"/>
+                <Item id="Toggle Bookmark" name=" টগল করুন"/>
+                <Item id="Next Bookmark" name="বুকমার্ক পোস্ট"/>
+                <Item id="Previous Bookmark" name="পরবর্তী বুকমার্ক"/>
+                <Item id="Clear All Bookmarks" name="সকল বুকমার্ক মুছে দিন"/>
+                <Item id="Search Results Window" name="অনুসন্ধান উইন্ডোর ফলাফল"/>
+                <Item id="Word wrap" name="মোড়ানো"/>
+                <Item id="Show All Characters" name="সব চরিত্র দেখান"/>
+                <Item id="Show Indent Guide" name="ইনডেন্ট দেখান গাইড"/>
+                <Item id="Show Wrap Symbol" name="দেখান প্রতীক মোড়ানো"/>
+                <Item id="Show End of Line" name="লাইন শেষ শো"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="বিস্তৃত &amp; Ctrl + মাউসের চাকা আপ"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="ছোট &amp; Ctrl + মাউস নিচে চাকা"/>
+                <Item id="Restore Default Zoom" name="ডিফল্ট জুম পুনরুদ্ধার করতে"/>
+                <Item id="Toggle Full Screen Mode" name="টগল ফুল স্ক্রীণ মোড"/>
+                <Item id="Function List" name="ফাংশন তালিকা"/>
+                <Item id="Summary..." name="সংক্ষিপ্ত ..."/>
+                <Item id="Always on Top" name="সর্বদা শীর্ষে"/>
+                <Item id="Move to Other View" name="অন্য দৃশ্য যান"/>
+                <Item id="Clone to Other View" name="দ্বিতীয় ক্লোন মধ্যে দেখুন"/>
+                <Item id="Windows (CR LF)" name="উইন্ডোজ|Windows বিন্যাস তম রূপান্তর"/>
+                <Item id="Unix (LF)" name="ইউনিক্স|Unix বিন্যাস তম রূপান্তর"/>
+                <Item id="Macintosh (CR)" name="મેક|MAC বিন্যাস তম রূপান্তর"/>
+                <Item id="Preferences..." name="পছন্দ ..."/>
+                <Item id="Style Configurator..." name="কনফিগারেশন শৈলী"/>
+                <Item id="Import style theme(s)..." name="আমদানি (আমদানি) থিম ..."/>
+                <Item id="User-Defined" name="ব্যবহারকারী সংজ্ঞায়িত(User Defined)"/>
+                <Item id="Define your language..." name="আপনার ভাষা নির্ধারণ করুন ..."/>
+                <Item id="Start Recording" name="রেকর্ডিং শুরু"/>
+                <Item id="Stop Recording" name="রেকর্ডিং করা বন্ধ করুন"/>
+                <Item id="Playback" name="প্লেব্যাক"/>
+                <Item id="Run a Macro Multiple Times..." name="প্রায়ই একটি ম্যাক্রো চালান ..."/>
+                <Item id="Run..." name="চালান"/>
+                <Item id="Next Tab" name="পরবর্তী ট্যাব"/>
+                <Item id="Previous Tab" name="পূর্ববর্তী ট্যাব"/>
+                <Item id="1st Style" name="1st শৈলী"/>
+                <Item id="1st Tab" name="1st ট্যাব"/>
+                <Item id="2nd Style" name="2nd শৈলী"/>
+                <Item id="2nd Tab" name="2nd ট্যাব"/>
+                <Item id="3rd Style" name="3rd শৈলী"/>
+                <Item id="3rd Tab" name="3rd ট্যাব"/>
+                <Item id="4th Style" name="4th শৈলী"/>
+                <Item id="4th Tab" name="4th ট্যাব"/>
+                <Item id="5th Style" name="5th শৈলী"/>
+                <Item id="5th Tab" name="5th ট্যাব"/>
+                <Item id="6th Tab" name="6th ট্যাব"/>
+                <Item id="7th Tab" name="7th ট্যাব"/>
+                <Item id="8th Tab" name="8th ট্যাব"/>
+                <Item id="9th Tab" name="9th ট্যাব"/>
+                <Item id="ANSI" name="ANSI এনকোড করা"/>
+                <Item id="Auto-Completion" name="স্বয়ং সম্পূর্ণতা(Auto-Completion)"/>
+                <Item id="Begin/End Select" name="শুরু করা /এবং নির্বাচন করা থেকে"/>
+                <Item id="Block Uncomment" name="অ মন্তব্য ব্লক"/>
+                <Item id="Character Panel" name="ক্যারেক্টার প্যানেল"/>
+                <Item id="Clear 1st Style" name="1st শৈলী অপসারণ"/>
+                <Item id="Clear 2nd Style" name="2nd শৈলী অপসারণ"/>
+                <Item id="Clear 3rd Style" name="3rd শৈলী অপসারণ"/>
+                <Item id="Clear 4th Style" name="4th শৈলী অপসারণ"/>
+                <Item id="Clear 5th Style" name="5th শৈলী অপসারণ"/>
+                <Item id="Clear all Styles" name="সমস্ত শৈলী অপসারণ"/>
+                <Item id="Clipboard History" name="ক্লিপবোর্ড ইতিহাস"/>
+                <Item id="Column Editor..." name="কলাম সম্পাদক ..."/>
+                <Item id="Column Mode..." name="কলাম মোড ..."/>
+                <Item id="Convert to ANSI" name="ANSI রূপান্তর"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UCS-2 Big Endian রূপান্তর"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UCS-2 Little Endian রূপান্তর"/>
+                <Item id="Convert to UTF-8" name="UTF-8 রূপান্তর BOM ছাড়া"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8 রূপান্তর"/>
+                <Item id="Copy Bookmarked Lines" name="বুকমার্ক লাইন কপি করুন"/>
+                <Item id="Copy Current Dir. Path" name="ক্লিপবোর্ডে বর্তমান ডিরেক্টরির পাথ"/>
+                <Item id="Copy Current Filename" name="বর্তমান ফাইল নাম ক্লিপবোর্ডে"/>
+                <Item id="Cut Bookmarked Lines" name="লাইনস কাট করুন"/>
+                <Item id="Document Map" name="ডকুমেন্ট ম্যাপ"/>
+                <Item id="EOL to Space" name="স্থান থেকে ই ণ ঠ"/>
+                <Item id="Edit Popup ContextMenu" name="সম্পাদনা করুন পপআপ"/>
+                <Item id="Explorer" name="অনুসন্ধানকারী"/>
+                <Item id="Find (Volatile) Next" name="পরবর্তী (উদ্বায়ী) অনুসন্ধান"/>
+                <Item id="Find (Volatile) Previous" name="আগে (উদ্বায়ী) অনুসন্ধান"/>
+                <Item id="Find Mark Style" name="শৈলী খুঁজে"/>
+                <Item id="Find characters in range..." name="সিরিজের চরিত্র খুঁজুন ..."/>
+                <Item id="Focus on Another View" name="দ্বিতীয় দৃশ্য ফোকাস "/>
+                <Item id="Fold All" name="সব ভাঁজ করবেন না"/>
+                <Item id="Fold Current Level" name="বর্তমান স্তরের বন্ধ করুন"/>
+                <Item id="Function Completion" name="সম্পূর্ণ ফাংশন"/>
+                <Item id="Function Parameters Hint" name="ফাংশন পরামিতি বিজ্ঞপ্তি "/>
+                <Item id="Go to Matching Brace" name="মেলা বন্ধনী যান"/>
+                <Item id="Hide Lines" name="লুকান লাইনস"/>
+                <Item id="Import" name="আমদানি ..."/>
+                <Item id="Import plugin(s)..." name="আমদানি (আমদানি) প্লাগ"/>
+                <Item id="Indent" name="ছিদ্র"/>
+                <Item id="Inverse Bookmarks" name="বিরূদ্ধে/বুকমার্ক থেকে ভিন্ন"/>
+                <Item id="Match Whole Word Only" name="সম্পূর্ণ শব্দ শুধুমাত্র ম্যাচ"/>
+                <Item id="Move to New Instance" name="নতুন উদাহরণস্বরূপ যান"/>
+                <Item id="Next Search Result" name="অনুসন্ধান ফলাফল পরবর্তী"/>
+                <Item id="Open in New Instance" name="নতুন উদাহরণস্বরূপ খুলুন"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="বুকমার্ক লাইন প্রতিস্থাপন করা পেস্ট"/>
+                <Item id="Path Completion" name="সম্পূর্ণ পাথ"/>
+                <Item id="Post-It" name="পোস্ট"/>
+                <Item id="Previous Search Result" name="অনুসন্ধান ফলাফল পূর্ববর্তী"/>
+                <Item id="Project Panel 1" name="প্রকল্প প্যানেল 1"/>
+                <Item id="Project Panel 2" name="প্রকল্প প্যানেল 2"/>
+                <Item id="Project Panel 3" name="প্রকল্প প্যানেল 3"/>
+                <Item id="Read-Only on Current Document" name="সেট শুধুমাত্র পড়া"/>
+                <Item id="Remove Bookmarked Lines" name="লাইনস বুকমার্ক মুছে ফেলুন"/>
+                <Item id="Remove Empty Lines" name="খালি বাধাপ্রাপ্ত সরান"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="খালি বাধাপ্রাপ্ত সরান (ঐ খালি চরিত্র হতে)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="অচিহ্নিত লাইন অপসারণ"/>
+                <Item id="Rename..." name="পুনঃনামকরণ ..."/>
+                <Item id="Save a Copy As..." name="পালটে কপি ..."/>
+                <Item id="Select All In-between {} [] or ()" name="মেলা বন্ধনী মধ্যে বেছে নিন"/>
+                <Item id="Shortcut Mapper" name="শর্টকাট ম্যাপার ..."/>
+                <Item id="Show Space and Tab" name="দেখান স্থান এবং ট্যাব"/>
+                <Item id="Single Line Uncomment" name="একক লাইন ও মন্তব্য"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="ক্রম আরোহী ব্যবস্থা"/>
+                <Item id="Sort Lines Lexicographically Descending" name="ক্রম সাজানো বাছাই"/>
+                <Item id="Space to TAB (All)" name="স্থান ট্যাব থেকে (সব)"/>
+                <Item id="Space to TAB (Leading)" name="স্থান ট্যাব থেকে (পরবর্তী)"/>
+                <Item id="TAB to Space" name="স্থান থেকে ট্যাব"/>
+                <Item id="Trim Leading Space" name="পরবর্তী স্থান কাটা"/>
+                <Item id="Trim Leading and Trailing Space" name="কাটা সামনে এবং পিছন স্থান"/>
+                <Item id="Trim Trailing Space" name="পূর্ববর্তী স্থান কাটা"/>
+                <Item id="Trim both and EOL to Space" name="অপ্রয়োজনীয় একটি হে এল এবং স্পেস সরান"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 Big Endian এনকোড করা"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 Little Endian এনকোড করা"/>
+                <Item id="UTF-8" name="UTF-8 এনকোড করা  BOM ছাড়া "/>
+                <Item id="UTF-8-BOM" name="UTF-8 এনকোড করা"/>
+                <Item id="Unfold All" name="ঘটনাটি সবকিছুই কি"/>
+                <Item id="Unfold Current Level" name="বর্তমান স্তরের খুলুন"/>
+                <Item id="Word Completion" name="শব্দ সমাপ্তির"/>
+                <Item id="Backup on Save" name="ব্যাক"/>
+                <Item id="Print" name="মুদ্রণ ..."/>
+                <Item id="Open" name="খোলা"/>
+                <Item id="Open:" name="খোলা:"/>
+                <Item id="Summary" name="সংক্ষিপ্ত ..."/>
+                <Item id="None" name="এ কে নাই"/>
+                <Item id="Replace" name="পরিবর্তন ..."/>
+                <Item id="Replace All" name="সমস্ত পরিবর্তন "/>
+                <Item id="Find" name="অনুসন্ধান ..."/>
+                <Item id="Edit..." name="সম্পাদন করা"/>
+                <Item id="Preferences" name="পছন্দ ..."/>
+                <Item id="Count" name="ভাঁজ"/>
+                <Item id="Find All in Current Document" name="সমস্ত বিদ্যমান নথি অনুসন্ধান"/>
+                <Item id="Find All in All Opened Documents" name="সব খোলা নথি অনুসন্ধান"/>
+                <Item id="Replace All in All Opened Documents" name="সমস্ত নথি পরিবর্তন খোলা "/>
+                <Item id="Mark All" name="অনুসন্ধান"/>
+                <Item id="Find what:" name="কি করতে হবে তা খুঁজে খুঁজে পাও:"/>
+                <Item id="Replace with:" name="এই পরিবর্তনের সাথে সাথে :"/>
+                <Item id="Search Mode" name="অনুসন্ধান মোড"/>
+                <Item id="Transparency" name="স্বচ্ছতা"/>
+                <Item id="On losing focus" name="হারানো ফোকাস"/>
+                <Item id="Always" name="সর্বদা "/>
+                <Item id="Match whole word only" name="সম্পূর্ণ শব্দ শুধুমাত্র ম্যাচ"/>
+                <Item id="Match case" name="ম্যাচ ক্ষেত্রে"/>
+                <Item id="Wrap around" name="চারপাশে মোড়ানো&amp;"/>
+                <Item id="In selection" name="নির্বাচন"/>
+                <Item id="Bookmark line" name="লাইন চিহ্নিত"/>
+                <Item id="Purge for each search" name="প্রতিটি অনুসন্ধানের জন্য অভিযোগমোচন"/>
+                <Item id=". matches newline" name=". নতুন লাইন ম্যাচ"/>
+                <Item id="Normal" name="সাধারণ"/>
+                <Item id="Regular expression" name="রেগুলার এক্সপ্রেশন"/>
+                <Item id="Cancel" name="বাতিল"/>
+                <Item id="Update Silently" name="চুপি চুপি আপডেট"/>
+                <Item id="Custom Backup Directory" name="কাস্টম ব্যাকআপ ডিরেক্টরি"/>
+                <Item id="Paste HTML Content" name="এইচটিএমএল () বিষয়বস্তু পেস্ট"/>
+                <Item id="Copy Binary Content" name="বাইনারি কন্টেন্ট কপি করুন"/>
+                <Item id="Cut Binary Content" name="কেটে বাইনারি বিষয়বস্তু"/>
+                <Item id="Paste Binary Content" name="বাইনারি বিষয়বস্তু পেস্ট"/>
+                <Item id="Text Direction RTL" name="শিরোনাম দিক RTL"/>
+                <Item id="Text Direction LTR" name="শিরোনাম দিক LTR"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

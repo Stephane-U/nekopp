@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Tamil (தமிழ்), imported from Notepad++'s
+     tamil.xml by packaging/import-npp-localization.py.
+     334 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="தமிழ்" english="Tamil" filename="tamil.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="கோப்பு (F)"/>
+                <Item id="Edit" name="பதிப்பி (E)"/>
+                <Item id="Search" name="தேடு (S)"/>
+                <Item id="View" name="காட்சி (V)"/>
+                <Item id="Encoding" name="குறிமுறைபடுத்து (N)"/>
+                <Item id="Language" name="மொழி (L)"/>
+                <Item id="Settings" name="அமைப்புகள் (T)"/>
+                <Item id="Tools" name="கருவிகள் (O)"/>
+                <Item id="Macro" name="மேக்ரோ (M)"/>
+                <Item id="Run" name="இயக்கு (R)"/>
+                <Item id="Plugins" name="செருகுநிரல்கள் (P)"/>
+                <Item id="Window" name="சாளரம் (W)"/>
+                <Item id="New" name="புது (N)"/>
+                <Item id="Open..." name="திற (O)"/>
+                <Item id="Save" name="சேமி (S)"/>
+                <Item id="Save As..." name="...எனச் சேமி (A)"/>
+                <Item id="Save All" name="அனைத்தையும் சேமி (E)"/>
+                <Item id="Close" name="மூடு"/>
+                <Item id="Close All" name="அனைத்தையும் மூடு (E)"/>
+                <Item id="Close All to the Left" name="இடதிலுள்ள எல்லாவற்றையும் மூடு"/>
+                <Item id="Close All to the Right" name="வலதிலுள்ள எல்லாவற்றையும் மூடு"/>
+                <Item id="Reload from Disk" name="தட்டுள்ளிருந்து ஏற்று (L)"/>
+                <Item id="Load Session..." name="அமர்வை ஏற்று... (I)"/>
+                <Item id="Save Session..." name="அமர்வை சேமி... (I)"/>
+                <Item id="Move to Recycle Bin" name="தட்டுள்ளிருந்து நீக்கு"/>
+                <Item id="Print..." name="அச்சிடு ...(P)"/>
+                <Item id="Print Now" name="இப்போது அச்சிடு (W)"/>
+                <Item id="Exit" name="வெளியேறு (X)"/>
+                <Item id="Undo" name="செயல்தவிர் (U)"/>
+                <Item id="Redo" name="திரும்பச் செய் (R)"/>
+                <Item id="Cut" name="வெட்டு (T)"/>
+                <Item id="Copy" name="நகலெடு (C)"/>
+                <Item id="Paste" name="ஒட்டு (P)"/>
+                <Item id="Delete" name="நீக்கு (D)"/>
+                <Item id="Select All" name="அனைத்தையும் தேர்ந்தெடு (S)"/>
+                <Item id="Duplicate Current Line" name="நடப்பு வரியை இரட்டித்திடு"/>
+                <Item id="Join Lines" name="வரிகளை சேர்"/>
+                <Item id="Split Lines" name="வரிகளை பிரி"/>
+                <Item id="Move Up Current Line" name="நடப்பு வரியை மேல் நகர்த்து"/>
+                <Item id="Move Down Current Line" name="நடப்பு வரியை கீழ் இறக்கு"/>
+                <Item id="Insert Blank Line Above Current" name="நடப்பு வரிக்கு மேல் வெற்று வரியைச் செருகு"/>
+                <Item id="Insert Blank Line Below Current" name="நடப்பு வரிக்கு கீழ் வெற்று வரியைச் செருகு"/>
+                <Item id="Toggle Single Line Comment" name="ஓர்வரி கருத்துரை மாற்று"/>
+                <Item id="Single Line Comment" name="ஓர்வரி கருத்து"/>
+                <Item id="Block Comment" name=" கருத்துரை தடு"/>
+                <Item id="UPPERCASE" name="பேரெழுத்து (UPPERCASE)"/>
+                <Item id="lowercase" name="சிற்றெழுத்து (lowercase)"/>
+                <Item id="Proper Case" name=" சரியான எழுத்துவகை(Proper Case)"/>
+                <Item id="Sentence case" name="வாக்கியத்திற்குரிய எழுத்துவகை (Sentence case)"/>
+                <Item id="Increase Line Indent" name="வரியின் உள்தள்ளலை அதிகரி"/>
+                <Item id="Decrease Line Indent" name="வரியின் உள்தள்ளலை குறை"/>
+                <Item id="Find..." name="கண்டுபிடி...(F)"/>
+                <Item id="Find Next" name="அடுத்ததை கண்டுபிடி (N)"/>
+                <Item id="Find Previous" name="முந்தையதை கண்டுபிடி"/>
+                <Item id="Replace..." name="மாற்றிடு... (R)"/>
+                <Item id="Find in Files..." name="கோப்புகளில் தேடு"/>
+                <Item id="Replace in Files..." name="அனைத்துகோப்புகளிலும்மாற்று"/>
+                <Item id="Incremental Search" name="ஏறுமான தேடல் (I)"/>
+                <Item id="Go to..." name="...க்கு  செல் (G)"/>
+                <Item id="Select and Find Next" name="தேர்வு செய்து அடுத்ததை கண்டுபிடி (S)"/>
+                <Item id="Select and Find Previous" name="தேர்வு செய்து முந்தையதை கண்டுபிடி (S)"/>
+                <Item id="Mark..." name="குறி (K)..."/>
+                <Item id="Toggle Bookmark" name="அடையாளக்குறி  நிலைமாற்று"/>
+                <Item id="Next Bookmark" name="அடுத்த அடையாளக்குறி"/>
+                <Item id="Previous Bookmark" name="முந்தைய அடையாளக்குறி"/>
+                <Item id="Clear All Bookmarks" name="அனைத்து அடையாளக்குறிகளையும் நீக்கு"/>
+                <Item id="Search Results Window" name="தேடல் முடிவு சாளரம் (W)"/>
+                <Item id="Word wrap" name="சொல்லை திரையகலத்திற்கேற்ப மடிப்பு"/>
+                <Item id="Show All Characters" name="அனைத்து எழுத்துக்களையும் காட்டு"/>
+                <Item id="Show Indent Guide" name="உள்தள் துணைவனை காட்டு"/>
+                <Item id="Show Wrap Symbol" name="மடிப்பு சின்னம் காட்டு"/>
+                <Item id="Show End of Line" name="வரி முடிவை காட்டு"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="பெரிதாக்கு  (I) (Ctrl+Mouse Wheel Up)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="சிறிதாக்கு (O) (Ctrl+Mouse Wheel Down)"/>
+                <Item id="Restore Default Zoom" name="உரு கொடா நிலைக்கு   திருப்பு "/>
+                <Item id="Toggle Full Screen Mode" name="முழு திரை நிலை மாற்று"/>
+                <Item id="Distraction Free Mode" name="கவனச்சிதறலற்ற முறை"/>
+                <Item id="Function List" name="செயல்பாட்டுப் பட்டியல்"/>
+                <Item id="Document List" name="ஆவண பட்டியல்"/>
+                <Item id="Folder as Workspace" name="பணியிடமாகக் கோப்புறை"/>
+                <Item id="Summary..." name="சுருக்கம்..."/>
+                <Item id="Monitoring (tail -f)" name="கண்காணித்துக்கொண்டு(tail -f)"/>
+                <Item id="Always on Top" name="எப்பவும் மேலே"/>
+                <Item id="Move to Other View" name="மற்ற காட்சிக்கு நகர்த்து"/>
+                <Item id="Clone to Other View" name="மற்ற காட்சியிக்கு நகலெடு"/>
+                <Item id="Windows (CR LF)" name="Windows முறைக்கு மாற்று (CR LF)"/>
+                <Item id="Unix (LF)" name="UNIX முறைக்கு மாற்று (LF)"/>
+                <Item id="Macintosh (CR)" name="Macintosh முறைக்கு மாற்று (CR)"/>
+                <Item id="Preferences..." name="விருப்பங்கள்..."/>
+                <Item id="Style Configurator..." name="பாணி கட்டமைப்பான்.."/>
+                <Item id="Import style theme(s)..." name="Theme(s)ஐ ஏற்று ..."/>
+                <Item id="User-Defined" name="பயனர் வரையறுத்த"/>
+                <Item id="Define your language..." name="உம் மொழியை வரையருத்திடுங்கள்..."/>
+                <Item id="None (Normal Text)" name="ஏதுமில்லை (சாதாரண உரை)"/>
+                <Item id="Start Recording" name="பதிவை தொடங்கு (C)"/>
+                <Item id="Stop Recording" name="பதிவை நிறுத்து (T)"/>
+                <Item id="Playback" name="பின்னணி இயக்கு (P)"/>
+                <Item id="Run a Macro Multiple Times..." name="Macroஐ பல முறை இயக்கு..."/>
+                <Item id="Run..." name="இயக்கு (R)"/>
+                <Item id="Search on Internet" name="இணையதளத்தில் தேடு"/>
+                <Item id="Open in Default Viewer" name="இயல்புக் காட்சியில் திற(D)"/>
+                <Item id="Windows..." name="சாளரங்கள் (W)"/>
+                <Item id="First Tab" name="முதல் தாவல்"/>
+                <Item id="Next Tab" name="அடுத்த தாவல்"/>
+                <Item id="Previous Tab" name="முந்தைய தாவல்"/>
+                <Item id="Last Tab" name="கடைசி தாவல்"/>
+                <Item id="Debug Info..." name="பிழைத்திருத்த தகவல்..."/>
+                <Item id="1st Style" name="1வது பாணி"/>
+                <Item id="1st Tab" name="1வது தாவல்"/>
+                <Item id="2nd Style" name="2வது பாணி"/>
+                <Item id="2nd Tab" name="2வது தாவல்"/>
+                <Item id="3rd Style" name="3வது பாணி"/>
+                <Item id="3rd Tab" name="3வது தாவல்"/>
+                <Item id="4th Style" name="4வது பாணி"/>
+                <Item id="4th Tab" name="4வது தாவல்"/>
+                <Item id="5th Style" name="5வது பாணி"/>
+                <Item id="5th Tab" name="5வது தாவல்"/>
+                <Item id="6th Tab" name="6வது தாவல்"/>
+                <Item id="7th Tab" name="7வது தாவல்"/>
+                <Item id="8th Tab" name="8வது தாவல்"/>
+                <Item id="9th Tab" name="9வது தாவல்"/>
+                <Item id="ANSI" name="ANSI குறிமுறைபடுத்து"/>
+                <Item id="All Styles" name="எல்லா பாணிகளும்"/>
+                <Item id="Apply Color 1" name="நிறம் 1 பயன்படுத்து"/>
+                <Item id="Apply Color 2" name="நிறம் 2 பயன்படுத்து"/>
+                <Item id="Apply Color 3" name="நிறம் 3 பயன்படுத்து"/>
+                <Item id="Apply Color 4" name="நிறம் 4 பயன்படுத்து"/>
+                <Item id="Apply Color 5" name="நிறம் 5 பயன்படுத்து"/>
+                <Item id="Auto-Completion" name="தானியங்கி-நிறைவு"/>
+                <Item id="Begin/End Select" name="தேர்வு தொடங்கு/முடி (S)"/>
+                <Item id="Begin/End Select in Column Mode" name="நெடுவரிசை முறையில் தேர்வை தொடங்கு/முடி"/>
+                <Item id="Block Uncomment" name="கருத்துரை அகற்றல் தடு"/>
+                <Item id="Change History" name="மாற்ற வரலாறு"/>
+                <Item id="Change Search Engine..." name="தேடல் இயந்திரத்தை மாற்று..."/>
+                <Item id="Character Panel" name="எழுத்துப் பலகம் (P)"/>
+                <Item id="Clear 1st Style" name="1வது பாணி துடை"/>
+                <Item id="Clear 2nd Style" name="2வது பாணியை துடை"/>
+                <Item id="Clear 3rd Style" name="3வது பாணியை துடை"/>
+                <Item id="Clear 4th Style" name="4வது பாணியை துடை"/>
+                <Item id="Clear 5th Style" name="5வது பாணியை துடை"/>
+                <Item id="Clear Change History" name="மாற்ற வரலாற்றை அழி"/>
+                <Item id="Clear Read-Only for All Documents" name="அனைத்து ஆவணங்களுக்கும் படிக்க-மட்டும் நிலையை நீக்கு"/>
+                <Item id="Clear all Styles" name="அனைத்தும் துடை"/>
+                <Item id="Clipboard History" name="ஒட்டுப்பலகை வரலாறு (H)"/>
+                <Item id="Close All Unchanged" name="மாற்றப்படாத எல்லாவற்றையும் மூடு"/>
+                <Item id="Close All but Pinned Documents" name="பொருத்தப்பட்ட ஆவணங்களைத் தவிர அனைத்தையும் மூடு"/>
+                <Item id="Column Editor..." name="நெடுவரிசை  தொகுப்பான்... (N)"/>
+                <Item id="Column Mode..." name="நெடுவரிசை முறை..."/>
+                <Item id="Content Length Ascending" name="சிறியதிலிருந்து பெரியதாக அளவு"/>
+                <Item id="Content Length Descending" name="பெரியதிலிருந்து சிறியதாக அளவு"/>
+                <Item id="Convert to ANSI" name="ANSIக்கு மாற்று"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UCS-16 BEக்கு மாற்று"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UCS-16 LEக்கு மாற்று"/>
+                <Item id="Convert to UTF-8" name="UTF-8க்கு மாற்று"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8-BOMக்கு மாற்று"/>
+                <Item id="Copy All File Paths" name="எல்லா கோப்பு பாதைகளையும் பலகையில் எடு"/>
+                <Item id="Copy All Filenames" name="எல்லா கோப்பு பெயர்களையும் பலகையில் எடு"/>
+                <Item id="Copy Bookmarked Lines" name="அடையாளமிட்ட வரிகளை நகலெடு"/>
+                <Item id="Copy Current Dir. Path" name="நடப்பு Dir. Pathஐ ஒட்டுப்பலகையில் எடு"/>
+                <Item id="Copy Current Filename" name="நடப்பு கோப்பு பெயரை ஒட்டுப்பலகையில் எடு"/>
+                <Item id="Copy to Clipboard" name="ஒட்டுப்பலகைக்கு நகலெடு"/>
+                <Item id="Cut Bookmarked Lines" name="அடையாளமிட்ட வரிகளை வெட்டு"/>
+                <Item id="Date Time (customized)" name="தேதி நேரம் (தனிப்பயனாக்கப்பட்ட)"/>
+                <Item id="Date Time (long)" name="தேதி நேரம் (நெடுவடிவம்)"/>
+                <Item id="Date Time (short)" name="தேதி நேரம் (குறுவடிவம்)"/>
+                <Item id="Document Map" name="ஆவண வரைபடம்"/>
+                <Item id="EOL to Space" name="வரிமுடிவுகளை வெற்றிடமாகமாற்று"/>
+                <Item id="Edge" name="விளிம்பு"/>
+                <Item id="Edit Popup ContextMenu" name="உரைசூழல் பட்டியலைத் தொகு"/>
+                <Item id="Explorer" name="உலாவி"/>
+                <Item id="Find (Volatile) Next" name="அடுத்ததை  (நிலையற்றது) கண்டுபிடி (V)"/>
+                <Item id="Find (Volatile) Previous" name="முந்தையதை (நிலையற்றது) கண்டுபிடி (V)"/>
+                <Item id="Find Mark Style" name="பாணி கண்டுபிடி"/>
+                <Item id="Find characters in range..." name="வரம்பிலுள்ள அனைத்து எழுத்துக்களையும் கண்டுபிடி (E)..."/>
+                <Item id="Focus on Another View" name="இன்னொரு பார்வைமேல் கவனமிடு"/>
+                <Item id="Fold All" name="அனைத்தையும் மடி"/>
+                <Item id="Fold Current Level" name="நிகழ் மட்டத்தை விரி"/>
+                <Item id="Function Completion" name="செயல்பாடு முடித்தல்"/>
+                <Item id="Function Parameters Hint" name="செயல்பாடு அளவுரு குறிப்பு"/>
+                <Item id="Function Parameters Next Hint" name="செயல்பாட்டு அளவுருக்களின் அடுத்த குறிப்பு"/>
+                <Item id="Function Parameters Previous Hint" name="செயல்பாட்டு அளவுருக்களின் முந்தைய குறிப்பு"/>
+                <Item id="Generate from files..." name="கோப்புகளிலிருந்து உருவாக்குக..."/>
+                <Item id="Generate from selection into clipboard" name="ஒட்டுப்பலகையினுள்ளெடுத்த தேர்வுகளிலிருந்து உருவாக்குக"/>
+                <Item id="Generate..." name="உருவாக்குக..."/>
+                <Item id="Go to Matching Brace" name="பொருந்திய சுருள் அடைப்புக்குறிக்குச் செல்"/>
+                <Item id="Go to Next Change" name="அடுத்த மாற்றத்திற்குச் செல்"/>
+                <Item id="Go to Previous Change" name="முந்தைய மாற்றத்திற்குச் செல்"/>
+                <Item id="Hide Lines" name="வரிகளை மறை"/>
+                <Item id="Import" name="இறக்கு..."/>
+                <Item id="Import plugin(s)..." name="செருகுநிரல்(கள்) ஏற்று ..."/>
+                <Item id="Indent" name="உள்தள்"/>
+                <Item id="Inverse Bookmarks" name="அடையாளக்குறியைத் திருப்பு"/>
+                <Item id="Match Case Only" name="எழுத்து வகையை மட்டும் பொருத்து"/>
+                <Item id="Match Whole Word Only" name="முழுச் சொல்லை மட்டும் பொருத்து"/>
+                <Item id="Modified Time Ascending" name="மாற்றிய நேரம் ஏறுவரிசை"/>
+                <Item id="Modified Time Descending" name="மாற்றிய நேரம் இறங்குவரிசை"/>
+                <Item id="Move Tab Backward" name="தாவலைப் பின்னே நகர்த்து"/>
+                <Item id="Move Tab Forward" name="தாவலை முன்னே நகர்த்து"/>
+                <Item id="Move to End" name="முடிவிற்குக் நகர்த்து"/>
+                <Item id="Move to New Instance" name="புதிய சாளரத்திற்கு நகர்த்து"/>
+                <Item id="Move to Start" name="தொடக்கத்திற்குக் நகர்த்து"/>
+                <Item id="Name A to Z" name="அகரவரிசையில் பெயர்"/>
+                <Item id="Name Z to A" name="தலைகீழ் அகரவரிசையில் பெயர்"/>
+                <Item id="Next Search Result" name="அடுத்த தேடல் முடிவு (T)"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Notepad++ பயனர்-வரையறுத்த மொழி தொகுப்பு"/>
+                <Item id="Open Containing Folder in Explorer" name="உலாவியில் உள்ளடக்கும் கோப்புறையைத் திற"/>
+                <Item id="Open File" name="கோப்பைத் திற"/>
+                <Item id="Open Folder as Workspace..." name="பணியிடமாகக் கோப்புறையைத் திற..."/>
+                <Item id="Open Plugins Folder..." name="செருகுநிரல் கோப்புறையைத் திற..."/>
+                <Item id="Open User Defined Language folder..." name="பயனர்-வரையறுத்த மொழி கோப்புறையைத் திற..."/>
+                <Item id="Open in New Instance" name="புதிய சாளரத்தில் திற"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="அடையாளமிட்ட வரிகளை (மாற்று) ஒட்டு"/>
+                <Item id="Path A to Z" name="அகரவரிசையில் பாதை"/>
+                <Item id="Path Completion" name="பாதை நிறைவு"/>
+                <Item id="Path Z to A" name="தலைகீழ் அகரவரிசையில் பாதை"/>
+                <Item id="Post-It" name="அஞ்சல்-செய்"/>
+                <Item id="Previous Search Result" name="முந்தைய தேடல் முடிவு (T)"/>
+                <Item id="Project Panel 1" name="திட்டப் (Project) பலகம்1"/>
+                <Item id="Project Panel 2" name="திட்டப் (Project) பலகம் 2"/>
+                <Item id="Project Panel 3" name="திட்டப் (Project) பலகம் 3"/>
+                <Item id="Project Panels" name="திட்டம் Panels (j)"/>
+                <Item id="Proper Case (blend)" name="சரியான எழுத்துவகை(blend)"/>
+                <Item id="Randomize Line Order" name="வரி வரிசையை சீரற்றதாக்கு"/>
+                <Item id="Read-Only for All Documents" name="அனைத்து ஆவணங்களுக்கும் படிக்க-மட்டும்"/>
+                <Item id="Read-Only on Current Document" name="படிக்க-மட்டும் என அமை (S)"/>
+                <Item id="Remove Bookmarked Lines" name="அடையாளமிட்ட வரிகளை நீக்கு"/>
+                <Item id="Remove Color" name="நிறத்தை அகற்று"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="தொடர்ச்சியாக வரும் நகல் வரிகளை அகற்று"/>
+                <Item id="Remove Duplicate Lines" name="நகல் வரிகளை அகற்று"/>
+                <Item id="Remove Empty Lines" name="காலி வரிகளை அகற்று"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name=" (வெற்றெழுத்துக்களைக் கொண்ட) காலி வரிகளை அகற்று"/>
+                <Item id="Remove Non-Bookmarked Lines" name="குறிக்கப்படாத வரிகளை அகற்று"/>
+                <Item id="Rename..." name="திரும்ப பெயரிடு..."/>
+                <Item id="Reverse Line Order" name="வரி வரிசையை தலைகீழாக்கு"/>
+                <Item id="Save a Copy As..." name="நகலாக சேமி... (Y)"/>
+                <Item id="Select All In-between {} [] or ()" name="பொருந்திய சுருள் அடைப்புக்குறிகளிடையே இருக்கும் எல்லாவற்றையும் தேர்ந்தெடு (M)"/>
+                <Item id="Sentence case (blend)" name="வாக்கியத்திற்குரிய எழுத்துவகை (blend)"/>
+                <Item id="Shortcut Mapper" name="குறுக்குவழி கட்டமேப்பான்..."/>
+                <Item id="Show Non-Printing Characters" name="அச்சிடப்படாத எழுத்துகளைக் காட்டு"/>
+                <Item id="Show Space and Tab" name="வெற்றிடத்தை காட்டு"/>
+                <Item id="Single Line Uncomment" name="ஓர்வரி கருத்தை அகற்று"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="வரிகளை ஏறுவரிசை பதின்ம (காற்புள்ளி) எண்களாக வகைப்படுத்து"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="வரிகளை இறங்குவரிசை பதின்ம (காற்புள்ளி) எண்களாக வகைப்படுத்து"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="வரிகளை ஏறுவரிசை பதின்ம (புள்ளி) எண்களாக வகைப்படுத்து"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="வரிகளை இறங்குவரிசை பதின்ம  (புள்ளி) எண்களாக வகைப்படுத்து"/>
+                <Item id="Sort Lines As Integers Ascending" name="வரிகளை ஏறுவரிசை முழு எண்களாக வகைப்படுத்து"/>
+                <Item id="Sort Lines As Integers Descending" name="வரிகளை இறங்குவரிசை முழு எண்களாக வகைப்படுத்து"/>
+                <Item id="Sort Lines By Length Ascending" name="நீளப்படி வரிகளை ஏறுவரிசையில் வரிசைப்படுத்து"/>
+                <Item id="Sort Lines By Length Descending" name="நீளப்படி வரிகளை இறங்குவரிசையில் வரிசைப்படுத்து"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="உள்ளூர் வரிசைப்படி வரிகளை ஏறுவரிசையில் வரிசைப்படுத்து"/>
+                <Item id="Sort Lines In Locale Order Descending" name="உள்ளூர் வரிசைப்படி வரிகளை இறங்குவரிசையில் வரிசைப்படுத்து"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="எழுத்து வகையை புறக்கணித்து வரிகளை அகராதி முறையில் வரிசைப்படுத்து"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="எழுத்து வகையை புறக்கணித்து வரிகளை அகராதி முறைக்கு தலைகீழாக வரிசைப்படுத்து"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="வரிகளை அகராதி முறையில் வரிசைப்படுத்து"/>
+                <Item id="Sort Lines Lexicographically Descending" name="வரிகளை அகராதி முறைக்கு தலைகீழாக வரிசைப்படுத்து"/>
+                <Item id="Space to TAB (All)" name="வெற்றிடத்திலிருந்து தத்தல் (எல்லாம்)"/>
+                <Item id="Space to TAB (Leading)" name="வெற்றிடத்திலிருந்து தத்தல் (முன் வரும்)"/>
+                <Item id="Style All Occurrences of Token" name="குறியீட்டின் எல்லா நிகழ்வுகளையும் முன்னிலைப்படுத்து"/>
+                <Item id="Synchronize Across Views" name="காட்சிகள் முழுவதும் ஒத்திசை (S)"/>
+                <Item id="TAB to Space" name="தத்தலிலிருந்து வெற்றிடம்"/>
+                <Item id="Tab" name="TAB"/>
+                <Item id="Trim Leading Space" name="முன் வெற்றிடம் நீக்கு"/>
+                <Item id="Trim Leading and Trailing Space" name="முன் மற்றும் பின் வெற்றிடம் நீக்கு"/>
+                <Item id="Trim Trailing Space" name="பின் வெற்றிடம் நீக்கு"/>
+                <Item id="Trim both and EOL to Space" name="தேவையற்ற வரிமுடிவு மற்றும் வெற்றிடங்களை நீக்கு"/>
+                <Item id="Type A to Z" name="Aஇலிருந்து Zவரை தட்டச்சு செய்"/>
+                <Item id="Type Z to A" name="Zஇலிருந்து Aவரை தட்டச்சு செய்"/>
+                <Item id="UTF-16 BE BOM" name="UCS-16 BE BOM குறிமுறைபடுத்து "/>
+                <Item id="UTF-16 LE BOM" name="UCS-16 LE BOM குறிமுறைபடுத்து "/>
+                <Item id="UTF-8" name="UTF-8 குறிமுறைபடுத்து "/>
+                <Item id="UTF-8-BOM" name="UTF-8-BOM குறிமுறைபடுத்து"/>
+                <Item id="Undo the Latest Added Multi-Select" name="சமீபத்தில் சேர்க்கப்பட்ட பல-தேர்வை செயல்தவிர்"/>
+                <Item id="Unfold All" name="அனைத்தும் உறை நீக்கு"/>
+                <Item id="Unfold Current Level" name="நிகழ் மட்டத்தை சுருக்கு"/>
+                <Item id="Validate shortcuts.xml" name="shortcuts.xml-ஐ சரிபார்"/>
+                <Item id="Word Completion" name="சொல் முடித்தல்"/>
+                <Item id="Backup on Save" name="சேமித்தவுடன் காப்பெடு"/>
+                <Item id="Auto-Indent" name="Auto-indent"/>
+                <Item id="Print" name="அச்சிடு ...(P)"/>
+                <Item id="Open" name="திற (O)"/>
+                <Item id="Open:" name="திற:"/>
+                <Item id="Summary" name="சுருக்கம்..."/>
+                <Item id="Multi-line" name="Multi-வரி"/>
+                <Item id="None" name="ஏதுமில்லை"/>
+                <Item id="Replace" name="மாற்றிடு... (R)"/>
+                <Item id="Replace All" name="அனைத்தும் மாற்று (A)"/>
+                <Item id="Find" name="கண்டுபிடி...(F)"/>
+                <Item id="Find:" name="கண்டுபிடி"/>
+                <Item id="Simple" name="எளிய"/>
+                <Item id="Edit..." name="பதிப்பி (E)"/>
+                <Item id="Preferences" name="விருப்பங்கள்..."/>
+                <Item id="Count" name="எண்க (W)"/>
+                <Item id="Find All in Current Document" name="அனைத்து கோப்புகளிலும் கண்டுபிடி"/>
+                <Item id="Find All in All Opened Documents" name="அனைத்து திறந்த கோப்புகளிலும் கண்டுபிடி"/>
+                <Item id="Replace All in All Opened Documents" name="அனைத்து திறந்த கோப்புகளிலும் மாற்று"/>
+                <Item id="Mark All" name="அனைத்தையும் குறி"/>
+                <Item id="Mark" name="குறி (K)..."/>
+                <Item id="Find what:" name="எதனைக் கண்டுபிடி : ( F)"/>
+                <Item id="Replace with:" name="க்கு மாற்று :"/>
+                <Item id="Direction" name="திசை"/>
+                <Item id="Search Mode" name="தேடல் பாங்கு"/>
+                <Item id="Transparency" name="வெளிப்படைத்தன்மை (Y)"/>
+                <Item id="On losing focus" name="கவனம் துலைக்கும்போது"/>
+                <Item id="Always" name="எப்பொழுதும்"/>
+                <Item id="Match whole word only" name="முழுச் சொல்லை மட்டும் பொருத்து"/>
+                <Item id="Match case" name="எழுத்து வகை பொருத்து (C)"/>
+                <Item id="Wrap around" name="சுற்றி மடக்கு (P)"/>
+                <Item id="In selection" name="தேர்வினுள்"/>
+                <Item id="Bookmark line" name="வரியை குறி"/>
+                <Item id="Purge for each search" name="ஒவ்வொரு தேடலுக்கும் நீக்கு"/>
+                <Item id=". matches newline" name=". புது வரியுடன் பொருந்துகிறது"/>
+                <Item id="Up" name="மேலே (U)"/>
+                <Item id="Down" name="கீழே (D)"/>
+                <Item id="Normal" name="இயல்பு"/>
+                <Item id="Regular expression" name="வழக்கமான உரை(E)"/>
+                <Item id="Cancel" name="ரத்து செய்"/>
+                <Item id="Update Silently" name="அமைதியாக இற்றைபடுத்து"/>
+                <Item id="Custom Backup Directory" name="தனிப்பயன் காப்பெடுப்பு அடைவு (directory)"/>
+                <Item id="Smart Highlighting" name="Smart முன்னிலைப்படுத்தல்"/>
+                <Item id="Current Line Indicator" name="Current வரி Indicator"/>
+                <Item id="Large File Restriction" name="Large கோப்பு Restriction"/>
+                <Item id="Allow Auto-completion" name="Allow Auto-Completion"/>
+                <Item id="Yes" name="ஆம் (Y)"/>
+                <Item id="Yes to All" name="எல்லாவற்றிற்கும் ஆம் (A)"/>
+                <Item id="No" name="இல்லை (N)"/>
+                <Item id="Always Yes" name="எப்போதும் ஆம்"/>
+                <Item id="Paste HTML Content" name="HTML உள்ளடக்கத்தை ஒட்டு"/>
+                <Item id="Copy Binary Content" name="Binary உள்ளடக்கத்தை நகலெடு"/>
+                <Item id="Cut Binary Content" name="Binary உள்ளடக்கத்தை வெட்டு"/>
+                <Item id="Paste Binary Content" name="Binary உள்ளடக்கத்தை ஒட்டு"/>
+                <Item id="Text Direction RTL" name="உரை திசை வலதிலிருந்து இடது"/>
+                <Item id="Text Direction LTR" name="உரை திசை இடதிலிருந்து வலது"/>
+                <Item id="Black" name="கருப்பு நிறம்"/>
+                <Item id="Customized" name="தனிப்பயனாக்கப்பட்ட நிறம்"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

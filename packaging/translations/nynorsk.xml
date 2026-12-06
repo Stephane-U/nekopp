@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Nynorsk (Norsk-nynorsk), imported from Notepad++'s
+     nynorsk.xml by packaging/import-npp-localization.py.
+     198 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Norsk-nynorsk" english="Nynorsk" filename="nynorsk.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Fil"/>
+                <Item id="Edit" name="Rediger"/>
+                <Item id="Search" name="Søk"/>
+                <Item id="View" name="Vis"/>
+                <Item id="Encoding" name="Teiknkoding"/>
+                <Item id="Language" name="Språk"/>
+                <Item id="Settings" name="Innstillingar"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="Køyr"/>
+                <Item id="Plugins" name="Programtillegg"/>
+                <Item id="Window" name="Vindauge"/>
+                <Item id="New" name="Ny"/>
+                <Item id="Open..." name="Opne"/>
+                <Item id="Save" name="Lagre"/>
+                <Item id="Save As..." name="Lagre som..."/>
+                <Item id="Save All" name="Lagre alle"/>
+                <Item id="Close" name="Lukk"/>
+                <Item id="Close All" name="Lukk alle"/>
+                <Item id="Reload from Disk" name="Last inn att frå disken"/>
+                <Item id="Load Session..." name="Opne økt..."/>
+                <Item id="Save Session..." name="Lagre økt..."/>
+                <Item id="Move to Recycle Bin" name="Slett frå disken"/>
+                <Item id="Print..." name="Skriv ut..."/>
+                <Item id="Print Now" name="Skriv ut direkte"/>
+                <Item id="Exit" name="Avslutt"/>
+                <Item id="Undo" name="Angre"/>
+                <Item id="Redo" name="Gjer om"/>
+                <Item id="Cut" name="Klipp ut"/>
+                <Item id="Copy" name="Kopier"/>
+                <Item id="Paste" name="Lim inn"/>
+                <Item id="Delete" name="Slett"/>
+                <Item id="Select All" name="Merk alt"/>
+                <Item id="Duplicate Current Line" name="Lag kopi av den aktive linja"/>
+                <Item id="Join Lines" name="Slå saman linjer"/>
+                <Item id="Split Lines" name="Del opp linjer"/>
+                <Item id="Move Up Current Line" name="Flytt den aktive linja opp"/>
+                <Item id="Move Down Current Line" name="Flytt den aktive linja ned"/>
+                <Item id="Toggle Single Line Comment" name="Bruk/ikkje bruk blokkommentarar"/>
+                <Item id="Single Line Comment" name="Blokkommentar"/>
+                <Item id="Block Comment" name="Kommentér område"/>
+                <Item id="UPPERCASE" name="STORE"/>
+                <Item id="lowercase" name="småe"/>
+                <Item id="Increase Line Indent" name="Lengre innrykk"/>
+                <Item id="Decrease Line Indent" name="Kortare innrykk"/>
+                <Item id="Find..." name="Søk..."/>
+                <Item id="Find Next" name="Søk etter neste"/>
+                <Item id="Find Previous" name="Søk etter førre"/>
+                <Item id="Replace..." name="Bytt ut med..."/>
+                <Item id="Find in Files..." name="Søk i filer"/>
+                <Item id="Replace in Files..." name="Bytt ut i filer"/>
+                <Item id="Incremental Search" name="Søk medan du skriv"/>
+                <Item id="Go to..." name="Gå til..."/>
+                <Item id="Select and Find Next" name="Merk og søk etter neste"/>
+                <Item id="Select and Find Previous" name="Merk og søk etter førre"/>
+                <Item id="Toggle Bookmark" name="Slå bokmerke på/av"/>
+                <Item id="Next Bookmark" name="Neste bokmerke"/>
+                <Item id="Previous Bookmark" name="Førre bokmerke"/>
+                <Item id="Clear All Bookmarks" name="Fjern alle bokmerke"/>
+                <Item id="Search Results Window" name="Vis søkeresultata i vindauge"/>
+                <Item id="Word wrap" name="Bryt tekst"/>
+                <Item id="Show All Characters" name="Vis alle teikn"/>
+                <Item id="Show Indent Guide" name="Vis innrykk med strekar"/>
+                <Item id="Show Wrap Symbol" name="Vis teikn for linjeskift"/>
+                <Item id="Show End of Line" name="Vis linjeskift"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zoom Inn           Ctrl+Rull opp"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zoom Ut            Ctrl+Rull ned"/>
+                <Item id="Restore Default Zoom" name="Standard"/>
+                <Item id="Toggle Full Screen Mode" name="Fullskjerm"/>
+                <Item id="Distraction Free Mode" name="Tilpass..."/>
+                <Item id="Summary..." name="Eigenskapar..."/>
+                <Item id="Always on Top" name="Vis alltid øvst"/>
+                <Item id="Move to Other View" name="Bytt vindauge"/>
+                <Item id="Clone to Other View" name="Kopier til anna vindauge"/>
+                <Item id="Windows (CR LF)" name="Gjer om til Windows-format"/>
+                <Item id="Unix (LF)" name="Gjer om til UNIX-format"/>
+                <Item id="Macintosh (CR)" name="Gjer om til MAC-format"/>
+                <Item id="Preferences..." name="Allment..."/>
+                <Item id="Style Configurator..." name="Stilar..."/>
+                <Item id="Import style theme(s)..." name="Last inn tema ..."/>
+                <Item id="User-Defined" name="Brukardefinert"/>
+                <Item id="Start Recording" name="Registrer"/>
+                <Item id="Stop Recording" name="Avslutt registrering"/>
+                <Item id="Playback" name="Køyr"/>
+                <Item id="Run a Macro Multiple Times..." name="Køyr makro fleire gonger..."/>
+                <Item id="Run..." name="Køyr"/>
+                <Item id="1st Style" name="Stil 1"/>
+                <Item id="2nd Style" name="Stil 2"/>
+                <Item id="3rd Style" name="Stil 3"/>
+                <Item id="4th Style" name="Stil 4"/>
+                <Item id="5th Style" name="Stil 5"/>
+                <Item id="Block Uncomment" name="Gjer om mellomrom til tabulatorar"/>
+                <Item id="Character Panel" name="Teiknliste"/>
+                <Item id="Clear 1st Style" name="Fjern stil 1"/>
+                <Item id="Clear 2nd Style" name="Fjern stil 2"/>
+                <Item id="Clear 3rd Style" name="Fjern stil 3"/>
+                <Item id="Clear 4th Style" name="Fjern stil 4"/>
+                <Item id="Clear 5th Style" name="Fjern stil 5"/>
+                <Item id="Clear all Styles" name="Fjern alle stilar"/>
+                <Item id="Clipboard History" name="Utklippstavle"/>
+                <Item id="Column Editor..." name="Rediger kolonner..."/>
+                <Item id="Column Mode..." name="Kolonnemodus..."/>
+                <Item id="Convert to ANSI" name="Gjer om til ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Gjer om til UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Gjer om til UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="Gjer om til UTF-8 utan BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Gjer om til UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="Kopier linjer med bokmerke"/>
+                <Item id="Copy Current Dir. Path" name="Aktiv filsti"/>
+                <Item id="Copy Current Filename" name="Aktivt filnamn"/>
+                <Item id="Cut Bookmarked Lines" name="Klipp ut linjer med bokmerke"/>
+                <Item id="Document Map" name="Dokumentkart"/>
+                <Item id="EOL to Space" name="Gjer om linjeskift til mellomrom"/>
+                <Item id="Edit Popup ContextMenu" name="Rediger kontekstmeny"/>
+                <Item id="Find (Volatile) Next" name="Søk etter neste (endring)"/>
+                <Item id="Find (Volatile) Previous" name="Søk etter førre (endring)"/>
+                <Item id="Find Mark Style" name="Søk etter stil"/>
+                <Item id="Find characters in range..." name="Søk etter teikn..."/>
+                <Item id="Focus on Another View" name="Flytt til anna visning"/>
+                <Item id="Fold All" name="Skjul alle nivå"/>
+                <Item id="Fold Current Level" name="Skjul aktivt nivå"/>
+                <Item id="Function Completion" name="Fullfør funksjonar"/>
+                <Item id="Function Parameters Hint" name="Gje hint om funksjonsparametera"/>
+                <Item id="Go to Matching Brace" name="Gå til motsvarande klamme"/>
+                <Item id="Hide Lines" name="Vis/skjul linjer"/>
+                <Item id="Import" name="Importer..."/>
+                <Item id="Import plugin(s)..." name="Last inn programtillegg ..."/>
+                <Item id="Indent" name="Innrykk"/>
+                <Item id="Inverse Bookmarks" name="Snu om på bokmerke"/>
+                <Item id="Match Whole Word Only" name="Søk kun etter heile ord"/>
+                <Item id="Move to New Instance" name="Flytt til nytt vindauge"/>
+                <Item id="Next Search Result" name="Neste søkeresultat"/>
+                <Item id="Open in New Instance" name="Opne i nytt vindauge"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Lim inn og bytt ut linjer med bokmerke"/>
+                <Item id="Post-It" name="Skjul meny- og statuslinjer"/>
+                <Item id="Previous Search Result" name="Førre søkeresultat"/>
+                <Item id="Project Panel 1" name="Prosjektfane 1"/>
+                <Item id="Project Panel 2" name="Prosjektfane 2"/>
+                <Item id="Project Panel 3" name="Prosjektfane 3"/>
+                <Item id="Read-Only on Current Document" name="Lås redigering"/>
+                <Item id="Remove Bookmarked Lines" name="Slett linjer med bokmerke"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Fjern umerka linjer"/>
+                <Item id="Rename..." name="Nytt namn..."/>
+                <Item id="Save a Copy As..." name="Lagre kopi som..."/>
+                <Item id="Shortcut Mapper" name="Tilpass tastatursnarvegar..."/>
+                <Item id="Show Space and Tab" name="Vis tomrom og tabulatorar"/>
+                <Item id="Single Line Uncomment" name="Fjern blokkommentar"/>
+                <Item id="TAB to Space" name="Gjer om tabulatorar til mellomrom"/>
+                <Item id="Trim Leading Space" name="Fjern mellomrom framom"/>
+                <Item id="Trim Leading and Trailing Space" name="Fjern mellomrom framom og bak"/>
+                <Item id="Trim Trailing Space" name="Fjern mellomrom bak"/>
+                <Item id="Trim both and EOL to Space" name="Fjern tomrom og linjeskift som ikkje trengst"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="UTF-8 utan BOM"/>
+                <Item id="UTF-8-BOM" name="UTF-8"/>
+                <Item id="Unfold All" name="Vis alle nivå"/>
+                <Item id="Unfold Current Level" name="Vis aktivt nivå"/>
+                <Item id="Word Completion" name="Fullfør ord"/>
+                <Item id="Backup on Save" name="Lag tryggingskopi"/>
+                <Item id="Print" name="Skriv ut..."/>
+                <Item id="Open" name="Opne"/>
+                <Item id="Summary" name="Eigenskapar..."/>
+                <Item id="None" name="Ingen"/>
+                <Item id="Replace" name="Bytt ut med..."/>
+                <Item id="Replace All" name="Bytt ut alle"/>
+                <Item id="Find" name="Søk..."/>
+                <Item id="Edit..." name="Rediger"/>
+                <Item id="Preferences" name="Allment..."/>
+                <Item id="Count" name="Ordtelling"/>
+                <Item id="Find All in Current Document" name="Søk etter alle i aktivt dokument"/>
+                <Item id="Find All in All Opened Documents" name="Søk etter alle i alle opne dokument"/>
+                <Item id="Replace All in All Opened Documents" name="Bytt ut alle i alle opne dokument"/>
+                <Item id="Mark All" name="Søk etter alle"/>
+                <Item id="Find what:" name="Søk etter:"/>
+                <Item id="Replace with:" name="Bytt ut med:"/>
+                <Item id="Direction" name="Søkeretning"/>
+                <Item id="Search Mode" name="Søkemodus"/>
+                <Item id="Transparency" name="Gjennomsiktig"/>
+                <Item id="On losing focus" name="Når inaktivt"/>
+                <Item id="Always" name="Alltid"/>
+                <Item id="Match whole word only" name="Søk kun etter heile ord"/>
+                <Item id="Match case" name="Skil mellom store/småe bokstavar"/>
+                <Item id="Wrap around" name="Bryt tekst"/>
+                <Item id="In selection" name="Frå utval"/>
+                <Item id="Bookmark line" name="Merk linje"/>
+                <Item id="Purge for each search" name="Tøm før neste søk"/>
+                <Item id="Up" name="Opp"/>
+                <Item id="Down" name="Ned"/>
+                <Item id="Regular expression" name="Regulært uttrykk"/>
+                <Item id="Cancel" name="Avbryt"/>
+                <Item id="Update Silently" name="Stille oppdatering"/>
+                <Item id="Custom Backup Directory" name="Eiga mappe for tryggingskopi"/>
+                <Item id="Paste HTML Content" name="Lim inn HTML-innhald"/>
+                <Item id="Copy Binary Content" name="Kopier binært innhald"/>
+                <Item id="Cut Binary Content" name="Klipp ut binært innhald"/>
+                <Item id="Paste Binary Content" name="Lim inn binært innhald"/>
+                <Item id="Text Direction RTL" name="Tekstretning høgre-til-venstre"/>
+                <Item id="Text Direction LTR" name="Tekstretning venstre-til-høgre"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

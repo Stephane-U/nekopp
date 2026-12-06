@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Aranese (Aranese), imported from Notepad++'s
+     aranese.xml by packaging/import-npp-localization.py.
+     119 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Aranese" english="Aranese" filename="aranese.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Archiu"/>
+                <Item id="Edit" name="Editar"/>
+                <Item id="Search" name="Cercar"/>
+                <Item id="View" name="Veir"/>
+                <Item id="Encoding" name="Format"/>
+                <Item id="Language" name="Lenguatge"/>
+                <Item id="Settings" name="Configuracions"/>
+                <Item id="Macro" name="Macro"/>
+                <Item id="Run" name="Lançar"/>
+                <Item id="Plugins" name="Pedaçi"/>
+                <Item id="Window" name="Hiestra"/>
+                <Item id="New" name="Nau Ctrl+N"/>
+                <Item id="Open..." name="Daurir Ctrl+O"/>
+                <Item id="Save" name="Sauvar Ctrl+S"/>
+                <Item id="Save As..." name="Sauvar Coma..."/>
+                <Item id="Save All" name="Sauvar Tot Ctrl+Majús+S"/>
+                <Item id="Close" name="Barrar Ctrl+W"/>
+                <Item id="Close All" name="Barrar Tot"/>
+                <Item id="Load Session..." name="Carregar Session..."/>
+                <Item id="Save Session..." name="Sauvar Session..."/>
+                <Item id="Print..." name="Imprimir... Ctrl+P"/>
+                <Item id="Print Now" name="Imprimir Ara!"/>
+                <Item id="Exit" name="Gesser"/>
+                <Item id="Undo" name="Desheir Ctrl+Z"/>
+                <Item id="Redo" name="Tornar a Hèr Ctrl+Y"/>
+                <Item id="Cut" name="Talhar Ctrl+X"/>
+                <Item id="Copy" name="Copiar Ctrl+C"/>
+                <Item id="Paste" name="Pegar Ctrl+V"/>
+                <Item id="Delete" name="Borrar Del"/>
+                <Item id="Select All" name="Seleccionar Tot Ctrl+A"/>
+                <Item id="Duplicate Current Line" name="Duplicar era linha actuau Ctrl+D"/>
+                <Item id="Join Lines" name="Júnher linhes Ctrl+J"/>
+                <Item id="Split Lines" name="Talhar linhes Ctrl+I"/>
+                <Item id="Move Up Current Line" name="Botjar entà  Naut era linha actuau Ctrl+Majús+Naut"/>
+                <Item id="Move Down Current Line" name="Botjar entà  Baish era linha actuau Ctrl+Majús+Baish"/>
+                <Item id="Toggle Single Line Comment" name="Bloquejar comentar/descomentar"/>
+                <Item id="Block Comment" name="Comentari comun"/>
+                <Item id="UPPERCASE" name="Méter en Majúscules Ctrl+Majús+U"/>
+                <Item id="lowercase" name="Méter en Minúscules Ctrl+U"/>
+                <Item id="Increase Line Indent" name="Mèter TAB (Endicar) TAB"/>
+                <Item id="Decrease Line Indent" name="Treir TAB (Desendicar) Majús+TAB"/>
+                <Item id="Find..." name="Cercar... Ctrl+F"/>
+                <Item id="Find Next" name="Cercar Següent F3"/>
+                <Item id="Find Previous" name="Cercar Anterior Majús+F3"/>
+                <Item id="Replace..." name="Escambiar... Ctrl+H"/>
+                <Item id="Find in Files..." name="Cercar en archius Ctrl+Majús+F"/>
+                <Item id="Incremental Search" name="Cerca Incrementau... Ctrl+Alt+I"/>
+                <Item id="Go to..." name="Anar entà  era lihna... Ctrl+G"/>
+                <Item id="Toggle Bookmark" name="Fixar Mèrca Ctrl+F2"/>
+                <Item id="Next Bookmark" name="Següenta Mèrca F2"/>
+                <Item id="Previous Bookmark" name="Mèrca Anterior Majús+F2"/>
+                <Item id="Clear All Bookmarks" name="Borra totes es Mèrques"/>
+                <Item id="Word wrap" name="Plegar"/>
+                <Item id="Show All Characters" name="Ensenhar toti es caracters"/>
+                <Item id="Show Indent Guide" name="Ensenhar era guia d'endicat"/>
+                <Item id="Show End of Line" name="Ensenhar Finau de Linha"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Ampliar Vision Ctrl-Arrat Rodar Naut"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Reduir Vision Ctrl-Arrat Rodar Baish"/>
+                <Item id="Restore Default Zoom" name="Mèter era ampliacion per defecte Ctrl+/(keypad)"/>
+                <Item id="Toggle Full Screen Mode" name="Mèter en Mode Pantalla F11"/>
+                <Item id="Distraction Free Mode" name="Preferències d'usuari"/>
+                <Item id="Always on Top" name="Tostemp naut"/>
+                <Item id="Move to Other View" name="Anar entà auta Vista"/>
+                <Item id="Clone to Other View" name="Duplicar entà auta Vista"/>
+                <Item id="Windows (CR LF)" name="Convertir entà  Format de Windows"/>
+                <Item id="Unix (LF)" name="Convertir entà  Format de UNIX"/>
+                <Item id="Macintosh (CR)" name="Convertir entà  format MAC"/>
+                <Item id="Preferences..." name="Preferències..."/>
+                <Item id="Style Configurator..." name="Configurador D'estil..."/>
+                <Item id="Start Recording" name="Començar Grabacion Ctrl+Majús+R"/>
+                <Item id="Stop Recording" name="Arturar Grabacion Ctrl+Majús+R"/>
+                <Item id="Playback" name="Tornar a Vèir Ctrl+Majús+P"/>
+                <Item id="Run a Macro Multiple Times..." name="Lançar eth macro molti viatges..."/>
+                <Item id="Run..." name="Lançar"/>
+                <Item id="ANSI" name="Codificar en ANSI"/>
+                <Item id="Copy Current Dir. Path" name="Mèter era direccion actuau en eth Pòrta Papèrs"/>
+                <Item id="Copy Current Filename" name="Mèter eth nòm deth document actuau en eth Pòrta Papèrs"/>
+                <Item id="Find (Volatile) Next" name="Cercar (volatil) Següent Ctrl+F3"/>
+                <Item id="Find (Volatile) Previous" name="Cercar (volatil) Anterior Ctrl+Majús+F3"/>
+                <Item id="Fold All" name="Direccionar tot Alt+0"/>
+                <Item id="Fold Current Level" name="Comprimir eth nivèu actuau Ctrl+Alt+F"/>
+                <Item id="Go to Matching Brace" name="Anar entà era cerca corresponenta Ctrl+B"/>
+                <Item id="Match Whole Word Only" name="Trapar paraules senceres"/>
+                <Item id="Read-Only on Current Document" name="Mèter Sonque Lectura"/>
+                <Item id="Rename..." name="Renombrar"/>
+                <Item id="Shortcut Mapper" name="Dresseres..."/>
+                <Item id="Show Space and Tab" name="Ensenhar Espais en Blanc e TAB"/>
+                <Item id="Trim Trailing Space" name="Talhar peth Rastre d'Espais"/>
+                <Item id="UTF-16 BE BOM" name="Codificar en UCS-2 Indi Expandit"/>
+                <Item id="UTF-16 LE BOM" name="Codificar en UCS-2 Indi Reduít"/>
+                <Item id="UTF-8" name="Codificar en UTF-8 (sense BOM)"/>
+                <Item id="UTF-8-BOM" name="Codificar en UTF-8"/>
+                <Item id="Unfold All" name="Unfold all Alt+Majús+0"/>
+                <Item id="Unfold Current Level" name="Expandir eth nivèu actuau Ctrl+Alt+Majús+F"/>
+                <Item id="Print" name="Imprimir... Ctrl+P"/>
+                <Item id="Open" name="Daurir Ctrl+O"/>
+                <Item id="Replace" name="Escambiar... Ctrl+H"/>
+                <Item id="Replace All" name="Escambia'c Tot"/>
+                <Item id="Find" name="Cercar... Ctrl+F"/>
+                <Item id="Edit..." name="Editar"/>
+                <Item id="Preferences" name="Preferències..."/>
+                <Item id="Count" name="Condar"/>
+                <Item id="Find All in All Opened Documents" name="Cerca'c tot en toti es documents duberts"/>
+                <Item id="Replace All in All Opened Documents" name="Escambia'c tot en toti es documents duberts"/>
+                <Item id="Mark All" name="Cercar totes"/>
+                <Item id="Find what:" name="Que cercar :"/>
+                <Item id="Replace with:" name="Escambiar per :"/>
+                <Item id="Transparency" name="Transparencia"/>
+                <Item id="Match whole word only" name="Trapar paraules senceres"/>
+                <Item id="Match case" name="Trapar majúscules"/>
+                <Item id="Wrap around" name="Cercar en tot eth Document"/>
+                <Item id="In selection" name="Ena seleccion"/>
+                <Item id="Bookmark line" name="Mercar Linha"/>
+                <Item id="Purge for each search" name="Trèir en cada cerca"/>
+                <Item id="Regular expression" name="Expression Regular"/>
+                <Item id="Cancel" name="Cancellar"/>
+                <Item id="Update Silently" name="Actualitzar sileciosament"/>
+                <Item id="Text Direction RTL" name="Direccion deth tèxte RTL Ctrl+Alt+R"/>
+                <Item id="Text Direction LTR" name="Direccion deth tèxte LTR Ctrl+Alt+L"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

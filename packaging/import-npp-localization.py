@@ -29,6 +29,12 @@ LOCALIZATION = ROOT / "localization"
 # that is part of the label.
 ACCEL = re.compile(r"&(?=[^\s])")
 
+# File names whose words do not read as a language name. Notepad++ labels the
+# rest of them itself; these are the ones it leaves to the file name.
+NAMES = {
+    "spanish-ar": "Spanish (Arabic)",
+}
+
 
 def normalise(text):
     """The label as a key: no accelerators, no trailing dots, lower case.
@@ -87,13 +93,23 @@ def build(english, target, keys):
     return rows
 
 
-def header(target):
-    """The native name and the English one, from the file or from its name."""
+def header(target, out_name):
+    """The native name and the English one, from the file or from its name.
+
+    Notepad++ does not label every file in English -- `hongKongCantonese.xml` has
+    a native name and nothing else -- so the name a reader sees in the menu comes
+    from the name the file is written under: `hong-kong-cantonese.xml` reads
+    `Hong Kong Cantonese`. The source's own spelling is no help there, because
+    Notepad++ runs its words together.
+    """
     tree = ET.parse(target)
+    stem = Path(out_name).stem
+    fallback = NAMES.get(stem) or " ".join(
+        word.capitalize() for word in re.split(r"[-_]", stem)
+    )
     for element in tree.iter("Native-Langue"):
-        english = element.get("english") or target.stem.replace("_", " ").title()
-        return element.get("name") or "", english
-    return "", target.stem.title()
+        return element.get("name") or "", element.get("english") or fallback
+    return "", fallback
 
 
 def escape(text):
@@ -111,8 +127,8 @@ def main():
 
     keys = our_keys()
     rows = build(args.english, args.target, keys)
-    native, english = header(args.target)
-    file = args.target.name.lower()
+    file = (args.out.name if args.out else args.target.name).lower()
+    native, english = header(args.target, file)
     body = [
         '<?xml version="1.0" encoding="UTF-8" ?>\n',
         f"<!-- {english or native} ({native}), imported from Notepad++'s\n"

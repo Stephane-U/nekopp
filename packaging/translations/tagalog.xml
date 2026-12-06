@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Tagalog (Tagalog), imported from Notepad++'s
+     tagalog.xml by packaging/import-npp-localization.py.
+     157 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Tagalog" english="Tagalog" filename="tagalog.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Pila"/>
+                <Item id="Edit" name="Ayusin"/>
+                <Item id="Search" name="Maghanap"/>
+                <Item id="View" name="Tignan"/>
+                <Item id="Encoding" name="Anyo"/>
+                <Item id="Language" name="Wika"/>
+                <Item id="Settings" name="Kalagayan"/>
+                <Item id="Macro" name="Laki"/>
+                <Item id="Run" name="Takbo"/>
+                <Item id="Plugins" name="Mga Plugin"/>
+                <Item id="Window" name="Dungawan"/>
+                <Item id="New" name="Magbago"/>
+                <Item id="Open..." name="Buksan"/>
+                <Item id="Save" name="Itabi"/>
+                <Item id="Save As..." name="Itabi Bilang..."/>
+                <Item id="Save All" name="Itabi Lahat"/>
+                <Item id="Close" name="Isara"/>
+                <Item id="Close All" name="Isara Lahat"/>
+                <Item id="Reload from Disk" name="Kunin muli sa Disk"/>
+                <Item id="Load Session..." name="Kunin ang Session..."/>
+                <Item id="Save Session..." name="Itabi ang Session..."/>
+                <Item id="Move to Recycle Bin" name="Burahin sa Disk"/>
+                <Item id="Print..." name="I-Print..."/>
+                <Item id="Print Now" name="I-Print NGAYON!"/>
+                <Item id="Exit" name="Umalis"/>
+                <Item id="Undo" name="Di-gawin"/>
+                <Item id="Redo" name="Gawing muli"/>
+                <Item id="Cut" name="Gupitin"/>
+                <Item id="Copy" name="Sipiin"/>
+                <Item id="Paste" name="Idikit"/>
+                <Item id="Delete" name="Burahin"/>
+                <Item id="Select All" name="Piliin Lahat"/>
+                <Item id="Duplicate Current Line" name="Ulitin ang Kasalukuyang Taludtod"/>
+                <Item id="Join Lines" name="Pagsamahin ang mga taludtod"/>
+                <Item id="Split Lines" name="Paghiwalayin ang mga taludtod"/>
+                <Item id="Move Up Current Line" name="Umakyat sa kasalukuyang taludtod"/>
+                <Item id="Move Down Current Line" name="Bumaba sa kasalukuyang taludtod"/>
+                <Item id="Toggle Single Line Comment" name="Ilagay sa de-blokeng puna"/>
+                <Item id="Single Line Comment" name="Blokeng puna"/>
+                <Item id="Block Comment" name="Idaloy ang puna"/>
+                <Item id="UPPERCASE" name="sa TAASKASO"/>
+                <Item id="lowercase" name="sa babangkaso"/>
+                <Item id="Increase Line Indent" name="Palakihin ang Pagpasok sa Taludtod"/>
+                <Item id="Decrease Line Indent" name="Paliitin ang Pagpasok sa Taludtod"/>
+                <Item id="Find..." name="Hanapin..."/>
+                <Item id="Find Next" name="Hanapin ang Sumunod"/>
+                <Item id="Find Previous" name="Hanapin ang nakaraan"/>
+                <Item id="Replace..." name="Palitan..."/>
+                <Item id="Find in Files..." name="Hanapin sa mga pila"/>
+                <Item id="Replace in Files..." name="Palitan sa mga pila"/>
+                <Item id="Incremental Search" name="Lumalaking Paghahanap..."/>
+                <Item id="Go to..." name="Pumunta sa taludtod..."/>
+                <Item id="Toggle Bookmark" name="Gawing Aklat-Tanda"/>
+                <Item id="Next Bookmark" name="Susunod na Aklat-Tanda"/>
+                <Item id="Previous Bookmark" name="Nakaraang Aklat-Tanda"/>
+                <Item id="Clear All Bookmarks" name="Burahin lahat ng Aklat-Tanda"/>
+                <Item id="Word wrap" name="Ibalot"/>
+                <Item id="Show All Characters" name="Ipakita lahat ng character"/>
+                <Item id="Show Indent Guide" name="Ipakita ang Gabay sa Pagpasok"/>
+                <Item id="Show Wrap Symbol" name="Ipakita ang sagisag sa balot"/>
+                <Item id="Show End of Line" name="Ipakita ang Huli ng Taludtod"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Palapitin Ctrl-Mouse Wheel Up"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Palayuin Ctrl-Mouse Wheel Down"/>
+                <Item id="Restore Default Zoom" name="Ibalik sa Nakatakdang layo"/>
+                <Item id="Toggle Full Screen Mode" name="Ilagay sa Buong Iskrino"/>
+                <Item id="Distraction Free Mode" name="Ginawa ng Gumagamit na Usapan"/>
+                <Item id="Always on Top" name="Ilagi sa taas"/>
+                <Item id="Move to Other View" name="Ilipat sa ibang Tanawin"/>
+                <Item id="Clone to Other View" name="I-clone sa ibang Tanawin"/>
+                <Item id="Windows (CR LF)" name="I-Convert sa Windows Format"/>
+                <Item id="Unix (LF)" name="I-Convert sa UNIX Format"/>
+                <Item id="Macintosh (CR)" name="I-Convert sa MAC Format"/>
+                <Item id="Preferences..." name="Kanaisan..."/>
+                <Item id="Style Configurator..." name="Styler Configurator..."/>
+                <Item id="Start Recording" name="Simulang I-Rekord"/>
+                <Item id="Stop Recording" name="Tapusing I-Rekord"/>
+                <Item id="Playback" name="Pleybak"/>
+                <Item id="Run a Macro Multiple Times..." name="Patakbuhin ang macro ng ilang ulit..."/>
+                <Item id="Run..." name="Takbo"/>
+                <Item id="ANSI" name="I-Encode sa ANSI"/>
+                <Item id="Clear 1st Style" name="Burahin ang ika1ng style"/>
+                <Item id="Clear 2nd Style" name="Burahin ang ika2ng style"/>
+                <Item id="Clear 3rd Style" name="Burahin ang ika3ng style"/>
+                <Item id="Clear 4th Style" name="Burahin ang ika4ng style"/>
+                <Item id="Clear 5th Style" name="Burahin ang ika5ng style"/>
+                <Item id="Clear all Styles" name="Burahin lahat ng style"/>
+                <Item id="Column Editor..." name="Pag-ayos ng mga Hanay..."/>
+                <Item id="Convert to ANSI" name="I-Convert sa ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="I-Convert sa UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="I-Convert sa UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="I-Convert sa UTF-8 na walang BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="I-Convert sa UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="Sipiin ang mga inaklat-takdang taludtod"/>
+                <Item id="Copy Current Dir. Path" name="Kasalukuyang daan sa dir tungo sa Clipboard"/>
+                <Item id="Copy Current Filename" name="Kasalukuyang ngalan ng pila tungo sa Clipboard"/>
+                <Item id="Cut Bookmarked Lines" name="Gupitin ang mga inaklat-takdang taludtod"/>
+                <Item id="Find (Volatile) Next" name="Hanapin (volatile) ang Susunod"/>
+                <Item id="Find (Volatile) Previous" name="Hanapin (volatile) ang Nakaraan"/>
+                <Item id="Focus on Another View" name="Ituon-pansin sa ibang tanawin"/>
+                <Item id="Fold All" name="Itiklop lahat"/>
+                <Item id="Fold Current Level" name="Pabagsakin ang kasalukuyang antas"/>
+                <Item id="Function Completion" name="Pagbuo ng Kagamitan"/>
+                <Item id="Function Parameters Hint" name="Function parameters hint"/>
+                <Item id="Go to Matching Brace" name="Pumunta sa katambal na brace"/>
+                <Item id="Hide Lines" name="Itago ang mga Taludtod"/>
+                <Item id="Match Whole Word Only" name="Itambal sa buong salita lamang"/>
+                <Item id="Move to New Instance" name="I-lipat sa bagong kasaglitan"/>
+                <Item id="Open in New Instance" name="Buksan sa bagong kasaglitan"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Idikit sa () mga inaklat-takdang taludtod"/>
+                <Item id="Post-It" name="I-Post-ito"/>
+                <Item id="Read-Only on Current Document" name="Basa Lang"/>
+                <Item id="Remove Bookmarked Lines" name="Burahin ang mga inaklat-takdang taludtod"/>
+                <Item id="Rename..." name="Pangalanang muli..."/>
+                <Item id="Save a Copy As..." name="Itabi ang Sipi Bilang..."/>
+                <Item id="Shortcut Mapper" name="Pangmapa ng Shortcut..."/>
+                <Item id="Show Space and Tab" name="Ipakita ang Puting Puwang at TAB"/>
+                <Item id="Single Line Uncomment" name="Blokeng di-puna"/>
+                <Item id="Trim Trailing Space" name="Putulin ang Labis na Puwang"/>
+                <Item id="UTF-16 BE BOM" name="I-Encode sa UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="I-Encode sa UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="I-Encode sa UTF-8 na walang BOM"/>
+                <Item id="UTF-8-BOM" name="I-Encode sa UTF-8"/>
+                <Item id="Unfold All" name="Buklatin lahat"/>
+                <Item id="Unfold Current Level" name="Di pabagsakin ang kasalukuyang antas"/>
+                <Item id="Word Completion" name="Pagbuo ng Salita"/>
+                <Item id="Backup on Save" name="Backup"/>
+                <Item id="Print" name="I-Print..."/>
+                <Item id="Open" name="Buksan"/>
+                <Item id="None" name="Wala"/>
+                <Item id="Replace" name="Palitan..."/>
+                <Item id="Replace All" name="Palitan Lahat"/>
+                <Item id="Find" name="Hanapin..."/>
+                <Item id="Edit..." name="Ayusin"/>
+                <Item id="Preferences" name="Kanaisan..."/>
+                <Item id="Count" name="Bilang"/>
+                <Item id="Find All in Current Document" name="Hanapin lahat sa kasalukuyang kasulatan"/>
+                <Item id="Find All in All Opened Documents" name="Hanapin lahat sa lahat ng nakabukas na kasulatan"/>
+                <Item id="Replace All in All Opened Documents" name="Palitan lahat sa lahat ng nakabukas na kasulatan"/>
+                <Item id="Mark All" name="Hanapin Lahat"/>
+                <Item id="Find what:" name="Hanapin ang :"/>
+                <Item id="Replace with:" name="Replace with :"/>
+                <Item id="Search Mode" name="Mode ng Paghahanap"/>
+                <Item id="Transparency" name="Pagkaka-transparent"/>
+                <Item id="On losing focus" name="Pag di tuon pansin"/>
+                <Item id="Always" name="Palagi"/>
+                <Item id="Match whole word only" name="Itambal sa buong salita lamang"/>
+                <Item id="Match case" name="Itambal sa kaso"/>
+                <Item id="Wrap around" name="Ibalot paikot"/>
+                <Item id="In selection" name="Sa pagpipili"/>
+                <Item id="Bookmark line" name="Tatakan ang Taludtod"/>
+                <Item id="Purge for each search" name="Purgahin sa bawat paghahanap"/>
+                <Item id="Regular expression" name="Karaniwang kawikain"/>
+                <Item id="Cancel" name="Wag na lang"/>
+                <Item id="Update Silently" name="Mag-update nang tahimik"/>
+                <Item id="Custom Backup Directory" name="User custom backup directory"/>
+                <Item id="Text Direction RTL" name="Sumulat Pakaliwa"/>
+                <Item id="Text Direction LTR" name="Sumulat Pakanan"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

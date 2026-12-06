@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Afrikaans (Afrikaans), imported from Notepad++'s
+     afrikaans.xml by packaging/import-npp-localization.py.
+     158 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Afrikaans" english="Afrikaans" filename="afrikaans.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Leêr"/>
+                <Item id="Edit" name="Redigeer"/>
+                <Item id="Search" name="Soek"/>
+                <Item id="View" name="Uitsig"/>
+                <Item id="Encoding" name="Formaat"/>
+                <Item id="Language" name="Taal"/>
+                <Item id="Settings" name="Stellings"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="Loop"/>
+                <Item id="Plugins" name="Inkoppeling"/>
+                <Item id="Window" name="Venster"/>
+                <Item id="New" name="Nuwe"/>
+                <Item id="Open..." name="Maak Oop"/>
+                <Item id="Save" name="Berg"/>
+                <Item id="Save As..." name="Berg As.."/>
+                <Item id="Save All" name="Berg Als"/>
+                <Item id="Close" name="Maak Toe"/>
+                <Item id="Close All" name="Maak Als Toe"/>
+                <Item id="Reload from Disk" name="Herlaai Van Disket"/>
+                <Item id="Load Session..." name="Laai Sessie..."/>
+                <Item id="Save Session..." name="Berg Sessie..."/>
+                <Item id="Move to Recycle Bin" name="Verwyder Van Disket"/>
+                <Item id="Print..." name="Druk..."/>
+                <Item id="Print Now" name="Druk Nou!"/>
+                <Item id="Exit" name="Verlaat"/>
+                <Item id="Undo" name="Ontdoen"/>
+                <Item id="Redo" name="Herdoen"/>
+                <Item id="Cut" name="Sny"/>
+                <Item id="Copy" name="Kopie"/>
+                <Item id="Paste" name="Plak"/>
+                <Item id="Delete" name="Verwyder"/>
+                <Item id="Select All" name="Kies Als"/>
+                <Item id="Duplicate Current Line" name="Dupliseer Huidige Lyn"/>
+                <Item id="Join Lines" name="Las Lyne"/>
+                <Item id="Split Lines" name="Split Lyne"/>
+                <Item id="Move Up Current Line" name="Skuif die Lyn Op"/>
+                <Item id="Move Down Current Line" name="Skuif die Lyn Af"/>
+                <Item id="Toggle Single Line Comment" name="Klok Kommentaar"/>
+                <Item id="Single Line Comment" name="Blok Kommentaar"/>
+                <Item id="Block Comment" name="Stroom Kommentaar"/>
+                <Item id="UPPERCASE" name="na HOOFLETTERS"/>
+                <Item id="lowercase" name="na kleinletters"/>
+                <Item id="Increase Line Indent" name="Vergroot Lyn Inspring"/>
+                <Item id="Decrease Line Indent" name="Verklein Lyn Inspring"/>
+                <Item id="Find..." name="Vind..."/>
+                <Item id="Find Next" name="Vind Volgende"/>
+                <Item id="Find Previous" name="Vind Vorige"/>
+                <Item id="Replace..." name="Vervang..."/>
+                <Item id="Find in Files..." name="Vind Binne Leêrs"/>
+                <Item id="Replace in Files..." name="Vervang in leêrs"/>
+                <Item id="Incremental Search" name="Vergrootte Soek..."/>
+                <Item id="Go to..." name="Gaan na lyn..."/>
+                <Item id="Toggle Bookmark" name="Maak/Verwyder Boekmerk"/>
+                <Item id="Next Bookmark" name="Volgende Boekmerk"/>
+                <Item id="Previous Bookmark" name="Vorige Boekmerk"/>
+                <Item id="Clear All Bookmarks" name="Verwyder Alle Boekmerke"/>
+                <Item id="Word wrap" name="Vou toe"/>
+                <Item id="Show All Characters" name="Wys alle karakters"/>
+                <Item id="Show Indent Guide" name="Wys Inpring gids"/>
+                <Item id="Show Wrap Symbol" name="Wys omvou simbool"/>
+                <Item id="Show End of Line" name="Wys einde van lyn"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zoem in Ctrl-Muis Wiel Op"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zoem uit Ctrl-Muis Wiel Af"/>
+                <Item id="Restore Default Zoom" name="Herlaai verstek zoem"/>
+                <Item id="Toggle Full Screen Mode" name="Vol skerm"/>
+                <Item id="Distraction Free Mode" name="Gebruiker Gedefinierde Dialoog"/>
+                <Item id="Always on Top" name="Altyd bo als"/>
+                <Item id="Move to Other View" name="Skyf na ander sig"/>
+                <Item id="Clone to Other View" name="Kloon na ander sig"/>
+                <Item id="Windows (CR LF)" name="Verander na Windows Formaat"/>
+                <Item id="Unix (LF)" name="Verander na UNIX Formaat"/>
+                <Item id="Macintosh (CR)" name="Verander na MAC Formaat"/>
+                <Item id="Preferences..." name="Verstellings..."/>
+                <Item id="Style Configurator..." name="Styler Konfigurator..."/>
+                <Item id="Start Recording" name="Begin Opneem"/>
+                <Item id="Stop Recording" name="Eindig Opneem"/>
+                <Item id="Playback" name="Terugspeel"/>
+                <Item id="Run a Macro Multiple Times..." name="Loop 'n makro baie kere..."/>
+                <Item id="Run..." name="Loop"/>
+                <Item id="ANSI" name="Enkodeer in ANSI"/>
+                <Item id="Clear 1st Style" name="Wis 1st styl"/>
+                <Item id="Clear 2nd Style" name="Wis 2nd styl"/>
+                <Item id="Clear 3rd Style" name="Wis 3rd styl"/>
+                <Item id="Clear 4th Style" name="Wis 4th styl"/>
+                <Item id="Clear 5th Style" name="Wis 5th styl"/>
+                <Item id="Clear all Styles" name="Wis alle style"/>
+                <Item id="Column Editor..." name="Kolom Redigeerder..."/>
+                <Item id="Convert to ANSI" name="Verander na ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Verander na UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Verander na UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="Verander na UTF-8 sonder BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Verander na UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="Aan boekmerkgekoppelde reëls kopiëer"/>
+                <Item id="Copy Current Dir. Path" name="Huidige dir lokasie na klipbord"/>
+                <Item id="Copy Current Filename" name="Huidige leêr naam na klipbord"/>
+                <Item id="Cut Bookmarked Lines" name="Aan boekmerkgekoppelde reëls knip"/>
+                <Item id="Find (Volatile) Next" name="Vind Volgende (globaal)"/>
+                <Item id="Find (Volatile) Previous" name="Vind Vorige (globaal)"/>
+                <Item id="Focus on Another View" name="Fokus op ander sig"/>
+                <Item id="Fold All" name="Vou als"/>
+                <Item id="Fold Current Level" name="Vou huidige vlak in"/>
+                <Item id="Function Completion" name="Funksie voltooing"/>
+                <Item id="Function Parameters Hint" name="Funksie parameters leidraad"/>
+                <Item id="Go to Matching Brace" name="Gaan na teenoor hakkie"/>
+                <Item id="Hide Lines" name="Steek lyne weg"/>
+                <Item id="Match Whole Word Only" name="Vergelyk hele woord alleenlik"/>
+                <Item id="Move to New Instance" name="Skyf na nuwe instansie"/>
+                <Item id="Open in New Instance" name="Maak oop in nuwe instansie"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Aan boekmerkgekoppelde reëls plak"/>
+                <Item id="Post-It" name="Pos-dit"/>
+                <Item id="Read-Only on Current Document" name="Stel Lees Alleenlik"/>
+                <Item id="Remove Bookmarked Lines" name="Aan boekmerkgekoppelde reëls wis"/>
+                <Item id="Rename..." name="Verander Naam..."/>
+                <Item id="Save a Copy As..." name="Berg 'n Kopie As..."/>
+                <Item id="Shortcut Mapper" name="Kortpad sleutels..."/>
+                <Item id="Show Space and Tab" name="Wys Wit Spasie en TAB"/>
+                <Item id="Single Line Uncomment" name="Ontblok Kommentaar"/>
+                <Item id="Trim Trailing Space" name="Verwyder Agtervolgende Spasies"/>
+                <Item id="UTF-16 BE BOM" name="Enkodeer in UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="Enkodeer in UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="Enkodeer in UTF-8 sonder BOM"/>
+                <Item id="UTF-8-BOM" name="Enkodeer in UTF-8"/>
+                <Item id="Unfold All" name="Ontvou als"/>
+                <Item id="Unfold Current Level" name="Vou huidige vlak uit"/>
+                <Item id="Word Completion" name="Woord voltooing"/>
+                <Item id="Backup on Save" name="Rugsteen"/>
+                <Item id="Print" name="Druk..."/>
+                <Item id="Open" name="Maak Oop"/>
+                <Item id="None" name="Geen"/>
+                <Item id="Replace" name="Vervang..."/>
+                <Item id="Replace All" name="Vervang Als"/>
+                <Item id="Find" name="Vind..."/>
+                <Item id="Edit..." name="Redigeer"/>
+                <Item id="Preferences" name="Verstellings..."/>
+                <Item id="Count" name="Tel"/>
+                <Item id="Find All in Current Document" name="Vind als in huidige dokument"/>
+                <Item id="Find All in All Opened Documents" name="Vind als in alle oop dokumente"/>
+                <Item id="Replace All in All Opened Documents" name="Vervang als in alle oop dokumente"/>
+                <Item id="Mark All" name="Vind almal"/>
+                <Item id="Find what:" name="Vind wat :"/>
+                <Item id="Replace with:" name="Vervang met :"/>
+                <Item id="Search Mode" name="Soek metode"/>
+                <Item id="Transparency" name="Deursigtigheid"/>
+                <Item id="On losing focus" name="Op Los fokus"/>
+                <Item id="Always" name="Altyd"/>
+                <Item id="Match whole word only" name="Vergelyk hele woord alleenlik"/>
+                <Item id="Match case" name="Vergelyk case"/>
+                <Item id="Wrap around" name="Gaan om"/>
+                <Item id="In selection" name="In seleksie"/>
+                <Item id="Bookmark line" name="Merk lyn"/>
+                <Item id="Purge for each search" name="Doen vir elke soek"/>
+                <Item id="Normal" name="Normaal"/>
+                <Item id="Regular expression" name="Gewoone stelling"/>
+                <Item id="Cancel" name="Kanseleer"/>
+                <Item id="Update Silently" name="Dateer saggies op"/>
+                <Item id="Custom Backup Directory" name="Gebruikers eie Rugsteen lokasie"/>
+                <Item id="Text Direction RTL" name="Teksrigting RNL"/>
+                <Item id="Text Direction LTR" name="Teksigting LNR"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

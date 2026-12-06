@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Macedonian (Macedonian), imported from Notepad++'s
+     macedonian.xml by packaging/import-npp-localization.py.
+     156 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Macedonian" english="Macedonian" filename="macedonian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Фајл"/>
+                <Item id="Edit" name="Едитирање"/>
+                <Item id="Search" name="Барај"/>
+                <Item id="View" name="Поглед"/>
+                <Item id="Encoding" name="Формат"/>
+                <Item id="Language" name="Јазик"/>
+                <Item id="Settings" name="Подесувања"/>
+                <Item id="Run" name="Вклучи"/>
+                <Item id="Plugins" name="Plugin-ови"/>
+                <Item id="Window" name="Прозорец"/>
+                <Item id="New" name="Нов"/>
+                <Item id="Open..." name="Отвори"/>
+                <Item id="Save" name="Зачувај"/>
+                <Item id="Save As..." name="Зачувај Како..."/>
+                <Item id="Save All" name="Зачувај Се"/>
+                <Item id="Close" name="Затвори"/>
+                <Item id="Close All" name="Затвори Се"/>
+                <Item id="Reload from Disk" name="Вчитај повторно од Дискот"/>
+                <Item id="Load Session..." name="Активирај ја Сесијата..."/>
+                <Item id="Save Session..." name="Зачувај ја Сесијата..."/>
+                <Item id="Move to Recycle Bin" name="Избриши од Дискот"/>
+                <Item id="Print..." name="Печати..."/>
+                <Item id="Print Now" name="Печати Веднаш"/>
+                <Item id="Exit" name="Излез"/>
+                <Item id="Undo" name="Поништи"/>
+                <Item id="Redo" name="Повтори"/>
+                <Item id="Cut" name="Премести"/>
+                <Item id="Copy" name="Копирај"/>
+                <Item id="Paste" name="Додади"/>
+                <Item id="Delete" name="Избриши"/>
+                <Item id="Select All" name="Одбери Се"/>
+                <Item id="Duplicate Current Line" name="Двојник на Одредената Линија"/>
+                <Item id="Join Lines" name="Спои ги Линиите"/>
+                <Item id="Split Lines" name="Раздели ги Линиите"/>
+                <Item id="Move Up Current Line" name="Оди над Одредената Линија"/>
+                <Item id="Move Down Current Line" name="Оди под Одредената Линија"/>
+                <Item id="Toggle Single Line Comment" name="Вклучи го Коментираниот Блок"/>
+                <Item id="Single Line Comment" name="Коментирај го Блокот"/>
+                <Item id="Block Comment" name="Тековен Коментар"/>
+                <Item id="UPPERCASE" name="ГОЛЕМИ БУКВИ"/>
+                <Item id="lowercase" name="мали букви"/>
+                <Item id="Increase Line Indent" name="Зголеми го линискиот простор (Indent)"/>
+                <Item id="Decrease Line Indent" name="Намали го линискиот простор (Indent)"/>
+                <Item id="Find..." name="Барај..."/>
+                <Item id="Find Next" name="Барај Следно"/>
+                <Item id="Find Previous" name="Барај Претходно"/>
+                <Item id="Replace..." name="Замени..."/>
+                <Item id="Find in Files..." name="Барај во Фајловите"/>
+                <Item id="Replace in Files..." name="Замени во фајловите"/>
+                <Item id="Incremental Search" name="Инкрементално Барање"/>
+                <Item id="Go to..." name="Оди на..."/>
+                <Item id="Toggle Bookmark" name="Покажи ги Омилените"/>
+                <Item id="Next Bookmark" name="Следно Омилено"/>
+                <Item id="Previous Bookmark" name="Претходно Омилено"/>
+                <Item id="Clear All Bookmarks" name="Исчисти ги Сите Омилени"/>
+                <Item id="Word wrap" name="Wrap"/>
+                <Item id="Show All Characters" name="Покажи ги сите карактери"/>
+                <Item id="Show Indent Guide" name="Покажи го водичот за простори (Indent)"/>
+                <Item id="Show Wrap Symbol" name="Покажи го Wrap Симболот"/>
+                <Item id="Show End of Line" name="Покажи го крајот на Линијата"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Зголеми Ctrl-Нагоре на тркалото на Глушецот"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Намали Ctrl-Надоле на тркалото на Глушецот"/>
+                <Item id="Restore Default Zoom" name="Врати го зголемувањето по дефиниција"/>
+                <Item id="Toggle Full Screen Mode" name="Цел Екран"/>
+                <Item id="Distraction Free Mode" name="Кориснички дефиниран прозорец..."/>
+                <Item id="Always on Top" name="Секогаш во преден план"/>
+                <Item id="Move to Other View" name="Промена во друг поглед"/>
+                <Item id="Clone to Other View" name="Клонирај во друг поглед"/>
+                <Item id="Windows (CR LF)" name="Промени во Windows Формат"/>
+                <Item id="Unix (LF)" name="Промени во UNIX Формат"/>
+                <Item id="Macintosh (CR)" name="Промени во MAC Формат"/>
+                <Item id="Preferences..." name="Претпоставки..."/>
+                <Item id="Style Configurator..." name="Прилагодување на стилови..."/>
+                <Item id="Start Recording" name="Почеток на Снимање"/>
+                <Item id="Stop Recording" name="Крај на Снимање"/>
+                <Item id="Playback" name="Приказ на снименото"/>
+                <Item id="Run a Macro Multiple Times..." name="Вклучи Macro Повеќе Пати..."/>
+                <Item id="Run..." name="Вклучи"/>
+                <Item id="ANSI" name="Кодирај во ANSI"/>
+                <Item id="Clear 1st Style" name="Исчисти го 1-от Стил"/>
+                <Item id="Clear 2nd Style" name="Исчисти го 2-от Стил"/>
+                <Item id="Clear 3rd Style" name="Исчисти го 3-от Стил"/>
+                <Item id="Clear 4th Style" name="Исчисти го 4-от Стил"/>
+                <Item id="Clear 5th Style" name="Исчисти го 5-от Стил"/>
+                <Item id="Clear all Styles" name="Исчисти ги Сите Стилови"/>
+                <Item id="Column Editor..." name="Едитор на колони..."/>
+                <Item id="Convert to ANSI" name="Промени во ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Промени во UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Промени во UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="Промени во UTF-8 без BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Промени во UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="Копирај ги Омилените Линии"/>
+                <Item id="Copy Current Dir. Path" name="Складирај ја патеката на одредениот директориум"/>
+                <Item id="Copy Current Filename" name="Складирај го името на фајлот"/>
+                <Item id="Cut Bookmarked Lines" name="Премести ги Омилените Линии"/>
+                <Item id="Find (Volatile) Next" name="Барај (Volatile) Следно"/>
+                <Item id="Find (Volatile) Previous" name="Барај (Volatile) Претходно"/>
+                <Item id="Focus on Another View" name="Фокус на Другиот Поглед"/>
+                <Item id="Fold All" name="Смотај се"/>
+                <Item id="Fold Current Level" name="Падни го Одреденото Ниво"/>
+                <Item id="Function Completion" name="Авто-пополнување на функции"/>
+                <Item id="Function Parameters Hint" name="Ознака на функциски параметри"/>
+                <Item id="Go to Matching Brace" name="Оди до соодветната заграда"/>
+                <Item id="Hide Lines" name="Скриј ги линиите"/>
+                <Item id="Match Whole Word Only" name="Целосно ист збор"/>
+                <Item id="Move to New Instance" name="Помести во нова инстанца"/>
+                <Item id="Open in New Instance" name="Отвори во нова инстанца"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Додади ги (Замени) Омилените Линии"/>
+                <Item id="Read-Only on Current Document" name="Постави Само за читање"/>
+                <Item id="Remove Bookmarked Lines" name="Избриши ги Омилените Линии"/>
+                <Item id="Rename..." name="Преимени..."/>
+                <Item id="Save a Copy As..." name="Зачувај ја Копијата како..."/>
+                <Item id="Shortcut Mapper" name="Означување на кратенки..."/>
+                <Item id="Show Space and Tab" name="Покажи го белиот простор и TAB"/>
+                <Item id="Single Line Uncomment" name="Од-коментирај го Блокот"/>
+                <Item id="Trim Trailing Space" name="Отстрани ги ознаките од преостанатиот простор"/>
+                <Item id="UTF-16 BE BOM" name="Кодирај во UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="Кодирај во UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="Кодирај во UTF-8 без BOM"/>
+                <Item id="UTF-8-BOM" name="Кодирај во UTF-8"/>
+                <Item id="Unfold All" name="Одсмотај се"/>
+                <Item id="Unfold Current Level" name="Крени го Одреденото Ниво"/>
+                <Item id="Word Completion" name="Авто-пополнување на зборови"/>
+                <Item id="Backup on Save" name="Правење на резерви"/>
+                <Item id="Print" name="Печати..."/>
+                <Item id="Open" name="Отвори"/>
+                <Item id="None" name="Никакво"/>
+                <Item id="Replace" name="Замени..."/>
+                <Item id="Replace All" name="Замени ги сите"/>
+                <Item id="Find" name="Барај..."/>
+                <Item id="Edit..." name="Едитирање"/>
+                <Item id="Preferences" name="Претпоставки..."/>
+                <Item id="Count" name="Брои"/>
+                <Item id="Find All in Current Document" name="Барај ги сите во одредениот документ"/>
+                <Item id="Find All in All Opened Documents" name="Барај ги сите во сите Отворени документи"/>
+                <Item id="Replace All in All Opened Documents" name="Замени ги сите во сите Отворени документи"/>
+                <Item id="Mark All" name="Барај се"/>
+                <Item id="Find what:" name="Барај го :"/>
+                <Item id="Replace with:" name="Замени со :"/>
+                <Item id="Search Mode" name="Начин на барање"/>
+                <Item id="Transparency" name="Проѕирност"/>
+                <Item id="On losing focus" name="При губење на фокусот"/>
+                <Item id="Always" name="Секогаш"/>
+                <Item id="Match whole word only" name="Целосно ист збор"/>
+                <Item id="Match case" name="Исти големи/мали букви"/>
+                <Item id="Wrap around" name="Свиткај околу"/>
+                <Item id="In selection" name="Во одбраниот дел"/>
+                <Item id="Bookmark line" name="Означи ја линијата"/>
+                <Item id="Purge for each search" name="Исчисти при секое барање"/>
+                <Item id="Normal" name="Нормално"/>
+                <Item id="Regular expression" name="Нормални изрази"/>
+                <Item id="Cancel" name="Откажи"/>
+                <Item id="Update Silently" name="Тивко ажурирање"/>
+                <Item id="Custom Backup Directory" name="Кориснички зададен директориум за правење на резерви"/>
+                <Item id="Text Direction RTL" name="Насока на тексот RTL"/>
+                <Item id="Text Direction LTR" name="Насока на тексот LTR"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

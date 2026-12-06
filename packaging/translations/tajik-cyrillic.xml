@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Tajik Cyrillic (Тоҷикӣ), imported from Notepad++'s
+     tajikCyrillic.xml by packaging/import-npp-localization.py.
+     231 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Тоҷикӣ" english="Tajik Cyrillic" filename="tajik-cyrillic.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Файл"/>
+                <Item id="Edit" name="Вироиш"/>
+                <Item id="Search" name="Ҷустуҷӯ"/>
+                <Item id="View" name="Мушоҳида"/>
+                <Item id="Encoding" name="Рамзгузорӣ"/>
+                <Item id="Language" name="Забон"/>
+                <Item id="Settings" name="Танзимот"/>
+                <Item id="Macro" name="Макрос"/>
+                <Item id="Run" name="Иҷро"/>
+                <Item id="Plugins" name="Афзунаҳо"/>
+                <Item id="Window" name="Панҷара"/>
+                <Item id="New" name="Ҷадид"/>
+                <Item id="Open..." name="Боз кардан"/>
+                <Item id="Save" name="Захира"/>
+                <Item id="Save As..." name="Захира ба унвон..."/>
+                <Item id="Save All" name="Захираи ҳама"/>
+                <Item id="Close" name="Бастан"/>
+                <Item id="Close All" name="Бастани ҳама"/>
+                <Item id="Close All to the Left" name="Бастани ҳама аз чап"/>
+                <Item id="Close All to the Right" name="Бастани ҳама аз рост"/>
+                <Item id="Reload from Disk" name="Бозгирӣ аз диск"/>
+                <Item id="Load Session..." name="Бозгирии ҷаласа..."/>
+                <Item id="Save Session..." name="Захираи ҷаласа..."/>
+                <Item id="Move to Recycle Bin" name="Ҳазф аз диск"/>
+                <Item id="Print..." name="Чоп..."/>
+                <Item id="Print Now" name="Ҳозир чоп кардан"/>
+                <Item id="Exit" name="Хуруҷ"/>
+                <Item id="Undo" name="Лағв"/>
+                <Item id="Redo" name="Аз нав"/>
+                <Item id="Cut" name="Буридан"/>
+                <Item id="Copy" name="Нусхагирӣ"/>
+                <Item id="Paste" name="Часбондан"/>
+                <Item id="Delete" name="Ҳазф"/>
+                <Item id="Select All" name="Интихоби ҳама"/>
+                <Item id="Duplicate Current Line" name="Такрори хати ҷорӣ"/>
+                <Item id="Join Lines" name="Пайвастани хатҳо"/>
+                <Item id="Split Lines" name="Тақсими хатҳо"/>
+                <Item id="Move Up Current Line" name="Интиқоли хати феълӣ ба боло"/>
+                <Item id="Move Down Current Line" name="Интиқоли хати феълӣ ба поён"/>
+                <Item id="Insert Blank Line Above Current" name="Қарор додани сатри холӣ пеш аз кунунӣ"/>
+                <Item id="Insert Blank Line Below Current" name="Қарор додани сатри холӣ пас аз кунунӣ"/>
+                <Item id="Toggle Single Line Comment" name="Рӯшан/Хомӯш кардани хати тавзеҳ"/>
+                <Item id="Single Line Comment" name="Табдили сатр ба тавзеҳ"/>
+                <Item id="Block Comment" name="Қитъаи тавзеҳ"/>
+                <Item id="UPPERCASE" name="Ҳуруфи бузург"/>
+                <Item id="lowercase" name="Ҳуруфи кучак"/>
+                <Item id="Increase Line Indent" name="Афзоиши лабаи хат"/>
+                <Item id="Decrease Line Indent" name="Коҳиши лабаи хат"/>
+                <Item id="Find..." name="Ёфтан..."/>
+                <Item id="Find Next" name="Ёфтани баъдӣ"/>
+                <Item id="Find Previous" name="Ёфтани қаблӣ"/>
+                <Item id="Replace..." name="Ҷойгузинӣ..."/>
+                <Item id="Find in Files..." name="Ёфтан дар файлҳо"/>
+                <Item id="Replace in Files..." name="Ҷойгузинӣ дар файлҳо"/>
+                <Item id="Incremental Search" name="Ёфтан бо мурури ҳуруфчинӣ"/>
+                <Item id="Go to..." name="Бирав ба..."/>
+                <Item id="Select and Find Next" name="Интихоб ва ёфтани баъдӣ"/>
+                <Item id="Select and Find Previous" name="Интихоб ва ёфтани қаблӣ"/>
+                <Item id="Toggle Bookmark" name="Чуби алиф (гузоштан/бардоштан)"/>
+                <Item id="Next Bookmark" name="Чуби алифи баъдӣ"/>
+                <Item id="Previous Bookmark" name="Чуби алифи пешин"/>
+                <Item id="Clear All Bookmarks" name="Ҳазфи ҳама чуби алифҳо"/>
+                <Item id="Search Results Window" name="Панҷараи натоиҷи ҷустуҷӯ"/>
+                <Item id="Word wrap" name="Интиқоли хатҳо"/>
+                <Item id="Show All Characters" name="Намоиши ҳама аломатҳо"/>
+                <Item id="Show Indent Guide" name="Намоши роҳнамои лаба"/>
+                <Item id="Show Wrap Symbol" name="Навмоиши аломати печидани хат"/>
+                <Item id="Show End of Line" name="Намоиши поёни сатр"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Миқёси бузургтар(Ctrl+Mouse теъдод ба боло)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Миқёси кучактар (Ctrl+Mouse теъдод ба поён)"/>
+                <Item id="Restore Default Zoom" name="Барқарор кардани миқёси пешфарз"/>
+                <Item id="Toggle Full Screen Mode" name="Матн дар тамоми намошгар"/>
+                <Item id="Function List" name="Рӯйхати функсияҳо"/>
+                <Item id="Summary..." name="Иттилоот оиди файл..."/>
+                <Item id="Always on Top" name="Ҳамеша боло"/>
+                <Item id="Move to Other View" name="Интиқол ба намои дигар"/>
+                <Item id="Clone to Other View" name="Шабеҳсозӣ дар намои дигар"/>
+                <Item id="Windows (CR LF)" name="Табдил ба формати Windows"/>
+                <Item id="Unix (LF)" name="Табдил ба формати UNIX"/>
+                <Item id="Macintosh (CR)" name="Табдил ба формати MAC"/>
+                <Item id="Preferences..." name="Танзимот..."/>
+                <Item id="Style Configurator..." name="Пайкарабанди сабк..."/>
+                <Item id="Import style theme(s)..." name="Ворид кардани пуста ..."/>
+                <Item id="User-Defined" name="Аз ҷониби корбар таърифшуда"/>
+                <Item id="Define your language..." name="Забони худро интихоб намоед..."/>
+                <Item id="None (Normal Text)" name="Normal Text"/>
+                <Item id="Start Recording" name="Шурӯъи забт"/>
+                <Item id="Stop Recording" name="Таваққуфи забт"/>
+                <Item id="Playback" name="Пахш"/>
+                <Item id="Run a Macro Multiple Times..." name="Макросро дар чандин замон иҷро кун..."/>
+                <Item id="Run..." name="Иҷро"/>
+                <Item id="Next Tab" name="Гузоштаи баъдӣ"/>
+                <Item id="Previous Tab" name="Гузоштаи қаблӣ"/>
+                <Item id="Command Line Arguments..." name="Аргументҳои хати фармон..."/>
+                <Item id="1st Style" name="Сабки 1-ум"/>
+                <Item id="1st Tab" name="Гузоштаи 1-ум"/>
+                <Item id="2nd Style" name="Сабки 2-ввум"/>
+                <Item id="2nd Tab" name="Гузоштаи 2-ввум"/>
+                <Item id="3rd Style" name="Сабки 3-ввум"/>
+                <Item id="3rd Tab" name="Гузоштаи 3-ввум"/>
+                <Item id="4th Style" name="Сабки 4-ум"/>
+                <Item id="4th Tab" name="Гузоштаи 4-ум"/>
+                <Item id="5th Style" name="Сабки 5-ум"/>
+                <Item id="5th Tab" name="Гузоштаи 5-ум"/>
+                <Item id="6th Tab" name="Гузоштаи 6-ум"/>
+                <Item id="7th Tab" name="Гузоштаи 7-ум"/>
+                <Item id="8th Tab" name="Гузоштаи 8-ум"/>
+                <Item id="9th Tab" name="Гузоштаи 9-ум"/>
+                <Item id="ANSI" name="Рамзгузорӣ дар ANSI"/>
+                <Item id="Auto-Completion" name="Такмили худкор"/>
+                <Item id="Begin/End Select" name="Шурӯъ/Поёни интихоб"/>
+                <Item id="Block Uncomment" name="Қитъаи бетавзеҳ"/>
+                <Item id="Character Panel" name="Ҷадвали аломатҳо (намодҳо)"/>
+                <Item id="Clear 1st Style" name="Поксозии сабк 1-ум"/>
+                <Item id="Clear 2nd Style" name="Поксозии сабк 2-ввум"/>
+                <Item id="Clear 3rd Style" name="Поксозии сабк 3-ввум"/>
+                <Item id="Clear 4th Style" name="Поксозии сабк 4-ум"/>
+                <Item id="Clear 5th Style" name="Поксозии сабк 5-ум"/>
+                <Item id="Clear all Styles" name="Поксозии ҳама сабкҳо"/>
+                <Item id="Clipboard History" name="Таърихи миёнгири табодул"/>
+                <Item id="Column Editor..." name="Виростори сутун..."/>
+                <Item id="Column Mode..." name="Интихоби сутунӣ..."/>
+                <Item id="Convert to ANSI" name="Табдил ба ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Табдил ба UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Табдил ба UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="Табдил ба UTF-8 бе BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Табдил ба UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="Нусхагирии сатрҳои чуби алифдор"/>
+                <Item id="Copy Current Dir. Path" name="Масири феҳрити феълӣ ба миёнгири табодул"/>
+                <Item id="Copy Current Filename" name="Номи файли феълӣ ба миёнгири табодул"/>
+                <Item id="Cut Bookmarked Lines" name="Буридани ҳама сатрҳои чуби алифдор"/>
+                <Item id="Document Map" name="Нақшаи санад"/>
+                <Item id="EOL to Space" name="Аломати поёни хат чун фосила тайин шавад"/>
+                <Item id="Edit Popup ContextMenu" name="Вироиши панҷараи ContextMenu"/>
+                <Item id="Explorer" name="Мурургар"/>
+                <Item id="Find (Volatile) Next" name="Ёфтани интихобшуда ба баъд"/>
+                <Item id="Find (Volatile) Previous" name="Ёфтани интихобшуда ба қабл"/>
+                <Item id="Find Mark Style" name="Ёфтани сабк"/>
+                <Item id="Find characters in range..." name="Ёфтани аломатҳо дар маҳдудаи..."/>
+                <Item id="Focus on Another View" name="Конун дар аломати дигар"/>
+                <Item id="Fold All" name="Бастани ҳама блокҳо"/>
+                <Item id="Fold Current Level" name="Бастани сатҳи феълӣ"/>
+                <Item id="Function Completion" name="Такмили функсия"/>
+                <Item id="Function Parameters Hint" name="Функсияи параметрҳои ишора"/>
+                <Item id="Go to Matching Brace" name="Гузариш ба қавсҳои ҷуфт"/>
+                <Item id="Hide Lines" name="Махфӣ кардани хатҳо"/>
+                <Item id="Import" name="Ворид кардан..."/>
+                <Item id="Import plugin(s)..." name="Ворид кардани афзунаҳо ..."/>
+                <Item id="Indent" name="Лаба додан"/>
+                <Item id="Inverse Bookmarks" name="Ворунасозии ҳама сатрҳои чуби алифдор "/>
+                <Item id="Match Whole Word Only" name="Фақат татбиқи луғати комил"/>
+                <Item id="Move to New Instance" name="Интиқол ба намунаи ҷадид"/>
+                <Item id="Next Search Result" name="Натиҷаи ҷустуҷӯи баъдӣ"/>
+                <Item id="Open in New Instance" name="Боз кардан дар намунаи ҷадид"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Часбондан (бо ҷойгузинӣ) сатрҳои чуби алифдор"/>
+                <Item id="Path Completion" name="Такмили масир"/>
+                <Item id="Post-It" name="Танҳо матн (тамоми намоишгар)"/>
+                <Item id="Previous Search Result" name="Натиҷаи ҷустуҷӯи қаблӣ"/>
+                <Item id="Project Panel 1" name="Лавҳаи пружаи 1"/>
+                <Item id="Project Panel 2" name="Лавҳаи пружаи 2"/>
+                <Item id="Project Panel 3" name="Лавҳаи пружаи 3"/>
+                <Item id="Read-Only on Current Document" name="Танзим ба фақат-хонданӣ"/>
+                <Item id="Remove Bookmarked Lines" name="Ҳазфи сатрҳои чуби алифдор"/>
+                <Item id="Remove Empty Lines" name="Ҳазфи сатрҳои холӣ"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Ҳазфи хатҳои холии фосиладор"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Ҳазфи сатрҳои бечуби алифдор"/>
+                <Item id="Rename..." name="Тағйири ном..."/>
+                <Item id="Save a Copy As..." name="Захираи як нусха ба унвони..."/>
+                <Item id="Select All In-between {} [] or ()" name="Интихоби ҳама чиз байни қавсҳои ҷуфт"/>
+                <Item id="Shortcut Mapper" name="Масирдиҳии миёнбур..."/>
+                <Item id="Show Space and Tab" name="Намоиши фосила ва лабаҳо"/>
+                <Item id="Single Line Uncomment" name="Лағв кардани табдили сатр ба тавзеҳ"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Мураттабсозии сатрҳо бо афзуншавӣ"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Мураттабсозии сатрҳо бо камшавӣ"/>
+                <Item id="Space to TAB (All)" name="Ба ҷойи ҳама аломатҳои фосила гузоштани лаба"/>
+                <Item id="Space to TAB (Leading)" name="Дар аввали сатр ба ҷойи фосила гузоштани лаба"/>
+                <Item id="TAB to Space" name="Ба ҷойи лаба гузоштани фосила"/>
+                <Item id="Trim Leading Space" name="Ҳазф фосилаи пеш"/>
+                <Item id="Trim Leading and Trailing Space" name="Ҳазф фосилаи пеш ва пуштӣ"/>
+                <Item id="Trim Trailing Space" name="Ҳазф фосилаи пуштӣ"/>
+                <Item id="Trim both and EOL to Space" name="Бардоштани фосилаҳои ғайризарурӣ ва гузоштани фосила дар поёни хат"/>
+                <Item id="UTF-16 BE BOM" name="Рамзгузорӣ дар UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="Рамзгузорӣ дар UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="Рамзгузорӣ дар UTF-8 бе BOM"/>
+                <Item id="UTF-8-BOM" name="Рамзгузорӣ дар UTF-8"/>
+                <Item id="Unfold All" name="Боз кардани ҳама блокҳо"/>
+                <Item id="Unfold Current Level" name="Боз кардани сатҳи феълӣ"/>
+                <Item id="Word Completion" name="Тамили вожа"/>
+                <Item id="Backup on Save" name="Пуштибон"/>
+                <Item id="Print" name="Чоп..."/>
+                <Item id="Open" name="Боз кардан"/>
+                <Item id="Open:" name="Боз кардан"/>
+                <Item id="Summary" name="Иттилоот оиди файл..."/>
+                <Item id="None" name="Катъшуда"/>
+                <Item id="Replace" name="Ҷойгузинӣ..."/>
+                <Item id="Replace All" name="Ҷойгузини ҳама"/>
+                <Item id="Find" name="Ёфтан..."/>
+                <Item id="Edit..." name="Вироиш"/>
+                <Item id="Preferences" name="Танзимот..."/>
+                <Item id="Count" name="Шумурдан"/>
+                <Item id="Find All in Current Document" name="Ёфтани ҳама дар санади феълӣ"/>
+                <Item id="Find All in All Opened Documents" name="Ёфтани ҳама дар ҳама асноди бозшуда"/>
+                <Item id="Replace All in All Opened Documents" name="Ҷойгузинии ҳама дар ҳама асноди бозшуда"/>
+                <Item id="Mark All" name="Ёфтани ҳама"/>
+                <Item id="Find what:" name="Ёфтан:"/>
+                <Item id="Replace with:" name="Ҷойгузин бо:"/>
+                <Item id="Direction" name="Ҷиҳат/Самт"/>
+                <Item id="Search Mode" name="Ҳолати ҷустуҷӯ"/>
+                <Item id="Transparency" name="Шаффофият"/>
+                <Item id="On losing focus" name="Дар хуруҷ аз конун"/>
+                <Item id="Always" name="Ҳамеша"/>
+                <Item id="Match whole word only" name="Фақат татбиқи луғати комил"/>
+                <Item id="Match case" name="Бо назардошти ҳуруф (регистр)"/>
+                <Item id="Wrap around" name="Печидани пиромун"/>
+                <Item id="In selection" name="Дар интихоб"/>
+                <Item id="Bookmark line" name="Аломатгузории хат"/>
+                <Item id="Purge for each search" name="Барои ҳар ҷустуҷӯ холӣ шав"/>
+                <Item id=". matches newline" name="ва сатрҳои ҷадид"/>
+                <Item id="Up" name="Боло"/>
+                <Item id="Down" name="Поин"/>
+                <Item id="Normal" name="Одӣ"/>
+                <Item id="Regular expression" name="Иборати маъмулӣ"/>
+                <Item id="Cancel" name="Лағв"/>
+                <Item id="Update Silently" name="Барӯзгардонӣ бепурсиш"/>
+                <Item id="Custom Backup Directory" name="Феҳристи пуштибонгири корбар"/>
+                <Item id="Paste HTML Content" name="Дарҷ чун мӯҳтавои HTML"/>
+                <Item id="Copy Binary Content" name="Нусхагирӣ чун мӯтавои дуӣ (код)"/>
+                <Item id="Cut Binary Content" name="Буридан чун мӯтавои дуӣ (код)"/>
+                <Item id="Paste Binary Content" name="Дарҷ чун мӯтавои дуӣ (код)"/>
+                <Item id="Text Direction RTL" name="Самти матн рост ба чап"/>
+                <Item id="Text Direction LTR" name="Самти матн чап ба рост"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

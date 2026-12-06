@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Albanian (Shqip), imported from Notepad++'s
+     albanian.xml by packaging/import-npp-localization.py.
+     228 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Shqip" english="Albanian" filename="albanian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Filet"/>
+                <Item id="Edit" name="Korrigjo"/>
+                <Item id="Search" name="Kërko"/>
+                <Item id="View" name="Shfaq"/>
+                <Item id="Encoding" name="Kodimi"/>
+                <Item id="Language" name="Gjuha"/>
+                <Item id="Settings" name="Rregullimet"/>
+                <Item id="Macro" name="Makro"/>
+                <Item id="Run" name="Ekzekuto"/>
+                <Item id="Plugins" name="Shtojca"/>
+                <Item id="Window" name="Dritare"/>
+                <Item id="New" name="I ri"/>
+                <Item id="Open..." name="Hap"/>
+                <Item id="Save" name="Ruaj"/>
+                <Item id="Save As..." name="Ruaj si..."/>
+                <Item id="Save All" name="Ruaj të gjitha"/>
+                <Item id="Close" name="Mbyll"/>
+                <Item id="Close All" name="Mbyll të gjitha"/>
+                <Item id="Close All to the Left" name="Mbyll të gjitha në të majtë"/>
+                <Item id="Close All to the Right" name="Mbyll të gjitha në të djathtë"/>
+                <Item id="Reload from Disk" name="Ringarko nga Disku"/>
+                <Item id="Load Session..." name="Ngarko Sesionin..."/>
+                <Item id="Save Session..." name="Ruaj Sesionin..."/>
+                <Item id="Move to Recycle Bin" name="Fshij nga Disku"/>
+                <Item id="Print..." name="Printo..."/>
+                <Item id="Print Now" name="Printo tani"/>
+                <Item id="Exit" name="Dalje"/>
+                <Item id="Undo" name="Mosbëj"/>
+                <Item id="Redo" name="Ribëj"/>
+                <Item id="Cut" name="Prej"/>
+                <Item id="Copy" name="Kopjo"/>
+                <Item id="Paste" name="Ngjit"/>
+                <Item id="Delete" name="Fshij"/>
+                <Item id="Select All" name="Zgjedh të gjitha"/>
+                <Item id="Duplicate Current Line" name="Dupliko linjën aktuale"/>
+                <Item id="Join Lines" name="Bashko linjat"/>
+                <Item id="Split Lines" name="Ndaj linjat"/>
+                <Item id="Move Up Current Line" name="Lëviz lart linjën aktuale"/>
+                <Item id="Move Down Current Line" name="Lëviz poshtë linjën aktuale"/>
+                <Item id="Insert Blank Line Above Current" name="Fut linjë të zbrazët sipër aktuales"/>
+                <Item id="Insert Blank Line Below Current" name="Fut linjë të zbrazët poshtë aktuales"/>
+                <Item id="Toggle Single Line Comment" name="Nyjëto komentin e linjës së vetme"/>
+                <Item id="Single Line Comment" name="Koment i linjës së vetme"/>
+                <Item id="Block Comment" name="Blloko komentin"/>
+                <Item id="UPPERCASE" name="KASë E MADHE"/>
+                <Item id="lowercase" name="kasë e vogël"/>
+                <Item id="Increase Line Indent" name="Rrit linjën e kryeradhës"/>
+                <Item id="Decrease Line Indent" name="Ul  linjën e kryeradhës"/>
+                <Item id="Find..." name="Gjej..."/>
+                <Item id="Find Next" name="Gjej tjetër"/>
+                <Item id="Find Previous" name="Gjej të mëparshmit"/>
+                <Item id="Replace..." name="Zëvendëso..."/>
+                <Item id="Find in Files..." name="Gjej në file"/>
+                <Item id="Replace in Files..." name="Zëvendëso në file"/>
+                <Item id="Incremental Search" name="Kërko në rritje"/>
+                <Item id="Go to..." name="Shko tek..."/>
+                <Item id="Select and Find Next" name="Zgjedh dhe Gjej tjetër"/>
+                <Item id="Select and Find Previous" name="Zgjedh dhe Gjej përpara"/>
+                <Item id="Toggle Bookmark" name="Nyjëto faqeruajtësin"/>
+                <Item id="Next Bookmark" name="Faqeruajtësi tjetër"/>
+                <Item id="Previous Bookmark" name="Faqeruajtësi më përpara"/>
+                <Item id="Clear All Bookmarks" name="Pastro të gjithë faqeruajtësit"/>
+                <Item id="Search Results Window" name="Dritarja e rezultateve të kërkimit"/>
+                <Item id="Word wrap" name="Mbledh"/>
+                <Item id="Show All Characters" name="Shfaq të gjitha karakteret"/>
+                <Item id="Show Indent Guide" name="Shfaq guidën e kryeradhës"/>
+                <Item id="Show Wrap Symbol" name="Shfaq simbolin e mbledhjes"/>
+                <Item id="Show End of Line" name="Shfaq fundin e linjës"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zvogëlo Ctrl+rrota e miut lart"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zmadho Ctrl+rrota e miut poshtë"/>
+                <Item id="Restore Default Zoom" name="Rikthe në zmadhimin standard"/>
+                <Item id="Toggle Full Screen Mode" name="Nyjëto në mënyrën Ekran i plotë"/>
+                <Item id="Function List" name="Lista e funksioneve"/>
+                <Item id="Summary..." name="Përmbledhje..."/>
+                <Item id="Always on Top" name="Gjithmonë në krye"/>
+                <Item id="Move to Other View" name="Lëviz te pamja tjetër"/>
+                <Item id="Clone to Other View" name="Klono te pamja tjetër"/>
+                <Item id="Windows (CR LF)" name="Konverto në formatin Windows"/>
+                <Item id="Unix (LF)" name="Konverto në formatin UNIX"/>
+                <Item id="Macintosh (CR)" name="Konverto në formatin MAC"/>
+                <Item id="Preferences..." name="Preferencat..."/>
+                <Item id="Style Configurator..." name="Konfiguruesi i stilit..."/>
+                <Item id="Import style theme(s)..." name="Importo modele(t) ..."/>
+                <Item id="User-Defined" name="Përcaktuar-përdoruesi"/>
+                <Item id="Define your language..." name="Përcakto gjuhën..."/>
+                <Item id="None (Normal Text)" name="Tekst Normal"/>
+                <Item id="Start Recording" name="Fillo regjistrimin"/>
+                <Item id="Stop Recording" name="Ndalo regjistrimin"/>
+                <Item id="Playback" name="Rishikim"/>
+                <Item id="Run a Macro Multiple Times..." name="Ekzekuto Macro shumë herë..."/>
+                <Item id="Run..." name="Ekzekuto"/>
+                <Item id="Next Tab" name="Tabelori tjetër"/>
+                <Item id="Previous Tab" name="Tabelori përpara"/>
+                <Item id="Command Line Arguments..." name="Argumentet e linjës së komandës..."/>
+                <Item id="1st Style" name="Stili 1"/>
+                <Item id="1st Tab" name="Tabelori 1"/>
+                <Item id="2nd Style" name="Stili 2"/>
+                <Item id="2nd Tab" name="Tabelori 2"/>
+                <Item id="3rd Style" name="Stili 3"/>
+                <Item id="3rd Tab" name="Tabelori 3"/>
+                <Item id="4th Style" name="Stili 4"/>
+                <Item id="4th Tab" name="Tabelori 4"/>
+                <Item id="5th Style" name="Stili 5"/>
+                <Item id="5th Tab" name="Tabelori 5"/>
+                <Item id="6th Tab" name="Tabelori 6"/>
+                <Item id="7th Tab" name="Tabelori 7"/>
+                <Item id="8th Tab" name="Tabelori 8"/>
+                <Item id="9th Tab" name="Tabelori 9"/>
+                <Item id="ANSI" name="Kodo në ANSI"/>
+                <Item id="Auto-Completion" name="Auto-plotësimi"/>
+                <Item id="Begin/End Select" name="Fillo/Përfundo zgjedhjen"/>
+                <Item id="Block Uncomment" name="Blloko jo-komentin"/>
+                <Item id="Character Panel" name="Paneli i karaktereve"/>
+                <Item id="Clear 1st Style" name="Pastro stilin 1"/>
+                <Item id="Clear 2nd Style" name="Pastro stilin 2"/>
+                <Item id="Clear 3rd Style" name="Pastro stilin 3"/>
+                <Item id="Clear 4th Style" name="Pastro stilin 4"/>
+                <Item id="Clear 5th Style" name="Pastro stilin 5"/>
+                <Item id="Clear all Styles" name="Pastro të gjithë stilet"/>
+                <Item id="Clipboard History" name="Historia e Clipboard"/>
+                <Item id="Column Editor..." name="Editori i kolonës..."/>
+                <Item id="Column Mode..." name="Mënyra e kolonës..."/>
+                <Item id="Convert to ANSI" name="Konverto në ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Konverto në UCS-2 Endiane e madhe"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Konverto në UCS-2 Endiane e vogël"/>
+                <Item id="Convert to UTF-8" name="Konverto në UTF-8 pa BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Konverto në UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="Kopjo linjat e faqeruajtësit"/>
+                <Item id="Copy Current Dir. Path" name="Dosja aktuale. Rruga për Clipboard"/>
+                <Item id="Copy Current Filename" name="Emri i filit aktual për Clipboard"/>
+                <Item id="Cut Bookmarked Lines" name="Prej linjat e faqeruajtësit"/>
+                <Item id="Document Map" name="Harta e dokumentit"/>
+                <Item id="EOL to Space" name="EOL në hapësirë"/>
+                <Item id="Edit Popup ContextMenu" name="Korrigjo menynë e përmbajtjes taf-paf"/>
+                <Item id="Find (Volatile) Next" name="Gjej tjetër (paqëndrueshëm)"/>
+                <Item id="Find (Volatile) Previous" name="Gjej të mëparshmit (paqëndrueshëm)"/>
+                <Item id="Find Mark Style" name="Gjej stilin"/>
+                <Item id="Find characters in range..." name="Gjej karakteret në shtrirje..."/>
+                <Item id="Focus on Another View" name="Fokuso në një pamje tjetër"/>
+                <Item id="Fold All" name="Palos të gjitha"/>
+                <Item id="Fold Current Level" name="Mbyll nivelin aktual"/>
+                <Item id="Function Completion" name="Plotësimi i funksionit"/>
+                <Item id="Function Parameters Hint" name="Indikimi i parametrave të funksionit"/>
+                <Item id="Go to Matching Brace" name="Shko tek përkimet e gjetura"/>
+                <Item id="Hide Lines" name="Fsheh linjat"/>
+                <Item id="Import" name="Importo..."/>
+                <Item id="Import plugin(s)..." name="Importo shtoja(t) ..."/>
+                <Item id="Indent" name="Kryeradhë"/>
+                <Item id="Inverse Bookmarks" name="Faqeruajtës i anasjelltë"/>
+                <Item id="Match Whole Word Only" name="Përkon vetëm me fjalë të plota"/>
+                <Item id="Move to New Instance" name="Lëviz në instancën e re"/>
+                <Item id="Next Search Result" name="Rezultatet e tjera të kërkimit"/>
+                <Item id="Open in New Instance" name="Hap në instancën e re"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Ngjit tek (zëvendëso) linjat e faqeruajtësit"/>
+                <Item id="Path Completion" name="Plotësimi i rrugës"/>
+                <Item id="Previous Search Result" name="Rezultatet e mëparshme të kërkimit"/>
+                <Item id="Project Panel 1" name="Paneli i projektit 1"/>
+                <Item id="Project Panel 2" name="Paneli i projektit 2"/>
+                <Item id="Project Panel 3" name="Paneli i projektit 3"/>
+                <Item id="Read-Only on Current Document" name="Vendos vetëm-lexo"/>
+                <Item id="Remove Bookmarked Lines" name="Largo linjat e shënjuara"/>
+                <Item id="Remove Empty Lines" name="Largo linjat e zbrazëta"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Largo linjat e zbrazëta (përmban karaktere të zbrazëta)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Largo linjat e pashënjuara"/>
+                <Item id="Rename..." name="Riemëro..."/>
+                <Item id="Save a Copy As..." name="Ruaj një kopje si..."/>
+                <Item id="Select All In-between {} [] or ()" name="Zgjedh të gjitha ndërmjet përkimeve të gjetura"/>
+                <Item id="Shortcut Mapper" name="Krijuesi i shkurtkalimeve..."/>
+                <Item id="Show Space and Tab" name="Shfaq hapësirën e bardhë dhe TAB"/>
+                <Item id="Single Line Uncomment" name="Jo-koment i linjës së vetme"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Rendit linjat në renditje ngritëse"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Rendit linjat në renditje zbritëse"/>
+                <Item id="Space to TAB (All)" name="Hapësirë për TAB (të gjitha)"/>
+                <Item id="Space to TAB (Leading)" name="Hapësirë për TAB (drejtues)"/>
+                <Item id="TAB to Space" name="TAB për Hapësirë"/>
+                <Item id="Trim Leading Space" name="Përmirëso hapësirën drejtuese"/>
+                <Item id="Trim Leading and Trailing Space" name="Përmirëso hapësirën zvarritëse e drejtuese"/>
+                <Item id="Trim Trailing Space" name="Përmirëso hapësirën zvarritëse"/>
+                <Item id="Trim both and EOL to Space" name="Largo zbrazëtirat e panevojshme dhe EOL"/>
+                <Item id="UTF-16 BE BOM" name="Kodo në UCS-2 Endian e madhe"/>
+                <Item id="UTF-16 LE BOM" name="Kodo në UCS-2 Endiane e vogël"/>
+                <Item id="UTF-8" name="Kodo në UTF-8 pa BOM"/>
+                <Item id="UTF-8-BOM" name="Kodo në UTF-8"/>
+                <Item id="Unfold All" name="Shpalos të gjitha"/>
+                <Item id="Unfold Current Level" name="Mos-mbyll nivelin aktual"/>
+                <Item id="Word Completion" name="Plotësimi i fjalës"/>
+                <Item id="Backup on Save" name="Backup (kopje sigurie)"/>
+                <Item id="Print" name="Printo..."/>
+                <Item id="Open" name="Hap"/>
+                <Item id="Open:" name="Hap:"/>
+                <Item id="Summary" name="Përmbledhje..."/>
+                <Item id="None" name="Asnjë"/>
+                <Item id="Replace" name="Zëvendëso..."/>
+                <Item id="Replace All" name="Zëvendëso të gjitha"/>
+                <Item id="Find" name="Gjej..."/>
+                <Item id="Edit..." name="Korrigjo"/>
+                <Item id="Preferences" name="Preferencat..."/>
+                <Item id="Count" name="Numrin"/>
+                <Item id="Find All in Current Document" name="Gjej të gjitha në dokumentin aktual"/>
+                <Item id="Find All in All Opened Documents" name="Gjej të gjitha në dokumentet e hapura"/>
+                <Item id="Replace All in All Opened Documents" name="Zëvendëso të gjitha në dokumentet e hapura"/>
+                <Item id="Mark All" name="Gjej të gjitha"/>
+                <Item id="Find what:" name="Gjej ëfarë:"/>
+                <Item id="Replace with:" name="Zëvendëso me:"/>
+                <Item id="Direction" name="Drejtimi"/>
+                <Item id="Search Mode" name="Mënyra e kërkimit"/>
+                <Item id="Transparency" name="Transparencë"/>
+                <Item id="On losing focus" name="Në humbje të fokusit"/>
+                <Item id="Always" name="Gjithmonë"/>
+                <Item id="Match whole word only" name="Përkon vetëm me fjalë të plota"/>
+                <Item id="Match case" name="Përkon kasa"/>
+                <Item id="Wrap around" name="Mbledh rrotull"/>
+                <Item id="In selection" name="Në zgjedhje"/>
+                <Item id="Bookmark line" name="Shënjo linjën"/>
+                <Item id="Purge for each search" name="Zbraz për secilin kërkim"/>
+                <Item id=". matches newline" name=". përkime linjë re"/>
+                <Item id="Up" name="Lart"/>
+                <Item id="Down" name="Poshtë"/>
+                <Item id="Regular expression" name="Shprehje e rregullt"/>
+                <Item id="Cancel" name="Anulo"/>
+                <Item id="Update Silently" name="Aktualizo në qetësi"/>
+                <Item id="Custom Backup Directory" name="Përshtat drejtorinë e Backup"/>
+                <Item id="Paste HTML Content" name="Ngjit përmbajtjen HTML"/>
+                <Item id="Copy Binary Content" name="Kopjo përmbajtjen Binare"/>
+                <Item id="Cut Binary Content" name="Prej përmbajtjen Binare"/>
+                <Item id="Paste Binary Content" name="Ngjit përmbajtjen Binare"/>
+                <Item id="Text Direction RTL" name="Drejtimi i tekstit RTL"/>
+                <Item id="Text Direction LTR" name="Drejtimi i tekstit LTR"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

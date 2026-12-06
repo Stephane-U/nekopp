@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Georgian (ქართული), imported from Notepad++'s
+     georgian.xml by packaging/import-npp-localization.py.
+     187 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="ქართული" english="Georgian" filename="georgian.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="ფაილი"/>
+                <Item id="Edit" name="დამუშავება"/>
+                <Item id="Search" name="ძებნა"/>
+                <Item id="View" name="ხედი"/>
+                <Item id="Encoding" name="კოდირება"/>
+                <Item id="Language" name="სინტაქსი"/>
+                <Item id="Settings" name="გამართვა"/>
+                <Item id="Macro" name="მაკრო"/>
+                <Item id="Run" name="გაშვება"/>
+                <Item id="Plugins" name="დანამატები"/>
+                <Item id="Window" name="ფანჯარა"/>
+                <Item id="New" name="ახალი"/>
+                <Item id="Open..." name="გახსნა"/>
+                <Item id="Save" name="შენახვა"/>
+                <Item id="Save As..." name="შენახვა როგორც..."/>
+                <Item id="Save All" name="ყველაფრის შენახვა"/>
+                <Item id="Close" name="დახურვა"/>
+                <Item id="Close All" name="ყველაფრის დახურვა"/>
+                <Item id="Reload from Disk" name="ხელახლა წაკითხვა დისკიდან"/>
+                <Item id="Load Session..." name="სესიის ჩატვირთვა..."/>
+                <Item id="Save Session..." name="სესიის შენახვა..."/>
+                <Item id="Move to Recycle Bin" name="დისკიდან წაშლა"/>
+                <Item id="Print..." name="ბეჭდვა..."/>
+                <Item id="Print Now" name="მყისიერი ბეჭდვა"/>
+                <Item id="Exit" name="გამოსვლა"/>
+                <Item id="Undo" name="დაბრუნება"/>
+                <Item id="Redo" name="გამეორება"/>
+                <Item id="Cut" name="ამოჭრა"/>
+                <Item id="Copy" name="კოპირება"/>
+                <Item id="Paste" name="ჩასმა"/>
+                <Item id="Delete" name="წაშლა"/>
+                <Item id="Select All" name="ყველაფრის მონიშვნა"/>
+                <Item id="Duplicate Current Line" name="მიმდინარე ხაზის დუბლირება"/>
+                <Item id="Join Lines" name="ხაზების შეერთება"/>
+                <Item id="Split Lines" name="ხაზების დაყოფა"/>
+                <Item id="Move Up Current Line" name="მიმდინარე ხაზის მაღლა აწევა"/>
+                <Item id="Move Down Current Line" name="მიმდინარე ხაზის დაბლა ჩაწევა"/>
+                <Item id="Toggle Single Line Comment" name="ხაზზე კომენტარის ჩართვა/გამორთვა"/>
+                <Item id="Single Line Comment" name="კომენტარის ბლოკი ხაზზე"/>
+                <Item id="Block Comment" name="ტექსტის დაკომენტარება"/>
+                <Item id="UPPERCASE" name="მთავრული (ABC)"/>
+                <Item id="lowercase" name="მხედრული (abc)"/>
+                <Item id="Increase Line Indent" name="აბზაცის გაზრდა"/>
+                <Item id="Decrease Line Indent" name="აბზაცის შემცირება"/>
+                <Item id="Find..." name="ძებნა..."/>
+                <Item id="Find Next" name="შემდეგი შედეგი"/>
+                <Item id="Find Previous" name="წინა შედეგი"/>
+                <Item id="Replace..." name="ჩანაცვლება..."/>
+                <Item id="Find in Files..." name="ფაილებში ძებნა"/>
+                <Item id="Replace in Files..." name="ფაილებში ჩანაცვლება"/>
+                <Item id="Incremental Search" name="აკრეფვისას ძებნა"/>
+                <Item id="Go to..." name="გადასვლა..."/>
+                <Item id="Select and Find Next" name="მონიშვნა და შემდეგის მოძებნა"/>
+                <Item id="Select and Find Previous" name="მონიშვნა და წინას მოძებნა"/>
+                <Item id="Toggle Bookmark" name="სანიშნის დასმა"/>
+                <Item id="Next Bookmark" name="შემდეგი სანიშნი"/>
+                <Item id="Previous Bookmark" name="წინა სანიშნი"/>
+                <Item id="Clear All Bookmarks" name="ყველა სანიშნის მოცილება"/>
+                <Item id="Search Results Window" name="ძებნის შედეგის ფანჯარა"/>
+                <Item id="Word wrap" name="გადატანა"/>
+                <Item id="Show All Characters" name="ყველა სიმბოლოს ჩვენება"/>
+                <Item id="Show Indent Guide" name="აბზაცის ხაზის ჩვენება"/>
+                <Item id="Show Wrap Symbol" name="გადატანის სიმბოლოს ჩვენება"/>
+                <Item id="Show End of Line" name="სტრიქონის ბოლოს ჩვენება"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="მიახლოება Ctrl+თაგვის გორგოლაჭი ზემოთ"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="დაშორება    Ctrl+თაგვის გორგოლაჭი ქვემოთ"/>
+                <Item id="Restore Default Zoom" name="საწყის მასშტაბზე დაბრუნება"/>
+                <Item id="Toggle Full Screen Mode" name="მთელ ეკრანზე გაშლა"/>
+                <Item id="Distraction Free Mode" name="მომხმარებლის დიალოგი..."/>
+                <Item id="Summary..." name="სტატისტიკა..."/>
+                <Item id="Always on Top" name="წინა პლანზე დარჩენა"/>
+                <Item id="Move to Other View" name="სხვა ხედში გადატანა"/>
+                <Item id="Clone to Other View" name="სხვა ხედში კლონირება"/>
+                <Item id="Windows (CR LF)" name="Windows-ის ფორმატში გადაყვანა"/>
+                <Item id="Unix (LF)" name="UNIX-ის ფორმატში გადაყვანა"/>
+                <Item id="Macintosh (CR)" name="MAC-ის ფორმატში გადაყვანა"/>
+                <Item id="Preferences..." name="პარამეტრები..."/>
+                <Item id="Style Configurator..." name="სტილის კონფიგურაცია..."/>
+                <Item id="Import style theme(s)..." name="გაფორმების იმპორტი..."/>
+                <Item id="User-Defined" name="მომხმარებლის მიერ განსაზღვრული"/>
+                <Item id="Start Recording" name="ჩაწერის დაწყება"/>
+                <Item id="Stop Recording" name="ჩაწერის გაჩერება"/>
+                <Item id="Playback" name="გაშვება"/>
+                <Item id="Run a Macro Multiple Times..." name="მაკროს რამდენჯერმე გაშვება..."/>
+                <Item id="Run..." name="გაშვება"/>
+                <Item id="1st Style" name="1-ლი სტილი"/>
+                <Item id="2nd Style" name="მე-2 სტილი"/>
+                <Item id="3rd Style" name="მე-3 სტილი"/>
+                <Item id="4th Style" name="მე-4 სტილი"/>
+                <Item id="5th Style" name="მე-5 სტილი"/>
+                <Item id="ANSI" name="ANSI-ში კოდირება"/>
+                <Item id="Block Uncomment" name="დაშორების TAB-ის სიმბოლოდ გადაყვანა"/>
+                <Item id="Clear 1st Style" name="1-ლი სტილის მოცილება"/>
+                <Item id="Clear 2nd Style" name="მე-2 სტილის მოცილება"/>
+                <Item id="Clear 3rd Style" name="მე-3 სტილის მოცილება"/>
+                <Item id="Clear 4th Style" name="მე-4 სტილის მოცილება"/>
+                <Item id="Clear 5th Style" name="მე-5 სტილის მოცილება"/>
+                <Item id="Clear all Styles" name="ყველა სტილის მოცილება"/>
+                <Item id="Column Editor..." name="სვეტის რედაქტორი..."/>
+                <Item id="Convert to ANSI" name="ANSI-ში გადაყვანა"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UCS-2 Big Endian-ში გადაყვანა"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UCS-2 Little Endian-ში გადაყვანა"/>
+                <Item id="Convert to UTF-8" name="UTF-8 without BOM-ში გადაყვანა"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8-ში გადაყვანა"/>
+                <Item id="Copy Bookmarked Lines" name="დანიშნული ხაზების კოპირება"/>
+                <Item id="Copy Current Dir. Path" name="მიმდინარე საქაღალდის მისამართის კოპირება"/>
+                <Item id="Copy Current Filename" name="მიმდინარე ფაილის სახელის კოპირება"/>
+                <Item id="Cut Bookmarked Lines" name="დანიშნული ხაზების ამოჭრა"/>
+                <Item id="EOL to Space" name="ბოლო სიმბოლოს დაშორებად გადაყვანა"/>
+                <Item id="Edit Popup ContextMenu" name="კონტექსტური მენიუს შეცვლა"/>
+                <Item id="Find (Volatile) Next" name="შემდეგი (სწრაფი) ძებნა"/>
+                <Item id="Find (Volatile) Previous" name="წინა (სწრაფი) ძებნა"/>
+                <Item id="Find Mark Style" name="სტილის ძებნა"/>
+                <Item id="Focus on Another View" name="სხვა ხედზე ფოკუსირება"/>
+                <Item id="Fold All" name="ყველა ბლოკის აკეცვა"/>
+                <Item id="Fold Current Level" name="მიმდინარე ბლოკის ჩაშლა"/>
+                <Item id="Function Completion" name="ფუნქციის დასრულება"/>
+                <Item id="Function Parameters Hint" name="ფუნქციის პარამეტრის შემოთავაზება"/>
+                <Item id="Go to Matching Brace" name="დამთხვეულ სამაგრზე გადასვლა"/>
+                <Item id="Hide Lines" name="ხაზ(ებ)ის დამალვა"/>
+                <Item id="Import" name="იმპორტი..."/>
+                <Item id="Import plugin(s)..." name="დანამატის იმპორტი..."/>
+                <Item id="Indent" name="აბზაცი"/>
+                <Item id="Inverse Bookmarks" name="მონიშნულთა გაცვლა"/>
+                <Item id="Match Whole Word Only" name="მხოლოდ ტექსტის სრული დამთხვევით"/>
+                <Item id="Move to New Instance" name="ახალ ფანჯარაში გადატანა"/>
+                <Item id="Next Search Result" name="ძებნის შემდეგი შედეგი"/>
+                <Item id="Open in New Instance" name="ახალ ფანჯარაში გახსნა"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="დანიშნულ ხაზებში ჩასმა (ჩანაცვლება)"/>
+                <Item id="Post-It" name="მხოლოდ ტექსტის ჩვენება"/>
+                <Item id="Previous Search Result" name="ძებნის წინა შედეგი"/>
+                <Item id="Project Panel 1" name="1-ლი პროექტის პანელი"/>
+                <Item id="Project Panel 2" name="მე-2 პროექტის პანელი"/>
+                <Item id="Project Panel 3" name="მე-3 პროექტის პანელი"/>
+                <Item id="Read-Only on Current Document" name="ატრიბუტის 'მხოლოდ წაკითხვა' მინიჭება"/>
+                <Item id="Remove Bookmarked Lines" name="დანიშნული ხაზების წაშლა"/>
+                <Item id="Rename..." name="სახელის შეცვლა..."/>
+                <Item id="Save a Copy As..." name="ასლის შენახვა როგორც..."/>
+                <Item id="Shortcut Mapper" name="ცხელი კლავიშები..."/>
+                <Item id="Show Space and Tab" name="ცარიელი სივრცის და 'TAB'-ის ჩვენება"/>
+                <Item id="Single Line Uncomment" name="ხაზზე კომენტარის ბლოკის მოცილება"/>
+                <Item id="TAB to Space" name="TAB-ის სიმბოლო დაშორებად გადაყვანა"/>
+                <Item id="Trim Leading Space" name="წინა დაშორების მოცილება"/>
+                <Item id="Trim Leading and Trailing Space" name="წინა და ბოლო დაშორების მოცილება"/>
+                <Item id="Trim Trailing Space" name="ბოლო დაშორების მოცილება"/>
+                <Item id="Trim both and EOL to Space" name="უსარგებლო ცარიელი და ბოლო სიმბოლოების მოცილება"/>
+                <Item id="UTF-16 BE BOM" name="UCS-2 Big Endian-ში კოდირება"/>
+                <Item id="UTF-16 LE BOM" name="UCS-2 Little Endian-ში კოდირება"/>
+                <Item id="UTF-8" name="UTF-8 without BOM-ში კოდირება"/>
+                <Item id="UTF-8-BOM" name="UTF-8-ში კოდირება"/>
+                <Item id="Unfold All" name="ყველა ბლოკის ჩამოშლა"/>
+                <Item id="Unfold Current Level" name="მიმდინარე ბლოკის აკეცვა"/>
+                <Item id="Word Completion" name="სიტყვის დასრულება"/>
+                <Item id="Backup on Save" name="დარეზერვება"/>
+                <Item id="Print" name="ბეჭდვა..."/>
+                <Item id="Open" name="გახსნა"/>
+                <Item id="Summary" name="სტატისტიკა..."/>
+                <Item id="None" name="გამორთვა"/>
+                <Item id="Replace" name="ჩანაცვლება..."/>
+                <Item id="Replace All" name="ყველას ჩანაცვლება"/>
+                <Item id="Find" name="ძებნა..."/>
+                <Item id="Edit..." name="დამუშავება"/>
+                <Item id="Preferences" name="პარამეტრები..."/>
+                <Item id="Count" name="რაოდენობა"/>
+                <Item id="Find All in Current Document" name="მიმდინარე დოკუმენტში ყველა დამთხვევის ძებნა"/>
+                <Item id="Find All in All Opened Documents" name="ყველა გახსნილ დოკუმენტში ძებნა"/>
+                <Item id="Replace All in All Opened Documents" name="ყველა გახსნილ დოკუმენტში ჩანაცვლება"/>
+                <Item id="Mark All" name="ყველგან მოძებნა"/>
+                <Item id="Find what:" name="საძიებო სიტყვა:"/>
+                <Item id="Replace with:" name="ჩანაცვლება:"/>
+                <Item id="Search Mode" name="ძებნის რეჟიმი"/>
+                <Item id="Transparency" name="გამჭვირვალობა"/>
+                <Item id="On losing focus" name="ფოკუსის დაკარგვისას"/>
+                <Item id="Always" name="ყოველთვის"/>
+                <Item id="Match whole word only" name="მხოლოდ ტექსტის სრული დამთხვევით"/>
+                <Item id="Match case" name="რეგისტრის დამთხვევა"/>
+                <Item id="Wrap around" name="მთლიან დოკუმენტში ძებნა"/>
+                <Item id="In selection" name="მონიშნულში"/>
+                <Item id="Bookmark line" name="ხაზის დანიშვნა"/>
+                <Item id="Purge for each search" name="წინა (ძებნის დროს) სანიშნების მოცილება"/>
+                <Item id="Normal" name="ჩვეულებრივი"/>
+                <Item id="Regular expression" name="ზოგადი დამთხვევა"/>
+                <Item id="Cancel" name="გაუქმება"/>
+                <Item id="Update Silently" name="ჩუმი განახლება"/>
+                <Item id="Custom Backup Directory" name="რეზერვის საქაღალდე"/>
+                <Item id="Text Direction RTL" name="ტექსტის მიმართულება: მარჯვნიდან მარცხნივ"/>
+                <Item id="Text Direction LTR" name="ტექსტის მიმართულება: მარცხნიდან მარჯვნივ"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

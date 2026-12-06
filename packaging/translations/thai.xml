@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Thai (thai), imported from Notepad++'s
+     thai.xml by packaging/import-npp-localization.py.
+     184 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="thai" english="Thai" filename="thai.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="ไฟล์ (F)"/>
+                <Item id="Edit" name="แก้ไข (E)"/>
+                <Item id="Search" name="ค้นหา (S)"/>
+                <Item id="View" name="มุมมอง (V)"/>
+                <Item id="Encoding" name="เข้ารหัสข้อมูล (N)"/>
+                <Item id="Language" name="ภาษา (L)"/>
+                <Item id="Settings" name="ตั้งค่า (T)"/>
+                <Item id="Macro" name="มาโคร"/>
+                <Item id="Run" name="เรียก"/>
+                <Item id="Plugins" name="ปลั๊กอิน"/>
+                <Item id="Window" name="หน้าต่าง"/>
+                <Item id="New" name="สร้างใหม่ (N)"/>
+                <Item id="Open..." name="เปิด (O)"/>
+                <Item id="Save" name="บันทึก (S)"/>
+                <Item id="Save As..." name="บันทึกเป็น... (A)"/>
+                <Item id="Save All" name="บันทึกทั้งหมด (E)"/>
+                <Item id="Close" name="ปิด"/>
+                <Item id="Close All" name="ปิดทั้งหมด (L)"/>
+                <Item id="Reload from Disk" name="โหลดอีกครั้งจากดิสก์"/>
+                <Item id="Load Session..." name="โหลดเซสชั่น..."/>
+                <Item id="Save Session..." name="บันทึกเซสชั่น..."/>
+                <Item id="Move to Recycle Bin" name="ลบไฟล์จากดิสก์"/>
+                <Item id="Print..." name="พิมพ์..."/>
+                <Item id="Print Now" name="พิมพ์เดี๋ยวนี้"/>
+                <Item id="Exit" name="ออก (X)"/>
+                <Item id="Undo" name="ยกเลิก (U)"/>
+                <Item id="Redo" name="ทำซ้ำ (R)"/>
+                <Item id="Cut" name="ตัด (T)"/>
+                <Item id="Copy" name="คัดลอก (C)"/>
+                <Item id="Paste" name="วาง (P)"/>
+                <Item id="Delete" name="ลบ (D)"/>
+                <Item id="Select All" name="เลือกทั้งหมด (L)"/>
+                <Item id="Duplicate Current Line" name="คัดลอกบรรทัดนี้"/>
+                <Item id="Join Lines" name="เชื่อมบรรทัด"/>
+                <Item id="Split Lines" name="แยกบรรทัด"/>
+                <Item id="Move Up Current Line" name="เลื่อนบรรทัดนี้ขึ้น"/>
+                <Item id="Move Down Current Line" name="เลื่อนบรรทัดนี้ลง"/>
+                <Item id="Toggle Single Line Comment" name="สลับคอมเมนต์บล็อก"/>
+                <Item id="Single Line Comment" name="คอมเมนต์บล็อก"/>
+                <Item id="Block Comment" name="คอมเมนต์เป็นชุด"/>
+                <Item id="UPPERCASE" name="ปรับเป็นตัวอักษรใหญ่"/>
+                <Item id="lowercase" name="ปรับเป็นตัวอีกษรเล็ก"/>
+                <Item id="Increase Line Indent" name="เพิ่มย่อหน้า (ไปทางซ้าย)"/>
+                <Item id="Decrease Line Indent" name="ลดย่อหน้า (ไปทางขวา)"/>
+                <Item id="Find..." name="ค้นหา (F)"/>
+                <Item id="Find Next" name="ค้นหาถัดไป (N)"/>
+                <Item id="Find Previous" name="ค้นหาก่อนหน้า"/>
+                <Item id="Replace..." name="แทนที่..."/>
+                <Item id="Find in Files..." name="ค้นหาในไฟล์"/>
+                <Item id="Replace in Files..." name="แทนที่ในไฟล์"/>
+                <Item id="Incremental Search" name="สืบค้นแบบเพิ่มขึ้น (I)"/>
+                <Item id="Go to..." name="ไปที่..."/>
+                <Item id="Select and Find Next" name="เลือกและค้นหาถัดไป"/>
+                <Item id="Select and Find Previous" name="เลือกและค้นหาก่อนหน้า"/>
+                <Item id="Toggle Bookmark" name="สลับบุ๊คมาร์ค"/>
+                <Item id="Next Bookmark" name="บุ๊คมาร์คถัดไป"/>
+                <Item id="Previous Bookmark" name="บุ๊คมาร์คก่อนหน้า"/>
+                <Item id="Clear All Bookmarks" name="ยกเลิกบุ๊คมาร์คทั้งหมด"/>
+                <Item id="Search Results Window" name="หน้าต่างผลการค้นหา"/>
+                <Item id="Word wrap" name="มัดรวม"/>
+                <Item id="Show All Characters" name="แสดงตัวอักขระทั้งหมด"/>
+                <Item id="Show Indent Guide" name="แสดงตัวบอกย่อหน้า"/>
+                <Item id="Show Wrap Symbol" name="แสดงสัญลักษณ์ที่ถูกมัดรวม"/>
+                <Item id="Show End of Line" name="แสดงสิ้นสุดบรรทัด"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="ซูมเข้า (I) Ctrl + Mouse Wheel Up"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="ซูมออก (O) Ctrl + Mouse Wheel Down"/>
+                <Item id="Restore Default Zoom" name="คืนซูมกลับเป็นค่าเริ่มต้น"/>
+                <Item id="Toggle Full Screen Mode" name="สลับโหมดเต็มหน้าจอ"/>
+                <Item id="Distraction Free Mode" name="กล่องโต้ตอบที่ผู้ใช้กำหนดเอง..."/>
+                <Item id="Summary..." name="ข้อมูลโดยสรุป..."/>
+                <Item id="Always on Top" name="ล็อคให้อยู่ด้านบนตลอดเวลา"/>
+                <Item id="Move to Other View" name="ย้ายไปยังมุมมองอื่น"/>
+                <Item id="Clone to Other View" name="สำเนาไปยังมุมมองอื่น"/>
+                <Item id="Windows (CR LF)" name="แปลงเป็นรูปแบบ Windows"/>
+                <Item id="Unix (LF)" name="แปลงเป็นรูปแบบ UNIX"/>
+                <Item id="Macintosh (CR)" name="แปลงเป็นรูปแบบ MAC"/>
+                <Item id="Preferences..." name="กำหนดค่าที่ต้องการ..."/>
+                <Item id="Style Configurator..." name="ตัวตั้งค่ารูปแบบ..."/>
+                <Item id="Import style theme(s)..." name="นำเข้าธีม..."/>
+                <Item id="User-Defined" name="ผู้ใช้กำหนดเอง"/>
+                <Item id="Start Recording" name="เริ่มบันทึก (S)"/>
+                <Item id="Stop Recording" name="หยุดบันทึก (S)"/>
+                <Item id="Playback" name="เล่น (P)"/>
+                <Item id="Run a Macro Multiple Times..." name="เรียกมาโครหลายครั้ง..."/>
+                <Item id="Run..." name="เรียก"/>
+                <Item id="1st Style" name="รูปแบบที่ 1"/>
+                <Item id="2nd Style" name="รูปแบบที่ 2"/>
+                <Item id="3rd Style" name="รูปแบบที่ 3"/>
+                <Item id="4th Style" name="รูปแบบที่ 4"/>
+                <Item id="5th Style" name="รูปแบบที่ 5"/>
+                <Item id="ANSI" name="เข้ารหัสข้อมูลแบบ ANSI"/>
+                <Item id="Block Uncomment" name="เปลี่ยนช่องว่างเป็นแท็บ"/>
+                <Item id="Clear 1st Style" name="ล้างรูปแบบที่ 1"/>
+                <Item id="Clear 2nd Style" name="ล้างรูปแบบที่ 2"/>
+                <Item id="Clear 3rd Style" name="ล้างรูปแบบที่ 3"/>
+                <Item id="Clear 4th Style" name="ล้างรูปแบบที่ 4"/>
+                <Item id="Clear 5th Style" name="ล้างรูปแบบที่ 5"/>
+                <Item id="Clear all Styles" name="ล้างรูปแบบทั้งหมด"/>
+                <Item id="Column Editor..." name="ตัวแก้ไขคอลัมน์..."/>
+                <Item id="Convert to ANSI" name="เข้ารหัสข้อมูลแบบ ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="เข้ารหัสข้อมูลแบบ UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="เข้ารหัสข้อมูลแบบ UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="เข้ารหัสข้อมูลแบบ UTF-8 without BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="เข้ารหัสข้อมูลแบบ UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="คัดลอกบรรทัดที่ถูกบุ๊คมาร์ค"/>
+                <Item id="Copy Current Dir. Path" name="ส่งไดเรกทอรีนี้ไปยังคลิปบอร์ด"/>
+                <Item id="Copy Current Filename" name="ส่งชื่อไฟล์นี้ไปยังคลิปบอร์ด"/>
+                <Item id="Cut Bookmarked Lines" name="ตัดบรรทัดที่ถูกบุ๊คมาร์ค"/>
+                <Item id="EOL to Space" name="เปลี่ยนสิ้นสุดบรรทัดเป็นช่องว่าง"/>
+                <Item id="Edit Popup ContextMenu" name="แก้ไขสภาพแวดล้อมเมนูป๊อบอัพ"/>
+                <Item id="Find (Volatile) Next" name="ค้นหา (ที่เปลี่ยนแปลง) ถัดไป"/>
+                <Item id="Find (Volatile) Previous" name="ค้นหา (ที่เปลี่ยนแปลง) ก่อนหน้า"/>
+                <Item id="Find Mark Style" name="ค้นหารูปแบบ"/>
+                <Item id="Focus on Another View" name="เลือกที่มุมมองอื่น"/>
+                <Item id="Fold All" name="หุบเข้าทั้งหมด"/>
+                <Item id="Fold Current Level" name="หุบชั้นนี้เข้า"/>
+                <Item id="Function Completion" name="เติมฟังก์ชันอัตโนมัติ"/>
+                <Item id="Function Parameters Hint" name="คำแนะนำพารามิเตอร์ของฟังก์ชัน"/>
+                <Item id="Go to Matching Brace" name="ไปที่คู่ของวงเล็บนี้"/>
+                <Item id="Hide Lines" name="ซ่อนบรรทัด"/>
+                <Item id="Import" name="ส่งออก..."/>
+                <Item id="Import plugin(s)..." name="นำเข้าปลั๊กอิน..."/>
+                <Item id="Indent" name="ย่อหน้า"/>
+                <Item id="Inverse Bookmarks" name="กลับบุ๊คมาร์ค"/>
+                <Item id="Match Whole Word Only" name="ตรงกับทั้งคำเท่านั้น (W)"/>
+                <Item id="Move to New Instance" name="ย้ายไปยังหน้าต่างใหม่"/>
+                <Item id="Next Search Result" name="ผลการค้นหาถัดไป"/>
+                <Item id="Open in New Instance" name="เปิดในหน้าต่างใหม่"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="วางแทนที่บรรทัดที่ถูกบุ๊คมาร์ค"/>
+                <Item id="Post-It" name="โพสต์-อิท"/>
+                <Item id="Previous Search Result" name="ผลการค้นหาก่อนหน้า"/>
+                <Item id="Read-Only on Current Document" name="ตั้งค่าให้อ่านอย่างเดียว"/>
+                <Item id="Remove Bookmarked Lines" name="ลบบรรทัดที่ถูกบุ๊คมาร์ค"/>
+                <Item id="Rename..." name="เปลี่ยนชื่อ..."/>
+                <Item id="Save a Copy As..." name="บันทึกสำเนาเป็น..."/>
+                <Item id="Shortcut Mapper" name="ตั้งค่าคีย์ลัด..."/>
+                <Item id="Show Space and Tab" name="แสดงช่องว่างและแท็บ"/>
+                <Item id="Single Line Uncomment" name="ยกเลิกคอมเมนต์บล็อก"/>
+                <Item id="TAB to Space" name="เปลี่ยนแท็บเป็นช่องว่าง"/>
+                <Item id="Trim Leading Space" name="ตัดช่องว่างด้านหน้า"/>
+                <Item id="Trim Leading and Trailing Space" name="ตัดช่องว่างด้านหน้าและด้านหลัง"/>
+                <Item id="Trim Trailing Space" name="ตัดช่องว่างด้านหลัง"/>
+                <Item id="Trim both and EOL to Space" name="ลบสิ้นสุดบรรทัดและช่องว่าง"/>
+                <Item id="UTF-16 BE BOM" name="เข้ารหัสข้อมูลแบบ UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="เข้ารหัสข้อมูลแบบ UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="เข้ารหัสข้อมูลแบบ UTF-8 without BOM"/>
+                <Item id="UTF-8-BOM" name="เข้ารหัสข้อมูลแบบ UTF-8"/>
+                <Item id="Unfold All" name="กางออกทั้งหมด"/>
+                <Item id="Unfold Current Level" name="กางชั้นนี้ออก"/>
+                <Item id="Word Completion" name="เติมคำอัตโนมัติ"/>
+                <Item id="Backup on Save" name="การทำสำรอง"/>
+                <Item id="Print" name="พิมพ์..."/>
+                <Item id="Open" name="เปิด (O)"/>
+                <Item id="Summary" name="ข้อมูลโดยสรุป..."/>
+                <Item id="None" name="ไม่มี"/>
+                <Item id="Replace" name="แทนที่..."/>
+                <Item id="Replace All" name="แทนที่ทั้งหมด (A)"/>
+                <Item id="Find" name="ค้นหา (F)"/>
+                <Item id="Edit..." name="แก้ไข (E)"/>
+                <Item id="Preferences" name="กำหนดค่าที่ต้องการ..."/>
+                <Item id="Count" name="นับ"/>
+                <Item id="Find All in Current Document" name="ค้นหาทั้งหมดในเอกสารนี้"/>
+                <Item id="Find All in All Opened Documents" name="ค้นหาทั้งหมดในทุกเอกสารที่เปิดอยู่"/>
+                <Item id="Replace All in All Opened Documents" name="แทนที่ทั้งหมดในทุกเอกสารที่เปิดอยู่"/>
+                <Item id="Mark All" name="ค้นหาทั้งหมด"/>
+                <Item id="Find what:" name="สิ่งที่ค้นหา:"/>
+                <Item id="Replace with:" name="แทนที่ด้วย (P):"/>
+                <Item id="Search Mode" name="โหมดการสืบค้น"/>
+                <Item id="Transparency" name="ความโปร่งแสง"/>
+                <Item id="On losing focus" name="เมื่อไม่ได้ถูกเลือก"/>
+                <Item id="Always" name="ตลอดเวลา"/>
+                <Item id="Match whole word only" name="ตรงกับทั้งคำเท่านั้น (W)"/>
+                <Item id="Match case" name="ตรงกับตัวอักษรเล็ก/ใหญ่ (C)"/>
+                <Item id="Wrap around" name="Wrap around"/>
+                <Item id="In selection" name="เมื่อถูกเลือก"/>
+                <Item id="Bookmark line" name="มาร์คบรรทัด"/>
+                <Item id="Purge for each search" name="ล้างแต่ละการค้นหา"/>
+                <Item id="Normal" name="ธรรมดา"/>
+                <Item id="Regular expression" name="Regular expression"/>
+                <Item id="Cancel" name="ยกเลิก"/>
+                <Item id="Update Silently" name="อัพเดทไฟล์โดยไม่ต้องแจ้ง"/>
+                <Item id="Custom Backup Directory" name="เลือกไดเรกทอรีสำรองเอง"/>
+                <Item id="Text Direction RTL" name="ทิศทางข้อความจากขวาไปซ้าย"/>
+                <Item id="Text Direction LTR" name="ทิศทางข้อความจากซ้ายไปขวา"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

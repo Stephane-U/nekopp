@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Galician (Galego), imported from Notepad++'s
+     galician.xml by packaging/import-npp-localization.py.
+     344 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Galego" english="Galician" filename="galician.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Arquivo"/>
+                <Item id="Edit" name="Editar"/>
+                <Item id="Search" name="Buscar"/>
+                <Item id="View" name="Vista"/>
+                <Item id="Encoding" name="Codificación"/>
+                <Item id="Language" name="Linguaxe"/>
+                <Item id="Settings" name="Configuración"/>
+                <Item id="Tools" name="Ferramentas"/>
+                <Item id="Macro" name="Macro"/>
+                <Item id="Run" name="Executar"/>
+                <Item id="Plugins" name="Complementos"/>
+                <Item id="Window" name="Pestanas"/>
+                <Item id="New" name="Novo"/>
+                <Item id="Open..." name="Abrir"/>
+                <Item id="Save" name="Gardar"/>
+                <Item id="Save As..." name="Gardar como..."/>
+                <Item id="Save All" name="Gardar todo"/>
+                <Item id="Close" name="Pechar pestana activa"/>
+                <Item id="Close All" name="Pechar tódalas pestanas"/>
+                <Item id="Close All to the Left" name="Pechar todo á esquerda"/>
+                <Item id="Close All to the Right" name="Pechar todo á dereita"/>
+                <Item id="Reload from Disk" name="Recargar desde disco"/>
+                <Item id="Load Session..." name="Cargar sesión..."/>
+                <Item id="Save Session..." name="Gardar sesión..."/>
+                <Item id="Move to Recycle Bin" name="Mover á Papeleira de reciclaxe"/>
+                <Item id="Print..." name="Imprimir..."/>
+                <Item id="Print Now" name="Imprimir agora"/>
+                <Item id="Exit" name="Saír"/>
+                <Item id="Undo" name="Desfacer"/>
+                <Item id="Redo" name="Refacer"/>
+                <Item id="Cut" name="Cortar"/>
+                <Item id="Copy" name="Copiar"/>
+                <Item id="Paste" name="Pegar"/>
+                <Item id="Delete" name="Borrar"/>
+                <Item id="Select All" name="Seleccionar todo"/>
+                <Item id="Duplicate Current Line" name="Duplicar liña actual"/>
+                <Item id="Join Lines" name="Unir liñas"/>
+                <Item id="Split Lines" name="Dividir liñas"/>
+                <Item id="Move Up Current Line" name="Subir liña actual"/>
+                <Item id="Move Down Current Line" name="Baixar liña actual"/>
+                <Item id="Insert Blank Line Above Current" name="Inserir liña en branco arriba da actual"/>
+                <Item id="Insert Blank Line Below Current" name="Inserir liña en branco debaixo da actual"/>
+                <Item id="Toggle Single Line Comment" name="Alternar comentario de liñas"/>
+                <Item id="Single Line Comment" name="Comentar unha liña"/>
+                <Item id="Block Comment" name="Comentar bloque seleccionado"/>
+                <Item id="UPPERCASE" name="Converter a MAIÚSCULAS"/>
+                <Item id="lowercase" name="Converter a minúsculas"/>
+                <Item id="Proper Case" name="Todas as iniciales a maiúsculas"/>
+                <Item id="Sentence case" name="Inicial de frase a maiúscula"/>
+                <Item id="Increase Line Indent" name="Aumentar"/>
+                <Item id="Decrease Line Indent" name="Reducir"/>
+                <Item id="Find..." name="Buscar..."/>
+                <Item id="Find Next" name="Buscar seguinte"/>
+                <Item id="Find Previous" name="Buscar anterior"/>
+                <Item id="Replace..." name="Substituír..."/>
+                <Item id="Find in Files..." name="Buscar en arquivos"/>
+                <Item id="Replace in Files..." name="Substituír en arquivos"/>
+                <Item id="Incremental Search" name="Busca incremental"/>
+                <Item id="Go to..." name="Ir á liña..."/>
+                <Item id="Select and Find Next" name="Seleccionar e buscar seguinte"/>
+                <Item id="Select and Find Previous" name="Seleccionar e buscar anterior"/>
+                <Item id="Mark..." name="Marcar..."/>
+                <Item id="Toggle Bookmark" name="Activar/Desactivar marcadores"/>
+                <Item id="Next Bookmark" name="Marcador seguinte"/>
+                <Item id="Previous Bookmark" name="Marcador anterior"/>
+                <Item id="Clear All Bookmarks" name="Quitar tódolos marcadores"/>
+                <Item id="Search Results Window" name="Ventá de resultados de busca"/>
+                <Item id="Word wrap" name="Axuste do texto"/>
+                <Item id="Show All Characters" name="Mostrar tódolos caracteres"/>
+                <Item id="Show Indent Guide" name="Mostrar liñas de tabulación"/>
+                <Item id="Show Wrap Symbol" name="Mostrar símbolo de axuste"/>
+                <Item id="Show End of Line" name="Mostrar fin de liña"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Aumentar zoom (Ctrl + roda do rato adiante)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Diminuír zoom (Ctrl + roda do rato atrás)"/>
+                <Item id="Restore Default Zoom" name="Restaurar zoom 100%"/>
+                <Item id="Toggle Full Screen Mode" name="Activar o modo de pantalla completa"/>
+                <Item id="Distraction Free Mode" name="Modo &quot;Sen distraccións&quot;"/>
+                <Item id="Function List" name="Listaxe de funcións"/>
+                <Item id="Document List" name="Listaxe dos documentos"/>
+                <Item id="Folder as Workspace" name="Carpeta como espazo de traballo"/>
+                <Item id="Summary..." name="Resumo..."/>
+                <Item id="Monitoring (tail -f)" name="Monitorizando (tail -f)"/>
+                <Item id="Always on Top" name="Sempre visible"/>
+                <Item id="Move to Other View" name="Mover a outra vista"/>
+                <Item id="Clone to Other View" name="Clonar noutra vista"/>
+                <Item id="Windows (CR LF)" name="Converter a formato Windows (CR LF)"/>
+                <Item id="Unix (LF)" name="Converter a formato Unix (LF)"/>
+                <Item id="Macintosh (CR)" name="Converter a formato MAC (CR)"/>
+                <Item id="Preferences..." name="Preferencias..."/>
+                <Item id="Style Configurator..." name="Configurador de estilos..."/>
+                <Item id="Import style theme(s)..." name="Importar tema(s)..."/>
+                <Item id="User-Defined" name="Definida polo usuario"/>
+                <Item id="Define your language..." name="Defina a súa linguaxe..."/>
+                <Item id="None (Normal Text)" name="Ningún (texto normal)"/>
+                <Item id="Start Recording" name="Inicio da gravación"/>
+                <Item id="Stop Recording" name="Fin da gravación"/>
+                <Item id="Playback" name="Reproducir"/>
+                <Item id="Run a Macro Multiple Times..." name="Executar macro múltiples veces..."/>
+                <Item id="Run..." name="Executar"/>
+                <Item id="Search on Internet" name="Buscar en Internet"/>
+                <Item id="Open in Default Viewer" name="Abrir no visualizador predeterminado"/>
+                <Item id="Windows..." name="Pestanas..."/>
+                <Item id="First Tab" name="Primeira pestana"/>
+                <Item id="Next Tab" name="Pestana seguinte"/>
+                <Item id="Previous Tab" name="Pestana anterior"/>
+                <Item id="Last Tab" name="Derradeira pestana"/>
+                <Item id="Debug Info..." name="Información de depuración"/>
+                <Item id="Command Line Arguments..." name="Argumentos da liña de comandos..."/>
+                <Item id="1st Style" name="Estilo 1"/>
+                <Item id="1st Tab" name="Pestana 1"/>
+                <Item id="2nd Style" name="Estilo 2"/>
+                <Item id="2nd Tab" name="Pestana 2"/>
+                <Item id="3rd Style" name="Estilo 3"/>
+                <Item id="3rd Tab" name="Pestana 3"/>
+                <Item id="4th Style" name="Estilo 4"/>
+                <Item id="4th Tab" name="Pestana 4"/>
+                <Item id="5th Style" name="Estilo 5"/>
+                <Item id="5th Tab" name="Pestana 5"/>
+                <Item id="6th Tab" name="Pestana 6"/>
+                <Item id="7th Tab" name="Pestana 7"/>
+                <Item id="8th Tab" name="Pestana 8"/>
+                <Item id="9th Tab" name="Pestana 9"/>
+                <Item id="ANSI" name="Codificar en ANSI"/>
+                <Item id="All Styles" name="Tódolos estilos"/>
+                <Item id="Apply Color 1" name="Aplicar cor 1"/>
+                <Item id="Apply Color 2" name="Aplicar cor 2"/>
+                <Item id="Apply Color 3" name="Aplicar cor 3"/>
+                <Item id="Apply Color 4" name="Aplicar cor 4"/>
+                <Item id="Apply Color 5" name="Aplicar cor 5"/>
+                <Item id="Auto-Completion" name="Autocompletado"/>
+                <Item id="Begin/End Select" name="Selección de inicio/fin"/>
+                <Item id="Begin/End Select in Column Mode" name="Selección de inicio/fin no modo columna"/>
+                <Item id="Block Uncomment" name="Descomentar bloque seleccionado"/>
+                <Item id="Change History" name="Historial de cambios"/>
+                <Item id="Change Search Engine..." name="Cambiar motor de busca..."/>
+                <Item id="Character Panel" name="Panel de caracteres"/>
+                <Item id="Clear 1st Style" name="Non aplicar o estilo 1"/>
+                <Item id="Clear 2nd Style" name="Non aplicar o estilo 2"/>
+                <Item id="Clear 3rd Style" name="Non aplicar o estilo 3"/>
+                <Item id="Clear 4th Style" name="Non aplicar o estilo 4"/>
+                <Item id="Clear 5th Style" name="Non aplicar o estilo 5"/>
+                <Item id="Clear Change History" name="Borrar o historial de cambios"/>
+                <Item id="Clear Read-Only for All Documents" name="Quitar atributo só lectura para tódolos documentos"/>
+                <Item id="Clear all Styles" name="Non aplicar ningún estilo"/>
+                <Item id="Clipboard History" name="Historial do Portapapeis"/>
+                <Item id="Close All Unchanged" name="Pechar todo sen cambios"/>
+                <Item id="Close All but Pinned Documents" name="Pechar todo excepto os documentos fixados"/>
+                <Item id="Column Editor..." name="Editor de columna..."/>
+                <Item id="Column Mode..." name="Modo de columna..."/>
+                <Item id="Content Length Ascending" name="Tamaño menor a maior"/>
+                <Item id="Content Length Descending" name="Tamaño maior a menor"/>
+                <Item id="Convert to ANSI" name="Converter a ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Converter a UTF-16 Big Endian BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Converter a UTF-16 Little Endian BOM"/>
+                <Item id="Convert to UTF-8" name="Converter a UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Converter a UTF-8-BOM"/>
+                <Item id="Copy All File Paths" name="Copiar tódalas rutas dos arquivos"/>
+                <Item id="Copy All Filenames" name="Copiar tódolos nomes dos arquivos"/>
+                <Item id="Copy Bookmarked Lines" name="Copiar liñas marcadas"/>
+                <Item id="Copy Current Dir. Path" name="Copiar o nome actual da carpeta"/>
+                <Item id="Copy Current Filename" name="Copiar o nome actual do arquivo"/>
+                <Item id="Copy to Clipboard" name="Copiar ao Portapapeis"/>
+                <Item id="Cut Bookmarked Lines" name="Cortar liñas marcadas"/>
+                <Item id="Date Time (customized)" name="Data e hora (personalizada)"/>
+                <Item id="Date Time (long)" name="Data e hora (longa)"/>
+                <Item id="Date Time (short)" name="Data e hora (curta)"/>
+                <Item id="Document Map" name="Mapa do documento"/>
+                <Item id="EOL to Space" name="Converter os finais de liña en espazos"/>
+                <Item id="Edge" name="Bordos"/>
+                <Item id="Edit Popup ContextMenu" name="Editar menú contextual emerxente"/>
+                <Item id="Explorer" name="Explorador de arquivos"/>
+                <Item id="Find (Volatile) Next" name="Busca (volátil) seguinte"/>
+                <Item id="Find (Volatile) Previous" name="Busca (volátil) anterior"/>
+                <Item id="Find Mark Style" name="Estilo de busca"/>
+                <Item id="Find characters in range..." name="Buscar caracteres por tipo..."/>
+                <Item id="Focus on Another View" name="Enfocar noutra vista"/>
+                <Item id="Fold All" name="Contraer todo"/>
+                <Item id="Fold Current Level" name="Contraer nivel actual"/>
+                <Item id="Function Completion" name="Completar función"/>
+                <Item id="Function Parameters Hint" name="Parámetros da función &quot;suxerencia&quot;"/>
+                <Item id="Function Parameters Next Hint" name="Parámetros da función &quot;suxerencia seguinte&quot;"/>
+                <Item id="Function Parameters Previous Hint" name="Parámetros da función &quot;suxerencia anterior&quot;"/>
+                <Item id="Generate from files..." name="Xerar desde arquivos..."/>
+                <Item id="Generate from selection into clipboard" name="Xerar desde a selección do Portapapeis"/>
+                <Item id="Generate..." name="Xerar..."/>
+                <Item id="Go to Matching Brace" name="Ir ao corchete"/>
+                <Item id="Go to Next Change" name="Ir ao seguinte cambio"/>
+                <Item id="Go to Previous Change" name="Ir ao cambio anterior"/>
+                <Item id="Hide Lines" name="Ocultar liñas"/>
+                <Item id="Import" name="Importar..."/>
+                <Item id="Import plugin(s)..." name="Importar complemento(s)..."/>
+                <Item id="Indent" name="Tabulación"/>
+                <Item id="Inverse Bookmarks" name="Invertir marcas"/>
+                <Item id="Match Case Only" name="Só maiúsculas e minúsculas"/>
+                <Item id="Match Whole Word Only" name="Só palabra completa"/>
+                <Item id="Modified Time Ascending" name="Hora modificada ascendente"/>
+                <Item id="Modified Time Descending" name="Hora modificada descendente"/>
+                <Item id="Move Tab Backward" name="Mover pestana atrás"/>
+                <Item id="Move Tab Forward" name="Mover pestana adiante"/>
+                <Item id="Move to End" name="Ir ao final"/>
+                <Item id="Move to New Instance" name="Mover a unha ventá nova"/>
+                <Item id="Move to Start" name="Ir ao inicio"/>
+                <Item id="Name A to Z" name="Nome A a Z"/>
+                <Item id="Name Z to A" name="Nome Z a A"/>
+                <Item id="Next Search Result" name="Resultados da busca seguinte"/>
+                <Item id="Notepad++ User Defined Languages Collection" name="Colección de linguaxes definidas para o usuario (online)"/>
+                <Item id="Open Containing Folder in Explorer" name="Abrir carpeta contedora no Explorador de arquivos"/>
+                <Item id="Open File" name="Abrir arquivo"/>
+                <Item id="Open Folder as Workspace..." name="Abrir carpeta como espazo de traballo"/>
+                <Item id="Open Plugins Folder..." name="Abrir carpeta de complementos..."/>
+                <Item id="Open User Defined Language folder..." name="Abrir carpeta da linguaxe definida polo usuario..."/>
+                <Item id="Open in New Instance" name="Abrir nunha ventá nova"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Substituír liñas marcadas"/>
+                <Item id="Path A to Z" name="Ruta A a Z"/>
+                <Item id="Path Completion" name="Finalización da ruta"/>
+                <Item id="Path Z to A" name="Ruta Z a A"/>
+                <Item id="Post-It" name="Só documento actual visible"/>
+                <Item id="Previous Search Result" name="Resultados da busca anterior"/>
+                <Item id="Project Panel 1" name="Panel de proxecto 1"/>
+                <Item id="Project Panel 2" name="Panel de proxecto 2"/>
+                <Item id="Project Panel 3" name="Panel de proxecto 3"/>
+                <Item id="Project Panels" name="Paneis de proxectos"/>
+                <Item id="Proper Case (blend)" name="Todas as iniciales a maiúsculas (mesturar)"/>
+                <Item id="Randomize Line Order" name="Ordenar liñas ao azar"/>
+                <Item id="Read-Only for All Documents" name="Atributo só lectura para tódolos documentos"/>
+                <Item id="Read-Only on Current Document" name="Atributo só lectura no documento actual"/>
+                <Item id="Remove Bookmarked Lines" name="Borrar liñas marcadas"/>
+                <Item id="Remove Color" name="Quitar cor"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Eliminar liñas consecutivas duplicadas"/>
+                <Item id="Remove Duplicate Lines" name="Eliminar liñas duplicadas"/>
+                <Item id="Remove Empty Lines" name="Eliminar liñas baleiras"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Eliminar liñas baleiras (e contido en branco)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Quitar liñas non marcadas"/>
+                <Item id="Rename..." name="Renomear..."/>
+                <Item id="Reverse Line Order" name="Orden de liña inverso"/>
+                <Item id="Save a Copy As..." name="Gardar unha copia como..."/>
+                <Item id="Select All In-between {} [] or ()" name="Seleccionar todo o que haxa entre {} [] ou ()"/>
+                <Item id="Sentence case (blend)" name="Inicial de frase a maiúscula (mesturar)"/>
+                <Item id="Shortcut Mapper" name="Configurador de accesos directos..."/>
+                <Item id="Show Non-Printing Characters" name="Mostrar caracteres non imprimibles"/>
+                <Item id="Show Space and Tab" name="Mostrar espazos e tabulacións"/>
+                <Item id="Single Line Uncomment" name="Descomentar unha liña"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Ordenar liñas como decimais (coma) ascendente"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Ordenar liñas como decimais (coma) descendente"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Ordenar liñas como decimais (punto) ascendente"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Ordenar liñas como decimais (punto) descendente"/>
+                <Item id="Sort Lines As Integers Ascending" name="Orden de liñas numérico ascendente"/>
+                <Item id="Sort Lines As Integers Descending" name="Orden de liñas numérico descendente"/>
+                <Item id="Sort Lines By Length Ascending" name="Orden de liñas por lonxitude ascendente"/>
+                <Item id="Sort Lines By Length Descending" name="Orden de liñas por lonxitude descendente"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Ordenar liñas en orden ascendente"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Ordenar liñas en orden descendente"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Ordenar liñas en ascendente ignorando maiúsculas e minúsculas"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Ordenar liñas en descendente ignorando maiúsculas e minúsculas"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Ordenar liñas en sentido ascendente"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Ordenar liñas en sentido descendente"/>
+                <Item id="Space to TAB (All)" name="TAB por espazos (en todo)"/>
+                <Item id="Space to TAB (Leading)" name="TAB por espazos (ao inicio)"/>
+                <Item id="Style All Occurrences of Token" name="Aplicar estilo a tódalas coincidencias"/>
+                <Item id="Synchronize Across Views" name="Sincronizar entre vistas"/>
+                <Item id="TAB to Space" name="Espazos por TAB"/>
+                <Item id="Tab" name="TAB"/>
+                <Item id="Trim Leading Space" name="Quitar espazos ao inicio"/>
+                <Item id="Trim Leading and Trailing Space" name="Quitar espazos ao inicio e ao final"/>
+                <Item id="Trim Trailing Space" name="Quitar espazos ao final"/>
+                <Item id="Trim both and EOL to Space" name="Eliminar espazos en branco e finais de liña innecesarios"/>
+                <Item id="Type A to Z" name="Tipo A a Z"/>
+                <Item id="Type Z to A" name="Tipo Z a A"/>
+                <Item id="UTF-16 BE BOM" name="Codificar en UTF-16 Big Endian BOM"/>
+                <Item id="UTF-16 LE BOM" name="Codificar en UTF-16 Little Endian BOM"/>
+                <Item id="UTF-8" name="Codificar en UTF-8"/>
+                <Item id="UTF-8-BOM" name="Codificar en UTF-8-BOM"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Desfacer a última selección múltiple engadida"/>
+                <Item id="Unfold All" name="Expandir todo"/>
+                <Item id="Unfold Current Level" name="Expandir nivel actual"/>
+                <Item id="Validate shortcuts.xml" name="Validar shortcuts.xml"/>
+                <Item id="Word Completion" name="Completar palabra"/>
+                <Item id="Backup on Save" name="Copia de seguridade"/>
+                <Item id="Auto-Indent" name="Automática"/>
+                <Item id="Print" name="Imprimir..."/>
+                <Item id="Open" name="Abrir"/>
+                <Item id="Open:" name="Abrir:"/>
+                <Item id="Summary" name="Resumo..."/>
+                <Item id="Multi-line" name="Multiliña"/>
+                <Item id="None" name="Ningún"/>
+                <Item id="Replace" name="Substituír..."/>
+                <Item id="Replace All" name="Substituír todo"/>
+                <Item id="Find" name="Buscar..."/>
+                <Item id="Find:" name="Buscar:"/>
+                <Item id="Edit..." name="Editar"/>
+                <Item id="Preferences" name="Preferencias..."/>
+                <Item id="Count" name="Contar"/>
+                <Item id="Find All in Current Document" name="Buscar todo no documento actual"/>
+                <Item id="Find All in All Opened Documents" name="Buscar en tódolos arquivos abertos"/>
+                <Item id="Replace All in All Opened Documents" name="Substituír en tódolos arquivos abertos"/>
+                <Item id="Mark All" name="Marcar todo"/>
+                <Item id="Mark" name="Marcar..."/>
+                <Item id="Find what:" name="Que buscar:"/>
+                <Item id="Replace with:" name="Substituír con:"/>
+                <Item id="Direction" name="Dirección"/>
+                <Item id="Search Mode" name="Modo de busca"/>
+                <Item id="Transparency" name="Transparencia"/>
+                <Item id="On losing focus" name="Ao perder o foco"/>
+                <Item id="Always" name="Sempre"/>
+                <Item id="Match whole word only" name="Só palabra completa"/>
+                <Item id="Match case" name="Coincidir maiúsculas e minúsculas"/>
+                <Item id="Wrap around" name="Buscar en todo o documento"/>
+                <Item id="In selection" name="Na selección"/>
+                <Item id="Bookmark line" name="Marcar liña"/>
+                <Item id="Purge for each search" name="Purgar en cada busca"/>
+                <Item id=". matches newline" name=". para nova liña"/>
+                <Item id="Up" name="Arriba"/>
+                <Item id="Down" name="Abaixo"/>
+                <Item id="Normal" name="Normal"/>
+                <Item id="Regular expression" name="Expresión regular"/>
+                <Item id="Cancel" name="Cancelar"/>
+                <Item id="Update Silently" name="Actualizar sen notificar"/>
+                <Item id="Custom Backup Directory" name="Usar esta carpeta para as copias personalizadas"/>
+                <Item id="Smart Highlighting" name="Seleccionar e mostrar todo"/>
+                <Item id="Current Line Indicator" name="Indicador de liña actual"/>
+                <Item id="Highlight Background" name="Fondo resaltado"/>
+                <Item id="Frame" name="Marco"/>
+                <Item id="Large File Restriction" name="Restriccións para arquivos de gran tamaño"/>
+                <Item id="Allow Auto-completion" name="Permitir o autocompletado"/>
+                <Item id="Allow Smart Highlighting" name="Permitir o resaltado intelixente"/>
+                <Item id="Allow Brace Match" name="Permitir a coincidencia de corchetes"/>
+                <Item id="Yes" name="Si"/>
+                <Item id="Yes to All" name="Si a todo"/>
+                <Item id="No" name="Non"/>
+                <Item id="Always Yes" name="Sempre si"/>
+                <Item id="Paste HTML Content" name="Pegar contido HTML"/>
+                <Item id="Copy Binary Content" name="Copiar contido binario"/>
+                <Item id="Cut Binary Content" name="Cortar contido binario"/>
+                <Item id="Paste Binary Content" name="Pegar contido binario"/>
+                <Item id="Text Direction RTL" name="Texto dereita-équerda"/>
+                <Item id="Text Direction LTR" name="Texto esquerda-dereita"/>
+                <Item id="Black" name="Ton negro"/>
+                <Item id="Red" name="Vermello"/>
+                <Item id="Green" name="Verde"/>
+                <Item id="Blue" name="Azul"/>
+                <Item id="Purple" name="Violeta"/>
+                <Item id="Cyan" name="Cian"/>
+                <Item id="Olive" name="Verde oliva"/>
+                <Item id="Customized" name="Ton personalizado"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

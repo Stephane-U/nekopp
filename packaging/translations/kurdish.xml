@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Kurdish (كوردی), imported from Notepad++'s
+     kurdish.xml by packaging/import-npp-localization.py.
+     155 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="كوردی" english="Kurdish" filename="kurdish.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="پەڕگە"/>
+                <Item id="Edit" name="دەستكاری"/>
+                <Item id="Search" name="گەڕان"/>
+                <Item id="View" name="بینین"/>
+                <Item id="Encoding" name="Encoding"/>
+                <Item id="Language" name="زمانەكان"/>
+                <Item id="Settings" name="ڕێكخستنەكان"/>
+                <Item id="Tools" name="ئامرازەكان"/>
+                <Item id="Macro" name="ماكرۆ"/>
+                <Item id="Run" name="به‌ڕێوه‌به‌ردن"/>
+                <Item id="Plugins" name="پێوەكراوەكان"/>
+                <Item id="Window" name="پەنجەرە"/>
+                <Item id="New" name="نوێ"/>
+                <Item id="Open..." name="كردنەوە"/>
+                <Item id="Save" name="پاشەكەوتكردن"/>
+                <Item id="Save As..." name="پاشەكەوتكردن لە..."/>
+                <Item id="Save All" name="پاشەكەوتكردنی هەموو"/>
+                <Item id="Close" name="داخستن"/>
+                <Item id="Close All" name="داخستنی هەموو"/>
+                <Item id="Close All to the Left" name="داخستنی هەموو بۆ لای چەپ"/>
+                <Item id="Close All to the Right" name="داخستنی هەموو بۆ لای ڕاست"/>
+                <Item id="Reload from Disk" name="باركردنەوە لە دیسك"/>
+                <Item id="Load Session..." name="باركردنی وانە(كۆڕ)  ..."/>
+                <Item id="Save Session..." name="پاشەكەوتكردنی وانە (كۆر)..."/>
+                <Item id="Move to Recycle Bin" name="سڕینەوە لە دیسك"/>
+                <Item id="Print..." name="چاپكردن..."/>
+                <Item id="Print Now" name="چاپكردن ئێستا"/>
+                <Item id="Exit" name="دەرەوە"/>
+                <Item id="Undo" name="هه‌ڵوه‌شاندنه‌وه‌"/>
+                <Item id="Redo" name="كردنه‌وه"/>
+                <Item id="Cut" name="بڕین"/>
+                <Item id="Copy" name="لەبەرگرتنەوە"/>
+                <Item id="Paste" name="لكاندن"/>
+                <Item id="Delete" name="سڕینەوە"/>
+                <Item id="Select All" name="دەستنیشانكردنیهەموو"/>
+                <Item id="Proper Case" name="Title Case"/>
+                <Item id="Find..." name="گەڕان..."/>
+                <Item id="Find Next" name="گەڕان داهاتوو"/>
+                <Item id="Replace..." name="گۆڕین..."/>
+                <Item id="Find in Files..." name="Find in Files"/>
+                <Item id="Replace in Files..." name="گۆڕین لە پەڕگە"/>
+                <Item id="Incremental Search" name="Incremental Search"/>
+                <Item id="Go to..." name="بڕۆ بۆ..."/>
+                <Item id="Select and Find Next" name="دەستنیشانكردن لەگەڵ گەڕان لە داهاتوو"/>
+                <Item id="Select and Find Previous" name="دەستنیشانكردن لەگەڵ گەڕان لە پێشوو"/>
+                <Item id="Mark..." name="نیشانە..."/>
+                <Item id="Toggle Bookmark" name="زامنكردنی شوێندۆز"/>
+                <Item id="Next Bookmark" name="شوێندۆزی داهاتوو"/>
+                <Item id="Previous Bookmark" name="شوێندۆزی پێشوو"/>
+                <Item id="Clear All Bookmarks" name="پاكردنەوەی هەموو شوێندۆزەكان"/>
+                <Item id="Search Results Window" name="گەڕان لە ئەنجامی پەنجەرە"/>
+                <Item id="Word wrap" name="Wrap"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zoom In Ctrl+Mouse Wheel Up"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zoom Out    Ctrl+Mouse Wheel Down"/>
+                <Item id="Restore Default Zoom" name="گەڕاندنەوەی بنەڕەتی زووم"/>
+                <Item id="Toggle Full Screen Mode" name="زامنكردنی شێوازی پڕ بە ڕوونما"/>
+                <Item id="Function List" name="لیستی فرمانەكان"/>
+                <Item id="Folder as Workspace" name="بوخچە لە Workspace"/>
+                <Item id="Always on Top" name="هەمیشە لەسەرەوە"/>
+                <Item id="Windows (CR LF)" name="Convert to Windows Format"/>
+                <Item id="Unix (LF)" name="Convert to UNIX Format"/>
+                <Item id="Macintosh (CR)" name="Convert to MAC Format"/>
+                <Item id="Preferences..." name="بژاردەكان..."/>
+                <Item id="Import style theme(s)..." name="هاوردەكردنی قالبەكان(s) ..."/>
+                <Item id="Start Recording" name="دەستپێكردنی تۆماركردن"/>
+                <Item id="Stop Recording" name="وەستاندنی تۆماركردن"/>
+                <Item id="Playback" name="دەستپێكردن بۆ دواوە"/>
+                <Item id="Run..." name="به‌ڕێوه‌به‌ردن"/>
+                <Item id="Search on Internet" name="گەڕان لە ئینتەرنێت"/>
+                <Item id="Open in Default Viewer" name="كردنەوە لە بنەڕەتی بینەر"/>
+                <Item id="Next Tab" name="تابی داهاتوو"/>
+                <Item id="Previous Tab" name="تابی پێشوو"/>
+                <Item id="1st Style" name="1st style"/>
+                <Item id="2nd Style" name="2nd style"/>
+                <Item id="3rd Style" name="3rd style"/>
+                <Item id="4th Style" name="4th style"/>
+                <Item id="5th Style" name="5th style"/>
+                <Item id="ANSI" name="Encode in ANSI"/>
+                <Item id="Begin/End Select" name="دەسپێك/كۆتایی دەستنیشانكردن"/>
+                <Item id="Change Search Engine..." name="گۆڕینی بزوێنەری گەڕان..."/>
+                <Item id="Clear all Styles" name="Clear All Styles"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Convert to UCS-2 Big Endian"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Convert to UCS-2 Little Endian"/>
+                <Item id="Convert to UTF-8" name="Convert to UTF-8 without BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="Convert to UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="لەبەرگرتنەوەی هێلەكانی شوێندۆز"/>
+                <Item id="Copy Current Dir. Path" name="Current Dir. Path to Clipboard"/>
+                <Item id="Copy Current Filename" name="Current Filename to Clipboard"/>
+                <Item id="Cut Bookmarked Lines" name="بڕینی هێلەكانی شوێندۆز"/>
+                <Item id="Document Map" name="نەخشەی بەڵگەنامە"/>
+                <Item id="Explorer" name="دۆزه‌ر"/>
+                <Item id="Find Mark Style" name="Find style"/>
+                <Item id="Fold Current Level" name="Collapse Current Level"/>
+                <Item id="Generate from selection into clipboard" name="Generate into clipboard"/>
+                <Item id="Hide Lines" name="شاردنەوەی هێلەكان"/>
+                <Item id="Import" name="هاورده‌..."/>
+                <Item id="Import plugin(s)..." name="بەرزكردنەوەی پێوەكراوەكان(s) ..."/>
+                <Item id="Inverse Bookmarks" name="Inverse Bookmark"/>
+                <Item id="Match Whole Word Only" name="Match whole word only"/>
+                <Item id="Move Tab Backward" name="گواستنەوەی تاب بۆ دواوە"/>
+                <Item id="Move Tab Forward" name="گواستنەوەی تاب بۆ پێشەوە"/>
+                <Item id="Next Search Result" name="گەڕان لە ئەنجامی داهاتوو"/>
+                <Item id="Open Containing Folder in Explorer" name="كردنەوەی بوخچەی پەیوەندیدار لە دۆزەر"/>
+                <Item id="Open File" name="كردنەوەی پەڕگە"/>
+                <Item id="Open Folder as Workspace..." name="كردنەوەی بوخچە لە Workspace"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="لكاندن بۆ (گۆڕین) هێلەكانی شوێندۆز"/>
+                <Item id="Previous Search Result" name="گەڕان لە ئەنجامی پێشوو"/>
+                <Item id="Proper Case (blend)" name="Title Case (blend)"/>
+                <Item id="Read-Only on Current Document" name="Set Read-Only"/>
+                <Item id="Remove Bookmarked Lines" name="سڕینەوەی هێلەكانی شوێندۆز"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Remove Unmarked Lines"/>
+                <Item id="Rename..." name="ناونانه‌وه‌..."/>
+                <Item id="Save a Copy As..." name="پاشەكەوتكردنی لەبەرگرتنەوە لە..."/>
+                <Item id="Select All In-between {} [] or ()" name="Select All Between Matching Braces"/>
+                <Item id="Shortcut Mapper" name="Shortcut Mapper..."/>
+                <Item id="Show Space and Tab" name="Show White Space and TAB"/>
+                <Item id="Trim both and EOL to Space" name="Remove Unnecessary Blank and EOL"/>
+                <Item id="UTF-16 BE BOM" name="Encode in UCS-2 Big Endian"/>
+                <Item id="UTF-16 LE BOM" name="Encode in UCS-2 Little Endian"/>
+                <Item id="UTF-8" name="Encode in UTF-8 without BOM"/>
+                <Item id="UTF-8-BOM" name="Encode in UTF-8"/>
+                <Item id="Unfold Current Level" name="Uncollapse Current Level"/>
+                <Item id="Backup on Save" name="Backup"/>
+                <Item id="Print" name="چاپكردن..."/>
+                <Item id="Open" name="كردنەوە"/>
+                <Item id="Summary" name="Summary..."/>
+                <Item id="Replace" name="گۆڕین..."/>
+                <Item id="Replace All" name="گۆڕینی هەموو"/>
+                <Item id="Find" name="گەڕان..."/>
+                <Item id="Edit..." name="دەستكاری"/>
+                <Item id="Preferences" name="بژاردەكان..."/>
+                <Item id="Count" name="ژماردن"/>
+                <Item id="Find All in Current Document" name="گەڕان لە بەڵگەنامەكانی ئێستا"/>
+                <Item id="Find All in All Opened Documents" name="گەڕان لە گشتی لە گشت بەڵگەنامە كراوەكان"/>
+                <Item id="Replace All in All Opened Documents" name="گۆڕینی گشتی لە گشت بەڵگەنامە كراوەكان"/>
+                <Item id="Mark All" name="گەڕان لە هەموو"/>
+                <Item id="Mark" name="نیشانە..."/>
+                <Item id="Find what:" name="گەڕان لە:"/>
+                <Item id="Replace with:" name="گۆڕین بۆ:"/>
+                <Item id="Direction" name="ئاڕاستە"/>
+                <Item id="Search Mode" name="شێوازی گەڕان"/>
+                <Item id="Transparency" name="ڕوونی"/>
+                <Item id="Always" name="هەمیشە"/>
+                <Item id="Match whole word only" name="Match whole word only"/>
+                <Item id="Match case" name="Match case"/>
+                <Item id="Wrap around" name="Wrap around"/>
+                <Item id="In selection" name="لە دیاریكردن"/>
+                <Item id="Bookmark line" name="نیشانكردنی هێل"/>
+                <Item id=". matches newline" name=". matches newline"/>
+                <Item id="Up" name="سەرەوە"/>
+                <Item id="Down" name="خوارەوە"/>
+                <Item id="Normal" name="ئاسایی"/>
+                <Item id="Regular expression" name="Regular expression"/>
+                <Item id="Cancel" name="هه‌ڵوه‌شاندنه‌وه"/>
+                <Item id="Update Silently" name="Update silently"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

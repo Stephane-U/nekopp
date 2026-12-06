@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Catalan (Català), imported from Notepad++'s
+     catalan.xml by packaging/import-npp-localization.py.
+     266 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Català" english="Catalan" filename="catalan.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="Fitxer"/>
+                <Item id="Edit" name="Edita"/>
+                <Item id="Search" name="Cerca"/>
+                <Item id="View" name="Visualitza"/>
+                <Item id="Encoding" name="Codificació"/>
+                <Item id="Language" name="Llenguatge"/>
+                <Item id="Settings" name="Configuració"/>
+                <Item id="Tools" name="Eines"/>
+                <Item id="Macro" name="Macro"/>
+                <Item id="Run" name="Executa"/>
+                <Item id="Plugins" name="Complements"/>
+                <Item id="Window" name="Finestres"/>
+                <Item id="New" name="Nou"/>
+                <Item id="Open..." name="Obre..."/>
+                <Item id="Save" name="Desa"/>
+                <Item id="Save As..." name="Anomena i desa..."/>
+                <Item id="Save All" name="Desa'ls tots"/>
+                <Item id="Close" name="Tanca"/>
+                <Item id="Close All" name="Tanca'ls tots"/>
+                <Item id="Close All to the Left" name="Tanca tots els de l'esquerra"/>
+                <Item id="Close All to the Right" name="Tanca tots els de la dreta"/>
+                <Item id="Reload from Disk" name="Recarrega des del disc"/>
+                <Item id="Load Session..." name="Carrega Sessió..."/>
+                <Item id="Save Session..." name="Desa Sessió..."/>
+                <Item id="Move to Recycle Bin" name="Esborra del disc"/>
+                <Item id="Print..." name="Imprimeix..."/>
+                <Item id="Print Now" name="Imprimeix ara!"/>
+                <Item id="Exit" name="Surt"/>
+                <Item id="Undo" name="Desfés"/>
+                <Item id="Redo" name="Refés"/>
+                <Item id="Cut" name="Retalla"/>
+                <Item id="Copy" name="Copia"/>
+                <Item id="Paste" name="Enganxa"/>
+                <Item id="Delete" name="Esborra"/>
+                <Item id="Select All" name="Selecciona-ho tot"/>
+                <Item id="Duplicate Current Line" name="Duplica línia actual"/>
+                <Item id="Join Lines" name="Uneix línies"/>
+                <Item id="Split Lines" name="Talla línies"/>
+                <Item id="Move Up Current Line" name="Mou amunt aquesta línia"/>
+                <Item id="Move Down Current Line" name="Mou avall aquesta línia"/>
+                <Item id="Insert Blank Line Above Current" name="Afegeix línia en blanc a sobre"/>
+                <Item id="Insert Blank Line Below Current" name="Afegeix línia en blanc a sota"/>
+                <Item id="Toggle Single Line Comment" name="Afegeix/Treu símbol de comentari de línia/es"/>
+                <Item id="Single Line Comment" name="Afegeix símbol de comentari de línia/es"/>
+                <Item id="Block Comment" name="Afegeix símbol de comentari de selecció"/>
+                <Item id="UPPERCASE" name="Converteix a MAJÚSCULES"/>
+                <Item id="lowercase" name="Converteix a minúscules"/>
+                <Item id="Proper Case" name="Maj. Inicial Per Paraula"/>
+                <Item id="Sentence case" name="Maj. inicial per frase"/>
+                <Item id="Increase Line Indent" name="Insereix tabulació"/>
+                <Item id="Decrease Line Indent" name="Esborra tabulació"/>
+                <Item id="Find..." name="Cerca..."/>
+                <Item id="Find Next" name="Cerca següent"/>
+                <Item id="Find Previous" name="Cerca anterior"/>
+                <Item id="Replace..." name="Reemplaça..."/>
+                <Item id="Find in Files..." name="Cerca als fitxers..."/>
+                <Item id="Replace in Files..." name="Reemplaça-ho als fitxers"/>
+                <Item id="Incremental Search" name="Cerca incremental..."/>
+                <Item id="Go to..." name="Vés a la línia o posició..."/>
+                <Item id="Select and Find Next" name="Selecciona i cerca següent"/>
+                <Item id="Select and Find Previous" name="Selecciona i cerca anterior"/>
+                <Item id="Mark..." name="Marca..."/>
+                <Item id="Toggle Bookmark" name="Activa/desactiva marca de línia"/>
+                <Item id="Next Bookmark" name="Cerca marca de línia següent"/>
+                <Item id="Previous Bookmark" name="Cerca marca de línia anterior"/>
+                <Item id="Clear All Bookmarks" name="Neteja totes les marques de línia"/>
+                <Item id="Search Results Window" name="Finestra de resultats de cerca"/>
+                <Item id="Word wrap" name="Ajusta el text"/>
+                <Item id="Show All Characters" name="Mostra tots els caràcters"/>
+                <Item id="Show Indent Guide" name="Mostra la guia del sagnat"/>
+                <Item id="Show Wrap Symbol" name="Mostra símbol de tall"/>
+                <Item id="Show End of Line" name="Mostra el salt de línia"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Amplia (Ctrl+Roda del ratolí amunt)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Redueix (Ctrl+Roda del ratolí avall)"/>
+                <Item id="Restore Default Zoom" name="Recupera la posició d'apropament"/>
+                <Item id="Toggle Full Screen Mode" name="Mode a pantalla completa"/>
+                <Item id="Function List" name="Llista de funcions"/>
+                <Item id="Folder as Workspace" name="Carpetes de treball"/>
+                <Item id="Summary..." name="Sumari..."/>
+                <Item id="Monitoring (tail -f)" name="Monitora canvis del fitxer"/>
+                <Item id="Always on Top" name="Sempre per damunt"/>
+                <Item id="Move to Other View" name="Mou a una altra vista"/>
+                <Item id="Clone to Other View" name="Clona a una altra vista"/>
+                <Item id="Windows (CR LF)" name="Converteix a format Windows"/>
+                <Item id="Unix (LF)" name="Converteix a format UNIX"/>
+                <Item id="Macintosh (CR)" name="Converteix a format MAC"/>
+                <Item id="Preferences..." name="Preferències..."/>
+                <Item id="Style Configurator..." name="Configuració d'estil..."/>
+                <Item id="Import style theme(s)..." name="Importa temes d'estil..."/>
+                <Item id="User-Defined" name="Definit per l'usuari"/>
+                <Item id="Define your language..." name="Definiu el llenguatge..."/>
+                <Item id="None (Normal Text)" name="Normal (document de text)"/>
+                <Item id="Start Recording" name="Comença l'enregistrament"/>
+                <Item id="Stop Recording" name="Atura l'enregistrament"/>
+                <Item id="Playback" name="Reprodueix"/>
+                <Item id="Run a Macro Multiple Times..." name="Executa una macro diverses vegades..."/>
+                <Item id="Run..." name="Executa"/>
+                <Item id="Search on Internet" name="Cerca a Internet"/>
+                <Item id="Open in Default Viewer" name="Obre amb el visualitzador per defecte"/>
+                <Item id="Next Tab" name="Pestanya següent"/>
+                <Item id="Previous Tab" name="Pestanya anterior"/>
+                <Item id="Debug Info..." name="Informació de depuració..."/>
+                <Item id="Command Line Arguments..." name="Ús en línia d'ordres..."/>
+                <Item id="1st Style" name="1r. estil"/>
+                <Item id="1st Tab" name="1a. pestanya"/>
+                <Item id="2nd Style" name="2n. estil"/>
+                <Item id="2nd Tab" name="2a. pestanya"/>
+                <Item id="3rd Style" name="3r. estil"/>
+                <Item id="3rd Tab" name="3a. pestanya"/>
+                <Item id="4th Style" name="4t. estil"/>
+                <Item id="4th Tab" name="4a. pestanya"/>
+                <Item id="5th Style" name="5è. estil"/>
+                <Item id="5th Tab" name="5a. pestanya"/>
+                <Item id="6th Tab" name="6a. pestanya"/>
+                <Item id="7th Tab" name="7a. pestanya"/>
+                <Item id="8th Tab" name="8a. pestanya"/>
+                <Item id="9th Tab" name="9a. pestanya"/>
+                <Item id="ANSI" name="Codifica com ANSI"/>
+                <Item id="Auto-Completion" name="Autocompleció"/>
+                <Item id="Begin/End Select" name="Comença/acaba la selecció"/>
+                <Item id="Block Uncomment" name="Treu símbol de comentari de selecció"/>
+                <Item id="Change Search Engine..." name="Canvia el motor de cerca…"/>
+                <Item id="Character Panel" name="Panell d'inserció de caràcters"/>
+                <Item id="Clear 1st Style" name="Neteja 1r. estil"/>
+                <Item id="Clear 2nd Style" name="Neteja 2n. estil"/>
+                <Item id="Clear 3rd Style" name="Neteja 3r. estil"/>
+                <Item id="Clear 4th Style" name="Neteja 4t. estil"/>
+                <Item id="Clear 5th Style" name="Neteja 5è. estil"/>
+                <Item id="Clear all Styles" name="Neteja tots els estils"/>
+                <Item id="Clipboard History" name="Historial del porta-retalls"/>
+                <Item id="Close All Unchanged" name="Tanca tots els no canviats"/>
+                <Item id="Column Editor..." name="Insereix en columna..."/>
+                <Item id="Column Mode..." name="Consell del mode de columna..."/>
+                <Item id="Convert to ANSI" name="Converteix a ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Converteix a UCS-2 Big Endian amb BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Converteix a UCS-2 Little Endian amb BOM"/>
+                <Item id="Convert to UTF-8" name="Converteix a UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Converteix a UTF-8 amb BOM"/>
+                <Item id="Copy Bookmarked Lines" name="Copia les línies marcades"/>
+                <Item id="Copy Current Dir. Path" name="Copia el camí del directori on és el fitxer"/>
+                <Item id="Copy Current Filename" name="Copia el nom del fitxer"/>
+                <Item id="Copy to Clipboard" name="Copia al porta-retalls"/>
+                <Item id="Cut Bookmarked Lines" name="Retalla les línies marcades"/>
+                <Item id="Document Map" name="Mapa del document"/>
+                <Item id="EOL to Space" name="Converteix salts de línia a espai"/>
+                <Item id="Edit Popup ContextMenu" name="Edita el menú contextual emergent"/>
+                <Item id="Explorer" name="Explorador de Windows"/>
+                <Item id="Find (Volatile) Next" name="Cerca volàtil següent"/>
+                <Item id="Find (Volatile) Previous" name="Cerca volàtil anterior"/>
+                <Item id="Find Mark Style" name="Cerca estil"/>
+                <Item id="Find characters in range..." name="Cerca interval de caràcters..."/>
+                <Item id="Focus on Another View" name="Activa la vista principal"/>
+                <Item id="Fold All" name="Plega-ho tot"/>
+                <Item id="Fold Current Level" name="Plega el nivell actual"/>
+                <Item id="Function Completion" name="Autocompleta funcions"/>
+                <Item id="Function Parameters Hint" name="Suggeriments de paràmetres de funcions"/>
+                <Item id="Generate from files..." name="Genera dels fitxers..."/>
+                <Item id="Generate from selection into clipboard" name="Genera de la selecció al porta-retalls"/>
+                <Item id="Generate..." name="Genera..."/>
+                <Item id="Go to Matching Brace" name="Vés a l'altre extrem del bloc"/>
+                <Item id="Hide Lines" name="Amaga les línies"/>
+                <Item id="Import" name="Importa..."/>
+                <Item id="Import plugin(s)..." name="Importa complements ..."/>
+                <Item id="Indent" name="Sagnat"/>
+                <Item id="Inverse Bookmarks" name="Inverteix línies marcades"/>
+                <Item id="Match Whole Word Only" name="Només la paraula sencera"/>
+                <Item id="Move Tab Backward" name="Mou pestanya enrere"/>
+                <Item id="Move Tab Forward" name="Mou pestanya endavant"/>
+                <Item id="Move to New Instance" name="Mou a una nova finestra"/>
+                <Item id="Next Search Result" name="Resultat de cerca següent"/>
+                <Item id="Open Containing Folder in Explorer" name="Obre carpeta contenidora en l'Explorador"/>
+                <Item id="Open File" name="Obre fitxer"/>
+                <Item id="Open Folder as Workspace..." name="Obre carpeta de treball"/>
+                <Item id="Open Plugins Folder..." name="Obre la carpeta dels complements"/>
+                <Item id="Open User Defined Language folder..." name="Obre la carpeta del Llenguatge definit per l'usuari..."/>
+                <Item id="Open in New Instance" name="Clona a una nova finestra"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Enganxa a les línies marcades (canviar)"/>
+                <Item id="Path Completion" name="Compleció de camí"/>
+                <Item id="Post-It" name="Mode fix"/>
+                <Item id="Previous Search Result" name="Resultat de cerca anterior"/>
+                <Item id="Project Panel 1" name="Panell de projecte 1"/>
+                <Item id="Project Panel 2" name="Panell de projecte 2"/>
+                <Item id="Project Panel 3" name="Panell de projecte 3"/>
+                <Item id="Proper Case (blend)" name="Maj. Inicial Per Paraula (barrejat)"/>
+                <Item id="Read-Only on Current Document" name="Mode de Només-Lectura"/>
+                <Item id="Remove Bookmarked Lines" name="Esborra les línies marcades"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Esborra línies duplicades consecutives"/>
+                <Item id="Remove Empty Lines" name="Esborra línies buides"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Esborra línies buides o amb espais en blanc"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Esborra línies sense marcar"/>
+                <Item id="Rename..." name="Canvia el nom..."/>
+                <Item id="Save a Copy As..." name="Anomena còpia i desa..."/>
+                <Item id="Select All In-between {} [] or ()" name="Selecciona el bloc"/>
+                <Item id="Sentence case (blend)" name="Maj. inicial per frase (barrejat)"/>
+                <Item id="Shortcut Mapper" name="Editor de tecles de dreceres..."/>
+                <Item id="Show Space and Tab" name="Mostra els espais en blanc i els tabuladors"/>
+                <Item id="Single Line Uncomment" name="Treu símbol de comentari de línia/es"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Ordena línies de decimals amb coma ascendentment"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Ordena línies de decimals amb coma descendentment"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Ordena línies de decimals amb punt ascendentment"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Ordena línies de decimals amb punt descendentment"/>
+                <Item id="Sort Lines As Integers Ascending" name="Ordena línies d'enters ascendentment"/>
+                <Item id="Sort Lines As Integers Descending" name="Ordena línies d'enters descendentment"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Ordena línies ascendentment"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Ordena línies descendentment"/>
+                <Item id="Space to TAB (All)" name="Converteix espais a tabulacions (Tots)"/>
+                <Item id="Space to TAB (Leading)" name="Converteix espais a tabulacions (Inicials de línia)"/>
+                <Item id="TAB to Space" name="Converteix tabulacions a espais"/>
+                <Item id="Trim Leading Space" name="Treu espais d'inicis de línia"/>
+                <Item id="Trim Leading and Trailing Space" name="Treu espais d'inicis i finals de línia"/>
+                <Item id="Trim Trailing Space" name="Treu espais de finals de línia"/>
+                <Item id="Trim both and EOL to Space" name="Treu espais i salts de línia innecessaris"/>
+                <Item id="UTF-16 BE BOM" name="Codifica com UCS-2 Big Endian amb BOM"/>
+                <Item id="UTF-16 LE BOM" name="Codifica com UCS-2 Little Endian amb BOM"/>
+                <Item id="UTF-8" name="Codifica com UTF-8"/>
+                <Item id="UTF-8-BOM" name="Codifica com UTF-8 amb BOM"/>
+                <Item id="Unfold All" name="Desplega-ho tot"/>
+                <Item id="Unfold Current Level" name="Desplega el nivell actual"/>
+                <Item id="Word Completion" name="Autocompleta paraules"/>
+                <Item id="Backup on Save" name="Còpia de seguretat en desar"/>
+                <Item id="Print" name="Imprimeix..."/>
+                <Item id="Open" name="Obre..."/>
+                <Item id="Open:" name="Obertura:"/>
+                <Item id="Summary" name="Sumari..."/>
+                <Item id="None" name="Cap còpia"/>
+                <Item id="Replace" name="Reemplaça..."/>
+                <Item id="Replace All" name="Reemplaça-ho tot"/>
+                <Item id="Find" name="Cerca..."/>
+                <Item id="Edit..." name="Edita"/>
+                <Item id="Preferences" name="Preferències..."/>
+                <Item id="Count" name="Compta coincidències"/>
+                <Item id="Find All in Current Document" name="Cerca-ho tot en el document actual"/>
+                <Item id="Find All in All Opened Documents" name="Cerca-ho tot als documents oberts"/>
+                <Item id="Replace All in All Opened Documents" name="Reemplaça-ho tot als documents oberts"/>
+                <Item id="Mark All" name="Marca'ls tots"/>
+                <Item id="Mark" name="Marca..."/>
+                <Item id="Find what:" name="Què voleu trobar?:"/>
+                <Item id="Replace with:" name="Reemplaça amb:"/>
+                <Item id="Direction" name="Direcció"/>
+                <Item id="Search Mode" name="Mode de cerca"/>
+                <Item id="Transparency" name="Transparència"/>
+                <Item id="On losing focus" name="En perdre el focus"/>
+                <Item id="Always" name="Sempre"/>
+                <Item id="Match whole word only" name="Només la paraula sencera"/>
+                <Item id="Match case" name="Diferencia majúscules i minúscules"/>
+                <Item id="Wrap around" name="Dóna la volta"/>
+                <Item id="In selection" name="A la selecció"/>
+                <Item id="Bookmark line" name="Marca la línia"/>
+                <Item id="Purge for each search" name="Neteja a cada recerca"/>
+                <Item id=". matches newline" name=". cerca nova línia"/>
+                <Item id="Up" name="Amunt"/>
+                <Item id="Down" name="Avall"/>
+                <Item id="Regular expression" name="Expressió regular"/>
+                <Item id="Cancel" name="Atura"/>
+                <Item id="Update Silently" name="Actualitza en silenci"/>
+                <Item id="Custom Backup Directory" name="Directori de còpia personalitzat"/>
+                <Item id="Smart Highlighting" name="Ressaltat intel·ligent"/>
+                <Item id="Yes" name="Sí"/>
+                <Item id="Yes to All" name="Sí a tot"/>
+                <Item id="No" name="No"/>
+                <Item id="Paste HTML Content" name="Enganxa contingut HTML"/>
+                <Item id="Copy Binary Content" name="Copia contingut binari"/>
+                <Item id="Cut Binary Content" name="Talla contingut binari"/>
+                <Item id="Paste Binary Content" name="Enganxa contingut binari"/>
+                <Item id="Text Direction RTL" name="Text de dreta a esquerra"/>
+                <Item id="Text Direction LTR" name="Text d'esquerra a dreta"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>

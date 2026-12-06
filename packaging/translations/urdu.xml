@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Urdu (Urdu), imported from Notepad++'s
+     urdu.xml by packaging/import-npp-localization.py.
+     106 of 668 labels are translated; the rest read
+     English, which is what a catalog does with a key it does not hold. -->
+<NotepadPlus>
+    <Native-Langue name="Urdu" english="Urdu" filename="urdu.xml">
+        <Menu>
+            <Main>
+                <Item id="File" name="فائل"/>
+                <Item id="Edit" name="ترميم"/>
+                <Item id="Search" name="تلاش"/>
+                <Item id="View" name="نمائش"/>
+                <Item id="Encoding" name="اينکوڈنگ"/>
+                <Item id="Language" name="پروگرامنگ زبان"/>
+                <Item id="Settings" name="ترتيبات"/>
+                <Item id="Macro" name="ميکرو"/>
+                <Item id="Run" name="رن"/>
+                <Item id="New" name="نيا Ctrl+N"/>
+                <Item id="Open..." name="کھوليں Ctrl+O"/>
+                <Item id="Save" name="محفوظ Ctrl+S"/>
+                <Item id="Save As..." name="محفوظ بشکل..."/>
+                <Item id="Save All" name="سب محفوظ کريں Ctrl+Shift+S"/>
+                <Item id="Close" name="منسوخ Ctrl+W"/>
+                <Item id="Close All" name="سب بند کريں"/>
+                <Item id="Load Session..." name="نشست لوڈ..."/>
+                <Item id="Save Session..." name="نشست محفوظ..."/>
+                <Item id="Print..." name="طباعت... Ctrl+P"/>
+                <Item id="Exit" name="خروج"/>
+                <Item id="Undo" name="ان ڈو Ctrl+Z"/>
+                <Item id="Redo" name="ري ڈو Ctrl+Y"/>
+                <Item id="Cut" name="کٹ Ctrl+X"/>
+                <Item id="Copy" name="نقل Ctrl+C"/>
+                <Item id="Paste" name="چسپاں Ctrl+V"/>
+                <Item id="Delete" name="حذف Del"/>
+                <Item id="Select All" name="سبمنتخب Ctrl+A"/>
+                <Item id="Duplicate Current Line" name="حاليہ سطر کو ڈبل کريں Ctrl+D"/>
+                <Item id="Join Lines" name="سطريں ملائيں Ctrl+J"/>
+                <Item id="Split Lines" name="سطريں تقسيم کريں Ctrl+I"/>
+                <Item id="Move Up Current Line" name="حاليہ سطر کو اوپر منتقل کريں Ctrl+Shift+Up"/>
+                <Item id="Move Down Current Line" name="حاليہ سطر کو نيچے منتقل کريں Ctrl+Shift+Down"/>
+                <Item id="Toggle Single Line Comment" name="زمرة تعليق/إلغاء تعليق"/>
+                <Item id="Block Comment" name="جاري تبصرہ"/>
+                <Item id="UPPERCASE" name="انگريزي حروف بڑے Ctrl+Shift+U"/>
+                <Item id="lowercase" name="انگريزي حروف چھوٹے Ctrl+U"/>
+                <Item id="Increase Line Indent" name="ٹيب داخل کريں TAB"/>
+                <Item id="Decrease Line Indent" name="ٹيب ختم کريں Shift+TAB"/>
+                <Item id="Find..." name="تلاش... Ctrl+F"/>
+                <Item id="Find Next" name="تخليق F3"/>
+                <Item id="Find Previous" name="إيجاد السابق Shift+F3"/>
+                <Item id="Replace..." name="تبديل... Ctrl+H"/>
+                <Item id="Find in Files..." name="فائلوں ميں تلاش Ctrl+Shift+F"/>
+                <Item id="Go to..." name="سطر پر جائيں Ctrl+G"/>
+                <Item id="Toggle Bookmark" name="ثبت المؤشر Ctrl+F2"/>
+                <Item id="Next Bookmark" name="المؤشر التالي F2"/>
+                <Item id="Previous Bookmark" name="المؤشر اللاحق Shift+F2"/>
+                <Item id="Clear All Bookmarks" name="مسح جميع المؤشرات"/>
+                <Item id="Word wrap" name="غلِّف"/>
+                <Item id="Show All Characters" name="تمام حروف دکھائيں"/>
+                <Item id="Show Indent Guide" name="أظهر موجه الطلب"/>
+                <Item id="Show End of Line" name="سطر کا اختتام دکھائيں"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="تصغير Ctrl-Mouse Wheel Up"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="تكبير Ctrl-Mouse Wheel Down"/>
+                <Item id="Restore Default Zoom" name="إعدادات التقريب الإفتراضية Ctrl+/(keypad)"/>
+                <Item id="Toggle Full Screen Mode" name="تكبير الشاشة  F11"/>
+                <Item id="Distraction Free Mode" name="تعريف حوار المستخدم"/>
+                <Item id="Always on Top" name="دائماً بالأعلى"/>
+                <Item id="Move to Other View" name="إذهب إلى منظر آخر"/>
+                <Item id="Clone to Other View" name="انسخ إلى منظر آخر"/>
+                <Item id="Windows (CR LF)" name="حول لصيغة ويندوز"/>
+                <Item id="Unix (LF)" name="حول لصيغة يونيكس"/>
+                <Item id="Macintosh (CR)" name="حول لصيغة ماكنتوش"/>
+                <Item id="Style Configurator..." name="نمط معرف ..."/>
+                <Item id="Start Recording" name="اندراج شروع Ctrl+Shift+R"/>
+                <Item id="Stop Recording" name="اندراج منسوخ Ctrl+Shift+R"/>
+                <Item id="Playback" name="واپپس Ctrl+Shift+P"/>
+                <Item id="Run..." name="رن"/>
+                <Item id="ANSI" name="رمز برائے ANSI"/>
+                <Item id="Fold All" name="سب کو فولڈ کريں Alt+0"/>
+                <Item id="Fold Current Level" name=" ألغي المستوى الحالي Ctrl+Alt+F"/>
+                <Item id="Go to Matching Brace" name="إذهب إلى القوس المطابق Ctrl+B"/>
+                <Item id="Match Whole Word Only" name="طابق كامل الكلمة فقط"/>
+                <Item id="Rename..." name="اعادة تسمية"/>
+                <Item id="Shortcut Mapper" name="راسم الإختصار..."/>
+                <Item id="Show Space and Tab" name="أظهر المسافات البيضاء و تاب"/>
+                <Item id="Trim Trailing Space" name="آخ ميں مسافتيں ختم کتيں"/>
+                <Item id="UTF-16 BE BOM" name=" رمز برائے (UCS-2 Big Endian)"/>
+                <Item id="UTF-16 LE BOM" name=" رمز برائے (UCS-2 Little Endian)"/>
+                <Item id="UTF-8" name=" رمز برائے (UTF-8 (without BOM))"/>
+                <Item id="UTF-8-BOM" name="رمز برائے UTF-8"/>
+                <Item id="Unfold All" name="عدم لف الكل Alt+Shift+0"/>
+                <Item id="Unfold Current Level" name="لا تلغي المستوى الحالي Ctrl+Alt+Shift+F"/>
+                <Item id="Print" name="طباعت... Ctrl+P"/>
+                <Item id="Open" name="کھوليں Ctrl+O"/>
+                <Item id="Replace" name="تبديل... Ctrl+H"/>
+                <Item id="Replace All" name="اعد استبدال الكل"/>
+                <Item id="Find" name="تلاش... Ctrl+F"/>
+                <Item id="Edit..." name="ترميم"/>
+                <Item id="Count" name="شمار"/>
+                <Item id="Find All in All Opened Documents" name="إيجاد الكل في جميع المستندات المفتوحة"/>
+                <Item id="Replace All in All Opened Documents" name="إستبدال الكل في جميع المستندات المفتوحة"/>
+                <Item id="Mark All" name="جد الكل"/>
+                <Item id="Find what:" name="تلاش برائے:"/>
+                <Item id="Replace with:" name="أعداستبدل بـ:"/>
+                <Item id="Transparency" name="شفافيت"/>
+                <Item id="Match whole word only" name="طابق كامل الكلمة فقط"/>
+                <Item id="Match case" name="طابق حالة"/>
+                <Item id="Wrap around" name="حول التغليف&amp;"/>
+                <Item id="In selection" name="في الإختيار"/>
+                <Item id="Bookmark line" name="خط معلَّم"/>
+                <Item id="Purge for each search" name="إزلة لكل بحث"/>
+                <Item id="Regular expression" name="اعتيادي التعبير"/>
+                <Item id="Cancel" name="منسوخ کريں"/>
+                <Item id="Text Direction RTL" name="متن دائيں سے بائيں Ctrl+Alt+R"/>
+                <Item id="Text Direction LTR" name="متن بائيں سے دائيں Ctrl+Alt+L"/>
+            </Main>
+        </Menu>
+    </Native-Langue>
+</NotepadPlus>
