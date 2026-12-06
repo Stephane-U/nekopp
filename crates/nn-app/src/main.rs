@@ -11454,17 +11454,38 @@ impl State {
     ///
     /// A closed panel takes no slot: the dock divides the window between the
     /// panels that are up, and a panel the reader closed must give its band back
-    /// to the text rather than leave a hole.
+    /// to the text rather than leave a hole. An open panel with nothing in it is
+    /// in the same case: a title bar over an empty list is a strip that says
+    /// nothing, and Notepad++ shows no Results panel until a search has put a
+    /// row in it. The chrome's own answers then only decide which panels may be
+    /// up at all, in distraction-free mode.
     fn panel_shown(&self, panel: Panel) -> bool {
         match panel {
-            Panel::Results => self.chrome.shows_results(self.results.is_open()),
-            Panel::DocumentList => self.docs.is_open(),
-            Panel::ChangeHistory => self.chrome.shows_history(self.history.is_open()),
-            Panel::FunctionList => self.chrome.shows_functions() && self.functions.is_open(),
-            Panel::Folder => self.chrome.shows_folder() && self.folder.is_open(),
+            Panel::Results => {
+                self.results.is_open()
+                    && !self.results.is_empty()
+                    && self.chrome.shows_results(!self.results.is_empty())
+            }
+            Panel::DocumentList => self.docs.height(self.ui.line_height) > 0.0,
+            Panel::ChangeHistory => {
+                self.history.is_open()
+                    && self.chrome.shows_history(!self.history.rows().is_empty())
+            }
+            Panel::FunctionList => {
+                self.chrome.shows_functions()
+                    && self.functions.is_open()
+                    && !self.functions.symbols().is_empty()
+            }
+            Panel::Folder => {
+                self.chrome.shows_folder()
+                    && self.folder.is_open()
+                    && !self.folder.tree().rows().is_empty()
+            }
             // A plugin's panel has no chrome row of its own: the plugin opened
             // it and the plugin closes it, and until it does it is on screen.
-            Panel::Plugin(slot) => self.plugin_panels.is_open(slot),
+            Panel::Plugin(slot) => {
+                self.plugin_panels.is_open(slot) && !self.plugin_panels.lines(slot).is_empty()
+            }
         }
     }
 

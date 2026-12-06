@@ -242,6 +242,15 @@ impl ResultsPanel {
         self.open
     }
 
+    /// Whether the panel has anything to draw.
+    ///
+    /// A search that found nothing still writes its header -- "No results" --
+    /// so an open panel with no rows is only empty before the first search,
+    /// which is the case the dock leaves the band out for.
+    pub fn is_empty(&self) -> bool {
+        self.nodes.is_empty() && self.header_text.is_empty()
+    }
+
     /// The hits, for the click handler.
     pub fn hits(&self) -> &[Hit] {
         &self.hits
