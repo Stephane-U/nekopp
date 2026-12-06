@@ -1664,13 +1664,7 @@ impl State {
         // The Dark Mode row's two halves, in the order they layer: the palette
         // the theme names, the tone's tint over its chrome, then the sixteen
         // colours the Style Configurator has edited by hand.
-        view.set_theme(nn_app::styles::effective_theme(
-            nn_shared::tone::toned(
-                themes::theme_of(settings.theme, system_light),
-                settings.tone,
-            ),
-            &settings.styles,
-        ));
+        view.set_theme(nn_shared::theme::settings_theme(&settings, system_light));
         // The text follows the display as well as the furniture: a 4K screen that
         // doubled the menu bar and left the document at fifteen pixels would be
         // the same complaint in a different place. The preference stays what it
@@ -2888,13 +2882,7 @@ impl State {
         if self.settings.theme != ThemeChoice::System {
             return;
         }
-        let theme = nn_app::styles::effective_theme(
-            nn_shared::tone::toned(
-                themes::theme_of(self.settings.theme, self.system_light),
-                self.settings.tone,
-            ),
-            &self.settings.styles,
-        );
+        let theme = nn_shared::theme::settings_theme(&self.settings, self.system_light);
         self.apply_theme(theme);
         // A `stylers.xml` theme wins over the built-in palette, so it is put
         // back on top of the one just chosen.
@@ -3253,6 +3241,16 @@ impl State {
                 .set_follow_symlinks(self.settings.follow_symlinks);
         }
         self.apply_language();
+        // The theme follows the settings as they change, not at the next start:
+        // a row chosen in `Settings > Theme` is applied on the press, which is
+        // the one thing a theme menu is for. The base is composed again rather
+        // than read from the view, so a tone or a hand-edited colour that moved
+        // in the same round trip lands with it.
+        self.apply_theme(nn_shared::theme::settings_theme(
+            &self.settings,
+            self.system_light,
+        ));
+        // And a `stylers.xml` theme still wins over the built-in palette.
         self.apply_saved_theme();
         self.reload_context_layout();
         // The editor's own settings follow the dialog as it is pressed, not

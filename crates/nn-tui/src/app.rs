@@ -2182,13 +2182,7 @@ impl App {
         // The Dark Mode row's two halves, in the order they layer: the palette
         // the theme names, the tone's tint over its chrome, then the sixteen
         // colours the Style Configurator has edited by hand.
-        let theme = nn_shared::theme::effective_theme(
-            nn_shared::tone::toned(
-                nn_shared::catalogue::theme_of(self.settings.theme, None),
-                self.settings.tone,
-            ),
-            &self.settings.styles,
-        );
+        let theme = nn_shared::theme::settings_theme(&self.settings, None);
         self.theme = theme;
         // The set is read again here rather than only at startup: this is the
         // function every appearance setting goes through, so a `stylers.xml`

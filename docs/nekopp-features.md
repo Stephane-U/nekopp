@@ -3315,6 +3315,11 @@ palette would report a change the screen never made. A file that will not parse 
 refused where it is picked, in the words the import command uses, rather than
 being recorded and failing to appear on the next start.
 
+A row picked in `Settings > Theme`, or a theme chosen in the Preferences dialog,
+repaints the window on the press: the chrome, the toolbar, the gutter and the
+text, in both panes of a split. Nothing waits for a restart, which is what makes
+the list worth browsing -- a palette is a thing you judge by looking at it.
+
 ## Playground
 
 "View > Playground" (`Ctrl+Alt+K`) hands the window to a page: a line-number

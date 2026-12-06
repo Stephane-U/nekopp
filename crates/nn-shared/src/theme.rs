@@ -1285,6 +1285,36 @@ impl Default for Theme {
 mod theme_tests {
     use super::*;
 
+    #[test]
+    fn the_settings_s_theme_is_its_row_then_its_tone_then_its_edits() {
+        // The one composition both front-ends draw with, so a row pressed in
+        // `Settings > Theme` and the same row read at the next start cannot
+        // disagree about what the window should look like.
+        let mut settings = crate::settings::Settings::default();
+        settings.theme = ThemeChoice::Light;
+        settings.theme_path = None;
+        settings.tone = crate::tone::Tone::Black;
+        settings.styles.clear();
+        let light = settings_theme(&settings, None);
+        assert_eq!(
+            light.background,
+            crate::catalogue::theme_of(ThemeChoice::Light, None).background
+        );
+        // Another row is another page.
+        settings.theme = ThemeChoice::Dark;
+        let dark = settings_theme(&settings, None);
+        assert_ne!(light.background, dark.background);
+        // The tone tints the chrome and leaves the page alone.
+        settings.tone = crate::tone::Tone::Red;
+        let toned = settings_theme(&settings, None);
+        assert_eq!(toned.background, dark.background);
+        assert_ne!(toned.menu_background, dark.menu_background);
+        // And a colour the reader edited by hand is on top of all of it.
+        settings.tone = crate::tone::Tone::Black;
+        settings.styles = vec![(Slot::Background, Rgb::new(1, 2, 3))];
+        assert_eq!(settings_theme(&settings, None).background, Rgb::new(1, 2, 3));
+    }
+
     /// A `stylers.xml` with the elements the importer reads.
     const STYLERS: &str = r#"<?xml version="1.0" encoding="UTF-8" ?>
 <NotepadPlus>
@@ -1733,6 +1763,30 @@ pub fn effective_theme(base: Theme, overrides: &[(Slot, Rgb)]) -> Theme {
         slot.set(&mut theme, *color);
     }
     theme
+}
+
+/// The theme a settings record names, with every layer it draws.
+///
+/// Three layers, in the order they sit: the palette the theme names -- the
+/// catalogue's row, or the light one when the row follows the desktop -- the
+/// tone's tint over its chrome, then the sixteen colours the Style Configurator
+/// has edited by hand.
+///
+/// One function because both front-ends ask it at both ends of a run: what to
+/// draw at the start, and what to draw the moment a theme is chosen. Composed
+/// twice, the two answers drift, and the window shows one palette until the next
+/// start while its settings name another.
+pub fn settings_theme(
+    settings: &crate::settings::Settings,
+    system_light: Option<bool>,
+) -> Theme {
+    effective_theme(
+        crate::tone::toned(
+            crate::catalogue::theme_of(settings.theme, system_light),
+            settings.tone,
+        ),
+        &settings.styles,
+    )
 }
 
 #[cfg(test)]
