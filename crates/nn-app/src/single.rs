@@ -690,8 +690,15 @@ mod tests {
         // signal, which is exactly the race the doc comment warns about.
         let mut waiter = client.waiter().expect("a waiter");
         let handle = std::thread::spawn(move || waiter.wait_for("/tmp/two.txt"));
-        std::thread::sleep(std::time::Duration::from_millis(150));
-        server.closed("/tmp/two.txt");
+        // The signal only reaches a waiter that has registered, and the thread
+        // is spawned rather than scheduled, so it is repeated until the thread
+        // answers instead of sent once after a guessed sleep: a hundred and
+        // fifty milliseconds is a guess a loaded machine does not honour.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while !handle.is_finished() && std::time::Instant::now() < deadline {
+            server.closed("/tmp/two.txt");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
         let result = handle.join().expect("the waiter thread");
         assert!(result.is_ok());
     }

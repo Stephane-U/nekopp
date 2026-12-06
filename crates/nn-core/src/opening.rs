@@ -218,8 +218,14 @@ mod tests {
         assert!(page.len() <= FIRST_PAGE);
         assert!(page.len() > FIRST_PAGE - 64, "the page is short: {}", page.len());
         // Then the rest turns up, and it is what `from_file` would have made.
+        //
+        // A deadline rather than a count of sleeps: the reader copies three
+        // megabytes into the model, and on a machine running the rest of this
+        // suite in parallel that is seconds rather than a fixed number of
+        // tries. Six hundred of them was a six-second guess and it flaked.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
         let mut whole = None;
-        for _ in 0..600 {
+        while std::time::Instant::now() < deadline {
             if let Some(answer) = opening.poll() {
                 whole = Some(answer.expect("read"));
                 break;
