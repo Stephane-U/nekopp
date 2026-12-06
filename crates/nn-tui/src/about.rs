@@ -86,6 +86,7 @@ impl About {
     }
 
     /// What the frame's top edge says, for tests.
+    #[cfg(test)]
     pub fn title(&self) -> &str {
         &self.title
     }

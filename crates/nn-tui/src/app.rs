@@ -38,7 +38,6 @@ use nn_core::{
     Find as FindStep, Step as Recorded, Tree, UdlSet, Which, MAX_CANDIDATES,
 };
 use nn_shared::action::{Action, WindowSort};
-use nn_shared::dock::Panel;
 use nn_shared::completion::{
     api_items, function_items_with_api, path_items, pooled_items, vocabulary_items, word_items,
     CompletionMode,
@@ -10872,6 +10871,7 @@ mod tests {
     use crate::screen::Frame;
     use crate::SETTINGS_LOCK;
     use nn_shared::action::{MatchMode, Sort};
+    use nn_shared::dock::Panel;
     use nn_shared::settings::DefaultDirectory;
     use nn_shared::theme::ThemeChoice;
 
