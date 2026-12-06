@@ -1,3 +1,34 @@
+npp (0.11.0-1) unstable; urgency=medium
+
+  * A style carries its own face. A `stylers.xml` writes a category's
+    `fontName` and `fontSize` on its row and neither was modelled, so a file
+    Notepad++ wrote lost both the next time this build saved it; both are read,
+    offered in the Style Configurator's row (`F` walks the families the machine
+    has, `S` steps the size from ten points down to none) and written back in
+    Notepad++'s spelling. A row's background, face and size are kept as the row
+    had them, so editing one no longer rebuilds the other two.
+  * The window draws the family. Each run a table marks is shaped in that
+    family, so a comment in `DejaVu Sans Mono` sits beside a keyword in the
+    document's own face, and a family nothing has installed falls back to the
+    document's rather than being refused or substituted.
+  * The size is read, edited and saved but not drawn, and the reference says
+    why rather than leaving it to be discovered: one buffer has one metric, and
+    a second size on a line would take a buffer per size, a row whose height
+    depends on the runs it holds, and a caret no longer one width per column.
+  * Extensions and words of your own for a built-in language, in both
+    front-ends: a section of `langs-user.txt` beside `settings.txt`, and a
+    Preferences row that adds a suffix or a keyword to the language in front and
+    puts every tab wearing it back on it. A note on a line it cannot read is
+    printed and the rest is kept.
+  * A UTF-16 file with no byte-order mark opens as UTF-16, in either byte order.
+    The shape of the bytes -- a zero in every other position with text between,
+    four of them at least, the side they land on naming the order -- is read
+    before UTF-8 is tried, because such a file validates as UTF-8 and used to
+    open with a hole between every letter. A file the shape speaks for is now
+    decoded by `from_file` rather than streamed, so no NUL reaches the rope.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Sun, 06 Dec 2026 02:46:00 +0100
+
 npp (0.10.0-1) unstable; urgency=medium
 
   * MS-DOS Style is a language, and a `.nfo` opens as CP437: the vertical bar,
