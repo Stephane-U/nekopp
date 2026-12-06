@@ -2,6 +2,11 @@
 /target/
 /dist/
 
+# A running copy of the newest build, refreshed by `packaging/latest.sh` so the
+# editor can be tried without reading `target/release` or the last release's
+# AppImage. Built here, never checked in.
+/latest_version/
+
 # The bench writes the frame it drew as a PPM when it is handed a path to write
 # it to. A dump is a picture of one run, not source.
 *.ppm

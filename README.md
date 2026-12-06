@@ -89,6 +89,17 @@ rasteriser.
 cargo test
 ```
 
+A working build of the newest commit is written to `latest_version/` by:
+
+```sh
+packaging/latest.sh
+```
+
+It builds the shipped profile and copies `npp`, `npp-tui` and `npp-mcp` there
+with a `VERSION` line naming the commit, so the newest build is one directory
+away rather than inside `target/release`. The folder is git-ignored: it holds
+whatever this machine last built.
+
 ## Packaging
 
 ```sh
