@@ -684,6 +684,27 @@ impl MenuBar {
         self.title_widths[index] + 2.0 * TITLE_PADDING
     }
 
+    /// Whether the buttons fit beside the titles.
+    ///
+    /// The bar's left side is the menus and its right side the buttons, and they
+    /// are laid out from opposite edges with nothing between them. A language
+    /// with longer words runs the two together -- Kiswahili says
+    /// `Programu-jalizi` where English says `Plugins`, and at a thousand pixels
+    /// the last title lands under the last button. The buttons give way: they are
+    /// shortcuts to rows the menus already hold, and a title drawn beneath a
+    /// button is a title nobody can read.
+    fn buttons_fit(&self, line_height: f32, width: f32) -> bool {
+        if !self.buttons {
+            return false;
+        }
+        let Some(last) = self.title_widths.len().checked_sub(1) else {
+            return true;
+        };
+        let titles_right = self.title_left(last) + self.title_width(last);
+        let buttons_left = width - MENU_BUTTONS.len() as f32 * self.button_size(line_height);
+        titles_right <= buttons_left
+    }
+
     /// Shows or hides the buttons at the right end of the bar.
     pub fn set_buttons(&mut self, on: bool) {
         if self.buttons != on {
@@ -715,7 +736,7 @@ impl MenuBar {
 
     /// The button under `(x, y)`, if the buttons are shown and it is one.
     fn button_at(&self, x: f32, y: f32, line_height: f32, width: f32) -> Option<usize> {
-        if !self.buttons || y >= self.height(line_height) {
+        if y >= self.height(line_height) || !self.buttons_fit(line_height, width) {
             return None;
         }
         let size = self.button_size(line_height);
@@ -1277,8 +1298,9 @@ impl MenuBar {
         // The buttons at the right end, in the same highlight the open menu's
         // title wears: one hover colour in the bar, so a pointer can be seen on
         // either kind of target.
+        let drawn = self.buttons_fit(line_height, width);
         for index in 0..self.button_glyphs.len() {
-            if self.hover_button == Some(index) {
+            if drawn && self.hover_button == Some(index) {
                 quads.push(
                     self.button_left(index, line_height, width),
                     0.0,
@@ -1387,6 +1409,9 @@ impl MenuBar {
                 default_color: theme.menu_text.to_cosmic(),
                 custom_glyphs: &[],
             });
+        }
+        if !self.buttons_fit(line_height, width) {
+            return areas;
         }
         for (index, buffer) in self.button_glyphs.iter().enumerate() {
             // Centred in its square: the glyph is one character wide and the
@@ -1536,7 +1561,10 @@ mod tests {
         bar.prepare(&mut FontSystem::new());
         let line = 20.0;
         let height = bar.height(line);
-        let width = 800.0;
+        // Wide enough for the titles and the buttons both: at eight hundred the
+        // English titles already reach the buttons, and the buttons stand down
+        // there (see `buttons_fit`).
+        let width = 1400.0;
         // A square each, against the right edge, the close button outermost:
         // the bar's left side belongs to the menus, whose width changes with the
         // language.
@@ -1578,7 +1606,9 @@ mod tests {
     fn the_buttons_can_be_hidden_and_then_they_are_not_targets() {
         let mut bar = bar();
         bar.prepare(&mut FontSystem::new());
-        let (line, width) = (20.0, 800.0);
+        // Wide enough that the buttons are drawn at all; their absence on a
+        // narrow bar is `the_buttons_give_way_to_titles_that_do_not_fit`.
+        let (line, width) = (20.0, 1400.0);
         let middle = bar.button_left(2, line, width) + bar.height(line) / 2.0;
         // Hovering one highlights it rather than switching menus.
         assert!(bar.hover_at(middle, bar.height(line) / 2.0, line, width));
@@ -2522,6 +2552,24 @@ mod tests {
             assert!(!kind.command().is_empty());
             assert!(!kind.label().is_empty());
         }
+    }
+
+    #[test]
+    fn the_buttons_give_way_to_titles_that_do_not_fit() {
+        // The bar is menus from the left and buttons from the right. Kiswahili
+        // says `Programu-jalizi` where English says `Plugins`, and on a narrow
+        // window the last title lands under the last button -- so the buttons
+        // stand down rather than draw over a word.
+        let mut b = bar();
+        let line = 20.0;
+        assert!(b.buttons_fit(line, 2200.0), "the English bar has room");
+        for width in b.title_widths.iter_mut() {
+            *width *= 2.0;
+        }
+        assert!(!b.buttons_fit(line, 1100.0), "the longer bar has none");
+        // And a click where a button would have been finds no button, so the
+        // gone glyph is not a live target.
+        assert!(b.button_at(1090.0, 2.0, line, 1100.0).is_none());
     }
 
     #[test]
