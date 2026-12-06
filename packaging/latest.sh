@@ -13,6 +13,12 @@ cargo build --release --offline
 
 mkdir -p latest_version
 for bin in npp npp-tui npp-mcp; do
+    # Unlink first: `cp` writes into the existing file, and the kernel refuses
+    # that with "Fichier texte occupe" (ETXTBSY) while a copy of that binary is
+    # running -- which is the normal case for `latest_version/npp`. Removing the
+    # name leaves the running process on the old inode and gives the copy a new
+    # one, so a session open in the editor does not block the refresh.
+    rm -f "latest_version/$bin"
     cp "target/release/$bin" "latest_version/$bin"
 done
 
