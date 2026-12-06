@@ -14305,13 +14305,30 @@ impl State {
     /// A newer version is a question -- Install, or Later -- and everything else
     /// is a sheet with one Close button: what is being checked, what is
     /// downloading, what failed, what is installed.
+    ///
+    /// Only one of the two is up at a time. Both are centred boxes and both are
+    /// this program's, so leaving the other one showing draws two dialogs through
+    /// each other: the check's "Checking the release page..." sat under the
+    /// question that replaced it, its title across the sentence and its Close
+    /// button across Install.
     fn show_update_box(&mut self) {
         if let Some((question, answers)) = self.updates.question() {
-            self.pending_update = true;
-            self.confirm.ask(&question, &answers);
+            // Asked once. A pump per event would otherwise re-ask the same
+            // question every frame, and asking puts the keyboard back on the
+            // first answer -- a reader who had tabbed to `Later` would find it
+            // moved at the moment they pressed Enter.
+            if !self.pending_update {
+                self.about.close();
+                self.confirm.ask(&question, &answers);
+                self.pending_update = true;
+            }
             return;
         }
-        self.pending_update = false;
+        // The question is answered or gone, so the box holding it goes too.
+        if self.pending_update {
+            self.pending_update = false;
+            self.confirm.close();
+        }
         let mut lines = vec![self.tr("Check for Updates")];
         lines.push(String::new());
         lines.extend(self.updates.body());

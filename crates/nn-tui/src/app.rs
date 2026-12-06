@@ -7243,13 +7243,27 @@ impl App {
     /// A newer version is a question -- Install, or Later -- and everything else
     /// is a sheet with one Close key: what is being checked, what is
     /// downloading, what failed, what is installed.
+    ///
+    /// Only one of the two is up at a time, for the reason the window's own has:
+    /// both are centred boxes, and the sheet that said a check was running would
+    /// otherwise stay under the question that replaced it, its title through the
+    /// sentence and its Close key through Install.
     fn show_update_box(&mut self) {
         if let Some((question, answers)) = self.updates.question() {
-            self.pending_update = true;
-            self.confirm.ask(&question, &answers);
+            // Asked once: a pump per event would re-ask it and put the keyboard
+            // back on the first answer at the moment Enter is pressed.
+            if !self.pending_update {
+                self.about.close();
+                self.confirm.ask(&question, &answers);
+                self.pending_update = true;
+            }
             return;
         }
-        self.pending_update = false;
+        // The question is answered or gone, so the box holding it goes too.
+        if self.pending_update {
+            self.pending_update = false;
+            self.confirm.close();
+        }
         let lines = self.updates.body();
         self.about.show_sheet("Check for Updates", lines);
     }
