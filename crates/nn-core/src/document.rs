@@ -1715,6 +1715,8 @@ fn stream(path: &Path) -> std::io::Result<(Rope, Encoding, EolMode)> {
 /// Anything that is not UTF-8 -- a UTF-16 file, a code page, a binary -- is
 /// refused here rather than guessed at, and `Document::from_file` re-reads it
 /// the old way, because telling those apart means looking at every byte at once.
+/// A UTF-16 file with no mark is refused for being the shape of one: its bytes
+/// are valid UTF-8, which is why the check exists at all.
 struct Loader {
     builder: RopeBuilder,
     /// The bytes of this bite, with the tail of the last one in front of them.
@@ -1727,6 +1729,12 @@ struct Loader {
     bom: bool,
     /// A `\r` at the very end of a bite, waiting to see whether a `\n` follows.
     pending_cr: bool,
+    /// The first pages of the file, kept only to ask whether they are the shape
+    /// of UTF-16 with no mark.
+    sniff: Vec<u8>,
+    /// Whether that question has been answered, so a large file is counted once
+    /// rather than once per bite.
+    shape_done: bool,
     lf: usize,
     crlf: usize,
     cr: usize,
@@ -1742,6 +1750,8 @@ impl Loader {
             head_done: false,
             bom: false,
             pending_cr: false,
+            sniff: Vec::new(),
+            shape_done: false,
             lf: 0,
             crlf: 0,
             cr: 0,
@@ -1764,6 +1774,26 @@ impl Loader {
             if !self.bom {
                 let head = std::mem::take(&mut self.head);
                 self.filter(&head, at_end)?;
+            }
+        }
+        // A UTF-16 file of ASCII text is valid UTF-8 -- a NUL is a character --
+        // so the streaming reader would otherwise build a rope with a hole
+        // between every letter and never ask `Encoding::detect`. The shape is
+        // the same one `detect` reads, over the same window, and a file that has
+        // it is refused here so that `from_file` re-reads it whole and decodes
+        // it properly.
+        if !self.shape_done {
+            let room = Encoding::UTF16_SNIFF.saturating_sub(self.sniff.len());
+            let take = room.min(bytes.len());
+            self.sniff.extend_from_slice(&bytes[..take]);
+            if self.sniff.len() >= Encoding::UTF16_SNIFF || at_end {
+                self.shape_done = true;
+                if Encoding::utf16_shape(&self.sniff).is_some() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "UTF-16 without a byte-order mark",
+                    ));
+                }
             }
         }
         self.filter(bytes, at_end)

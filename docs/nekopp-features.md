@@ -3089,7 +3089,7 @@ the reverse.
 | ANSI | Windows-1252, which is what Notepad++ means by ANSI |
 | UTF-8 | No byte-order mark |
 | UTF-8-BOM | With a byte-order mark, for tools that demand one |
-| UTF-16 BE BOM / LE BOM | Both byte orders, always with a mark |
+| UTF-16 BE BOM / LE BOM | Both byte orders; a save writes the mark, and a file written without one is still read as what it is |
 | Character sets | 41 single-byte code pages in 13 script groups |
 
 The 13 character-set groups are Arabic, Baltic, Celtic, Cyrillic, Central
@@ -3105,6 +3105,36 @@ encoding was guessed wrong is recovered. "Convert to ..." re-encodes the text in
 memory, so the next save writes different bytes. A character that the target
 encoding cannot represent is written as a substitution rather than silently
 dropped, and the status bar reports how many were replaced.
+
+Autodetection runs once, when a file opens, and it is an order rather than a
+list: each rule is ranked by how much its evidence is worth.
+
+1. **A byte-order mark.** `EF BB BF`, `FF FE`, `FE FF`: the writer put it there
+   to be found.
+2. **The shape of UTF-16 with no mark.** A zero byte in every other position,
+   text between, is the bytes proving what they are -- four of them at least,
+   because a file that merely holds a NUL or two is ordinary and is not this. It
+   is asked *before* UTF-8 because such a file is valid UTF-8 -- a NUL is a
+   character -- which is how it used to open as text with a hole between every
+   letter. The two byte orders put the zeros on opposite sides, so the side they
+   land on names the order. A file whose characters have no zero byte at all,
+   mostly CJK, reads plausibly either way and is left to the menu.
+3. **Valid UTF-8**, which is a proof that the bytes are UTF-8.
+4. **A declaration the file makes about itself** -- an XML `encoding=`, an HTML
+   `meta charset`, a vim or Emacs modeline, Python's `# coding:` -- and then the
+   language's own default. Statements rather than proofs: a file can be wrong
+   about what it is.
+5. **The four multi-byte layouts**: Shift-JIS from its kana, EUC-KR from
+   syllables that cannot be anything else, GB2312 against Big5 on the one byte
+   pattern that differs. Guesses about a file that says nothing.
+6. **Windows-1252 against ISO 8859-1** on the eleven bytes that differ, and then
+   ISO 8859-1, which can represent any byte sequence without loss.
+
+The second rule reads four kilobytes, once, over the bytes already in memory,
+and decodes nothing: it counts where the zeros and the characters fall. Saving
+writes the byte-order mark of the encoding in force, so a UTF-16 file that
+arrived without one is written back with one -- the mark is what makes the next
+open certain, rather than a shape to be recognised again.
 
 ### Line endings
 

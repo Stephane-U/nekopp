@@ -48,9 +48,14 @@ pub enum Encoding {
     Utf8,
     /// UTF-8 preceded by `EF BB BF`.
     Utf8Bom,
-    /// UTF-16 little-endian, preceded by `FF FE`.
+    /// UTF-16 little-endian.
+    ///
+    /// `FF FE` in front of the text is what a save writes, and what
+    /// [`Encoding::detect`] trusts before it looks at anything else. The mark
+    /// is not required to *read* one: a file written without it has its zero
+    /// bytes in every other position, which is the shape `detect` recognises.
     Utf16Le,
-    /// UTF-16 big-endian, preceded by `FE FF`.
+    /// UTF-16 big-endian, for the same reading in the other byte order.
     Utf16Be,
     /// Shift-JIS, read as Windows-31J: the Japanese set.
     ShiftJis,
@@ -146,13 +151,26 @@ impl Encoding {
 
     /// Identifies the encoding of `bytes`.
     ///
-    /// A BOM is authoritative. Without one we accept UTF-8 if it validates,
-    /// then take a declaration the file makes about itself, then look for the
-    /// shape of one of the four multi-byte sets, and fall back to Latin-1, which
-    /// can represent any byte sequence without loss. The order is the order of
-    /// how much the evidence is worth: a mark and a valid UTF-8 sequence are
-    /// proofs, a declaration is a statement, and the multi-byte layouts are the
-    /// best guess available for a file that says nothing.
+    /// The order is the order of how much each rule's evidence is worth:
+    ///
+    /// 1. A byte-order mark. The writer put it there to be found.
+    /// 2. The shape of UTF-16 without a mark: a zero byte in every other
+    ///    position and text between. That is a proof about the bytes, and it has
+    ///    to be asked before UTF-8 -- a UTF-16 file of ASCII text *is* valid
+    ///    UTF-8, because a NUL is a character, which is exactly how such a file
+    ///    used to open as text with a hole between every letter.
+    /// 3. Valid UTF-8, which is a proof that the bytes are UTF-8.
+    /// 4. A declaration the file makes about itself. A statement, not a proof:
+    ///    a file can be wrong about what it is.
+    /// 5. The language's hint, which is the same kind of statement.
+    /// 6. The four multi-byte layouts, whose byte shapes are the best guess
+    ///    available for a file that says nothing.
+    /// 7. Windows-1252 against ISO 8859-1 on the eleven bytes that differ, then
+    ///    Latin-1, which can represent any byte sequence without loss.
+    ///
+    /// The second step reads four kilobytes, once, on the bytes already in
+    /// memory, and decodes nothing: it counts where the zeros and the characters
+    /// fall, which is what makes it cheap enough to always run.
     pub fn detect(bytes: &[u8]) -> Self {
         Encoding::detect_with(bytes, None)
     }
@@ -163,9 +181,9 @@ impl Encoding {
     /// (CP437), because a release note is written in it, and a byte in the
     /// drawable range is that language's frame rather than the Windows-1252
     /// punctuation the last two rules would read it as. It ranks where a
-    /// declaration does -- below a BOM and below valid UTF-8, both of which are
-    /// proofs about the bytes rather than about the kind of file, and above the
-    /// multi-byte layouts, which are guesses.
+    /// declaration does -- below the three proofs about the bytes (a mark, the
+    /// shape of UTF-16, and valid UTF-8), and above the multi-byte layouts,
+    /// which are guesses.
     pub fn detect_with(bytes: &[u8], hint: Option<Encoding>) -> Self {
         if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
             return Encoding::Utf8Bom;
@@ -175,6 +193,16 @@ impl Encoding {
         }
         if bytes.starts_with(&[0xFE, 0xFF]) {
             return Encoding::Utf16Be;
+        }
+        // A mark is the writer's statement; this is the reader's proof, and it
+        // is the one rule that has to stand in front of the UTF-8 check: a
+        // UTF-16 file of ASCII text is NULs in every other byte, and a NUL is a
+        // valid UTF-8 character, so validating first opens the file as text with
+        // a hole between every letter. It ranks under the mark because a mark is
+        // deliberate and a shape can be a coincidence in a binary; it ranks over
+        // everything else because none of the other rules is a proof.
+        if let Some(order) = Encoding::utf16_shape(bytes) {
+            return order;
         }
         if std::str::from_utf8(bytes).is_ok() {
             return Encoding::Utf8;
@@ -208,6 +236,58 @@ impl Encoding {
             return Encoding::CodePage(CodePage::Windows1252);
         }
         Encoding::CodePage(CodePage::Iso8859_1)
+    }
+
+    /// The byte order `bytes` are written in, when their shape says so with no
+    /// mark to say it.
+    ///
+    /// Text in UTF-16 has a zero byte in every other position, because its
+    /// characters are mostly below `U+0100`, and the two byte orders put those
+    /// zeros on opposite sides: `A\0B\0` is little-endian and `\0A\0B` is
+    /// big-endian. Four zeros on one side and four printable characters on the
+    /// other is eight characters of text, and a binary that arranged itself that
+    /// way for eight bytes would be a one-in-2^64 accident -- but the fourth
+    /// zero is the point at which the coincidence stops being the explanation,
+    /// which is why the refusal below a run is part of the rule and not a
+    /// rounding: an ordinary binary holds a NUL or two, and a file with one NUL
+    /// in it is not a file with a NUL between every character.
+    ///
+    /// The zero side may hold a few zeros itself -- an astral character is two
+    /// surrogates and one of its four bytes is zero, and a file can end in a
+    /// binary tail -- so the rule allows one in sixty-four of the window. What
+    /// it will not do is read a file whose characters have no zero byte at all:
+    /// mostly CJK, whose high bytes are printable ASCII and whose low bytes are
+    /// often nonzero. Such a file reads plausibly in either order, so the shape
+    /// leaves it to the Encoding menu rather than guessing half the time.
+    ///
+    /// Four kilobytes, not the whole buffer, and no decoding: the answer is in
+    /// the first page of text, and a large file should not be walked twice to
+    /// learn what its first line already said.
+    pub(crate) fn utf16_shape(bytes: &[u8]) -> Option<Encoding> {
+        let window = &bytes[..bytes.len().min(Self::UTF16_SNIFF)];
+        if window.len() < 2 * Self::UTF16_ENOUGH {
+            return None;
+        }
+        let mut zeros = [0usize; 2];
+        let mut text = [0usize; 2];
+        for (at, &byte) in window.iter().enumerate() {
+            let side = at % 2;
+            if byte == 0 {
+                zeros[side] += 1;
+            } else if Self::is_text_byte(byte) {
+                text[side] += 1;
+            }
+        }
+        let allowance = window.len() / Self::UTF16_TEXT_SIDE_ALLOWANCE;
+        // Little-endian puts the character first and the zero second, which is
+        // the order Windows writes and so the one asked first.
+        if zeros[1] >= Self::UTF16_ENOUGH && text[0] >= Self::UTF16_ENOUGH && zeros[0] <= allowance {
+            return Some(Encoding::Utf16Le);
+        }
+        if zeros[0] >= Self::UTF16_ENOUGH && text[1] >= Self::UTF16_ENOUGH && zeros[1] <= allowance {
+            return Some(Encoding::Utf16Be);
+        }
+        None
     }
 
     /// The multi-byte set `bytes` are written in, when the shape of the bytes
@@ -279,6 +359,36 @@ fn has_windows1252_byte(bytes: &[u8]) -> bool {
     bytes
         .iter()
         .any(|&byte| matches!(byte, 0x80 | 0x82..=0x8C | 0x8E | 0x91..=0x9C | 0x9E | 0x9F))
+}
+
+/// How many zero bytes on one side of the pairs, and how many characters on the
+/// other, make a file UTF-16-shaped.
+///
+/// Four, not one: a NUL is ordinary in a binary, and a file that holds one is
+/// not a file with a NUL between every character. Eight bytes of text is also
+/// short enough that an ordinary `hello` written on Windows is still read.
+pub(crate) const UTF16_ENOUGH: usize = 4;
+
+/// How much of the file the shape is read from.
+///
+/// The same four kilobytes a declaration is read from, for the same reason: the
+/// answer is in the first page, and a large file should not be walked twice.
+pub(crate) const UTF16_SNIFF: usize = 4096;
+
+/// How many zeros the character side may hold, as a fraction of the window.
+///
+/// One in sixty-four: an astral character spends one zero per four bytes, and a
+/// file can end in a binary tail. A file whose characters are *made* of zeros is
+/// the other byte order read backwards, and that is what this refuses.
+const UTF16_TEXT_SIDE_ALLOWANCE: usize = 64;
+
+/// Whether `byte` is text in the sense the UTF-16 shape cares about.
+///
+/// The ASCII a Windows text file is made of, and the three whitespace controls.
+/// Anything else on the character side is neither evidence for the shape nor
+/// against it: an accented letter is one non-zero byte in a pair of them.
+fn is_text_byte(byte: u8) -> bool {
+    matches!(byte, b'\t' | b'\n' | b'\r') || (0x20..0x7F).contains(&byte)
 }
 
 /// The encoding a document declares about itself in its first bytes.
@@ -701,6 +811,112 @@ mod tests {
     #[test]
     fn detects_plain_utf8() {
         assert_eq!(Encoding::detect("héllo".as_bytes()), Encoding::Utf8);
+    }
+
+    /// `text` as UTF-16 in `order`, with no byte-order mark.
+    fn utf16(text: &str, order: Encoding) -> Vec<u8> {
+        let mut out = Vec::new();
+        for unit in text.encode_utf16() {
+            out.extend_from_slice(&if order == Encoding::Utf16Be {
+                unit.to_be_bytes()
+            } else {
+                unit.to_le_bytes()
+            });
+        }
+        out
+    }
+
+    #[test]
+    fn utf16_without_a_mark_is_read_from_the_shape_of_its_bytes() {
+        let text = "a file from a Windows share\nline two\n";
+        let le = utf16(text, Encoding::Utf16Le);
+        let be = utf16(text, Encoding::Utf16Be);
+        // The reason the shape is asked before the UTF-8 check: a NUL is a
+        // character, so both of these files are valid UTF-8 and used to open as
+        // text with a hole between every letter.
+        assert!(std::str::from_utf8(&le).is_ok());
+        assert!(std::str::from_utf8(&be).is_ok());
+        assert_eq!(Encoding::detect(&le), Encoding::Utf16Le);
+        assert_eq!(Encoding::detect(&be), Encoding::Utf16Be);
+        // The side the zeros land on is the byte order, and what is detected
+        // decodes to the text that was written.
+        assert_ne!(Encoding::detect(&le), Encoding::detect(&be));
+        assert_eq!(Encoding::Utf16Le.decode(&le), text);
+        assert_eq!(Encoding::Utf16Be.decode(&be), text);
+    }
+
+    #[test]
+    fn a_nul_or_two_is_not_a_utf16_file() {
+        // One NUL is ordinary in a binary and proves nothing: the run has to be
+        // long enough that coincidence is no longer the explanation.
+        assert_eq!(Encoding::detect(b"notes\0and more notes\n"), Encoding::Utf8);
+        assert_eq!(Encoding::detect(b"a\0b\0"), Encoding::Utf8);
+        // Four zeros but no text between them is not text either: the shape is
+        // a zero side *and* a character side.
+        assert_eq!(Encoding::detect(b"\0\0\0\0\0\0\0\0"), Encoding::Utf8);
+        // A header with its NULs where a binary puts them, and a length field
+        // that is only zero once.
+        assert!(!matches!(
+            Encoding::detect(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"),
+            Encoding::Utf16Le | Encoding::Utf16Be
+        ));
+        // A short file is left alone rather than guessed at: two characters of
+        // UTF-16 are two zeros, under the run that makes it a proof.
+        assert_eq!(Encoding::detect(b"h\0i\0"), Encoding::Utf8);
+    }
+
+    #[test]
+    fn the_mark_outranks_the_shape_and_the_shape_outranks_a_hint() {
+        let oem = Some(Encoding::CodePage(CodePage::Oem437));
+        let le = utf16("hello, world\n", Encoding::Utf16Le);
+        // A proof about the bytes outranks what the kind of file says, which is
+        // where a declaration and a hint already stood.
+        assert_eq!(Encoding::detect_with(&le, oem), Encoding::Utf16Le);
+        // And a mark outranks the shape: it is the writer's own word, and the
+        // shape is a reading of bytes the writer did not label.
+        let mut marked = vec![0xFF, 0xFE];
+        marked.extend_from_slice(&utf16("hello, world\n", Encoding::Utf16Be));
+        assert_eq!(Encoding::detect(&marked), Encoding::Utf16Le);
+    }
+
+    #[test]
+    fn a_utf16_file_on_disk_is_not_streamed_through_as_utf8() {
+        // The reader's case rather than the decoder's: `from_file` streams the
+        // file when its bytes are valid UTF-8, and a UTF-16 file of ASCII text
+        // is exactly that, so the streamer has to notice the shape and hand the
+        // bytes to `detect` instead. Without the check in the loader this file
+        // opens with a NUL between every letter.
+        let path = std::env::temp_dir().join(format!(
+            "npp-utf16-shape-{}-{}.txt",
+            std::process::id(),
+            std::line!()
+        ));
+        let text = "a file from a share\nand its second line\n";
+        std::fs::write(&path, utf16(text, Encoding::Utf16Le)).expect("the file");
+        let doc = crate::Document::from_file(&path).expect("the document");
+        assert_eq!(doc.encoding(), Encoding::Utf16Le);
+        assert_eq!(doc.line(0), "a file from a share");
+        assert_eq!(doc.line(1), "and its second line");
+        // And the other byte order, on its own file.
+        std::fs::write(&path, utf16(text, Encoding::Utf16Be)).expect("the file");
+        let doc = crate::Document::from_file(&path).expect("the document");
+        assert_eq!(doc.encoding(), Encoding::Utf16Be);
+        assert_eq!(doc.line(0), "a file from a share");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_document_of_utf16_without_a_mark_opens_as_its_text() {
+        // The reader's case end to end: the tab shows the lines, not a NUL
+        // between every character, and the status bar names the byte order.
+        let text = "one line\na second line\n";
+        let doc = crate::Document::from_bytes(&utf16(text, Encoding::Utf16Le));
+        assert_eq!(doc.encoding(), Encoding::Utf16Le);
+        assert_eq!(doc.line(0), "one line");
+        assert_eq!(doc.line(1), "a second line");
+        // The shape decides the text, not the line endings: the bytes carry LF,
+        // which is what the document reports.
+        assert_eq!(doc.eol(), crate::EolMode::Lf);
     }
 
     #[test]
