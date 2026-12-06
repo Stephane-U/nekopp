@@ -714,7 +714,7 @@ fn main() {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default();
-        match Catalog::load(Some(dir), &file) {
+        match Catalog::load(&[dir.to_path_buf()], &file) {
             Ok(catalog) => {
                 // Every widget that can draw a word gets the same catalog, which
                 // is what `Main::apply_language` does: a screenshot where the
@@ -730,7 +730,7 @@ fn main() {
             }
             Err(error) => eprintln!("bench: {error}"),
         }
-        prefs.set_languages(&Catalog::languages(Some(dir)));
+        prefs.set_languages(&Catalog::languages(&[dir.to_path_buf()]));
     }
     if flags.menu {
         menu.click(2.0, 2.0, view.line_height(), 900.0);
@@ -909,7 +909,7 @@ fn main() {
     }
     if flags.prefs_lang {
         // The Language row, with the list the editor would have found.
-        prefs.set_languages(&Catalog::languages(None));
+        prefs.set_languages(&Catalog::languages(&[nn_shared::i18n::source_localization()]));
         prefs.open(&Settings {
             language: flags.lang.clone(),
             ..Settings::default()
@@ -929,7 +929,7 @@ fn main() {
     }
     if flags.lang_picker {
         // The language list, open on the language in force.
-        prefs.set_languages(&Catalog::languages(None));
+        prefs.set_languages(&Catalog::languages(&[nn_shared::i18n::source_localization()]));
         prefs.open(&Settings {
             language: flags.lang.clone(),
             ..Settings::default()

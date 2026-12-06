@@ -3071,7 +3071,7 @@ mod tests {
         // The trap this exists for: a command named after a menu word. "Undo"
         // is a catalog entry, and a translated plugin row would name a command
         // the plugin does not have.
-        let italian = crate::i18n::Catalog::load(None, "italian.xml").expect("italian.xml");
+        let italian = crate::i18n::Catalog::load(&[nn_shared::i18n::source_localization()], "italian.xml").expect("italian.xml");
         let mut b = bar();
         b.set_catalog(Some(italian));
         b.set_plugins(&plugins(&[("JSON", true, &["Undo", "Minify"])]));
@@ -3097,7 +3097,7 @@ mod tests {
         // the bundled copy. The manager row is the only plugin row left that
         // carries a translated verb, so a catalog that missed it would put an
         // English word inside an otherwise Italian dropdown.
-        let italian = crate::i18n::Catalog::load(None, "italian.xml").expect("italian.xml");
+        let italian = crate::i18n::Catalog::load(&[nn_shared::i18n::source_localization()], "italian.xml").expect("italian.xml");
         let mut b = bar();
         b.set_catalog(Some(italian));
         assert_eq!(b.menus[PLUGIN_MENU].items[0].label, "Gestisci i plugin...");
@@ -3167,15 +3167,15 @@ mod tests {
     /// and "Fold All" inside, because the translation file predates the row.
     /// Nothing in the bar may fall back to English except a proper noun.
     #[test]
-    fn every_bundled_language_translates_every_menu_label() {
+    fn every_complete_language_translates_every_menu_label() {
         let bar = bar();
-        for (file, source) in crate::i18n::BUNDLED {
-            let catalog = Catalog::parse(None, source).expect(file);
+        for (file, source) in crate::i18n::source_files() {
+            let catalog = Catalog::parse(None, &source).expect(&file);
             // A draft -- imported from Notepad++ -- translates what Notepad++
             // had a row for and reads English elsewhere, which is the state
             // Notepad++ ships its own files in. Only a file that claims to be
             // complete is held to the whole bar.
-            if !crate::i18n::COMPLETE.contains(file) {
+            if !crate::i18n::COMPLETE.contains(&file.as_str()) {
                 continue;
             }
             let missing: Vec<&str> = bar
@@ -3188,18 +3188,18 @@ mod tests {
         }
     }
 
-    /// A bundled draft still has to be worth listing.
+    /// A draft still has to be worth listing.
     ///
     /// A file that parses and translates nothing is a row in the Languages menu
     /// that changes no word of the window; this is the check that the import
     /// worked rather than produced an empty shell.
     #[test]
-    fn every_bundled_draft_translates_something() {
-        for (file, source) in crate::i18n::BUNDLED {
-            if crate::i18n::COMPLETE.contains(file) {
+    fn every_draft_translates_something() {
+        for (file, source) in crate::i18n::source_files() {
+            if crate::i18n::COMPLETE.contains(&file.as_str()) {
                 continue;
             }
-            let catalog = Catalog::parse(None, source).expect(file);
+            let catalog = Catalog::parse(None, &source).expect(&file);
             let translated = bar()
                 .english_labels()
                 .into_iter()

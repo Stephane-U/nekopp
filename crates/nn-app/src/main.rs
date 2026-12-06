@@ -3134,15 +3134,15 @@ impl State {
     /// status bar. Refusing to start over a broken translation would cost the
     /// user their editor for a cosmetic fault.
     fn apply_language(&mut self) {
-        let dir = nn_app::paths::config_file("localization");
-        self.prefs.set_languages(&Catalog::languages(dir.as_deref()));
+        let dirs = nn_core::paths::localization_dirs();
+        self.prefs.set_languages(&Catalog::languages(&dirs));
         // The Settings menu's Languages submenu is the same list, so it is
         // rebuilt here rather than kept beside it: a localization dropped in
         // while the editor runs is a row the next redraw shows.
         let offered = self.prefs.languages().to_vec();
         self.menu.set_interface_languages(&offered);
         let catalog = match self.settings.language.as_deref() {
-            Some(file) => match Catalog::load(dir.as_deref(), file) {
+            Some(file) => match Catalog::load(&nn_core::paths::localization_dirs(), file) {
                 Ok(catalog) => Some(catalog),
                 Err(error) => {
                     self.status

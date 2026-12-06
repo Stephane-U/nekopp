@@ -1815,8 +1815,8 @@ mod tests {
     fn a_translated_title_is_pressed_by_its_own_accented_letter() {
         // The real French catalogue, not a fixture: `Édition` is pressed by `É`,
         // which a terminal sends as an escape and the two bytes of `é`.
-        let xml = nn_shared::i18n::bundled("french.xml").expect("french");
-        let catalog = Catalog::parse(None, xml).expect("a catalogue");
+        let dir = nn_shared::i18n::source_localization();
+        let catalog = Catalog::load(&[dir], "french.xml").expect("a catalogue");
         let mut menus = bar();
         menus.set_catalog(Some(catalog));
         assert_eq!(menus.titles()[1], "Édition");

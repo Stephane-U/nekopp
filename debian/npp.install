@@ -3,3 +3,4 @@ target/release/npp-tui usr/bin/
 target/release/npp-mcp usr/bin/
 packaging/npp.desktop usr/share/applications/
 LICENSE usr/share/doc/npp/
+localization/*.xml usr/share/npp/localization/

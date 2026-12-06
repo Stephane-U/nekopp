@@ -578,7 +578,7 @@ mod tests {
     fn the_state_word_follows_the_language() {
         let mut list = manager();
         list.open(rows());
-        list.set_catalog(Some(crate::i18n::Catalog::load(None, "french.xml").expect("french")));
+        list.set_catalog(Some(crate::i18n::Catalog::load(&[nn_shared::i18n::source_localization()], "french.xml").expect("french")));
         assert_eq!(list.title(), "Gestionnaire de plugins");
         assert_eq!(
             list.hint(),

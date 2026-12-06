@@ -579,7 +579,7 @@ mod tests {
         let mut list = dialog();
         list.open(&[]);
         list.set_catalog(Some(
-            crate::i18n::Catalog::load(None, "french.xml").expect("french"),
+            crate::i18n::Catalog::load(&[nn_shared::i18n::source_localization()], "french.xml").expect("french"),
         ));
         assert_eq!(list.title(), "Boutons de la barre d'outils");
         assert_eq!(list.hint(), "Espace affiche ou masque, Échap ferme");

@@ -60,17 +60,17 @@ mod coverage_tests {
     /// the dialogs. A language that covers the menus and not the panel says
     /// "Fichier" at the top of the window and "Preferences" in the middle of it.
     #[test]
-    fn every_bundled_language_translates_every_window_label() {
+    fn every_complete_language_translates_every_window_label() {
         let labels = chrome_labels();
         assert!(labels.len() > 80, "{} labels", labels.len());
-        for (file, source) in BUNDLED {
+        for (file, source) in crate::i18n::source_files() {
             // The drafts are held to the menu bar, which is where a reader
             // notices; this test is about the complete ones, where a window in
             // two languages is the fault it exists to catch.
-            if !crate::i18n::COMPLETE.contains(file) {
+            if !crate::i18n::COMPLETE.contains(&file.as_str()) {
                 continue;
             }
-            let catalog = Catalog::parse(None, source).expect(file);
+            let catalog = Catalog::parse(None, &source).expect(&file);
             let missing: Vec<&str> = labels
                 .iter()
                 .copied()
@@ -87,13 +87,16 @@ mod coverage_tests {
 
     /// A draft is not a claim about the window, only that its file is real.
     #[test]
-    fn a_bundled_draft_parses_and_names_itself() {
-        for (file, source) in BUNDLED {
-            if crate::i18n::COMPLETE.contains(file) {
+    fn a_draft_parses_and_names_itself() {
+        for (file, source) in crate::i18n::source_files() {
+            if crate::i18n::COMPLETE.contains(&file.as_str()) {
                 continue;
             }
-            let catalog = Catalog::parse(None, source).expect(file);
-            assert!(catalog.translates("File"), "{file} does not translate the File menu");
+            let catalog = Catalog::parse(None, &source).expect(&file);
+            assert!(
+                catalog.translates("File"),
+                "{file} does not translate the File menu"
+            );
         }
     }
 }

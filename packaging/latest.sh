@@ -22,6 +22,12 @@ for bin in npp npp-tui npp-mcp; do
     cp "target/release/$bin" "latest_version/$bin"
 done
 
+# The translations travel beside the binaries rather than inside them: the
+# editor looks in `<its own directory>/localization` before its configuration
+# directory, so a copy here is the one it reads.
+rm -rf latest_version/localization
+cp -r localization latest_version/localization
+
 {
     printf 'version %s\n' "$(./latest_version/npp --version | head -1)"
     printf 'commit  %s %s\n' "$(git rev-parse --short HEAD)" "$(git log -1 --pretty=%s)"

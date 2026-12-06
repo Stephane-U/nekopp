@@ -632,7 +632,7 @@ mod tests {
         let mut d = dialog();
         d.open(Hash::Md5);
         d.set_catalog(Some(
-            crate::i18n::Catalog::load(None, "french.xml").expect("french"),
+            crate::i18n::Catalog::load(&[nn_shared::i18n::source_localization()], "french.xml").expect("french"),
         ));
         assert_eq!(d.button_label(), "Copier");
         assert_eq!(d.field_row(), "le document");

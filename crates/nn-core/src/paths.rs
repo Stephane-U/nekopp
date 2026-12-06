@@ -54,6 +54,30 @@ pub fn config_file(name: &str) -> Option<PathBuf> {
     Some(config_app_dir()?.join(name))
 }
 
+/// The directories a localization is looked for in, in the order that decides
+/// which copy wins.
+///
+/// Three places, and the reasons differ. The user's own directory comes first
+/// because a translation a reader edits has to be the one in force -- that is
+/// what makes a file correctable without a rebuild. Beside the executable comes
+/// second, which is where an AppImage or a hand-unpacked tarball carries its
+/// files. Third is the layout a package manager installs: the binary sits in
+/// `bin/` and its data in `share/npp/`, one level over.
+///
+/// None of them exists in every installation, and a missing directory is not an
+/// error: the editor then speaks English, which is the one language compiled in.
+pub fn localization_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(config) = config_file("localization") {
+        dirs.push(config);
+    }
+    if let Some(exe) = std::env::current_exe().ok().as_deref().and_then(Path::parent) {
+        dirs.push(exe.join("localization"));
+        dirs.push(exe.join("../share/npp/localization"));
+    }
+    dirs
+}
+
 /// Moves a pre-rename configuration directory into place, once.
 ///
 /// The rename from `npp-rs` to `npp` would otherwise present every existing user

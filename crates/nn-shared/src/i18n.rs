@@ -72,7 +72,7 @@
 //! asks this module whether every bundled language covers them.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use nn_core::xml;
 
@@ -142,14 +142,12 @@ pub struct Language {
     pub file: String,
 }
 
-/// The translations that ship inside the binary.
-///
-/// `(file name, source)`. The file name is what the settings file records and
-/// what [`Catalog::load`] looks up, so it must not change between releases: a
-/// user who picked `german.xml` would silently fall back to English.
+
+
+
 /// The bundled translations that translate every label.
 ///
-/// The others are drafts: they were imported from Notepad++'s own files by
+/// The rest are drafts: they were imported from Notepad++'s own files by
 /// `packaging/import-npp-localization.py`, so they carry the labels Notepad++
 /// had a row for -- between 67 and 291 of the 668 -- and read English for the
 /// rest. A complete translation is a promise that the window speaks one
@@ -184,391 +182,39 @@ pub const COMPLETE: &[&str] = &[
     "ukrainian.xml",
 ];
 
-pub const BUNDLED: &[(&str, &str)] = &[
-    (
-        "abkhazian.xml",
-        include_str!("../../../localization/abkhazian.xml"),
-    ),
-    (
-        "afrikaans.xml",
-        include_str!("../../../localization/afrikaans.xml"),
-    ),
-    (
-        "albanian.xml",
-        include_str!("../../../localization/albanian.xml"),
-    ),
-    (
-        "arabic.xml",
-        include_str!("../../../localization/arabic.xml"),
-    ),
-    (
-        "aragonese.xml",
-        include_str!("../../../localization/aragonese.xml"),
-    ),
-    (
-        "aranese.xml",
-        include_str!("../../../localization/aranese.xml"),
-    ),
-    (
-        "azerbaijani.xml",
-        include_str!("../../../localization/azerbaijani.xml"),
-    ),
-    (
-        "basque.xml",
-        include_str!("../../../localization/basque.xml"),
-    ),
-    (
-        "belarusian.xml",
-        include_str!("../../../localization/belarusian.xml"),
-    ),
-    (
-        "bengali.xml",
-        include_str!("../../../localization/bengali.xml"),
-    ),
-    (
-        "bosnian.xml",
-        include_str!("../../../localization/bosnian.xml"),
-    ),
-    (
-        "breton.xml",
-        include_str!("../../../localization/breton.xml"),
-    ),
-    (
-        "bulgarian.xml",
-        include_str!("../../../localization/bulgarian.xml"),
-    ),
-    (
-        "catalan.xml",
-        include_str!("../../../localization/catalan.xml"),
-    ),
-    (
-        "chinese-simplified.xml",
-        include_str!("../../../localization/chinese-simplified.xml"),
-    ),
-    (
-        "chinese-traditional.xml",
-        include_str!("../../../localization/chinese-traditional.xml"),
-    ),
-    (
-        "corsican.xml",
-        include_str!("../../../localization/corsican.xml"),
-    ),
-    (
-        "croatian.xml",
-        include_str!("../../../localization/croatian.xml"),
-    ),
-    (
-        "czech.xml",
-        include_str!("../../../localization/czech.xml"),
-    ),
-    (
-        "danish.xml",
-        include_str!("../../../localization/danish.xml"),
-    ),
-    (
-        "dutch.xml",
-        include_str!("../../../localization/dutch.xml"),
-    ),
-    (
-        "esperanto.xml",
-        include_str!("../../../localization/esperanto.xml"),
-    ),
-    (
-        "estonian.xml",
-        include_str!("../../../localization/estonian.xml"),
-    ),
-    (
-        "extremaduran.xml",
-        include_str!("../../../localization/extremaduran.xml"),
-    ),
-    (
-        "farsi.xml",
-        include_str!("../../../localization/farsi.xml"),
-    ),
-    (
-        "finnish.xml",
-        include_str!("../../../localization/finnish.xml"),
-    ),
-    (
-        "french.xml",
-        include_str!("../../../localization/french.xml"),
-    ),
-    (
-        "friulian.xml",
-        include_str!("../../../localization/friulian.xml"),
-    ),
-    (
-        "galician.xml",
-        include_str!("../../../localization/galician.xml"),
-    ),
-    (
-        "georgian.xml",
-        include_str!("../../../localization/georgian.xml"),
-    ),
-    (
-        "german.xml",
-        include_str!("../../../localization/german.xml"),
-    ),
-    (
-        "greek.xml",
-        include_str!("../../../localization/greek.xml"),
-    ),
-    (
-        "gujarati.xml",
-        include_str!("../../../localization/gujarati.xml"),
-    ),
-    (
-        "hebrew.xml",
-        include_str!("../../../localization/hebrew.xml"),
-    ),
-    (
-        "hindi.xml",
-        include_str!("../../../localization/hindi.xml"),
-    ),
-    (
-        "hong-kong-cantonese.xml",
-        include_str!("../../../localization/hong-kong-cantonese.xml"),
-    ),
-    (
-        "hungarian.xml",
-        include_str!("../../../localization/hungarian.xml"),
-    ),
-    (
-        "indonesian.xml",
-        include_str!("../../../localization/indonesian.xml"),
-    ),
-    (
-        "irish.xml",
-        include_str!("../../../localization/irish.xml"),
-    ),
-    (
-        "italian.xml",
-        include_str!("../../../localization/italian.xml"),
-    ),
-    (
-        "japanese.xml",
-        include_str!("../../../localization/japanese.xml"),
-    ),
-    (
-        "kabyle.xml",
-        include_str!("../../../localization/kabyle.xml"),
-    ),
-    (
-        "kannada.xml",
-        include_str!("../../../localization/kannada.xml"),
-    ),
-    (
-        "kazakh.xml",
-        include_str!("../../../localization/kazakh.xml"),
-    ),
-    (
-        "korean.xml",
-        include_str!("../../../localization/korean.xml"),
-    ),
-    (
-        "kurdish.xml",
-        include_str!("../../../localization/kurdish.xml"),
-    ),
-    (
-        "kyrgyz.xml",
-        include_str!("../../../localization/kyrgyz.xml"),
-    ),
-    (
-        "lao.xml",
-        include_str!("../../../localization/lao.xml"),
-    ),
-    (
-        "latvian.xml",
-        include_str!("../../../localization/latvian.xml"),
-    ),
-    (
-        "ligurian.xml",
-        include_str!("../../../localization/ligurian.xml"),
-    ),
-    (
-        "lithuanian.xml",
-        include_str!("../../../localization/lithuanian.xml"),
-    ),
-    (
-        "luxembourgish.xml",
-        include_str!("../../../localization/luxembourgish.xml"),
-    ),
-    (
-        "macedonian.xml",
-        include_str!("../../../localization/macedonian.xml"),
-    ),
-    (
-        "malay.xml",
-        include_str!("../../../localization/malay.xml"),
-    ),
-    (
-        "malayalam.xml",
-        include_str!("../../../localization/malayalam.xml"),
-    ),
-    (
-        "marathi.xml",
-        include_str!("../../../localization/marathi.xml"),
-    ),
-    (
-        "mongolian.xml",
-        include_str!("../../../localization/mongolian.xml"),
-    ),
-    (
-        "nepali.xml",
-        include_str!("../../../localization/nepali.xml"),
-    ),
-    (
-        "norwegian.xml",
-        include_str!("../../../localization/norwegian.xml"),
-    ),
-    (
-        "nynorsk.xml",
-        include_str!("../../../localization/nynorsk.xml"),
-    ),
-    (
-        "occitan.xml",
-        include_str!("../../../localization/occitan.xml"),
-    ),
-    (
-        "polish.xml",
-        include_str!("../../../localization/polish.xml"),
-    ),
-    (
-        "portuguese-brazil.xml",
-        include_str!("../../../localization/portuguese-brazil.xml"),
-    ),
-    (
-        "portuguese-portugal.xml",
-        include_str!("../../../localization/portuguese-portugal.xml"),
-    ),
-    (
-        "punjabi.xml",
-        include_str!("../../../localization/punjabi.xml"),
-    ),
-    (
-        "romanian.xml",
-        include_str!("../../../localization/romanian.xml"),
-    ),
-    (
-        "russian.xml",
-        include_str!("../../../localization/russian.xml"),
-    ),
-    (
-        "samogitian.xml",
-        include_str!("../../../localization/samogitian.xml"),
-    ),
-    (
-        "sardinian.xml",
-        include_str!("../../../localization/sardinian.xml"),
-    ),
-    (
-        "serbian-cyrillic.xml",
-        include_str!("../../../localization/serbian-cyrillic.xml"),
-    ),
-    (
-        "serbian.xml",
-        include_str!("../../../localization/serbian.xml"),
-    ),
-    (
-        "sinhala.xml",
-        include_str!("../../../localization/sinhala.xml"),
-    ),
-    (
-        "slovak.xml",
-        include_str!("../../../localization/slovak.xml"),
-    ),
-    (
-        "slovenian.xml",
-        include_str!("../../../localization/slovenian.xml"),
-    ),
-    (
-        "spanish-ar.xml",
-        include_str!("../../../localization/spanish-ar.xml"),
-    ),
-    (
-        "spanish.xml",
-        include_str!("../../../localization/spanish.xml"),
-    ),
-    (
-        "swahili.xml",
-        include_str!("../../../localization/swahili.xml"),
-    ),
-    (
-        "swedish.xml",
-        include_str!("../../../localization/swedish.xml"),
-    ),
-    (
-        "tagalog.xml",
-        include_str!("../../../localization/tagalog.xml"),
-    ),
-    (
-        "tajik-cyrillic.xml",
-        include_str!("../../../localization/tajik-cyrillic.xml"),
-    ),
-    (
-        "tamil.xml",
-        include_str!("../../../localization/tamil.xml"),
-    ),
-    (
-        "tatar.xml",
-        include_str!("../../../localization/tatar.xml"),
-    ),
-    (
-        "telugu.xml",
-        include_str!("../../../localization/telugu.xml"),
-    ),
-    (
-        "thai.xml",
-        include_str!("../../../localization/thai.xml"),
-    ),
-    (
-        "turkish.xml",
-        include_str!("../../../localization/turkish.xml"),
-    ),
-    (
-        "ukrainian.xml",
-        include_str!("../../../localization/ukrainian.xml"),
-    ),
-    (
-        "urdu.xml",
-        include_str!("../../../localization/urdu.xml"),
-    ),
-    (
-        "uyghur.xml",
-        include_str!("../../../localization/uyghur.xml"),
-    ),
-    (
-        "uzbek-cyrillic.xml",
-        include_str!("../../../localization/uzbek-cyrillic.xml"),
-    ),
-    (
-        "uzbek.xml",
-        include_str!("../../../localization/uzbek.xml"),
-    ),
-    (
-        "venetian.xml",
-        include_str!("../../../localization/venetian.xml"),
-    ),
-    (
-        "vietnamese.xml",
-        include_str!("../../../localization/vietnamese.xml"),
-    ),
-    (
-        "welsh.xml",
-        include_str!("../../../localization/welsh.xml"),
-    ),
-    (
-        "zulu.xml",
-        include_str!("../../../localization/zulu.xml"),
-    ),
-];
+/// Where the translations live in a source checkout.
+///
+/// For the tests that need a real file: the crate's own `localization`
+/// directory, which every build of this workspace has beside it. Nothing in a
+/// shipped binary calls this -- there the directory comes from
+/// `nn_core::paths::localization_dirs`, beside the executable or in the
+/// configuration directory.
+pub fn source_localization() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../localization")
+}
 
-/// The bundled translation called `file`, if one ships under that name.
-pub fn bundled(file: &str) -> Option<&'static str> {
-    BUNDLED
-        .iter()
-        .find(|(name, _)| *name == file)
-        .map(|(_, xml)| *xml)
+/// Every translation in the source checkout, as `(file name, contents)`.
+///
+/// The suite asks questions of all of them -- do they parse, do the complete
+/// ones cover the menu bar -- and reading them from the directory is what
+/// replaced asking the compiled-in table, once the files stopped being compiled
+/// in.
+pub fn source_files() -> Vec<(String, String)> {
+    let dir = source_localization();
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut files: Vec<(String, String)> = entries
+        .flatten()
+        .filter(|entry| entry.path().extension().and_then(|e| e.to_str()) == Some("xml"))
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let text = std::fs::read_to_string(entry.path()).ok()?;
+            Some((name, text))
+        })
+        .collect();
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    files
 }
 
 /// A loaded translation.
@@ -702,8 +348,8 @@ impl Catalog {
     /// is not a reason to have no translations: the bundled ones still load.
     /// `english.xml` beside the file is used as the id table when present, which
     /// is what makes a Notepad++-format file work.
-    pub fn load(dir: Option<&Path>, file: &str) -> Result<Self, Error> {
-        if let Some(dir) = dir {
+    pub fn load(dirs: &[PathBuf], file: &str) -> Result<Self, Error> {
+        for dir in dirs {
             let path = dir.join(file);
             if path.is_file() {
                 let target = std::fs::read_to_string(&path)
@@ -712,10 +358,7 @@ impl Catalog {
                 return Self::parse(english.as_deref(), &target);
             }
         }
-        match bundled(file) {
-            Some(source) => Self::parse(None, source),
-            None => Err(Error::Io(format!("{file}: no such localization"))),
-        }
+        Err(Error::Io(format!("{file}: no such localization")))
     }
 
     /// Every localization available, sorted by English name.
@@ -725,13 +368,12 @@ impl Catalog {
     /// beside the settings is a deliberate act and outranks what we ship.
     /// `english.xml` is skipped either way -- it is the reference file, not a
     /// translation, and offering it would give a language that changes nothing.
-    pub fn languages(dir: Option<&Path>) -> Vec<Language> {
+    pub fn languages(dirs: &[PathBuf]) -> Vec<Language> {
         let mut found: Vec<Language> = Vec::new();
-        if let Some(dir) = dir {
+        for dir in dirs {
             let Ok(entries) = std::fs::read_dir(dir) else {
-                return Self::languages(None);
+                continue;
             };
-            let mut installed: Vec<Language> = Vec::new();
             for entry in entries.flatten() {
                 let path = entry.path();
                 if path.extension().and_then(|e| e.to_str()) != Some("xml") {
@@ -743,6 +385,12 @@ impl Catalog {
                 if file == "english.xml" {
                     continue;
                 }
+                // The first directory that offers a file name wins, which is what
+                // makes a copy in the configuration directory beat the one the
+                // package installed beside the binary.
+                if found.iter().any(|language| language.file == file) {
+                    continue;
+                }
                 let Ok(text) = std::fs::read_to_string(&path) else {
                     continue;
                 };
@@ -750,28 +398,12 @@ impl Catalog {
                     continue;
                 };
                 let english = language_english(&text).unwrap_or_else(|| english_name_of(file));
-                installed.push(Language {
+                found.push(Language {
                     name,
                     english,
                     file: file.to_string(),
                 });
             }
-            installed.sort_by(|a, b| a.file.cmp(&b.file));
-            found.extend(installed);
-        }
-        for (file, source) in BUNDLED {
-            if found.iter().any(|language| language.file == *file) {
-                continue;
-            }
-            let Some(name) = language_name(source) else {
-                continue;
-            };
-            let english = language_english(source).unwrap_or_else(|| english_name_of(file));
-            found.push(Language {
-                name,
-                english,
-                file: (*file).to_string(),
-            });
         }
         found.sort_by(|a, b| {
             a.english
@@ -933,7 +565,7 @@ mod tests {
         // The shipped file rather than the fixture above: the point of the
         // placeholder is that every translation carries its own copy of the
         // sentence, so the test has to read one that was actually translated.
-        let catalog = Catalog::load(None, "french.xml").expect("the bundled French");
+        let catalog = Catalog::load(&[source_localization()], "french.xml").expect("the bundled French");
         // The name goes where the language put the `%s`, not where English put
         // it: French writes "Enregistrer les modifications apportées à x ?".
         assert_eq!(
@@ -1051,10 +683,10 @@ mod tests {
         scratch.write("english.xml", ENGLISH);
         scratch.write("french.xml", FRENCH);
         scratch.write("notes.txt", "not a language");
-        let found = Catalog::languages(Some(&scratch.0));
-        // The bundled set, with the installed `french.xml` in place of ours
-        // rather than beside it.
-        assert_eq!(found.len(), BUNDLED.len());
+        let found = Catalog::languages(&[scratch.0.clone()]);
+        // One row: the file that is a language. `notes.txt` is not one, and
+        // `english.xml` is the reference rather than a translation.
+        assert_eq!(found.len(), 1);
         let french: Vec<&Language> = found.iter().filter(|l| l.file == "french.xml").collect();
         assert_eq!(french.len(), 1);
         assert_eq!(french[0].name, "Francais");
@@ -1065,7 +697,7 @@ mod tests {
         let scratch = Scratch::new("load");
         scratch.write("english.xml", ENGLISH);
         scratch.write("french.xml", FRENCH);
-        let catalog = Catalog::load(Some(&scratch.0), "french.xml").expect("a catalog");
+        let catalog = Catalog::load(&[scratch.0.clone()], "french.xml").expect("a catalog");
         assert_eq!(catalog.tr("New"), "Nouveau");
     }
 
@@ -1073,7 +705,7 @@ mod tests {
     fn loading_without_an_english_file_falls_back_to_action_names() {
         let scratch = Scratch::new("noenglish");
         scratch.write("french.xml", FRENCH);
-        let catalog = Catalog::load(Some(&scratch.0), "french.xml").expect("a catalog");
+        let catalog = Catalog::load(&[scratch.0.clone()], "french.xml").expect("a catalog");
         // The ids are numbers and there is no reference, so nothing matches an
         // English label -- but the file still loads rather than failing.
         assert_eq!(catalog.tr("New"), "New");
@@ -1084,23 +716,24 @@ mod tests {
     fn a_missing_file_is_an_error() {
         let scratch = Scratch::new("missing");
         assert!(matches!(
-            Catalog::load(Some(&scratch.0), "nope.xml"),
+            Catalog::load(&[scratch.0.clone()], "nope.xml"),
             Err(Error::Io(_))
         ));
     }
 
     #[test]
-    fn a_missing_directory_still_lists_the_bundled_translations() {
-        // A user with no `localization` directory has no translations of their
-        // own and all of ours, which is the point of compiling them in.
-        let found = Catalog::languages(Some(Path::new("/nonexistent-npp-i18n")));
-        assert_eq!(found.len(), BUNDLED.len());
-        assert_eq!(Catalog::languages(None).len(), BUNDLED.len());
+    fn a_missing_directory_lists_nothing_rather_than_failing() {
+        // No directory is not an error: the editor speaks English, which is the
+        // one language compiled in, and the picker offers nothing to pick.
+        let found = Catalog::languages(&[PathBuf::from("/nonexistent-npp-i18n")]);
+        assert!(found.is_empty());
+        // And the directory the build carries offers the rest.
+        assert!(Catalog::languages(&[source_localization()]).len() > 90);
     }
 
     #[test]
-    fn a_bundled_translation_loads_with_no_directory_at_all() {
-        let catalog = Catalog::load(None, "german.xml").expect("a catalog");
+    fn a_translation_loads_from_the_directory() {
+        let catalog = Catalog::load(&[source_localization()], "german.xml").expect("a catalog");
         assert_eq!(catalog.name(), "Deutsch");
         assert_eq!(catalog.english_name(), "German");
         assert_eq!(catalog.tr("File"), "Datei");
@@ -1108,18 +741,20 @@ mod tests {
     }
 
     #[test]
-    fn every_bundled_translation_parses_and_translates_something() {
-        for (file, source) in BUNDLED {
-            let catalog = Catalog::parse(None, source)
+    fn every_translation_in_the_tree_parses_and_translates_something() {
+        let files = source_files();
+        assert!(files.len() > 90, "{} files", files.len());
+        for (file, source) in files {
+            let catalog = Catalog::parse(None, &source)
                 .unwrap_or_else(|error| panic!("{file}: {error}"));
             assert!(!catalog.is_empty(), "{file} translates nothing");
             assert!(!catalog.name().is_empty(), "{file} has no name");
-            assert!(language_english(source).is_some(), "{file} has no English name");
+            assert!(language_english(&source).is_some(), "{file} has no English name");
         }
     }
 
     #[test]
-    fn every_bundled_translation_covers_every_menu_title() {
+    fn every_complete_translation_covers_every_menu_title() {
         // A file that missed a title would leave one menu in English while the
         // rest of the bar was translated, which reads as a bug rather than as
         // an incomplete translation.
@@ -1127,11 +762,11 @@ mod tests {
             "File", "Edit", "Search", "View", "Encoding", "Language", "Settings", "Tools", "Macro",
             "Run", "Plugins", "Window", "Help",
         ];
-        for (file, source) in BUNDLED {
+        for (file, source) in source_files() {
             // A draft carries what Notepad++ had a row for; the titles are the
             // part a reader sees first, so it is held to those and no further.
-            let catalog = Catalog::parse(None, source).expect("a catalog");
-            if !COMPLETE.contains(file) {
+            let catalog = Catalog::parse(None, &source).expect("a catalog");
+            if !COMPLETE.contains(&file.as_str()) {
                 continue;
             }
             for title in titles {
@@ -1158,21 +793,21 @@ mod tests {
     }
 
     #[test]
-    fn the_bundled_file_names_are_unique_and_sorted() {
-        let mut names: Vec<&str> = BUNDLED.iter().map(|(file, _)| *file).collect();
-        let sorted = {
-            let mut copy = names.clone();
-            copy.sort_unstable();
-            copy
-        };
-        assert_eq!(names, sorted, "the table is not in file-name order");
-        names.dedup();
-        assert_eq!(names.len(), BUNDLED.len(), "a file name appears twice");
+    fn every_complete_file_is_in_the_tree() {
+        // The list of complete translations is a promise about the directory; a
+        // name in it that no file answers to would be a promise about nothing.
+        let files = source_files();
+        for name in COMPLETE {
+            assert!(
+                files.iter().any(|(file, _)| file == name),
+                "{name} is not in the tree"
+            );
+        }
     }
 
     #[test]
     fn the_languages_are_sorted_by_english_name() {
-        let found = Catalog::languages(None);
+        let found = Catalog::languages(&[source_localization()]);
         let english: Vec<String> = found.iter().map(|l| l.english.clone()).collect();
         let mut sorted = english.clone();
         sorted.sort_by_key(|name| name.to_lowercase());
@@ -1197,11 +832,11 @@ mod tests {
             r#"<NotepadPlus><Native-Langue name="Deutsch (eigen)" english="German" filename="german.xml">
                 <Menu><Main><Item id="File" name="Datei2"/></Main></Menu></Native-Langue></NotepadPlus>"#,
         );
-        let found = Catalog::languages(Some(&scratch.0));
+        let found = Catalog::languages(&[scratch.0.clone()]);
         let german: Vec<&Language> = found.iter().filter(|l| l.file == "german.xml").collect();
         assert_eq!(german.len(), 1, "the file is offered twice");
         assert_eq!(german[0].name, "Deutsch (eigen)");
-        let catalog = Catalog::load(Some(&scratch.0), "german.xml").expect("a catalog");
+        let catalog = Catalog::load(&[scratch.0.clone()], "german.xml").expect("a catalog");
         assert_eq!(catalog.tr("File"), "Datei2");
     }
 }

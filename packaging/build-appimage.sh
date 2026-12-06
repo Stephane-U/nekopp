@@ -48,6 +48,10 @@ mkdir -p "$appdir/usr/bin" "$appdir/usr/share/applications" \
 install -m 755 "$root/target/release/npp" "$appdir/usr/bin/npp"
 install -m 755 "$root/target/release/npp-tui" "$appdir/usr/bin/npp-tui"
 install -m 755 "$root/target/release/npp-mcp" "$appdir/usr/bin/npp-mcp"
+# The translations, in the layout the editor looks for: `bin/npp` reads
+# `../share/npp/localization`, which is where a package puts data.
+mkdir -p "$appdir/usr/share/npp/localization"
+install -m 644 "$root"/localization/*.xml "$appdir/usr/share/npp/localization/"
 install -m 755 "$here/AppRun" "$appdir/AppRun"
 install -m 644 "$here/npp.desktop" "$appdir/npp.desktop"
 install -m 644 "$here/npp.desktop" "$appdir/usr/share/applications/npp.desktop"

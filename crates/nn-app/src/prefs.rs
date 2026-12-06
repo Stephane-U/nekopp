@@ -1994,10 +1994,10 @@ mod tests {
         // languages now, so the point of the test -- the list moves up rather
         // than being clipped under its row -- needs the room to show them.
         prefs.set_viewport(1000.0, 3000.0);
-        prefs.set_languages(&crate::i18n::Catalog::languages(None));
+        prefs.set_languages(&crate::i18n::Catalog::languages(&[nn_shared::i18n::source_localization()]));
         prefs.open(&Settings::default());
         open_row(&mut prefs, Row::Language);
-        let entries = crate::i18n::Catalog::languages(None).len() + 2;
+        let entries = crate::i18n::Catalog::languages(&[nn_shared::i18n::source_localization()]).len() + 2;
         assert_eq!(visible(&prefs), entries);
         let panel = prefs.picker_layout().expect("a panel");
         assert!(panel.top >= 0.0);
@@ -2008,7 +2008,7 @@ mod tests {
         // list that runs off the bottom.
         let mut short = dialog();
         short.set_viewport(1000.0, 800.0);
-        short.set_languages(&crate::i18n::Catalog::languages(None));
+        short.set_languages(&crate::i18n::Catalog::languages(&[nn_shared::i18n::source_localization()]));
         short.open(&Settings::default());
         open_row(&mut short, Row::Language);
         assert!(visible(&short) < entries, "{} of {entries}", visible(&short));

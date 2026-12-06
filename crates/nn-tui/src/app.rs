@@ -2214,10 +2214,10 @@ impl App {
     /// editor for a cosmetic fault. The window answers the same way for the same
     /// reason.
     fn apply_language(&mut self) {
-        let dir = nn_core::paths::config_file("localization");
-        let installed = Catalog::languages(dir.as_deref());
+        let dirs = nn_core::paths::localization_dirs();
+        let installed = Catalog::languages(&dirs);
         let catalog = match self.settings.language.as_deref() {
-            Some(file) => match Catalog::load(dir.as_deref(), file) {
+            Some(file) => match Catalog::load(&dirs, file) {
                 Ok(catalog) => Some(catalog),
                 Err(error) => {
                     self.say(&format!("language: {error}"), true);
