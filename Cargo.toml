@@ -23,6 +23,13 @@ license = "GPL-3.0-only"
 ropey = "1.6"
 memchr = "2.8"
 
+# The dev profile carries no debug information. Nothing here is stepped through
+# with a debugger: a pass is checked by the tests, the pty runs and the window, and
+# the symbols were two thirds of what `target/debug` held. Debug assertions and
+# overflow checks stay on, since those are what a test run is for.
+[profile.dev]
+debug = 0
+
 [profile.release]
 panic = "abort"
 lto = "fat"
