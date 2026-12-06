@@ -28,6 +28,8 @@
 //! around them. A lexer that guessed at them and got the common case wrong
 //! would be worse.
 
+use std::sync::{Arc, RwLock};
+
 /// How a single-quoted literal ends, in the languages that have one.
 ///
 /// `'` is the one quote that is not always a quote. It opens a string in
@@ -1475,7 +1477,360 @@ pub fn by_name(name: &str) -> Option<usize> {
     LANGS.iter().position(|spec| spec.name == name)
 }
 
+// ---- what a user adds to a language ----------------------------------------
+
+/// The extensions and words a user has added to the languages this build has.
+///
+/// The tables above are compiled in, so a `.mylang` file opens as Normal Text
+/// and a word only one project uses is never drawn as a keyword. This is the
+/// layer over them: a small text file beside `settings.txt`, edited by one
+/// Preference row and read once at startup.
+///
+/// Both halves are additive. A user who gives `.mylang` to Python is adding a
+/// suffix to Python's, not replacing them, and the compiled table is still the
+/// answer for everything the file does not mention. A section that names a
+/// language this build does not have is dropped with a sentence in
+/// [`UserLangs::notes`] rather than taking the editor down: the file may have
+/// come from a machine with more languages on it.
+///
+/// The file is one section per language, named as the Language menu names it:
+///
+/// ```text
+/// [Python]
+/// ext = mylang my2
+/// word = async await
+/// ```
+///
+/// `#` starts a comment, both keys may be repeated, and a suffix may be written
+/// with or without its dot.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UserLangs {
+    /// One entry per language, in the order the file listed them.
+    entries: Vec<UserEntry>,
+    /// What the file said that could not be used, one sentence each.
+    notes: Vec<String>,
+}
+
+/// One language's additions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct UserEntry {
+    /// Into [`LANGS`].
+    language: usize,
+    /// Without a dot, lowercased, in the order the file gave them.
+    extensions: Vec<String>,
+    /// Shared rather than copied: a lexer holds one of these for its language.
+    words: Arc<[String]>,
+}
+
+impl UserLangs {
+    /// Reads the file's text. Never fails: what cannot be used becomes a note.
+    pub fn parse(text: &str) -> UserLangs {
+        let mut layer = UserLangs::default();
+        let mut current: Option<usize> = None;
+        // A section naming a language that is not here takes its own keys with
+        // it: one sentence about the name is the whole complaint.
+        let mut skipping = false;
+        for (number, line) in text.lines().enumerate() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if let Some(name) = line.strip_prefix('[').and_then(|rest| rest.strip_suffix(']')) {
+                let name = name.trim();
+                match by_name(name) {
+                    Some(index) => {
+                        current = Some(index);
+                        skipping = false;
+                    }
+                    None => {
+                        current = None;
+                        skipping = true;
+                        layer.notes.push(format!(
+                            "line {}: `{name}` is not a language this build has",
+                            number + 1
+                        ));
+                    }
+                }
+                continue;
+            }
+            let Some((key, value)) = line.split_once('=') else {
+                layer.notes.push(format!(
+                    "line {}: `{line}` is neither `[language]` nor `key = value`",
+                    number + 1
+                ));
+                continue;
+            };
+            if skipping {
+                continue;
+            }
+            let Some(language) = current else {
+                layer.notes.push(format!(
+                    "line {}: `{}` comes before any `[language]`",
+                    number + 1,
+                    key.trim()
+                ));
+                continue;
+            };
+            match key.trim() {
+                "ext" => {
+                    for extension in split_list(value) {
+                        layer.push_extension(language, &extension);
+                    }
+                }
+                "word" => {
+                    for word in split_list(value) {
+                        layer.push_word(language, &word);
+                    }
+                }
+                other => layer.notes.push(format!(
+                    "line {}: `{other}` is not a key this file has",
+                    number + 1
+                )),
+            }
+        }
+        // A section that added nothing is not a section: it would be written
+        // back as an empty one, and a file that grows a line each time it is
+        // read is a file that looks edited when nobody edited it.
+        layer
+            .entries
+            .retain(|entry| !entry.extensions.is_empty() || !entry.words.is_empty());
+        layer
+    }
+
+    /// The file's text, for writing back.
+    pub fn render(&self) -> String {
+        let mut out = String::from(
+            "# Neko++: extensions and words added to the built-in languages.\n\
+             #\n\
+             # One section per language, named as the Language menu names it.\n\
+             # `ext` adds a file extension and `word` adds a keyword; both are\n\
+             # added to what the built-in table already lists, and neither\n\
+             # replaces it. The Preferences row writes this file.\n",
+        );
+        for entry in &self.entries {
+            out.push('\n');
+            out.push('[');
+            out.push_str(LANGS[entry.language].name);
+            out.push_str("]\n");
+            if !entry.extensions.is_empty() {
+                out.push_str("ext = ");
+                out.push_str(&entry.extensions.join(" "));
+                out.push('\n');
+            }
+            if !entry.words.is_empty() {
+                out.push_str("word = ");
+                out.push_str(&entry.words.join(" "));
+                out.push('\n');
+            }
+        }
+        out
+    }
+
+    /// What the file said that could not be used.
+    pub fn notes(&self) -> &[String] {
+        &self.notes
+    }
+
+    /// Whether the user has added anything at all.
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// The extensions the user gave `language`, without the dot.
+    pub fn extensions(&self, language: usize) -> &[String] {
+        self.find(language)
+            .map(|entry| entry.extensions.as_slice())
+            .unwrap_or(&[])
+    }
+
+    /// The words the user gave `language`, shared with whoever asks.
+    pub fn words(&self, language: usize) -> Arc<[String]> {
+        self.find(language)
+            .map(|entry| entry.words.clone())
+            .unwrap_or_default()
+    }
+
+    /// The language a user claimed `ext` for, if any.
+    ///
+    /// The suffix is read the way [`for_extension`] reads it -- no dot, no
+    /// regard to case -- and a file name is read the same way by
+    /// [`for_file_name`], so a user claim on `mylang` covers `a.mylang` and a
+    /// bare file called `mylang`.
+    pub fn language_for_extension(&self, ext: &str) -> Option<usize> {
+        let ext = normalise(ext);
+        if ext.is_empty() {
+            return None;
+        }
+        self.entries
+            .iter()
+            .find(|entry| entry.extensions.iter().any(|one| one == &ext))
+            .map(|entry| entry.language)
+    }
+
+    /// One line saying what `language` was given, in the file's own words.
+    ///
+    /// `ext mylang word async`, which is what the Preference row shows and what
+    /// its field is seeded with. Empty when the language has nothing.
+    pub fn line(&self, language: usize) -> String {
+        let Some(entry) = self.find(language) else {
+            return String::new();
+        };
+        let mut out = Vec::with_capacity(2);
+        if !entry.extensions.is_empty() {
+            out.push(format!("ext {}", entry.extensions.join(" ")));
+        }
+        if !entry.words.is_empty() {
+            out.push(format!("word {}", entry.words.join(" ")));
+        }
+        out.join(" ")
+    }
+
+    /// Adds what a typed line says to `language`, and answers how many things
+    /// it added.
+    ///
+    /// The line is the file's own two keys on one line: `ext` and `word` switch
+    /// what the words after them are, and a line that starts with neither is a
+    /// suffix, because giving a language a new extension is what the row is
+    /// mostly for. Nothing is removed; a duplicate adds nothing.
+    pub fn add_line(&mut self, language: usize, typed: &str) -> usize {
+        let mut added = 0;
+        let mut words = false;
+        for token in typed.split(|c: char| c.is_whitespace() || c == ',') {
+            let token = token.trim();
+            if token.is_empty() {
+                continue;
+            }
+            match token {
+                "ext" => words = false,
+                "word" => words = true,
+                _ if words => added += usize::from(self.push_word(language, token)),
+                _ => added += usize::from(self.push_extension(language, token)),
+            }
+        }
+        added
+    }
+
+    /// Adds one extension, and answers whether it was new.
+    pub fn add_extension(&mut self, language: usize, ext: &str) -> bool {
+        self.push_extension(language, ext)
+    }
+
+    /// Adds one word, and answers whether it was new.
+    pub fn add_word(&mut self, language: usize, word: &str) -> bool {
+        self.push_word(language, word)
+    }
+
+    /// The entry for `language`, if the user gave it anything.
+    fn find(&self, language: usize) -> Option<&UserEntry> {
+        self.entries.iter().find(|entry| entry.language == language)
+    }
+
+    /// The entry for `language`, made on first use.
+    fn entry(&mut self, language: usize) -> usize {
+        if let Some(at) = self.entries.iter().position(|entry| entry.language == language) {
+            return at;
+        }
+        self.entries.push(UserEntry {
+            language,
+            extensions: Vec::new(),
+            words: Arc::default(),
+        });
+        self.entries.len() - 1
+    }
+
+    /// Adds a suffix unless it is there already. `language` is an entry index.
+    fn push_extension(&mut self, language: usize, ext: &str) -> bool {
+        let ext = normalise(ext);
+        if ext.is_empty() || LANGS.get(language).is_none() {
+            return false;
+        }
+        let at = self.entry(language);
+        let entry = &mut self.entries[at];
+        if entry.extensions.contains(&ext) {
+            return false;
+        }
+        entry.extensions.push(ext);
+        true
+    }
+
+    /// Adds a word unless it is there already. `language` is an entry index.
+    fn push_word(&mut self, language: usize, word: &str) -> bool {
+        let word = word.trim();
+        if word.is_empty() || LANGS.get(language).is_none() {
+            return false;
+        }
+        let at = self.entry(language);
+        let entry = &mut self.entries[at];
+        if entry.words.iter().any(|one| one == word) {
+            return false;
+        }
+        let mut words = entry.words.to_vec();
+        words.push(word.to_string());
+        entry.words = Arc::from(words);
+        true
+    }
+}
+
+/// A suffix or a name as the two tables compare it: no leading dot, lowercased.
+fn normalise(name: &str) -> String {
+    name.trim_start_matches('.').trim().to_ascii_lowercase()
+}
+
+/// The words and commas of a `key = value` line.
+fn split_list(value: &str) -> Vec<String> {
+    value
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|one| !one.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// The layer in force, for the process the editor is.
+///
+/// A process rather than a parameter, for the same reason
+/// `nn_shared::pluginlang` keeps its names: `for_extension` is a free function
+/// with thirty callers, and threading a layer through every one of them would
+/// be a layer in the signature of everything. Both shells install it once at
+/// startup, and again when the Preferences row writes the file.
+static USER_LANGS: RwLock<Option<Arc<UserLangs>>> = RwLock::new(None);
+
+/// Puts `layer` in force for every lookup that follows.
+pub fn set_user_langs(layer: UserLangs) {
+    if let Ok(mut held) = USER_LANGS.write() {
+        *held = Some(Arc::new(layer));
+    }
+}
+
+/// Takes the layer back out, which is what a fresh install has.
+pub fn clear_user_langs() {
+    if let Ok(mut held) = USER_LANGS.write() {
+        *held = None;
+    }
+}
+
+/// The layer in force, or an empty one.
+pub fn user_langs() -> Arc<UserLangs> {
+    USER_LANGS
+        .read()
+        .ok()
+        .and_then(|held| held.clone())
+        .unwrap_or_default()
+}
+
+/// The words the user added to `spec`, for a lexer to hold.
+pub fn user_words(spec: &LangSpec) -> Arc<[String]> {
+    match by_name(spec.name) {
+        Some(index) => user_langs().words(index),
+        None => Arc::default(),
+    }
+}
+
 /// The language Notepad++ would pick for a file with this extension.
+///
+/// An extension the user claimed is asked first: it is the more specific
+/// statement, and it is the whole point of [`UserLangs`] that a `.mylang` file
+/// stops opening as Normal Text. The compiled table answers everything the
+/// user did not.
 ///
 /// The extension is matched without its dot and without regard to case. Only
 /// the extensions that are unambiguous are listed: `.h` could be C or C++ and
@@ -1484,6 +1839,9 @@ pub fn by_name(name: &str) -> Option<usize> {
 /// lexer, which is what Notepad++ does for an unknown extension too.
 pub fn for_extension(ext: &str) -> Option<usize> {
     let ext = ext.trim_start_matches('.').to_ascii_lowercase();
+    if let Some(index) = user_langs().language_for_extension(&ext) {
+        return Some(index);
+    }
     let name = match ext.as_str() {
         "as" => "ActionScript",
         "ada" | "adb" | "ads" => "Ada",
@@ -1633,8 +1991,16 @@ pub fn for_extension(ext: &str) -> Option<usize> {
 /// listed -- `Makefile` and `makefile`, `Dockerfile` and `dockerfile` -- but an
 /// all-capitals `MAKEFILE` is not, because it is a typo rather than a name, and
 /// colouring it by guesswork is worse than colouring it plainly.
+///
+/// The user's own layer is asked first, with the whole name read as a suffix:
+/// a user who gave `mylang` to Python meant a bare file called `mylang` as well
+/// as `a.mylang`. A section that only added words claims no name, so nothing
+/// the compiled table already claims moves unless the user named that language.
 pub fn for_file_name(name: &str) -> Option<usize> {
     let name = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    if let Some(index) = user_langs().language_for_extension(name) {
+        return Some(index);
+    }
     let language = match name {
         "Makefile" | "makefile" | "GNUmakefile" | "BSDmakefile" | "Makefile.am"
         | "Makefile.in" => "Makefile",
@@ -1868,6 +2234,10 @@ fn file_name_of(path: &str) -> &str {
 /// while a shebang answers only when neither named a language this build has,
 /// which is the order Notepad++ uses and the one that keeps `a.rs` Rust however
 /// it starts.
+///
+/// The user's layer is asked before the compiled table at each of the first two
+/// steps, so an extension the user claimed beats the suffix nothing claims and
+/// a section that named no extension claims nothing at all.
 pub fn for_path(path: &std::path::Path, first_line: &str) -> Option<usize> {
     let name = path
         .file_name()
@@ -1909,6 +2279,15 @@ pub fn by_key(key: &str) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lexer::Lexer;
+
+    /// The layer in force is process-wide, and the tests below install one, so
+    /// the tests that read the tables take turns: a suffix one test gave a
+    /// language is not a suffix the test beside it should see.
+    fn serial() -> std::sync::MutexGuard<'static, ()> {
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
 
     #[test]
     fn every_language_has_a_name_and_a_key() {
@@ -1931,6 +2310,7 @@ mod tests {
 
     #[test]
     fn a_file_named_after_its_language_gets_it() {
+        let _serial = serial();
         assert_eq!(for_file_name("Makefile"), by_name("Makefile"));
         assert_eq!(for_file_name("CMakeLists.txt"), by_name("CMake"));
         assert_eq!(for_file_name("Dockerfile"), by_name("Dockerfile"));
@@ -1952,6 +2332,7 @@ mod tests {
 
     #[test]
     fn a_script_is_read_from_its_first_line() {
+        let _serial = serial();
         assert_eq!(for_shebang("#!/bin/sh"), by_name("Shell"));
         assert_eq!(for_shebang("#! /usr/bin/bash"), by_name("Shell"));
         assert_eq!(for_shebang("#!/usr/bin/env python3"), by_name("Python"));
@@ -1972,6 +2353,7 @@ mod tests {
 
     #[test]
     fn a_name_wins_over_an_extension_and_an_extension_over_a_shebang() {
+        let _serial = serial();
         let path = std::path::Path::new;
         assert_eq!(for_path(path("/x/Makefile"), "#!/bin/sh"), by_name("Makefile"));
         assert_eq!(for_path(path("/x/a.rs"), "#!/bin/sh"), by_name("Rust"));
@@ -1985,6 +2367,7 @@ mod tests {
 
     #[test]
     fn a_release_note_is_the_ms_dos_style_language() {
+        let _serial = serial();
         let path = std::path::Path::new;
         let index = for_path(path("/x/board.nfo"), "").expect("`.nfo` names the language");
         assert_eq!(LANGS[index].name, "MS-DOS Style");
@@ -1999,6 +2382,7 @@ mod tests {
 
     #[test]
     fn only_the_ms_dos_style_names_an_encoding() {
+        let _serial = serial();
         let path = std::path::Path::new;
         assert_eq!(
             encoding_for_path(path("/x/board.nfo")),
@@ -2071,6 +2455,7 @@ mod tests {
 
     #[test]
     fn an_extension_finds_a_language() {
+        let _serial = serial();
         assert_eq!(for_extension("py"), by_name("Python"));
         assert_eq!(for_extension(".PY"), by_name("Python"));
         assert_eq!(for_extension("rs"), by_name("Rust"));
@@ -2082,6 +2467,7 @@ mod tests {
 
     #[test]
     fn every_extension_names_a_language_that_exists() {
+        let _serial = serial();
         // The table is a match arm, so a typo in a name would silently return
         // None rather than fail to compile. This walks the arms the tests know
         // about and checks the lookup resolves.
@@ -2109,6 +2495,7 @@ mod tests {
 
     #[test]
     fn every_first_extension_is_one_its_language_reads() {
+        let _serial = serial();
         // The reverse table stands on its own, so each row has to resolve back
         // through the `match`: a row naming a language nothing claims would
         // append an extension the next open would not recognise, which is a Save
@@ -2151,5 +2538,127 @@ mod tests {
         let rust = &LANGS[by_name("Rust").unwrap()];
         assert!(rust.is_keyword("fn"));
         assert!(!rust.is_keyword("FN"));
+    }
+
+    // ---- the user's layer ---------------------------------------------------
+
+    #[test]
+    fn an_extension_the_user_claims_picks_their_language() {
+        let _serial = serial();
+        let python = by_name("Python").expect("Python");
+        let mut layer = UserLangs::default();
+        assert!(layer.add_extension(python, "mylang"));
+        set_user_langs(layer);
+        // The dot and the case are the table's reading, not the user's typing.
+        assert_eq!(for_extension("mylang"), Some(python));
+        assert_eq!(for_extension(".MYLANG"), Some(python));
+        assert_eq!(
+            for_path(std::path::Path::new("/x/a.mylang"), ""),
+            Some(python)
+        );
+        // A file named after the suffix, with no dot of its own, is the same
+        // claim: `for_file_name` asks the layer with the whole name.
+        assert_eq!(for_file_name("mylang"), Some(python));
+        assert_eq!(
+            for_path(std::path::Path::new("/x/mylang"), ""),
+            Some(python)
+        );
+        // The compiled table still answers everything the user did not.
+        assert_eq!(for_extension("py"), Some(python));
+        assert_eq!(for_extension("rs"), by_name("Rust"));
+        clear_user_langs();
+        // And with the layer gone, the same suffix is nobody's.
+        assert_eq!(for_extension("mylang"), None);
+    }
+
+    #[test]
+    fn a_user_extension_does_not_steal_what_the_table_claims_until_the_user_names_it() {
+        let _serial = serial();
+        let python = by_name("Python").expect("Python");
+        // A section that only added a word claims no suffix and no name.
+        let mut layer = UserLangs::default();
+        assert!(layer.add_word(python, "async"));
+        set_user_langs(layer);
+        assert_eq!(for_extension("rs"), by_name("Rust"));
+        assert_eq!(for_file_name("Makefile"), by_name("Makefile"));
+        // Naming Python for `rs` is the claim the row exists for, and it wins
+        // over the compiled table.
+        let mut layer = UserLangs::default();
+        assert!(layer.add_extension(python, "rs"));
+        set_user_langs(layer);
+        assert_eq!(for_extension("rs"), Some(python));
+        clear_user_langs();
+        assert_eq!(for_extension("rs"), by_name("Rust"));
+    }
+
+    #[test]
+    fn the_user_file_round_trips() {
+        let python = by_name("Python").expect("Python");
+        let rust = by_name("Rust").expect("Rust");
+        let mut layer = UserLangs::default();
+        assert!(layer.add_extension(python, "MYLANG"));
+        assert!(layer.add_extension(python, ".my2"));
+        // The same suffix twice is one suffix, and the second reading is the
+        // one the file is written in.
+        assert!(!layer.add_extension(python, "mylang"));
+        assert!(layer.add_word(python, "async"));
+        assert!(layer.add_word(python, "await"));
+        assert!(!layer.add_word(python, "async"));
+        assert!(layer.add_extension(rust, "rs2"));
+
+        assert_eq!(layer.extensions(python), ["mylang", "my2"]);
+        assert_eq!(layer.words(python).as_ref(), ["async".to_string(), "await".to_string()]);
+
+        let text = layer.render();
+        assert!(text.contains("[Python]\next = mylang my2\nword = async await\n"), "{text}");
+        assert!(text.contains("[Rust]\next = rs2\n"), "{text}");
+        assert_eq!(UserLangs::parse(&text), layer);
+        // A section that adds nothing is not written and not kept.
+        let empty = UserLangs::parse(&layer.render().replace("ext = rs2\n", ""));
+        assert_eq!(empty.extensions(rust), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_section_for_a_language_this_build_does_not_have_is_ignored_and_noted() {
+        let layer = UserLangs::parse(
+            "# a comment\n[Klingon]\next = tlh\n\n[Python]\nword = async\n",
+        );
+        let python = by_name("Python").expect("Python");
+        assert_eq!(layer.words(python).as_ref(), ["async".to_string()]);
+        // The name that is not here is one sentence, and it names the line.
+        assert_eq!(layer.notes().len(), 1);
+        assert!(layer.notes()[0].starts_with("line 2:"), "{:?}", layer.notes());
+        assert!(layer.notes()[0].contains("Klingon"));
+        // It is dropped rather than written back as an empty section.
+        assert_eq!(layer.render().matches("[Python]").count(), 1);
+        assert!(!layer.render().contains("Klingon"));
+    }
+
+    #[test]
+    fn a_word_the_user_added_is_drawn_as_a_keyword() {
+        let _serial = serial();
+        let python = by_name("Python").expect("Python");
+        let mut layer = UserLangs::default();
+        assert!(layer.add_word(python, "zzyzx"));
+        set_user_langs(layer);
+        let mut lexer = crate::lexer::ConfigLexer::new(&LANGS[python]);
+        let (styles, _) = lexer.lex_line("zzyzx = 1", crate::lexer::LexState::Normal);
+        assert_eq!(styles[0], crate::lexer::style::KEYWORD);
+        // A word nobody added is still not one, and the table's words are the
+        // ones they always were.
+        let (styles, _) = lexer.lex_line("zzother = 1", crate::lexer::LexState::Normal);
+        assert_eq!(styles[0], crate::lexer::style::DEFAULT);
+        let (styles, _) = lexer.lex_line("def zzyzx", crate::lexer::LexState::Normal);
+        assert_eq!(styles[0], crate::lexer::style::KEYWORD);
+        clear_user_langs();
+        // A language that folds case folds the user's words with it.
+        let ada = by_name("Ada").expect("Ada");
+        let mut layer = UserLangs::default();
+        assert!(layer.add_word(ada, "zzyzx"));
+        set_user_langs(layer);
+        let mut lexer = crate::lexer::ConfigLexer::new(&LANGS[ada]);
+        let (styles, _) = lexer.lex_line("ZZYZX := 1", crate::lexer::LexState::Normal);
+        assert_eq!(styles[0], crate::lexer::style::KEYWORD);
+        clear_user_langs();
     }
 }

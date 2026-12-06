@@ -107,6 +107,8 @@ pub enum PromptKind {
     SessionExtension,
     /// The extension whose files are loaded as workspaces rather than shown.
     WorkspaceExtension,
+    /// The extensions and words the user adds to the language in front.
+    LanguageAdditions,
 }
 
 impl PromptKind {
@@ -114,7 +116,7 @@ impl PromptKind {
     ///
     /// The coverage test walks this: a kind added without a translation is a
     /// prompt that asks its question in English.
-    pub const ALL: [PromptKind; 38] = [
+    pub const ALL: [PromptKind; 39] = [
         PromptKind::Open,
         PromptKind::SaveAs,
         PromptKind::GotoLine,
@@ -153,6 +155,7 @@ impl PromptKind {
         PromptKind::EdgeColumns,
         PromptKind::SessionExtension,
         PromptKind::WorkspaceExtension,
+        PromptKind::LanguageAdditions,
     ];
 
     /// The label shown before the field.
@@ -225,6 +228,10 @@ impl PromptKind {
             // The row's own name once more, for the second of the two fields on
             // that page.
             PromptKind::WorkspaceExtension => "Workspace file extension:",
+            // The row's own name, lowercased like the rest, and the suffix of
+            // the file rather than its whole name: the field takes the words
+            // the row's value shows, `ext mylang word async`.
+            PromptKind::LanguageAdditions => "Language extensions and words:",
         }
     }
 }

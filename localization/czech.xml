@@ -505,6 +505,8 @@
                 <Item id="Auto-Indent" name="Automatické odsazení"/>
                 <Item id="Language Tab Width" name="Šířka tabulátoru jazyka"/>
                 <Item id="Language Indent Using" name="Odsazení jazyka"/>
+                <Item id="Language Extensions and Words" name="Přípony a slova jazyka"/>
+                <Item id="Language extensions and words:" name="Přípony a slova jazyka:"/>
                 <Item id="Same as default" name="Stejné jako výchozí"/>
                 <Item id="File Status Check" name="Kontrola stavu souboru"/>
                 <Item id="Scroll After Reload" name="Posunout po načtení"/>

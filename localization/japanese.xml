@@ -436,6 +436,8 @@
                 <Item id="Auto-Indent" name="自動インデント"/>
                 <Item id="Language Tab Width" name="言語のタブ幅"/>
                 <Item id="Language Indent Using" name="言語のインデント"/>
+                <Item id="Language Extensions and Words" name="言語の拡張子と単語"/>
+                <Item id="Language extensions and words:" name="言語の拡張子と単語："/>
                 <Item id="Same as default" name="既定と同じ"/>
                 <Item id="File Status Check" name="ファイル状態の確認"/>
                 <Item id="Scroll After Reload" name="再読み込み後にスクロール"/>

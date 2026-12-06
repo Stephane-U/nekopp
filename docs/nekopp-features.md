@@ -370,6 +370,7 @@ Configuration follows the XDG specification: `$XDG_CONFIG_HOME/npp`, or
 | File | Contents |
 |---|---|
 | `settings.txt` | every preference, the keymap, the Run menu, the print setup |
+| `langs-user.txt` | the extensions and words the user added to a built-in language |
 | `api.yaml` | what the REST listener serves, as described under "Over HTTP" |
 | `session.txt` | the recent file list, the open tabs, their carets, their colours,
 their languages, their folds, their bookmarks and their scroll |
@@ -2794,6 +2795,39 @@ has a line comment and removes it from a line that already carries one, so the
 same keystroke goes both ways. Block comment and uncomment use the language's
 pair, and a language with no block pair greys the rows out rather than pretending.
 
+### Extensions and words of your own
+
+The tables are compiled in, so a suffix or a word that is only yours has nowhere
+to go. `langs-user.txt`, beside `settings.txt` in the configuration directory, is
+that place. It is one section per language, named as the Language menu names it:
+
+```text
+[Python]
+ext = mylang my2
+word = async await
+```
+
+Both lines add to the table rather than replace it: Python still opens `.py`, and
+the words above are keywords beside `def` and `return`. A suffix may be written
+with or without its dot and is matched without regard to case, and a line
+starting with `#` is a comment. A section naming a language this build does not
+have is dropped and its line is printed on stderr, rather than stopping the
+launch, because the file may have come from a machine with more languages on it.
+
+The user's extensions are asked before the compiled table. A file the user
+claimed therefore opens as the language they named -- including a file whose
+whole name is the suffix, `mylang` as well as `a.mylang` -- and including a name
+the table already claims, once the user has named a language for it. A section
+that only adds words claims no suffix, so nothing the table already answers
+moves without being asked for.
+
+`Settings > Preferences > Language Extensions and Words` is the same file with a
+field. It names the language of the document in front, shows what that language
+has been given as `ext mylang word async`, and adds whatever is typed in that
+same spelling: a bare word is a suffix, and `word` switches the ones after it to
+keywords. The terminal's preference list has the same row, and both front-ends
+write the one file.
+
 ### User-defined languages
 
 Notepad++'s `userDefineLang.xml` describes a lexer as data: keyword groups,
@@ -3579,6 +3613,7 @@ Notepad++ page this build implements.
 | Auto-Indent | None, Basic, Advanced | Advanced |
 | Language Tab Width | Same as default, or a width for the document's language | Same as default |
 | Language Indent Using | Same as default, Space characters or Tab character, for the document's language | Same as default |
+| Language Extensions and Words | A field holding the line the document's language was given, `ext mylang word async`; empty is `None` | None |
 | Current Line Indicator | Highlight Background, Frame or None: how the line the caret is on is marked | Highlight Background |
 | Frame Width | Pixels of the current line's frame, 1 to 5 | 1 |
 | Caret Width | 1, 2 or 3 pixels, None, Block or Block After: the caret's shape | 2 px |

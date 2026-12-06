@@ -453,6 +453,8 @@
                 <Item id="Auto-Indent" name="自動縮排"/>
                 <Item id="Language Tab Width" name="語言定位點寬度"/>
                 <Item id="Language Indent Using" name="語言縮排方式"/>
+                <Item id="Language Extensions and Words" name="語言副檔名與關鍵字"/>
+                <Item id="Language extensions and words:" name="語言副檔名與關鍵字："/>
                 <Item id="Same as default" name="同預設值"/>
                 <Item id="File Status Check" name="檔案狀態檢查"/>
                 <Item id="Scroll After Reload" name="重新載入後捲動"/>

@@ -497,6 +497,8 @@
                 <Item id="Auto-Indent" name="Rientro automatico"/>
                 <Item id="Language Tab Width" name="Larghezza tab linguaggio"/>
                 <Item id="Language Indent Using" name="Rientro linguaggio"/>
+                <Item id="Language Extensions and Words" name="Estensioni e parole della lingua"/>
+                <Item id="Language extensions and words:" name="Estensioni e parole della lingua:"/>
                 <Item id="Same as default" name="Come il predefinito"/>
                 <Item id="File Status Check" name="Controllo stato file"/>
                 <Item id="Scroll After Reload" name="Scorri dopo il ricaricamento"/>

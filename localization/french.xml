@@ -496,6 +496,8 @@
                 <Item id="Auto-Indent" name="Indentation automatique"/>
                 <Item id="Language Tab Width" name="Largeur de tabulation de la langue"/>
                 <Item id="Language Indent Using" name="Indentation de la langue"/>
+                <Item id="Language Extensions and Words" name="Extensions et mots de la langue"/>
+                <Item id="Language extensions and words:" name="Extensions et mots de la langue :"/>
                 <Item id="Same as default" name="Comme la valeur par défaut"/>
                 <Item id="File Status Check" name="Vérification du statut des fichiers"/>
                 <Item id="Scroll After Reload" name="Défiler après rechargement"/>

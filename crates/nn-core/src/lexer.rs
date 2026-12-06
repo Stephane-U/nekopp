@@ -399,6 +399,14 @@ pub struct ConfigLexer {
     /// Whether this is MS-DOS Style, whose lines are a drawing and a sentence
     /// rather than tokens. A field for the same reason.
     ms_dos: bool,
+    /// The words the user added to this language, if any.
+    ///
+    /// One `Arc` shared with the layer read at startup, not a copy of the
+    /// compiled table: the table is matched where it already was, and this is
+    /// the handful of words beside it. Taken once, here, because that is where
+    /// the language is chosen -- a set rebuilt on every line or every document
+    /// would be the same answer paid for again and again.
+    words: std::sync::Arc<[String]>,
 }
 
 impl ConfigLexer {
@@ -411,6 +419,7 @@ impl ConfigLexer {
                 outside: embedded::language(embedding.outside).unwrap_or(spec),
                 error_list: false,
                 ms_dos: false,
+                words: crate::lang::user_words(spec),
             },
             None => Self::plain(spec),
         }
@@ -429,6 +438,26 @@ impl ConfigLexer {
             outside: spec,
             error_list: spec.name == crate::errorlist::LANGUAGE,
             ms_dos: spec.name == crate::nfo::LANGUAGE,
+            words: crate::lang::user_words(spec),
+        }
+    }
+
+    /// Whether `word` is drawn as a keyword here.
+    ///
+    /// The compiled table's words, then the user's, matched the way the
+    /// language matches them: case is the table's business, so a user word in
+    /// a language that folds case folds with it.
+    fn is_keyword(&self, word: &str) -> bool {
+        if self.spec.is_keyword(word) {
+            return true;
+        }
+        if self.words.is_empty() {
+            return false;
+        }
+        if self.spec.fold_case {
+            self.words.iter().any(|one| one.eq_ignore_ascii_case(word))
+        } else {
+            self.words.iter().any(|one| one == word)
         }
     }
 
@@ -628,7 +657,7 @@ impl ConfigLexer {
                 }
                 let word: String = chars[i..j].iter().collect();
                 let call = declares_a_function(chars, i) || is_called(chars, j);
-                let style = if self.spec.is_keyword(&word) {
+                let style = if self.is_keyword(&word) {
                     style::KEYWORD
                 } else if call {
                     style::FUNCTION

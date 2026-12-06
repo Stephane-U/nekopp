@@ -109,6 +109,8 @@ pub enum Kind {
     SessionExtension,
     /// The extension whose files are loaded as workspaces rather than shown.
     WorkspaceExtension,
+    /// The extensions and words the user adds to the language in front.
+    LanguageAdditions,
 }
 
 impl Kind {
@@ -198,6 +200,9 @@ impl Kind {
             // The row's own name once more, for the second of the two fields on
             // that page.
             Kind::WorkspaceExtension => "Workspace file extension:",
+            // The window's label again, down to the lowercased words: the field
+            // takes the line the row's value shows, `ext mylang word async`.
+            Kind::LanguageAdditions => "Language extensions and words:",
         }
     }
 }

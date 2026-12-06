@@ -2374,6 +2374,10 @@ impl State {
             Session::load()
         };
         let langs = load_langs();
+        // The extensions and words the user added to a built-in language, read
+        // before the first document: the language a tab opens in is decided
+        // then, and a `.mylang` file has to be Python from the first frame.
+        nn_shared::userlang::load();
         // The style tables come from the settings' own stem, so they are read
         // after the file the settings are in, not before it.
         let stylers = nn_shared::styles::load_settings(&Settings::load());
@@ -4935,6 +4939,38 @@ impl State {
         }
     }
 
+    /// Adds what the Language Extensions and Words row was answered with.
+    ///
+    /// The rule and the file are `nn_shared::userlang`'s, so both front-ends
+    /// write the same line into the same file. What is this shell's is the
+    /// refresh: a word that was not a keyword a moment ago is one now, and only
+    /// a new lexer draws it, so every tab wearing that language is put back on
+    /// it through another one -- `set_language` does nothing when the choice has
+    /// not changed, and what changed is the words behind it.
+    fn set_language_additions(&mut self, typed: &str) {
+        let name = self.tab().language_name(&self.langs);
+        match nn_shared::userlang::add(&name, typed) {
+            Ok(line) => {
+                let langs = self.langs.clone();
+                for tab in self.all_tabs() {
+                    if tab.language_name(&langs) != name {
+                        continue;
+                    }
+                    if let Language::Spec(index) = tab.language {
+                        tab.set_language(&langs, Language::BuiltIn);
+                        tab.set_language(&langs, Language::Spec(index));
+                    }
+                }
+                self.status.set_message(Some(format!("{name}: {line}")));
+                self.window.request_redraw();
+            }
+            Err(reason) => {
+                self.status.set_message(Some(reason));
+                self.window.request_redraw();
+            }
+        }
+    }
+
     /// Stores what the Vertical Edges row was answered with.
     fn set_edge_columns(&mut self, typed: &str) {
         let mut settings = self.prefs.settings().clone();
@@ -7059,6 +7095,13 @@ impl State {
             nn_shared::prefs::Row::WorkspaceExt => {
                 let start = self.prefs.settings().workspace_ext.clone();
                 self.prompt.open(PromptKind::WorkspaceExtension, &start);
+            }
+            // Seeded with the line the language in front already has, so the
+            // row is an edit of that line rather than a retype of it.
+            nn_shared::prefs::Row::LanguageAdditions => {
+                let name = self.tab().language_name(&self.langs);
+                let start = nn_shared::userlang::line(&name);
+                self.prompt.open(PromptKind::LanguageAdditions, &start);
             }
             // The pattern the customized stamp inserts, seeded with the one in
             // force: the row is an edit, not a retype.
@@ -13430,6 +13473,10 @@ impl State {
             self.set_workspace_ext(&typed);
             return;
         }
+        if kind == PromptKind::LanguageAdditions {
+            self.set_language_additions(&typed);
+            return;
+        }
         if kind == PromptKind::WordCharacters {
             // Empty is an answer too: it puts the default list back.
             self.set_word_chars(&typed);
@@ -13501,6 +13548,7 @@ impl State {
             | PromptKind::EdgeColumns
             | PromptKind::SessionExtension
             | PromptKind::WorkspaceExtension
+            | PromptKind::LanguageAdditions
             | PromptKind::Run => {}
         }
         self.window.request_redraw();

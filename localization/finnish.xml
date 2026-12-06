@@ -463,6 +463,8 @@
                 <Item id="Auto-Indent" name="Automaattinen sisennys"/>
                 <Item id="Language Tab Width" name="Kielen sarkaimen leveys"/>
                 <Item id="Language Indent Using" name="Kielen sisennys"/>
+                <Item id="Language Extensions and Words" name="Kielilaajennukset ja sanat"/>
+                <Item id="Language extensions and words:" name="Kielilaajennukset ja sanat:"/>
                 <Item id="Same as default" name="Sama kuin oletus"/>
                 <Item id="File Status Check" name="Tiedoston tilan tarkistus"/>
                 <Item id="Scroll After Reload" name="Vieritä uudelleenlatauksen jälkeen"/>

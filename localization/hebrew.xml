@@ -485,6 +485,8 @@
                 <Item id="Auto-Indent" name="כניסה אוטומטית"/>
                 <Item id="Language Tab Width" name="רוחב טאב של השפה"/>
                 <Item id="Language Indent Using" name="הזחת השפה"/>
+                <Item id="Language Extensions and Words" name="הרחבות ומילים של השפה"/>
+                <Item id="Language extensions and words:" name="הרחבות ומילים של השפה:"/>
                 <Item id="Same as default" name="כמו ברירת המחדל"/>
                 <Item id="File Status Check" name="בדיקת מצב הקובץ"/>
                 <Item id="Scroll After Reload" name="גלילה לאחר טעינה מחדש"/>

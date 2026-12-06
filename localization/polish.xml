@@ -507,6 +507,8 @@
                 <Item id="Auto-Indent" name="Automatyczne wcięcie"/>
                 <Item id="Language Tab Width" name="Szerokość tabulacji języka"/>
                 <Item id="Language Indent Using" name="Wcięcie języka"/>
+                <Item id="Language Extensions and Words" name="Rozszerzenia i słowa języka"/>
+                <Item id="Language extensions and words:" name="Rozszerzenia i słowa języka:"/>
                 <Item id="Same as default" name="Jak domyślne"/>
                 <Item id="File Status Check" name="Sprawdzanie stanu pliku"/>
                 <Item id="Scroll After Reload" name="Przewiń po przeładowaniu"/>

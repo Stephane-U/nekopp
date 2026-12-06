@@ -187,6 +187,7 @@ pub mod theme;
 pub mod themes;
 pub mod tone;
 pub mod udlfiles;
+pub mod userlang;
 pub mod udlform;
 pub mod marks;
 pub mod motions;

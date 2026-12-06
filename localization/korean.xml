@@ -477,6 +477,8 @@
                 <Item id="Auto-Indent" name="자동 들여쓰기"/>
                 <Item id="Language Tab Width" name="언어 탭 너비"/>
                 <Item id="Language Indent Using" name="언어 들여쓰기"/>
+                <Item id="Language Extensions and Words" name="언어 확장자 및 단어"/>
+                <Item id="Language extensions and words:" name="언어 확장자 및 단어:"/>
                 <Item id="Same as default" name="기본값과 동일"/>
                 <Item id="File Status Check" name="파일 상태 확인"/>
                 <Item id="Scroll After Reload" name="다시 로드 후 스크롤"/>

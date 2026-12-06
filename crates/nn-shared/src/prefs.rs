@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 83;
+pub const ROWS: usize = 84;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,6 +50,10 @@ pub enum Row {
     LanguageTabWidth,
     /// What Tab types in the document in front's language.
     LanguageIndentUsing,
+    /// The extensions and words the user added to the document in front's
+    /// language: a field rather than a value to step, because a suffix and a
+    /// keyword are typed.
+    LanguageAdditions,
     /// Whether the caret's line is marked with a band, a rectangle, or not at
     /// all.
     CurrentLine,
@@ -206,6 +210,7 @@ impl Row {
         Row::AutoIndent,
         Row::LanguageTabWidth,
         Row::LanguageIndentUsing,
+        Row::LanguageAdditions,
         Row::CurrentLine,
         Row::CaretStyle,
         Row::CaretBlink,
@@ -302,6 +307,9 @@ impl Row {
             // rows that belong to a language rather than to the program.
             Row::LanguageTabWidth => "Language Tab Width",
             Row::LanguageIndentUsing => "Language Indent Using",
+            // The row writes two things, and the label names both: a reader who
+            // read only "Extensions" would not find where a word goes.
+            Row::LanguageAdditions => "Language Extensions and Words",
             // The manual's Editing 1 heading, on the row that carries it: the
             // page calls the control Current Line Indicator and offers None,
             // Highlight Background and Frame.
@@ -525,6 +533,7 @@ impl Row {
                 | Row::SessionExt
                 | Row::WorkspaceExt
                 | Row::DateFormat
+                | Row::LanguageAdditions
         )
     }
 
@@ -612,6 +621,21 @@ pub fn value_of_for(
                 None => tr("Same as default"),
             }
         }
+        // What the user's own file gave the language in front, in that file's
+        // words, so the row and the file spell the same thing. `None` is a
+        // dialog opened without a document: the row is about one language and
+        // there is no language for it to be about.
+        Row::LanguageAdditions => match language {
+            None => tr("No document").to_string(),
+            Some(name) => {
+                let line = crate::userlang::line(name);
+                if line.is_empty() {
+                    tr("None").to_string()
+                } else {
+                    line
+                }
+            }
+        },
         Row::CurrentLine => tr(settings.current_line.label()).to_string(),
         Row::CaretStyle => tr(settings.caret.label()).to_string(),
         // Nought is not a period of no milliseconds, it is the caret held still:
@@ -888,6 +912,9 @@ pub fn adjust_for(
             let next = (at + delta).clamp(0, all.len() as i32 - 1) as usize;
             settings.auto_indent = all[next];
         }
+        // Typed rather than stepped: the row opens a field and has nothing of
+        // its own to change.
+        Row::LanguageAdditions => {}
         // Nothing to change without a language to change it for.
         Row::LanguageTabWidth => {
             if let Some(language) = language {
@@ -2610,6 +2637,62 @@ mod tests {
         let plain = new_document(&Settings::default());
         assert_eq!(plain.eol(), EolMode::Lf);
         assert_eq!(plain.encoding(), Encoding::Utf8);
+    }
+
+    #[test]
+    fn the_language_additions_row_is_a_field_for_the_language_in_front() {
+        // The layer it reads is process-wide, and another test installs one.
+        let _serial = crate::userlang::serial();
+        // It writes to the user's own file rather than to the settings, so it
+        // has nothing to step: Enter opens the field, and Left and Right do
+        // nothing, which is what an action row is.
+        assert!(Row::LanguageAdditions.is_action());
+        assert!(!Row::LanguageAdditions.is_switch());
+        assert!(!Row::LanguageAdditions.opens_picker());
+        let mut settings = Settings::default();
+        let languages = vec![(String::new(), "English".to_string())];
+        assert!(!adjust_for(
+            &mut settings,
+            Row::LanguageAdditions,
+            1,
+            &languages,
+            Some("Python")
+        ));
+        assert_eq!(settings, Settings::default());
+        // A dialog opened on no document has no language to add to, and a
+        // language the file has not been given anything for says so.
+        assert_eq!(
+            value_of(&settings, Row::LanguageAdditions, &languages, &identity),
+            "No document"
+        );
+        assert_eq!(
+            value_of_for(
+                &settings,
+                Row::LanguageAdditions,
+                &languages,
+                Some("Python"),
+                &identity
+            ),
+            "None"
+        );
+        // And what the file gave the language is what the row shows, in the
+        // file's own words.
+        let python = nn_core::lang_by_name("Python").expect("Python");
+        let mut layer = nn_core::lang::UserLangs::default();
+        layer.add_extension(python, "mylang");
+        layer.add_word(python, "async");
+        nn_core::lang::set_user_langs(layer);
+        assert_eq!(
+            value_of_for(
+                &settings,
+                Row::LanguageAdditions,
+                &languages,
+                Some("Python"),
+                &identity
+            ),
+            "ext mylang word async"
+        );
+        nn_core::lang::clear_user_langs();
     }
 
     #[test]

@@ -495,6 +495,8 @@
                 <Item id="Auto-Indent" name="Indentare automată"/>
                 <Item id="Language Tab Width" name="Lățimea tab a limbii"/>
                 <Item id="Language Indent Using" name="Indentarea limbii"/>
+                <Item id="Language Extensions and Words" name="Extensii și cuvinte ale limbii"/>
+                <Item id="Language extensions and words:" name="Extensii și cuvinte ale limbii:"/>
                 <Item id="Same as default" name="Ca implicit"/>
                 <Item id="File Status Check" name="Verificarea stării fișierului"/>
                 <Item id="Scroll After Reload" name="Derulează după reîncărcare"/>

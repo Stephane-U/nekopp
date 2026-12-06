@@ -516,6 +516,8 @@
                 <Item id="Auto-Indent" name="Automatisch inspringen"/>
                 <Item id="Language Tab Width" name="Taal tabbreedte"/>
                 <Item id="Language Indent Using" name="Taal inspringen"/>
+                <Item id="Language Extensions and Words" name="Taalextensies en woorden"/>
+                <Item id="Language extensions and words:" name="Taalextensies en woorden:"/>
                 <Item id="Same as default" name="Zelfde als standaard"/>
                 <Item id="File Status Check" name="Bestandsstatus controleren"/>
                 <Item id="Scroll After Reload" name="Scrollen na herladen"/>

@@ -1697,12 +1697,12 @@ mod tests {
     }
 
     #[test]
-    fn the_nine_action_rows_open_something_and_the_rest_step() {
-        // Nine now: the Shortcut Mapper and the toolbar customizer, which are
-        // dialogs of their own, and seven fields -- the backup directory, the
+    fn the_ten_action_rows_open_something_and_the_rest_step() {
+        // Ten now: the Shortcut Mapper and the toolbar customizer, which are
+        // dialogs of their own, and eight fields -- the backup directory, the
         // word-character list, the pair list, the vertical edges, the two
-        // extensions and the date-time pattern. None of them holds a value Left
-        // and Right can step.
+        // extensions, the date-time pattern and the line the language in front
+        // was given. None of them holds a value Left and Right can step.
         for row in Row::ALL {
             assert_eq!(
                 row.is_action(),
@@ -1717,6 +1717,7 @@ mod tests {
                         | Row::SessionExt
                         | Row::WorkspaceExt
                         | Row::DateFormat
+                        | Row::LanguageAdditions
                 ),
                 "{row:?}"
             );

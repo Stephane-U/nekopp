@@ -532,6 +532,8 @@
                 <Item id="Auto-Indent" name="Автоотступ"/>
                 <Item id="Language Tab Width" name="Ширина табуляции языка"/>
                 <Item id="Language Indent Using" name="Отступ языка"/>
+                <Item id="Language Extensions and Words" name="Расширения и слова языка"/>
+                <Item id="Language extensions and words:" name="Расширения и слова языка:"/>
                 <Item id="Same as default" name="Как по умолчанию"/>
                 <Item id="File Status Check" name="Проверка состояния файла"/>
                 <Item id="Scroll After Reload" name="Прокрутка после перезагрузки"/>

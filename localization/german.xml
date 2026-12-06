@@ -523,6 +523,8 @@
                 <Item id="Auto-Indent" name="Automatisch einrücken"/>
                 <Item id="Language Tab Width" name="Sprachliche Tabulatorbreite"/>
                 <Item id="Language Indent Using" name="Spracheinrückung"/>
+                <Item id="Language Extensions and Words" name="Spracherweiterungen und Wörter"/>
+                <Item id="Language extensions and words:" name="Spracherweiterungen und Wörter:"/>
                 <Item id="Same as default" name="Wie Standard"/>
                 <Item id="File Status Check" name="Dateistatus prüfen"/>
                 <Item id="Scroll After Reload" name="Nach Neuladen scrollen"/>

@@ -1401,6 +1401,10 @@ impl App {
         // it is made: a file the imported set claims would otherwise be
         // highlighted by the built-in table for the whole session.
         app.langs = load_langs();
+        // The extensions and words the user added to a built-in language, read
+        // before the first document for the reason the languages above are: the
+        // language a tab opens in is decided when it is made.
+        nn_shared::userlang::load();
         app.report_language_problems();
         // The two folders a language describes: one file per language, in the
         // configuration directory, read once for the launch.
@@ -3249,6 +3253,14 @@ impl App {
                         self.prompt
                             .open_with(PromptKind::WorkspaceExtension, &start);
                     }
+                    // Seeded with the line the language in front already has,
+                    // so the row is an edit of that line rather than a retype.
+                    nn_shared::prefs::Row::LanguageAdditions => {
+                        let name = self.tab().language.name(&self.langs);
+                        let start = nn_shared::userlang::line(&name);
+                        self.prompt
+                            .open_with(PromptKind::LanguageAdditions, &start);
+                    }
                     // The pattern the customized stamp inserts, seeded with the
                     // one in force: the row is an edit, not a retype.
                     nn_shared::prefs::Row::DateFormat => {
@@ -4447,6 +4459,33 @@ impl App {
         }
     }
 
+    /// Adds what the Language Extensions and Words row was answered with.
+    ///
+    /// The file and the rule are `nn_shared::userlang`'s, so the window writes
+    /// the same line into the same file. This shell's half is the refresh: a
+    /// word that was not drawn before is drawn now, and only a new lexer draws
+    /// it, so every tab wearing that language is put back on it through another
+    /// one -- `set_language` does nothing when the choice has not changed.
+    fn set_language_additions(&mut self, typed: &str) {
+        let name = self.tab().language.name(&self.langs);
+        match nn_shared::userlang::add(&name, typed) {
+            Ok(line) => {
+                let langs = self.langs.clone();
+                for tab in self.all_tabs_mut() {
+                    if tab.language.name(&langs) != name {
+                        continue;
+                    }
+                    if let Language::Spec(index) = tab.language {
+                        tab.set_language(&langs, Language::BuiltIn);
+                        tab.set_language(&langs, Language::Spec(index));
+                    }
+                }
+                self.say(&format!("{name}: {line}"), false);
+            }
+            Err(reason) => self.say(&reason, true),
+        }
+    }
+
     /// Stores what the Auto-Insert Pairs row was answered with.
     fn set_auto_pairs(&mut self, typed: &str) {
         match nn_shared::prefs::set_auto_pairs(&mut self.settings, typed) {
@@ -4566,6 +4605,7 @@ impl App {
             PromptKind::EdgeColumns => self.set_edge_columns(&text),
             PromptKind::SessionExtension => self.set_session_ext(&text),
             PromptKind::WorkspaceExtension => self.set_workspace_ext(&text),
+            PromptKind::LanguageAdditions => self.set_language_additions(&text),
             PromptKind::ExportShortcuts => self.export_shortcuts(text.trim()),
             PromptKind::ImportTheme => self.import_theme(text.trim()),
             PromptKind::ImportNotepad => self.import_notepad(text.trim()),
@@ -19971,6 +20011,60 @@ mod tests {
             app.message().unwrap_or_default(),
             "session file extension: none"
         );
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+    }
+
+    #[test]
+    fn the_language_additions_row_gives_the_language_in_front_a_suffix_and_a_word() {
+        // The row writes a file beside the settings, and that directory is one
+        // in the environment: the lock keeps another test from moving it, and
+        // the folder is this test's own.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let home = own_config("language-additions");
+        let mut app = app("def hello():\n    return 1\n");
+        // The document in front is Python, which is the language the row is
+        // about: the line it writes names the language by the menu's name.
+        let python = nn_core::lang_by_name("Python").expect("Python");
+        app.set_language(Language::Spec(python));
+        app.prefs.open();
+        let row = nn_shared::prefs::Row::ALL
+            .iter()
+            .position(|row| *row == nn_shared::prefs::Row::LanguageAdditions)
+            .expect("the row");
+        app.prefs.set_selected(row);
+        // Enter opens the field, empty because the language has been given
+        // nothing yet: a suffix first, then `word` and the word.
+        app.handle(Key::Enter);
+        assert!(app.prompt.is_open(), "the row opened nothing");
+        for ch in "mylang word zzyzx".chars() {
+            app.handle(Key::Char(ch));
+        }
+        app.handle(Key::Enter);
+        assert_eq!(
+            app.message().unwrap_or_default(),
+            "Python: ext mylang word zzyzx"
+        );
+        // The file beside the settings holds the line, in the shape the
+        // window's row writes and a reader can edit by hand.
+        let path = home.join("npp").join(nn_shared::userlang::FILE);
+        let text = std::fs::read_to_string(&path).expect("the file the row wrote");
+        assert!(text.contains("[Python]"), "{text}");
+        assert!(text.contains("ext = mylang"), "{text}");
+        assert!(text.contains("word = zzyzx"), "{text}");
+        // And it is in force: a `.mylang` file is Python from now on.
+        assert_eq!(nn_core::lang::for_extension("mylang"), Some(python));
+        // A second press opens on the line, so a correction is an edit of it.
+        app.prefs.set_selected(row);
+        app.handle(Key::Enter);
+        assert_eq!(app.prompt.text(), "ext mylang word zzyzx");
+        app.handle(Key::Escape);
+        nn_core::lang::clear_user_langs();
         match previous {
             Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
             None => std::env::remove_var("XDG_CONFIG_HOME"),
