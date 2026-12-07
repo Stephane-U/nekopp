@@ -103,6 +103,17 @@ struct Picker {
     /// remember where it started: Escape is the key that undoes a preview, and
     /// it cannot undo it to anywhere but here.
     opened_with: usize,
+    /// Every entry, before the filter narrows them.
+    ///
+    /// Kept whole so a Backspace can widen the list again without reopening it,
+    /// and because the filter is a view of the row's choices rather than a
+    /// second copy of them.
+    all: Vec<Entry>,
+    /// What has been typed to narrow the list.
+    ///
+    /// Empty for the rows that take no filter: ninety localizations is a list
+    /// worth searching, twenty-one palettes is a list worth reading.
+    filter: String,
 }
 
 impl Picker {
@@ -412,12 +423,17 @@ impl Preferences {
             }
             _ => return false,
         };
+        // Only the language list takes a filter: it is the one long enough that
+        // rolling the highlight through it is work.
+        let filter = if row == Row::Language { Some(String::new()) } else { None };
         self.picker = Some(Picker {
             row,
-            entries,
+            entries: entries.clone(),
             selected,
             first: 0,
             opened_with: selected,
+            all: entries,
+            filter: filter.unwrap_or_default(),
         });
         // Scroll is clamped against the rows the window actually holds, which
         // means the list has to exist before the panel can be measured.
@@ -444,13 +460,17 @@ impl Preferences {
         let Some(picker) = self.picker.take() else {
             return false;
         };
-        if picker.selected == picker.opened_with {
+        // Resolved against the whole list rather than the narrowed one: the
+        // entry the list opened on keeps its position in `all` while the filter
+        // renumbers what is drawn, and Escape has to put back the value the
+        // list opened with, not whichever entry now stands at that number.
+        let Some(Entry::Choice { index: opened, .. }) = picker.all.get(picker.opened_with) else {
+            return false;
+        };
+        if picker.chosen() == Some(*opened) {
             return false;
         }
-        match picker.entries.get(picker.opened_with) {
-            Some(Entry::Choice { index, .. }) => self.set_choice(picker.row, *index),
-            _ => false,
-        }
+        self.set_choice(picker.row, *opened)
     }
 
     /// Moves the list's highlight by `delta`, stepping over dividers.
@@ -511,6 +531,71 @@ impl Preferences {
         picker.selected = index;
         picker.scroll_into_view(capacity);
         self.apply_picker_choice()
+    }
+
+    /// Narrows the open list to the entries whose label holds what was typed.
+    ///
+    /// Typed rather than prompted: the list is already the thing being read, and
+    /// a second box to type into would be a second place to look. The highlight
+    /// follows to the top of what is left, so Return still means "this one"
+    /// after a letter.
+    fn refilter(&mut self) {
+        let Some(picker) = &mut self.picker else {
+            return;
+        };
+        picker.entries = if picker.filter.is_empty() {
+            // Whole again, rules and all: a Backspace has to give back the list
+            // that was there, not a copy of it that lost a divider.
+            picker.all.clone()
+        } else {
+            let filter = picker.filter.to_lowercase();
+            picker
+                .all
+                .iter()
+                .filter(|entry| match entry {
+                    Entry::Divider => false,
+                    Entry::Choice { label, .. } => label.to_lowercase().contains(&filter),
+                })
+                .cloned()
+                .collect()
+        };
+        picker.selected = 0;
+        picker.first = 0;
+    }
+
+    /// Narrows the open list by `text`. Returns whether the list changed.
+    pub fn picker_type(&mut self, text: &str) -> bool {
+        let Some(picker) = &mut self.picker else {
+            return false;
+        };
+        // Only a list long enough to be worth searching takes what is typed;
+        // the palettes and the code pages are lists to read.
+        if picker.row != Row::Language {
+            return false;
+        }
+        picker.filter.push_str(text);
+        self.refilter();
+        true
+    }
+
+    /// Takes the last character back out of the filter.
+    pub fn picker_backspace(&mut self) -> bool {
+        let Some(picker) = &mut self.picker else {
+            return false;
+        };
+        if picker.filter.pop().is_none() {
+            return false;
+        }
+        self.refilter();
+        true
+    }
+
+    /// What has been typed into the open list, for the frame that draws it.
+    pub fn picker_filter(&self) -> Option<&str> {
+        self.picker
+            .as_ref()
+            .map(|picker| picker.filter.as_str())
+            .filter(|filter| !filter.is_empty())
     }
 
     /// Highlights entry `index`. Returns whether it was a choice.
@@ -698,7 +783,9 @@ impl Preferences {
     fn picker_layout(&self) -> Option<Panel> {
         let picker = self.picker.as_ref()?;
         let entries = picker.entries.len();
-        if entries == 0 {
+        // An emptied list is still an answer: the panel keeps the line under the
+        // rows so the words typed and a count of nought have somewhere to stand.
+        if entries == 0 && picker.filter.is_empty() {
             return None;
         }
         let (left, top) = self.origin();
@@ -723,7 +810,10 @@ impl Preferences {
         } else {
             0.0
         };
-        let (y, mut rows) = if wanted <= below {
+        let (y, mut rows) = if entries == 0 {
+            // Nothing to list, and the footer line is the whole of what says so.
+            (anchor, 0)
+        } else if wanted <= below {
             (anchor, entries)
         } else if wanted <= above {
             (anchor - self.line_height() - wanted, entries)
@@ -749,9 +839,12 @@ impl Preferences {
         }
         let mut y = self.clamp_panel(y.max(0.0), height);
         // A list long enough to cover the dialog's hint carries the keys on its
-        // own last line, provided the line still fits in the window.
+        // own last line, provided the line still fits in the window. A narrowed
+        // list carries that line whatever its length: it is where the letters
+        // typed and the count left are shown, and a filter that matched nothing
+        // would otherwise be a blank box with no word about why.
         let hint_top = rows_top + ROWS as f32 * self.line_height() + self.line_height();
-        let mut footer = y + height > hint_top;
+        let mut footer = !picker.filter.is_empty() || y + height > hint_top;
         if footer {
             if viewport_height <= 0.0 || y + height + self.line_height() <= viewport_height {
                 height += self.line_height();
@@ -768,7 +861,7 @@ impl Preferences {
             }
         }
         let widest = picker.widest().max(if footer {
-            self.tr(PICKER_FOOTER).chars().count()
+            self.picker_footer().chars().count()
         } else {
             0
         });
@@ -1067,6 +1160,34 @@ impl Preferences {
         self.prepare_picker(font_system);
     }
 
+    /// The line under the list: the keys, and what has been typed when
+    /// something has.
+    ///
+    /// The filter is drawn on this line rather than above the list because it
+    /// is the one line that can be read whatever is scrolled behind it, and it
+    /// counts the entries left: a letter that matched nothing has to say so
+    /// rather than show an empty panel. The count is written as `2/94`, so the
+    /// line needs no words of its own in any language.
+    fn picker_footer(&self) -> String {
+        let Some(picker) = &self.picker else {
+            return String::new();
+        };
+        if picker.filter.is_empty() {
+            return self.tr(PICKER_FOOTER).to_string();
+        }
+        let left = picker
+            .entries
+            .iter()
+            .filter(|entry| matches!(entry, Entry::Choice { .. }))
+            .count();
+        let all = picker
+            .all
+            .iter()
+            .filter(|entry| matches!(entry, Entry::Choice { .. }))
+            .count();
+        format!("{}  {}/{}  Enter  Esc", picker.filter, left, all)
+    }
+
     /// Shapes the open list, one entry per line.
     ///
     /// A divider is an empty line: the line keeps the rows below it at the
@@ -1092,8 +1213,12 @@ impl Preferences {
             }
         }
         if self.picker_layout().is_some_and(|panel| panel.footer) {
-            text.push('\n');
-            let footer = self.tr(PICKER_FOOTER).to_string();
+            // A list that was narrowed to nothing has no rows to sit under, and
+            // the line still starts at the top of the panel.
+            if !text.is_empty() {
+                text.push('\n');
+            }
+            let footer = self.picker_footer();
             text.push_str(&footer);
         }
         if text == self.picker_shaped {
@@ -1186,8 +1311,9 @@ impl Preferences {
             }
         }
         // A rule over the keys, so they read as the panel's footer rather than
-        // as an entry that cannot be chosen.
-        if self.picker_layout().is_some_and(|panel| panel.footer) {
+        // as an entry that cannot be chosen. With no entry drawn above it there
+        // is nothing to rule off, and the line would cut through the keys.
+        if self.picker_layout().is_some_and(|panel| panel.footer && panel.rows > 0) {
             quads.push(
                 left + 1.0,
                 top + PICKER_PADDING + capacity as f32 * self.line_height(),
@@ -1809,17 +1935,20 @@ mod tests {
     /// longer than the dialog.
     fn long_list(prefs: &mut Preferences, row: Row, count: usize) {
         prefs.set_selected(Row::ALL.iter().position(|r| *r == row).expect("the row"));
+        let entries: Vec<Entry> = (0..count)
+            .map(|index| Entry::Choice {
+                label: format!("entry {index}"),
+                index,
+            })
+            .collect();
         prefs.picker = Some(Picker {
             row,
-            entries: (0..count)
-                .map(|index| Entry::Choice {
-                    label: format!("entry {index}"),
-                    index,
-                })
-                .collect(),
+            entries: entries.clone(),
             selected: 0,
             first: 0,
             opened_with: 0,
+            all: entries,
+            filter: String::new(),
         });
     }
 
@@ -1981,6 +2110,123 @@ mod tests {
         prefs.open(&Settings::default());
         open_row(&mut prefs, Row::Language);
         assert_eq!(visible(&prefs), 7);
+    }
+
+    #[test]
+    fn typing_narrows_the_language_list_to_the_name_it_spells() {
+        // Ninety-four rows is a list to search, not a list to page: three
+        // letters leave the language and Return takes it.
+        let mut prefs = dialog();
+        prefs.set_viewport(1000.0, 3000.0);
+        prefs.set_languages(&crate::i18n::Catalog::languages(&[
+            nn_shared::i18n::source_localization(),
+        ]));
+        prefs.open(&Settings::default());
+        open_row(&mut prefs, Row::Language);
+        let all = visible(&prefs);
+        assert!(all > 90, "{all} languages");
+
+        assert!(prefs.picker_type("swa"));
+        assert_eq!(visible(&prefs), 1, "one language holds `swa`");
+        assert_eq!(prefs.picker_filter(), Some("swa"));
+        // Return takes the row the filter left, which is the whole point of
+        // narrowing the list rather than scrolling it.
+        prefs.picker_choose();
+        assert_eq!(prefs.settings().language.as_deref(), Some("swahili.xml"));
+
+        // A letter at a time taken back widens it again.
+        open_row(&mut prefs, Row::Language);
+        prefs.picker_type("zzz");
+        assert_eq!(visible(&prefs), 0);
+        assert!(prefs.picker_backspace());
+        assert_eq!(visible(&prefs), 0, "`zz` matches nothing either");
+        assert!(prefs.picker_backspace());
+        assert!(prefs.picker_backspace());
+        assert_eq!(visible(&prefs), all, "the list came back whole");
+        assert_eq!(prefs.picker_filter(), None);
+    }
+
+    #[test]
+    fn the_line_under_the_list_says_what_was_typed_and_how_much_is_left() {
+        // An emptied panel with no explanation reads as a broken list, so the
+        // filter and the count are drawn on the line the keys already own.
+        let mut prefs = dialog();
+        prefs.set_viewport(1000.0, 3000.0);
+        prefs.set_languages(&crate::i18n::Catalog::languages(&[
+            nn_shared::i18n::source_localization(),
+        ]));
+        prefs.open(&Settings::default());
+        open_row(&mut prefs, Row::Language);
+        let choices = |prefs: &Preferences| {
+            prefs
+                .picker
+                .as_ref()
+                .map(|picker| {
+                    picker
+                        .all
+                        .iter()
+                        .filter(|entry| matches!(entry, Entry::Choice { .. }))
+                        .count()
+                })
+                .expect("a list")
+        };
+        let all = choices(&prefs);
+        // Nothing typed: the keys, exactly as a list with no search shows them.
+        assert_eq!(prefs.picker_footer(), PICKER_FOOTER);
+
+        prefs.picker_type("swa");
+        assert_eq!(prefs.picker_footer(), format!("swa  1/{all}  Enter  Esc"));
+        // A filter that matches nothing says so rather than showing an empty
+        // panel with the keys under it.
+        prefs.picker_type("zzz");
+        assert_eq!(prefs.picker_footer(), format!("swazzz  0/{all}  Enter  Esc"));
+        // And the letters come back off with the words.
+        let mut taken = 0;
+        while prefs.picker_backspace() {
+            taken += 1;
+        }
+        assert_eq!(taken, 6, "one Backspace per letter typed");
+        assert_eq!(prefs.picker_footer(), PICKER_FOOTER);
+    }
+
+    #[test]
+    fn a_filter_that_matches_nothing_keeps_the_line_that_says_so() {
+        // The panel used to disappear with the last entry, which turned a
+        // mistyped letter into a closed list: the line under the rows is the
+        // only place the search can be read, so it has to outlive the rows.
+        let mut prefs = dialog();
+        prefs.set_viewport(1000.0, 3000.0);
+        prefs.set_languages(&crate::i18n::Catalog::languages(&[
+            nn_shared::i18n::source_localization(),
+        ]));
+        prefs.open(&Settings::default());
+        open_row(&mut prefs, Row::Language);
+        prefs.picker_type("zzz");
+        let panel = prefs.picker_layout().expect("a panel for no rows");
+        assert_eq!(panel.rows, 0);
+        assert!(panel.footer, "the line that says nothing matched");
+        let (_, _, _, height) = prefs.picker_panel().expect("a rectangle");
+        assert!(
+            height >= prefs.line_height(),
+            "a panel too short to draw the footer over"
+        );
+        // And the line starts at the top of the panel: a leading blank line put
+        // it one row past the panel's own bottom edge, where it was clipped.
+        prefs.prepare(&mut FontSystem::new());
+        assert_eq!(prefs.picker_shaped, prefs.picker_footer());
+    }
+
+    #[test]
+    fn the_palette_list_takes_no_filter() {
+        // Twenty-one names are a list to read; typing must not silently empty
+        // it while a reader is looking for one in particular.
+        let mut prefs = dialog();
+        prefs.set_viewport(1000.0, 3000.0);
+        prefs.open(&Settings::default());
+        open_row(&mut prefs, Row::Theme);
+        let all = visible(&prefs);
+        assert!(!prefs.picker_type("n"));
+        assert_eq!(visible(&prefs), all);
     }
 
     #[test]

@@ -7035,6 +7035,17 @@ impl State {
                 Key::Named(NamedKey::Escape) | Key::Named(NamedKey::ArrowLeft) => {
                     self.prefs.close_picker()
                 }
+                // Typing narrows the list, which is the whole of the search: the
+                // list answering by getting shorter is the feedback, and the
+                // panel's last line echoes the letters and the count. A held
+                // Ctrl or Alt makes the key a shortcut or a dead key rather than
+                // a letter of a language's name.
+                Key::Character(text)
+                    if !self.modifiers.control_key() && !self.modifiers.alt_key() =>
+                {
+                    self.prefs.picker_type(text)
+                }
+                Key::Named(NamedKey::Backspace) => self.prefs.picker_backspace(),
                 _ => false,
             };
             if changed {
