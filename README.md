@@ -131,6 +131,18 @@ would leave the package database describing a file that is no longer there. The
 download is `curl`'s or `wget`'s job, so one of the two has to be installed, and
 the digest -- not the connection -- is what is trusted.
 
+## Languages
+
+The ninety-four translation files are read from disk rather than compiled into
+the binary, and the Language list in Preferences searches them as you type.
+Nothing is downloaded: the list is whatever the folders hold, so a translation
+of your own is a file dropped in beside the others. The first folder that has
+the file wins:
+
+1. `~/.config/npp/localization`, which is yours;
+2. `localization/` beside the executable;
+3. `../share/npp/localization` relative to it, where the packages put them.
+
 ## Documentation
 
 | File | What it is |
