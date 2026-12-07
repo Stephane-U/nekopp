@@ -1456,8 +1456,15 @@ impl App {
             // not there yet is a blank page for it, and its first save creates
             // the file. A session entry is the other way round -- a file that is
             // gone is not a tab to reopen.
+            //
+            // Through the opener, so a big file hands back its first page and
+            // keeps reading: the shell draws before the read is over, as it does
+            // for a file the browser answered with.
+            let mut waiting = None;
             let doc = if is_named {
-                Document::open(&path)?
+                let (doc, opening) = nn_core::opening::open_or_blank(&path)?;
+                waiting = opening;
+                doc
             } else {
                 match Document::from_file(&path) {
                     Ok(doc) => doc,
@@ -1505,6 +1512,14 @@ impl App {
                 tab.scroll_col = saved.view.left;
             }
             tabs.push(tab);
+            // The page is on screen and the rest is on a thread: the line that
+            // says so goes up as the tab does, so a big file named on the launch
+            // line is never a shell that looks idle.
+            if let Some(opening) = waiting {
+                let said = loading_line(&opening);
+                self.loading.push(opening);
+                self.say(&said, false);
+            }
         }
         // A blank page when there is nothing else to show, and one more of them
         // when the row says so -- Notepad++'s `Always open a new document in
@@ -1695,7 +1710,19 @@ impl App {
                     .position(|tab| tab.editor.doc.path() == Some(path.as_path()))
             });
             if let Some(index) = existing {
+                // A file the launch named is still on its way in, and its tab
+                // holds a read-only page of it. The recovered text is the whole
+                // buffer, so it replaces the page, and the read-only -- which
+                // only ever described a page -- goes with it. `finish_load` then
+                // leaves the tab alone, because it has been written to.
+                let arriving = entry
+                    .path
+                    .as_ref()
+                    .is_some_and(|path| self.loading.iter().any(|opening| opening.path() == path));
                 let tab = &mut self.tabs[index];
+                if arriving {
+                    tab.editor.doc.set_read_only(false);
+                }
                 tab.editor.doc.set_text(&text);
                 // The snapshot holds buffers that were dirty when it was taken,
                 // but the file may have been saved since -- by this program in
@@ -6615,6 +6642,13 @@ impl App {
             .iter()
             .position(|tab| tab.editor.doc.path() == Some(path))
         {
+            // A tab that has been written to -- a buffer recovered from the last
+            // session, an edit made while the read was running -- is no longer a
+            // page of the file: what it holds is worth more than what came back,
+            // so it stays and the read is dropped.
+            if self.tabs[index].editor.doc.is_dirty() {
+                return;
+            }
             self.tabs[index] = Tab::new(doc, &self.langs);
         }
         let name = path_name(path);
@@ -11192,6 +11226,37 @@ mod tests {
         plain.tabs[0].editor.goto_position(0, 4);
         plain.run(Action::CompletePath);
         assert!(!plain.complete.is_open());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_launch_that_names_a_big_file_shows_a_page_of_it_and_keeps_reading() {
+        let dir = temp("launch-big");
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let path = dir.join("big.txt");
+        let mut text = String::new();
+        for line in 0..300_000 {
+            text.push_str(&format!("line {line}\n"));
+        }
+        std::fs::write(&path, &text).expect("write");
+        let mut app = no_bar(App::open_from(Some(&path), Session::default(), true).expect("open"));
+        // The tab is up on a page of the file, and the reader for the rest is on
+        // the list the loop polls. Before the opener reached the launch line,
+        // this shell could not draw until the whole file had been read.
+        assert_eq!(app.loading.len(), 1, "the file is still arriving");
+        assert!(app.tab().editor.doc.is_read_only(), "a page is not the file");
+        assert!(
+            app.tab().editor.doc.len_chars() < text.chars().count(),
+            "the page is only a page"
+        );
+        // Then the rest turns up and is swapped in.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        while !app.loading.is_empty() && std::time::Instant::now() < deadline {
+            app.pump_loads();
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(app.loading.is_empty(), "the reader never answered");
+        assert_eq!(app.tab().editor.doc.text(), text);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

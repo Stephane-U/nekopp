@@ -2466,6 +2466,11 @@ impl State {
         // `-openFoldersAsWorkspace` says so. Trying to open one here would fail
         // with a message about a directory the user may well have meant.
         let path = launch.files.first().filter(|path| !path.is_dir()).cloned();
+        // The named file is read by the opener rather than outright, so a big
+        // one shows the window a page of itself instead of holding the window
+        // back for the whole read. What is still arriving comes back here and
+        // goes into the state below, which polls it like any other page.
+        let mut startup_load = None;
         if let Some(p) = &path {
             // `npp notes.txt` in a fresh directory is the usual way to start
             // writing something new, so a name that is not there yet is a blank
@@ -2481,15 +2486,22 @@ impl State {
                 // the one to put in front, not a second tab on it.
                 Some(index) => active = index,
                 None => {
-                    let doc = Document::open(p).unwrap_or_else(|err| {
-                        eprintln!("npp: cannot open {}: {err}", p.display());
-                        Document::new()
-                    });
+                    // A file that is here comes in as its first page, with the
+                    // rest on a thread; a name that is not there is the blank
+                    // page its first save creates. Both answers come from the
+                    // opener used everywhere else, so a launch cannot read a
+                    // file differently from a drop or a dialog.
+                    let (doc, waiting) =
+                        nn_core::opening::open_or_blank(p).unwrap_or_else(|err| {
+                            eprintln!("npp: cannot open {}: {err}", p.display());
+                            (Document::new(), None)
+                        });
                     if existed {
                         session.push_recent(p);
                     }
                     tabs.push(Tab::new(doc, &langs));
                     active = tabs.len() - 1;
+                    startup_load = waiting;
                 }
             }
         }
@@ -2706,7 +2718,7 @@ impl State {
             tabs,
             active,
             mru: nn_shared::mru::Mru::new(),
-            loading: Vec::new(),
+            loading: startup_load.into_iter().collect(),
             running: nn_shared::runlog::Running::new(),
             peeker_tabs: Vec::new(),
             view,
@@ -2836,6 +2848,11 @@ impl State {
         state.sync_runs();
         state.update_title();
         state.load_settings();
+        // The first frame already says what is arriving, because the file the
+        // launch named is a page of itself until the reader hands over the rest.
+        if let Some(opening) = state.loading.first() {
+            state.status.set_message(Some(loading_line(opening)));
+        }
         state.load_projects();
         state.load_find_history();
         state.sync_language_menu();
@@ -3415,6 +3432,13 @@ impl State {
             .iter()
             .position(|tab| tab.editor.doc.path() == Some(path))
         {
+            // A tab that has been written to -- a buffer recovered from the last
+            // session, an edit made in the frames the read was running -- is no
+            // longer a page of the file: what it holds is worth more than what
+            // came back, so it stays and the read is dropped.
+            if self.tabs[index].editor.doc.is_dirty() {
+                return;
+            }
             self.tabs[index] = Tab::new(doc, &self.langs);
             if self.active == index {
                 self.after_tab_change();
@@ -4076,10 +4100,22 @@ impl State {
                     .iter()
                     .position(|tab| tab.editor.doc.path() == Some(path.as_path()))
             });
+            // A file the launch named is still on its way in, and its tab holds
+            // a read-only page of it. The recovered text is the whole buffer, so
+            // it replaces the page, and the read-only -- which only ever
+            // described a page -- goes with it. `finish_load` then leaves the
+            // tab alone, because it has been written to.
+            let arriving = entry
+                .path
+                .as_ref()
+                .is_some_and(|path| self.loading.iter().any(|opening| opening.path() == path));
             if let Some(index) = existing {
                 // Already open from the session: replace its text rather than
                 // opening a second copy of the same file.
                 let tab = &mut self.tabs[index];
+                if arriving {
+                    tab.editor.doc.set_read_only(false);
+                }
                 tab.editor.doc.set_text(&text);
                 // The snapshot holds buffers that were dirty when it was taken,
                 // but the file may have been saved since -- by this program in

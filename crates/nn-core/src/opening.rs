@@ -117,6 +117,33 @@ impl Opening {
     }
 }
 
+/// Opens `path` the way a launch does: a page now, the rest when it arrives.
+///
+/// The pair a tab is made from. `None` in the second place is the ordinary
+/// answer -- a file small enough to read outright, or a name that is not on the
+/// disk at all, which is the blank page its first save will create.
+///
+/// This is what a launch line goes through, and it is why a file named on one
+/// no longer stands between the reader and the first frame: the window opens on
+/// a page of it, exactly as it does for a file dropped on it or answered by the
+/// Open dialog.
+pub fn open_or_blank(path: &Path) -> std::io::Result<(Document, Option<Opening>)> {
+    match open(path) {
+        Ok(mut opening) => {
+            let page = opening.take_preview();
+            let waiting = (!opening.complete).then_some(opening);
+            Ok((page, waiting))
+        }
+        // `Document::open` is the one that knows a name that is not there is a
+        // page rather than a failure. Asked here instead of repeating the rule,
+        // so the two ways into the same file cannot disagree about it.
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            Ok((Document::open(path)?, None))
+        }
+        Err(err) => Err(err),
+    }
+}
+
 /// Reads the first page of `path`, and starts a thread for the rest.
 ///
 /// A file of at most [`FIRST_PAGE`] bytes comes back whole with
@@ -278,6 +305,50 @@ mod tests {
         // At the end it is the total, and reading past the end says no more.
         assert_eq!(counted(1_000, 5_000, 5_000).progress(), (5_000, 5_000));
         assert_eq!(counted(1_000, 5_000, 9_000).progress(), (5_000, 5_000));
+    }
+
+    #[test]
+    fn a_launch_gets_a_page_of_a_big_file_and_a_blank_page_for_a_name_that_is_not_there() {
+        let path = temp("launch.txt");
+        let mut text = String::new();
+        for line in 0..300_000 {
+            text.push_str(&format!("line {line}\n"));
+        }
+        std::fs::write(&path, &text).expect("write");
+        let (page, waiting) = open_or_blank(&path).expect("open");
+        // The page, with the reader for the rest behind it.
+        assert!(page.is_read_only());
+        assert!(page.text().len() <= FIRST_PAGE);
+        assert!(text.starts_with(&page.text()));
+        let mut opening = waiting.expect("a big file is still arriving");
+        assert_eq!(opening.path(), path);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        let mut whole = None;
+        while std::time::Instant::now() < deadline {
+            if let Some(answer) = opening.poll() {
+                whole = Some(answer.expect("read"));
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert_eq!(whole.expect("the reader never answered").text(), text);
+        let _ = std::fs::remove_file(&path);
+
+        // A small file is the whole answer, and a name that is not there is the
+        // blank page its first save will create -- neither has a thread.
+        let small = temp("launch-small.txt");
+        std::fs::write(&small, "one\n").expect("write");
+        let (doc, waiting) = open_or_blank(&small).expect("open");
+        assert_eq!(doc.text(), "one\n");
+        assert!(waiting.is_none());
+        let _ = std::fs::remove_file(&small);
+
+        let absent = temp("launch-absent.txt");
+        let _ = std::fs::remove_file(&absent);
+        let (doc, waiting) = open_or_blank(&absent).expect("a missing name is a page");
+        assert_eq!(doc.text(), "");
+        assert!(waiting.is_none());
+        assert_eq!(doc.path(), Some(absent.as_path()));
     }
 
     #[test]
