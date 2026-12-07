@@ -7001,6 +7001,18 @@ impl State {
         }
     }
 
+    /// Opens or steps the row the preferences dialog is on.
+    ///
+    /// Enter and Space both: a row that opens a list opens it, a row that steps
+    /// steps, and a row that runs something is told to the window.
+    fn open_prefs_row(&mut self) {
+        if self.prefs.selected().is_action() {
+            self.open_prefs_action(self.prefs.selected());
+        } else if !self.prefs.open_picker() && self.prefs.adjust(1) {
+            self.apply_settings();
+        }
+    }
+
     /// Handles a key while the preferences dialog is open.
     ///
     /// Returns whether the key was consumed. Every key is: a modal that let
@@ -7072,13 +7084,32 @@ impl State {
                 }
             }
             Key::Named(NamedKey::Enter) | Key::Named(NamedKey::Space) => {
-                if self.prefs.selected().is_action() {
-                    self.open_prefs_action(self.prefs.selected());
-                } else if !self.prefs.open_picker() && self.prefs.adjust(1) {
-                    self.apply_settings();
+                self.open_prefs_row();
+            }
+            // Escape is the way out of a search first and out of the dialog
+            // second: having typed four letters, the key that undoes them is the
+            // one the hand reaches for.
+            Key::Named(NamedKey::Escape) => {
+                if !self.prefs.clear_search() {
+                    self.prefs.close();
                 }
             }
-            Key::Named(NamedKey::Escape) => self.prefs.close(),
+            // A letter narrows the eighty-four rows to the ones whose name holds
+            // it. Once something has been typed a space is part of the search --
+            // `Font Size` needs one -- and with nothing typed it is still the key
+            // that opens the row under the highlight.
+            Key::Character(text)
+                if !self.modifiers.control_key() && !self.modifiers.alt_key() =>
+            {
+                if text == " " && self.prefs.search().is_none() {
+                    self.open_prefs_row();
+                } else {
+                    self.prefs.search_type(text);
+                }
+            }
+            Key::Named(NamedKey::Backspace) => {
+                self.prefs.search_backspace();
+            }
             _ => return true,
         }
         self.window.request_redraw();

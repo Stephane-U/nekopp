@@ -197,6 +197,11 @@ pub struct Preferences {
     /// the view without dragging the highlight to the box's edge: Page Down
     /// shows the next screenful, which is a scroll and not a walk.
     first_row: usize,
+    /// The rows on offer, in list order: every setting, or the ones the search
+    /// left. `selected` is a position in this, not in `Row::ALL`.
+    visible: Vec<Row>,
+    /// What has been typed into the dialog itself, to narrow the list.
+    search: String,
     /// The settings being edited. The caller reads this back after a change.
     settings: Settings,
     /// The localizations the Language row can step through, as `(file, name)`
@@ -237,6 +242,8 @@ impl Preferences {
             open: false,
             selected: 0,
             first_row: 0,
+            visible: Row::ALL.to_vec(),
+            search: String::new(),
             settings: Settings::default(),
             languages: vec![(String::new(), "English".to_string())],
             language: None,
@@ -285,6 +292,8 @@ impl Preferences {
         self.settings = settings.clone();
         self.selected = 0;
         self.first_row = 0;
+        self.visible = Row::ALL.to_vec();
+        self.search.clear();
         self.open = true;
         self.picker = None;
     }
@@ -383,7 +392,10 @@ impl Preferences {
 
     /// The highlighted row.
     pub fn selected(&self) -> Row {
-        Row::ALL[self.selected.min(ROWS - 1)]
+        self.visible
+            .get(self.selected)
+            .copied()
+            .unwrap_or(Row::ALL[0])
     }
 
     /// Opens the highlighted row's list. Returns whether it opened.
@@ -798,10 +810,11 @@ impl Preferences {
         }
         let (left, top) = self.origin();
         let rows_top = top + PADDING + self.line_height() * 2.0;
-        // The row's index on screen, not in the list: a list opened on a row the
-        // window has paged to belongs under that row and not under the one its
-        // number in `Row::ALL` would place it at.
-        let row = Row::ALL.iter().position(|r| *r == picker.row)?;
+        // Where the row stands in the list on offer, which is where it is drawn:
+        // a list opened on a row the window has paged to belongs under that row,
+        // and a search that took the row out leaves no anchor at all rather than
+        // one a number of rows out of date.
+        let row = self.position_of(picker.row)?;
         let drawn = row.checked_sub(self.first())?;
         let anchor = rows_top + drawn as f32 * self.line_height() + self.line_height();
         let (viewport_width, viewport_height) = self.viewport;
@@ -942,10 +955,13 @@ impl Preferences {
     /// Clamping rather than wrapping: a settings list has a first and a last
     /// row, and wrapping past them is disorienting when the list is short.
     pub fn move_selection(&mut self, delta: isize) {
-        let last = ROWS as isize - 1;
+        let last = self.visible.len().max(1) as isize - 1;
         self.selected = (self.selected as isize + delta).clamp(0, last) as usize;
-        // A row at a time: the view follows the highlight by one line when it
-        // reaches an edge, which is what makes the walk read as continuous.
+        self.scroll_to_selection();
+    }
+
+    /// Keeps the highlight inside the box: one line of travel per row walked.
+    fn scroll_to_selection(&mut self) {
         let room = self.rows_room();
         if self.selected < self.first_row {
             self.first_row = self.selected;
@@ -968,17 +984,18 @@ impl Preferences {
         let offset = self.selected - before;
         // The last scroll that still fills the box: past it the view would show
         // blank lines under a list that has ended.
-        let last = ROWS.saturating_sub(room);
+        let rows = self.visible.len();
+        let last = rows.saturating_sub(room);
         let scroll = (before as isize + pages * room as isize).clamp(0, last as isize) as usize;
         if scroll == before {
             // The view is already at that end, so the press means the row the
             // page could not reach: the last setting or the first, which is the
             // one place the highlight goes without the view.
-            self.selected = if pages > 0 { ROWS - 1 } else { 0 };
+            self.selected = if pages > 0 { rows.saturating_sub(1) } else { 0 };
             return;
         }
         self.first_row = scroll;
-        self.selected = (scroll + offset).min(ROWS - 1);
+        self.selected = (scroll + offset).min(rows.saturating_sub(1));
         // Against the bottom of the list the last page is a half one, and the
         // highlight takes the place the shortened page leaves it.
         if self.selected < self.first_row {
@@ -988,9 +1005,78 @@ impl Preferences {
 
     /// Highlights `index`, for a click.
     pub fn set_selected(&mut self, index: usize) {
-        if index < ROWS {
+        if index < self.visible.len() {
             self.selected = index;
+            self.scroll_to_selection();
         }
+    }
+
+    /// The rows the dialog is offering, in the order it draws them. Only the
+    /// tests ask: the frame reads the field itself.
+    #[cfg(test)]
+    pub fn rows_on_offer(&self) -> &[Row] {
+        &self.visible
+    }
+
+    /// Which row stands at `index` in `Row::ALL`, or its place in the list on
+    /// offer when a search has taken it out.
+    fn position_of(&self, row: Row) -> Option<usize> {
+        self.visible.iter().position(|held| *held == row)
+    }
+
+    /// Narrows the list to the settings whose label holds what is typed.
+    ///
+    /// Typed at the dialog rather than into a box of its own: the list is what
+    /// the reader is looking at, and a setting found by name is found by
+    /// watching the list shorten under the letters.
+    pub fn search_type(&mut self, text: &str) -> bool {
+        if !self.open {
+            return false;
+        }
+        self.search.push_str(text);
+        self.refilter_rows();
+        true
+    }
+
+    /// Takes the last character back out of the search.
+    pub fn search_backspace(&mut self) -> bool {
+        if self.search.pop().is_none() {
+            return false;
+        }
+        self.refilter_rows();
+        true
+    }
+
+    /// What has been typed, or `None` while the whole list is on offer.
+    pub fn search(&self) -> Option<&str> {
+        if self.search.is_empty() {
+            None
+        } else {
+            Some(self.search.as_str())
+        }
+    }
+
+    /// Shows every setting again. Returns whether there was a search to drop.
+    pub fn clear_search(&mut self) -> bool {
+        if self.search.is_empty() {
+            return false;
+        }
+        self.search.clear();
+        self.refilter_rows();
+        true
+    }
+
+    /// Rebuilds the list on offer, and puts the highlight back at its top.
+    ///
+    /// The top rather than a remembered row: the row the reader was on may be
+    /// one the letters just took away, and a highlight left on a row that is no
+    /// longer there would be a dialog with no lit row at all.
+    fn refilter_rows(&mut self) {
+        let visible =
+            nn_shared::prefs::rows_matching(&self.search, |row| self.tr(row.label()).to_string());
+        self.visible = visible;
+        self.selected = 0;
+        self.first_row = 0;
     }
 
     /// Changes the highlighted row's value by `delta`.
@@ -1045,7 +1131,12 @@ impl Preferences {
     /// that ignored the window would draw its last rows past the bottom edge,
     /// where no key reaches them.
     pub fn height(&self) -> f32 {
-        let boxed = PADDING * 2.0 + (ROWS as f32 + 4.0) * self.line_height();
+        // Four lines are the frame, not rows: the title and the gap under it,
+        // then the gap and the hint under the rows. A search that leaves one
+        // row leaves a box one row tall, rather than eighty-three lines of
+        // nothing under it.
+        let lines = self.visible.len().max(1) as f32 + 4.0;
+        let boxed = PADDING * 2.0 + lines * self.line_height();
         let (_, viewport) = self.viewport;
         if viewport > 0.0 {
             boxed.min(viewport)
@@ -1063,7 +1154,9 @@ impl Preferences {
     fn rows_room(&self) -> usize {
         let lines = ((self.height() - PADDING * 2.0) / self.line_height()).floor();
         let room = (lines - 4.0).max(1.0) as usize;
-        room.min(ROWS)
+        // A search that leaves three rows is a box three rows of rows high, and
+        // the rest of the space goes back to the window behind it.
+        room.min(self.visible.len().max(1))
     }
 
     /// The first row drawn, chosen so the highlighted one is always in the box.
@@ -1108,7 +1201,36 @@ impl Preferences {
         if row >= self.rows_room() {
             return None;
         }
-        Some(self.first() + row)
+        let at = self.first() + row;
+        if at >= self.visible.len() {
+            return None;
+        }
+        Some(at)
+    }
+
+    /// The line under the rows: the keys, or the search that narrowed them.
+    ///
+    /// Same line and the same width as the hint it replaces, because the box is
+    /// sized from that line: a search that widened it would move every row while
+    /// the reader was typing. What is shown is the tail of the search, which is
+    /// the part just typed, and the count of rows left.
+    fn hint_line(&self) -> String {
+        let width = self.hint().chars().count();
+        if self.search.is_empty() {
+            return self.hint();
+        }
+        let count = format!("  {}/{}", self.visible.len(), ROWS);
+        let budget = width.saturating_sub(count.chars().count());
+        let letters: Vec<char> = self.search.chars().collect();
+        let shown: String = letters[letters.len().saturating_sub(budget)..]
+            .iter()
+            .collect();
+        let mut line = format!("{shown}{count}");
+        let used = line.chars().count();
+        if used < width {
+            line.push_str(&" ".repeat(width - used));
+        }
+        line
     }
 
     /// Shapes the title and the body if they changed.
@@ -1157,7 +1279,7 @@ impl Preferences {
         // Glyph passes here run after every rectangle, so a panel background
         // cannot hide text queued beside it -- blanking the covered cells is what
         // stops the values showing through the list.
-        for (index, row) in Row::ALL.iter().enumerate().skip(first).take(room) {
+        for (index, row) in self.visible.iter().enumerate().skip(first).take(room) {
             if index > first {
                 text.push('\n');
             }
@@ -1191,7 +1313,7 @@ impl Preferences {
         if hint_hidden {
             text.push_str(&" ".repeat(self.hint().chars().count()));
         } else {
-            text.push_str(&self.hint());
+            text.push_str(&self.hint_line());
         }
         if text != self.body_shaped {
             self.body.set_text(
@@ -1299,15 +1421,19 @@ impl Preferences {
         quads.push(left, top, 1.0, height, border);
         quads.push(left + width - 1.0, top, 1.0, height, border);
 
-        // The title sits above the rows, the hint below them.
+        // The title sits above the rows, the hint below them. The band is the
+        // lit row's, so a search that matched nothing draws no band: an empty
+        // strip under the title reads as a row with no name on it.
         let rows_top = top + PADDING + self.line_height() * 2.0;
-        quads.push(
-            left + 1.0,
-            rows_top + (self.selected - self.first()) as f32 * self.line_height(),
-            width - 2.0,
-            self.line_height(),
-            theme.menu_hover.to_linear(),
-        );
+        if !self.visible.is_empty() {
+            quads.push(
+                left + 1.0,
+                rows_top + (self.selected - self.first()) as f32 * self.line_height(),
+                width - 2.0,
+                self.line_height(),
+                theme.menu_hover.to_linear(),
+            );
+        }
 
         self.push_picker_quads(quads, theme);
     }
@@ -1510,6 +1636,58 @@ mod tests {
         prefs.open(&settings);
         assert!(prefs.is_open());
         assert_eq!(prefs.settings(), &settings);
+    }
+
+    #[test]
+    fn typing_narrows_the_settings_to_the_name_it_spells() {
+        // Eighty-four rows is a list to search: three letters find `Font Size`
+        // without knowing that it is the third row, and the whole name finds it
+        // and nothing else.
+        let mut prefs = dialog();
+        prefs.open(&Settings::default());
+        assert_eq!(prefs.search(), None);
+        assert_eq!(prefs.rows_on_offer().len(), ROWS);
+
+        assert!(prefs.search_type("font"));
+        assert_eq!(prefs.rows_on_offer(), &[Row::FontSize]);
+        assert_eq!(prefs.selected(), Row::FontSize);
+        assert_eq!(prefs.search(), Some("font"));
+
+        // A name with a space in it needs the space, which is why the dialog
+        // stops treating Space as Enter once a letter has been typed.
+        prefs.search_type(" size");
+        assert_eq!(prefs.rows_on_offer(), &[Row::FontSize]);
+        // Letters taken back put rows back: `fo` is in `From API File` too.
+        for _ in 0..7 {
+            assert!(prefs.search_backspace());
+        }
+        assert_eq!(prefs.search(), Some("fo"));
+        assert!(prefs.rows_on_offer().len() > 1, "`fo` is not one row");
+        assert!(prefs.clear_search());
+        assert_eq!(prefs.rows_on_offer().len(), ROWS);
+        assert!(!prefs.clear_search(), "nothing left to drop");
+    }
+
+    #[test]
+    fn the_search_is_written_on_the_line_the_keys_were_on() {
+        // Same line, same width: the box is sized from the hint, so a search
+        // that widened it would move every row while the reader was typing.
+        let mut prefs = dialog();
+        prefs.open(&Settings::default());
+        let keys = prefs.hint_line();
+        assert_eq!(keys, prefs.hint());
+        assert_eq!(keys.chars().count(), prefs.hint().chars().count());
+
+        prefs.search_type("font");
+        let line = prefs.hint_line();
+        assert_eq!(line.trim_end(), format!("font  1/{ROWS}"));
+        assert_eq!(line.chars().count(), prefs.hint().chars().count());
+
+        // Nothing matched still says so, and the box keeps its line.
+        prefs.search_type("zz");
+        assert_eq!(prefs.hint_line().trim_end(), format!("fontzz  0/{ROWS}"));
+        assert!(prefs.rows_on_offer().is_empty());
+        assert_eq!(prefs.rows_room(), 1, "an empty list still takes a line");
     }
 
     #[test]

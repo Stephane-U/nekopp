@@ -1345,6 +1345,31 @@ pub fn languages() -> Vec<&'static str> {
         .collect()
 }
 
+/// The rows whose label holds `search`, in the list's own order.
+///
+/// Both spellings are matched: the English label and the one the reader's
+/// language draws. A reader whose dialog says `Langue` types `langue`, and one
+/// whose dialog says `Language` types `language`, and they are looking at the
+/// same row -- a search that answered only one of them would be a search that
+/// stopped working when the language changed.
+///
+/// An empty search is the whole list rather than none of it, so the caller can
+/// pass a freshly opened dialog's empty string straight in.
+pub fn rows_matching(search: &str, translated: impl Fn(Row) -> String) -> Vec<Row> {
+    let needle = search.trim().to_lowercase();
+    if needle.is_empty() {
+        return Row::ALL.to_vec();
+    }
+    Row::ALL
+        .iter()
+        .copied()
+        .filter(|row| {
+            row.label().to_lowercase().contains(&needle)
+                || translated(*row).to_lowercase().contains(&needle)
+        })
+        .collect()
+}
+
 /// The values a row that opens a list offers, top to bottom.
 ///
 /// Empty for a row that opens no list. The order is the contract between this
@@ -2693,6 +2718,24 @@ mod tests {
             "ext mylang word async"
         );
         nn_core::lang::clear_user_langs();
+    }
+
+    #[test]
+    fn the_search_matches_the_translated_label_as_well_as_the_english() {
+        // A reader whose dialog says `Thème` types what their screen shows; the
+        // English word is not what they are looking at.
+        let french = |row: Row| match row {
+            Row::Theme => "Thème".to_string(),
+            other => other.label().to_string(),
+        };
+        assert_eq!(rows_matching("thème", french), vec![Row::Theme]);
+        // And the English spelling finds it in the same dialog, so a reader who
+        // swapped language mid-search is not left with an empty list.
+        assert_eq!(rows_matching("theme", french), vec![Row::Theme]);
+        // Fewer letters, more rows; nothing typed, all of them.
+        assert!(rows_matching("fo", french).len() > 1);
+        assert_eq!(rows_matching("   ", french), Row::ALL.to_vec());
+        assert!(rows_matching("zzzz", french).is_empty());
     }
 
     #[test]

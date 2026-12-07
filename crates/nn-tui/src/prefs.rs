@@ -87,10 +87,16 @@ fn unhonoured(row: Row) -> Option<&'static str> {
 struct Picker {
     /// The row it belongs to, which is what it is titled and what it writes to.
     row: Row,
-    /// What it offers, top to bottom.
+    /// What it offers, top to bottom, as it was before anything was typed. An
+    /// entry's position here is the value it stands for, which is why the
+    /// search narrows `shown` rather than this.
     items: Vec<String>,
-    /// Which entry is lit.
+    /// Which of `items` the search left, in the order they are drawn.
+    shown: Vec<usize>,
+    /// Which of `shown` is lit.
     selected: usize,
+    /// What has been typed to narrow the list.
+    filter: String,
 }
 
 impl Picker {
@@ -126,9 +132,32 @@ impl Picker {
         };
         Picker {
             row,
+            shown: (0..items.len()).collect(),
             items,
             selected,
+            filter: String::new(),
         }
+    }
+
+    /// Narrows `shown` to the entries whose label holds what has been typed.
+    ///
+    /// The lit entry goes back to the top: the one the list opened on may be a
+    /// name the letters have just taken away.
+    fn refilter(&mut self) {
+        let needle = self.filter.to_lowercase();
+        self.shown = self
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| needle.is_empty() || item.to_lowercase().contains(&needle))
+            .map(|(index, _)| index)
+            .collect();
+        self.selected = 0;
+    }
+
+    /// The entry of `items` the list has lit, which is the value Enter writes.
+    fn chosen(&self) -> Option<usize> {
+        self.shown.get(self.selected).copied()
     }
 
     /// The first entry drawn, chosen so the lit one is always in the window.
@@ -140,11 +169,19 @@ impl Picker {
         }
     }
 
+    /// How many entries the list is showing.
+    fn len(&self) -> usize {
+        self.shown.len()
+    }
+
     /// Writes the lit entry into `settings`.
     fn choose(&self, settings: &mut Settings, languages: &[(String, String)]) {
+        let Some(index) = self.chosen() else {
+            return;
+        };
         match self.row {
             Row::Theme => {
-                if let Some(row) = nn_shared::themes::rows().get(self.selected) {
+                if let Some(row) = nn_shared::themes::rows().get(index) {
                     match row.choice() {
                         Some(choice) => {
                             settings.theme = choice;
@@ -159,10 +196,10 @@ impl Picker {
                 }
             }
             Row::NewEol | Row::NewEncoding | Row::NewLanguage => {
-                nn_shared::prefs::choose(settings, self.row, self.selected);
+                nn_shared::prefs::choose(settings, self.row, index);
             }
             _ => {
-                if let Some((file, _)) = languages.get(self.selected) {
+                if let Some((file, _)) = languages.get(index) {
                     settings.language = if file.is_empty() {
                         None
                     } else {
@@ -179,7 +216,13 @@ impl Picker {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prefs {
     open: bool,
+    /// Which row of the list on offer is lit: a position in `visible`, not in
+    /// `Row::ALL`.
     selected: usize,
+    /// The rows on offer: every setting, or the ones the search left.
+    visible: Vec<Row>,
+    /// What has been typed into the dialog itself, to narrow the list.
+    search: String,
     /// The catalogue the labels and values are read through, or `None` for
     /// English.
     catalog: Option<Catalog>,
@@ -204,6 +247,8 @@ impl Prefs {
         Prefs {
             open: false,
             selected: 0,
+            visible: Row::ALL.to_vec(),
+            search: String::new(),
             catalog: None,
             languages: vec![(String::new(), "English".to_string())],
             picker: None,
@@ -258,23 +303,85 @@ impl Prefs {
 
     pub fn open(&mut self) {
         self.open = true;
+        self.selected = 0;
+        self.visible = Row::ALL.to_vec();
+        self.search.clear();
     }
 
     pub fn close(&mut self) {
         self.open = false;
     }
 
-    /// The row that is lit. Only the tests ask: the shell draws the lit row
+    /// The position that is lit. Only the tests ask: the shell draws the lit row
     /// from the field itself.
     #[cfg(test)]
     pub fn selected(&self) -> usize {
         self.selected
     }
 
-    /// Which row is lit, clamped to the list. Only the tests ask.
+    /// The row that is lit.
+    fn row(&self) -> Row {
+        self.visible
+            .get(self.selected)
+            .copied()
+            .unwrap_or(Row::ALL[0])
+    }
+
+    /// What has been typed into the dialog, or `None` when every row is on
+    /// offer.
+    #[cfg(test)]
+    pub fn search(&self) -> Option<&str> {
+        if self.search.is_empty() {
+            None
+        } else {
+            Some(self.search.as_str())
+        }
+    }
+
+    /// The rows the dialog is offering, in the order it draws them.
+    #[cfg(test)]
+    pub fn rows_on_offer(&self) -> &[Row] {
+        &self.visible
+    }
+
+    /// Narrows the list to the settings whose label holds what is typed.
+    fn search_type(&mut self, text: &str) {
+        self.search.push_str(text);
+        self.refilter_rows();
+    }
+
+    /// Takes the last character back out of the search.
+    fn search_backspace(&mut self) {
+        if self.search.pop().is_some() {
+            self.refilter_rows();
+        }
+    }
+
+    /// Shows every setting again. Returns whether there was a search to drop.
+    fn clear_search(&mut self) -> bool {
+        if self.search.is_empty() {
+            return false;
+        }
+        self.search.clear();
+        self.refilter_rows();
+        true
+    }
+
+    /// Rebuilds the list on offer and puts the highlight back at its top.
+    fn refilter_rows(&mut self) {
+        let catalog = &self.catalog;
+        let visible = nn_shared::prefs::rows_matching(&self.search, |row| match catalog {
+            Some(catalog) => catalog.tr(row.label()).to_string(),
+            None => row.label().to_string(),
+        });
+        self.visible = visible;
+        self.selected = 0;
+    }
+
+    /// Which row is lit, clamped to the list on offer. Only the tests ask.
     #[cfg(test)]
     pub fn set_selected(&mut self, index: usize) {
-        self.selected = index.min(ROWS - 1);
+        self.selected = index.min(self.visible.len().saturating_sub(1));
     }
 
     /// Handles one key. `true` when the dialog took it.
@@ -293,13 +400,28 @@ impl Prefs {
             self.handle_picker(key, settings);
             return true;
         }
-        let row = Row::ALL[self.selected];
+        let row = self.row();
         match key {
-            Key::Escape => self.close(),
+            // Escape is the way out of a search first and out of the dialog
+            // second: having typed four letters, the key that undoes them is the
+            // one the hand reaches for.
+            Key::Escape => {
+                if !self.clear_search() {
+                    self.close();
+                }
+            }
+            // A letter narrows the eighty-four rows to the ones whose name holds
+            // it. A space with nothing typed is not a search for everything, so
+            // it is dropped rather than shown as one.
+            Key::Char(' ') if self.search.is_empty() => {}
+            Key::Char(letter) => self.search_type(&letter.to_string()),
+            Key::Backspace => self.search_backspace(),
             Key::Up => self.selected = self.selected.saturating_sub(1),
-            Key::Down => self.selected = (self.selected + 1).min(ROWS - 1),
+            Key::Down => {
+                self.selected = (self.selected + 1).min(self.visible.len().saturating_sub(1))
+            }
             Key::PageUp => self.selected = 0,
-            Key::PageDown => self.selected = ROWS - 1,
+            Key::PageDown => self.selected = self.visible.len().saturating_sub(1),
             // A row the terminal cannot honour takes the key and does nothing
             // with it. Stepping it would write a font size this program cannot
             // use into the file the window reads, so a key pressed here would
@@ -336,11 +458,20 @@ impl Prefs {
         match key {
             Key::Escape => self.picker = None,
             Key::Up => picker.selected = picker.selected.saturating_sub(1),
-            Key::Down => {
-                picker.selected = (picker.selected + 1).min(picker.items.len().saturating_sub(1))
-            }
+            Key::Down => picker.selected = (picker.selected + 1).min(picker.len().saturating_sub(1)),
             Key::PageUp => picker.selected = 0,
-            Key::PageDown => picker.selected = picker.items.len().saturating_sub(1),
+            Key::PageDown => picker.selected = picker.len().saturating_sub(1),
+            // Typing narrows the list, the same way the window's list does: a
+            // theme found by name beats fifty presses of an arrow.
+            Key::Char(letter) => {
+                picker.filter.push(letter);
+                picker.refilter();
+            }
+            Key::Backspace => {
+                if picker.filter.pop().is_some() {
+                    picker.refilter();
+                }
+            }
             Key::Enter => {
                 let chosen = picker.clone();
                 chosen.choose(settings, &self.languages);
@@ -380,9 +511,20 @@ impl Prefs {
 
         draw_box(grid, left, top, box_width, box_height, self.tr(TITLE));
         let hint_at = top + box_height - 1;
-        let hint = self.tr(HINT);
-        let hint_column = left + box_width.saturating_sub(2 + hint.chars().count());
-        grid.text(hint_at, hint_column, hint, Tone::MenuHover);
+        if self.search.is_empty() {
+            let hint = self.tr(HINT);
+            let hint_column = left + box_width.saturating_sub(2 + hint.chars().count());
+            grid.text(hint_at, hint_column, hint, Tone::MenuHover);
+        } else {
+            // The search takes the keys' line, left aligned and cut from its
+            // tail: the letters just typed are the ones worth showing, and the
+            // box was sized before they arrived.
+            let line = format!("{}  {}/{}", self.search, self.visible.len(), ROWS);
+            let budget = box_width.saturating_sub(4);
+            let letters: Vec<char> = line.chars().collect();
+            let shown: String = letters[letters.len().saturating_sub(budget)..].iter().collect();
+            grid.text(hint_at, left + 2, &shown, Tone::MenuHover);
+        }
 
         // A terminal shorter than the list would hide the rows below the cut,
         // and the two at the bottom -- Language and Shortcuts -- are the ones a
@@ -394,7 +536,7 @@ impl Prefs {
         } else {
             self.selected + 1 - room
         };
-        for (index, row) in Row::ALL.iter().enumerate().skip(first) {
+        for (index, row) in self.visible.iter().enumerate().skip(first) {
             let at = top + 2 + index - first;
             if at >= hint_at {
                 break;
@@ -430,23 +572,30 @@ impl Prefs {
         // One column of padding each side and one of border: the same shape as
         // the dialog's own box, so a list reads as part of it.
         let box_width = (inner + 4).min(width.saturating_sub(4)).max(10.min(width));
-        let shown = picker.items.len().min(PICKER_ROWS);
+        let shown = picker.len().min(PICKER_ROWS);
         let box_height = shown + 2;
         if box_height > height.saturating_sub(2) || box_width < 8 {
             return;
         }
         let left = (width - box_width) / 2;
         let top = (height - box_height) / 2;
-        draw_box(grid, left, top, box_width, box_height, self.tr(picker.row.label()));
+        // What was typed goes over the box's top edge, beside the row's own
+        // name: the list can narrow to nothing, and the title has to say why.
+        let title = if picker.filter.is_empty() {
+            self.tr(picker.row.label()).to_string()
+        } else {
+            format!("{}  {}", self.tr(picker.row.label()), picker.filter)
+        };
+        draw_box(grid, left, top, box_width, box_height, &title);
         let first = picker.first();
-        for (offset, item) in picker.items.iter().skip(first).take(shown).enumerate() {
-            let at = top + 1 + offset;
-            let lit = first + offset == picker.selected;
+        for (offset, index) in picker.shown.iter().enumerate().skip(first).take(shown) {
+            let at = top + 1 + offset - first;
+            let lit = offset == picker.selected;
             let tone = if lit { Tone::MenuHover } else { Tone::Menu };
             for column in left + 1..left + box_width - 1 {
                 grid.put(at, column, ' ', tone);
             }
-            grid.text(at, left + 2, item, tone);
+            grid.text(at, left + 2, &picker.items[*index], tone);
         }
     }
 
@@ -806,6 +955,67 @@ mod tests {
         prefs.handle(Key::Enter, &mut settings);
         assert_ne!(settings.wrap, before);
         assert!(prefs.picker.is_none(), "a switch opened a list");
+    }
+
+    #[test]
+    fn typing_narrows_the_settings_in_the_terminal_too() {
+        // The window's dialog answers to typing; a reader who has learned that
+        // in the window finds the same list here, on the line the keys were on.
+        let mut prefs = dialog();
+        let mut settings = Settings::default();
+        for letter in "font".chars() {
+            prefs.handle(Key::Char(letter), &mut settings);
+        }
+        assert_eq!(prefs.search(), Some("font"));
+        assert_eq!(prefs.rows_on_offer(), &[Row::FontSize]);
+        let drawn = screen(&prefs, &settings);
+        assert!(drawn.contains("Font Size"), "{drawn}");
+        assert!(drawn.contains(&format!("font  1/{ROWS}")), "{drawn}");
+        assert!(!drawn.contains("Tab Width"), "the rows left out are not drawn");
+
+        // Escape takes the letters first and closes the dialog second.
+        prefs.handle(Key::Escape, &mut settings);
+        assert!(prefs.is_open());
+        assert_eq!(prefs.search(), None);
+        assert_eq!(prefs.rows_on_offer().len(), ROWS);
+        prefs.handle(Key::Escape, &mut settings);
+        assert!(!prefs.is_open());
+    }
+
+    #[test]
+    fn a_list_in_the_terminal_narrows_as_it_is_typed_into() {
+        // The language list is the one long enough to need it, and Enter still
+        // writes the entry that is lit rather than the one its position in the
+        // narrowed list happens to stand at.
+        let mut prefs = dialog();
+        prefs.set_languages(&[
+            Language {
+                name: "Francais".to_string(),
+                english: "French".to_string(),
+                file: "french.xml".to_string(),
+            },
+            Language {
+                name: "Kiswahili".to_string(),
+                english: "Swahili".to_string(),
+                file: "swahili.xml".to_string(),
+            },
+        ]);
+        let mut settings = Settings::default();
+        prefs.set_selected(language_row());
+        prefs.handle(Key::Enter, &mut settings);
+        assert!(prefs.picker.is_some(), "the list opened");
+        for letter in "swa".chars() {
+            prefs.handle(Key::Char(letter), &mut settings);
+        }
+        let picker = prefs.picker.as_ref().expect("a list");
+        assert_eq!(picker.filter, "swa");
+        assert_eq!(picker.len(), 1);
+        let drawn = screen(&prefs, &settings);
+        assert!(drawn.contains("Swahili"), "{drawn}");
+        assert!(!drawn.contains("French"), "{drawn}");
+        prefs.handle(Key::Enter, &mut settings);
+        assert_eq!(settings.language.as_deref(), Some("swahili.xml"));
+        assert!(prefs.picker.is_none());
     }
 
     #[test]
