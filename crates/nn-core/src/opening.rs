@@ -52,8 +52,10 @@ pub struct Opening {
     pub complete: bool,
     /// The file being read.
     path: PathBuf,
-    /// The bytes the thread has read so far, for a status line.
+    /// The bytes the thread has read so far, counted from the file's first byte.
     read: Arc<AtomicU64>,
+    /// How many bytes the preview holds, which the thread reads a second time.
+    page: u64,
     /// The file's size when it was opened, for the same line.
     total: u64,
     /// The whole document, once the thread has it.
@@ -84,8 +86,15 @@ impl Opening {
     /// Read off an atomic rather than messaged: the count is looked at once a
     /// frame while a file loads, and a channel of counts would put a figure per
     /// 64 KiB in front of the swap it is only there to describe.
+    ///
+    /// The thread reads from the file's first byte, so what the page already
+    /// holds is only made good once the reader has passed it: the figure starts
+    /// at the page, moves as the reader goes, and arrives at the total exactly
+    /// when the reader does.
     pub fn progress(&self) -> (u64, u64) {
-        (self.read.load(Ordering::Relaxed), self.total)
+        let read = self.read.load(Ordering::Relaxed);
+        let ahead = (self.total - self.page).min(read.saturating_sub(self.page));
+        (self.page + ahead, self.total)
     }
 
     /// The whole document, when the thread has finished one.
@@ -127,6 +136,7 @@ pub fn open(path: &Path) -> std::io::Result<Opening> {
             complete: true,
             path: path.to_path_buf(),
             read: Arc::new(AtomicU64::new(total)),
+            page: total,
             total,
             answers,
         });
@@ -141,6 +151,7 @@ pub fn open(path: &Path) -> std::io::Result<Opening> {
     if let Some(newline) = page.iter().rposition(|&byte| byte == b'\n') {
         page.truncate(newline + 1);
     }
+    let page_len = page.len() as u64;
     // The page is decoded with the same answer the whole file will be, so the
     // two halves of the document do not disagree about their encoding.
     let mut preview = Document::from_bytes_with(&page, crate::lang::encoding_for_path(path));
@@ -148,15 +159,12 @@ pub fn open(path: &Path) -> std::io::Result<Opening> {
     preview.set_read_only(true);
     preview.mark_clean();
 
-    let read = Arc::new(AtomicU64::new(page.len() as u64));
+    let read = Arc::new(AtomicU64::new(0));
     let (sender, answers) = mpsc::channel();
     let counted = Arc::clone(&read);
     let wanted = path.to_path_buf();
     std::thread::spawn(move || {
-        let answer = Document::from_file(&wanted);
-        if answer.is_ok() {
-            counted.store(total, Ordering::Relaxed);
-        }
+        let answer = Document::from_file_tracked(&wanted, Some(&counted));
         // A receiver that has gone away means the tab was closed before the file
         // arrived, which is a legitimate thing to do and no reason to panic.
         let _ = sender.send(answer);
@@ -166,6 +174,7 @@ pub fn open(path: &Path) -> std::io::Result<Opening> {
         complete: false,
         path: path.to_path_buf(),
         read,
+        page: page_len,
         total,
         answers,
     })
@@ -217,6 +226,10 @@ mod tests {
         assert!(page.ends_with('\n'));
         assert!(page.len() <= FIRST_PAGE);
         assert!(page.len() > FIRST_PAGE - 64, "the page is short: {}", page.len());
+        // The count starts at the page and only ever grows from it.
+        let (read, total) = opening.progress();
+        assert_eq!(total, text.len() as u64);
+        assert!(read >= page.len() as u64, "the page is read: {read}");
         // Then the rest turns up, and it is what `from_file` would have made.
         //
         // A deadline rather than a count of sleeps: the reader copies three
@@ -237,6 +250,34 @@ mod tests {
         assert!(!whole.is_read_only());
         assert_eq!(opening.progress(), (text.len() as u64, text.len() as u64));
         let _ = std::fs::remove_file(&path);
+    }
+
+    /// An opening with nothing behind it, for asking what its count says.
+    fn counted(page: u64, total: u64, read: u64) -> Opening {
+        let (_, answers) = mpsc::channel();
+        Opening {
+            preview: Document::new(),
+            complete: false,
+            path: PathBuf::from("counted.txt"),
+            read: Arc::new(AtomicU64::new(read)),
+            page,
+            total,
+            answers,
+        }
+    }
+
+    #[test]
+    fn the_count_starts_at_the_page_and_arrives_with_the_reader() {
+        // Nothing read yet: what the file has given up is the page.
+        assert_eq!(counted(1_000, 5_000, 0).progress(), (1_000, 5_000));
+        // The page counted a second time buys nothing: the thread reads the
+        // file from its first byte, and the page is a prefix it will pass.
+        assert_eq!(counted(1_000, 5_000, 1_000).progress(), (1_000, 5_000));
+        // Past the page, the figure follows the reader.
+        assert_eq!(counted(1_000, 5_000, 3_000).progress(), (3_000, 5_000));
+        // At the end it is the total, and reading past the end says no more.
+        assert_eq!(counted(1_000, 5_000, 5_000).progress(), (5_000, 5_000));
+        assert_eq!(counted(1_000, 5_000, 9_000).progress(), (5_000, 5_000));
     }
 
     #[test]

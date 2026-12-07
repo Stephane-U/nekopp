@@ -27,6 +27,7 @@
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use ropey::{Rope, RopeBuilder};
 use unicode_linebreak::linebreaks;
@@ -291,22 +292,35 @@ impl Document {
     }
 
     /// Reads a file from disk.
+    pub fn from_file(path: impl AsRef<Path>) -> std::io::Result<Self> {
+        Self::from_file_tracked(path, None)
+    }
+
+    /// Reads a file from disk, saying how much of it has arrived as it does.
     ///
     /// Streamed through one buffer rather than read whole and copied three
     /// times: `stream` builds the rope straight from the file, and only a file
     /// that is not UTF-8 -- a UTF-16 one, a code page, or something that is not
     /// text at all -- falls back to reading it into memory, because telling
     /// those apart needs the bytes. See `Document::from_bytes`.
-    pub fn from_file(path: impl AsRef<Path>) -> std::io::Result<Self> {
+    ///
+    /// `read` is advanced once per buffer along both paths. A caller showing a
+    /// page of a file that is still coming in has a progress line to draw, and
+    /// a counter that only moves when the read is over draws a line that says
+    /// nothing about how much longer it will be.
+    pub fn from_file_tracked(
+        path: impl AsRef<Path>,
+        read: Option<&AtomicU64>,
+    ) -> std::io::Result<Self> {
         let path = path.as_ref();
         // What the kind of file says about its bytes, asked before they are
         // read: a `.nfo` is CP437 and the reader would otherwise call its frame
         // Windows-1252 punctuation.
         let hint = crate::lang::encoding_for_path(path);
-        let (rope, encoding, eol) = match stream(path) {
+        let (rope, encoding, eol) = match stream(path, read) {
             Ok(streamed) => streamed,
             Err(_) => {
-                let bytes = std::fs::read(path)?;
+                let bytes = read_whole(path, read)?;
                 let encoding = Encoding::detect_with(&bytes, hint);
                 let decoded = encoding.decode(&bytes);
                 let (text, eol) = EolMode::normalise(&decoded);
@@ -1685,7 +1699,7 @@ pub fn wrap_offsets(text: &str, width: usize) -> Vec<u32> {
 // ---- loading ---------------------------------------------------------------
 
 /// Builds a rope from `path`, one bite of the file at a time.
-fn stream(path: &Path) -> std::io::Result<(Rope, Encoding, EolMode)> {
+fn stream(path: &Path, read: Option<&AtomicU64>) -> std::io::Result<(Rope, Encoding, EolMode)> {
     use std::io::Read;
 
     const BITE: usize = 64 * 1024;
@@ -1694,14 +1708,42 @@ fn stream(path: &Path) -> std::io::Result<(Rope, Encoding, EolMode)> {
     let mut raw = vec![0u8; BITE];
     let mut loader = Loader::new();
     loop {
-        let read = reader.read(&mut raw)?;
-        if read == 0 {
+        let got = reader.read(&mut raw)?;
+        if got == 0 {
             break;
         }
-        loader.feed(&raw[..read], false)?;
+        loader.feed(&raw[..got], false)?;
+        if let Some(read) = read {
+            read.fetch_add(got as u64, Ordering::Relaxed);
+        }
     }
     loader.feed(&[], true)?;
     loader.finish()
+}
+
+/// Reads a whole file into memory, counting what arrives.
+///
+/// `std::fs::read` would be one line, but it is one `read_to_end`: a caller
+/// watching a progress line would see it stand still until the file was in.
+/// The chunked version costs a loop and nothing else.
+fn read_whole(path: &Path, read: Option<&AtomicU64>) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+
+    const BITE: usize = 1024 * 1024;
+    let mut file = std::fs::File::open(path)?;
+    let mut bytes = Vec::with_capacity(file.metadata()?.len() as usize);
+    let mut raw = vec![0u8; BITE];
+    loop {
+        let got = file.read(&mut raw)?;
+        if got == 0 {
+            break;
+        }
+        bytes.extend_from_slice(&raw[..got]);
+        if let Some(read) = read {
+            read.fetch_add(got as u64, Ordering::Relaxed);
+        }
+    }
+    Ok(bytes)
 }
 
 /// Reads a file into a rope, folding its line terminators on the way in.
@@ -2603,6 +2645,30 @@ mod tests {
         let doc = Document::from_file(file.path()).unwrap();
         assert_eq!(doc.encoding(), Encoding::Utf16Le);
         assert_eq!(doc.text(), "╔═╗");
+    }
+
+    #[test]
+    fn a_tracked_read_counts_the_whole_file() {
+        let file = Scratch::new("tracked.txt", "one\ntwo\n");
+        let read = AtomicU64::new(0);
+        let doc = Document::from_file_tracked(file.path(), Some(&read)).unwrap();
+        assert_eq!(doc.text(), "one\ntwo\n");
+        assert_eq!(read.load(Ordering::Relaxed), 8, "every byte is counted");
+    }
+
+    #[test]
+    fn a_tracked_read_counts_the_file_it_falls_back_to() {
+        // A marked UTF-16 file is read into memory rather than streamed, and a
+        // count that only moved on the streaming path would stand still for it.
+        let mut bytes = vec![0xFF, 0xFE];
+        for unit in "╔═╗".encode_utf16() {
+            bytes.extend_from_slice(&unit.to_le_bytes());
+        }
+        let file = Scratch::bytes("tracked-utf16.nfo", &bytes);
+        let read = AtomicU64::new(0);
+        let doc = Document::from_file_tracked(file.path(), Some(&read)).unwrap();
+        assert_eq!(doc.text(), "╔═╗");
+        assert_eq!(read.load(Ordering::Relaxed), bytes.len() as u64);
     }
 
     #[test]
