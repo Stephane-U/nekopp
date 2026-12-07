@@ -1510,7 +1510,7 @@ dependencies = [
 
 [[package]]
 name = "nn-app"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -1534,7 +1534,7 @@ dependencies = [
 
 [[package]]
 name = "nn-core"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "encoding_rs",
  "memchr",
@@ -1545,7 +1545,7 @@ dependencies = [
 
 [[package]]
 name = "nn-mcp"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "nn-core",
  "serde_json",
@@ -1553,7 +1553,7 @@ dependencies = [
 
 [[package]]
 name = "nn-shared"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "nn-core",
  "serde_json",
@@ -1561,7 +1561,7 @@ dependencies = [
 
 [[package]]
 name = "nn-tui"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "libc",
  "nn-core",

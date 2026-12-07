@@ -1,3 +1,32 @@
+npp (0.12.0-1) unstable; urgency=medium
+
+  * The translations are files, not part of the binary. Every one of the
+    ninety-three is read at start-up from the first folder that has it:
+    `~/.config/npp/localization` for your own, `localization/` beside the
+    executable, and `../share/npp/localization` relative to it, which is where
+    the package and the AppImage put them. The binary is 18.95 MB, down from
+    21.55, and a language added to a folder is offered without a rebuild.
+  * A translation of your own is a file dropped in beside the others, and the
+    README now says so where it used to say nothing.
+  * The Language list answers to typing. Ninety-five rows are a list to search:
+    the letters narrow it to the names that hold them, and the line under the
+    rows says what was typed and how many are left -- `swa  1/95  Enter  Esc`.
+    A search that matches nothing keeps the panel standing rather than closing
+    the list under the reader's hands, and Escape puts back the language the
+    list opened on.
+  * The Preferences rows answer to typing too, in the window and in the
+    terminal. The same line carries the search -- `font  1/84` -- the box
+    shrinks to the rows left, and both spellings of a label are matched, so a
+    dialog in French answers to `thème` and to `theme`. Escape drops the search
+    and a second Escape closes the dialog.
+  * Page Up and Page Down turn the page of the Preferences list, which needed
+    the first drawn row to become state: a page moves the view a boxful and the
+    highlight keeps its place on screen instead of being dragged to the edge.
+  * Kiswahili, written by hand rather than imported, and the menu bar's three
+    window buttons stand down when the titles of a long translation reach them.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Mon, 07 Dec 2026 02:15:00 +0100
+
 npp (0.11.0-1) unstable; urgency=medium
 
   * A style carries its own face. A `stylers.xml` writes a category's
