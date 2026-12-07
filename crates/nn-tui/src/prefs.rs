@@ -319,14 +319,6 @@ impl Prefs {
         self.selected
     }
 
-    /// The row that is lit.
-    fn row(&self) -> Row {
-        self.visible
-            .get(self.selected)
-            .copied()
-            .unwrap_or(Row::ALL[0])
-    }
-
     /// What has been typed into the dialog, or `None` when every row is on
     /// offer.
     #[cfg(test)]
@@ -400,22 +392,34 @@ impl Prefs {
             self.handle_picker(key, settings);
             return true;
         }
-        let row = self.row();
+        // The search comes first, because a letter is a letter whatever the list
+        // is showing: Escape is the way out of a search first and out of the
+        // dialog second, and a space with nothing typed is dropped rather than
+        // shown as a search for everything.
         match key {
-            // Escape is the way out of a search first and out of the dialog
-            // second: having typed four letters, the key that undoes them is the
-            // one the hand reaches for.
             Key::Escape => {
                 if !self.clear_search() {
                     self.close();
                 }
+                return true;
             }
-            // A letter narrows the eighty-four rows to the ones whose name holds
-            // it. A space with nothing typed is not a search for everything, so
-            // it is dropped rather than shown as one.
-            Key::Char(' ') if self.search.is_empty() => {}
-            Key::Char(letter) => self.search_type(&letter.to_string()),
-            Key::Backspace => self.search_backspace(),
+            Key::Char(' ') if self.search.is_empty() => return true,
+            Key::Char(letter) => {
+                self.search_type(&letter.to_string());
+                return true;
+            }
+            Key::Backspace => {
+                self.search_backspace();
+                return true;
+            }
+            _ => {}
+        }
+        // A search that matched nothing has no row to step or open, and a key
+        // that acted on one would change a value behind an empty box.
+        let Some(row) = self.visible.get(self.selected).copied() else {
+            return true;
+        };
+        match key {
             Key::Up => self.selected = self.selected.saturating_sub(1),
             Key::Down => {
                 self.selected = (self.selected + 1).min(self.visible.len().saturating_sub(1))
@@ -980,6 +984,23 @@ mod tests {
         assert_eq!(prefs.rows_on_offer().len(), ROWS);
         prefs.handle(Key::Escape, &mut settings);
         assert!(!prefs.is_open());
+    }
+
+    #[test]
+    fn a_search_that_matched_nothing_in_the_terminal_steps_nothing() {
+        // Same rule as the window's: a box that says nothing matched is not a
+        // box whose hidden first row takes the arrow keys.
+        let mut prefs = dialog();
+        let mut settings = Settings::default();
+        for letter in "zzz".chars() {
+            prefs.handle(Key::Char(letter), &mut settings);
+        }
+        assert!(prefs.rows_on_offer().is_empty());
+        let theme = settings.theme;
+        prefs.handle(Key::Right, &mut settings);
+        prefs.handle(Key::Enter, &mut settings);
+        assert_eq!(settings.theme, theme);
+        assert!(prefs.picker.is_none());
     }
 
     #[test]

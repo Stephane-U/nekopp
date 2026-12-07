@@ -403,6 +403,9 @@ impl Preferences {
     /// The highlight starts on the value in force, so a list opened by mistake
     /// is closed with Escape and changes nothing.
     pub fn open_picker(&mut self) -> bool {
+        if self.visible.is_empty() {
+            return false;
+        }
         let row = self.selected();
         let (entries, selected) = match row {
             Row::Theme => {
@@ -1084,6 +1087,12 @@ impl Preferences {
     /// Returns whether anything changed, so the caller can skip a redraw and a
     /// disk write when a value is already at its limit.
     pub fn adjust(&mut self, delta: i32) -> bool {
+        // A search that matched nothing has no row to step: without this the
+        // value of the row that is no longer on screen would change under a key
+        // the reader pressed to open nothing.
+        if self.visible.is_empty() {
+            return false;
+        }
         let row = self.selected();
         nn_shared::prefs::adjust_for(
             &mut self.settings,
@@ -1666,6 +1675,21 @@ mod tests {
         assert!(prefs.clear_search());
         assert_eq!(prefs.rows_on_offer().len(), ROWS);
         assert!(!prefs.clear_search(), "nothing left to drop");
+    }
+
+    #[test]
+    fn a_search_that_matched_nothing_has_no_row_to_step() {
+        // The highlight is nowhere, so the keys that act on a row must act on
+        // nothing: stepping here would change the value of a row the reader
+        // cannot see, behind the box that says nothing matched.
+        let mut prefs = dialog();
+        prefs.open(&Settings::default());
+        let theme = prefs.settings().theme;
+        prefs.search_type("zzz");
+        assert!(prefs.rows_on_offer().is_empty());
+        assert!(!prefs.open_picker());
+        assert!(!prefs.adjust(1));
+        assert_eq!(prefs.settings().theme, theme);
     }
 
     #[test]
