@@ -3128,6 +3128,29 @@ impl State {
         self.window.request_redraw();
     }
 
+    /// Says on standard output where the localizations came from, once.
+    ///
+    /// The list is assembled from three folders and the count alone cannot say
+    /// why a language is missing: a build run straight out of `target/` has no
+    /// folder beside it, so a reader who dropped `swahili.xml` next to the
+    /// source finds a list of the seventy in their configuration directory and
+    /// nothing that says where to look. One line naming the folders that
+    /// answered is the difference between a mystery and a path.
+    fn report_localizations(&self) {
+        let dirs = nn_core::paths::localization_dirs();
+        let folders: Vec<String> = dirs
+            .iter()
+            .filter(|dir| nn_shared::i18n::holds_localizations(dir))
+            .map(|dir| dir.display().to_string())
+            .collect();
+        // The first entry is English, which is not a file.
+        let count = self.prefs.languages().len().saturating_sub(1);
+        match folders.is_empty() {
+            true => println!("npp: no localization folder found; the menu bar is English"),
+            false => println!("npp: {count} localizations from {}", folders.join(", ")),
+        }
+    }
+
     /// Loads the localization the settings name, or English when they name none.
     ///
     /// A file that will not parse leaves the menu in English and says so in the
@@ -15875,6 +15898,9 @@ impl ApplicationHandler<UserEvent> for App {
         let mut state = State::new(window, gpu, a11y, self.proxy.clone(), &self.args, fonts);
         state.server = self.server.take();
         state.apply_args(&self.args);
+        // Where the translations came from, said once, before the first frame:
+        // the one place a missing language can be explained.
+        state.report_localizations();
         // The automatic check: once a day, and only by a copy that can install
         // what it finds. It runs while the window is already usable -- the
         // answer arrives as an event -- because a start-up that waited for the

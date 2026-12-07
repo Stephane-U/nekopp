@@ -97,8 +97,19 @@ packaging/latest.sh
 
 It builds the shipped profile and copies `npp`, `npp-tui` and `npp-mcp` there
 with a `VERSION` line naming the commit, so the newest build is one directory
-away rather than inside `target/release`. The folder is git-ignored: it holds
-whatever this machine last built.
+away rather than inside `target/release`. It copies `localization/` there too,
+because the translations are read from a folder rather than compiled in: a
+binary started straight out of `target/` has no folder beside it and offers only
+the files in your own configuration directory. Link one in if you run those:
+
+```sh
+ln -s ../../localization target/release/localization
+```
+
+The editor says where its translations came from on the first line after the
+display, `npp: 94 localizations from ...`, so a missing language has an answer
+before it is a question. The folder is git-ignored: it holds whatever this
+machine last built.
 
 ## Packaging
 

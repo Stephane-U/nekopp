@@ -193,6 +193,20 @@ pub fn source_localization() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../localization")
 }
 
+/// Whether `dir` holds at least one localization file.
+///
+/// The start-up line names the folders that answered, and "this folder has
+/// nothing" and "this folder does not exist" are the same answer to a reader:
+/// both mean the translations offered do not come from here.
+pub fn holds_localizations(dir: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return false;
+    };
+    entries
+        .flatten()
+        .any(|entry| entry.path().extension().and_then(|e| e.to_str()) == Some("xml"))
+}
+
 /// Every translation in the source checkout, as `(file name, contents)`.
 ///
 /// The suite asks questions of all of them -- do they parse, do the complete
@@ -499,6 +513,24 @@ fn section_of<'a>(text: &'a str, name: &str) -> Option<&'a str> {
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    #[test]
+    fn a_folder_with_a_translation_in_it_answers_and_an_empty_one_does_not() {
+        // The start-up line names the folders that answered. A folder that does
+        // not exist and one that holds no `.xml` are the same answer to a
+        // reader, and both have to read as "nothing here".
+        let root = std::env::temp_dir().join(format!("nn-holds-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).expect("a folder");
+        assert!(!holds_localizations(&root));
+        assert!(!holds_localizations(&root.join("missing")));
+        // Something other than a translation is not a translation.
+        std::fs::write(root.join("notes.txt"), "hello").expect("a file");
+        assert!(!holds_localizations(&root));
+        std::fs::write(root.join("swahili.xml"), "<NotepadPlus/>").expect("a file");
+        assert!(holds_localizations(&root));
+        std::fs::remove_dir_all(&root).expect("clean up");
+    }
 
     /// A pair of files in Notepad++'s own shape: ids, with English as the
     /// reference.
