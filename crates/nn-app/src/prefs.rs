@@ -191,6 +191,12 @@ struct Panel {
 pub struct Preferences {
     open: bool,
     selected: usize,
+    /// The first row drawn.
+    ///
+    /// Kept rather than worked out from the highlight so that a page can move
+    /// the view without dragging the highlight to the box's edge: Page Down
+    /// shows the next screenful, which is a scroll and not a walk.
+    first_row: usize,
     /// The settings being edited. The caller reads this back after a change.
     settings: Settings,
     /// The localizations the Language row can step through, as `(file, name)`
@@ -230,6 +236,7 @@ impl Preferences {
         Self {
             open: false,
             selected: 0,
+            first_row: 0,
             settings: Settings::default(),
             languages: vec![(String::new(), "English".to_string())],
             language: None,
@@ -277,6 +284,7 @@ impl Preferences {
     pub fn open(&mut self, settings: &Settings) {
         self.settings = settings.clone();
         self.selected = 0;
+        self.first_row = 0;
         self.open = true;
         self.picker = None;
     }
@@ -936,6 +944,46 @@ impl Preferences {
     pub fn move_selection(&mut self, delta: isize) {
         let last = ROWS as isize - 1;
         self.selected = (self.selected as isize + delta).clamp(0, last) as usize;
+        // A row at a time: the view follows the highlight by one line when it
+        // reaches an edge, which is what makes the walk read as continuous.
+        let room = self.rows_room();
+        if self.selected < self.first_row {
+            self.first_row = self.selected;
+        } else if self.selected >= self.first_row + room {
+            self.first_row = (self.selected + 1).saturating_sub(room);
+        }
+    }
+
+    /// Turns the page: the view moves by what the box shows, and the highlight
+    /// keeps its place on screen rather than on a row.
+    ///
+    /// The box is shorter than the list in the ordinary case -- eighty-four
+    /// settings in a box that shows forty-four -- so walking to the end a row at
+    /// a time is the slowest way through it. Scrolling by a boxful is what makes
+    /// the keys read as a page: the rows under the eye are replaced by the next
+    /// set, and the highlight lands where it stood before, on a different row.
+    pub fn page_selection(&mut self, pages: isize) {
+        let room = self.rows_room().max(1);
+        let before = self.first();
+        let offset = self.selected - before;
+        // The last scroll that still fills the box: past it the view would show
+        // blank lines under a list that has ended.
+        let last = ROWS.saturating_sub(room);
+        let scroll = (before as isize + pages * room as isize).clamp(0, last as isize) as usize;
+        if scroll == before {
+            // The view is already at that end, so the press means the row the
+            // page could not reach: the last setting or the first, which is the
+            // one place the highlight goes without the view.
+            self.selected = if pages > 0 { ROWS - 1 } else { 0 };
+            return;
+        }
+        self.first_row = scroll;
+        self.selected = (scroll + offset).min(ROWS - 1);
+        // Against the bottom of the list the last page is a half one, and the
+        // highlight takes the place the shortened page leaves it.
+        if self.selected < self.first_row {
+            self.first_row = self.selected;
+        }
     }
 
     /// Highlights `index`, for a click.
@@ -1025,11 +1073,12 @@ impl Preferences {
     /// highlight walked onto a row nobody can see is a dialog that looks stuck.
     fn first(&self) -> usize {
         let room = self.rows_room();
-        if self.selected < room {
-            0
-        } else {
-            self.selected + 1 - room
-        }
+        // The guards are what keeps a stored scroll honest: the highlight is
+        // always drawn, so a view that lost it is a dialog with no cursor on
+        // it, whatever number the scroll holds.
+        self.first_row
+            .min(self.selected)
+            .max((self.selected + 1).saturating_sub(room))
     }
 
     /// The top-left corner, centred in the window.
@@ -2375,6 +2424,51 @@ mod tests {
         prefs.close_picker();
         prefs.prepare(&mut FontSystem::new());
         assert_eq!(prefs.title_shaped, prefs.title());
+    }
+
+    #[test]
+    fn a_page_turns_the_view_and_the_highlight_keeps_its_place_on_the_screen() {
+        // A box that shows a third of the list leaves a middle page that is a
+        // full scroll rather than the half page at the end. Three rows down and
+        // one press: the highlight stands where it stood, a boxful further into
+        // the list, which is a page turned rather than a step taken.
+        let mut prefs = dialog();
+        prefs.set_viewport(1000.0, 420.0);
+        prefs.open(&Settings::default());
+        let room = prefs.rows_room();
+        assert!(room * 2 < ROWS, "{room} rows of {ROWS}");
+        prefs.move_selection(3);
+        assert_eq!(prefs.selected(), Row::ALL[3]);
+        prefs.page_selection(1);
+        assert_eq!(prefs.first(), room);
+        assert_eq!(prefs.selected(), Row::ALL[3 + room]);
+        prefs.page_selection(-1);
+        assert_eq!(prefs.first(), 0);
+        assert_eq!(prefs.selected(), Row::ALL[3]);
+    }
+
+    #[test]
+    fn a_page_at_the_end_goes_to_the_row_the_view_cannot_reach() {
+        // The view is already showing the last page, so the press has nowhere to
+        // scroll: it means the last setting, and the first one at the other end.
+        let mut prefs = dialog();
+        prefs.set_viewport(1000.0, 1000.0);
+        prefs.open(&Settings::default());
+        let room = prefs.rows_room();
+        assert!(room * 2 > ROWS, "{room} rows of {ROWS}");
+        prefs.page_selection(1);
+        assert_eq!(prefs.first(), ROWS - room);
+        prefs.page_selection(1);
+        assert_eq!(prefs.first(), ROWS - room);
+        assert_eq!(prefs.selected(), Row::ALL[ROWS - 1]);
+        // Back up: the view turns a page and the highlight keeps the place it
+        // held on the screen, which was the last line of the box.
+        prefs.page_selection(-1);
+        assert_eq!(prefs.first(), 0);
+        assert_eq!(prefs.selected(), Row::ALL[room - 1]);
+        // With the view already at the top the press is the first row.
+        prefs.page_selection(-1);
+        assert_eq!(prefs.selected(), Row::Theme);
     }
 
     #[test]

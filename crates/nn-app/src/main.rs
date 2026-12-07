@@ -7057,6 +7057,10 @@ impl State {
         match &event.logical_key {
             Key::Named(NamedKey::ArrowDown) => self.prefs.move_selection(1),
             Key::Named(NamedKey::ArrowUp) => self.prefs.move_selection(-1),
+            // A box shorter than the list is paged rather than walked, the same
+            // way the lists inside it are.
+            Key::Named(NamedKey::PageDown) => self.prefs.page_selection(1),
+            Key::Named(NamedKey::PageUp) => self.prefs.page_selection(-1),
             Key::Named(NamedKey::ArrowLeft) => {
                 if self.prefs.adjust(-1) {
                     self.apply_settings();
