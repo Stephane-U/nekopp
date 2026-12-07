@@ -6607,6 +6607,12 @@ impl App {
         let mut still = Vec::new();
         let mut arrived = Vec::new();
         for mut opening in std::mem::take(&mut self.loading) {
+            // A tab closed while its file was still arriving takes the load with
+            // it: nothing is left to show the rest, and a line counting bytes
+            // for a document that is no longer open is a line about nothing.
+            if !self.has_tab(opening.path()) {
+                continue;
+            }
             match opening.poll() {
                 None => {
                     self.say(&loading_line(&opening), false);
@@ -6637,10 +6643,15 @@ impl App {
             }
         };
         let lines = doc.len_lines();
-        if let Some(index) = self
+        let Some(index) = self
             .tabs
             .iter()
             .position(|tab| tab.editor.doc.path() == Some(path))
+        else {
+            // The tab went while the read was running: nothing to fill, and
+            // nothing to say.
+            return;
+        };
         {
             // A tab that has been written to -- a buffer recovered from the last
             // session, an edit made while the read was running -- is no longer a

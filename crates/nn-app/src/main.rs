@@ -1633,6 +1633,9 @@ struct State {
     /// the user edits the preference, and comparing an elapsed time against the
     /// current interval needs no bookkeeping when that happens.
     last_snapshot: std::time::Instant,
+    /// Whether the language and font-script warnings are still waiting for the
+    /// document to be on screen before they are said.
+    reports_pending: bool,
 }
 
 impl State {
@@ -2348,22 +2351,14 @@ impl State {
         // The scan was started beside the graphics device; joining it here is
         // normally free, and a thread that panicked falls back to doing the work
         // on this one rather than taking the window down with it.
-        let (mut font_system, char_width) = fonts
+        let (font_system, char_width) = fonts
             .and_then(|thread| thread.join().ok())
             .unwrap_or_else(load_fonts);
-        // The playground's glyph atlas is rasterised here, before the font
-        // system is handed to the renderer. It costs one shaping pass over the
-        // printable ASCII range, and doing it now is what keeps the mode from
-        // stalling the window the first time the shortcut is pressed.
-        let playground = Playground::new(
-            &gpu.device,
-            &gpu.queue,
-            gpu.format(),
-            &mut font_system,
-            PLAYGROUND_SEED,
-            std::time::Instant::now(),
-            ui.scale(),
-        );
+        // Closed, and with nothing on the GPU side: the glyph atlas and the
+        // pipelines are made the first time the shortcut is pressed, which is
+        // where the twenty milliseconds they cost belong. Every launch used to
+        // pay them for a page most sessions never open.
+        let playground = Playground::new(PLAYGROUND_SEED, std::time::Instant::now(), ui.scale());
         let mut renderer =
             Renderer::with_font_system(&gpu.device, &gpu.queue, gpu.format(), font_system);
         let mut view = EditorView::with_char_width(Theme::DARK, char_width);
@@ -2839,6 +2834,10 @@ impl State {
             chrome: Chrome::new(Mode::Normal),
             ui,
             last_snapshot: std::time::Instant::now(),
+            // The language and font-script warnings are asked for after the first
+            // frame rather than before it: the script scan reads the whole font
+            // system, and a warning about a missing font is not worth a frame.
+            reports_pending: true,
         };
         // Read before the settings are applied, so the first frame is already
         // the right palette rather than the dark one for a frame or two.
@@ -2856,8 +2855,6 @@ impl State {
         state.load_projects();
         state.load_find_history();
         state.sync_language_menu();
-        state.report_language_problems();
-        state.report_missing_scripts();
         state.sync_plugin_menu();
         state.sync_palette();
         // After the session, so a buffer that is both in the session and in the
@@ -3364,6 +3361,17 @@ impl State {
         let mut still = Vec::new();
         let mut arrived = Vec::new();
         for mut opening in std::mem::take(&mut self.loading) {
+            // A tab closed while its file was still arriving takes the load with
+            // it. Nothing is left to show the rest, and a status line counting
+            // bytes for a file that is no longer open is a line about nothing.
+            let held = Self::tab_holding(&self.tabs, opening.path()).is_some()
+                || self
+                    .other
+                    .as_ref()
+                    .is_some_and(|pane| Self::tab_holding(&pane.tabs, opening.path()).is_some());
+            if !held {
+                continue;
+            }
             match opening.poll() {
                 None => {
                     self.status.set_message(Some(loading_line(&opening)));
@@ -3427,10 +3435,15 @@ impl State {
             }
         };
         let lines = doc.len_lines();
-        if let Some(index) = self
+        let Some(index) = self
             .tabs
             .iter()
             .position(|tab| tab.editor.doc.path() == Some(path))
+        else {
+            // The tab went while the read was running: nothing to fill, and
+            // nothing to say about it.
+            return;
+        };
         {
             // A tab that has been written to -- a buffer recovered from the last
             // session, an edit made in the frames the read was running -- is no
@@ -5905,8 +5918,14 @@ impl State {
             ^ self
                 .playground_visits
                 .wrapping_mul(0x2545_F491_4F6C_DD1D);
-        self.playground
-            .enter(seed, std::time::Instant::now());
+        self.playground.enter(
+            seed,
+            std::time::Instant::now(),
+            &self.gpu.device,
+            &self.gpu.queue,
+            self.gpu.format(),
+            self.renderer.font_system(),
+        );
         self.window.request_redraw();
     }
 
@@ -6460,6 +6479,10 @@ impl State {
             height,
         );
         self.gpu.queue.present(frame);
+        // The document is on screen, so the warnings that were waiting for it
+        // can be said: the status bar they write to is the one the first frame
+        // has already drawn.
+        self.report_after_first_frame();
         // A frame reached the screen, so the window is no longer behind on
         // anything a retry was going to fix.
         self.repaint_at = None;
@@ -12937,6 +12960,23 @@ impl State {
     /// is for the reader who never opens that menu: a language that did not
     /// load is not a thing to find out about weeks later. Only the first is
     /// said, with a count of the rest, because the status line is one line.
+    /// Says what needs saying about languages and fonts, once, after the first
+    /// frame.
+    ///
+    /// `report_missing_scripts` walks the whole font system and costs about ten
+    /// milliseconds, which is ten milliseconds between the reader and the page.
+    /// A warning about a font that is not installed can arrive a frame later,
+    /// and arriving late also leaves the `loading` line of the file that is
+    /// still coming in alone, which it used to overwrite.
+    fn report_after_first_frame(&mut self) {
+        if !self.reports_pending {
+            return;
+        }
+        self.reports_pending = false;
+        self.report_language_problems();
+        self.report_missing_scripts();
+    }
+
     fn report_language_problems(&mut self) {
         let Some(first) = self.langs.problems().first().cloned() else {
             return;
@@ -16339,6 +16379,17 @@ fn main() {
     if let Some(json) = args.call.as_deref() {
         std::process::exit(call_and_print(json));
     }
+    // The font scan and the column measurement are pure CPU and take about a
+    // hundred milliseconds, which is longer than the graphics device takes to
+    // open: started here, at the top of a launch, they are finished before the
+    // first frame is built and the reader never waits for them. Started after
+    // the instance bus they were the last thing between the reader and the page.
+    // Nothing below this line can see `--version`, `--help` or `--call`, which
+    // have already returned.
+    let fonts = std::thread::Builder::new()
+        .name("npp-fonts".to_string())
+        .spawn(load_fonts)
+        .ok();
     // The `Multi-Instance` row is read here rather than when the window is
     // built, because the answer decides whether a window is built at all. It is
     // a file read and a parse of a few hundred lines, which is cheaper than the
@@ -16395,10 +16446,7 @@ fn main() {
     let server = nn_app::single::Server::acquire(move || {
         let _ = knock.send_event(UserEvent::Arrived);
     });
-    let fonts = std::thread::Builder::new()
-        .name("npp-fonts".to_string())
-        .spawn(load_fonts)
-        .ok();
+
     // Wait, not Poll: we redraw when something changes, and vsync paces us.
     event_loop.set_control_flow(ControlFlow::Wait);
     // The REST listener, when this launch asked for one. It is started here

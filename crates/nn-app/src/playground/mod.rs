@@ -121,7 +121,10 @@ pub use nn_shared::theme::{readable, shade_colour};
 /// The mode: a page, the GPU side of it, and how long the pointer has been still.
 pub struct Playground {
     sim: Simulation,
-    scene: render::Scene,
+    /// The GPU side: the glyph atlas, its textures and the pipelines that draw
+    /// them. Built the first time the mode is opened rather than at start-up,
+    /// because a session that never presses the shortcut should not pay for it.
+    scene: Option<render::Scene>,
     /// The corner label, shaped once per page.
     hint: Buffer,
     hint_text: String,
@@ -146,26 +149,17 @@ pub struct Playground {
 }
 
 impl Playground {
-    /// Builds the mode, closed, with the atlas rasterised now.
+    /// Builds the mode, closed, with nothing on the GPU side yet.
     ///
     /// The atlas costs a few milliseconds and a frame inside the mode costs
     /// nothing, so it is built at startup rather than the first time the shortcut
     /// is pressed: a mode whose whole purpose is to be a rest should not stall the
     /// window on the way in.
-    pub fn new(
-        device: &wgpu::Device,
-        queue: &wgpu::Queue,
-        format: wgpu::TextureFormat,
-        font_system: &mut FontSystem,
-        seed: u64,
-        now: Instant,
-        scale: f32,
-    ) -> Self {
+    pub fn new(seed: u64, now: Instant, scale: f32) -> Self {
         let scale = sane(scale);
-        let atlas = glyphs::GlyphAtlas::build(font_system, atlas_px(scale));
         Self {
             sim: Simulation::new(seed),
-            scene: render::Scene::new(device, queue, format, &atlas),
+            scene: None,
             hint: Buffer::new_empty(hint_metrics(scale)),
             hint_text: String::new(),
             active: false,
@@ -189,7 +183,23 @@ impl Playground {
     ///
     /// A fresh seed each time, so two visits are two different pages and the
     /// kitten is awake.
-    pub fn enter(&mut self, seed: u64, now: Instant) {
+    pub fn enter(
+        &mut self,
+        seed: u64,
+        now: Instant,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+        font_system: &mut FontSystem,
+    ) {
+        // The atlas and the pipelines are made here, on the first visit: they
+        // cost about twenty milliseconds and nothing but this mode can use them,
+        // so a start-up that always paid for them was paying for a page most
+        // sessions never open.
+        if self.scene.is_none() {
+            let atlas = glyphs::GlyphAtlas::build(font_system, atlas_px(self.scale));
+            self.scene = Some(render::Scene::new(device, queue, format, &atlas));
+        }
         self.sim = Simulation::new(seed);
         self.active = true;
         self.input_age = 0.0;
@@ -290,8 +300,13 @@ impl Playground {
         self.hint.set_metrics(hint_metrics(scale));
         // A label is shaped once per text, so it has to look like it changed.
         self.hint_text.clear();
-        let atlas = glyphs::GlyphAtlas::build(font_system, atlas_px(scale));
-        self.scene.set_atlas(device, queue, &atlas);
+        // A scale chosen before the first visit is kept and the atlas is built
+        // at it when the mode opens; a scale chosen while it is open rebuilds
+        // what is there.
+        if let Some(scene) = &mut self.scene {
+            let atlas = glyphs::GlyphAtlas::build(font_system, atlas_px(scale));
+            scene.set_atlas(device, queue, &atlas);
+        }
     }
 
     /// Advances the clocks, and the page if it is open.
@@ -335,8 +350,11 @@ impl Playground {
             grid: self.grid,
         };
         let frame = self.sim.frame(&input);
-        self.scene
-            .prepare(device, queue, &frame, theme, width, height);
+        // Nothing to prepare before the first visit, and nothing is drawn then
+        // either: `is_active` is false until `enter` has made the scene.
+        if let Some(scene) = &mut self.scene {
+            scene.prepare(device, queue, &frame, theme, width, height);
+        }
         self.set_hint(font_system, theme, &frame);
     }
 
@@ -360,13 +378,21 @@ impl Playground {
     }
 
     /// The depth view the pass attaches.
+    ///
+    /// Only asked for while the page is open, which is only after `enter` has
+    /// built the scene.
     pub fn depth_view(&self) -> &wgpu::TextureView {
-        self.scene.depth_view()
+        self.scene
+            .as_ref()
+            .expect("the scene is built when the mode opens")
+            .depth_view()
     }
 
     /// Draws the page.
     pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>) {
-        self.scene.draw(pass);
+        if let Some(scene) = &self.scene {
+            scene.draw(pass);
+        }
     }
 
     /// The corner label, at the bottom left.

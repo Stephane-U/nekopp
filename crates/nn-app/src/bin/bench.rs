@@ -426,10 +426,6 @@ fn main() {
     let mut playground = {
         let now = Instant::now();
         let mut playground = nn_app::Playground::new(
-            &device,
-            &queue,
-            FORMAT,
-            renderer.font_system(),
             flags.playground_seed,
             now,
             // The bench draws at the density of one: its dumps are compared to
@@ -437,7 +433,15 @@ fn main() {
             1.0,
         );
         if flags.playground {
-            playground.enter(flags.playground_seed, now);
+            // Opening the mode is what builds its glyph atlas and pipelines.
+            playground.enter(
+                flags.playground_seed,
+                now,
+                &device,
+                &queue,
+                FORMAT,
+                renderer.font_system(),
+            );
             playground.resize(width, height);
             // Stepped at the same rate the mode runs at on screen, so a dump at
             // `playground_time=9.4` is the frame the reader would see and not a
