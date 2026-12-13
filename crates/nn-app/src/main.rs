@@ -178,6 +178,14 @@ const LEAKED_KEY_GRACE: std::time::Duration = std::time::Duration::from_millis(6
 /// the switch, short enough that nobody sees the old frame first.
 const OCCLUDED_RETRY: std::time::Duration = std::time::Duration::from_millis(120);
 
+/// How long a resize has to stop before a wrapped document reflows.
+///
+/// A width change renumbers every row of a wrapped document, which is a walk
+/// of the whole file: on a drag that walk would run once per step, and on a
+/// file of tens of megabytes it costs more than the frame it was meant to
+/// draw. The reflow happens once, this long after the last step.
+const WRAP_SETTLE: std::time::Duration = std::time::Duration::from_millis(120);
+
 /// How many of those frames are asked for before giving up.
 ///
 /// A window that really is hidden would otherwise ask eight times a second for
@@ -1381,6 +1389,8 @@ struct State {
     unit_drag: Option<(ClickUnit, (usize, usize))>,
     /// True while the left button is held down on the minimap column.
     minimap_drag: bool,
+    /// When a held rewrap may run: this long after the last resize step.
+    wrap_hold_until: Option<std::time::Instant>,
     /// When the loop owes the window a frame it could not draw earlier.
     ///
     /// A surface that reports itself occluded hands back no image, and on a
@@ -2774,6 +2784,7 @@ impl State {
             drag_carry: None,
             drag_drop: None,
             minimap_drag: false,
+            wrap_hold_until: None,
             repaint_at: None,
             blink_at: std::time::Instant::now(),
             caret_on: true,
@@ -3681,6 +3692,12 @@ impl State {
         // through is a caret that stands still, which is the whole thing the
         // setting is for.
         let blink = self.blink_in(now);
+        // The held rewrap is the seventh: without a timer the loop would sleep
+        // through it and the text would stay at the old width until the next
+        // unrelated event.
+        let wrap = self
+            .wrap_hold_until
+            .map(|at| at.saturating_duration_since(now));
         // The idle timeout is the fifth: a screensaver that the loop sleeps
         // through is a screensaver that never starts.
         nn_app::soonest(
@@ -3690,7 +3707,10 @@ impl State {
             ),
             nn_app::soonest(
                 repaint,
-                nn_app::soonest(tip, nn_app::soonest(blink, self.screensaver_in(now))),
+                nn_app::soonest(
+                    wrap,
+                    nn_app::soonest(tip, nn_app::soonest(blink, self.screensaver_in(now))),
+                ),
             ),
         )
     }
@@ -3749,6 +3769,11 @@ impl State {
     }
 
     /// Asks for a frame `after` from now, replacing any earlier promise.
+    /// Holds the rewrap until the window has stopped moving for `after`.
+    fn hold_wrap(&mut self, after: std::time::Duration) {
+        self.wrap_hold_until = Some(std::time::Instant::now() + after);
+    }
+
     fn repaint_in(&mut self, after: std::time::Duration) {
         if self.repaint_tries >= REPAINT_TRIES {
             return;
@@ -6286,6 +6311,16 @@ impl State {
         let size = self.window.inner_size();
         if size.width != self.gpu.config.width || size.height != self.gpu.config.height {
             self.resize(size.width, size.height);
+        }
+        // Whether this frame may reflow: the drag holds it back until the
+        // window stops moving, which is what keeps a wrapped file of tens of
+        // megabytes from walking itself on every step.
+        let hold = self
+            .wrap_hold_until
+            .is_some_and(|at| at > std::time::Instant::now());
+        self.view.hold_wrap(hold);
+        if let Some(other) = &mut self.other {
+            other.view.hold_wrap(hold);
         }
         // A theme row under the highlight is drawn in its own palette before
         // anything else is decided, so the frame is one palette from end to end.
@@ -16128,6 +16163,13 @@ impl ApplicationHandler<UserEvent> for App {
             state.type_ghost();
         }
         state.repaint_due();
+        if state
+            .wrap_hold_until
+            .is_some_and(|at| at <= std::time::Instant::now())
+        {
+            state.wrap_hold_until = None;
+            state.window.request_redraw();
+        }
         match state.next_wake() {
             Some(wait) => event_loop.set_control_flow(ControlFlow::WaitUntil(
                 std::time::Instant::now() + wait,
@@ -16164,7 +16206,13 @@ impl ApplicationHandler<UserEvent> for App {
             // before anything was drawn. The size is taken once, at the top of
             // the frame the request asks for, so the sizes in between -- which
             // were never on screen -- cost nothing.
-            WindowEvent::Resized(_) => state.window.request_redraw(),
+            WindowEvent::Resized(_) => {
+                // A wrapped document renumbers its rows on every width, and
+                // that is a walk of the whole file: held while the drag is
+                // still moving, released once it stops.
+                state.hold_wrap(WRAP_SETTLE);
+                state.window.request_redraw();
+            }
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 // The window has moved to a display of another density, or the
                 // desktop's scaling changed under it. The factor comes from the

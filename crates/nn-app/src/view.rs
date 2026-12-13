@@ -665,6 +665,13 @@ pub struct EditorView {
     /// this is only read for one that has none -- a new tab, and a session line
     /// written before documents could choose.
     wrap_default: bool,
+    /// Whether a rewrap is being held back while the window still moves.
+    ///
+    /// A width change renumbers every row of a wrapped document, which is a
+    /// walk of the whole file: on a drag it happens once per step, and on a
+    /// file of tens of megabytes that walk is longer than the frame. Held
+    /// until the window stops, then reflowed once.
+    wrap_held: bool,
     /// Which way the document in front reads.
     ///
     /// Set from the tab before a frame, never by the view itself: the direction
@@ -796,6 +803,7 @@ impl EditorView {
             smart: Vec::new(),
             rows: Vec::new(),
             wrap_default: false,
+            wrap_held: false,
             direction: TextDirection::Ltr,
             caret_at: (0.0, 0.0),
             composition: None,
@@ -1430,6 +1438,11 @@ impl EditorView {
         self.wrap_default = wrap;
     }
 
+    /// Holds the rewrap back, or lets it through, for the frame being built.
+    pub fn hold_wrap(&mut self, held: bool) {
+        self.wrap_held = held;
+    }
+
     /// Picks how the line under the caret is marked.
     pub fn set_current_line(&mut self, line: CurrentLine) {
         self.current_line = line;
@@ -1615,6 +1628,16 @@ impl EditorView {
         let wraps = editor.doc.wrap().unwrap_or(self.wrap_default);
         let wrap = if wraps { self.wrap_cols() } else { 0 };
         if wrap == editor.doc.wrap_cols() {
+            return false;
+        }
+        // A drag renumbers every row, and on a file of tens of megabytes that
+        // is a walk of the whole document on every step. The wrap the document
+        // already has is kept until the window stops: the lines are drawn at
+        // the old width and clipped at the edge, which reads as text running
+        // long rather than as the window freezing, and the frame after the
+        // last step reflows once. The first wrap of a document is never held
+        // -- there is nothing to renumber, and the text would arrive unwrapped.
+        if self.wrap_held && wrap != 0 && editor.doc.wrap_cols() != 0 {
             return false;
         }
         let top = editor.doc.line_of_row(editor.viewport.first_line);
@@ -2893,6 +2916,42 @@ mod tests {
         assert!(reflowed);
         assert_eq!(editor.doc.wrap_cols(), 0);
         assert_eq!(editor.doc.line_of_row(editor.viewport.first_line), 40);
+    }
+
+    #[test]
+    fn a_held_wrap_keeps_the_width_until_the_window_stops() {
+        // A drag sends a width per step, and each one renumbers every row of
+        // the document: on a file of tens of megabytes that walk is longer
+        // than the frame. Held, the width the document has stays put;
+        // released, the frame after the last step reflows once.
+        let mut editor = Editor::new(document(300, 200));
+        let mut wide = view(&mut editor, 900.0, 420.0);
+        editor.doc.set_wrap_choice(Some(true));
+        assert!(wide.sync_wrap(&mut editor));
+        let width = editor.doc.wrap_cols();
+        assert!(width > 0);
+
+        let mut narrow = view(&mut editor, 500.0, 420.0);
+        narrow.hold_wrap(true);
+        assert!(!narrow.sync_wrap(&mut editor), "a held wrap reflowed");
+        assert_eq!(editor.doc.wrap_cols(), width, "the width moved anyway");
+
+        narrow.hold_wrap(false);
+        assert!(narrow.sync_wrap(&mut editor), "the release did not reflow");
+        assert_ne!(editor.doc.wrap_cols(), width, "the release kept the old width");
+    }
+
+    #[test]
+    fn a_held_wrap_never_holds_the_first_one() {
+        // Nothing to renumber before a document has wrapped at all, and text
+        // that arrived unwrapped would be a frame the reader has to sit
+        // through: the first wrap goes through whatever the window is doing.
+        let mut editor = Editor::new(document(300, 200));
+        let mut view = view(&mut editor, 900.0, 420.0);
+        view.set_wrap_default(true);
+        view.hold_wrap(true);
+        assert!(view.sync_wrap(&mut editor), "the first wrap was held");
+        assert!(editor.doc.wrap_cols() > 0);
     }
 
     #[test]
