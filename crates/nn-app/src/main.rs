@@ -6278,6 +6278,15 @@ impl State {
     }
 
     fn render(&mut self) {
+        // The swap chain is rebuilt here, once per frame, from the size the
+        // window has now. A drag delivers several `Resized` events per frame
+        // and each rebuild is a driver round trip that does not depend on the
+        // size, so doing it per event starved the frames: a one-second drag
+        // drew three of them.
+        let size = self.window.inner_size();
+        if size.width != self.gpu.config.width || size.height != self.gpu.config.height {
+            self.resize(size.width, size.height);
+        }
         // A theme row under the highlight is drawn in its own palette before
         // anything else is decided, so the frame is one palette from end to end.
         self.update_theme_preview();
@@ -16150,10 +16159,12 @@ impl ApplicationHandler<UserEvent> for App {
                 state.save_find_history();
                 event_loop.exit();
             }
-            WindowEvent::Resized(size) => {
-                state.resize(size.width, size.height);
-                state.window.request_redraw();
-            }
+            // A resize is a request for a frame, not a frame: a drag sends one
+            // per motion step, and each one used to rebuild the swap chain
+            // before anything was drawn. The size is taken once, at the top of
+            // the frame the request asks for, so the sizes in between -- which
+            // were never on screen -- cost nothing.
+            WindowEvent::Resized(_) => state.window.request_redraw(),
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 // The window has moved to a display of another density, or the
                 // desktop's scaling changed under it. The factor comes from the
