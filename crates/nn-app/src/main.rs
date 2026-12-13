@@ -16170,6 +16170,15 @@ impl ApplicationHandler<UserEvent> for App {
             state.wrap_hold_until = None;
             state.window.request_redraw();
         }
+        // A caret whose half period is up needs the frame that turns it over.
+        // The deadline alone wakes the loop to do nothing, turn after turn:
+        // the phase only moves in `age_caret`, which only a frame runs, so a
+        // window with the focus and a blinking caret sat at a hundred per cent
+        // of a core and left the caret standing still. Asked for here, next to
+        // the repaint the same reasoning already covers.
+        if state.blink_in(std::time::Instant::now()) == Some(std::time::Duration::ZERO) {
+            state.window.request_redraw();
+        }
         match state.next_wake() {
             Some(wait) => event_loop.set_control_flow(ControlFlow::WaitUntil(
                 std::time::Instant::now() + wait,
