@@ -1,3 +1,27 @@
+npp (0.12.1-1) unstable; urgency=medium
+
+  * Resizing the window no longer rebuilds the swap chain once per motion
+    step. A rebuild is a driver round trip of 4.2-4.5 ms whatever the size
+    of the surface, and a drag delivers one step per motion event, so a
+    one-second drag drew three frames where it now draws thirty-one in the
+    same storm: the size is read once, at the top of the frame the request
+    asks for, and the sizes that arrive in between -- none of which were on
+    screen -- cost nothing.
+  * A file with wrapping on no longer reflows itself on every step of a
+    drag. A width change renumbers every row, which is a walk of the whole
+    document: 7-25 ms per step on a 29 MB, 694,234-line file, which is why
+    the large files stuttered while the small ones did not. The reflow is
+    held while the window is moving and happens once, 120 ms after the last
+    step: 4 ms per step down to 1 ms, the same as the same file on the
+    `wrap off` setting.
+  * An idle window no longer holds a core at a hundred per cent. The caret's
+    blink deadline made the event loop wake with nothing to do, turn after
+    turn, because the phase only moves in a frame and nothing asked for that
+    frame: 1,005 ms of CPU per second at rest became 30, which is the two
+    frames a second a half-second blink costs.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Sun, 13 Dec 2026 13:09:16 +0100
+
 npp (0.12.0-1) unstable; urgency=medium
 
   * The translations are files, not part of the binary. Every one of the
