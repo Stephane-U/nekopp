@@ -4099,21 +4099,30 @@ nothing per frame afterwards, which is why it is the first visual effect in the
 list. The value offered is 50 % to 100 %: below about half the text stops
 reading whatever the palette, and a window nobody can read is not a setting.
 
-The property is written at startup and whenever the row or its master switch
-changes, and 100 % writes the opaque value rather than removing the property, so
-a compositor that was restarted finds the window as it should be. A press on the
-row is answered first and by that write alone: the two window rows are the one
-pair that changes nothing about the text, so they take a shortcut past the
-fonts, the palette and the layout rather than re-shaping a document for a 32-bit
-value.
-Holding the arrow key through ten steps costs ten round trips, not ten
-re-shapes. There is no
-equivalent on Wayland, where the decision belongs to the compositor and a client
-cannot ask for it; the request is dropped there rather than pretended, which
-means the row does nothing under a Wayland session. Nothing else in the editor
-changes with it -- the text is drawn opaque, into a window the compositor then
-blends -- so the font, the palette and the caret are the ones the other rows
-gave.
+The property is written at startup, again on the first frame -- creating the
+surface replaces the window, and a property dies with the window it was set on
+-- and whenever the row or its master switch changes. 100 % does not write the
+opaque value: it takes the property away. A compositor has a cheap path for a
+window that carries no opacity, and a window carrying the maximum can stay on
+the blended one, which is a copy of the whole window every frame to draw
+something fully opaque. 100 % therefore looks exactly like the window did
+before the row was ever touched.
+
+A press on the row is answered first and by that write alone: the two window
+rows are the one pair that changes nothing about the text, so they take a
+shortcut past the fonts, the palette and the layout rather than re-shaping a
+document for a 32-bit value. The X connection is opened once and kept, because
+a handshake, an atom lookup and a close around one request is three round trips
+where the work is one -- on a server busy drawing a 1440p window at 120 Hz, the
+length of that queue is what a keypress would wait for. Holding the arrow key
+through ten steps costs ten requests, not ten re-shapes.
+
+There is no equivalent on Wayland, where the decision belongs to the
+compositor and a client cannot ask for it; the request is dropped there rather
+than pretended, which means the row does nothing under a Wayland session.
+Nothing else in the editor changes with it -- the text is drawn opaque, into a
+window the compositor then blends -- so the font, the palette and the caret are
+the ones the other rows gave.
 
 
 ## Sessions, Backups and Crash Recovery
