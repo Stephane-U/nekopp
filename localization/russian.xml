@@ -486,6 +486,7 @@
                 <Item id="Animations" name="Анимации"/>
                 <Item id="Smooth Scrolling" name="Плавная прокрутка"/>
                 <Item id="Motion" name="Движение"/>
+                <Item id="Inertia" name="Инерция"/>
                 <Item id="Gentle" name="Мягкое"/>
                 <Item id="Snappy" name="Быстрое"/>
                 <Item id="Spring" name="Пружина"/>

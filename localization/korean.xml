@@ -442,6 +442,7 @@
                 <Item id="Animations" name="애니메이션"/>
                 <Item id="Smooth Scrolling" name="부드러운 스크롤"/>
                 <Item id="Motion" name="모션"/>
+                <Item id="Inertia" name="관성"/>
                 <Item id="Gentle" name="부드럽게"/>
                 <Item id="Snappy" name="경쾌하게"/>
                 <Item id="Spring" name="스프링"/>

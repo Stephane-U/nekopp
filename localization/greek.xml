@@ -475,6 +475,7 @@
                 <Item id="Animations" name="Κινήσεις"/>
                 <Item id="Smooth Scrolling" name="Ομαλή κύλιση"/>
                 <Item id="Motion" name="Κίνηση"/>
+                <Item id="Inertia" name="Αδράνεια"/>
                 <Item id="Gentle" name="Απαλή"/>
                 <Item id="Snappy" name="Γρήγορη"/>
                 <Item id="Spring" name="Ελατήριο"/>

@@ -498,6 +498,7 @@
                 <Item id="Animations" name="Animasjoner"/>
                 <Item id="Smooth Scrolling" name="Myk rulling"/>
                 <Item id="Motion" name="Bevegelse"/>
+                <Item id="Inertia" name="Treghet"/>
                 <Item id="Gentle" name="Myk"/>
                 <Item id="Snappy" name="Kjapp"/>
                 <Item id="Spring" name="Fjær"/>

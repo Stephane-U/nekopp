@@ -511,6 +511,7 @@
                 <Item id="Animations" name="Animations"/>
                 <Item id="Smooth Scrolling" name="Défilement fluide"/>
                 <Item id="Motion" name="Mouvement"/>
+                <Item id="Inertia" name="Inertie"/>
                 <Item id="Gentle" name="Doux"/>
                 <Item id="Snappy" name="Vif"/>
                 <Item id="Spring" name="Ressort"/>

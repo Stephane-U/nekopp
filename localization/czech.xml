@@ -470,6 +470,7 @@
                 <Item id="Animations" name="Animace"/>
                 <Item id="Smooth Scrolling" name="Plynulé posouvání"/>
                 <Item id="Motion" name="Pohyb"/>
+                <Item id="Inertia" name="Setrvačnost"/>
                 <Item id="Gentle" name="Jemné"/>
                 <Item id="Snappy" name="Svižné"/>
                 <Item id="Spring" name="Pružina"/>

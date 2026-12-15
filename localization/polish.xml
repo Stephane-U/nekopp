@@ -440,6 +440,7 @@
                 <Item id="Animations" name="Animacje"/>
                 <Item id="Smooth Scrolling" name="Płynne przewijanie"/>
                 <Item id="Motion" name="Ruch"/>
+                <Item id="Inertia" name="Bezwładność"/>
                 <Item id="Gentle" name="Łagodny"/>
                 <Item id="Snappy" name="Żwawy"/>
                 <Item id="Spring" name="Sprężyna"/>

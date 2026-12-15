@@ -1025,6 +1025,11 @@ pub struct Settings {
     pub smooth_scrolling: bool,
     /// The curve and duration every glide uses.
     pub motion: crate::glide::Motion,
+    /// Whether a flick of the wheel coasts on after the last notch.
+    ///
+    /// Off by default: a trackpad already sends momentum of its own, and two
+    /// momenta together make the page run away. A mouse wheel has none.
+    pub inertia: bool,
     /// Whether the toolbar is shown.
     pub toolbar: bool,
     /// The labels of the toolbar's buttons the reader has hidden, in the
@@ -1580,6 +1585,7 @@ impl Default for Settings {
             animations: false,
             smooth_scrolling: true,
             motion: crate::glide::Motion::Gentle,
+            inertia: false,
             toolbar: true,
             toolbar_hidden: Vec::new(),
             hide_menu_bar: false,
@@ -1834,6 +1840,7 @@ impl Settings {
                 "animations" => settings.animations = value == "on",
                 "smooth_scrolling" => settings.smooth_scrolling = value == "on",
                 "motion" => settings.motion = crate::glide::Motion::parse(value),
+                "inertia" => settings.inertia = value == "on",
                 "toolbar" => settings.toolbar = value == "on",
                 "hide_menu_bar" => settings.hide_menu_bar = value == "on",
                 "menu_buttons" => settings.menu_buttons = value == "on",
@@ -2119,6 +2126,7 @@ impl Settings {
             on_off(self.smooth_scrolling)
         ));
         out.push_str(&format!("motion {}\n", self.motion.label()));
+        out.push_str(&format!("inertia {}\n", on_off(self.inertia)));
         // One line per hidden button, sorted and deduplicated, so the file is
         // stable however the dialog was worked: a reader who hides the same
         // button twice by hand gets one line rather than two.
@@ -2377,15 +2385,18 @@ mod tests {
         assert!(!settings.animations);
         assert!(settings.smooth_scrolling);
         assert_eq!(settings.motion, crate::glide::Motion::Gentle);
+        assert!(!settings.inertia, "inertia was on for someone who never asked");
 
         let mut changed = Settings::default();
         changed.animations = true;
         changed.smooth_scrolling = false;
         changed.motion = crate::glide::Motion::Spring;
+        changed.inertia = true;
         let text = changed.render();
         assert!(text.contains("animations on"), "{text}");
         assert!(text.contains("smooth_scrolling off"), "{text}");
         assert!(text.contains("motion Spring"), "{text}");
+        assert!(text.contains("inertia on"), "{text}");
         assert_eq!(Settings::parse(&text), changed);
 
         // A name nobody knows falls back to the default rather than making the

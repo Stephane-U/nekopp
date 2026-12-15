@@ -494,6 +494,7 @@
                 <Item id="Animations" name="Animaties"/>
                 <Item id="Smooth Scrolling" name="Vloeiend scrollen"/>
                 <Item id="Motion" name="Beweging"/>
+                <Item id="Inertia" name="Traagheid"/>
                 <Item id="Gentle" name="Zacht"/>
                 <Item id="Snappy" name="Vlot"/>
                 <Item id="Spring" name="Veer"/>

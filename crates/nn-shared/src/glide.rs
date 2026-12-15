@@ -191,6 +191,93 @@ impl Glide {
     }
 }
 
+/// The speed a flick carries on at, once the wheel has stopped.
+///
+/// A wheel notch is a step, not a gesture: forty of them in half a second is a
+/// flick, and this is the part that keeps the text moving after the last one.
+/// Off by default, because a trackpad already sends momentum of its own and two
+/// momenta make the page run away.
+#[derive(Debug, Clone, Copy)]
+pub struct Inertia {
+    /// How far the document was moving, in pixels a millisecond.
+    velocity: f32,
+    /// How far that would carry once the wheel stops, worked out when the
+    /// notch arrived: by the time the glide has landed, the wheel has been
+    /// still for longer than the window above, and asking then would always
+    /// answer nothing.
+    coast: f32,
+    /// When the last notch arrived.
+    at: Instant,
+}
+
+impl Inertia {
+    /// The gap between two notches past which nothing is added up.
+    ///
+    /// A reader who waits longer than this is scrolling deliberately, notch by
+    /// notch, and a fling on top of that would overshoot everything they aimed
+    /// at. Eighty milliseconds is about the gap a hand leaves at the end of a
+    /// flick.
+    pub const WINDOW: Duration = Duration::from_millis(80);
+
+    /// How long the coast after the last notch lasts.
+    pub const COAST: Duration = Duration::from_millis(420);
+
+    /// The fastest a coast may be, in pixels a second.
+    ///
+    /// A page of text is about 800 pixels: this is a little over two pages a
+    /// second, which is fast and still readable. Without a ceiling a trackpad
+    /// that reports a big delta would throw the document across the file.
+    pub const MAX_SPEED: f32 = 1800.0;
+
+    /// Records a notch of `dy` pixels at `now`, or forgets the one before if it
+    /// was too long ago to be part of the same movement.
+    pub fn notch(previous: Option<Inertia>, dy: f32, now: Instant) -> Inertia {
+        let velocity = match previous {
+            Some(last) if now.saturating_duration_since(last.at) < Inertia::WINDOW => {
+                let elapsed = now
+                    .saturating_duration_since(last.at)
+                    .as_secs_f32()
+                    .max(0.001);
+                // A running average rather than the last pair alone: one slow
+                // notch in the middle of a flick should slow the coast, not
+                // stop it dead.
+                let speed = dy / elapsed;
+                last.velocity * 0.35 + speed * 0.65
+            }
+            // A lone notch, or one after a pause: no speed yet. Coasting after
+            // a single click of the wheel would carry a reader past the line
+            // they were aiming at.
+            _ => 0.0,
+        };
+        Inertia {
+            velocity,
+            coast: Inertia::travel(velocity),
+            at: now,
+        }
+    }
+
+    /// The distance a speed carries over the coast, in pixels.
+    ///
+    /// Half the speed times the length of the coast is the area under a ramp
+    /// down to nothing, which is the shape of the ease-out the glide uses.
+    /// Below a walking pace there is no coast at all: a reader turning the
+    /// wheel a notch at a time is aiming at a line, not throwing the page.
+    fn travel(velocity: f32) -> f32 {
+        let speed = velocity.clamp(-Inertia::MAX_SPEED, Inertia::MAX_SPEED);
+        if speed.abs() < 120.0 {
+            return 0.0;
+        }
+        speed * Inertia::COAST.as_secs_f32() * 0.5
+    }
+
+    /// How far the coast would carry, in pixels, and which way.
+    ///
+    /// Zero when the flick was too slow to be one.
+    pub fn coast(&self) -> f32 {
+        self.coast
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -305,6 +392,46 @@ mod tests {
             let mid = glide.position(start + short / 2);
             assert!(mid > 0.0 && mid < 24.0, "{:?} stood still at {mid}", motion);
         }
+    }
+
+    #[test]
+    fn a_slow_wheel_does_not_coast_and_a_flick_does() {
+        let start = Instant::now();
+        // One notch, then eighty milliseconds later another: deliberate, so
+        // the coast is nothing.
+        let one = Inertia::notch(None, 60.0, start);
+        assert!(one.coast().abs() < 1.0, "one notch coasted");
+        let same = Inertia::notch(Some(one), 60.0, start + Duration::from_millis(80));
+        assert!(same.coast().abs() < 1.0, "a step-by-step wheel coasted");
+
+        // Four notches 16 ms apart are a flick: the coast is real, it goes the
+        // way the wheel went, and it is bounded.
+        let mut flick = Inertia::notch(None, 60.0, start);
+        for step in 1..4 {
+            flick = Inertia::notch(
+                Some(flick),
+                60.0,
+                start + Duration::from_millis(16 * step),
+            );
+        }
+        let coast = flick.coast();
+        assert!(coast > 100.0, "a flick did not coast: {coast}");
+        assert!(coast < 800.0, "the coast was unbounded: {coast}");
+        // The distance does not decay on its own: it is decided at the notch,
+        // because the glide lands long after the wheel has stopped.
+        assert_eq!(flick.coast(), coast);
+    }
+
+    #[test]
+    fn the_coast_never_exceeds_its_ceiling() {
+        let start = Instant::now();
+        let one = Inertia::notch(None, 4000.0, start);
+        let two = Inertia::notch(Some(one), 4000.0, start + Duration::from_millis(16));
+        let coast = two.coast();
+        assert!(
+            coast <= Inertia::MAX_SPEED * Inertia::COAST.as_secs_f32(),
+            "the coast was not capped: {coast}"
+        );
     }
 
     #[test]

@@ -3692,6 +3692,7 @@ Notepad++ page this build implements.
 | Animations | On or off: the master switch for everything that moves. The two rows under it are only on the list while it is on | Off |
 | Smooth Scrolling | On or off: whether the wheel glides to its destination instead of jumping there | On |
 | Motion | Gentle, Snappy, Spring or Linear: the curve and duration a glide uses | Gentle |
+| Inertia | On or off: whether a flick of the wheel coasts on after the last notch | Off |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4044,10 +4045,18 @@ a choice a reader can make, a pair of numbers is not:
 | Spring | damped spring, one overshoot of about six per cent | 200 ms |
 | Linear | none | 140 ms |
 
+`Inertia` carries a flick on: four notches inside eighty milliseconds of each
+other leave the text coasting for another 420 milliseconds, at a speed that is
+already slowing down, and it stops on the last line rather than overshooting.
+It is off by default, because a touchpad sends momentum of its own and two
+momentum phases together make the page run away. A notch on its own never
+coasts: a reader turning the wheel one click at a time is aiming at a line.
+
 A glide always lands exactly on its destination, the spring included, and it
 clamps at the first and last line instead of bouncing off them. Any key, any
 click and any resize ends it where it was going: a caret that arrives where the
-text is not would be worse than a jump.
+text is not would be worse than a jump. The coast is a glide like any other, so
+a click during it stops it dead.
 
 
 ## Sessions, Backups and Crash Recovery

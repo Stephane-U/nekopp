@@ -496,6 +496,7 @@
                 <Item id="Animations" name="Animasyonlar"/>
                 <Item id="Smooth Scrolling" name="Yumuşak kaydırma"/>
                 <Item id="Motion" name="Hareket"/>
+                <Item id="Inertia" name="Eylemsizlik"/>
                 <Item id="Gentle" name="Yumuşak"/>
                 <Item id="Snappy" name="Çevik"/>
                 <Item id="Spring" name="Yay"/>

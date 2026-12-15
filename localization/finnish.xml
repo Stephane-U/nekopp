@@ -449,6 +449,7 @@
                 <Item id="Animations" name="Animaatiot"/>
                 <Item id="Smooth Scrolling" name="Pehmeä vieritys"/>
                 <Item id="Motion" name="Liike"/>
+                <Item id="Inertia" name="Hitaus"/>
                 <Item id="Gentle" name="Pehmeä"/>
                 <Item id="Snappy" name="Nopea"/>
                 <Item id="Spring" name="Jousi"/>

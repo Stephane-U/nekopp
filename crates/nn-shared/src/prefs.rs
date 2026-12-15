@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 87;
+pub const ROWS: usize = 88;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -203,6 +203,9 @@ pub enum Row {
     SmoothScrolling,
     /// The curve every glide follows: Gentle, Snappy, Spring or Linear.
     Motion,
+    /// Whether a flick of the wheel coasts on after the last notch. A child of
+    /// the master, and off by default.
+    Inertia,
 }
 
 impl Row {
@@ -295,6 +298,7 @@ impl Row {
         Row::Animations,
         Row::SmoothScrolling,
         Row::Motion,
+        Row::Inertia,
     ];
 
     /// The label drawn on the left.
@@ -369,6 +373,7 @@ impl Row {
             Row::Animations => "Animations",
             Row::SmoothScrolling => "Smooth Scrolling",
             Row::Motion => "Motion",
+            Row::Inertia => "Inertia",
             Row::Toolbar => "Toolbar",
             // The manual's Customize Toolbar, on the row under the switch that
             // shows the bar: one row for the bar, one for what is on it.
@@ -489,7 +494,7 @@ impl Row {
     pub fn needs_animations(self) -> bool {
         matches!(
             self,
-            Row::SmoothScrolling | Row::Motion
+            Row::SmoothScrolling | Row::Motion | Row::Inertia
         )
     }
 
@@ -509,6 +514,7 @@ impl Row {
                 | Row::Minimap
                 | Row::Animations
                 | Row::SmoothScrolling
+                | Row::Inertia
                 | Row::Toolbar
                 | Row::HideMenuBar
                 | Row::MenuButtons
@@ -708,6 +714,7 @@ pub fn value_of_for(
         Row::Animations => on_off(settings.animations),
         Row::SmoothScrolling => on_off(settings.smooth_scrolling),
         Row::Motion => tr(settings.motion.label()).to_string(),
+        Row::Inertia => on_off(settings.inertia),
         Row::Toolbar => on_off(settings.toolbar),
         // How many buttons are hidden, because the row is a way into a list
         // rather than a value: "Edit..." says nothing about what was edited
@@ -1059,6 +1066,7 @@ pub fn adjust_for(
         Row::Minimap => settings.minimap = !settings.minimap,
         Row::Animations => settings.animations = !settings.animations,
         Row::SmoothScrolling => settings.smooth_scrolling = !settings.smooth_scrolling,
+        Row::Inertia => settings.inertia = !settings.inertia,
         // A choice of four, not a switch: none of them is another's off
         // position, and the row steps through them like the caret's shape.
         Row::Motion => {

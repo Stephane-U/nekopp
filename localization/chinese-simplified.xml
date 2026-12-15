@@ -533,6 +533,7 @@
                 <Item id="Animations" name="动画"/>
                 <Item id="Smooth Scrolling" name="平滑滚动"/>
                 <Item id="Motion" name="动效"/>
+                <Item id="Inertia" name="惯性"/>
                 <Item id="Gentle" name="柔和"/>
                 <Item id="Snappy" name="干脆"/>
                 <Item id="Spring" name="弹跳"/>

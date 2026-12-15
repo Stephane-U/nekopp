@@ -510,6 +510,7 @@
                 <Item id="Animations" name="Animazioni"/>
                 <Item id="Smooth Scrolling" name="Scorrimento fluido"/>
                 <Item id="Motion" name="Movimento"/>
+                <Item id="Inertia" name="Inerzia"/>
                 <Item id="Gentle" name="Delicato"/>
                 <Item id="Snappy" name="Rapido"/>
                 <Item id="Spring" name="Molla"/>

@@ -1416,6 +1416,9 @@ struct State {
     /// The glide in flight, if the window is moving to somewhere rather than
     /// jumping there.
     glide: Option<ScrollGlide>,
+    /// The speed the wheel was turning at when it last moved, for the coast
+    /// that follows a flick. Cleared whenever the glide is stopped.
+    flick: Option<nn_shared::glide::Inertia>,
     /// When the loop owes the window a frame it could not draw earlier.
     ///
     /// A surface that reports itself occluded hands back no image, and on a
@@ -2810,6 +2813,7 @@ impl State {
             drag_drop: None,
             minimap_drag: false,
             wrap_hold_until: None,
+            flick: None,
             glide: None,
             repaint_at: None,
             blink_at: std::time::Instant::now(),
@@ -8944,11 +8948,17 @@ impl State {
         let animate = self.settings.animations && self.settings.smooth_scrolling;
         if !animate {
             self.glide = None;
+            self.flick = None;
             self.scroll_pane(dy, other);
             self.window.request_redraw();
             return;
         }
         let now = std::time::Instant::now();
+        if self.settings.inertia {
+            self.flick = Some(nn_shared::glide::Inertia::notch(self.flick, dy, now));
+        } else {
+            self.flick = None;
+        }
         let here = self.pane_position(other);
         // A second notch extends the glide in flight rather than replacing it:
         // the curve carries on from where the text is, towards the further
@@ -9050,6 +9060,32 @@ impl State {
         self.pane_scroll_to(pos, other);
         if done {
             self.glide = None;
+            // The wheel has stopped, but a flick carries on: the last notch was
+            // a moment ago and fast, so the text coasts the rest of the way at
+            // a speed that is already slowing down.
+            if let (Some(flick), true) = (self.flick, self.settings.inertia) {
+                let coast = flick.coast();
+                self.flick = None;
+                if coast.abs() >= 1.0 {
+                    let from = self.pane_position(other);
+                    let to = (from + coast).clamp(0.0, self.pane_max(other));
+                    if (to - from).abs() >= 1.0 {
+                        let stamp = self.tabs[self.active].stamp;
+                        self.glide = Some(ScrollGlide {
+                            glide: nn_shared::glide::Glide::new_timed(
+                                from,
+                                to,
+                                self.settings.motion,
+                                nn_shared::glide::Inertia::COAST,
+                                now,
+                            ),
+                            other,
+                            stamp,
+                        });
+                        self.repaint_in(GLIDE_STEP);
+                    }
+                }
+            }
         } else {
             self.repaint_in(GLIDE_STEP);
         }
@@ -9103,6 +9139,7 @@ impl State {
     /// Any key or click does this: a caret that arrives where the text is not
     /// is worse than a jump, and the destination is what the reader asked for.
     fn stop_glide(&mut self) {
+        self.flick = None;
         if let Some(glide) = self.glide.take() {
             self.pane_scroll_to(glide.glide.target(), glide.other);
         }

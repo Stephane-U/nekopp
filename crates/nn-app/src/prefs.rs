@@ -2192,6 +2192,7 @@ mod tests {
         assert!(prefs.rows_on_offer().contains(&Row::Animations));
         assert!(!prefs.rows_on_offer().contains(&Row::SmoothScrolling));
         assert!(!prefs.rows_on_offer().contains(&Row::Motion));
+        assert!(!prefs.rows_on_offer().contains(&Row::Inertia));
 
         // A search finds a name only when the row is on offer.
         prefs.search_type("smooth");
@@ -2211,12 +2212,14 @@ mod tests {
         assert_eq!(prefs.selected(), Row::Animations);
         assert!(prefs.rows_on_offer().contains(&Row::SmoothScrolling));
         assert!(prefs.rows_on_offer().contains(&Row::Motion));
+        assert!(prefs.rows_on_offer().contains(&Row::Inertia));
 
         // And the switch goes back off with the rows disappearing after it.
         assert!(prefs.adjust(1));
         assert!(!prefs.settings().animations);
         assert!(!prefs.rows_on_offer().contains(&Row::SmoothScrolling));
         assert!(!prefs.rows_on_offer().contains(&Row::Motion));
+        assert!(!prefs.rows_on_offer().contains(&Row::Inertia));
     }
 
     #[test]
@@ -2752,7 +2755,8 @@ mod tests {
         prefs.set_viewport(1000.0, 1000.0);
         open_full(&mut prefs);
         let room = prefs.rows_room();
-        assert!(room * 2 > ROWS, "{room} rows of {ROWS}");
+        // Two pages reach the end: exactly, with 88 rows in a 44-row box.
+        assert!(room * 2 >= ROWS, "{room} rows of {ROWS}");
         prefs.page_selection(1);
         assert_eq!(prefs.first(), ROWS - room);
         prefs.page_selection(1);

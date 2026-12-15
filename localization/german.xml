@@ -499,6 +499,7 @@
                 <Item id="Animations" name="Animationen"/>
                 <Item id="Smooth Scrolling" name="Weiches Scrollen"/>
                 <Item id="Motion" name="Bewegung"/>
+                <Item id="Inertia" name="Trägheit"/>
                 <Item id="Gentle" name="Sanft"/>
                 <Item id="Snappy" name="Zügig"/>
                 <Item id="Spring" name="Feder"/>

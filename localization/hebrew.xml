@@ -468,6 +468,7 @@
                 <Item id="Animations" name="אנימציות"/>
                 <Item id="Smooth Scrolling" name="גלילה חלקה"/>
                 <Item id="Motion" name="תנועה"/>
+                <Item id="Inertia" name="אינרציה"/>
                 <Item id="Gentle" name="עדין"/>
                 <Item id="Snappy" name="זריז"/>
                 <Item id="Spring" name="קפיץ"/>
