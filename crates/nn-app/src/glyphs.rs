@@ -226,6 +226,361 @@ impl Projection {
     }
 }
 
+/// The shader our glyphs are drawn with.
+///
+/// One triangle pair per glyph, six vertices, instanced: the rectangle and the
+/// patch of atlas arrive per instance, so a line of text is one draw call and a
+/// tilted line is the same draw call through a different projection.
+const GLYPHS_SHADER: &str = r#"
+struct Camera {
+    projection: mat4x4<f32>,
+};
+
+@group(0) @binding(0) var atlas: texture_2d<f32>;
+@group(0) @binding(1) var atlas_sampler: sampler;
+@group(0) @binding(2) var<uniform> camera: Camera;
+
+struct Instance {
+    @location(0) rect: vec4<f32>,
+    @location(1) uv: vec4<f32>,
+    @location(2) colour: vec4<f32>,
+};
+
+struct VsOut {
+    @builtin(position) position: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+    @location(1) colour: vec4<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vi: u32, instance: Instance) -> VsOut {
+    var corners = array<vec2<f32>, 6>(
+        vec2<f32>(0.0, 0.0),
+        vec2<f32>(1.0, 0.0),
+        vec2<f32>(0.0, 1.0),
+        vec2<f32>(1.0, 0.0),
+        vec2<f32>(1.0, 1.0),
+        vec2<f32>(0.0, 1.0),
+    );
+    let corner = corners[vi];
+    let pixel = vec2<f32>(
+        instance.rect.x + corner.x * instance.rect.z,
+        instance.rect.y + corner.y * instance.rect.w,
+    );
+    var out: VsOut;
+    out.position = camera.projection * vec4<f32>(pixel, 0.0, 1.0);
+    out.uv = vec2<f32>(
+        mix(instance.uv.x, instance.uv.z, corner.x),
+        mix(instance.uv.y, instance.uv.w, corner.y),
+    );
+    out.colour = instance.colour;
+    return out;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    // The atlas carries coverage in the red channel: the glyph's own colour
+    // comes from the instance, which is what lets one atlas serve every palette.
+    let coverage = textureSample(atlas, atlas_sampler, in.uv).r;
+    return vec4<f32>(in.colour.rgb, in.colour.a * coverage);
+}
+"#;
+
+/// The atlas as the GPU sees it: one coverage byte per texel.
+pub const ATLAS_SIZE: u32 = 512;
+
+/// A glyph instance as the buffer carries it.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
+struct Packed {
+    rect: [f32; 4],
+    uv: [f32; 4],
+    colour: [f32; 4],
+}
+
+/// Draws glyphs without glyphon: our atlas, our shader, our projection.
+///
+/// Nothing is wired into it yet. Its first caller will be the comparison the
+/// plan asks for -- the document's first line through this and through glyphon,
+/// in the same window, close enough that the difference is antialiasing.
+///
+/// The atlas is emptied and refilled every frame. That is the honest first
+/// version: a cache that survives frames needs the glyph key (font, size, subpixel
+/// position) and an eviction rule, and both are worth writing only once the
+/// drawing is known to match.
+pub struct GlyphRenderer {
+    pipeline: wgpu::RenderPipeline,
+    bind: wgpu::BindGroup,
+    camera: wgpu::Buffer,
+    atlas: wgpu::Texture,
+    instances: wgpu::Buffer,
+    capacity: u32,
+    /// Where this frame's instances are collected.
+    packed: Vec<Packed>,
+    /// The packer and the coverage it has handed out this frame.
+    shelf: Shelf,
+    pixels: Vec<u8>,
+    format: wgpu::TextureFormat,
+}
+
+impl GlyphRenderer {
+    /// Builds the atlas, the shader and the camera for a surface of `format`.
+    pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("glyphs"),
+            source: wgpu::ShaderSource::Wgsl(GLYPHS_SHADER.into()),
+        });
+        let atlas = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("glyph atlas"),
+            size: wgpu::Extent3d {
+                width: ATLAS_SIZE,
+                height: ATLAS_SIZE,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let view = atlas.create_view(&wgpu::TextureViewDescriptor::default());
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("glyph atlas"),
+            mag_filter: wgpu::FilterMode::Nearest,
+            min_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            ..Default::default()
+        });
+        let camera = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("glyph camera"),
+            size: 64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let bind_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("glyphs"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::NonFiltering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+            ],
+        });
+        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("glyphs"),
+            layout: &bind_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: camera.as_entire_binding(),
+                },
+            ],
+        });
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("glyphs"),
+            bind_group_layouts: &[Some(&bind_layout)],
+            immediate_size: 0,
+        });
+        let attributes = [
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x4,
+                offset: 0,
+                shader_location: 0,
+            },
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x4,
+                offset: 16,
+                shader_location: 1,
+            },
+            wgpu::VertexAttribute {
+                format: wgpu::VertexFormat::Float32x4,
+                offset: 32,
+                shader_location: 2,
+            },
+        ];
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("glyphs"),
+            layout: Some(&layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &[Some(wgpu::VertexBufferLayout {
+                    array_stride: 48,
+                    step_mode: wgpu::VertexStepMode::Instance,
+                    attributes: &attributes,
+                })],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some("fs_main"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        let capacity = 1024;
+        let instances = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("glyph instances"),
+            size: u64::from(capacity) * 48,
+            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        Self {
+            pipeline,
+            bind,
+            camera,
+            atlas,
+            instances,
+            capacity,
+            packed: Vec::new(),
+            shelf: Shelf::new(ATLAS_SIZE, ATLAS_SIZE),
+            pixels: vec![0; (ATLAS_SIZE * ATLAS_SIZE) as usize],
+            format,
+        }
+    }
+
+    /// The camera a frame is drawn through.
+    pub fn set_projection(&self, queue: &wgpu::Queue, projection: Projection) {
+        queue.write_buffer(&self.camera, 0, bytemuck::cast_slice(&projection.0));
+    }
+
+    /// Empties the atlas and the instance list for a new frame.
+    pub fn begin(&mut self) {
+        self.shelf = Shelf::new(ATLAS_SIZE, ATLAS_SIZE);
+        self.pixels.iter_mut().for_each(|byte| *byte = 0);
+        self.packed.clear();
+    }
+
+    /// Puts one glyph's coverage in the atlas and queues the instance that reads
+    /// it, or answers nothing when the atlas has no room left.
+    ///
+    /// `coverage` is one byte per texel, `width` by `height`, in the order a
+    /// swash image hands them out: row by row from the top.
+    pub fn place(
+        &mut self,
+        coverage: &[u8],
+        width: u32,
+        height: u32,
+        rect: [f32; 4],
+        colour: [f32; 4],
+    ) -> Option<Cell> {
+        let cell = self.shelf.allocate(width, height)?;
+        if coverage.len() < (width * height) as usize {
+            return None;
+        }
+        let [left, top, _, _] = cell;
+        for row in 0..height {
+            let to = ((top + row) * ATLAS_SIZE + left) as usize;
+            let from = (row * width) as usize;
+            self.pixels[to..to + width as usize]
+                .copy_from_slice(&coverage[from..from + width as usize]);
+        }
+        let instance = GlyphInstance::new(rect, cell, self.shelf.size(), colour);
+        self.packed.push(Packed {
+            rect: instance.rect,
+            uv: instance.uv,
+            colour: instance.colour,
+        });
+        Some(cell)
+    }
+
+    /// Sends the frame's atlas and instances to the GPU.
+    pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.atlas,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &self.pixels,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(ATLAS_SIZE),
+                rows_per_image: Some(ATLAS_SIZE),
+            },
+            wgpu::Extent3d {
+                width: ATLAS_SIZE,
+                height: ATLAS_SIZE,
+                depth_or_array_layers: 1,
+            },
+        );
+        if self.packed.len() as u32 > self.capacity {
+            self.capacity = (self.packed.len() as u32).next_power_of_two();
+            self.instances = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("glyph instances"),
+                size: u64::from(self.capacity) * 48,
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+        }
+        if !self.packed.is_empty() {
+            queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(&self.packed));
+        }
+    }
+
+    /// Draws what `upload` prepared, into the pass in front.
+    pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>) {
+        if self.packed.is_empty() {
+            return;
+        }
+        pass.set_pipeline(&self.pipeline);
+        pass.set_bind_group(0, &self.bind, &[]);
+        pass.set_vertex_buffer(0, self.instances.slice(..));
+        pass.draw(0..6, 0..self.packed.len() as u32);
+    }
+
+    /// How many glyphs the frame has queued, for the tests and the demo.
+    pub fn queued(&self) -> usize {
+        self.packed.len()
+    }
+
+    /// The format the pipeline was built for.
+    pub fn format(&self) -> wgpu::TextureFormat {
+        self.format
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
