@@ -79,6 +79,102 @@ pub fn shadow_instances(area: [f32; 4], spread: f32, strength: f32) -> Vec<QuadI
     rings
 }
 
+/// How many bands a backdrop gradient is drawn in.
+///
+/// Twenty-four bands over a window is a strip every sixty pixels at 1440p: the
+/// eye cannot see a step that wide in a difference of a few per cent, and every
+/// band is one rectangle in the same draw call the flat background used.
+pub const GRADIENT_BANDS: usize = 24;
+
+/// How many bands each edge of the vignette is drawn in.
+pub const VIGNETTE_BANDS: usize = 6;
+
+/// The rectangles of a vertical gradient from `top` to `bottom`.
+///
+/// `top` and `bottom` are linear RGBA with an alpha of one: the bands are opaque
+/// and do not overlap, so the sum is exactly the two colours mixed, whatever the
+/// window height divides into.
+pub fn backdrop_instances(
+    area: [f32; 4],
+    top: [f32; 4],
+    bottom: [f32; 4],
+    bands: usize,
+) -> Vec<QuadInstance> {
+    let [x, y, width, height] = area;
+    let mut out = Vec::with_capacity(bands);
+    if width <= 0.0 || height <= 0.0 || bands == 0 {
+        return out;
+    }
+    let band = height / bands as f32;
+    for index in 0..bands {
+        let t = (index as f32 + 0.5) / bands as f32;
+        let mut color = [0.0; 4];
+        for channel in 0..4 {
+            color[channel] = top[channel] + (bottom[channel] - top[channel]) * t;
+        }
+        // The last band takes the remainder, so the gradient ends exactly on the
+        // bottom edge rather than a subpixel short of it.
+        let top_y = y + index as f32 * band;
+        let this = if index + 1 == bands {
+            height - index as f32 * band
+        } else {
+            band
+        };
+        out.push(QuadInstance {
+            rect: [x, top_y, width, this],
+            color,
+        });
+    }
+    out
+}
+
+/// The rectangles of a vignette around the inside of `area`: `bands` steps of
+/// `ink` fading out on each of the four edges.
+///
+/// Four edges rather than a radial falloff: a radial one needs a shader, and at
+/// the strength a readable page wants -- a darkening you notice only when it is
+/// taken away -- the two are indistinguishable.
+pub fn vignette_instances(
+    area: [f32; 4],
+    ink: [f32; 4],
+    reach: f32,
+    bands: usize,
+) -> Vec<QuadInstance> {
+    let [x, y, width, height] = area;
+    let mut out = Vec::with_capacity(bands * 4);
+    if width <= 0.0 || height <= 0.0 || bands == 0 || reach <= 0.0 {
+        return out;
+    }
+    let step = reach / bands as f32;
+    for index in 0..bands {
+        // Band 0 is the outermost: the full ink, fading inwards.
+        let t = (index as f32 + 0.5) / bands as f32;
+        let fade = 1.0 - t;
+        let mut color = ink;
+        color[3] = ink[3] * fade * fade;
+        let inset = index as f32 * step;
+        // Top and bottom span the whole width; left and right the height between
+        // them, so the corners are the vertical bands' and are never doubled.
+        out.push(QuadInstance {
+            rect: [x, y + inset, width, step],
+            color,
+        });
+        out.push(QuadInstance {
+            rect: [x, y + height - inset - step, width, step],
+            color,
+        });
+        out.push(QuadInstance {
+            rect: [x + inset, y + reach, step, height - reach * 2.0],
+            color,
+        });
+        out.push(QuadInstance {
+            rect: [x + width - inset - step, y + reach, step, height - reach * 2.0],
+            color,
+        });
+    }
+    out
+}
+
 const SHADER: &str = r#"
 struct Globals {
     resolution: vec2<f32>,
@@ -257,6 +353,17 @@ impl QuadRenderer {
         });
     }
 
+    /// Queues one rectangle that was worked out elsewhere.
+    ///
+    /// `push` is for a rectangle described at the call site; this is for the
+    /// ones that come in a run -- a gradient's bands, a vignette's steps -- and
+    /// are computed by a function a test can call on its own.
+    pub fn push_instance(&mut self, quad: QuadInstance) {
+        if quad.rect[2] > 0.0 && quad.rect[3] > 0.0 {
+            self.data.push(quad);
+        }
+    }
+
     /// Pushes a soft shadow under `area`, in physical pixels.
     ///
     /// A shadow here is a stack of rectangles rather than a blurred texture:
@@ -306,6 +413,55 @@ impl QuadRenderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_backdrop_is_a_gradient_that_tiles_the_page() {
+        let top = [1.0, 1.0, 1.0, 1.0];
+        let bottom = [0.0, 0.0, 0.0, 1.0];
+        let bands = backdrop_instances([0.0, 10.0, 400.0, 240.0], top, bottom, 24);
+        assert_eq!(bands.len(), 24);
+        // No gap and no overlap: each band starts where the one before it ended,
+        // and the last one ends on the bottom edge of the page.
+        let mut cursor = 10.0;
+        for band in &bands {
+            assert!((band.rect[1] - cursor).abs() < 0.001, "{:?}", band.rect);
+            assert_eq!(band.rect[2], 400.0);
+            assert_eq!(band.color[3], 1.0);
+            cursor += band.rect[3];
+        }
+        assert!((cursor - 250.0).abs() < 0.001);
+        // Darker downwards, and never outside the two ends.
+        assert!(bands[0].color[0] > bands[12].color[0]);
+        assert!(bands[12].color[0] > bands[23].color[0]);
+        assert!(bands[0].color[0] < 1.0 && bands[23].color[0] > 0.0);
+        // A page with no area has no bands.
+        assert!(backdrop_instances([0.0, 0.0, 0.0, 10.0], top, bottom, 24).is_empty());
+    }
+
+    #[test]
+    fn the_vignette_darkens_the_edges_and_leaves_the_middle_alone() {
+        let ink = [0.0, 0.0, 0.0, 0.5];
+        let steps = vignette_instances([0.0, 0.0, 400.0, 300.0], ink, 60.0, 6);
+        assert_eq!(steps.len(), 24);
+        // The first four are the outermost ring: the top and bottom edges of the
+        // page, then the two sides between them.
+        let top = steps[0];
+        assert_eq!(top.rect, [0.0, 0.0, 400.0, 10.0]);
+        assert!((top.color[3] - 0.5 * (1.0f32 - 0.5 / 6.0).powi(2)).abs() < 0.001);
+        assert_eq!(steps[1].rect[1], 290.0);
+        assert_eq!(steps[2].rect[0], 0.0);
+        assert_eq!(steps[2].rect[1], 60.0);
+        assert_eq!(steps[3].rect[0], 390.0);
+        // The sides stop where the horizontal bands begin, so no corner is
+        // darkened twice.
+        assert_eq!(steps[2].rect[1] + steps[2].rect[3], 240.0);
+        // Every ring is fainter than the one before it and reaches further in.
+        assert!(steps[4].color[3] < steps[0].color[3]);
+        assert!(steps[4].rect[1] > steps[0].rect[1]);
+        assert!(steps[20].color[3] < steps[0].color[3]);
+        // No reach, no vignette.
+        assert!(vignette_instances([0.0, 0.0, 400.0, 300.0], ink, 0.0, 6).is_empty());
+    }
 
     #[test]
     fn a_shadow_is_a_stack_that_grows_inwards_and_darkens() {

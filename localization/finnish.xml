@@ -455,6 +455,7 @@
                 <Item id="Visual Effects" name="Visuaaliset tehosteet"/>
                 <Item id="Window Opacity" name="Ikkunan peittävyys"/>
                 <Item id="Panel Shadows" name="Paneelien varjot"/>
+                <Item id="Backdrop" name="Tausta"/>
                 <Item id="Gentle" name="Pehmeä"/>
                 <Item id="Snappy" name="Nopea"/>
                 <Item id="Spring" name="Jousi"/>

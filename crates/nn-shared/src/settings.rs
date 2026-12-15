@@ -1045,6 +1045,8 @@ pub struct Settings {
     pub window_opacity: u8,
     /// Whether the menus, the tooltips and the dialogs cast a shadow.
     pub panel_shadows: bool,
+    /// Whether the page behind the text is a gradient with a vignette.
+    pub backdrop: bool,
     /// Whether the toolbar is shown.
     pub toolbar: bool,
     /// The labels of the toolbar's buttons the reader has hidden, in the
@@ -1625,6 +1627,7 @@ impl Default for Settings {
             visual_effects: false,
             window_opacity: 100,
             panel_shadows: true,
+            backdrop: true,
             toolbar: true,
             toolbar_hidden: Vec::new(),
             hide_menu_bar: false,
@@ -1884,6 +1887,7 @@ impl Settings {
                 "theme_fade" => settings.theme_fade = value == "on",
                 "visual_effects" => settings.visual_effects = value == "on",
                 "panel_shadows" => settings.panel_shadows = value == "on",
+                "backdrop" => settings.backdrop = value == "on",
                 "window_opacity" => {
                     settings.window_opacity = value.parse::<u8>().unwrap_or(100).min(100)
                 }
@@ -2181,6 +2185,7 @@ impl Settings {
         ));
         out.push_str(&format!("window_opacity {}\n", self.window_opacity));
         out.push_str(&format!("panel_shadows {}\n", on_off(self.panel_shadows)));
+        out.push_str(&format!("backdrop {}\n", on_off(self.backdrop)));
         // One line per hidden button, sorted and deduplicated, so the file is
         // stable however the dialog was worked: a reader who hides the same
         // button twice by hand gets one line rather than two.
@@ -2481,6 +2486,7 @@ mod tests {
         assert!(text.contains("visual_effects off"), "{text}");
         assert!(text.contains("window_opacity 100"), "{text}");
         assert!(text.contains("panel_shadows on"), "{text}");
+        assert!(text.contains("backdrop on"), "{text}");
         assert_eq!(Settings::parse(&text), changed);
 
         // A name nobody knows falls back to the default rather than making the

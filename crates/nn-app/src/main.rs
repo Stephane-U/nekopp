@@ -1746,6 +1746,9 @@ impl State {
         view.set_caret(settings.caret);
         view.set_scale(scale);
         view.minimap_mut().set_enabled(settings.minimap);
+        // The backdrop is one of the visual effects, so the master has to be on
+        // as well as the row: a reader who wants the plain page has both.
+        view.set_backdrop(settings.visual_effects && settings.backdrop);
     }
 
     /// Builds a pane whose view matches the focused one's settings.

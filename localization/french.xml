@@ -517,6 +517,7 @@
                 <Item id="Visual Effects" name="Effets visuels"/>
                 <Item id="Window Opacity" name="Opacité de la fenêtre"/>
                 <Item id="Panel Shadows" name="Ombres des panneaux"/>
+                <Item id="Backdrop" name="Arrière-plan"/>
                 <Item id="Gentle" name="Doux"/>
                 <Item id="Snappy" name="Vif"/>
                 <Item id="Spring" name="Ressort"/>

@@ -599,6 +599,9 @@ pub struct EditorView {
     theme: Theme,
     /// The colours the text is drawn in, which the theme alone cannot say.
     palette: Palette,
+    /// Whether the page behind the text is a gradient with a vignette rather
+    /// than one flat colour: a visual effect, set from the settings.
+    backdrop: bool,
     width: f32,
     height: f32,
     /// Where this view's top-left corner sits in the window.
@@ -788,6 +791,7 @@ impl EditorView {
             bookmark_width: 12.0,
             fold_width: 14.0,
             show_change_history: true,
+            backdrop: true,
             change_margin: Margin::default(),
             plugin_marks: nn_shared::pluginmarks::Marks::default(),
             carry_drop: None,
@@ -1668,6 +1672,15 @@ impl EditorView {
         }
     }
 
+    /// Says whether the page is a flat colour or a backdrop.
+    ///
+    /// A field rather than a parameter of `prepare`: it is a property of the
+    /// view that changes when a row does, and every caller of `prepare` would
+    /// otherwise have to carry a flag none of them owns.
+    pub fn set_backdrop(&mut self, backdrop: bool) {
+        self.backdrop = backdrop;
+    }
+
     /// Recomputes the gutter width for a document of `lines` lines.
     fn update_gutter(&mut self, lines: usize) {
         let digits = lines.max(1).to_string().len().max(3);
@@ -1695,14 +1708,42 @@ impl EditorView {
         let caret_line = editor.caret_line();
         let wrap = editor.doc.wrap_cols();
 
-        // Backgrounds, back to front.
-        quads.push(
-            self.origin_x,
-            self.origin_y,
-            self.width,
-            self.height,
-            self.theme.background.to_linear(),
-        );
+        // Backgrounds, back to front. The page is a gradient with a vignette
+        // when the effect is on: twenty-four bands and a rim of twelve, all in
+        // the same draw call the flat rectangle used, so the cost is the fill
+        // and not a second pass.
+        let page = [self.origin_x, self.origin_y, self.width, self.height];
+        if self.backdrop {
+            let background = self.theme.background;
+            let light = nn_shared::color::mix(background, nn_shared::color::Rgb::new(255, 255, 255), 0.05);
+            let dark = nn_shared::color::mix(background, nn_shared::color::Rgb::new(0, 0, 0), 0.07);
+            for band in crate::quad::backdrop_instances(
+                page,
+                light.to_linear(),
+                dark.to_linear(),
+                crate::quad::GRADIENT_BANDS,
+            ) {
+                quads.push_instance(band);
+            }
+            let mut ink = dark.to_linear();
+            ink[3] = 0.35;
+            for band in crate::quad::vignette_instances(
+                page,
+                ink,
+                self.height * 0.18,
+                crate::quad::VIGNETTE_BANDS,
+            ) {
+                quads.push_instance(band);
+            }
+        } else {
+            quads.push(
+                self.origin_x,
+                self.origin_y,
+                self.width,
+                self.height,
+                self.theme.background.to_linear(),
+            );
+        }
         quads.push(
             self.origin_x,
             self.top(),

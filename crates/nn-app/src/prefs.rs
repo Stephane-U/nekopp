@@ -1696,7 +1696,7 @@ mod tests {
         assert!(prefs.rows_on_offer().contains(&Row::VisualEffects));
         // The animations master is off in the defaults too, so the count is
         // not `ROWS`: it grows by the rows under this switch when it is turned
-        // on, which is the opacity row and the shadow row.
+        // on, which is the opacity row, the shadow row and the backdrop row.
         let short = prefs.rows_on_offer().len();
         let at = prefs
             .rows_on_offer()
@@ -1706,7 +1706,7 @@ mod tests {
         prefs.set_selected(at);
         assert!(prefs.adjust(1));
         assert!(prefs.settings().visual_effects);
-        assert_eq!(prefs.rows_on_offer().len(), short + 2);
+        assert_eq!(prefs.rows_on_offer().len(), short + 3);
         assert!(prefs.rows_on_offer().contains(&Row::WindowOpacity));
     }
 

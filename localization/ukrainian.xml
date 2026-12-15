@@ -504,6 +504,7 @@
                 <Item id="Visual Effects" name="Візуальні ефекти"/>
                 <Item id="Window Opacity" name="Непрозорість вікна"/>
                 <Item id="Panel Shadows" name="Тіні панелей"/>
+                <Item id="Backdrop" name="Фон"/>
                 <Item id="Gentle" name="М'який"/>
                 <Item id="Snappy" name="Жвавий"/>
                 <Item id="Spring" name="Пружина"/>

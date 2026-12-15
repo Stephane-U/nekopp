@@ -492,6 +492,7 @@
                 <Item id="Visual Effects" name="Визуальные эффекты"/>
                 <Item id="Window Opacity" name="Непрозрачность окна"/>
                 <Item id="Panel Shadows" name="Тени панелей"/>
+                <Item id="Backdrop" name="Фон"/>
                 <Item id="Gentle" name="Мягкое"/>
                 <Item id="Snappy" name="Быстрое"/>
                 <Item id="Spring" name="Пружина"/>

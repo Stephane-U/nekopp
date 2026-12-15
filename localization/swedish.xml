@@ -499,6 +499,7 @@
                 <Item id="Visual Effects" name="Visuella effekter"/>
                 <Item id="Window Opacity" name="Fönstrets opacitet"/>
                 <Item id="Panel Shadows" name="Panelskuggor"/>
+                <Item id="Backdrop" name="Bakgrund"/>
                 <Item id="Gentle" name="Mjuk"/>
                 <Item id="Snappy" name="Kvick"/>
                 <Item id="Spring" name="Fjäder"/>

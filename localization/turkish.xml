@@ -502,6 +502,7 @@
                 <Item id="Visual Effects" name="Görsel efektler"/>
                 <Item id="Window Opacity" name="Pencere opaklığı"/>
                 <Item id="Panel Shadows" name="Panel gölgeleri"/>
+                <Item id="Backdrop" name="Arka plan"/>
                 <Item id="Gentle" name="Yumuşak"/>
                 <Item id="Snappy" name="Çevik"/>
                 <Item id="Spring" name="Yay"/>

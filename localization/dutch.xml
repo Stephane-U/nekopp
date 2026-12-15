@@ -500,6 +500,7 @@
                 <Item id="Visual Effects" name="Visuele effecten"/>
                 <Item id="Window Opacity" name="Vensterdekking"/>
                 <Item id="Panel Shadows" name="Paneelschaduwen"/>
+                <Item id="Backdrop" name="Achtergrond"/>
                 <Item id="Gentle" name="Zacht"/>
                 <Item id="Snappy" name="Vlot"/>
                 <Item id="Spring" name="Veer"/>

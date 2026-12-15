@@ -3698,6 +3698,7 @@ Notepad++ page this build implements.
 | Visual Effects | On or off: the master switch for the effects the windowing system draws for us. The row under it is only on the list while it is on | Off |
 | Window Opacity | 50 % to 100 % in steps of five, wrapping at the bottom: how much of the desktop shows through the window | 100 % |
 | Panel Shadows | On or off: whether the dropdowns and the preferences dialog cast a soft shadow | On |
+| Backdrop | On or off: whether the page behind the text is a gradient with a vignette instead of one flat colour | On |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4125,6 +4126,17 @@ is a shadow without a blur target, a second pass or a texture to keep -- the
 overlap of the rings is the falloff, and the panel covers the middle. A menu's
 shadow rides its own fade, so the two arrive together; a shadow that appeared
 after the panel would read as a second thing opening.
+
+`Backdrop` gives the page a gradient instead of one flat colour: twenty-four
+bands from five per cent of white at the top to seven per cent of black at the
+bottom -- the palette's own background mixed, not a fixed pair of greys, so a
+light theme stays light and a dark one stays dark -- with a vignette of twelve
+steps on the four edges, reaching eighteen per cent of the page's height and
+thirty-five per cent of black at its darkest. The bands are opaque and do not
+overlap, so the gradient is exactly the mix of its two ends; the vignette is the
+only thing laid over it, and it fades by the square of the distance rather than
+linearly, which is what keeps its inner edge invisible. All of it is in the same
+draw call the flat rectangle used, so the cost is fill and no new state.
 
 There is no equivalent on Wayland, where the decision belongs to the
 compositor and a client cannot ask for it; the request is dropped there rather

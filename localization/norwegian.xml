@@ -504,6 +504,7 @@
                 <Item id="Visual Effects" name="Visuelle effekter"/>
                 <Item id="Window Opacity" name="Vinduets gjennomsiktighet"/>
                 <Item id="Panel Shadows" name="Panelskygger"/>
+                <Item id="Backdrop" name="Bakgrunn"/>
                 <Item id="Gentle" name="Myk"/>
                 <Item id="Snappy" name="Kjapp"/>
                 <Item id="Spring" name="Fjær"/>
