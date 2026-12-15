@@ -519,6 +519,7 @@
                 <Item id="Inertia" name="Inerție"/>
                 <Item id="Smooth Menus" name="Meniuri fluide"/>
                 <Item id="Theme Fade" name="Tranziție de temă"/>
+                <Item id="Buffer Cross-Fade" name="Tranziție între buffere"/>
                 <Item id="Visual Effects" name="Efecte vizuale"/>
                 <Item id="Window Opacity" name="Opacitatea ferestrei"/>
                 <Item id="Panel Shadows" name="Umbrele panourilor"/>

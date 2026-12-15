@@ -445,6 +445,7 @@
                 <Item id="Inertia" name="관성"/>
                 <Item id="Smooth Menus" name="부드러운 메뉴"/>
                 <Item id="Theme Fade" name="테마 페이드"/>
+                <Item id="Buffer Cross-Fade" name="버퍼 간 크로스페이드"/>
                 <Item id="Visual Effects" name="시각 효과"/>
                 <Item id="Window Opacity" name="창 불투명도"/>
                 <Item id="Panel Shadows" name="패널 그림자"/>

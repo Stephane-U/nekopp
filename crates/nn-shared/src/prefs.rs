@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 96;
+pub const ROWS: usize = 97;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -210,6 +210,8 @@ pub enum Row {
     Menus,
     /// Whether a palette swap fades from the old colours to the new ones.
     ThemeFade,
+    /// Whether a change of buffer blends the old frame out over the new one.
+    CrossFade,
     /// The second master: everything drawn that does not move.
     VisualEffects,
     /// How much of the desktop shows through the window, in per cent.
@@ -318,6 +320,7 @@ impl Row {
         Row::Inertia,
         Row::Menus,
         Row::ThemeFade,
+        Row::CrossFade,
         Row::VisualEffects,
         Row::WindowOpacity,
         Row::PanelShadows,
@@ -401,6 +404,7 @@ impl Row {
             Row::Inertia => "Inertia",
             Row::Menus => "Smooth Menus",
             Row::ThemeFade => "Theme Fade",
+            Row::CrossFade => "Buffer Cross-Fade",
             Row::VisualEffects => "Visual Effects",
             Row::WindowOpacity => "Window Opacity",
             Row::PanelShadows => "Panel Shadows",
@@ -527,7 +531,12 @@ impl Row {
     pub fn needs_animations(self) -> bool {
         matches!(
             self,
-            Row::SmoothScrolling | Row::Motion | Row::Inertia | Row::Menus | Row::ThemeFade
+            Row::SmoothScrolling
+                | Row::Motion
+                | Row::Inertia
+                | Row::Menus
+                | Row::ThemeFade
+                | Row::CrossFade
         )
     }
 
@@ -561,6 +570,7 @@ impl Row {
                 | Row::Inertia
                 | Row::Menus
                 | Row::ThemeFade
+                | Row::CrossFade
                 | Row::VisualEffects
                 | Row::PanelShadows
                 | Row::Backdrop
@@ -768,6 +778,7 @@ pub fn value_of_for(
         Row::Inertia => on_off(settings.inertia),
         Row::Menus => on_off(settings.smooth_menus),
         Row::ThemeFade => on_off(settings.theme_fade),
+        Row::CrossFade => on_off(settings.cross_fade),
         Row::VisualEffects => on_off(settings.visual_effects),
         Row::WindowOpacity => format!("{} %", settings.window_opacity),
         Row::PanelShadows => on_off(settings.panel_shadows),
@@ -1128,6 +1139,7 @@ pub fn adjust_for(
         Row::Inertia => settings.inertia = !settings.inertia,
         Row::Menus => settings.smooth_menus = !settings.smooth_menus,
         Row::ThemeFade => settings.theme_fade = !settings.theme_fade,
+        Row::CrossFade => settings.cross_fade = !settings.cross_fade,
         Row::VisualEffects => settings.visual_effects = !settings.visual_effects,
         Row::PanelShadows => settings.panel_shadows = !settings.panel_shadows,
         Row::Backdrop => settings.backdrop = !settings.backdrop,
@@ -2875,6 +2887,29 @@ mod tests {
         assert!(rows_matching("fo", french).len() > 1);
         assert_eq!(rows_matching("   ", french), Row::ALL.to_vec());
         assert!(rows_matching("zzzz", french).is_empty());
+    }
+
+    #[test]
+    fn the_cross_fade_row_sits_under_animations_and_toggles_the_setting() {
+        // The frame blend is motion, so it follows the master the motion rows
+        // follow rather than the effects one: a reader who turns animations off
+        // is asking for cuts, and this is a cut.
+        assert!(Row::CrossFade.needs_animations());
+        assert!(!Row::CrossFade.needs_visual_effects());
+        assert!(Row::CrossFade.is_switch());
+        assert_eq!(Row::CrossFade.label(), "Buffer Cross-Fade");
+        let mut settings = Settings::default();
+        assert!(settings.cross_fade, "the row is on once the master is");
+        assert_eq!(value_of(&settings, Row::CrossFade, &[], &identity), "On");
+        assert!(adjust(&mut settings, Row::CrossFade, 1, &[]));
+        assert!(!settings.cross_fade);
+        assert_eq!(value_of(&settings, Row::CrossFade, &[], &identity), "Off");
+        // The master being off is what keeps the row out of the list; its value
+        // is still written to the file, so turning animations back on brings it
+        // back as it was.
+        let text = settings.render();
+        assert!(text.contains("cross_fade off"), "{text}");
+        assert!(!Settings::parse(&text).cross_fade);
     }
 
     #[test]

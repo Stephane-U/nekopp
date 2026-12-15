@@ -275,7 +275,10 @@ impl Gpu {
             .unwrap_or(caps.formats[0]);
 
         let config = wgpu::SurfaceConfiguration {
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            // COPY_SRC is what the cross-fade needs: it keeps the presented
+            // frame in a texture of its own, which means copying the surface
+            // out every frame.
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             format,
             color_space: wgpu::SurfaceColorSpace::Auto,
             width: size.width.max(1),

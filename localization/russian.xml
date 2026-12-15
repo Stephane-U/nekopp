@@ -489,6 +489,7 @@
                 <Item id="Inertia" name="Инерция"/>
                 <Item id="Smooth Menus" name="Плавные меню"/>
                 <Item id="Theme Fade" name="Плавная смена темы"/>
+                <Item id="Buffer Cross-Fade" name="Плавный переход между буферами"/>
                 <Item id="Visual Effects" name="Визуальные эффекты"/>
                 <Item id="Window Opacity" name="Непрозрачность окна"/>
                 <Item id="Panel Shadows" name="Тени панелей"/>

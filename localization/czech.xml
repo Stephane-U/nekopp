@@ -473,6 +473,7 @@
                 <Item id="Inertia" name="Setrvačnost"/>
                 <Item id="Smooth Menus" name="Plynulé nabídky"/>
                 <Item id="Theme Fade" name="Přechod motivu"/>
+                <Item id="Buffer Cross-Fade" name="Přechod mezi buffery"/>
                 <Item id="Visual Effects" name="Vizuální efekty"/>
                 <Item id="Window Opacity" name="Krytí okna"/>
                 <Item id="Panel Shadows" name="Stíny panelů"/>

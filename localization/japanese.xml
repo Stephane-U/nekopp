@@ -506,6 +506,7 @@
                 <Item id="Inertia" name="慣性"/>
                 <Item id="Smooth Menus" name="スムーズメニュー"/>
                 <Item id="Theme Fade" name="テーマのフェード"/>
+                <Item id="Buffer Cross-Fade" name="バッファ間クロスフェード"/>
                 <Item id="Visual Effects" name="視覚効果"/>
                 <Item id="Window Opacity" name="ウィンドウの不透明度"/>
                 <Item id="Panel Shadows" name="パネルの影"/>

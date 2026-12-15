@@ -3695,6 +3695,7 @@ Notepad++ page this build implements.
 | Inertia | On or off: whether a flick of the wheel coasts on after the last notch | Off |
 | Smooth Menus | On or off: whether a dropdown slides and fades into place instead of appearing | On |
 | Theme Fade | On or off: whether a palette swap fades from the old colours to the new ones | On |
+| Buffer Cross-Fade | On or off: whether a change of buffer blends the frame on screen into the one replacing it | On |
 | Visual Effects | On or off: the master switch for the effects the windowing system draws for us. The row under it is only on the list while it is on | Off |
 | Window Opacity | 50 % to 100 % in steps of five, wrapping at the bottom: how much of the desktop shows through the window | 100 % |
 | Panel Shadows | On or off: whether the dropdowns and the preferences dialog cast a soft shadow | On |
@@ -4150,6 +4151,19 @@ vignette are under it and the text is over it.
 larger and fainter than the one inside it, five pixels of spread at the widest:
 the caret is the brightest thing in the middle of its own light, and the trick
 is the one the panel shadows use rather than a blur.
+
+`Buffer Cross-Fade` is the one row of the batch that moves and reads as a change
+of place: switching tabs, closing a tab or moving to the other pane blends the
+frame that was on screen into the one replacing it over 140 ms. The frame is
+kept in a texture of the editor's own -- the swap chain's copy is gone the
+moment it is presented -- and blended back over the new frame by a full-screen
+triangle with one texture lookup and one uniform, so the text underneath is
+already the new buffer and legible while the old one fades off it. The copy
+happens only between fades: a frame drawn during one of them blends the kept
+frame and does not overwrite it, which is what keeps the whole 140 ms fading
+from the page the reader left rather than from the page they arrived at.
+Nothing is kept at all until the row is on, so the frames of a reader who
+leaves it off cost exactly what they cost before it existed.
 
 There is no equivalent on Wayland, where the decision belongs to the
 compositor and a client cannot ask for it; the request is dropped there rather

@@ -291,6 +291,51 @@ fn dock_title_areas<'a>(
         .collect()
 }
 
+/// How long a cross-fade between two buffers lasts.
+///
+/// Long enough to read as a change of page rather than a cut, short enough that
+/// typing in the new buffer is not delayed by it: the fade is drawn over the new
+/// frame, so the text is already there and legible underneath.
+pub const FADE: std::time::Duration = std::time::Duration::from_millis(140);
+
+/// Blends the frame that was on screen over the one just drawn.
+///
+/// Full-screen triangle, one texture lookup, one uniform. The previous frame is
+/// kept in a texture of our own because the swapchain's copy is gone the moment
+/// it is presented.
+const FADE_SHADER: &str = r#"
+// Four scalars rather than one scalar and a `vec3`: a `vec3` has an alignment
+// of 16 and rounds the struct up to 32 bytes, where the uniform buffer here is
+// the 16 a single float and its three of padding need.
+struct Alpha {
+    value: f32,
+    _pad0: f32,
+    _pad1: f32,
+    _pad2: f32,
+};
+
+@group(0) @binding(0) var frame_tex: texture_2d<f32>;
+@group(0) @binding(1) var frame_sampler: sampler;
+@group(0) @binding(2) var<uniform> alpha: Alpha;
+
+@vertex
+fn vs_main(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
+    var corners = array<vec2<f32>, 3>(
+        vec2<f32>(-1.0, -1.0),
+        vec2<f32>(3.0, -1.0),
+        vec2<f32>(-1.0, 3.0),
+    );
+    return vec4<f32>(corners[vi], 0.0, 1.0);
+}
+
+@fragment
+fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
+    let size = vec2<f32>(textureDimensions(frame_tex));
+    let colour = textureSample(frame_tex, frame_sampler, vec2<f32>(at.x, at.y) / size);
+    return vec4<f32>(colour.rgb, alpha.value);
+}
+"#;
+
 /// Draws the editor.
 pub struct Renderer {
     quads: QuadRenderer,
@@ -310,6 +355,76 @@ pub struct Renderer {
     /// the panel's: a panel that knew where it was docked would be a second
     /// answer to the question `Dock` already answers.
     dock_titles: Vec<(nn_shared::dock::Panel, cosmic_text::Buffer)>,
+    /// The last frame presented, kept so a cross-fade has something to blend.
+    kept_frame: Option<Kept>,
+    fade_pipeline: wgpu::RenderPipeline,
+    fade_bind_layout: wgpu::BindGroupLayout,
+    fade_uniform: wgpu::Buffer,
+    fade_sampler: wgpu::Sampler,
+    /// When the cross-fade in flight started, if any.
+    fade_started: Option<std::time::Instant>,
+    /// The target's format, for the textures the fade reads and writes.
+    format: wgpu::TextureFormat,
+    /// Whether frames are being kept for a cross-fade.
+    ///
+    /// A copy of the whole target every frame is not free, so it only happens
+    /// while the row that uses it is on. With it off, a frame costs exactly what
+    /// it cost before the fade existed.
+    keep_frames: bool,
+}
+
+/// A frame kept on the GPU: the texture, a view of it and the bind group that
+/// lets the fade shader read it.
+struct Kept {
+    texture: wgpu::Texture,
+    bind: wgpu::BindGroup,
+}
+
+impl Kept {
+    fn new(
+        device: &wgpu::Device,
+        format: wgpu::TextureFormat,
+        width: u32,
+        height: u32,
+        layout: &wgpu::BindGroupLayout,
+        uniform: &wgpu::Buffer,
+        sampler: &wgpu::Sampler,
+    ) -> Self {
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("kept frame"),
+            size: wgpu::Extent3d {
+                width: width.max(1),
+                height: height.max(1),
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("kept frame"),
+            layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: uniform.as_entire_binding(),
+                },
+            ],
+        });
+        Self { texture, bind }
+    }
 }
 
 impl Renderer {
@@ -343,6 +458,86 @@ impl Renderer {
             TextRenderer::new(&mut atlas, device, wgpu::MultisampleState::default(), None);
         let viewport = Viewport::new(device, &cache);
 
+        // The cross-fade: a layout, a uniform, a sampler and one pipeline.
+        let fade_bind_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("fade"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::NonFiltering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+            ],
+        });
+        let fade_uniform = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("fade alpha"),
+            size: 16,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let fade_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("fade"),
+            mag_filter: wgpu::FilterMode::Nearest,
+            min_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            ..Default::default()
+        });
+        let fade_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("fade"),
+            source: wgpu::ShaderSource::Wgsl(FADE_SHADER.into()),
+        });
+        let fade_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("fade"),
+            bind_group_layouts: &[Some(&fade_bind_layout)],
+            immediate_size: 0,
+        });
+        let fade_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("fade"),
+            layout: Some(&fade_layout),
+            vertex: wgpu::VertexState {
+                module: &fade_module,
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &[],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &fade_module,
+                entry_point: Some("fs_main"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+
         Self {
             quads,
             overlay,
@@ -353,12 +548,65 @@ impl Renderer {
             text_renderer,
             viewport,
             dock_titles,
+            kept_frame: None,
+            fade_pipeline,
+            fade_bind_layout,
+            fade_uniform,
+            fade_sampler,
+            fade_started: None,
+            format,
+            keep_frames: false,
         }
     }
 
 /// The font system, for measuring text before the first frame.
     pub fn font_system(&mut self) -> &mut FontSystem {
         &mut self.font_system
+    }
+
+    /// Says whether frames are kept so a change of buffer can blend.
+    ///
+    /// Turning it off drops the frames already kept: a reader who turns the row
+    /// off should not see one last fade from a frame the window no longer has a
+    /// reason to hold.
+    pub fn set_keep_frames(&mut self, keep: bool) {
+        if keep == self.keep_frames {
+            return;
+        }
+        self.keep_frames = keep;
+        if !keep {
+            self.fade_started = None;
+            self.kept_frame = None;
+        }
+    }
+
+    /// A texture of the target's size, ready to receive a copy of a frame.
+    fn kept(&self, device: &wgpu::Device, width: u32, height: u32) -> Kept {
+        Kept::new(
+            device,
+            self.format,
+            width,
+            height,
+            &self.fade_bind_layout,
+            &self.fade_uniform,
+            &self.fade_sampler,
+        )
+    }
+
+    /// Starts a cross-fade from the frame on screen to the one drawn next.
+    ///
+    /// Called when the buffer in front changes: the reader sees the page they
+    /// left fade into the one they asked for instead of a cut, and the fade is
+    /// drawn over the new frame, so the new text is legible from its first
+    /// pixel.
+    pub fn begin_fade(&mut self) {
+        self.fade_started = Some(std::time::Instant::now());
+    }
+
+    /// Whether a cross-fade is still in flight, so the caller keeps drawing.
+    pub fn fading(&self) -> bool {
+        self.fade_started
+            .is_some_and(|start| start.elapsed() < FADE)
     }
 
     /// Tells glyphon the target size.
@@ -436,6 +684,7 @@ impl Renderer {
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         target: &wgpu::TextureView,
+        target_texture: &wgpu::Texture,
         panes: &mut [PaneRef<'_>],
         split: Split,
         ratio: f32,
@@ -1095,6 +1344,102 @@ impl Renderer {
         // pass draws dropdowns and modals, and a trim in the middle would let the
         // second `prepare` evict a glyph the first pass had just queued.
         self.atlas.trim();
+
+        // The cross-fade, and the frame kept for the next one.
+        //
+        // One texture, and only one of the two things ever happens to it in a
+        // frame: a frame drawn while a fade is in flight blends it over the new
+        // one, and a frame drawn between fades copies the new one into it. That
+        // is what makes it the frame that was on screen when the buffer
+        // changed: copying while the blend runs would overwrite it with the page
+        // each fade is supposed to be covering.
+        //
+        // Nothing kept and nothing to blend: the frame is done. This is the path
+        // a reader who never turned the row on takes, and it has to cost what it
+        // cost before there was a fade at all.
+        if !self.keep_frames {
+            self.fade_started = None;
+            self.kept_frame = None;
+            return;
+        }
+        let alpha = match self.fade_started {
+            Some(start) => {
+                let t = start.elapsed().as_secs_f32() / FADE.as_secs_f32();
+                if t >= 1.0 {
+                    self.fade_started = None;
+                    0.0
+                } else {
+                    1.0 - t
+                }
+            }
+            None => 0.0,
+        };
+        let size = target_texture.size();
+        if self
+            .kept_frame
+            .as_ref()
+            .is_none_or(|kept| kept.texture.size() != size)
+        {
+            // A window that changed size has no frame worth keeping, and the
+            // first frame of one has none either.
+            self.kept_frame = Some(self.kept(device, size.width, size.height));
+        }
+        if alpha > 0.0 {
+            if let Some(kept) = &self.kept_frame {
+                queue.write_buffer(
+                    &self.fade_uniform,
+                    0,
+                    bytemuck::cast_slice(&[alpha, 0.0, 0.0, 0.0]),
+                );
+                let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("fade"),
+                });
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("fade pass"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: target,
+                        depth_slice: None,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                pass.set_pipeline(&self.fade_pipeline);
+                pass.set_bind_group(0, &kept.bind, &[]);
+                pass.draw(0..3, 0..1);
+                drop(pass);
+                queue.submit(Some(encoder.finish()));
+            }
+            return;
+        }
+        let Some(kept) = &self.kept_frame else {
+            return;
+        };
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("kept frame"),
+        });
+        encoder.copy_texture_to_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: target_texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyTextureInfo {
+                texture: &kept.texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            size,
+        );
+        queue.submit(Some(encoder.finish()));
     }
 
     /// Draws the playground, which is the whole window.

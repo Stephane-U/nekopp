@@ -6336,6 +6336,14 @@ impl State {
         self.refresh_smart();
         self.refresh_symbols();
         self.window.request_redraw();
+        // The buffer in front has changed, which is the one thing a cross-fade
+        // is for. The frame on screen is the one before this, so the fade runs
+        // from it instead of cutting: `painted` keeps the first frame of a
+        // window out of it, where there is nothing behind to blend with.
+        if self.settings.animations && self.settings.cross_fade && self.painted {
+            self.renderer.begin_fade();
+            self.repaint_in(GLIDE_STEP);
+        }
     }
 
     /// The window title, as the window shows it.
@@ -6387,6 +6395,11 @@ impl State {
         self.advance_glide();
         self.advance_theme_fade();
         self.track_menu_motion();
+        // The cross-fade keeps a copy of every frame, so it is asked for here,
+        // every frame, from the two switches that own it: a row turned off takes
+        // the copy away with it.
+        self.renderer
+            .set_keep_frames(self.settings.animations && self.settings.cross_fade);
         // Whether this frame may reflow: the drag holds it back until the
         // window stops moving, which is what keeps a wrapped file of tens of
         // megabytes from walking itself on every step.
@@ -6559,6 +6572,7 @@ impl State {
             &self.gpu.device,
             &self.gpu.queue,
             &target,
+            &frame.texture,
             &mut panes,
             split,
             ratio,
@@ -6606,6 +6620,12 @@ impl State {
             self.settings.visual_effects && self.settings.panel_shadows,
         );
         self.gpu.queue.present(frame);
+        // A cross-fade is drawn over several frames, so it asks for the next one
+        // itself: the switch that started it asked once, and a loop that stopped
+        // there would leave the window on the page being faded out.
+        if self.renderer.fading() {
+            self.repaint_in(GLIDE_STEP);
+        }
         if !self.painted {
             // The window the property was written on at startup is not
             // necessarily the one that reaches the screen: creating the surface

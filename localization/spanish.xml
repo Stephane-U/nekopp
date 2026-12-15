@@ -527,6 +527,7 @@
                 <Item id="Inertia" name="Inercia"/>
                 <Item id="Smooth Menus" name="Menús suaves"/>
                 <Item id="Theme Fade" name="Transición de tema"/>
+                <Item id="Buffer Cross-Fade" name="Fundido entre búferes"/>
                 <Item id="Visual Effects" name="Efectos visuales"/>
                 <Item id="Window Opacity" name="Opacidad de la ventana"/>
                 <Item id="Panel Shadows" name="Sombras de paneles"/>
