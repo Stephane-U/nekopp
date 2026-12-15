@@ -44,6 +44,7 @@ pub mod finddialog;
 pub mod folder;
 pub mod fonts;
 pub mod functionlist;
+pub mod glyphs;
 pub mod gpu;
 pub mod hashdialog;
 pub mod i18n;
