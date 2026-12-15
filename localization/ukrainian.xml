@@ -504,6 +504,10 @@
                 <Item id="Buffer Cross-Fade" name="Плавний перехід між буферами"/>
                 <Item id="Panel Slide" name="Виїзд панелі"/>
                 <Item id="Pane Focus Fade" name="Затемнення неактивної панелі"/>
+                <Item id="Panel Transition" name="Перехід панелі"/>
+                <Item id="Fade" name="Затухання"/>
+                <Item id="Slide" name="Виїзд"/>
+                <Item id="Zoom" name="Наближення"/>
                 <Item id="Visual Effects" name="Візуальні ефекти"/>
                 <Item id="Window Opacity" name="Непрозорість вікна"/>
                 <Item id="Panel Shadows" name="Тіні панелей"/>

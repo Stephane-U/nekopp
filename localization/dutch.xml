@@ -500,6 +500,10 @@
                 <Item id="Buffer Cross-Fade" name="Overvloeiing tussen buffers"/>
                 <Item id="Panel Slide" name="Paneel schuift in"/>
                 <Item id="Pane Focus Fade" name="Vervaging van het inactieve deelvenster"/>
+                <Item id="Panel Transition" name="Overgang van deelvensters"/>
+                <Item id="Fade" name="Vervagen"/>
+                <Item id="Slide" name="Schuiven"/>
+                <Item id="Zoom" name="Zoom"/>
                 <Item id="Visual Effects" name="Visuele effecten"/>
                 <Item id="Window Opacity" name="Vensterdekking"/>
                 <Item id="Panel Shadows" name="Paneelschaduwen"/>

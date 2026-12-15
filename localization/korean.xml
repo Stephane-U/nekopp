@@ -448,6 +448,10 @@
                 <Item id="Buffer Cross-Fade" name="버퍼 간 크로스페이드"/>
                 <Item id="Panel Slide" name="패널 슬라이드"/>
                 <Item id="Pane Focus Fade" name="비활성 창 페이드"/>
+                <Item id="Panel Transition" name="패널 전환"/>
+                <Item id="Fade" name="페이드"/>
+                <Item id="Slide" name="슬라이드"/>
+                <Item id="Zoom" name="줌"/>
                 <Item id="Visual Effects" name="시각 효과"/>
                 <Item id="Window Opacity" name="창 불투명도"/>
                 <Item id="Panel Shadows" name="패널 그림자"/>

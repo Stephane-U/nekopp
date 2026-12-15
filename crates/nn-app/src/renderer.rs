@@ -690,6 +690,7 @@ impl Renderer {
         ratio: f32,
         focused_second: bool,
         pane_dims: (f32, f32),
+        panel_washes: &[(Panel, f32)],
         find: &mut FindBar,
         dialog: &mut FindDialog,
         menu: &mut MenuBar,
@@ -1077,6 +1078,22 @@ impl Renderer {
                 rect.width,
                 rect.height + (rect.y - top),
                 [colour[0], colour[1], colour[2], alpha],
+            );
+        }
+        // A panel that is arriving under a fade or a zoom is washed with the page
+        // colour until it is in: same layer as the pane wash, so it lies over the
+        // panel's text and under everything opened on top of it.
+        for (panel, wash) in panel_washes {
+            let Some(rect) = docked.rect(*panel) else {
+                continue;
+            };
+            let colour = theme.background.to_linear();
+            self.overlay.push(
+                rect.x,
+                rect.y,
+                rect.width,
+                rect.height,
+                [colour[0], colour[1], colour[2], colour[3] * wash.min(1.0)],
             );
         }
         // A floating panel is over the text, so it belongs to the overlay: its

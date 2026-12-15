@@ -476,6 +476,10 @@
                 <Item id="Buffer Cross-Fade" name="Přechod mezi buffery"/>
                 <Item id="Panel Slide" name="Vysunutí panelu"/>
                 <Item id="Pane Focus Fade" name="Ztlumení neaktivního podokna"/>
+                <Item id="Panel Transition" name="Přechod panelu"/>
+                <Item id="Fade" name="Prolnutí"/>
+                <Item id="Slide" name="Vysunutí"/>
+                <Item id="Zoom" name="Přiblížení"/>
                 <Item id="Visual Effects" name="Vizuální efekty"/>
                 <Item id="Window Opacity" name="Krytí okna"/>
                 <Item id="Panel Shadows" name="Stíny panelů"/>

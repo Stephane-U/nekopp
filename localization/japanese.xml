@@ -509,6 +509,10 @@
                 <Item id="Buffer Cross-Fade" name="バッファ間クロスフェード"/>
                 <Item id="Panel Slide" name="パネルのスライド"/>
                 <Item id="Pane Focus Fade" name="非アクティブペインのフェード"/>
+                <Item id="Panel Transition" name="パネルの遷移"/>
+                <Item id="Fade" name="フェード"/>
+                <Item id="Slide" name="スライド"/>
+                <Item id="Zoom" name="ズーム"/>
                 <Item id="Visual Effects" name="視覚効果"/>
                 <Item id="Window Opacity" name="ウィンドウの不透明度"/>
                 <Item id="Panel Shadows" name="パネルの影"/>

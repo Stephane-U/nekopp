@@ -481,6 +481,10 @@
                 <Item id="Buffer Cross-Fade" name="Διασταύρωση buffer"/>
                 <Item id="Panel Slide" name="Ολίσθηση πίνακα"/>
                 <Item id="Pane Focus Fade" name="Εξασθένηση ανενεργού τμήματος"/>
+                <Item id="Panel Transition" name="Μετάβαση πίνακα"/>
+                <Item id="Fade" name="Εξασθένιση"/>
+                <Item id="Slide" name="Ολίσθηση"/>
+                <Item id="Zoom" name="Μεγέθυνση"/>
                 <Item id="Visual Effects" name="Οπτικά εφέ"/>
                 <Item id="Window Opacity" name="Αδιαφάνεια παραθύρου"/>
                 <Item id="Panel Shadows" name="Σκιές πάνελ"/>

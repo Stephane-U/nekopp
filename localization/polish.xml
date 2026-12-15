@@ -446,6 +446,10 @@
                 <Item id="Buffer Cross-Fade" name="Przenikanie buforów"/>
                 <Item id="Panel Slide" name="Wsuwanie panelu"/>
                 <Item id="Pane Focus Fade" name="Przygaszenie nieaktywnego okna"/>
+                <Item id="Panel Transition" name="Przejście panelu"/>
+                <Item id="Fade" name="Przenikanie"/>
+                <Item id="Slide" name="Wsuwanie"/>
+                <Item id="Zoom" name="Powiększenie"/>
                 <Item id="Visual Effects" name="Efekty wizualne"/>
                 <Item id="Window Opacity" name="Krycie okna"/>
                 <Item id="Panel Shadows" name="Cienie paneli"/>

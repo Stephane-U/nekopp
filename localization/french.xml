@@ -517,6 +517,10 @@
                 <Item id="Buffer Cross-Fade" name="Fondu entre tampons"/>
                 <Item id="Panel Slide" name="Glissement du panneau"/>
                 <Item id="Pane Focus Fade" name="Fondu du volet inactif"/>
+                <Item id="Panel Transition" name="Transition des panneaux"/>
+                <Item id="Fade" name="Fondu"/>
+                <Item id="Slide" name="Glissement"/>
+                <Item id="Zoom" name="Zoom"/>
                 <Item id="Visual Effects" name="Effets visuels"/>
                 <Item id="Window Opacity" name="Opacité de la fenêtre"/>
                 <Item id="Panel Shadows" name="Ombres des panneaux"/>

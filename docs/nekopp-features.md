@@ -3698,6 +3698,7 @@ Notepad++ page this build implements.
 | Buffer Cross-Fade | On or off: whether a change of buffer blends the frame on screen into the one replacing it | On |
 | Panel Slide | On or off: whether a panel that appears grows into place instead of being there | On |
 | Pane Focus Fade | On or off: whether the pane without the caret is washed towards the page colour, handed over in 120 ms | On |
+| Panel Transition | None, Fade, Slide or Zoom: how a panel that appears arrives | Slide |
 | Visual Effects | On or off: the master switch for the effects the windowing system draws for us. The row under it is only on the list while it is on | Off |
 | Window Opacity | 50 % to 100 % in steps of five, wrapping at the bottom: how much of the desktop shows through the window | 100 % |
 | Panel Shadows | On or off: whether the dropdowns and the preferences dialog cast a soft shadow | On |
@@ -4188,6 +4189,13 @@ the pass drawn after the glyphs and before every menu, tooltip and floating
 panel: the wash lies over the document and under anything the reader opened on
 top of it. A theme's page colour rather than black, so a light theme washes
 towards white.
+
+`Panel Transition` is the shape `Panel Slide` uses: `None` is the panel being
+there on the next frame, `Slide` grows it out of its edge at full opacity,
+`Fade` gives it its whole thickness at once and washes it in from the page
+colour, and `Zoom` does both, starting most of the way there. The wash is the
+same rectangle the pane wash uses, over the panel's own rectangle, so it covers
+the panel's text and nothing opened on top of it.
 
 There is no equivalent on Wayland, where the decision belongs to the
 compositor and a client cannot ask for it; the request is dropped there rather

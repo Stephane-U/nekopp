@@ -474,6 +474,10 @@
                 <Item id="Buffer Cross-Fade" name="דהייה בין חוצצים"/>
                 <Item id="Panel Slide" name="החלקת חלונית"/>
                 <Item id="Pane Focus Fade" name="עמעום חלונית לא פעילה"/>
+                <Item id="Panel Transition" name="מעבר חלונית"/>
+                <Item id="Fade" name="דהייה"/>
+                <Item id="Slide" name="החלקה"/>
+                <Item id="Zoom" name="התקרבות"/>
                 <Item id="Visual Effects" name="אפקטים חזותיים"/>
                 <Item id="Window Opacity" name="אטימות החלון"/>
                 <Item id="Panel Shadows" name="צללי פאנלים"/>

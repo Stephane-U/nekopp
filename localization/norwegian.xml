@@ -504,6 +504,10 @@
                 <Item id="Buffer Cross-Fade" name="Overgang mellom buffere"/>
                 <Item id="Panel Slide" name="Panelskyving"/>
                 <Item id="Pane Focus Fade" name="Dempping av inaktiv rute"/>
+                <Item id="Panel Transition" name="Panelovergang"/>
+                <Item id="Fade" name="Tone"/>
+                <Item id="Slide" name="Glidning"/>
+                <Item id="Zoom" name="Zoom"/>
                 <Item id="Visual Effects" name="Visuelle effekter"/>
                 <Item id="Window Opacity" name="Vinduets gjennomsiktighet"/>
                 <Item id="Panel Shadows" name="Panelskygger"/>

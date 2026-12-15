@@ -6593,6 +6593,7 @@ impl State {
         // Read before the panes are borrowed, because the wash is the one thing
         // this frame needs from the focus and the borrows below are exclusive.
         let pane_washes = self.pane_dims();
+        let panel_washes = self.panel_washes();
         // One `PaneRef` per pane, built from disjoint field borrows so the
         // renderer can hold both at once. The focused pane is the `State`'s own
         // fields; the other is behind `Option`.
@@ -6620,6 +6621,7 @@ impl State {
             ratio,
             self.focused_second,
             pane_washes,
+            &panel_washes,
             &mut self.find,
             &mut self.find_dialog,
             &mut self.menu,
@@ -12314,16 +12316,44 @@ impl State {
     /// One for every panel that was already there, which is every panel on every
     /// frame but the two hundred milliseconds after one opens.
     fn panel_slide(&self, panel: Panel) -> f32 {
-        if !self.settings.animations || !self.settings.panel_slide {
-            return 1.0;
-        }
-        let Some((_, start)) = self.panel_slides.iter().find(|(at, _)| *at == panel) else {
+        let Some(t) = self.panel_progress(panel) else {
             return 1.0;
         };
-        let t = (start.elapsed().as_secs_f32() / PANEL_SLIDE.as_secs_f32()).clamp(0.0, 1.0);
         // Eased out, so the panel arrives rather than stops: a linear slide
         // reads as a machine moving a rectangle.
-        1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
+        let eased = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
+        self.settings.transition.thickness(eased)
+    }
+
+    /// How much page colour is still over a panel that is arriving, from 0 to 1.
+    fn panel_wash(&self, panel: Panel) -> f32 {
+        let Some(t) = self.panel_progress(panel) else {
+            return 0.0;
+        };
+        let eased = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
+        self.settings.transition.wash(eased)
+    }
+
+    /// How far a panel's arrival has got, or nothing when it is not arriving.
+    fn panel_progress(&self, panel: Panel) -> Option<f32> {
+        if !self.settings.animations || !self.settings.panel_slide {
+            return None;
+        }
+        let (_, start) = self.panel_slides.iter().find(|(at, _)| *at == panel)?;
+        Some((start.elapsed().as_secs_f32() / PANEL_SLIDE.as_secs_f32()).clamp(0.0, 1.0))
+    }
+
+    /// The panels still arriving this frame, with the wash each one needs.
+    fn panel_washes(&self) -> Vec<(Panel, f32)> {
+        self.panel_slides
+            .iter()
+            .filter_map(|(panel, _)| {
+                let wash = self.panel_wash(*panel);
+                // A slide and a cut have no wash at all, and a panel that is not
+                // on screen has nothing to draw over.
+                (wash > 0.0 && self.panel_shown(*panel)).then_some((*panel, wash))
+            })
+            .collect()
     }
 
     /// Whether any panel is still sliding, so the frame that shows it is owed.

@@ -502,6 +502,10 @@
                 <Item id="Buffer Cross-Fade" name="Arabellekler arası geçiş"/>
                 <Item id="Panel Slide" name="Panel kaydırma"/>
                 <Item id="Pane Focus Fade" name="Etkin olmayan bölme soluklaşması"/>
+                <Item id="Panel Transition" name="Panel geçişi"/>
+                <Item id="Fade" name="Soluklaşma"/>
+                <Item id="Slide" name="Kaydırma"/>
+                <Item id="Zoom" name="Yakınlaştırma"/>
                 <Item id="Visual Effects" name="Görsel efektler"/>
                 <Item id="Window Opacity" name="Pencere opaklığı"/>
                 <Item id="Panel Shadows" name="Panel gölgeleri"/>

@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 99;
+pub const ROWS: usize = 100;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -216,6 +216,8 @@ pub enum Row {
     PanelSlide,
     /// Whether the pane without the caret is washed towards the page colour.
     PaneFade,
+    /// How a panel that appears arrives.
+    Transition,
     /// The second master: everything drawn that does not move.
     VisualEffects,
     /// How much of the desktop shows through the window, in per cent.
@@ -327,6 +329,7 @@ impl Row {
         Row::CrossFade,
         Row::PanelSlide,
         Row::PaneFade,
+        Row::Transition,
         Row::VisualEffects,
         Row::WindowOpacity,
         Row::PanelShadows,
@@ -413,6 +416,7 @@ impl Row {
             Row::CrossFade => "Buffer Cross-Fade",
             Row::PanelSlide => "Panel Slide",
             Row::PaneFade => "Pane Focus Fade",
+            Row::Transition => "Panel Transition",
             Row::VisualEffects => "Visual Effects",
             Row::WindowOpacity => "Window Opacity",
             Row::PanelShadows => "Panel Shadows",
@@ -547,6 +551,7 @@ impl Row {
                 | Row::CrossFade
                 | Row::PanelSlide
                 | Row::PaneFade
+                | Row::Transition
         )
     }
 
@@ -793,6 +798,7 @@ pub fn value_of_for(
         Row::CrossFade => on_off(settings.cross_fade),
         Row::PanelSlide => on_off(settings.panel_slide),
         Row::PaneFade => on_off(settings.pane_fade),
+        Row::Transition => settings.transition.label().to_string(),
         Row::VisualEffects => on_off(settings.visual_effects),
         Row::WindowOpacity => format!("{} %", settings.window_opacity),
         Row::PanelShadows => on_off(settings.panel_shadows),
@@ -1176,6 +1182,15 @@ pub fn adjust_for(
         }
         // A choice of four, not a switch: none of them is another's off
         // position, and the row steps through them like the caret's shape.
+        Row::Transition => {
+            let all = crate::glide::Transition::ALL;
+            let at = all
+                .iter()
+                .position(|transition| *transition == settings.transition)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).rem_euclid(all.len() as i32) as usize;
+            settings.transition = all[next];
+        }
         Row::Motion => {
             let all = crate::glide::Motion::ALL;
             let at = all
@@ -2957,6 +2972,29 @@ mod tests {
         assert!(adjust(&mut settings, Row::PaneFade, 1, &[]));
         assert!(!settings.pane_fade);
         assert!(settings.render().contains("pane_fade off"));
+    }
+
+    #[test]
+    fn the_transition_row_steps_through_four_presets_and_wraps() {
+        // A choice of four, not a switch: `None` is not the off position of
+        // `Slide`, it is a transition with nothing to watch.
+        assert!(Row::Transition.needs_animations());
+        assert!(!Row::Transition.is_switch());
+        assert_eq!(Row::Transition.label(), "Panel Transition");
+        let mut settings = Settings::default();
+        assert_eq!(settings.transition, crate::glide::Transition::Slide);
+        assert_eq!(
+            value_of(&settings, Row::Transition, &[], &identity),
+            crate::glide::Transition::Slide.label()
+        );
+        // One press forward, three presses back round to the start.
+        assert!(adjust(&mut settings, Row::Transition, 1, &[]));
+        assert_eq!(settings.transition, crate::glide::Transition::Zoom);
+        assert!(adjust(&mut settings, Row::Transition, 1, &[]));
+        assert_eq!(settings.transition, crate::glide::Transition::None);
+        assert!(settings.render().contains("transition None"));
+        assert!(adjust(&mut settings, Row::Transition, -1, &[]));
+        assert_eq!(settings.transition, crate::glide::Transition::Zoom);
     }
 
     #[test]

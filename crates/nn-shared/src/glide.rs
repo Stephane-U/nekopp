@@ -128,6 +128,75 @@ impl Motion {
     }
 }
 
+/// How a panel that appears arrives.
+///
+/// One row rather than one row per layer: the dock, the menus and the buffers
+/// all arrive the same way, and a reader who likes a slide likes it everywhere.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Transition {
+    /// There is nothing to watch: the panel is there on the next frame.
+    None,
+    /// Full thickness from the first frame, washing over from the page colour.
+    Fade,
+    /// Full opacity from the first frame, growing out of its edge.
+    #[default]
+    Slide,
+    /// Both at once, and a ninth of the way in already, which is what makes it
+    /// read as coming forward rather than as sliding.
+    Zoom,
+}
+
+impl Transition {
+    /// Every preset, in the order the Preferences row steps through them.
+    pub const ALL: [Transition; 4] = [
+        Transition::None,
+        Transition::Fade,
+        Transition::Slide,
+        Transition::Zoom,
+    ];
+
+    /// How much of the panel's thickness it has when it arrives, from 0 to 1.
+    pub fn thickness(self, t: f32) -> f32 {
+        match self {
+            Transition::None | Transition::Fade => 1.0,
+            // A zoom starts most of the way there: a panel that grows from
+            // nothing but also fades reads as a slide with a wash, and the
+            // difference between the two presets is the point of having both.
+            Transition::Zoom => 0.88 + 0.12 * t,
+            Transition::Slide => t,
+        }
+    }
+
+    /// How much page colour is still over it, from 0 to 1.
+    pub fn wash(self, t: f32) -> f32 {
+        match self {
+            Transition::None | Transition::Slide => 0.0,
+            Transition::Fade | Transition::Zoom => 1.0 - t,
+        }
+    }
+
+    /// The name the Preferences row shows and `settings.txt` writes.
+    pub fn label(self) -> &'static str {
+        match self {
+            Transition::None => "None",
+            Transition::Fade => "Fade",
+            Transition::Slide => "Slide",
+            Transition::Zoom => "Zoom",
+        }
+    }
+
+    /// Reads a name back, for a `settings.txt` written by hand.
+    pub fn parse(text: &str) -> Transition {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "none" => Transition::None,
+            "fade" => Transition::Fade,
+            "zoom" => Transition::Zoom,
+            _ => Transition::Slide,
+        }
+    }
+}
+
+
 /// A position gliding from where it was to where it is going.
 ///
 /// Pure geometry and a start time: the caller owns the frame clock and asks
