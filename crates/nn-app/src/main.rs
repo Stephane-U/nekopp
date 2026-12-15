@@ -14654,9 +14654,41 @@ impl State {
         let total = self.tabs[self.active].editor.doc.visible_line_count();
         let (top, height) = self.view.minimap_rect(total);
         let row = self.view.minimap().row_at(y as f32, top, height, total);
+        let line = self.view.line_height().max(1.0);
+        let here = self.pane_position(false);
+        let to = row as f32 * line;
         let editor = &mut self.tabs[self.active].editor;
         editor.viewport.first_line = row;
         editor.viewport.top_offset = 0.0;
+        // A click on the map is a jump across the whole file, and the picture
+        // beside it is the only thing that says where the window went: the same
+        // glide as a page turn, over the distance it actually covers. A drag
+        // retargets it, so the map tracks the pointer instead of stepping.
+        if self.settings.animations && self.settings.minimap {
+            let now = std::time::Instant::now();
+            let stamp = self.tabs[self.active].stamp;
+            let duration = self.settings.motion.duration();
+            match &mut self.glide {
+                Some(glide) if !glide.other && glide.stamp == stamp => glide.glide.retarget(to),
+                _ => {
+                    self.glide = Some(ScrollGlide {
+                        glide: nn_shared::glide::Glide::new_timed(
+                            here,
+                            to,
+                            self.settings.motion,
+                            duration,
+                            now,
+                        ),
+                        other: false,
+                        stamp,
+                    })
+                }
+            }
+            // The view is put back where it was and carried by the frames: the
+            // jump above is what the glide is heading for, not what happens.
+            self.pane_scroll_to(here, false);
+            self.repaint_in(GLIDE_STEP);
+        }
         self.window.request_redraw();
     }
 
