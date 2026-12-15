@@ -191,6 +191,16 @@ const GLIDE_STEP: std::time::Duration = std::time::Duration::from_millis(8);
 /// chrome that arrives over a third of a second is a dialog, not a panel.
 const PANEL_SLIDE: std::time::Duration = std::time::Duration::from_millis(180);
 
+/// How long the two panes take to hand the wash over when the focus moves.
+const PANE_FADE: std::time::Duration = std::time::Duration::from_millis(120);
+
+/// How much of the page colour the pane without the caret sits under.
+///
+/// Enough to read as "this one is not listening" from a metre away, little
+/// enough that the text in it is still readable: the pane is not disabled, it is
+/// the one a keystroke would not reach.
+const PANE_DIM: f32 = 0.35;
+
 /// How long a resize has to stop before a wrapped document reflows.
 ///
 /// A width change renumbers every row of a wrapped document, which is a walk
@@ -1665,6 +1675,13 @@ struct State {
     /// Watched rather than called: a panel's open state lives in the panel, so
     /// the one place that knows a panel has appeared is the difference between
     /// two frames of `panel_shown`.
+    /// The wash on each pane by position: 0 for the pane with the caret, a
+    /// fraction towards the page colour for the other one, and both moving when
+    /// the focus changes sides.
+    pane_washes: (f32, f32),
+    /// The handover in flight: where each pane's wash started, where it is going,
+    /// and when it began.
+    pane_fade: Option<(f32, f32, f32, f32, std::time::Instant)>,
     panel_slides: Vec<(Panel, std::time::Instant)>,
     panels_shown: Vec<Panel>,
     dock_drag: Option<DockDrag>,
@@ -2911,6 +2928,8 @@ impl State {
             ratio: 0.5,
             divider_drag: false,
             docked: layout::Docked::default(),
+            pane_washes: (0.0, 0.0),
+            pane_fade: None,
             panel_slides: Vec::new(),
             panels_shown: Vec::new(),
             dock_drag: None,
@@ -6419,6 +6438,7 @@ impl State {
         // The dock is laid out after this point, so a panel that appeared
         // between two frames is seen here, before the frame that shows it.
         self.track_panel_slides();
+        self.track_pane_fade();
         // Whether this frame may reflow: the drag holds it back until the
         // window stops moving, which is what keeps a wrapped file of tens of
         // megabytes from walking itself on every step.
@@ -6570,6 +6590,9 @@ impl State {
         // How far the open dropdown has come in, read before the panes borrow
         // the fields it needs.
         let menu_motion = self.menu_motion();
+        // Read before the panes are borrowed, because the wash is the one thing
+        // this frame needs from the focus and the borrows below are exclusive.
+        let pane_washes = self.pane_dims();
         // One `PaneRef` per pane, built from disjoint field borrows so the
         // renderer can hold both at once. The focused pane is the `State`'s own
         // fields; the other is behind `Option`.
@@ -6596,6 +6619,7 @@ impl State {
             split,
             ratio,
             self.focused_second,
+            pane_washes,
             &mut self.find,
             &mut self.find_dialog,
             &mut self.menu,
@@ -6642,7 +6666,7 @@ impl State {
         // A cross-fade is drawn over several frames, so it asks for the next one
         // itself: the switch that started it asked once, and a loop that stopped
         // there would leave the window on the page being faded out.
-        if self.renderer.fading() || self.panel_sliding() {
+        if self.renderer.fading() || self.panel_sliding() || self.pane_fade.is_some() {
             self.repaint_in(GLIDE_STEP);
         }
         if !self.painted {
@@ -12307,6 +12331,61 @@ impl State {
         self.panel_slides
             .iter()
             .any(|(_, start)| start.elapsed() < PANEL_SLIDE)
+    }
+
+    /// How much of the page colour is washed over each pane, by position.
+    fn pane_dims(&self) -> (f32, f32) {
+        self.pane_washes
+    }
+
+    /// What the two panes' washes should be on a frame with the focus where it is.
+    fn pane_wash_targets(&self) -> (f32, f32) {
+        if self.other.is_none() || !self.settings.animations || !self.settings.pane_fade {
+            return (0.0, 0.0);
+        }
+        let dim = PANE_DIM;
+        if self.focused_second {
+            (dim, 0.0)
+        } else {
+            (0.0, dim)
+        }
+    }
+
+    /// Moves the two washes towards where the focus is, and hands them over.
+    ///
+    /// Watched like the panel slides: the focus has no single setter (a click, a
+    /// keystroke, a closed tab and a new split all move it), so the difference
+    /// between two frames of the target is what starts the fade. Both panes are
+    /// in flight at once -- one washing over, one clearing -- which is what makes
+    /// it a handover rather than two separate fades.
+    fn track_pane_fade(&mut self) {
+        let target = self.pane_wash_targets();
+        let moved = match &self.pane_fade {
+            Some((_, _, to_first, to_second, _)) => (*to_first, *to_second) != target,
+            None => self.pane_washes != target,
+        };
+        if moved {
+            let now = std::time::Instant::now();
+            self.pane_fade = Some((
+                self.pane_washes.0,
+                self.pane_washes.1,
+                target.0,
+                target.1,
+                now,
+            ));
+        }
+        let Some((from_first, from_second, to_first, to_second, start)) = self.pane_fade else {
+            return;
+        };
+        let t = (start.elapsed().as_secs_f32() / PANE_FADE.as_secs_f32()).clamp(0.0, 1.0);
+        let eased = t * t * (3.0 - 2.0 * t);
+        self.pane_washes = (
+            from_first + (to_first - from_first) * eased,
+            from_second + (to_second - from_second) * eased,
+        );
+        if t >= 1.0 {
+            self.pane_fade = None;
+        }
     }
 
     /// Notes which panels the frame is about to show, and when one appeared.

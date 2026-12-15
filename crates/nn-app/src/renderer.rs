@@ -689,6 +689,7 @@ impl Renderer {
         split: Split,
         ratio: f32,
         focused_second: bool,
+        pane_dims: (f32, f32),
         find: &mut FindBar,
         dialog: &mut FindDialog,
         menu: &mut MenuBar,
@@ -1056,6 +1057,28 @@ impl Renderer {
         self.quads.upload(device, queue, width, height);
 
         self.overlay.begin();
+        // The unfocused pane, washed with the page's own colour: one rectangle in
+        // the overlay, so it lies over that pane's glyphs and under everything a
+        // menu, a tooltip or a floating panel draws over it. The page colour
+        // rather than black, so a light theme dims towards light.
+        for (position, dim) in [pane_dims.0, pane_dims.1].into_iter().enumerate() {
+            if dim <= 0.0 {
+                continue;
+            }
+            let Some(rect) = rects[position] else { continue };
+            let colour = theme.background.to_linear();
+            let alpha = colour[3] * dim.min(1.0);
+            // The tab strip is the pane's too, and a bright strip over a dimmed
+            // page reads as the wash having missed.
+            let top = rect.y - if show_tabs { tab_height } else { 0.0 };
+            self.overlay.push(
+                rect.x,
+                top,
+                rect.width,
+                rect.height + (rect.y - top),
+                [colour[0], colour[1], colour[2], alpha],
+            );
+        }
         // A floating panel is over the text, so it belongs to the overlay: its
         // frame, its content and its name are drawn above the glyphs of the
         // document it covers.

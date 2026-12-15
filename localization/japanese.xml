@@ -508,6 +508,7 @@
                 <Item id="Theme Fade" name="テーマのフェード"/>
                 <Item id="Buffer Cross-Fade" name="バッファ間クロスフェード"/>
                 <Item id="Panel Slide" name="パネルのスライド"/>
+                <Item id="Pane Focus Fade" name="非アクティブペインのフェード"/>
                 <Item id="Visual Effects" name="視覚効果"/>
                 <Item id="Window Opacity" name="ウィンドウの不透明度"/>
                 <Item id="Panel Shadows" name="パネルの影"/>

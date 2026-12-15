@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 98;
+pub const ROWS: usize = 99;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -214,6 +214,8 @@ pub enum Row {
     CrossFade,
     /// Whether a panel that appears slides into place instead of being there.
     PanelSlide,
+    /// Whether the pane without the caret is washed towards the page colour.
+    PaneFade,
     /// The second master: everything drawn that does not move.
     VisualEffects,
     /// How much of the desktop shows through the window, in per cent.
@@ -324,6 +326,7 @@ impl Row {
         Row::ThemeFade,
         Row::CrossFade,
         Row::PanelSlide,
+        Row::PaneFade,
         Row::VisualEffects,
         Row::WindowOpacity,
         Row::PanelShadows,
@@ -409,6 +412,7 @@ impl Row {
             Row::ThemeFade => "Theme Fade",
             Row::CrossFade => "Buffer Cross-Fade",
             Row::PanelSlide => "Panel Slide",
+            Row::PaneFade => "Pane Focus Fade",
             Row::VisualEffects => "Visual Effects",
             Row::WindowOpacity => "Window Opacity",
             Row::PanelShadows => "Panel Shadows",
@@ -542,6 +546,7 @@ impl Row {
                 | Row::ThemeFade
                 | Row::CrossFade
                 | Row::PanelSlide
+                | Row::PaneFade
         )
     }
 
@@ -577,6 +582,7 @@ impl Row {
                 | Row::ThemeFade
                 | Row::CrossFade
                 | Row::PanelSlide
+                | Row::PaneFade
                 | Row::VisualEffects
                 | Row::PanelShadows
                 | Row::Backdrop
@@ -786,6 +792,7 @@ pub fn value_of_for(
         Row::ThemeFade => on_off(settings.theme_fade),
         Row::CrossFade => on_off(settings.cross_fade),
         Row::PanelSlide => on_off(settings.panel_slide),
+        Row::PaneFade => on_off(settings.pane_fade),
         Row::VisualEffects => on_off(settings.visual_effects),
         Row::WindowOpacity => format!("{} %", settings.window_opacity),
         Row::PanelShadows => on_off(settings.panel_shadows),
@@ -1148,6 +1155,7 @@ pub fn adjust_for(
         Row::ThemeFade => settings.theme_fade = !settings.theme_fade,
         Row::CrossFade => settings.cross_fade = !settings.cross_fade,
         Row::PanelSlide => settings.panel_slide = !settings.panel_slide,
+        Row::PaneFade => settings.pane_fade = !settings.pane_fade,
         Row::VisualEffects => settings.visual_effects = !settings.visual_effects,
         Row::PanelShadows => settings.panel_shadows = !settings.panel_shadows,
         Row::Backdrop => settings.backdrop = !settings.backdrop,
@@ -2934,6 +2942,21 @@ mod tests {
         assert!(adjust(&mut settings, Row::PanelSlide, 1, &[]));
         assert!(!settings.panel_slide);
         assert!(settings.render().contains("panel_slide off"));
+    }
+
+    #[test]
+    fn the_pane_fade_row_sits_under_animations_and_toggles_the_setting() {
+        // The wash is motion: a reader who turned animations off gets the two
+        // panes as they were before it existed, both plain.
+        assert!(Row::PaneFade.needs_animations());
+        assert!(Row::PaneFade.is_switch());
+        assert_eq!(Row::PaneFade.label(), "Pane Focus Fade");
+        let mut settings = Settings::default();
+        assert!(settings.pane_fade);
+        assert_eq!(value_of(&settings, Row::PaneFade, &[], &identity), "On");
+        assert!(adjust(&mut settings, Row::PaneFade, 1, &[]));
+        assert!(!settings.pane_fade);
+        assert!(settings.render().contains("pane_fade off"));
     }
 
     #[test]

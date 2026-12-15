@@ -538,6 +538,7 @@
                 <Item id="Theme Fade" name="主题淡入"/>
                 <Item id="Buffer Cross-Fade" name="缓冲区交叉淡入"/>
                 <Item id="Panel Slide" name="面板滑入"/>
+                <Item id="Pane Focus Fade" name="非活动窗格淡出"/>
                 <Item id="Visual Effects" name="视觉效果"/>
                 <Item id="Window Opacity" name="窗口不透明度"/>
                 <Item id="Panel Shadows" name="面板阴影"/>

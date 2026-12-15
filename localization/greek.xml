@@ -480,6 +480,7 @@
                 <Item id="Theme Fade" name="Μετάβαση θέματος"/>
                 <Item id="Buffer Cross-Fade" name="Διασταύρωση buffer"/>
                 <Item id="Panel Slide" name="Ολίσθηση πίνακα"/>
+                <Item id="Pane Focus Fade" name="Εξασθένηση ανενεργού τμήματος"/>
                 <Item id="Visual Effects" name="Οπτικά εφέ"/>
                 <Item id="Window Opacity" name="Αδιαφάνεια παραθύρου"/>
                 <Item id="Panel Shadows" name="Σκιές πάνελ"/>

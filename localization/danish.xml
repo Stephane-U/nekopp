@@ -507,6 +507,7 @@
                 <Item id="Theme Fade" name="Temaovergang"/>
                 <Item id="Buffer Cross-Fade" name="Krydsfade mellem buffere"/>
                 <Item id="Panel Slide" name="Panelglidning"/>
+                <Item id="Pane Focus Fade" name="Dæmpning af inaktiv rude"/>
                 <Item id="Visual Effects" name="Visuelle effekter"/>
                 <Item id="Window Opacity" name="Vinduesgennemsigtighed"/>
                 <Item id="Panel Shadows" name="Panelskygger"/>

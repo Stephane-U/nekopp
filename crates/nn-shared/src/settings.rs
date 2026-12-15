@@ -1047,6 +1047,11 @@ pub struct Settings {
     /// thickness growing from nothing to what it was: no pass, no texture, and
     /// the text inside is clipped by the rectangle as it grows.
     pub panel_slide: bool,
+    /// Whether the pane without the caret is washed towards the page colour.
+    ///
+    /// The wash fades in over 120 ms when the focus moves, so the two panes hand
+    /// it over rather than one snapping on as the other snaps off.
+    pub pane_fade: bool,
     /// The second master: everything the GPU draws that does not move.
     ///
     /// Off by default, like `animations`, and with its own children.
@@ -1643,6 +1648,7 @@ impl Default for Settings {
             theme_fade: true,
             cross_fade: true,
             panel_slide: true,
+            pane_fade: true,
             visual_effects: false,
             window_opacity: 100,
             panel_shadows: true,
@@ -1908,6 +1914,7 @@ impl Settings {
                 "theme_fade" => settings.theme_fade = value == "on",
                 "cross_fade" => settings.cross_fade = value == "on",
                 "panel_slide" => settings.panel_slide = value == "on",
+                "pane_fade" => settings.pane_fade = value == "on",
                 "visual_effects" => settings.visual_effects = value == "on",
                 "panel_shadows" => settings.panel_shadows = value == "on",
                 "backdrop" => settings.backdrop = value == "on",
@@ -2206,6 +2213,7 @@ impl Settings {
         out.push_str(&format!("theme_fade {}\n", on_off(self.theme_fade)));
         out.push_str(&format!("cross_fade {}\n", on_off(self.cross_fade)));
         out.push_str(&format!("panel_slide {}\n", on_off(self.panel_slide)));
+        out.push_str(&format!("pane_fade {}\n", on_off(self.pane_fade)));
         out.push_str(&format!(
             "visual_effects {}\n",
             on_off(self.visual_effects)
@@ -2507,6 +2515,7 @@ mod tests {
         changed.theme_fade = false;
         changed.cross_fade = false;
         changed.panel_slide = false;
+        changed.pane_fade = false;
         let text = changed.render();
         assert!(text.contains("animations on"), "{text}");
         assert!(text.contains("smooth_scrolling off"), "{text}");
@@ -2516,6 +2525,7 @@ mod tests {
         assert!(text.contains("theme_fade off"), "{text}");
         assert!(text.contains("cross_fade off"), "{text}");
         assert!(text.contains("panel_slide off"), "{text}");
+        assert!(text.contains("pane_fade off"), "{text}");
         assert!(text.contains("visual_effects off"), "{text}");
         assert!(text.contains("window_opacity 100"), "{text}");
         assert!(text.contains("panel_shadows on"), "{text}");

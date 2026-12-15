@@ -529,6 +529,7 @@
                 <Item id="Theme Fade" name="Transición de tema"/>
                 <Item id="Buffer Cross-Fade" name="Fundido entre búferes"/>
                 <Item id="Panel Slide" name="Deslizamiento del panel"/>
+                <Item id="Pane Focus Fade" name="Desvanecido del panel inactivo"/>
                 <Item id="Visual Effects" name="Efectos visuales"/>
                 <Item id="Window Opacity" name="Opacidad de la ventana"/>
                 <Item id="Panel Shadows" name="Sombras de paneles"/>

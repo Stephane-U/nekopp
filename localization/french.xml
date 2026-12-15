@@ -516,6 +516,7 @@
                 <Item id="Theme Fade" name="Fondu de thème"/>
                 <Item id="Buffer Cross-Fade" name="Fondu entre tampons"/>
                 <Item id="Panel Slide" name="Glissement du panneau"/>
+                <Item id="Pane Focus Fade" name="Fondu du volet inactif"/>
                 <Item id="Visual Effects" name="Effets visuels"/>
                 <Item id="Window Opacity" name="Opacité de la fenêtre"/>
                 <Item id="Panel Shadows" name="Ombres des panneaux"/>

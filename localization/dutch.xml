@@ -499,6 +499,7 @@
                 <Item id="Theme Fade" name="Thema-overgang"/>
                 <Item id="Buffer Cross-Fade" name="Overvloeiing tussen buffers"/>
                 <Item id="Panel Slide" name="Paneel schuift in"/>
+                <Item id="Pane Focus Fade" name="Vervaging van het inactieve deelvenster"/>
                 <Item id="Visual Effects" name="Visuele effecten"/>
                 <Item id="Window Opacity" name="Vensterdekking"/>
                 <Item id="Panel Shadows" name="Paneelschaduwen"/>

@@ -515,6 +515,7 @@
                 <Item id="Theme Fade" name="Dissolvenza tema"/>
                 <Item id="Buffer Cross-Fade" name="Dissolvenza tra buffer"/>
                 <Item id="Panel Slide" name="Scorrimento del pannello"/>
+                <Item id="Pane Focus Fade" name="Dissolvenza del riquadro inattivo"/>
                 <Item id="Visual Effects" name="Effetti visivi"/>
                 <Item id="Window Opacity" name="Opacità della finestra"/>
                 <Item id="Panel Shadows" name="Ombre dei pannelli"/>

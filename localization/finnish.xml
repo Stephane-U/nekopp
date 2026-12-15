@@ -454,6 +454,7 @@
                 <Item id="Theme Fade" name="Teeman häivytys"/>
                 <Item id="Buffer Cross-Fade" name="Puskurien ristikuvahäivytys"/>
                 <Item id="Panel Slide" name="Paneelin liuku"/>
+                <Item id="Pane Focus Fade" name="Ei-aktiivisen ruudun häivytys"/>
                 <Item id="Visual Effects" name="Visuaaliset tehosteet"/>
                 <Item id="Window Opacity" name="Ikkunan peittävyys"/>
                 <Item id="Panel Shadows" name="Paneelien varjot"/>

@@ -498,6 +498,7 @@
                 <Item id="Theme Fade" name="Temaövergång"/>
                 <Item id="Buffer Cross-Fade" name="Övertoning mellan buffertar"/>
                 <Item id="Panel Slide" name="Panelglidning"/>
+                <Item id="Pane Focus Fade" name="Toningsövergång för inaktiv ruta"/>
                 <Item id="Visual Effects" name="Visuella effekter"/>
                 <Item id="Window Opacity" name="Fönstrets opacitet"/>
                 <Item id="Panel Shadows" name="Panelskuggor"/>

@@ -3697,6 +3697,7 @@ Notepad++ page this build implements.
 | Theme Fade | On or off: whether a palette swap fades from the old colours to the new ones | On |
 | Buffer Cross-Fade | On or off: whether a change of buffer blends the frame on screen into the one replacing it | On |
 | Panel Slide | On or off: whether a panel that appears grows into place instead of being there | On |
+| Pane Focus Fade | On or off: whether the pane without the caret is washed towards the page colour, handed over in 120 ms | On |
 | Visual Effects | On or off: the master switch for the effects the windowing system draws for us. The row under it is only on the list while it is on | Off |
 | Window Opacity | 50 % to 100 % in steps of five, wrapping at the bottom: how much of the desktop shows through the window | 100 % |
 | Panel Shadows | On or off: whether the dropdowns and the preferences dialog cast a soft shadow | On |
@@ -4176,6 +4177,17 @@ that opens a panel has to remember to tell the animation, and a slide that is
 over is forgotten before the next frame. Closing cuts rather than slides: the
 panel's state is closed, which is also what makes its content go away, and an
 empty strip shrinking for 180 ms would be a worse answer than the cut.
+
+`Pane Focus Fade` is about a split: the pane a keystroke would not reach sits
+under a wash of the page's own colour, 35 per cent of it, so the two are told
+apart without a border. When the focus moves, both washes are in flight at once
+-- the pane losing the caret washing over, the one gaining it clearing -- with a
+smoothstep over 120 ms, so the two hand it over rather than one snapping on as
+the other snaps off. It is one rectangle per pane in the overlay pass, which is
+the pass drawn after the glyphs and before every menu, tooltip and floating
+panel: the wash lies over the document and under anything the reader opened on
+top of it. A theme's page colour rather than black, so a light theme washes
+towards white.
 
 There is no equivalent on Wayland, where the decision belongs to the
 compositor and a client cannot ask for it; the request is dropped there rather
