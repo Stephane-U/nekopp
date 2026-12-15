@@ -1284,6 +1284,7 @@ impl Renderer {
         // The panel that is leaning this frame, and the projection its batch is
         // drawn through: a few degrees about its own middle, settling every frame
         // until it is flat.
+        //
         // The page that is turning: the frame as it was, folded up about the top
         // of the text and faded out. The leaf is a copy of the frame that was on
         // screen when the turn began.
@@ -1305,26 +1306,26 @@ impl Renderer {
             None
         } else {
             panel_tilt.and_then(|(panel, angle)| {
-            if angle.abs() < 0.01 {
-                return None;
-            }
-            // Floating panels draw their frame in the overlay, not in this
-            // batch, so a float leaning would be a frame left behind.
-            if !docked.slots.iter().any(|(docked, _)| *docked == panel) {
-                return None;
-            }
-            let area = docked.rect(panel)?;
-            let pivot = area.y + area.height / 2.0;
-            // One panel away: the far edge comes in by about a fiftieth of the
-            // width, which is a lean you can see and not a billboard.
-            let eye = area.width.max(area.height).max(1.0);
-            // Leaning back rather than forward: the panel's far edge goes away
-            // from the reader, which is the way a panel arrives from behind the
-            // window rather than out of it.
-            let projection = crate::glyphs::Projection::ortho(width, height).tilt_about(
-                angle, width, height, pivot, eye,
-            );
-            Some((panel, area, projection))
+                if angle.abs() < 0.01 {
+                    return None;
+                }
+                // Floating panels draw their frame in the overlay, not in this
+                // batch, so a float leaning would be a frame left behind.
+                if !docked.slots.iter().any(|(docked, _)| *docked == panel) {
+                    return None;
+                }
+                let area = docked.rect(panel)?;
+                let pivot = area.y + area.height / 2.0;
+                // One panel away: the far edge comes in by about a fiftieth of
+                // the width, which is a lean you can see and not a billboard.
+                let eye = area.width.max(area.height).max(1.0);
+                // Leaning back rather than forward: the panel's far edge goes
+                // away from the reader, which is the way a panel arrives from
+                // behind the window rather than out of it.
+                let projection = crate::glyphs::Projection::ortho(width, height).tilt_about(
+                    angle, width, height, pivot, eye,
+                );
+                Some((panel, area, projection))
             })
         };
         push_dock_frames(
