@@ -35,6 +35,15 @@ fn main() {
         .filter(|text| !text.is_empty() && text.len() <= 16)
         .unwrap_or_else(|| "unknown".to_string());
     println!("cargo:rustc-env=NPP_COMMIT={commit}");
-    // A new commit moves HEAD, and the next build has to be stamped again.
+    // A new commit moves the branch, not `.git/HEAD` -- that file only says
+    // `ref: refs/heads/main` and is the same before and after a commit, which is
+    // why the first release built this way was stamped with its parent. Both
+    // files are watched, and the ref is resolved rather than guessed because the
+    // branch is not always called `main`.
     println!("cargo:rerun-if-changed=../../.git/HEAD");
+    if let Ok(head) = std::fs::read_to_string("../../.git/HEAD") {
+        if let Some(reference) = head.trim().strip_prefix("ref: ") {
+            println!("cargo:rerun-if-changed=../../.git/{reference}");
+        }
+    }
 }
