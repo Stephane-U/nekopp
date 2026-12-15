@@ -31,8 +31,9 @@ use crate::theme::Theme;
 /// The four curves a glide can follow, chosen once for the whole window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Motion {
-    /// Ease-out cubic over 180 ms: the default, and the one that reads as
-    /// weight.
+    /// Ease-out cubic over 260 ms: the default, and the one that reads as
+    /// weight. Slow enough to be seen as movement rather than as a jump -- a
+    /// wheel notch is three lines, and three lines in 180 ms is a flicker.
     Gentle,
     /// Ease-out quad over 90 ms, for a step that has to feel like typing.
     Snappy,
@@ -77,7 +78,7 @@ impl Motion {
     /// How long a glide between two positions takes.
     pub fn duration(self) -> Duration {
         match self {
-            Motion::Gentle => Duration::from_millis(180),
+            Motion::Gentle => Duration::from_millis(260),
             Motion::Snappy => Duration::from_millis(90),
             Motion::Spring => Duration::from_millis(200),
             Motion::Linear => Duration::from_millis(140),
@@ -169,7 +170,7 @@ impl Glide {
     /// A second wheel notch extends the glide rather than replacing it: the
     /// curve continues from where it is, and the speed rises to cover the
     /// longer distance in what is left of the half period. Restarting instead
-    /// would make a fast wheel feel like it was dragging behind, one 180 ms
+    /// would make a fast wheel feel like it was dragging behind, one 260 ms
     /// sweep per notch.
     pub fn retarget(&mut self, to: f32) {
         self.to = to;
@@ -445,7 +446,7 @@ mod tests {
             assert!(glide.is_done(start + short), "{:?} overran", motion);
             assert!(!glide.is_done(start + short / 2), "{:?} was early", motion);
             // Halfway through a 90 ms glide is halfway in the curve, not in
-            // the preset's own 180: the shape is the same, the clock is not.
+            // the preset's own 260: the shape is the same, the clock is not.
             // The spring is past its target by the midpoint -- that is what an
             // overshoot is -- so the ceiling here is a sanity bound, not a rule.
             let mid = glide.position(start + short / 2);

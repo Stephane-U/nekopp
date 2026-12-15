@@ -9139,10 +9139,16 @@ impl State {
         let open = self.menu.is_open();
         let animate = self.settings.animations && self.settings.smooth_menus;
         if open && !self.menu_seen_open && animate {
-            self.menu_glide = Some(nn_shared::glide::Glide::new(
+            // Chrome has a shorter clock than text: 260 ms of dropdown is a
+            // menu that feels stuck, whatever the scroll preset says.
+            self.menu_glide = Some(nn_shared::glide::Glide::new_timed(
                 0.0,
                 1.0,
                 self.settings.motion,
+                self.settings
+                    .motion
+                    .duration()
+                    .min(std::time::Duration::from_millis(140)),
                 std::time::Instant::now(),
             ));
             self.repaint_in(GLIDE_STEP);
@@ -11666,10 +11672,16 @@ impl State {
         }
         let from = self.view.theme();
         let now = std::time::Instant::now();
-        self.theme_fade = Some(nn_shared::glide::Fade::new(
+        // A palette is bigger than a dropdown and smaller than a page: it gets
+        // its own cap so a slow scroll preset does not make a theme pick molasses.
+        self.theme_fade = Some(nn_shared::glide::Fade::new_timed(
             from,
             theme,
             self.settings.motion,
+            self.settings
+                .motion
+                .duration()
+                .min(std::time::Duration::from_millis(200)),
             now,
         ));
         self.window.request_redraw();

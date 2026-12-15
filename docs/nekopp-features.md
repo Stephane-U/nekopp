@@ -4042,7 +4042,7 @@ a choice a reader can make, a pair of numbers is not:
 
 | Preset | Curve | Duration |
 |---|---|---|
-| Gentle | ease-out cubic | 180 ms |
+| Gentle | ease-out cubic | 260 ms |
 | Snappy | ease-out quad | 90 ms |
 | Spring | damped spring, one overshoot of about six per cent | 200 ms |
 | Linear | none | 140 ms |
