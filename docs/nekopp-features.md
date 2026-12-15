@@ -4054,6 +4054,13 @@ It is off by default, because a touchpad sends momentum of its own and two
 momentum phases together make the page run away. A notch on its own never
 coasts: a reader turning the wheel one click at a time is aiming at a line.
 
+Each duration above is the time one *step* takes: three lines, which is one
+notch of the wheel. A longer travel gets a longer clock -- the square root of
+the distance, floored at the preset and capped at twice it -- so a page turn
+takes about half a second and a jump to the end of a file the same, instead of
+a blur that the eye reads as a jump. A move of one line or less gets 90 ms
+whatever the preset, because that is typing, not travelling.
+
 `Smooth Menus` brings a dropdown in over six pixels and fades it from nothing
 to solid, on the preset's clock. The menu is hit-tested against the geometry it
 settles on, so a click that arrives mid-slide lands on the row the reader aimed

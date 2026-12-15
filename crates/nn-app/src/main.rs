@@ -8990,7 +8990,12 @@ impl State {
             Some(glide) if glide.other == other => glide.glide.retarget(to),
             _ => {
                 self.glide = Some(ScrollGlide {
-                    glide: nn_shared::glide::Glide::new(here, to, self.settings.motion, now),
+                    glide: nn_shared::glide::Glide::for_travel(
+                        here,
+                        to,
+                        self.settings.motion,
+                        now,
+                    ),
                     other,
                     stamp,
                 })
@@ -9148,7 +9153,7 @@ impl State {
                 self.settings
                     .motion
                     .duration()
-                    .min(std::time::Duration::from_millis(140)),
+                    .min(std::time::Duration::from_millis(180)),
                 std::time::Instant::now(),
             ));
             self.repaint_in(GLIDE_STEP);
@@ -9187,7 +9192,9 @@ impl State {
         let duration = if (to - from).abs() <= line * 1.5 {
             self.settings.motion.duration().min(std::time::Duration::from_millis(90))
         } else {
-            self.settings.motion.duration()
+            // A page or a jump to the end of the file: the clock grows with the
+            // distance, or the eye reads a blur and calls it a jump.
+            self.settings.motion.travel_duration(to - from)
         };
         let stamp = self.tabs[self.active].stamp;
         self.glide = Some(ScrollGlide {
@@ -11681,7 +11688,7 @@ impl State {
             self.settings
                 .motion
                 .duration()
-                .min(std::time::Duration::from_millis(200)),
+                .min(std::time::Duration::from_millis(240)),
             now,
         ));
         self.window.request_redraw();

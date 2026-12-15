@@ -75,6 +75,23 @@ impl Motion {
         }
     }
 
+    /// The number of pixels a preset's own duration is measured against.
+    ///
+    /// Three lines of a 20 px font, which is what one notch of a wheel moves
+    /// here: the shortest travel that is meant to be *seen* rather than merely
+    /// arrived at.
+    pub const NOMINAL_TRAVEL: f32 = 60.0;
+
+    /// The furthest a travel may stretch the preset's clock.
+    pub const LONGEST_STRETCH: f32 = 2.0;
+
+    /// The clock a travel of `dy` pixels gets, from this preset.
+    pub fn travel_duration(self, dy: f32) -> Duration {
+        let travel = dy.abs() / Motion::NOMINAL_TRAVEL;
+        let stretch = travel.sqrt().clamp(1.0, Motion::LONGEST_STRETCH);
+        self.duration().mul_f32(stretch)
+    }
+
     /// How long a glide between two positions takes.
     pub fn duration(self) -> Duration {
         match self {
@@ -133,6 +150,20 @@ impl Glide {
     /// Starts a glide from `from` to `to` at `now`, over the preset's duration.
     pub fn new(from: f32, to: f32, motion: Motion, now: Instant) -> Glide {
         Glide::new_timed(from, to, motion, motion.duration(), now)
+    }
+
+    /// Starts a glide whose clock grows with the distance it has to cover.
+    ///
+    /// The preset is the time a *step* takes -- three lines, which is one notch
+    /// of a wheel. A page is thirteen steps, and covering it on the same clock
+    /// is a blur with no shape to it: past a certain speed the eye sees a jump
+    /// whatever the frames in between. The clock therefore scales with the
+    /// square root of the travel, floored at the preset and capped at twice it,
+    /// so a notch stays snappy and a page turn is something you can watch
+    /// arrive.
+    pub fn for_travel(from: f32, to: f32, motion: Motion, now: Instant) -> Glide {
+        let duration = motion.travel_duration(to - from);
+        Glide::new_timed(from, to, motion, duration, now)
     }
 
     /// Starts a glide with a duration of its own.
@@ -414,6 +445,32 @@ mod tests {
                 motion
             );
         }
+    }
+
+    #[test]
+    fn a_long_travel_gets_a_longer_clock_than_a_notch() {
+        let start = Instant::now();
+        // One notch is the travel the preset is written for, and it is not
+        // stretched: a wheel that took 600 ms a notch would be unusable.
+        let notch = Glide::for_travel(0.0, 60.0, Motion::Gentle, start);
+        assert_eq!(notch.duration(), Motion::Gentle.duration());
+
+        // A page is longer, and still bounded.
+        let page = Glide::for_travel(0.0, 800.0, Motion::Gentle, start);
+        assert!(
+            page.duration() > notch.duration(),
+            "a page took no longer than a notch"
+        );
+        let ceiling = Motion::Gentle.duration().mul_f32(Motion::LONGEST_STRETCH);
+        assert!(page.duration() <= ceiling, "{:?}", page.duration());
+
+        // The far end of a file is the ceiling, not a multiple of it.
+        let file = Glide::for_travel(0.0, 100_000.0, Motion::Gentle, start);
+        assert_eq!(file.duration(), ceiling);
+        // And a small move is never quicker than the preset: a two-line nudge
+        // is already as fast as this preset goes.
+        let nudge = Glide::for_travel(0.0, 4.0, Motion::Gentle, start);
+        assert_eq!(nudge.duration(), Motion::Gentle.duration());
     }
 
     #[test]
