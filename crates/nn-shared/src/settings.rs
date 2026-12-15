@@ -1063,6 +1063,12 @@ pub struct Settings {
     /// Never below 85: a menu is a thing you read, and a menu you can read the
     /// document through is a menu that has stopped being one.
     pub chrome_opacity: u8,
+    /// Whether a panel leans back as it arrives and settles flat.
+    ///
+    /// A child of `animations`, because it is motion and it happens inside the
+    /// panel slide: with the slide off the panel is simply there, and there is
+    /// nothing to lean out of.
+    pub tilted_panels: bool,
     /// Whether the window behind a dialog, a dropdown or a floating panel is
     /// blurred and drawn under it: glass.
     ///
@@ -1674,6 +1680,7 @@ impl Default for Settings {
             pane_fade: true,
             transition: crate::glide::Transition::Slide,
             chrome_opacity: 100,
+            tilted_panels: true,
             glass: true,
             motion_blur: true,
             visual_effects: false,
@@ -1954,6 +1961,7 @@ impl Settings {
                 "panel_slide" => settings.panel_slide = value == "on",
                 "pane_fade" => settings.pane_fade = value == "on",
                 "transition" => settings.transition = crate::glide::Transition::parse(value),
+                "tilted_panels" => settings.tilted_panels = value == "on",
                 "glass" => settings.glass = value == "on",
                 "motion_blur" => settings.motion_blur = value == "on",
                 "chrome_opacity" => {
@@ -2260,6 +2268,7 @@ impl Settings {
         out.push_str(&format!("pane_fade {}\n", on_off(self.pane_fade)));
         out.push_str(&format!("transition {}\n", self.transition.label()));
         out.push_str(&format!("chrome_opacity {}\n", self.chrome_opacity));
+        out.push_str(&format!("tilted_panels {}\n", on_off(self.tilted_panels)));
         out.push_str(&format!("glass {}\n", on_off(self.glass)));
         out.push_str(&format!("motion_blur {}\n", on_off(self.motion_blur)));
         out.push_str(&format!(
@@ -2566,6 +2575,7 @@ mod tests {
         changed.pane_fade = false;
         changed.transition = crate::glide::Transition::Zoom;
         changed.chrome_opacity = 90;
+        changed.tilted_panels = false;
         changed.glass = false;
         changed.motion_blur = false;
         let text = changed.render();
@@ -2580,6 +2590,7 @@ mod tests {
         assert!(text.contains("pane_fade off"), "{text}");
         assert!(text.contains("transition Zoom"), "{text}");
         assert!(text.contains("chrome_opacity 90"), "{text}");
+        assert!(text.contains("tilted_panels off"), "{text}");
         assert!(text.contains("glass off"), "{text}");
         assert!(text.contains("motion_blur off"), "{text}");
         assert!(text.contains("visual_effects off"), "{text}");

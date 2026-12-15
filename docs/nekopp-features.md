@@ -3706,6 +3706,7 @@ Notepad++ page this build implements.
 | Grain | On or off: whether the page carries a grain of scanlines | On |
 | Caret Glow | On or off: whether the caret has a light around it | On |
 | Chrome Opacity | 85 % to 100 % in steps of five, wrapping at either end: how opaque the menu bar, the dropdowns, the tooltips, the docks and the status bar are | 100 % |
+| Tilted Panels | On or off: whether a panel leans back a few degrees as it arrives and settles flat | On |
 | Backdrop Blur | On or off: whether the window behind a dialog, a dropdown or a floating panel is blurred, and drawn under it as glass | On |
 | Scroll Motion Blur | On or off: whether a document that is gliding leaves a fifth of the previous frame behind it | On |
 | Toolbar | On or off | On |
@@ -4203,6 +4204,14 @@ from that colour rather than from per-span colours. The dialogs are left out:
 a box of text with the document showing through it is harder to read for no
 gain, and the veil is lifted the moment the overlay reaches them. The floor is
 85 per cent, which is where a menu stops being readable as a menu.
+
+`Tilted Panels` is the first row drawn through a projection of our own. A panel
+that is arriving leans back twelve degrees about its own middle and settles flat
+by the end of the slide, and its name and rows lean with it: glyphon's shader has
+no projection, so a leaning panel's words go through our own pass instead, in the
+same order and with the same clipping glyphon applies. The lean is one matrix on
+a batch of rectangles and one on the glyph camera, so it costs a second draw call
+for as long as the slide lasts and nothing at all afterwards.
 
 `Backdrop Blur` is glass: while a dialog, a dropdown or a floating panel is
 open, the frame already on screen is blurred to a quarter of its size and back

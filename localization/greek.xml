@@ -492,6 +492,7 @@
                 <Item id="Grain" name="Κόκκος"/>
                 <Item id="Caret Glow" name="Λάμψη δρομέα"/>
                 <Item id="Chrome Opacity" name="Αδιαφάνεια διεπαφής"/>
+                <Item id="Tilted Panels" name="Κεκλιμένα πλαίσια"/>
                 <Item id="Scroll Motion Blur" name="Θόλωση κύλισης"/>
                 <Item id="Backdrop Blur" name="Θόλωση φόντου"/>
                 <Item id="Gentle" name="Απαλή"/>

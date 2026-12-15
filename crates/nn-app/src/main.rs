@@ -191,6 +191,13 @@ const GLIDE_STEP: std::time::Duration = std::time::Duration::from_millis(8);
 /// chrome that arrives over a third of a second is a dialog, not a panel.
 const PANEL_SLIDE: std::time::Duration = std::time::Duration::from_millis(180);
 
+/// How far a panel leans when it arrives, in degrees.
+///
+/// Twelve is as far as it goes without the title strip reading as a trapezoid: a
+/// panel is something you read, and a panel leaning like a billboard is an
+/// animation at the reader's expense.
+const PANEL_TILT: f32 = 12.0;
+
 /// How long the two panes take to hand the wash over when the focus moves.
 const PANE_FADE: std::time::Duration = std::time::Duration::from_millis(120);
 
@@ -6613,6 +6620,7 @@ impl State {
         // this frame needs from the focus and the borrows below are exclusive.
         let pane_washes = self.pane_dims();
         let panel_washes = self.panel_washes();
+        let panel_tilt = self.leaning_panel();
         let chrome_alpha = self.settings.chrome_alpha();
         let backdrop_glass = glass && self.overlay_glass();
         // One `PaneRef` per pane, built from disjoint field borrows so the
@@ -6686,6 +6694,7 @@ impl State {
             // back has two answers, the master and the row.
             self.settings.visual_effects && self.settings.panel_shadows,
             backdrop_glass,
+            panel_tilt,
         );
         self.gpu.queue.present(frame);
         // A cross-fade is drawn over several frames, so it asks for the next one
@@ -12383,6 +12392,25 @@ impl State {
             || self.toolbar_list.is_open()
             || self.hash_dialog.is_open()
             || self.charset.is_open()
+    }
+
+    /// The panel that is leaning this frame, and by how many degrees.
+    ///
+    /// The one that arrived last, while it is still arriving: the lean is full on
+    /// the frame the panel appears and gone by the end of the slide, squared, so
+    /// the last few degrees go faster than the first and the panel settles rather
+    /// than stops.
+    fn leaning_panel(&self) -> Option<(Panel, f32)> {
+        if !(self.settings.animations && self.settings.tilted_panels) {
+            return None;
+        }
+        let (panel, start) = self.panel_slides.iter().min_by_key(|(_, start)| *start)?;
+        let t = (start.elapsed().as_secs_f32() / PANEL_SLIDE.as_secs_f32()).clamp(0.0, 1.0);
+        if t >= 1.0 {
+            return None;
+        }
+        let left = 1.0 - t;
+        Some((*panel, PANEL_TILT * left * left))
     }
 
     fn panel_progress(&self, panel: Panel) -> Option<f32> {

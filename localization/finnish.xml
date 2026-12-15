@@ -466,6 +466,7 @@
                 <Item id="Grain" name="Rakeisuus"/>
                 <Item id="Caret Glow" name="Kohokin hehku"/>
                 <Item id="Chrome Opacity" name="Käyttöliittymän läpinäkyvyys"/>
+                <Item id="Tilted Panels" name="Kallistetut paneelit"/>
                 <Item id="Scroll Motion Blur" name="Vierityksen liike-epäterävyys"/>
                 <Item id="Backdrop Blur" name="Taustan sumennus"/>
                 <Item id="Gentle" name="Pehmeä"/>

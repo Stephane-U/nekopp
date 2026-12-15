@@ -487,6 +487,7 @@
                 <Item id="Grain" name="Zrno"/>
                 <Item id="Caret Glow" name="Záře kurzoru"/>
                 <Item id="Chrome Opacity" name="Průhlednost rozhraní"/>
+                <Item id="Tilted Panels" name="Nakloněné panely"/>
                 <Item id="Scroll Motion Blur" name="Rozmazání při posunu"/>
                 <Item id="Backdrop Blur" name="Rozostření pozadí"/>
                 <Item id="Gentle" name="Jemné"/>

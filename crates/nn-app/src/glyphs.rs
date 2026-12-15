@@ -168,13 +168,30 @@ impl Projection {
     /// `r cos`; `x` reaches the eye divided by that `w`. The window's own
     /// projection is applied to the result.
     pub fn tilt(self, degrees: f32, width: f32, height: f32) -> Self {
+        self.tilt_about(degrees, width, height, height / 2.0, height)
+    }
+
+    /// The same, leaning about a line of the caller's choosing.
+    ///
+    /// A dock at the bottom of the window does not tilt about the middle of the
+    /// window: it tilts about its own middle, and the eye is a panel away rather
+    /// than a window away, or the panel would be a trapezoid drawn by a camera
+    /// pointed at something else.
+    pub fn tilt_about(
+        self,
+        degrees: f32,
+        width: f32,
+        height: f32,
+        pivot: f32,
+        eye: f32,
+    ) -> Self {
         if degrees == 0.0 {
             return self;
         }
         let (sin, cos) = degrees.to_radians().sin_cos();
         let (w, h) = (width.max(1.0), height.max(1.0));
-        let cy = h / 2.0;
-        let eye = h;
+        let cy = pivot;
+        let eye = eye.max(1.0);
         Self([
             2.0 / w,
             0.0,
@@ -189,7 +206,10 @@ impl Projection {
             1.0,
             0.0,
             -1.0,
-            2.0 * cy * cos / h,
+            // The pivot is where the lean does not move anything: with
+            // `cos == 1` this is the identity's `1.0` whatever the pivot is, and
+            // with a lean it is the constant that keeps `cy` where it was.
+            1.0 + 2.0 * cy * (cos - 1.0) / h,
             0.0,
             1.0 + cy * sin / eye,
         ])
@@ -650,6 +670,31 @@ mod tests {
         assert!(bottom > 1.0, "the bottom edge should overhang: {bottom}");
         // A zero tilt is the identity, not a near miss.
         assert_eq!(flat.tilt(0.0, 600.0, height), flat);
+    }
+
+    #[test]
+    fn a_tilt_about_a_panel_keeps_the_panels_middle_where_it_was() {
+        // A dock at the bottom of a 400-pixel window, three hundred pixels tall
+        // of it, leaning about its own middle at 300 rather than the window's at
+        // 200: the pivot does not move, and the edge above it goes in.
+        let flat = Projection::ortho(600.0, 400.0);
+        let tilted = flat.tilt_about(8.0, 600.0, 400.0, 300.0, 300.0);
+        // The pivot itself does not move: that is what makes it the pivot, and a
+        // court of the projection that composed it wrongly moves it.
+        for (x, y) in [(0.0, 300.0), (300.0, 300.0), (600.0, 300.0)] {
+            let before = flat.apply(x, y);
+            let after = tilted.apply(x, y);
+            assert!((before[0] - after[0]).abs() < 0.002, "{before:?} {after:?}");
+            assert!((before[1] - after[1]).abs() < 0.002, "{before:?} {after:?}");
+        }
+        let above = tilted.apply(0.0, 100.0)[0].abs();
+        let below = tilted.apply(0.0, 400.0)[0].abs();
+        assert!(above < below, "the far edge should be the narrow one");
+        // A panel leaning by nothing is the window's own projection.
+        assert_eq!(
+            Projection::ortho(600.0, 400.0).tilt_about(0.0, 600.0, 400.0, 300.0, 300.0),
+            Projection::ortho(600.0, 400.0)
+        );
     }
 
     #[test]

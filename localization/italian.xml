@@ -527,6 +527,7 @@
                 <Item id="Grain" name="Granulosità"/>
                 <Item id="Caret Glow" name="Bagliore del cursore"/>
                 <Item id="Chrome Opacity" name="Opacità dell'interfaccia"/>
+                <Item id="Tilted Panels" name="Pannelli inclinati"/>
                 <Item id="Scroll Motion Blur" name="Sfocatura di scorrimento"/>
                 <Item id="Backdrop Blur" name="Sfocatura dello sfondo"/>
                 <Item id="Gentle" name="Delicato"/>

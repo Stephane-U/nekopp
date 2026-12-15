@@ -515,6 +515,7 @@
                 <Item id="Grain" name="Korn"/>
                 <Item id="Caret Glow" name="Markørglød"/>
                 <Item id="Chrome Opacity" name="Gjennomsiktighet for elementer"/>
+                <Item id="Tilted Panels" name="Skrå paneler"/>
                 <Item id="Scroll Motion Blur" name="Bevegelsesuskarphet ved rulling"/>
                 <Item id="Backdrop Blur" name="Bakgrunnsuskarphet"/>
                 <Item id="Gentle" name="Myk"/>

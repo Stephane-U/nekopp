@@ -183,10 +183,23 @@ fn title_text_rect(rect: Rect) -> Rect {
 ///
 /// A free function rather than a method so it can hold `&mut QuadRenderer` while
 /// the frame's other fields stay borrowable.
-fn push_dock_frames(quads: &mut QuadRenderer, docked: &Docked, theme: &Theme) {
+fn push_dock_frames(
+    quads: &mut QuadRenderer,
+    tilt: &mut QuadRenderer,
+    docked: &Docked,
+    theme: &Theme,
+    leaning: Option<Panel>,
+) {
     for (panel, rect) in &docked.slots {
         let Some(edge) = docked.edge(*panel) else {
             continue;
+        };
+        // A panel that is leaning is a batch of its own: one projection per
+        // draw, and the flat batch has the window's.
+        let quads = if leaning == Some(*panel) {
+            &mut *tilt
+        } else {
+            &mut *quads
         };
         let title = layout::title_rect(*rect);
         quads.push(
@@ -271,18 +284,136 @@ fn faded(mut areas: Vec<glyphon::TextArea<'_>>, alpha: f32) -> Vec<glyphon::Text
     areas
 }
 
+/// A glyphon colour as the linear RGBA our own pass wants.
+///
+/// cosmic-text hands out sRGB bytes; the atlas and the shader work in linear
+/// light, which is what `Theme::to_linear` already gives the rectangles.
+fn linear(colour: cosmic_text::Color) -> [f32; 4] {
+    let channel = |value: u8| {
+        let s = f32::from(value) / 255.0;
+        if s <= 0.04045 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    [
+        channel(colour.r()),
+        channel(colour.g()),
+        channel(colour.b()),
+        f32::from(colour.a()) / 255.0,
+    ]
+}
+
+fn place_areas(
+    glyphs: &mut crate::glyphs::GlyphRenderer,
+    font_system: &mut cosmic_text::FontSystem,
+    swash_cache: &mut cosmic_text::SwashCache,
+    areas: &[TextArea<'_>],
+    dy: f32,
+) -> usize {
+        let mut placed = Vec::new();
+        for area in areas {
+            let colour = linear(area.default_color);
+            let bounds = [
+                area.bounds.left.max(0) as f32,
+                area.bounds.top.max(0) as f32,
+                area.bounds.right as f32,
+                area.bounds.bottom as f32,
+            ];
+            for run in area.buffer.layout_runs() {
+                for glyph in run.glyphs {
+                    let physical =
+                        glyph.physical((area.left, area.top + dy + run.line_y), area.scale);
+                    placed.push((physical, colour, bounds));
+                }
+            }
+        }
+        let mut queued = 0;
+        for (glyph, colour, bounds) in placed {
+            let Some(image) = swash_cache.get_image(font_system, glyph.cache_key)
+            else {
+                continue;
+            };
+            if image.content != cosmic_text::SwashContent::Mask {
+                continue;
+            }
+            let placement = image.placement;
+            if placement.width == 0 || placement.height == 0 {
+                continue;
+            }
+            let mut x = glyph.x + placement.left;
+            let mut y = glyph.y - placement.top;
+            let mut width = placement.width as i32;
+            let mut height = placement.height as i32;
+            let (mut left, mut top) = (0, 0);
+            // Off the box entirely: nothing to draw.
+            if (x as f32) > bounds[2] || ((x + width) as f32) < bounds[0] {
+                continue;
+            }
+            if (y as f32) > bounds[3] || ((y + height) as f32) < bounds[1] {
+                continue;
+            }
+            if (x as f32) < bounds[0] {
+                let shift = bounds[0] as i32 - x;
+                x = bounds[0] as i32;
+                width -= shift;
+                left = shift;
+            }
+            if (x + width) as f32 > bounds[2] {
+                width = bounds[2] as i32 - x;
+            }
+            if (y as f32) < bounds[1] {
+                let shift = bounds[1] as i32 - y;
+                y = bounds[1] as i32;
+                height -= shift;
+                top = shift;
+            }
+            if (y + height) as f32 > bounds[3] {
+                height = bounds[3] as i32 - y;
+            }
+            if width <= 0 || height <= 0 {
+                continue;
+            }
+            // The clipped patch of the image: one byte per texel, row by row.
+            let stride = placement.width as usize;
+            let mut coverage = Vec::with_capacity((width * height) as usize);
+            for row in top..top + height {
+                let from = row as usize * stride + left as usize;
+                coverage.extend_from_slice(&image.data[from..from + width as usize]);
+            }
+            let rect = [
+                x as f32,
+                y as f32,
+                width as f32,
+                height as f32,
+            ];
+            if glyphs
+                .place(&coverage, width as u32, height as u32, rect, colour)
+                .is_some()
+            {
+                queued += 1;
+            }
+        }
+        queued
+    }
+
 /// The name strips of the placed panels, as text areas.
 ///
 /// `floating` says which of the two passes they belong to: a docked panel's name
 /// is drawn with the editor, a floating one's in the overlay's pass, because the
 /// float covers glyphs.
-fn dock_title_areas<'a>(
+///
+/// Each name comes with the panel it belongs to, because a panel that is leaning
+/// has its name drawn by a different pass than the rest: a leaning box with a
+/// flat label in it is the one thing this row must not draw.
+fn dock_titles_with_panels<'a>(
     titles: &'a [(nn_shared::dock::Panel, cosmic_text::Buffer)],
     docked: &Docked,
     floating: bool,
     ui: f32,
     theme: &Theme,
-) -> Vec<TextArea<'a>> {
+) -> Vec<(nn_shared::dock::Panel, TextArea<'a>)> {
     let placed: Vec<(nn_shared::dock::Panel, Rect)> = if floating {
         docked.floats.clone()
     } else {
@@ -296,7 +427,7 @@ fn dock_title_areas<'a>(
                 .find(|(name, _)| *name == panel)
                 .map(|(_, buffer)| buffer)?;
             let area = title_text_rect(rect);
-            Some(TextArea {
+            let text = TextArea {
                 buffer,
                 left: area.x,
                 top: area.y + (area.height - ui) * 0.5,
@@ -309,8 +440,23 @@ fn dock_title_areas<'a>(
                 },
                 default_color: theme.bar_label.to_cosmic(),
                 custom_glyphs: &[],
-            })
+            };
+            Some((panel, text))
         })
+        .collect()
+}
+
+/// The same, without the panels.
+fn dock_title_areas<'a>(
+    titles: &'a [(nn_shared::dock::Panel, cosmic_text::Buffer)],
+    docked: &Docked,
+    floating: bool,
+    ui: f32,
+    theme: &Theme,
+) -> Vec<TextArea<'a>> {
+    dock_titles_with_panels(titles, docked, floating, ui, theme)
+        .into_iter()
+        .map(|(_, area)| area)
         .collect()
 }
 
@@ -396,6 +542,9 @@ pub struct Renderer {
     glyphs: crate::glyphs::GlyphRenderer,
     /// The window behind the overlays, blurred: `Backdrop Blur`.
     glass: crate::glass::GlassRenderer,
+    /// The rectangles of a panel that is leaning, drawn after the flat ones and
+    /// through a projection of their own.
+    late: crate::quad::QuadRenderer,
     glyph_demo: Option<cosmic_text::Buffer>,
     /// Whether the hidden comparison is on: `NPP_GLYPH_DEMO=1` at launch.
     glyph_demo_on: bool,
@@ -614,6 +763,7 @@ impl Renderer {
             fade_started: None,
             glyphs: crate::glyphs::GlyphRenderer::new(device, format),
             glass: crate::glass::GlassRenderer::new(device, format),
+            late: crate::quad::QuadRenderer::new(device, format),
             glyph_demo: None,
             glyph_demo_on: std::env::var("NPP_GLYPH_DEMO").is_ok_and(|value| value != "0"),
             format,
@@ -686,6 +836,14 @@ impl Renderer {
     pub fn resize(&mut self, queue: &wgpu::Queue, width: u32, height: u32) {
         self.viewport.update(queue, Resolution { width, height });
     }
+
+    /// Places a run of glyphon text areas through our own pass.
+    ///
+    /// Same arithmetic glyphon does -- the glyph's own physical position, the
+    /// image's placement, and the four clips that keep a line inside its box --
+    /// because a panel that is sliding in still has to clip its rows to its own
+    /// edge. The colour comes from the area, converted from the sRGB the atlas
+    /// and this pass both expect.
 
     /// Shapes one name per panel, for the dock's title bars.
     ///
@@ -804,6 +962,7 @@ impl Renderer {
         menu_motion: f32,
         panel_shadows: bool,
         backdrop_glass: bool,
+        panel_tilt: Option<(Panel, f32)>,
     ) {
         // The playground is not a layer over the window: it replaces it. Taking
         // the whole frame rather than drawing over the editor is what lets the
@@ -913,6 +1072,8 @@ impl Renderer {
 
         self.prepare_dock_titles(ui, plugin_panels);
         self.quads.begin();
+        self.late.begin();
+        self.glyphs.begin();
         self.glass.begin();
         menu.prepare(&mut self.font_system);
         for pane in panes.iter_mut() {
@@ -1106,21 +1267,58 @@ impl Renderer {
         // makes it see-through is one multiplier on the batch rather than a
         // parameter of six widgets.
         self.quads.set_alpha(chrome_alpha);
-        push_dock_frames(&mut self.quads, docked, &theme);
+        // The panel that is leaning this frame, and the projection its batch is
+        // drawn through: a few degrees about its own middle, settling every frame
+        // until it is flat.
+        let leaning = panel_tilt.and_then(|(panel, angle)| {
+            if angle.abs() < 0.01 {
+                return None;
+            }
+            // Floating panels draw their frame in the overlay, not in this
+            // batch, so a float leaning would be a frame left behind.
+            if !docked.slots.iter().any(|(docked, _)| *docked == panel) {
+                return None;
+            }
+            let area = docked.rect(panel)?;
+            let pivot = area.y + area.height / 2.0;
+            // One panel away: the far edge comes in by about a fiftieth of the
+            // width, which is a lean you can see and not a billboard.
+            let eye = area.width.max(area.height).max(1.0);
+            // Leaning back rather than forward: the panel's far edge goes away
+            // from the reader, which is the way a panel arrives from behind the
+            // window rather than out of it.
+            let projection = crate::glyphs::Projection::ortho(width, height).tilt_about(
+                angle, width, height, pivot, eye,
+            );
+            Some((panel, area, projection))
+        });
+        push_dock_frames(
+            &mut self.quads,
+            &mut self.late,
+            docked,
+            &theme,
+            leaning.map(|(panel, _, _)| panel),
+        );
         for (panel, area) in docked
             .slots
             .iter()
             .filter_map(|(panel, _)| docked.content(*panel).map(|content| (*panel, content)))
         {
+            // A panel that is leaning is drawn with its frame, in the late batch:
+            // its content has to follow the same projection or the rows would
+            // stay flat inside a leaning box.
+            let quads = if leaning.map(|(leaning, _, _)| leaning) == Some(panel) {
+                &mut self.late
+            } else {
+                &mut self.quads
+            };
             match panel {
-                Panel::Results => results.push_quads(&mut self.quads, area, &theme),
-                Panel::DocumentList => docs.push_quads(&mut self.quads, area, ui, &theme),
-                Panel::ChangeHistory => history.push_quads(&mut self.quads, area, &theme),
-                Panel::FunctionList => functions.push_quads(&mut self.quads, area, &theme),
-                Panel::Folder => folder.push_quads(&mut self.quads, area, &theme),
-                Panel::Plugin(slot) => {
-                    plugin_panels.push_quads(&mut self.quads, slot, area, &theme)
-                }
+                Panel::Results => results.push_quads(quads, area, &theme),
+                Panel::DocumentList => docs.push_quads(quads, area, ui, &theme),
+                Panel::ChangeHistory => history.push_quads(quads, area, &theme),
+                Panel::FunctionList => functions.push_quads(quads, area, &theme),
+                Panel::Folder => folder.push_quads(quads, area, &theme),
+                Panel::Plugin(slot) => plugin_panels.push_quads(quads, slot, area, &theme),
             }
         }
         if show_status {
@@ -1262,6 +1460,7 @@ impl Renderer {
         self.overlay.upload(device, queue, width, height);
 
         let mut areas: Vec<TextArea<'_>> = Vec::new();
+        let mut leaning_areas: Vec<TextArea<'_>> = Vec::new();
         for pane in panes.iter() {
             if show_tabs {
                 areas.extend(pane.tabs.text_areas(ui, &theme));
@@ -1289,26 +1488,46 @@ impl Renderer {
             .iter()
             .filter_map(|(panel, _)| docked.content(*panel).map(|content| (*panel, content)))
         {
+            // A leaning panel's words cannot be drawn by glyphon: its shader has
+            // no projection. They go through our pass instead, in the same batch
+            // order, right after the panel's rectangles.
+            let leaning_here = leaning.map(|(leaning, _, _)| leaning) == Some(panel);
+            let target = if leaning_here {
+                &mut leaning_areas
+            } else {
+                &mut areas
+            };
             match panel {
                 Panel::Results => {
-                    areas.extend(faded(results.text_areas(area, ui, padding, &theme), chrome_alpha))
+                    target.extend(faded(results.text_areas(area, ui, padding, &theme), chrome_alpha))
                 }
                 Panel::DocumentList => {
-                    areas.extend(faded(docs.text_areas(area, ui, &theme), chrome_alpha))
+                    target.extend(faded(docs.text_areas(area, ui, &theme), chrome_alpha))
                 }
                 Panel::ChangeHistory => {
-                    areas.extend(faded(history.text_areas(area, ui, padding, &theme), chrome_alpha))
+                    target.extend(faded(history.text_areas(area, ui, padding, &theme), chrome_alpha))
                 }
                 Panel::FunctionList => {
-                    areas.extend(faded(functions.text_areas(area, padding, &theme), chrome_alpha))
+                    target.extend(faded(functions.text_areas(area, padding, &theme), chrome_alpha))
                 }
                 Panel::Folder => {
-                    areas.extend(faded(folder.text_areas(area, padding, &theme), chrome_alpha))
+                    target.extend(faded(folder.text_areas(area, padding, &theme), chrome_alpha))
                 }
                 Panel::Plugin(slot) => {
-                    areas.extend(faded(plugin_panels.text_areas(slot, area, padding, &theme), chrome_alpha))
+                    target.extend(faded(plugin_panels.text_areas(slot, area, padding, &theme), chrome_alpha))
                 }
             }
+        }
+        // The leaning panel's name, drawn with the panel and through our own
+        // pass: it is read before the drop shadow of anything else and it has to
+        // lean with the box it is written on.
+        if let Some(name) = leaning.map(|(panel, _, _)| panel) {
+            leaning_areas.extend(
+                dock_titles_with_panels(&self.dock_titles, docked, false, ui, &theme)
+                    .into_iter()
+                    .filter(|(panel, _)| *panel == name)
+                    .map(|(_, text)| text),
+            );
         }
         // The comparison the plan asks for, when `NPP_GLYPH_DEMO` is set: one
         // line drawn twice, once by glyphon and once by us, an inch apart. The
@@ -1396,6 +1615,30 @@ impl Renderer {
             queue.submit(Some(blur.finish()));
         }
 
+        // A panel that is leaning: its words go through our own pass, because
+        // glyphon's shader has no projection and a leaning box with a flat label
+        // in it is worse than no lean at all.
+        self.late.upload_through(
+            device,
+            queue,
+            leaning
+                .map(|(_, _, projection)| projection)
+                .unwrap_or_else(|| crate::glyphs::Projection::ortho(width, height)),
+        );
+        if let Some((_, _, projection)) = leaning {
+            self.glyphs.set_projection(queue, projection);
+            // The fields are borrowed one at a time: `areas` above still holds the
+            // buffers the surfaces shaped, and `self` as a whole cannot be taken.
+            let Self {
+                glyphs,
+                font_system,
+                swash_cache,
+                ..
+            } = self;
+            place_areas(glyphs, font_system, swash_cache, &leaning_areas, 0.0);
+            self.glyphs.upload(device, queue);
+        }
+
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("frame"),
         });
@@ -1423,6 +1666,16 @@ impl Renderer {
             if let Err(err) = self.text_renderer.render(&self.atlas, &self.viewport, &mut pass) {
                 eprintln!("npp: text render failed: {err:?}");
             }
+            if leaning.is_some() {
+                // glyphon leaves its own scissor behind, the union of the areas
+                // it just drew, and the leaning panel is not one of them: without
+                // this the panel is drawn into the corner of the text it does not
+                // cover and never appears.
+                let size = target_texture.size();
+                pass.set_scissor_rect(0, 0, size.width, size.height);
+                self.late.draw(&mut pass);
+                self.glyphs.draw(&mut pass);
+            }
             if glass_up {
                 self.glass.draw(&mut pass, 0, self.glass.queued());
             }
@@ -1439,6 +1692,14 @@ impl Renderer {
         // Only when a dropdown is open: the bar's own titles are already drawn in
         // the first pass, and a second pass costs a full prepare.
         let mut menu_areas = faded(menu.dropdown_areas(ui, &theme, width, menu_motion), chrome_alpha);
+        // The leaning panel's name went through our own pass with the panel; the
+        // rest stay flat, where they have always been.
+        let leaning_name = leaning.map(|(panel, _, _)| panel);
+        for (panel, text) in dock_titles_with_panels(&self.dock_titles, docked, false, ui, &theme) {
+            if Some(panel) != leaning_name {
+                menu_areas.push(text);
+            }
+        }
         menu_areas.extend(dock_title_areas(&self.dock_titles, docked, true, ui, &theme));
         for (panel, area) in docked
             .floats

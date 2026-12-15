@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 103;
+pub const ROWS: usize = 104;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -220,6 +220,8 @@ pub enum Row {
     Transition,
     /// How opaque the menu bar, the dropdowns, the docks and the status bar are.
     ChromeOpacity,
+    /// Whether a panel leans back as it arrives.
+    TiltedPanels,
     /// Whether the window behind a dialog or a dropdown is blurred.
     Glass,
     /// Whether a document that is gliding leaves a frame of itself behind.
@@ -343,6 +345,7 @@ impl Row {
         Row::Grain,
         Row::CaretGlow,
         Row::ChromeOpacity,
+        Row::TiltedPanels,
         Row::Glass,
         Row::MotionBlur,
     ];
@@ -433,6 +436,7 @@ impl Row {
             Row::Grain => "Grain",
             Row::CaretGlow => "Caret Glow",
             Row::ChromeOpacity => "Chrome Opacity",
+            Row::TiltedPanels => "Tilted Panels",
             Row::Glass => "Backdrop Blur",
             Row::MotionBlur => "Scroll Motion Blur",
             Row::Toolbar => "Toolbar",
@@ -580,6 +584,7 @@ impl Row {
                 | Row::Grain
                 | Row::CaretGlow
                 | Row::ChromeOpacity
+                | Row::TiltedPanels
                 | Row::Glass
                 | Row::MotionBlur
         )
@@ -612,6 +617,7 @@ impl Row {
                 | Row::Backdrop
                 | Row::Grain
                 | Row::CaretGlow
+                | Row::TiltedPanels
                 | Row::Glass
                 | Row::MotionBlur
                 | Row::Toolbar
@@ -821,6 +827,7 @@ pub fn value_of_for(
         Row::PaneFade => on_off(settings.pane_fade),
         Row::Transition => settings.transition.label().to_string(),
         Row::ChromeOpacity => format!("{} %", settings.chrome_opacity),
+        Row::TiltedPanels => on_off(settings.tilted_panels),
         Row::Glass => on_off(settings.glass),
         Row::MotionBlur => on_off(settings.motion_blur),
         Row::VisualEffects => on_off(settings.visual_effects),
@@ -1209,6 +1216,7 @@ pub fn adjust_for(
         // The same lap as the window's opacity, a shorter scale: the chrome
         // stops at 85, because a menu you can read the document through has
         // stopped being a menu.
+        Row::TiltedPanels => settings.tilted_panels = !settings.tilted_panels,
         Row::Glass => settings.glass = !settings.glass,
         Row::MotionBlur => settings.motion_blur = !settings.motion_blur,
         Row::ChromeOpacity => {

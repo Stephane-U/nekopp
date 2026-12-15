@@ -230,12 +230,11 @@ pub fn glow_instances(
 }
 
 const SHADER: &str = r#"
-struct Globals {
-    resolution: vec2<f32>,
-    _pad: vec2<f32>,
+struct Camera {
+    projection: mat4x4<f32>,
 };
 
-@group(0) @binding(0) var<uniform> globals: Globals;
+@group(0) @binding(0) var<uniform> camera: Camera;
 
 struct Instance {
     @location(0) rect: vec4<f32>,
@@ -259,12 +258,10 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     );
     let corner = corners[vi];
     let pixel = inst.rect.xy + corner * inst.rect.zw;
-    let ndc = vec2<f32>(
-        pixel.x / globals.resolution.x * 2.0 - 1.0,
-        1.0 - pixel.y / globals.resolution.y * 2.0,
-    );
     var out: VsOut;
-    out.position = vec4<f32>(ndc, 0.0, 1.0);
+    // The window's own projection unless the caller asked for something else:
+    // a dock that leans is the same rectangles through a different matrix.
+    out.position = camera.projection * vec4<f32>(pixel, 0.0, 1.0);
     out.color = inst.color;
     return out;
 }
@@ -279,7 +276,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 pub struct QuadRenderer {
     pipeline: wgpu::RenderPipeline,
     bind_group: wgpu::BindGroup,
-    resolution: wgpu::Buffer,
+    /// The projection every rectangle of this batch is drawn through.
+    camera: wgpu::Buffer,
     instances: wgpu::Buffer,
     data: Vec<QuadInstance>,
     capacity: usize,
@@ -297,8 +295,8 @@ impl QuadRenderer {
         });
 
         let resolution = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("quad resolution"),
-            size: 16,
+            label: Some("quad camera"),
+            size: 64,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -387,7 +385,7 @@ impl QuadRenderer {
         Self {
             pipeline,
             bind_group,
-            resolution,
+            camera: resolution,
             instances,
             data: Vec::with_capacity(capacity),
             capacity,
@@ -452,6 +450,16 @@ impl QuadRenderer {
 
     /// Uploads the queued rectangles and the target resolution.
     pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, width: f32, height: f32) {
+        self.upload_through(device, queue, crate::glyphs::Projection::ortho(width, height));
+    }
+
+    /// The same, through a projection of the caller's choosing.
+    pub fn upload_through(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        projection: crate::glyphs::Projection,
+    ) {
         if self.data.len() > self.capacity {
             self.capacity = self.data.len().next_power_of_two();
             self.instances = device.create_buffer(&wgpu::BufferDescriptor {
@@ -464,11 +472,12 @@ impl QuadRenderer {
         if !self.data.is_empty() {
             queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(&self.data));
         }
-        queue.write_buffer(
-            &self.resolution,
-            0,
-            bytemuck::cast_slice(&[width, height, 0.0, 0.0]),
-        );
+        queue.write_buffer(&self.camera, 0, bytemuck::cast_slice(&projection.0));
+    }
+
+    /// How many rectangles the batch holds, for the tests and the harness.
+    pub fn queued(&self) -> usize {
+        self.data.len()
     }
 
     /// Draws every queued rectangle.

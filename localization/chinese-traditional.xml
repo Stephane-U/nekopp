@@ -543,6 +543,7 @@
                 <Item id="Grain" name="顆粒"/>
                 <Item id="Caret Glow" name="游標光暈"/>
                 <Item id="Chrome Opacity" name="介面不透明度"/>
+                <Item id="Tilted Panels" name="傾斜面板"/>
                 <Item id="Scroll Motion Blur" name="捲動動態模糊"/>
                 <Item id="Backdrop Blur" name="背景模糊"/>
                 <Item id="Gentle" name="柔和"/>
