@@ -1415,6 +1415,25 @@ impl Settings {
         }
     }
 
+    /// Whether the only differences are the two rows the compositor answers.
+    ///
+    /// The dialog applies every press through the whole settings path -- fonts,
+    /// palette, layout, and a write to disk -- and that is the right cost for a
+    /// font or a theme. It is the wrong cost for two fields that end up as one
+    /// 32-bit property on the window: holding the key through ten steps would
+    /// pay ten re-shapes of a document, which on a large file is a visible
+    /// stutter per press. So the two window rows are named here, and the
+    /// front-end that reads this answers them with the property alone.
+    pub fn differs_only_in_window_effects(&self, other: &Settings) -> bool {
+        if self == other {
+            return false;
+        }
+        let mut probe = self.clone();
+        probe.visual_effects = other.visual_effects;
+        probe.window_opacity = other.window_opacity;
+        probe == *other
+    }
+
     /// Whether `feature` may run in a document over the ceiling.
     ///
     /// One question with three answers rather than three flags each front-end
@@ -2399,6 +2418,29 @@ mod tests {
     use super::*;
     use nn_core::document::LARGE_FILE_CHARS;
     use crate::catalogue::{is_light_of, palette_of, theme_of};
+
+    #[test]
+    fn only_the_two_window_rows_are_answered_by_the_compositor_alone() {
+        // The preferences dialog applies a press through the whole settings
+        // path; this says when it may skip that and write one window property.
+        let base = Settings::default();
+        let mut opacity = base.clone();
+        opacity.window_opacity = 85;
+        assert!(base.differs_only_in_window_effects(&opacity));
+        let mut effects = base.clone();
+        effects.visual_effects = true;
+        assert!(base.differs_only_in_window_effects(&effects));
+        // A font is a re-shape and a theme is a palette, so both take the long
+        // path even when a window row moved in the same press.
+        let mut font = base.clone();
+        font.font_size = 18.0;
+        assert!(!base.differs_only_in_window_effects(&font));
+        let mut both = opacity.clone();
+        both.font_size = 18.0;
+        assert!(!opacity.differs_only_in_window_effects(&both));
+        // Nothing changed is not a change.
+        assert!(!base.differs_only_in_window_effects(&base.clone()));
+    }
 
     #[test]
     fn the_defaults_round_trip() {

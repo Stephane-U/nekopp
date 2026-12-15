@@ -4101,7 +4101,13 @@ reading whatever the palette, and a window nobody can read is not a setting.
 
 The property is written at startup and whenever the row or its master switch
 changes, and 100 % writes the opaque value rather than removing the property, so
-a compositor that was restarted finds the window as it should be. There is no
+a compositor that was restarted finds the window as it should be. A press on the
+row is answered first and by that write alone: the two window rows are the one
+pair that changes nothing about the text, so they take a shortcut past the
+fonts, the palette and the layout rather than re-shaping a document for a 32-bit
+value.
+Holding the arrow key through ten steps costs ten round trips, not ten
+re-shapes. There is no
 equivalent on Wayland, where the decision belongs to the compositor and a client
 cannot ask for it; the request is dropped there rather than pretended, which
 means the row does nothing under a Wayland session. Nothing else in the editor

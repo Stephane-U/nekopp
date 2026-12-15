@@ -1428,6 +1428,11 @@ struct State {
     /// The opacity the compositor was last told about, so the round trip
     /// happens on a change and not on every frame.
     opacity_applied: u8,
+    /// Whether the whole settings path has run once. The two window rows are
+    /// answered by a shortcut, and a shortcut taken before the first full pass
+    /// would leave the localizations and the palette unread: it waits for the
+    /// pass that startup makes.
+    settings_applied: bool,
     /// The dropdown's own glide, 0 to 1, and whether a menu was open on the last
     /// frame so the opening can be told from it staying open.
     menu_glide: Option<nn_shared::glide::Glide>,
@@ -2828,6 +2833,7 @@ impl State {
             theme_fade: None,
             painted: false,
             opacity_applied: 100,
+            settings_applied: false,
             menu_glide: None,
             menu_seen_open: false,
             glide: None,
@@ -2975,6 +2981,7 @@ impl State {
         let settings = Settings::load();
         self.prefs.open(&settings);
         self.apply_settings_quiet();
+        self.settings_applied = true;
         self.prefs.close();
         // The tab layout is restored here rather than in `apply_settings_quiet`:
         // the preferences dialog has no tab-strip control, so a dialog round trip
@@ -3284,6 +3291,15 @@ impl State {
     /// Applies the dialog's settings and redraws, without writing the file.
     fn apply_settings_quiet(&mut self) {
         let settings = self.prefs.settings().clone();
+        // The two window rows end up as one property the compositor reads, so
+        // they are answered before the rest of this function exists: a font
+        // change has to re-shape the text, an opacity change does not, and the
+        // press that moves the slider must not wait for the re-shape.
+        if self.settings_applied && self.settings.differs_only_in_window_effects(&settings) {
+            self.settings = settings;
+            self.sync_window_opacity();
+            return;
+        }
         let scale = ui_scale(&settings, self.window.scale_factor());
         Self::apply_view_settings(
             &mut self.view,
