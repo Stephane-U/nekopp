@@ -1041,6 +1041,12 @@ pub struct Settings {
     /// jump. The only row in the batch that costs a copy a frame; see
     /// `nn_app::renderer`.
     pub cross_fade: bool,
+    /// Whether a panel that appears slides up into place.
+    ///
+    /// The dock is laid out every frame anyway, so the slide is the panel's
+    /// thickness growing from nothing to what it was: no pass, no texture, and
+    /// the text inside is clipped by the rectangle as it grows.
+    pub panel_slide: bool,
     /// The second master: everything the GPU draws that does not move.
     ///
     /// Off by default, like `animations`, and with its own children.
@@ -1636,6 +1642,7 @@ impl Default for Settings {
             smooth_menus: true,
             theme_fade: true,
             cross_fade: true,
+            panel_slide: true,
             visual_effects: false,
             window_opacity: 100,
             panel_shadows: true,
@@ -1900,6 +1907,7 @@ impl Settings {
                 "smooth_menus" => settings.smooth_menus = value == "on",
                 "theme_fade" => settings.theme_fade = value == "on",
                 "cross_fade" => settings.cross_fade = value == "on",
+                "panel_slide" => settings.panel_slide = value == "on",
                 "visual_effects" => settings.visual_effects = value == "on",
                 "panel_shadows" => settings.panel_shadows = value == "on",
                 "backdrop" => settings.backdrop = value == "on",
@@ -2197,6 +2205,7 @@ impl Settings {
         out.push_str(&format!("smooth_menus {}\n", on_off(self.smooth_menus)));
         out.push_str(&format!("theme_fade {}\n", on_off(self.theme_fade)));
         out.push_str(&format!("cross_fade {}\n", on_off(self.cross_fade)));
+        out.push_str(&format!("panel_slide {}\n", on_off(self.panel_slide)));
         out.push_str(&format!(
             "visual_effects {}\n",
             on_off(self.visual_effects)
@@ -2497,6 +2506,7 @@ mod tests {
         changed.smooth_menus = false;
         changed.theme_fade = false;
         changed.cross_fade = false;
+        changed.panel_slide = false;
         let text = changed.render();
         assert!(text.contains("animations on"), "{text}");
         assert!(text.contains("smooth_scrolling off"), "{text}");
@@ -2505,6 +2515,7 @@ mod tests {
         assert!(text.contains("smooth_menus off"), "{text}");
         assert!(text.contains("theme_fade off"), "{text}");
         assert!(text.contains("cross_fade off"), "{text}");
+        assert!(text.contains("panel_slide off"), "{text}");
         assert!(text.contains("visual_effects off"), "{text}");
         assert!(text.contains("window_opacity 100"), "{text}");
         assert!(text.contains("panel_shadows on"), "{text}");

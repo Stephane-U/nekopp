@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 97;
+pub const ROWS: usize = 98;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -212,6 +212,8 @@ pub enum Row {
     ThemeFade,
     /// Whether a change of buffer blends the old frame out over the new one.
     CrossFade,
+    /// Whether a panel that appears slides into place instead of being there.
+    PanelSlide,
     /// The second master: everything drawn that does not move.
     VisualEffects,
     /// How much of the desktop shows through the window, in per cent.
@@ -321,6 +323,7 @@ impl Row {
         Row::Menus,
         Row::ThemeFade,
         Row::CrossFade,
+        Row::PanelSlide,
         Row::VisualEffects,
         Row::WindowOpacity,
         Row::PanelShadows,
@@ -405,6 +408,7 @@ impl Row {
             Row::Menus => "Smooth Menus",
             Row::ThemeFade => "Theme Fade",
             Row::CrossFade => "Buffer Cross-Fade",
+            Row::PanelSlide => "Panel Slide",
             Row::VisualEffects => "Visual Effects",
             Row::WindowOpacity => "Window Opacity",
             Row::PanelShadows => "Panel Shadows",
@@ -537,6 +541,7 @@ impl Row {
                 | Row::Menus
                 | Row::ThemeFade
                 | Row::CrossFade
+                | Row::PanelSlide
         )
     }
 
@@ -571,6 +576,7 @@ impl Row {
                 | Row::Menus
                 | Row::ThemeFade
                 | Row::CrossFade
+                | Row::PanelSlide
                 | Row::VisualEffects
                 | Row::PanelShadows
                 | Row::Backdrop
@@ -779,6 +785,7 @@ pub fn value_of_for(
         Row::Menus => on_off(settings.smooth_menus),
         Row::ThemeFade => on_off(settings.theme_fade),
         Row::CrossFade => on_off(settings.cross_fade),
+        Row::PanelSlide => on_off(settings.panel_slide),
         Row::VisualEffects => on_off(settings.visual_effects),
         Row::WindowOpacity => format!("{} %", settings.window_opacity),
         Row::PanelShadows => on_off(settings.panel_shadows),
@@ -1140,6 +1147,7 @@ pub fn adjust_for(
         Row::Menus => settings.smooth_menus = !settings.smooth_menus,
         Row::ThemeFade => settings.theme_fade = !settings.theme_fade,
         Row::CrossFade => settings.cross_fade = !settings.cross_fade,
+        Row::PanelSlide => settings.panel_slide = !settings.panel_slide,
         Row::VisualEffects => settings.visual_effects = !settings.visual_effects,
         Row::PanelShadows => settings.panel_shadows = !settings.panel_shadows,
         Row::Backdrop => settings.backdrop = !settings.backdrop,
@@ -2910,6 +2918,22 @@ mod tests {
         let text = settings.render();
         assert!(text.contains("cross_fade off"), "{text}");
         assert!(!Settings::parse(&text).cross_fade);
+    }
+
+    #[test]
+    fn the_panel_slide_row_sits_under_animations_and_toggles_the_setting() {
+        // The dock arriving is motion like any other, so it follows the same
+        // master: a reader who turned animations off asked for the panel to be
+        // there, not to be seen arriving.
+        assert!(Row::PanelSlide.needs_animations());
+        assert!(Row::PanelSlide.is_switch());
+        assert_eq!(Row::PanelSlide.label(), "Panel Slide");
+        let mut settings = Settings::default();
+        assert!(settings.panel_slide);
+        assert_eq!(value_of(&settings, Row::PanelSlide, &[], &identity), "On");
+        assert!(adjust(&mut settings, Row::PanelSlide, 1, &[]));
+        assert!(!settings.panel_slide);
+        assert!(settings.render().contains("panel_slide off"));
     }
 
     #[test]

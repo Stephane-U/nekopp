@@ -502,6 +502,7 @@
                 <Item id="Smooth Menus" name="Myke menyer"/>
                 <Item id="Theme Fade" name="Temaovergang"/>
                 <Item id="Buffer Cross-Fade" name="Overgang mellom buffere"/>
+                <Item id="Panel Slide" name="Panelskyving"/>
                 <Item id="Visual Effects" name="Visuelle effekter"/>
                 <Item id="Window Opacity" name="Vinduets gjennomsiktighet"/>
                 <Item id="Panel Shadows" name="Panelskygger"/>

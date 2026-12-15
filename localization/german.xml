@@ -503,6 +503,7 @@
                 <Item id="Smooth Menus" name="Weiche Menüs"/>
                 <Item id="Theme Fade" name="Themenüberblendung"/>
                 <Item id="Buffer Cross-Fade" name="Überblendung zwischen Puffern"/>
+                <Item id="Panel Slide" name="Panel-Einblendung"/>
                 <Item id="Visual Effects" name="Visuelle Effekte"/>
                 <Item id="Window Opacity" name="Fensterdeckkraft"/>
                 <Item id="Panel Shadows" name="Panel-Schatten"/>

@@ -453,6 +453,7 @@
                 <Item id="Smooth Menus" name="Sulavat valikot"/>
                 <Item id="Theme Fade" name="Teeman häivytys"/>
                 <Item id="Buffer Cross-Fade" name="Puskurien ristikuvahäivytys"/>
+                <Item id="Panel Slide" name="Paneelin liuku"/>
                 <Item id="Visual Effects" name="Visuaaliset tehosteet"/>
                 <Item id="Window Opacity" name="Ikkunan peittävyys"/>
                 <Item id="Panel Shadows" name="Paneelien varjot"/>

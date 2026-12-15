@@ -185,6 +185,12 @@ const OCCLUDED_RETRY: std::time::Duration = std::time::Duration::from_millis(120
 /// the display cannot show. Every glide stops asking as soon as it lands.
 const GLIDE_STEP: std::time::Duration = std::time::Duration::from_millis(8);
 
+/// How long a panel that has appeared takes to slide into place.
+///
+/// Shorter than a scroll glide and longer than a frame: a panel is chrome, and
+/// chrome that arrives over a third of a second is a dialog, not a panel.
+const PANEL_SLIDE: std::time::Duration = std::time::Duration::from_millis(180);
+
 /// How long a resize has to stop before a wrapped document reflows.
 ///
 /// A width change renumbers every row of a wrapped document, which is a walk
@@ -1653,6 +1659,14 @@ struct State {
     /// A title bar drags the panel to another edge or off the window; a splitter
     /// drag makes it thicker. Both write the settings when the button comes up,
     /// once per gesture rather than once per pixel.
+    /// When each panel that has just appeared started its slide, and which
+    /// panels were on screen at the last frame.
+    ///
+    /// Watched rather than called: a panel's open state lives in the panel, so
+    /// the one place that knows a panel has appeared is the difference between
+    /// two frames of `panel_shown`.
+    panel_slides: Vec<(Panel, std::time::Instant)>,
+    panels_shown: Vec<Panel>,
     dock_drag: Option<DockDrag>,
     /// What the pointer was over when the drag began: the panel's thickness on
     /// its edge, and where the pointer was.
@@ -2897,6 +2911,8 @@ impl State {
             ratio: 0.5,
             divider_drag: false,
             docked: layout::Docked::default(),
+            panel_slides: Vec::new(),
+            panels_shown: Vec::new(),
             dock_drag: None,
             dock_grab: (0.0, 0.0, 0.0),
             tab_press: None,
@@ -6400,6 +6416,9 @@ impl State {
         // the copy away with it.
         self.renderer
             .set_keep_frames(self.settings.animations && self.settings.cross_fade);
+        // The dock is laid out after this point, so a panel that appeared
+        // between two frames is seen here, before the frame that shows it.
+        self.track_panel_slides();
         // Whether this frame may reflow: the drag holds it back until the
         // window stops moving, which is what keeps a wrapped file of tens of
         // megabytes from walking itself on every step.
@@ -6623,7 +6642,7 @@ impl State {
         // A cross-fade is drawn over several frames, so it asks for the next one
         // itself: the switch that started it asked once, and a loop that stopped
         // there would leave the window on the page being faded out.
-        if self.renderer.fading() {
+        if self.renderer.fading() || self.panel_sliding() {
             self.repaint_in(GLIDE_STEP);
         }
         if !self.painted {
@@ -12257,10 +12276,60 @@ impl State {
             .map(|panel| layout::Slot {
                 panel,
                 edge: self.settings.dock.edge(panel),
-                wanted: self.panel_wanted(panel),
+                // A panel that has just appeared is a fraction of its thickness
+                // and grows into it: the dock is laid out every frame anyway, so
+                // the slide is the division, not a second pass.
+                wanted: self.panel_wanted(panel) * self.panel_slide(panel),
             })
             .filter(|slot| slot.edge.is_docked())
             .collect()
+    }
+
+    /// How far a panel that has just appeared has slid into place, from 0 to 1.
+    ///
+    /// One for every panel that was already there, which is every panel on every
+    /// frame but the two hundred milliseconds after one opens.
+    fn panel_slide(&self, panel: Panel) -> f32 {
+        if !self.settings.animations || !self.settings.panel_slide {
+            return 1.0;
+        }
+        let Some((_, start)) = self.panel_slides.iter().find(|(at, _)| *at == panel) else {
+            return 1.0;
+        };
+        let t = (start.elapsed().as_secs_f32() / PANEL_SLIDE.as_secs_f32()).clamp(0.0, 1.0);
+        // Eased out, so the panel arrives rather than stops: a linear slide
+        // reads as a machine moving a rectangle.
+        1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
+    }
+
+    /// Whether any panel is still sliding, so the frame that shows it is owed.
+    fn panel_sliding(&self) -> bool {
+        self.panel_slides
+            .iter()
+            .any(|(_, start)| start.elapsed() < PANEL_SLIDE)
+    }
+
+    /// Notes which panels the frame is about to show, and when one appeared.
+    ///
+    /// The panel's own state is the answer to whether it is open, so the clock
+    /// starts on the frame the answer changes: one comparison per frame, and no
+    /// path that opens a panel has to remember to tell the animation.
+    fn track_panel_slides(&mut self) {
+        let now: Vec<Panel> = Panel::ALL
+            .into_iter()
+            .filter(|panel| self.panel_shown(*panel))
+            .collect();
+        let animate = self.settings.animations && self.settings.panel_slide;
+        for panel in &now {
+            if animate && !self.panels_shown.contains(panel) {
+                self.panel_slides.push((*panel, std::time::Instant::now()));
+            }
+        }
+        // A slide is forgotten when the panel goes away or when it is over, so
+        // the list is empty on an idle window and the frame costs a comparison.
+        self.panel_slides
+            .retain(|(panel, start)| now.contains(panel) && start.elapsed() < PANEL_SLIDE);
+        self.panels_shown = now;
     }
 
     /// The panels that float, at the place they were last dropped.

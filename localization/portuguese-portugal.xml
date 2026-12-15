@@ -525,6 +525,7 @@
                 <Item id="Smooth Menus" name="Menus suaves"/>
                 <Item id="Theme Fade" name="Transição de tema"/>
                 <Item id="Buffer Cross-Fade" name="Transição entre buffers"/>
+                <Item id="Panel Slide" name="Deslizar do painel"/>
                 <Item id="Visual Effects" name="Efeitos visuais"/>
                 <Item id="Window Opacity" name="Opacidade da janela"/>
                 <Item id="Panel Shadows" name="Sombras de painéis"/>

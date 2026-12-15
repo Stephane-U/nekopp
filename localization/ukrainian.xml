@@ -502,6 +502,7 @@
                 <Item id="Smooth Menus" name="Плавні меню"/>
                 <Item id="Theme Fade" name="Плавна зміна теми"/>
                 <Item id="Buffer Cross-Fade" name="Плавний перехід між буферами"/>
+                <Item id="Panel Slide" name="Виїзд панелі"/>
                 <Item id="Visual Effects" name="Візуальні ефекти"/>
                 <Item id="Window Opacity" name="Непрозорість вікна"/>
                 <Item id="Panel Shadows" name="Тіні панелей"/>

@@ -3696,6 +3696,7 @@ Notepad++ page this build implements.
 | Smooth Menus | On or off: whether a dropdown slides and fades into place instead of appearing | On |
 | Theme Fade | On or off: whether a palette swap fades from the old colours to the new ones | On |
 | Buffer Cross-Fade | On or off: whether a change of buffer blends the frame on screen into the one replacing it | On |
+| Panel Slide | On or off: whether a panel that appears grows into place instead of being there | On |
 | Visual Effects | On or off: the master switch for the effects the windowing system draws for us. The row under it is only on the list while it is on | Off |
 | Window Opacity | 50 % to 100 % in steps of five, wrapping at the bottom: how much of the desktop shows through the window | 100 % |
 | Panel Shadows | On or off: whether the dropdowns and the preferences dialog cast a soft shadow | On |
@@ -4164,6 +4165,17 @@ frame and does not overwrite it, which is what keeps the whole 140 ms fading
 from the page the reader left rather than from the page they arrived at.
 Nothing is kept at all until the row is on, so the frames of a reader who
 leaves it off cost exactly what they cost before it existed.
+
+`Panel Slide` is the cheapest of them, because the dock is laid out every frame
+whether anything moves or not: a panel that has just appeared is a fraction of
+its thickness for 180 ms and grows into it, eased out so it arrives rather than
+stops. There is no pass and no texture -- the division the layout already does
+is the animation, and the text inside is clipped by the rectangle as it grows.
+The clock starts on the frame the panel's own open state changes, so no command
+that opens a panel has to remember to tell the animation, and a slide that is
+over is forgotten before the next frame. Closing cuts rather than slides: the
+panel's state is closed, which is also what makes its content go away, and an
+empty strip shrinking for 180 ms would be a worse answer than the cut.
 
 There is no equivalent on Wayland, where the decision belongs to the
 compositor and a client cannot ask for it; the request is dropped there rather

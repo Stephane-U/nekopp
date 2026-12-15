@@ -444,6 +444,7 @@
                 <Item id="Smooth Menus" name="Płynne menu"/>
                 <Item id="Theme Fade" name="Przenikanie motywu"/>
                 <Item id="Buffer Cross-Fade" name="Przenikanie buforów"/>
+                <Item id="Panel Slide" name="Wsuwanie panelu"/>
                 <Item id="Visual Effects" name="Efekty wizualne"/>
                 <Item id="Window Opacity" name="Krycie okna"/>
                 <Item id="Panel Shadows" name="Cienie paneli"/>
