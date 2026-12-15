@@ -292,8 +292,8 @@ impl Preferences {
         self.settings = settings.clone();
         self.selected = 0;
         self.first_row = 0;
-        self.visible = Row::ALL.to_vec();
         self.search.clear();
+        self.refilter_rows();
         self.open = true;
         self.picker = None;
     }
@@ -1075,8 +1075,14 @@ impl Preferences {
     /// one the letters just took away, and a highlight left on a row that is no
     /// longer there would be a dialog with no lit row at all.
     fn refilter_rows(&mut self) {
-        let visible =
+        let mut visible =
             nn_shared::prefs::rows_matching(&self.search, |row| self.tr(row.label()).to_string());
+        // The children of `Animations` are only on offer while it is on: the
+        // submenu appears when the master is switched, rather than sitting
+        // there greyed under a switch that changes nothing.
+        if !self.settings.animations {
+            visible.retain(|row| !row.needs_animations());
+        }
         self.visible = visible;
         self.selected = 0;
         self.first_row = 0;
@@ -1094,13 +1100,24 @@ impl Preferences {
             return false;
         }
         let row = self.selected();
-        nn_shared::prefs::adjust_for(
+        let changed = nn_shared::prefs::adjust_for(
             &mut self.settings,
             row,
             delta,
             &self.languages,
             self.language.as_deref(),
-        )
+        );
+        // The master decides whether its children are in the list at all, so
+        // the list is rebuilt and the highlight stays on the switch that just
+        // moved it -- not on row zero, which is the theme.
+        if changed && row == Row::Animations {
+            self.refilter_rows();
+            if let Some(at) = self.visible.iter().position(|held| *held == row) {
+                self.selected = at;
+                self.scroll_to_selection();
+            }
+        }
+        changed
     }
 
     /// The value drawn on the right of `row`.
@@ -1622,6 +1639,16 @@ mod tests {
         Preferences::new(Metrics::new(15.0, 20.0), Family::Monospace, 8.0)
     }
 
+    /// Opens the dialog with motion on, which is the only list that offers
+    /// every row: the children of `Animations` are hidden while it is off, so a
+    /// count of `ROWS` is the count of the whole list, not of the default one.
+    fn open_full(prefs: &mut Preferences) {
+        prefs.open(&Settings {
+            animations: true,
+            ..Settings::default()
+        });
+    }
+
     /// The row's place in the dialog, so a test names the row it means instead
     /// of counting where it sits: a row added above another moves every index
     /// below it, and a test that counted would fail for the wrong reason.
@@ -1653,7 +1680,7 @@ mod tests {
         // without knowing that it is the third row, and the whole name finds it
         // and nothing else.
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         assert_eq!(prefs.search(), None);
         assert_eq!(prefs.rows_on_offer().len(), ROWS);
 
@@ -1683,7 +1710,7 @@ mod tests {
         // nothing: stepping here would change the value of a row the reader
         // cannot see, behind the box that says nothing matched.
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         let theme = prefs.settings().theme;
         prefs.search_type("zzz");
         assert!(prefs.rows_on_offer().is_empty());
@@ -1697,7 +1724,7 @@ mod tests {
         // Same line, same width: the box is sized from the hint, so a search
         // that widened it would move every row while the reader was typing.
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         let keys = prefs.hint_line();
         assert_eq!(keys, prefs.hint());
         assert_eq!(keys.chars().count(), prefs.hint().chars().count());
@@ -1737,7 +1764,10 @@ mod tests {
         prefs.move_selection(-1);
         assert_eq!(prefs.selected(), Row::Theme);
         prefs.move_selection(100);
-        assert_eq!(prefs.selected(), Row::Shortcuts);
+        // The end of the list, whichever row that is: the motion rows were
+        // added after Shortcuts, so naming it here would be a test about the
+        // order of the file rather than about clamping.
+        assert_eq!(prefs.selected(), *Row::ALL.last().expect("a last row"));
     }
 
     #[test]
@@ -1796,7 +1826,7 @@ mod tests {
     #[test]
     fn adjusting_the_theme_steps_through_every_choice() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         assert_eq!(prefs.value(Row::Theme), "System");
         assert!(prefs.adjust(1));
         assert_eq!(prefs.settings().theme, crate::settings::ThemeChoice::Light);
@@ -1826,7 +1856,7 @@ mod tests {
     #[test]
     fn the_file_dialog_row_steps_between_the_two_dialogs() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         prefs.set_selected(Row::ALL.iter().position(|r| *r == Row::FileDialog).unwrap());
         assert_eq!(prefs.value(Row::FileDialog), "System dialog");
         assert!(prefs.adjust(1));
@@ -1843,7 +1873,7 @@ mod tests {
     #[test]
     fn the_backup_row_steps_through_three_modes() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         prefs.set_selected(Row::ALL.iter().position(|r| *r == Row::Backup).unwrap());
         assert_eq!(prefs.value(Row::Backup), "None");
         assert!(prefs.adjust(1));
@@ -1861,7 +1891,7 @@ mod tests {
     #[test]
     fn the_autosave_row_steps_by_five_seconds_and_reaches_off() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         prefs.set_selected(Row::ALL.iter().position(|r| *r == Row::Autosave).unwrap());
         assert_eq!(prefs.value(Row::Autosave), "7 s");
         assert!(prefs.adjust(1));
@@ -1882,7 +1912,7 @@ mod tests {
     #[test]
     fn adjusting_the_font_size_steps_by_one() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         prefs.set_selected(row_of(Row::FontSize));
         assert!(prefs.adjust(1));
         assert_eq!(prefs.settings().font_size, 16.0);
@@ -1917,7 +1947,7 @@ mod tests {
     #[test]
     fn a_switch_row_ignores_the_direction() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         let index = Row::ALL.iter().position(|r| *r == Row::Wrap).unwrap();
         prefs.set_selected(index);
         assert!(prefs.adjust(1));
@@ -1929,7 +1959,7 @@ mod tests {
     #[test]
     fn the_volatile_find_row_toggles() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         let index = Row::ALL.iter().position(|r| *r == Row::VolatileFind).unwrap();
         prefs.set_selected(index);
         assert_eq!(prefs.value(Row::VolatileFind), "On");
@@ -1941,7 +1971,7 @@ mod tests {
     #[test]
     fn the_window_scale_row_steps_through_its_choices() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         let index = Row::ALL.iter().position(|r| *r == Row::UiScale).unwrap();
         prefs.set_selected(index);
         assert_eq!(prefs.value(Row::UiScale), "Follow the display");
@@ -1969,7 +1999,7 @@ mod tests {
     #[test]
     fn every_row_has_a_label_and_a_value() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         for row in Row::ALL {
             assert!(!row.label().is_empty(), "{row:?} has no label");
             assert!(!prefs.value(row).is_empty(), "{row:?} has no value");
@@ -1979,7 +2009,7 @@ mod tests {
     #[test]
     fn values_are_rendered_for_each_row() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         assert_eq!(prefs.value(Row::Theme), "System");
         assert_eq!(prefs.value(Row::FontSize), "15");
         assert_eq!(prefs.value(Row::TabWidth), "4");
@@ -2012,7 +2042,7 @@ mod tests {
     #[test]
     fn row_at_maps_a_click_to_a_row() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         prefs.set_viewport(1000.0, 800.0);
         let (left, top) = prefs.origin();
         let rows_top = top + PADDING + prefs.line_height() * 2.0;
@@ -2026,7 +2056,7 @@ mod tests {
     #[test]
     fn a_new_density_moves_the_rows_and_their_highlight() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         // Tall enough for the whole box at either density: this test is about
         // the row pitch, and a window that capped the box would change it.
         prefs.set_viewport(1000.0, 4000.0);
@@ -2048,7 +2078,7 @@ mod tests {
     #[test]
     fn row_at_past_the_last_row_is_none() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         prefs.set_viewport(1000.0, 800.0);
         let (left, top) = prefs.origin();
         let rows_top = top + PADDING + prefs.line_height() * 2.0;
@@ -2113,7 +2143,7 @@ mod tests {
     #[test]
     fn the_multi_instance_row_steps_and_the_order_box_flips() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         let at = Row::ALL
             .iter()
             .position(|r| *r == Row::MultiInstance)
@@ -2153,10 +2183,75 @@ mod tests {
     }
 
     #[test]
-    fn the_shortcuts_row_has_nothing_to_step_through() {
+    fn the_motion_rows_appear_only_while_the_master_is_on() {
         let mut prefs = dialog();
         prefs.open(&Settings::default());
-        prefs.set_selected(ROWS - 1);
+        // Off by default, and the two children are not on the list at all --
+        // not greyed, not stepped over, absent.
+        assert!(!prefs.settings().animations);
+        assert!(prefs.rows_on_offer().contains(&Row::Animations));
+        assert!(!prefs.rows_on_offer().contains(&Row::SmoothScrolling));
+        assert!(!prefs.rows_on_offer().contains(&Row::Motion));
+
+        // A search finds a name only when the row is on offer.
+        prefs.search_type("smooth");
+        assert!(prefs.rows_on_offer().is_empty(), "a hidden row was found");
+        assert!(prefs.clear_search());
+
+        // Switching the master on brings them back, and the highlight stays on
+        // the switch that was just flipped rather than jumping to the top.
+        prefs.set_selected(
+            Row::ALL
+                .iter()
+                .position(|row| *row == Row::Animations)
+                .expect("the row"),
+        );
+        assert!(prefs.adjust(1));
+        assert!(prefs.settings().animations);
+        assert_eq!(prefs.selected(), Row::Animations);
+        assert!(prefs.rows_on_offer().contains(&Row::SmoothScrolling));
+        assert!(prefs.rows_on_offer().contains(&Row::Motion));
+
+        // And the switch goes back off with the rows disappearing after it.
+        assert!(prefs.adjust(1));
+        assert!(!prefs.settings().animations);
+        assert!(!prefs.rows_on_offer().contains(&Row::SmoothScrolling));
+        assert!(!prefs.rows_on_offer().contains(&Row::Motion));
+    }
+
+    #[test]
+    fn a_child_keeps_its_value_while_the_master_is_off() {
+        // The reason the children are hidden rather than cleared: turning the
+        // master back on must bring back the setup, not a set of defaults.
+        let mut prefs = dialog();
+        prefs.open(&Settings {
+            animations: true,
+            smooth_scrolling: false,
+            ..Settings::default()
+        });
+        prefs.set_selected(
+            Row::ALL
+                .iter()
+                .position(|row| *row == Row::Animations)
+                .expect("the row"),
+        );
+        assert!(prefs.adjust(1)); // master off
+        assert!(!prefs.settings().smooth_scrolling, "the child was reset");
+        assert!(prefs.adjust(1)); // master on again
+        assert!(!prefs.settings().smooth_scrolling);
+        assert_eq!(prefs.value(Row::SmoothScrolling), "Off");
+    }
+
+    #[test]
+    fn the_shortcuts_row_has_nothing_to_step_through() {
+        let mut prefs = dialog();
+        open_full(&mut prefs);
+        prefs.set_selected(
+            Row::ALL
+                .iter()
+                .position(|row| *row == Row::Shortcuts)
+                .expect("the row"),
+        );
         assert!(!prefs.adjust(1));
         assert!(!prefs.adjust(-1));
         assert_eq!(prefs.value(Row::Shortcuts), "Edit...");
@@ -2230,7 +2325,7 @@ mod tests {
     #[test]
     fn the_theme_row_opens_every_palette_under_one_rule() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         let labels = labels(&prefs);
         // The three built-ins, a rule, then the catalogue: the palette list
@@ -2260,7 +2355,7 @@ mod tests {
     #[test]
     fn the_new_document_rows_open_the_list_they_store() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         // The line endings, in the order the shared table holds them, opening on
         // the one a new document is written with.
         open_row(&mut prefs, Row::NewEol);
@@ -2307,7 +2402,7 @@ mod tests {
     #[test]
     fn a_list_with_no_other_language_has_no_rule() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         assert_eq!(labels(&prefs), ["English"]);
     }
@@ -2358,7 +2453,7 @@ mod tests {
             installed.push(language(file, english));
         }
         prefs.set_languages(&installed);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         assert_eq!(visible(&prefs), 7);
     }
@@ -2372,7 +2467,7 @@ mod tests {
         prefs.set_languages(&crate::i18n::Catalog::languages(&[
             nn_shared::i18n::source_localization(),
         ]));
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         let all = visible(&prefs);
         assert!(all > 90, "{all} languages");
@@ -2406,7 +2501,7 @@ mod tests {
         prefs.set_languages(&crate::i18n::Catalog::languages(&[
             nn_shared::i18n::source_localization(),
         ]));
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         let choices = |prefs: &Preferences| {
             prefs
@@ -2450,7 +2545,7 @@ mod tests {
         prefs.set_languages(&crate::i18n::Catalog::languages(&[
             nn_shared::i18n::source_localization(),
         ]));
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         prefs.picker_type("zzz");
         let panel = prefs.picker_layout().expect("a panel for no rows");
@@ -2473,7 +2568,7 @@ mod tests {
         // it while a reader is looking for one in particular.
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 3000.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         let all = visible(&prefs);
         assert!(!prefs.picker_type("n"));
@@ -2492,7 +2587,7 @@ mod tests {
         // than being clipped under its row -- needs the room to show them.
         prefs.set_viewport(1000.0, 3000.0);
         prefs.set_languages(&crate::i18n::Catalog::languages(&[nn_shared::i18n::source_localization()]));
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         let entries = crate::i18n::Catalog::languages(&[nn_shared::i18n::source_localization()]).len() + 2;
         assert_eq!(visible(&prefs), entries);
@@ -2521,7 +2616,7 @@ mod tests {
         // only case that scrolls is the one that has to.
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 800.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         let rows = visible(&prefs);
         assert!(rows < crate::settings::ThemeChoice::ALL.len() + 1);
@@ -2552,7 +2647,7 @@ mod tests {
             ));
         }
         prefs.set_languages(&installed);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         // Twenty-two entries do not fit under the second-to-last row, so the
         // panel slides up over the dialog's own rows rather than clipping the
@@ -2570,7 +2665,7 @@ mod tests {
     fn a_window_too_short_for_the_list_scrolls_it() {
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 300.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         let rows = visible(&prefs);
         assert!(rows < crate::settings::ThemeChoice::ALL.len() + 1);
@@ -2588,7 +2683,7 @@ mod tests {
     fn end_and_home_reach_both_ends_of_the_list() {
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 300.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         prefs.picker_end();
         let picker = prefs.picker.as_ref().expect("an open list");
@@ -2619,7 +2714,7 @@ mod tests {
             ));
         }
         prefs.set_languages(&installed);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         prefs.prepare(&mut FontSystem::new());
         assert_eq!(prefs.title_shaped.trim(), "");
@@ -2636,7 +2731,7 @@ mod tests {
         // the list, which is a page turned rather than a step taken.
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 420.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         let room = prefs.rows_room();
         assert!(room * 2 < ROWS, "{room} rows of {ROWS}");
         prefs.move_selection(3);
@@ -2655,7 +2750,7 @@ mod tests {
         // scroll: it means the last setting, and the first one at the other end.
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 1000.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         let room = prefs.rows_room();
         assert!(room * 2 > ROWS, "{room} rows of {ROWS}");
         prefs.page_selection(1);
@@ -2679,7 +2774,7 @@ mod tests {
         // A 1080p window at scale one: the box would be 1,408 pixels tall, so it
         // is capped at the window and the rows are paged.
         prefs.set_viewport(1000.0, 1000.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         assert_eq!(prefs.height(), 1000.0);
         // Forty-four rows of the sixty-five fit; the rest are reached by
         // walking,
@@ -2708,7 +2803,7 @@ mod tests {
     fn a_click_lands_on_the_row_under_it_after_paging() {
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 1000.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         let (left, top) = prefs.origin();
         let rows_top = top + PADDING + prefs.line_height() * 2.0;
         // The first click is the first row, the second is the row after it.
@@ -2744,7 +2839,7 @@ mod tests {
             ));
         }
         prefs.set_languages(&installed);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         // The Language row is near the end of the list, so a paged window draws
         // it at the bottom of the box rather than at its number in `Row::ALL`.
         open_row(&mut prefs, Row::Language);
@@ -2781,7 +2876,7 @@ mod tests {
             ));
         }
         prefs.set_languages(&installed);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         prefs.prepare(&mut FontSystem::new());
         assert_eq!(prefs.title_shaped, prefs.title());
@@ -2792,7 +2887,7 @@ mod tests {
     #[test]
     fn moving_the_highlight_steps_over_the_rule() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         prefs.picker_move(1);
         prefs.picker_move(1);
@@ -2805,7 +2900,7 @@ mod tests {
     #[test]
     fn the_highlight_stops_at_both_ends() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         prefs.picker_move(-1);
         assert_eq!(
@@ -2828,7 +2923,7 @@ mod tests {
     #[test]
     fn moving_the_highlight_puts_the_theme_in_force() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         // System is in force and the list opens on it; one step down is Light,
         // and Light is on the window before the list closes.
@@ -2844,7 +2939,7 @@ mod tests {
     #[test]
     fn choosing_a_theme_applies_it_and_closes_the_list() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         prefs.picker_move(1);
         // The move already previewed Light, so choosing it changes nothing: the
@@ -2860,7 +2955,7 @@ mod tests {
     #[test]
     fn choosing_what_is_already_in_force_changes_nothing() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         prefs.picker_choose();
         assert_eq!(prefs.settings().theme, crate::settings::ThemeChoice::System);
@@ -2870,7 +2965,7 @@ mod tests {
     #[test]
     fn escape_puts_back_the_theme_the_list_opened_on() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         prefs.picker_move(1);
         prefs.picker_move(1);
@@ -2885,7 +2980,7 @@ mod tests {
     #[test]
     fn escape_without_moving_reports_no_preview_to_undo() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         assert!(!prefs.close_picker());
         assert_eq!(prefs.settings().theme, crate::settings::ThemeChoice::System);
@@ -2895,7 +2990,7 @@ mod tests {
     fn choosing_a_language_stores_its_file() {
         let mut prefs = dialog();
         prefs.set_languages(&[language("german.xml", "German")]);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         // English is pinned first, the rule second, German under it.
         assert!(prefs.picker_select(2));
@@ -2910,7 +3005,7 @@ mod tests {
             language("german.xml", "German"),
             language("italian.xml", "Italian"),
         ]);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Language);
         // English is pinned on top with the rule under it, so one step down is
         // German -- and German is in force while the list is still open, which
@@ -2946,7 +3041,7 @@ mod tests {
     fn a_click_inside_the_panel_picks_the_entry_under_it() {
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 800.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         let (left, top, _, _) = prefs.picker_panel().expect("a panel");
         let x = left + 10.0;
@@ -2961,7 +3056,7 @@ mod tests {
     fn a_click_outside_the_rows_hits_nothing() {
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 800.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         let (left, top, width, _) = prefs.picker_panel().expect("a panel");
         assert_eq!(prefs.picker_at(left - 5.0, top + 10.0), None);
@@ -2975,7 +3070,7 @@ mod tests {
     fn a_list_with_no_room_below_opens_above_its_row() {
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 300.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         // The row's own bottom edge: two lines of title, the rows above it, and
         // the row itself.
         let bottom_of = |prefs: &Preferences, row: Row| {
@@ -3001,7 +3096,7 @@ mod tests {
     #[test]
     fn closing_the_list_leaves_the_dialog_open() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         prefs.close_picker();
         assert!(!prefs.picker_open());
@@ -3043,7 +3138,7 @@ mod tests {
         // A window that holds the whole list: the rows end well above the hint,
         // so the keys stay on screen for as long as the list is short enough.
         prefs.set_viewport(1000.0, prefs.height() + 40.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         prefs.prepare(&mut FontSystem::new());
         assert!(prefs.body_shaped.ends_with(&prefs.hint()));
@@ -3064,7 +3159,7 @@ mod tests {
     fn a_list_over_the_hint_carries_the_keys_on_its_own_line() {
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, prefs.height() + 40.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         long_list(&mut prefs, Row::Theme, LONG_LIST);
         prefs.prepare(&mut FontSystem::new());
         let panel = prefs.picker_layout().expect("a panel");
@@ -3081,7 +3176,7 @@ mod tests {
     fn a_short_list_leaves_the_dialog_hint_on_screen() {
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 300.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         prefs.prepare(&mut FontSystem::new());
         // Ten rows end above the hint, so the panel does not repeat the keys.
@@ -3094,7 +3189,7 @@ mod tests {
     fn a_covered_value_is_not_drawn() {
         let mut prefs = dialog();
         prefs.set_viewport(1000.0, 800.0);
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         open_row(&mut prefs, Row::Theme);
         prefs.prepare(&mut FontSystem::new());
         // The panel hangs below the theme row, so the rows under it have their
@@ -3128,7 +3223,7 @@ mod tests {
     #[test]
     fn the_keymap_can_be_replaced_through_the_dialog() {
         let mut prefs = dialog();
-        prefs.open(&Settings::default());
+        open_full(&mut prefs);
         let mut keymap = crate::keymap::Keymap::default();
         keymap.set(Action::Save, crate::keymap::Chord::parse("F5").unwrap());
         prefs.set_keymap(keymap.clone());

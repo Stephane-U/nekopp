@@ -512,6 +512,13 @@
                 <Item id="Find in projects:" name="Localizar em projetos:"/>
                 <Item id="Find:" name="Localizar:"/>
                 <Item id="Minimap" name="Minimapa"/>
+                <Item id="Animations" name="Animações"/>
+                <Item id="Smooth Scrolling" name="Rolagem suave"/>
+                <Item id="Motion" name="Movimento"/>
+                <Item id="Gentle" name="Suave"/>
+                <Item id="Snappy" name="Ágil"/>
+                <Item id="Spring" name="Mola"/>
+                <Item id="Linear" name="Linear"/>
                 <Item id="Built-in browser" name="Navegador integrado"/>
                 <Item id="None" name="Nenhum"/>
                 <Item id="no match" name="nenhuma correspondência"/>

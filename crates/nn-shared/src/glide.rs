@@ -1,0 +1,274 @@
+// Neko++ -- a GPU-rendered text editor.
+// Copyright (C) 2026 Stéphane Urdy
+//
+// This program is free software: you can redistribute it and/or modify it under
+// the terms of the GNU General Public License as published by the Free Software
+// Foundation, version 3 of the License.
+//
+// This program is distributed in the hope that it will be useful, but WITHOUT
+// ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+// FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+// details.
+//
+// You should have received a copy of the GNU General Public License along with
+// this program. If not, see <https://www.gnu.org/licenses/>.
+
+//! Motion: how a jump in the view becomes a short glide.
+//!
+//! A glide is two positions and a curve. Nothing here knows what is moving --
+//! the wheel, a page turn, the minimap, a tab -- so the same four presets serve
+//! every effect, and a test can step the clock instead of waiting.
+//!
+//! The one rule every curve obeys: a glide that is over is *on* its
+//! destination, to the float. A curve that lands a fraction of a pixel short
+//! leaves the text half a pixel above the top edge, and a reader sees the line
+//! that should be whole.
+
+use std::time::{Duration, Instant};
+
+/// The four curves a glide can follow, chosen once for the whole window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Motion {
+    /// Ease-out cubic over 180 ms: the default, and the one that reads as
+    /// weight.
+    Gentle,
+    /// Ease-out quad over 90 ms, for a step that has to feel like typing.
+    Snappy,
+    /// A damped spring over 200 ms, one overshoot, landing exactly.
+    Spring,
+    /// No curve at all over 140 ms: the frames, and nothing else.
+    Linear,
+}
+
+impl Motion {
+    /// Every preset, in the order the Preferences row steps through them.
+    pub const ALL: [Motion; 4] = [
+        Motion::Gentle,
+        Motion::Snappy,
+        Motion::Spring,
+        Motion::Linear,
+    ];
+
+    /// The name the Preferences row shows and `settings.txt` writes.
+    pub fn label(self) -> &'static str {
+        match self {
+            Motion::Gentle => "Gentle",
+            Motion::Snappy => "Snappy",
+            Motion::Spring => "Spring",
+            Motion::Linear => "Linear",
+        }
+    }
+
+    /// Reads a name back, for a `settings.txt` written by hand.
+    ///
+    /// Unknown names fall back to the default rather than failing: a file with
+    /// one row nobody recognises is still a file with eighty others that work.
+    pub fn parse(text: &str) -> Motion {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "snappy" => Motion::Snappy,
+            "spring" => Motion::Spring,
+            "linear" => Motion::Linear,
+            _ => Motion::Gentle,
+        }
+    }
+
+    /// How long a glide between two positions takes.
+    pub fn duration(self) -> Duration {
+        match self {
+            Motion::Gentle => Duration::from_millis(180),
+            Motion::Snappy => Duration::from_millis(90),
+            Motion::Spring => Duration::from_millis(200),
+            Motion::Linear => Duration::from_millis(140),
+        }
+    }
+
+    /// Where the glide stands at `t` of the way through, `t` in `0..=1`.
+    ///
+    /// Values above one are the spring's overshoot; callers clamp the *result*
+    /// to the document, never the curve.
+    pub fn ease(self, t: f32) -> f32 {
+        let t = t.clamp(0.0, 1.0);
+        // A glide that is over is on its destination, exactly. Every arm ends
+        // here, so no curve can land a fraction short of the target.
+        if t >= 1.0 {
+            return 1.0;
+        }
+        match self {
+            Motion::Gentle => 1.0 - (1.0 - t).powi(3),
+            Motion::Snappy => 1.0 - (1.0 - t).powi(2),
+            Motion::Linear => t,
+            // A damped cosine: it leaves zero at full speed, crosses the
+            // target, comes back about six per cent too far, and the `t >= 1`
+            // above is what makes it land. 9 is how quick the first crossing
+            // is (at t = pi/9, a third of the way through) and 8 is how fast
+            // the wobble dies: e^-2.79 is 0.061, which is the six per cent the
+            // test below holds it to.
+            Motion::Spring => 1.0 - (-8.0 * t).exp() * (9.0 * t).cos(),
+        }
+    }
+}
+
+/// A position gliding from where it was to where it is going.
+///
+/// Pure geometry and a start time: the caller owns the frame clock and asks
+/// [`Glide::position`] once per frame. Nothing here requests a repaint, which
+/// is deliberate -- the one bug that has already cost a core in this program is
+/// a deadline that woke the loop with no work behind it.
+#[derive(Debug, Clone, Copy)]
+pub struct Glide {
+    from: f32,
+    to: f32,
+    started: Instant,
+    motion: Motion,
+}
+
+impl Glide {
+    /// Starts a glide from `from` to `to` at `now`.
+    pub fn new(from: f32, to: f32, motion: Motion, now: Instant) -> Glide {
+        Glide {
+            from,
+            to,
+            started: now,
+            motion,
+        }
+    }
+
+    /// Where the glide is going.
+    pub fn target(&self) -> f32 {
+        self.to
+    }
+
+    /// Moves the destination without restarting the clock.
+    ///
+    /// A second wheel notch extends the glide rather than replacing it: the
+    /// curve continues from where it is, and the speed rises to cover the
+    /// longer distance in what is left of the half period. Restarting instead
+    /// would make a fast wheel feel like it was dragging behind, one 180 ms
+    /// sweep per notch.
+    pub fn retarget(&mut self, to: f32) {
+        self.to = to;
+    }
+
+    /// The position at `now`.
+    pub fn position(&self, now: Instant) -> f32 {
+        let duration = self.motion.duration().as_secs_f32();
+        if duration <= 0.0 {
+            return self.to;
+        }
+        let t = now.saturating_duration_since(self.started).as_secs_f32() / duration;
+        let eased = self.motion.ease(t);
+        self.from + (self.to - self.from) * eased
+    }
+
+    /// Whether the glide has arrived, which is when the caller stops asking for
+    /// frames.
+    pub fn is_done(&self, now: Instant) -> bool {
+        now.saturating_duration_since(self.started) >= self.motion.duration()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_curve_starts_at_zero_and_lands_exactly_on_one() {
+        for motion in Motion::ALL {
+            assert_eq!(motion.ease(0.0), 0.0, "{:?} did not start at zero", motion);
+            assert_eq!(
+                motion.ease(1.0),
+                1.0,
+                "{:?} did not land exactly on its target",
+                motion
+            );
+            // Past the end is the end: a caller that overshoots the clock by a
+            // frame must not see the curve carry on.
+            assert_eq!(motion.ease(1.5), 1.0, "{:?} kept going past one", motion);
+        }
+    }
+
+    #[test]
+    fn the_eased_curves_never_go_backwards() {
+        // The spring is the exception and is checked on its own below; these
+        // three are what a reader sees as "smooth" rather than "bouncy".
+        for motion in [Motion::Gentle, Motion::Snappy, Motion::Linear] {
+            let mut last = 0.0;
+            for step in 0..=100 {
+                let value = motion.ease(step as f32 / 100.0);
+                assert!(
+                    value >= last - f32::EPSILON,
+                    "{:?} went backwards at {}",
+                    motion,
+                    step
+                );
+                last = value;
+            }
+        }
+    }
+
+    #[test]
+    fn the_spring_overshoots_and_still_lands() {
+        let mut peak: f32 = 0.0;
+        for step in 0..100 {
+            peak = peak.max(Motion::Spring.ease(step as f32 / 100.0));
+        }
+        assert!(
+            peak > 1.02,
+            "the spring did not overshoot: its peak was {peak}"
+        );
+        assert!(
+            peak < 1.12,
+            "the spring overshot too far: its peak was {peak}"
+        );
+        assert_eq!(Motion::Spring.ease(1.0), 1.0);
+    }
+
+    #[test]
+    fn a_glide_is_on_its_target_when_it_says_it_is_done() {
+        let start = Instant::now();
+        for motion in Motion::ALL {
+            let glide = Glide::new(10.0, 110.0, motion, start);
+            let end = start + motion.duration();
+            assert_eq!(glide.position(start), 10.0, "{:?} did not start", motion);
+            assert_eq!(
+                glide.position(end),
+                110.0,
+                "{:?} did not land on its target",
+                motion
+            );
+            assert!(glide.is_done(end), "{:?} was not done at its own end", motion);
+            assert!(
+                !glide.is_done(start),
+                "{:?} claimed to be done before it started",
+                motion
+            );
+        }
+    }
+
+    #[test]
+    fn retargeting_keeps_the_clock_and_moves_the_destination() {
+        let start = Instant::now();
+        let mut glide = Glide::new(0.0, 100.0, Motion::Gentle, start);
+        let halfway = start + Motion::Gentle.duration() / 2;
+        let before = glide.position(halfway);
+        glide.retarget(300.0);
+        assert_eq!(glide.target(), 300.0);
+        let after = glide.position(halfway);
+        assert!(
+            after > before,
+            "the retarget did not pull the position forward: {before} -> {after}"
+        );
+        assert_eq!(glide.position(start + Motion::Gentle.duration()), 300.0);
+    }
+
+    #[test]
+    fn the_names_round_trip_through_the_settings_file() {
+        for motion in Motion::ALL {
+            assert_eq!(Motion::parse(motion.label()), motion);
+        }
+        // A hand-written file has its own spelling, and an unknown one is not
+        // allowed to make the file unreadable.
+        assert_eq!(Motion::parse("  SNAPPY "), Motion::Snappy);
+        assert_eq!(Motion::parse("wobble"), Motion::Gentle);
+    }
+}

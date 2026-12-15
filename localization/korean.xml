@@ -439,6 +439,13 @@
                 <Item id="Play macro times (a number or `all`):" name="매크로 실행 횟수 (숫자 또는 `all`):"/>
                 <Item id="Character code:" name="문자 코드:"/>
                 <Item id="Minimap" name="미니맵"/>
+                <Item id="Animations" name="애니메이션"/>
+                <Item id="Smooth Scrolling" name="부드러운 스크롤"/>
+                <Item id="Motion" name="모션"/>
+                <Item id="Gentle" name="부드럽게"/>
+                <Item id="Snappy" name="경쾌하게"/>
+                <Item id="Spring" name="스프링"/>
+                <Item id="Linear" name="일정하게"/>
                 <Item id="Replace" name="바꾸기"/>
                 <Item id="Replace All" name="모두 바꾸기"/>
                 <Item id="Replace:" name="바꾸기:"/>

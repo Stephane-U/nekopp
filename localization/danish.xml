@@ -499,6 +499,13 @@
                 <Item id="Folder:" name="Mappe:"/>
                 <Item id="Sel:" name="Mark:"/>
                 <Item id="Minimap" name="Minikort"/>
+                <Item id="Animations" name="Animationer"/>
+                <Item id="Smooth Scrolling" name="Blød rulning"/>
+                <Item id="Motion" name="Bevægelse"/>
+                <Item id="Gentle" name="Blid"/>
+                <Item id="Snappy" name="Kvik"/>
+                <Item id="Spring" name="Fjeder"/>
+                <Item id="Linear" name="Lineær"/>
                 <Item id="Rename to:" name="Omdøb til:"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Op/Ned  Venstre/Højre  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Op/Ned  Venstre/Højre  Enter åbn  Esc luk"/>

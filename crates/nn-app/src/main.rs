@@ -178,6 +178,13 @@ const LEAKED_KEY_GRACE: std::time::Duration = std::time::Duration::from_millis(6
 /// the switch, short enough that nobody sees the old frame first.
 const OCCLUDED_RETRY: std::time::Duration = std::time::Duration::from_millis(120);
 
+/// How often a glide asks for the frame that moves it.
+///
+/// Eight milliseconds is a little over a 120 Hz refresh: the frame is drawn on
+/// the next vsync whatever this says, and asking faster would only queue frames
+/// the display cannot show. Every glide stops asking as soon as it lands.
+const GLIDE_STEP: std::time::Duration = std::time::Duration::from_millis(8);
+
 /// How long a resize has to stop before a wrapped document reflows.
 ///
 /// A width change renumbers every row of a wrapped document, which is a walk
@@ -1176,6 +1183,21 @@ enum ClickUnit {
 }
 
 /// Everything that lives for as long as the window does.
+/// A scroll the window is gliding through instead of jumping to.
+///
+/// The pane is part of it: the wheel scrolls the pane under the pointer, and a
+/// glide that outlived a click into the other pane would move the wrong one.
+/// The tab is too -- a switch mid-glide would move the document that replaced
+/// the one being scrolled.
+struct ScrollGlide {
+    glide: nn_shared::glide::Glide,
+    /// False for the focused pane, true for the second one of a split.
+    other: bool,
+    /// The tab it started on, so a switch ends it instead of moving the new
+    /// document to the old one's position.
+    stamp: u64,
+}
+
 struct State {
     window: Arc<Window>,
     gpu: Gpu,
@@ -1391,6 +1413,9 @@ struct State {
     minimap_drag: bool,
     /// When a held rewrap may run: this long after the last resize step.
     wrap_hold_until: Option<std::time::Instant>,
+    /// The glide in flight, if the window is moving to somewhere rather than
+    /// jumping there.
+    glide: Option<ScrollGlide>,
     /// When the loop owes the window a frame it could not draw earlier.
     ///
     /// A surface that reports itself occluded hands back no image, and on a
@@ -2785,6 +2810,7 @@ impl State {
             drag_drop: None,
             minimap_drag: false,
             wrap_hold_until: None,
+            glide: None,
             repaint_at: None,
             blink_at: std::time::Instant::now(),
             caret_on: true,
@@ -6312,6 +6338,9 @@ impl State {
         if size.width != self.gpu.config.width || size.height != self.gpu.config.height {
             self.resize(size.width, size.height);
         }
+        // A glide moves the text this frame is about to draw, so it is
+        // advanced before anything reads the viewport.
+        self.advance_glide();
         // Whether this frame may reflow: the drag holds it back until the
         // window stops moving, which is what keeps a wrapped file of tens of
         // megabytes from walking itself on every step.
@@ -8884,16 +8913,141 @@ impl State {
             let (_, second) = self.pane_rects();
             let at = (self.cursor.0 as f32, self.cursor.1 as f32);
             if second.is_some_and(|rect| rect.contains(at.0, at.1)) {
-                if let Some(other) = &mut self.other {
-                    let active = other.active;
-                    other.tabs[active].editor.scroll_pixels(dy);
-                }
-                self.window.request_redraw();
+                self.scroll_with_motion(dy, true);
                 return;
             }
         }
-        self.tab_mut().editor.scroll_pixels(dy);
+        self.scroll_with_motion(dy, false);
+    }
+
+    /// Scrolls a pane by `dy` pixels, gliding there when motion is on.
+    ///
+    /// The one place the wheel touches the document: with motion off it is the
+    /// line it always was, and with it on the same call sets a destination and
+    /// asks for the frames that reach it.
+    fn scroll_with_motion(&mut self, dy: f32, other: bool) {
+        let animate = self.settings.animations && self.settings.smooth_scrolling;
+        if !animate {
+            self.glide = None;
+            self.scroll_pane(dy, other);
+            self.window.request_redraw();
+            return;
+        }
+        let now = std::time::Instant::now();
+        let here = self.pane_position(other);
+        // A second notch extends the glide in flight rather than replacing it:
+        // the curve carries on from where the text is, towards the further
+        // destination, and a fast wheel reads as one movement.
+        let base = match &self.glide {
+            Some(glide) if glide.other == other => glide.glide.target(),
+            _ => here,
+        };
+        let max = self.pane_max(other);
+        let to = (base + dy).clamp(0.0, max);
+        let stamp = self.tabs[self.active].stamp;
+        match &mut self.glide {
+            Some(glide) if glide.other == other => glide.glide.retarget(to),
+            _ => {
+                self.glide = Some(ScrollGlide {
+                    glide: nn_shared::glide::Glide::new(here, to, self.settings.motion, now),
+                    other,
+                    stamp,
+                })
+            }
+        }
         self.window.request_redraw();
+        self.repaint_in(GLIDE_STEP);
+    }
+
+    /// Moves the pane a glide belongs to to `pos`.
+    fn pane_scroll_to(&mut self, pos: f32, other: bool) {
+        if other {
+            if let Some(pane) = &mut self.other {
+                let active = pane.active;
+                pane.tabs[active].editor.scroll_to_pixels(pos);
+            }
+        } else {
+            self.tab_mut().editor.scroll_to_pixels(pos);
+        }
+    }
+
+    /// Where the pane stands now, in pixels from its first line.
+    fn pane_position(&mut self, other: bool) -> f32 {
+        if other {
+            match &mut self.other {
+                Some(pane) => {
+                    let active = pane.active;
+                    pane.tabs[active].editor.position_pixels()
+                }
+                None => 0.0,
+            }
+        } else {
+            self.tab_mut().editor.position_pixels()
+        }
+    }
+
+    /// The furthest the pane may stand.
+    fn pane_max(&mut self, other: bool) -> f32 {
+        if other {
+            match &mut self.other {
+                Some(pane) => {
+                    let active = pane.active;
+                    pane.tabs[active].editor.max_pixels()
+                }
+                None => 0.0,
+            }
+        } else {
+            self.tab_mut().editor.max_pixels()
+        }
+    }
+
+    /// Scrolls a pane by `dy` pixels and nothing else: a jump, with no glide
+    /// and no frame asked for.
+    fn scroll_pane(&mut self, dy: f32, other: bool) {
+        if other {
+            if let Some(pane) = &mut self.other {
+                let active = pane.active;
+                pane.tabs[active].editor.scroll_pixels(dy);
+            }
+        } else {
+            self.tab_mut().editor.scroll_pixels(dy);
+        }
+    }
+
+    /// Moves the glide on by one frame, and stops asking when it lands.
+    ///
+    /// Called from the top of a frame: the position it sets is the one that
+    /// frame draws, so the text and the scroll bar cannot disagree.
+    fn advance_glide(&mut self) {
+        let Some(glide) = &self.glide else {
+            return;
+        };
+        let now = std::time::Instant::now();
+        // A tab switch ends the glide: the document that took the old one's
+        // place must not be scrolled to the old one's position.
+        if glide.stamp != self.tabs[self.active].stamp {
+            self.glide = None;
+            return;
+        }
+        let pos = glide.glide.position(now);
+        let other = glide.other;
+        let done = glide.glide.is_done(now);
+        self.pane_scroll_to(pos, other);
+        if done {
+            self.glide = None;
+        } else {
+            self.repaint_in(GLIDE_STEP);
+        }
+    }
+
+    /// Ends a glide where it was going.
+    ///
+    /// Any key or click does this: a caret that arrives where the text is not
+    /// is worse than a jump, and the destination is what the reader asked for.
+    fn stop_glide(&mut self) {
+        if let Some(glide) = self.glide.take() {
+            self.pane_scroll_to(glide.glide.target(), glide.other);
+        }
     }
 
     /// Routes a left-button press to the tab strip or the text area.
@@ -16218,7 +16372,9 @@ impl ApplicationHandler<UserEvent> for App {
             WindowEvent::Resized(_) => {
                 // A wrapped document renumbers its rows on every width, and
                 // that is a walk of the whole file: held while the drag is
-                // still moving, released once it stops.
+                // still moving, released once it stops. A glide in flight
+                // lands first, so the rewrap maps the line it was heading for.
+                state.stop_glide();
                 state.hold_wrap(WRAP_SETTLE);
                 state.window.request_redraw();
             }
@@ -16277,6 +16433,9 @@ impl ApplicationHandler<UserEvent> for App {
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 if event.state == ElementState::Pressed {
+                    // The reader is typing, so the view lands now: a caret
+                    // that arrives where the text is not is a bug report.
+                    state.stop_glide();
                     state.playground.activity(std::time::Instant::now());
                     state.hide_tooltip();
                     // A keystroke shows the caret, whatever half of its blink
@@ -16291,6 +16450,7 @@ impl ApplicationHandler<UserEvent> for App {
                 ..
             } => {
                 if pressed == ElementState::Pressed {
+                    state.stop_glide();
                     state.hide_tooltip();
                     // A click moves the caret, so it shows it too.
                     state.wake_caret();

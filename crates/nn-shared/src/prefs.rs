@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 84;
+pub const ROWS: usize = 87;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -195,6 +195,14 @@ pub enum Row {
     NewLanguage,
     Language,
     Shortcuts,
+    /// The master switch for everything that moves on its own. Off by default,
+    /// and the two rows under it are only on offer while it is on. At the end
+    /// of the list, so every row above keeps the place a key or a test knows.
+    Animations,
+    /// Whether the wheel glides to its destination. A child of the master.
+    SmoothScrolling,
+    /// The curve every glide follows: Gentle, Snappy, Spring or Linear.
+    Motion,
 }
 
 impl Row {
@@ -284,6 +292,9 @@ impl Row {
         Row::NewLanguage,
         Row::Language,
         Row::Shortcuts,
+        Row::Animations,
+        Row::SmoothScrolling,
+        Row::Motion,
     ];
 
     /// The label drawn on the left.
@@ -352,6 +363,12 @@ impl Row {
             Row::SearchHiddenFolders => "Search Hidden Folders",
             Row::SearchDepth => "Search Depth",
             Row::Minimap => "Minimap",
+            // The master, then its two children. The children carry the
+            // prefix so that a search for "Smooth" finds them and a search for
+            // the master finds the group.
+            Row::Animations => "Animations",
+            Row::SmoothScrolling => "Smooth Scrolling",
+            Row::Motion => "Motion",
             Row::Toolbar => "Toolbar",
             // The manual's Customize Toolbar, on the row under the switch that
             // shows the bar: one row for the bar, one for what is on it.
@@ -463,6 +480,19 @@ impl Row {
         }
     }
 
+    /// Whether this row is one of the ones `Animations` has to be on for.
+    ///
+    /// The dialog keeps these out of the list it offers while the master is
+    /// off, so the submenu appears when it is turned on rather than sitting
+    /// greyed under a switch that does nothing. Their values are still read
+    /// and written: turning the master back on brings them back as they were.
+    pub fn needs_animations(self) -> bool {
+        matches!(
+            self,
+            Row::SmoothScrolling | Row::Motion
+        )
+    }
+
     /// Whether the row is a switch rather than a number.
     ///
     /// The theme is not one: it has fifty values, and a switch would have to
@@ -477,6 +507,8 @@ impl Row {
                 | Row::AutoCloseTags
                 | Row::SearchHiddenFolders
                 | Row::Minimap
+                | Row::Animations
+                | Row::SmoothScrolling
                 | Row::Toolbar
                 | Row::HideMenuBar
                 | Row::MenuButtons
@@ -673,6 +705,9 @@ pub fn value_of_for(
         Row::SearchHiddenFolders => on_off(settings.search_hidden),
         Row::SearchDepth => format!("{}", settings.search_depth),
         Row::Minimap => on_off(settings.minimap),
+        Row::Animations => on_off(settings.animations),
+        Row::SmoothScrolling => on_off(settings.smooth_scrolling),
+        Row::Motion => tr(settings.motion.label()).to_string(),
         Row::Toolbar => on_off(settings.toolbar),
         // How many buttons are hidden, because the row is a way into a list
         // rather than a value: "Edit..." says nothing about what was edited
@@ -1022,6 +1057,19 @@ pub fn adjust_for(
                 depth.clamp(i32::from(MIN_SEARCH_DEPTH), i32::from(MAX_SEARCH_DEPTH)) as u8;
         }
         Row::Minimap => settings.minimap = !settings.minimap,
+        Row::Animations => settings.animations = !settings.animations,
+        Row::SmoothScrolling => settings.smooth_scrolling = !settings.smooth_scrolling,
+        // A choice of four, not a switch: none of them is another's off
+        // position, and the row steps through them like the caret's shape.
+        Row::Motion => {
+            let all = crate::glide::Motion::ALL;
+            let at = all
+                .iter()
+                .position(|motion| *motion == settings.motion)
+                .unwrap_or(0) as i32;
+            let next = (at + delta).rem_euclid(all.len() as i32) as usize;
+            settings.motion = all[next];
+        }
         Row::Toolbar => settings.toolbar = !settings.toolbar,
         Row::HideMenuBar => settings.hide_menu_bar = !settings.hide_menu_bar,
         Row::MenuButtons => settings.menu_buttons = !settings.menu_buttons,

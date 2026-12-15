@@ -490,6 +490,13 @@
                 <Item id="Folder:" name="Mapp:"/>
                 <Item id="Sel:" name="Mark:"/>
                 <Item id="Minimap" name="Minikarta"/>
+                <Item id="Animations" name="Animeringar"/>
+                <Item id="Smooth Scrolling" name="Mjuk rullning"/>
+                <Item id="Motion" name="Rörelse"/>
+                <Item id="Gentle" name="Mjuk"/>
+                <Item id="Snappy" name="Kvick"/>
+                <Item id="Spring" name="Fjäder"/>
+                <Item id="Linear" name="Linjär"/>
                 <Item id="bad regex" name="ogiltigt reguljärt uttryck"/>
                 <Item id="Open" name="Öppna"/>
                 <Item id="Open:" name="Öppna:"/>

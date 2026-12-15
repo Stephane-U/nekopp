@@ -143,12 +143,36 @@ impl Viewport {
     /// file, the viewport was scrolled while its height was still zero, and the
     /// clamp let the last line sit at the top with nothing below it.
     pub fn scroll_pixels(&mut self, dy: f32, total_lines: usize) {
+        let pos = self.position_pixels() + dy;
+        self.scroll_to_pixels(pos, total_lines);
+    }
+
+    /// Where the pane stands in the document, in pixels from the first line.
+    ///
+    /// `first_line` is the whole part of it and `top_offset` the fraction, so
+    /// this is the one number a glide moves: two positions and a curve need no
+    /// more than that, and the split back into line and offset happens in
+    /// [`Viewport::scroll_to_pixels`].
+    pub fn position_pixels(&self) -> f32 {
+        self.first_line as f32 * self.line_height + self.top_offset
+    }
+
+    /// The furthest the pane may stand, in pixels.
+    pub fn max_pixels(&self, total_lines: usize) -> f32 {
+        self.max_first_line(total_lines) as f32 * self.line_height
+    }
+
+    /// Moves the pane to `pos` pixels from the first line, clamped to the
+    /// document.
+    ///
+    /// The clamp is here rather than at the caller because every scroll path
+    /// ends up describing a position, and a spring that overshoots must bounce
+    /// off the end of the file instead of past it.
+    pub fn scroll_to_pixels(&mut self, pos: f32, total_lines: usize) {
         if total_lines == 0 {
             return;
         }
-        let max = self.max_first_line(total_lines) as f32 * self.line_height;
-        let pos =
-            (self.first_line as f32 * self.line_height + self.top_offset + dy).clamp(0.0, max);
+        let pos = pos.clamp(0.0, self.max_pixels(total_lines));
         let lines = (pos / self.line_height).floor();
         self.first_line = lines as usize;
         self.top_offset = pos - lines * self.line_height;
@@ -258,6 +282,45 @@ mod tests {
             char_width: 8.0,
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_position_in_pixels_round_trips() {
+        // The glide moves one number, and that number is what `first_line`
+        // and `top_offset` say together. If they disagreed by a fraction, a
+        // settled glide would be drawn half a pixel off.
+        let mut v = vp();
+        for pos in [0.0_f32, 0.5, 19.9, 20.0, 137.25, 400.0] {
+            v.scroll_to_pixels(pos, 1000);
+            assert!(
+                (v.position_pixels() - pos).abs() < 0.01,
+                "asked for {pos}, stood at {}",
+                v.position_pixels()
+            );
+        }
+    }
+
+    #[test]
+    fn a_position_outside_the_document_is_clamped_to_it() {
+        let mut v = vp();
+        v.scroll_to_pixels(-80.0, 1000);
+        assert_eq!(v.position_pixels(), 0.0);
+        // The far end is the last page, not the last line: the same clamp the
+        // wheel and the scroll bar already obey.
+        let max = v.max_pixels(1000);
+        v.scroll_to_pixels(max + 500.0, 1000);
+        assert_eq!(v.position_pixels(), max);
+    }
+
+    #[test]
+    fn scrolling_by_pixels_is_the_relative_form_of_the_same_move() {
+        let mut a = vp();
+        let mut b = vp();
+        a.scroll_pixels(57.0, 1000);
+        b.scroll_to_pixels(57.0, 1000);
+        assert_eq!(a.position_pixels(), b.position_pixels());
+        assert_eq!(a.first_line, b.first_line);
+        assert_eq!(a.top_offset, b.top_offset);
     }
 
     #[test]

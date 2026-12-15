@@ -1012,6 +1012,19 @@ pub struct Settings {
     pub scroll_after_reload: bool,
     /// Whether the minimap is shown.
     pub minimap: bool,
+    /// Whether anything in the window moves on its own: the master switch.
+    ///
+    /// Off by default, so an existing settings file keeps the window it had.
+    /// On, the rows under it decide which effects are wanted; off, the window
+    /// behaves as if motion had never been added, whatever those rows hold.
+    pub animations: bool,
+    /// Whether the wheel glides to where it is going instead of jumping.
+    ///
+    /// A child of `animations`: it holds its value while the master is off, so
+    /// turning the master back on does not have to be set up again.
+    pub smooth_scrolling: bool,
+    /// The curve and duration every glide uses.
+    pub motion: crate::glide::Motion,
     /// Whether the toolbar is shown.
     pub toolbar: bool,
     /// The labels of the toolbar's buttons the reader has hidden, in the
@@ -1564,6 +1577,9 @@ impl Default for Settings {
             auto_close_tags: true,
             scroll_after_reload: false,
             minimap: true,
+            animations: false,
+            smooth_scrolling: true,
+            motion: crate::glide::Motion::Gentle,
             toolbar: true,
             toolbar_hidden: Vec::new(),
             hide_menu_bar: false,
@@ -1815,6 +1831,9 @@ impl Settings {
                 "scroll_after_reload" => settings.scroll_after_reload = value == "on",
                 "toolbar_hidden" => settings.toolbar_hidden.push(value.to_string()),
                 "minimap" => settings.minimap = value == "on",
+                "animations" => settings.animations = value == "on",
+                "smooth_scrolling" => settings.smooth_scrolling = value == "on",
+                "motion" => settings.motion = crate::glide::Motion::parse(value),
                 "toolbar" => settings.toolbar = value == "on",
                 "hide_menu_bar" => settings.hide_menu_bar = value == "on",
                 "menu_buttons" => settings.menu_buttons = value == "on",
@@ -2094,6 +2113,12 @@ impl Settings {
             on_off(self.scroll_after_reload)
         ));
         out.push_str(&format!("minimap {}\n", on_off(self.minimap)));
+        out.push_str(&format!("animations {}\n", on_off(self.animations)));
+        out.push_str(&format!(
+            "smooth_scrolling {}\n",
+            on_off(self.smooth_scrolling)
+        ));
+        out.push_str(&format!("motion {}\n", self.motion.label()));
         // One line per hidden button, sorted and deduplicated, so the file is
         // stable however the dialog was worked: a reader who hides the same
         // button twice by hand gets one line rather than two.
@@ -2341,6 +2366,38 @@ mod tests {
     fn the_defaults_round_trip() {
         let settings = Settings::default();
         assert_eq!(Settings::parse(&settings.render()), settings);
+    }
+
+    #[test]
+    fn the_motion_settings_survive_the_file() {
+        // Default is off, and off has to mean off in the file too: a build that
+        // turned motion on for someone who never asked would be the shape of
+        // bug this row exists to avoid.
+        let settings = Settings::default();
+        assert!(!settings.animations);
+        assert!(settings.smooth_scrolling);
+        assert_eq!(settings.motion, crate::glide::Motion::Gentle);
+
+        let mut changed = Settings::default();
+        changed.animations = true;
+        changed.smooth_scrolling = false;
+        changed.motion = crate::glide::Motion::Spring;
+        let text = changed.render();
+        assert!(text.contains("animations on"), "{text}");
+        assert!(text.contains("smooth_scrolling off"), "{text}");
+        assert!(text.contains("motion Spring"), "{text}");
+        assert_eq!(Settings::parse(&text), changed);
+
+        // A name nobody knows falls back to the default rather than making the
+        // whole file unreadable.
+        let odd = text.replace("motion Spring", "motion wobble");
+        assert_eq!(
+            Settings::parse(&odd).motion,
+            crate::glide::Motion::Gentle,
+            "an unknown curve did not fall back"
+        );
+        // And the rest of the file still reads.
+        assert!(Settings::parse(&odd).animations);
     }
 
     #[test]

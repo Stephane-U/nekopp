@@ -3689,6 +3689,9 @@ Notepad++ page this build implements.
 | Search Hidden Folders | On or off: whether find-in-files walks into folders whose name starts with a dot | Off |
 | Search Depth | How many folders deep find-in-files walks, 1 to 64 | 24 |
 | Minimap | On or off | On |
+| Animations | On or off: the master switch for everything that moves. The two rows under it are only on the list while it is on | Off |
+| Smooth Scrolling | On or off: whether the wheel glides to its destination instead of jumping there | On |
+| Motion | Gentle, Snappy, Spring or Linear: the curve and duration a glide uses | Gentle |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4017,6 +4020,35 @@ answers in the order the rows were marked, so the file clicked last is the one i
 front. The portal answers in an order of its own choosing -- normally the
 listing's, so the last name in the answer wins -- and there is no way to ask a
 portal which file was clicked last.
+
+
+### Motion
+
+Everything that moves is behind one switch. `Animations` is off by default,
+and while it is off the rows under it are not on the list at all -- not greyed,
+not stepped over, absent -- and the window behaves exactly as it did before
+motion existed. Turning it on puts `Smooth Scrolling` and `Motion` under it, and
+their values are kept while it is off, so switching it back on restores the
+setup instead of resetting it.
+
+`Smooth Scrolling` makes the wheel glide: a notch sets a destination and the
+view travels there in 90 to 200 milliseconds instead of jumping, and a second
+notch before it lands extends the destination rather than starting again.
+`Motion` is the curve, and the distance is not a setting -- a choice of four is
+a choice a reader can make, a pair of numbers is not:
+
+| Preset | Curve | Duration |
+|---|---|---|
+| Gentle | ease-out cubic | 180 ms |
+| Snappy | ease-out quad | 90 ms |
+| Spring | damped spring, one overshoot of about six per cent | 200 ms |
+| Linear | none | 140 ms |
+
+A glide always lands exactly on its destination, the spring included, and it
+clamps at the first and last line instead of bouncing off them. Any key, any
+click and any resize ends it where it was going: a caret that arrives where the
+text is not would be worse than a jump.
+
 
 ## Sessions, Backups and Crash Recovery
 

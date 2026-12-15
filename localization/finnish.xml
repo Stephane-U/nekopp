@@ -446,6 +446,13 @@
                 <Item id="Zoom Out" name="Loitonna"/>
                 <Item id="Character code:" name="Merkkikoodi:"/>
                 <Item id="Minimap" name="Minikartta"/>
+                <Item id="Animations" name="Animaatiot"/>
+                <Item id="Smooth Scrolling" name="Pehmeä vieritys"/>
+                <Item id="Motion" name="Liike"/>
+                <Item id="Gentle" name="Pehmeä"/>
+                <Item id="Snappy" name="Nopea"/>
+                <Item id="Spring" name="Jousi"/>
+                <Item id="Linear" name="Lineaarinen"/>
                 <Item id="Edit..." name="Muokkaa..."/>
                 <Item id="Rename to:" name="Nimeä uudelleen:"/>
                 <Item id="On" name="Päällä"/>

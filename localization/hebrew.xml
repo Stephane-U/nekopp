@@ -465,6 +465,13 @@
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="למעלה/למטה  שמאלה/ימינה  Enter לפתוח  Esc לסגור"/>
                 <Item id="On" name="מופעל"/>
                 <Item id="Minimap" name="מיני־מפה"/>
+                <Item id="Animations" name="אנימציות"/>
+                <Item id="Smooth Scrolling" name="גלילה חלקה"/>
+                <Item id="Motion" name="תנועה"/>
+                <Item id="Gentle" name="עדין"/>
+                <Item id="Snappy" name="זריז"/>
+                <Item id="Spring" name="קפיץ"/>
+                <Item id="Linear" name="לינארי"/>
                 <Item id="Go to line:" name="מעבר לשורה:"/>
                 <Item id="Verbose" name="מפורט"/>
                 <Item id="Sync Horizontal Scroll" name="סנכרון גלילה אופקית"/>

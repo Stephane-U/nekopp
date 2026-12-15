@@ -472,6 +472,13 @@
                 <Item id="Rename to:" name="Μετονομασία σε:"/>
                 <Item id="length:" name="μήκος:"/>
                 <Item id="Minimap" name="Μίνι χάρτης"/>
+                <Item id="Animations" name="Κινήσεις"/>
+                <Item id="Smooth Scrolling" name="Ομαλή κύλιση"/>
+                <Item id="Motion" name="Κίνηση"/>
+                <Item id="Gentle" name="Απαλή"/>
+                <Item id="Snappy" name="Γρήγορη"/>
+                <Item id="Spring" name="Ελατήριο"/>
+                <Item id="Linear" name="Γραμμική"/>
                 <Item id="Date time format:" name="Μορφή ημερομηνίας και ώρας:"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Πάνω/Κάτω  Αριστερά/Δεξιά  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Πάνω/Κάτω  Αριστερά/Δεξιά  Enter ανοίγει  Esc κλείνει"/>

@@ -483,6 +483,13 @@
                 <Item id="Export theme to:" name="Экспорт темы в:"/>
                 <Item id="Character code:" name="Код символа:"/>
                 <Item id="Minimap" name="Мини-карта"/>
+                <Item id="Animations" name="Анимации"/>
+                <Item id="Smooth Scrolling" name="Плавная прокрутка"/>
+                <Item id="Motion" name="Движение"/>
+                <Item id="Gentle" name="Мягкое"/>
+                <Item id="Snappy" name="Быстрое"/>
+                <Item id="Spring" name="Пружина"/>
+                <Item id="Linear" name="Линейное"/>
                 <Item id="Find" name="Найти"/>
                 <Item id="Find in projects:" name="Найти в проектах:"/>
                 <Item id="Find in files:" name="Найти в файлах:"/>

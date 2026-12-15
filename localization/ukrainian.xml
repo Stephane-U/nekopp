@@ -495,6 +495,13 @@
                 <Item id="Play which macro (0 = the recording):" name="Який макрос виконати (0 = запис):"/>
                 <Item id="Play macro times (a number or `all`):" name="Кількість виконань макросу (число або `all`):"/>
                 <Item id="Minimap" name="Міні-карта"/>
+                <Item id="Animations" name="Анімації"/>
+                <Item id="Smooth Scrolling" name="Плавне прокручування"/>
+                <Item id="Motion" name="Рух"/>
+                <Item id="Gentle" name="М'який"/>
+                <Item id="Snappy" name="Жвавий"/>
+                <Item id="Spring" name="Пружина"/>
+                <Item id="Linear" name="Лінійний"/>
                 <Item id="bad regex" name="Невірний регулярний вираз"/>
                 <Item id="None" name="Немає"/>
                 <Item id="no match" name="Немає збігів"/>

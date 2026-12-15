@@ -467,6 +467,13 @@
                 <Item id="Simple" name="Jednoduchý"/>
                 <Item id="Character code:" name="Kódování znaků:"/>
                 <Item id="Minimap" name="Minimapa"/>
+                <Item id="Animations" name="Animace"/>
+                <Item id="Smooth Scrolling" name="Plynulé posouvání"/>
+                <Item id="Motion" name="Pohyb"/>
+                <Item id="Gentle" name="Jemné"/>
+                <Item id="Snappy" name="Svižné"/>
+                <Item id="Spring" name="Pružina"/>
+                <Item id="Linear" name="Přímé"/>
                 <Item id="Load session:" name="Načíst relaci:"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Nahoru/Dolů  Vlevo/Vpravo  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Nahoru/Dolů  Vlevo/Vpravo  Enter otevřít  Esc zavřít"/>

@@ -437,6 +437,13 @@
                 <Item id="Col:" name="Kol.:"/>
                 <Item id="Backup on Save" name="Kopia zapasowa przy zapisie"/>
                 <Item id="Minimap" name="Minimapa"/>
+                <Item id="Animations" name="Animacje"/>
+                <Item id="Smooth Scrolling" name="Płynne przewijanie"/>
+                <Item id="Motion" name="Ruch"/>
+                <Item id="Gentle" name="Łagodny"/>
+                <Item id="Snappy" name="Żwawy"/>
+                <Item id="Spring" name="Sprężyna"/>
+                <Item id="Linear" name="Liniowy"/>
                 <Item id="bad regex" name="nieprawidłowe wyrażenie regularne"/>
                 <Item id="Play which macro (0 = the recording):" name="Odtwórz które makro (0 = nagranie):"/>
                 <Item id="Play macro times (a number or `all`):" name="Odtwórz makro razy (liczba lub `all`):"/>

@@ -507,6 +507,13 @@
                 <Item id="Search Depth" name="Profondità di ricerca"/>
                 <Item id="length:" name="lunghezza:"/>
                 <Item id="Minimap" name="Minimappa"/>
+                <Item id="Animations" name="Animazioni"/>
+                <Item id="Smooth Scrolling" name="Scorrimento fluido"/>
+                <Item id="Motion" name="Movimento"/>
+                <Item id="Gentle" name="Delicato"/>
+                <Item id="Snappy" name="Rapido"/>
+                <Item id="Spring" name="Molla"/>
+                <Item id="Linear" name="Lineare"/>
                 <Item id="Edit..." name="Modifica..."/>
                 <Item id="Built-in browser" name="Navigatore integrato"/>
                 <Item id="no match" name="nessuna corrispondenza"/>

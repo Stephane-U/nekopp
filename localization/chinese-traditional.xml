@@ -523,6 +523,13 @@
                 <Item id="System dialog" name="系統對話方塊"/>
                 <Item id="Edit..." name="編輯..."/>
                 <Item id="Minimap" name="縮圖"/>
+                <Item id="Animations" name="動畫"/>
+                <Item id="Smooth Scrolling" name="平滑捲動"/>
+                <Item id="Motion" name="動效"/>
+                <Item id="Gentle" name="柔和"/>
+                <Item id="Snappy" name="俐落"/>
+                <Item id="Spring" name="彈跳"/>
+                <Item id="Linear" name="線性"/>
                 <Item id="Zoom Out" name="縮小"/>
                 <Item id="Autosave" name="自動儲存"/>
                 <Item id="Remember Inaccessible Files" name="保留無法存取的檔案"/>

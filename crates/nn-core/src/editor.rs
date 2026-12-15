@@ -2244,6 +2244,23 @@ impl Editor {
         self.viewport.scroll_pixels(dy, total);
     }
 
+    /// Where the pane stands in the document, in pixels from the first line.
+    pub fn position_pixels(&self) -> f32 {
+        self.viewport.position_pixels()
+    }
+
+    /// Moves the pane to a position in pixels, clamped to the document.
+    pub fn scroll_to_pixels(&mut self, pos: f32) {
+        let total = self.doc.visible_line_count();
+        self.viewport.scroll_to_pixels(pos, total);
+    }
+
+    /// The furthest the pane may stand, in pixels.
+    pub fn max_pixels(&mut self) -> f32 {
+        let total = self.doc.visible_line_count();
+        self.viewport.max_pixels(total)
+    }
+
     /// Scrolls by `delta` lines, positive meaning down.
     pub fn scroll_lines(&mut self, delta: i64) {
         let total = self.doc.visible_line_count();

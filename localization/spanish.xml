@@ -521,6 +521,13 @@
                 <Item id="lines:" name="Líneas:"/>
                 <Item id="length:" name="Longitud:"/>
                 <Item id="Minimap" name="Minimapa"/>
+                <Item id="Animations" name="Animaciones"/>
+                <Item id="Smooth Scrolling" name="Desplazamiento suave"/>
+                <Item id="Motion" name="Movimiento"/>
+                <Item id="Gentle" name="Suave"/>
+                <Item id="Snappy" name="Ágil"/>
+                <Item id="Spring" name="Muelle"/>
+                <Item id="Linear" name="Lineal"/>
                 <Item id="Built-in browser" name="Navegador integrado"/>
                 <Item id="None" name="Ninguno"/>
                 <Item id="Preferences" name="Preferencias"/>

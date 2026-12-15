@@ -496,6 +496,13 @@
                 <Item id="length:" name="Länge:"/>
                 <Item id="Run Multiple Macros" name="Mehrere Makros ausführen"/>
                 <Item id="Minimap" name="Minikarte"/>
+                <Item id="Animations" name="Animationen"/>
+                <Item id="Smooth Scrolling" name="Weiches Scrollen"/>
+                <Item id="Motion" name="Bewegung"/>
+                <Item id="Gentle" name="Sanft"/>
+                <Item id="Snappy" name="Zügig"/>
+                <Item id="Spring" name="Feder"/>
+                <Item id="Linear" name="Linear"/>
                 <Item id="Open" name="Öffnen"/>
                 <Item id="Open:" name="Öffnen:"/>
                 <Item id="Folder:" name="Ordner:"/>
