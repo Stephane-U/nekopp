@@ -392,6 +392,11 @@ pub struct Renderer {
     fade_sampler: wgpu::Sampler,
     /// When the cross-fade in flight started, if any.
     fade_started: Option<std::time::Instant>,
+    /// Our own glyph drawing, and the line the comparison puts through it.
+    glyphs: crate::glyphs::GlyphRenderer,
+    glyph_demo: Option<cosmic_text::Buffer>,
+    /// Whether the hidden comparison is on: `NPP_GLYPH_DEMO=1` at launch.
+    glyph_demo_on: bool,
     /// The target's format, for the textures the fade reads and writes.
     format: wgpu::TextureFormat,
     /// Whether frames are being kept for a cross-fade.
@@ -585,6 +590,9 @@ impl Renderer {
             fade_uniform,
             fade_sampler,
             fade_started: None,
+            glyphs: crate::glyphs::GlyphRenderer::new(device, format),
+            glyph_demo: None,
+            glyph_demo_on: std::env::var("NPP_GLYPH_DEMO").is_ok_and(|value| value != "0"),
             format,
             keep_frames: false,
         }
@@ -1277,6 +1285,43 @@ impl Renderer {
                 }
             }
         }
+        // The comparison the plan asks for, when `NPP_GLYPH_DEMO` is set: one
+        // line drawn twice, once by glyphon and once by us, an inch apart. The
+        // two are the same buffer, so any difference is the drawing and not the
+        // shaping.
+        if self.glyph_demo_on {
+            let demo = self.glyph_demo.get_or_insert_with(|| {
+                let mut buffer = cosmic_text::Buffer::new(
+                    &mut self.font_system,
+                    cosmic_text::Metrics::new(15.0, 20.0),
+                );
+                buffer.set_text(
+                    "The quick brown fox jumps over the lazy dog 0123456789",
+                    &cosmic_text::Attrs::new().family(cosmic_text::Family::Monospace),
+                    cosmic_text::Shaping::Advanced,
+                    None,
+                );
+                // `set_text` only marks the buffer dirty in cosmic-text 0.19;
+                // without this the layout has no runs and there is nothing to
+                // rasterise.
+                buffer.shape_until_scroll(&mut self.font_system, false);
+                buffer
+            });
+            areas.push(glyphon::TextArea {
+                buffer: demo,
+                left: 40.0,
+                top: 300.0,
+                scale: 1.0,
+                bounds: glyphon::TextBounds {
+                    left: 0,
+                    top: 0,
+                    right: width as i32,
+                    bottom: height as i32,
+                },
+                default_color: theme.foreground.to_cosmic(),
+                custom_glyphs: &[],
+            });
+        }
         if show_menu {
             areas.extend(faded(menu.text_areas(width, ui, &theme), chrome_alpha));
         }
@@ -1418,6 +1463,74 @@ impl Renderer {
             if let Err(err) = self.text_renderer.render(&self.atlas, &self.viewport, &mut pass) {
                 eprintln!("npp: menu render failed: {err:?}");
             }
+            drop(pass);
+            queue.submit(Some(encoder.finish()));
+        }
+
+        // The other half of the comparison: the same buffer through our own
+        // atlas, our own pipeline and our own projection, drawn under glyphon's
+        // copy. Nothing else in the window goes through it yet.
+        if self.glyph_demo_on {
+            self.glyphs.begin();
+            self.glyphs.set_projection(
+                queue,
+                crate::glyphs::Projection::ortho(width, height),
+            );
+            let colour = theme.foreground.to_linear();
+            // The buffer's layout is read before the cache is borrowed: the two
+            // live in this struct, and the rasteriser needs it mutably.
+            let mut placed = Vec::new();
+            if let Some(demo) = &self.glyph_demo {
+                if let Some(run) = demo.layout_runs().next() {
+                    for glyph in run.glyphs {
+                        placed.push(glyph.physical((40.0, 332.0 + run.line_y), 1.0));
+                    }
+                }
+            }
+            for glyph in placed {
+                let Some(image) = self.swash_cache.get_image(&mut self.font_system, glyph.cache_key)
+                else {
+                    continue;
+                };
+                if image.content != cosmic_text::SwashContent::Mask {
+                    continue;
+                }
+                let placement = image.placement;
+                if placement.width == 0 || placement.height == 0 {
+                    continue;
+                }
+                let rect = [
+                    glyph.x as f32 + placement.left as f32,
+                    glyph.y as f32 - placement.top as f32,
+                    placement.width as f32,
+                    placement.height as f32,
+                ];
+                let coverage = image.data.clone();
+                let (w, h) = (placement.width, placement.height);
+                self.glyphs
+                    .place(&coverage, w, h, rect, [colour[0], colour[1], colour[2], 1.0]);
+            }
+            self.glyphs.upload(device, queue);
+            let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("glyph demo"),
+            });
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("glyph demo pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: target,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Load,
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            self.glyphs.draw(&mut pass);
             drop(pass);
             queue.submit(Some(encoder.finish()));
         }
