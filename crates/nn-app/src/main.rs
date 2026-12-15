@@ -11737,7 +11737,7 @@ impl State {
     /// Prints the build and environment details a bug report needs.
     fn debug_info(&mut self) {
         println!("Neko++ debug info");
-        println!("  version: {}", env!("CARGO_PKG_VERSION"));
+        println!("  version: {}", nn_app::version::label());
         println!("  target: {}", std::env::consts::ARCH);
         println!("  os: {}", std::env::consts::OS);
         println!("  config: {:?}", nn_app::paths::config_dir());
@@ -16857,7 +16857,7 @@ fn main() {
         return;
     }
     if args.version {
-        println!("Neko++ {}", env!("CARGO_PKG_VERSION"));
+        println!("{}", nn_app::version::label());
         return;
     }
     // A call is not a launch. It needs the window that is already running, it

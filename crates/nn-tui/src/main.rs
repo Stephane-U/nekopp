@@ -108,7 +108,12 @@ fn main() {
         return;
     }
     if args.version {
-        println!("npp-tui {}", env!("CARGO_PKG_VERSION"));
+        // The commit as well as the number: between two releases the number is
+        // the same in every build, and the question is always which build.
+        match nn_shared::version::COMMIT {
+            "unknown" => println!("npp-tui {}", nn_shared::version::NUMBER),
+            commit => println!("npp-tui {} ({commit})", nn_shared::version::NUMBER),
+        }
         return;
     }
 

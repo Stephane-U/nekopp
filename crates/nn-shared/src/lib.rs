@@ -182,6 +182,7 @@ pub mod ghost;
 pub mod runfield;
 pub mod runlog;
 pub mod tabcolour;
+pub mod version;
 pub mod vocabulary;
 pub mod tabs;
 pub mod theme;

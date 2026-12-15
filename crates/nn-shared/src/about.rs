@@ -50,7 +50,7 @@ pub const LINK_URL: &str = "https://fr.linkedin.com/in/stephane-urdy-05b2729";
 /// them would push the box past the width of a small window.
 pub fn lines() -> Vec<String> {
     vec![
-        format!("Neko++ {}", env!("CARGO_PKG_VERSION")),
+        crate::version::label(),
         String::new(),
         "A GPU-rendered text editor".to_string(),
         String::new(),
@@ -72,7 +72,7 @@ mod tests {
     #[test]
     fn the_lines_name_the_version_and_carry_the_notice() {
         let lines = lines();
-        assert_eq!(lines[0], format!("Neko++ {}", env!("CARGO_PKG_VERSION")));
+        assert_eq!(lines[0], crate::version::label());
         // The notice the licence asks an interactive program to show, which is why
         // this box exists at all in a program with no console.
         let text = lines.join("\n");

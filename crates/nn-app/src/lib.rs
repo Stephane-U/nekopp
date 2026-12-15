@@ -95,6 +95,7 @@ pub mod toolbar;
 pub mod toolbarlist;
 pub mod tooltip;
 pub mod vector;
+pub mod version;
 pub mod view;
 
 pub use about::AboutBox;

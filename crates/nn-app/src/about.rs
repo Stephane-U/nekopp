@@ -506,7 +506,7 @@ mod tests {
         about.open();
         assert_eq!(
             about.lines().first().map(String::as_str),
-            Some(format!("Neko++ {}", env!("CARGO_PKG_VERSION")).as_str()),
+            Some(crate::version::label().as_str()),
         );
     }
 
@@ -551,7 +551,7 @@ mod tests {
         about.open();
         assert_eq!(
             about.lines()[0],
-            format!("Neko++ {}", env!("CARGO_PKG_VERSION"))
+            crate::version::label()
         );
     }
 
