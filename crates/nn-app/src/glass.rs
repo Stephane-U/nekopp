@@ -92,6 +92,10 @@ const GLASS_SHADER: &str = r#"
 struct Camera {
     projection: mat4x4<f32>,
     resolution: vec4<f32>,
+    // The page quad, for the one pass that draws a whole frame.
+    rect: vec4<f32>,
+    // `x` is the page's opacity.
+    extra: vec4<f32>,
 };
 
 @group(0) @binding(0) var blurred: texture_2d<f32>;
@@ -130,6 +134,35 @@ fn vs_main(@builtin(vertex_index) vi: u32, instance: Instance) -> VsOut {
     out.tint = instance.tint;
     out.opacity = instance.opacity;
     return out;
+}
+
+// The page that is turning: one quad of a whole frame, through the camera.
+@vertex
+fn vs_page(@builtin(vertex_index) vi: u32) -> VsOut {
+    var corners = array<vec2<f32>, 6>(
+        vec2<f32>(0.0, 0.0),
+        vec2<f32>(1.0, 0.0),
+        vec2<f32>(0.0, 1.0),
+        vec2<f32>(1.0, 0.0),
+        vec2<f32>(1.0, 1.0),
+        vec2<f32>(0.0, 1.0),
+    );
+    let corner = corners[vi];
+    let pixel = camera.rect.xy + corner * camera.rect.zw;
+    var out: VsOut;
+    out.position = camera.projection * vec4<f32>(pixel, 0.0, 1.0);
+    out.uv = pixel / camera.resolution.xy;
+    out.tint = vec4<f32>(camera.extra.x, 0.0, 0.0, 0.0);
+    out.opacity = camera.extra.x;
+    return out;
+}
+
+@fragment
+fn fs_page(in: VsOut) -> @location(0) vec4<f32> {
+    // The frame as it was, sharp: a page turn is the page itself leaving, not a
+    // picture of it softened.
+    let page = textureSample(blurred, blurred_sampler, in.uv);
+    return vec4<f32>(page.rgb, in.tint.x);
 }
 
 @fragment
@@ -173,6 +206,8 @@ pub struct GlassRenderer {
     flat: wgpu::Buffer,
     steep: wgpu::Buffer,
     glass_pipeline: wgpu::RenderPipeline,
+    /// The same layout and the same camera, drawing a whole frame instead.
+    page_pipeline: wgpu::RenderPipeline,
     glass_layout: wgpu::BindGroupLayout,
     camera: wgpu::Buffer,
     sampler: wgpu::Sampler,
@@ -308,7 +343,7 @@ impl GlassRenderer {
         });
         let camera = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("glass camera"),
-            size: 96,
+            size: 112,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -368,6 +403,31 @@ impl GlassRenderer {
             multiview_mask: None,
             cache: None,
         });
+        let page_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("page turn pipeline"),
+            layout: Some(&glass_geometry),
+            vertex: wgpu::VertexState {
+                module: &glass_shader,
+                entry_point: Some("vs_page"),
+                compilation_options: Default::default(),
+                buffers: &[],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &glass_shader,
+                entry_point: Some("fs_page"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
         let capacity = 32;
         let instances = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("glass instances"),
@@ -381,6 +441,7 @@ impl GlassRenderer {
             flat,
             steep,
             glass_pipeline,
+            page_pipeline,
             glass_layout,
             camera,
             sampler,
@@ -575,6 +636,67 @@ impl GlassRenderer {
         }
     }
 
+    /// Draws a whole frame -- the page that was there -- as one quad.
+    ///
+    /// `rect` is the part of the window the frame is cut to, `projection` what
+    /// folds it, and `alpha` how much of it is left: the leaf fades as it goes
+    /// edge-on.
+    pub fn draw_page(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        pass: &mut wgpu::RenderPass<'_>,
+        frame: &wgpu::TextureView,
+        rect: [f32; 4],
+        projection: crate::glyphs::Projection,
+        alpha: f32,
+        size: (f32, f32),
+    ) {
+        if alpha <= 0.0 || rect[2] <= 0.0 || rect[3] <= 0.0 {
+            return;
+        }
+        self.set_camera(queue, projection, size, rect, alpha);
+        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("page turn"),
+            layout: &self.glass_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(frame),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: self.camera.as_entire_binding(),
+                },
+            ],
+        });
+        pass.set_pipeline(&self.page_pipeline);
+        pass.set_bind_group(0, &bind, &[]);
+        pass.draw(0..6, 0..1);
+    }
+
+    /// Writes the camera: the projection, the window, and the page quad.
+    fn set_camera(
+        &self,
+        queue: &wgpu::Queue,
+        projection: crate::glyphs::Projection,
+        size: (f32, f32),
+        rect: [f32; 4],
+        alpha: f32,
+    ) {
+        let mut camera = [0.0f32; 28];
+        camera[..16].copy_from_slice(&projection.0);
+        camera[16] = size.0;
+        camera[17] = size.1;
+        camera[20..24].copy_from_slice(&rect);
+        camera[24] = alpha;
+        queue.write_buffer(&self.camera, 0, bytemuck::cast_slice(&camera));
+    }
+
     /// Sends this frame's panels and the camera to the GPU.
     pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: (f32, f32)) {
         if self.queued.len() as u32 > self.capacity {
@@ -591,11 +713,7 @@ impl GlassRenderer {
         }
         queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(&self.queued));
         let projection = crate::glyphs::Projection::ortho(size.0, size.1);
-        let mut camera = [0.0f32; 24];
-        camera[..16].copy_from_slice(&projection.0);
-        camera[16] = size.0;
-        camera[17] = size.1;
-        queue.write_buffer(&self.camera, 0, bytemuck::cast_slice(&camera));
+        self.set_camera(queue, projection, size, [0.0; 4], 1.0);
     }
 
     /// Draws the panels queued between `from` and `to`.

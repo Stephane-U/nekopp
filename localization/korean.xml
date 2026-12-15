@@ -459,6 +459,7 @@
                 <Item id="Grain" name="입자"/>
                 <Item id="Caret Glow" name="캐럿 광채"/>
                 <Item id="Chrome Opacity" name="인터페이스 불투명도"/>
+                <Item id="Page Turn in 3D" name="3D 페이지 넘김"/>
                 <Item id="Tilted Panels" name="기울어진 패널"/>
                 <Item id="Scroll Motion Blur" name="스크롤 모션 블러"/>
                 <Item id="Backdrop Blur" name="배경 흐림"/>

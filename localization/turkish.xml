@@ -513,6 +513,7 @@
                 <Item id="Grain" name="Gren"/>
                 <Item id="Caret Glow" name="İmleç parıltısı"/>
                 <Item id="Chrome Opacity" name="Arayüz opaklığı"/>
+                <Item id="Page Turn in 3D" name="3B sayfa çevirme"/>
                 <Item id="Tilted Panels" name="Eğik paneller"/>
                 <Item id="Scroll Motion Blur" name="Kaydırma hareket bulanıklığı"/>
                 <Item id="Backdrop Blur" name="Arka plan bulanıklığı"/>

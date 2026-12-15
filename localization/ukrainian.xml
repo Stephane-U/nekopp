@@ -515,6 +515,7 @@
                 <Item id="Grain" name="Зерно"/>
                 <Item id="Caret Glow" name="Світіння курсора"/>
                 <Item id="Chrome Opacity" name="Прозорість інтерфейсу"/>
+                <Item id="Page Turn in 3D" name="Перегортання у 3D"/>
                 <Item id="Tilted Panels" name="Похилі панелі"/>
                 <Item id="Scroll Motion Blur" name="Змаз під час прокручування"/>
                 <Item id="Backdrop Blur" name="Розмиття тла"/>

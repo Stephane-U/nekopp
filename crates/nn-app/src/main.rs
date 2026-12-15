@@ -191,6 +191,9 @@ const GLIDE_STEP: std::time::Duration = std::time::Duration::from_millis(8);
 /// chrome that arrives over a third of a second is a dialog, not a panel.
 const PANEL_SLIDE: std::time::Duration = std::time::Duration::from_millis(180);
 
+/// How long a page takes to turn, in milliseconds.
+const PAGE_TURN: std::time::Duration = std::time::Duration::from_millis(220);
+
 /// How far a panel leans when it arrives, in degrees.
 ///
 /// Twelve is as far as it goes without the title strip reading as a trapezoid: a
@@ -1697,6 +1700,12 @@ struct State {
     /// and when it began.
     pane_fade: Option<(f32, f32, f32, f32, std::time::Instant)>,
     panel_slides: Vec<(Panel, std::time::Instant)>,
+    /// The page that is turning: when it started, and which way it goes.
+    ///
+    /// A page turn is not a glide: the view jumps to the new page on the frame
+    /// the key arrives, and what moves is the page that was there, folding away
+    /// over the new one.
+    page_turn: Option<(std::time::Instant, f32)>,
     panels_shown: Vec<Panel>,
     dock_drag: Option<DockDrag>,
     /// What the pointer was over when the drag began: the panel's thickness on
@@ -2945,6 +2954,7 @@ impl State {
             pane_washes: (0.0, 0.0),
             pane_fade: None,
             panel_slides: Vec::new(),
+            page_turn: None,
             panels_shown: Vec::new(),
             dock_drag: None,
             dock_grab: (0.0, 0.0, 0.0),
@@ -6454,8 +6464,14 @@ impl State {
         // moment a dialog opens: the frame a dialog covers is the one from
         // before it opened, and there would be nothing to blur without it.
         let glass = self.settings.visual_effects && self.settings.glass;
+        // The page that turns is the frame that was on screen, so a turn needs
+        // the kept frame as much as a fade does.
+        let turn = self.settings.animations && self.settings.page_turn;
         self.renderer.set_keep_frames(
-            (self.settings.animations && self.settings.cross_fade) || motion_blur || glass,
+            (self.settings.animations && self.settings.cross_fade)
+                || motion_blur
+                || glass
+                || turn,
         );
         // A frame of the page left behind while the text glides, and nothing at
         // all once it stops: a still window pays for none of it.
@@ -6621,6 +6637,7 @@ impl State {
         let pane_washes = self.pane_dims();
         let panel_washes = self.panel_washes();
         let panel_tilt = self.leaning_panel();
+        let page_turn = self.page_turn();
         let chrome_alpha = self.settings.chrome_alpha();
         let backdrop_glass = glass && self.overlay_glass();
         // One `PaneRef` per pane, built from disjoint field borrows so the
@@ -6695,6 +6712,7 @@ impl State {
             self.settings.visual_effects && self.settings.panel_shadows,
             backdrop_glass,
             panel_tilt,
+            page_turn,
         );
         self.gpu.queue.present(frame);
         // A cross-fade is drawn over several frames, so it asks for the next one
@@ -8800,7 +8818,26 @@ impl State {
             // the eye, so with motion on it is one the view glides to: the
             // position before is kept, and the frames carry it to the position
             // the move produced.
-            let glide = if self.settings.animations && !shift && Self::glides_after(motion) {
+            // A page turn is the gesture, not the glide: the view jumps and the
+            // page that was there is what moves.
+            let turning = self.settings.animations
+                && self.settings.page_turn
+                && !shift
+                && matches!(motion, nn_core::editor::Motion::PageUp | nn_core::editor::Motion::PageDown);
+            // A page gesture measures where the view was before and after, so
+            // the turn is of the page that actually left and not of a page the
+            // key did not ask for: a Page Down with the caret in the middle
+            // moves the caret and not the page, and there is nothing to turn.
+            let before = if turning {
+                Some(self.pane_position(false))
+            } else {
+                None
+            };
+            let glide = if self.settings.animations
+                && !shift
+                && !turning
+                && Self::glides_after(motion)
+            {
                 Some(self.pane_position(false))
             } else {
                 None
@@ -8812,6 +8849,21 @@ impl State {
                 // Moving the caret is the "move" half of Begin/End Select, so the
                 // marker has to survive it; only a fresh click clears it.
                 self.edit(Step::Move(motion, shift), |ed| ed.move_caret(motion, shift));
+            }
+            if let Some(before) = before {
+                // The page that left is drawn where it was: the view fell by
+                // `dy`, so the old text comes back by the same amount as it
+                // folds away over the new one.
+                // Where the old page has to be drawn to be where it was: the
+                // view fell by `after - before`, so the old text comes back by
+                // the same amount.
+                let dy = self.pane_position(false) - before;
+                // A leaf that turns for a single line is not a page turn: below
+                // half a page this is a scroll and the glide is what it wants.
+                if dy.abs() >= self.view.text_height() * 0.5 {
+                    self.page_turn = Some((std::time::Instant::now(), dy));
+                    self.window.request_redraw();
+                }
             }
             if let Some(before) = glide {
                 let after = self.pane_position(false);
@@ -12411,6 +12463,21 @@ impl State {
         }
         let left = 1.0 - t;
         Some((*panel, PANEL_TILT * left * left))
+    }
+
+    /// How far through the page turn this frame is.
+    ///
+    /// Ends by itself, and asks for the frames it needs while it lasts: a
+    /// window nobody is touching pays nothing once the page has landed.
+    fn page_turn(&mut self) -> Option<f32> {
+        let (start, _) = self.page_turn?;
+        let t = (start.elapsed().as_secs_f32() / PAGE_TURN.as_secs_f32()).clamp(0.0, 1.0);
+        if t >= 1.0 {
+            self.page_turn = None;
+            return None;
+        }
+        self.repaint_in(std::time::Duration::from_millis(8));
+        Some(t)
     }
 
     fn panel_progress(&self, panel: Panel) -> Option<f32> {

@@ -510,6 +510,7 @@
                 <Item id="Grain" name="Korn"/>
                 <Item id="Caret Glow" name="Markörglöd"/>
                 <Item id="Chrome Opacity" name="Genomskinlighet för gränssnittet"/>
+                <Item id="Page Turn in 3D" name="Sidvändning i 3D"/>
                 <Item id="Tilted Panels" name="Lutande paneler"/>
                 <Item id="Scroll Motion Blur" name="Rörelseoskärpa vid rullning"/>
                 <Item id="Backdrop Blur" name="Bakgrundsoskärpa"/>

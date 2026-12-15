@@ -541,6 +541,7 @@
                 <Item id="Grain" name="Grano"/>
                 <Item id="Caret Glow" name="Resplandor del cursor"/>
                 <Item id="Chrome Opacity" name="Opacidad de la interfaz"/>
+                <Item id="Page Turn in 3D" name="Pasar página en 3D"/>
                 <Item id="Tilted Panels" name="Paneles inclinados"/>
                 <Item id="Scroll Motion Blur" name="Desenfoque de desplazamiento"/>
                 <Item id="Backdrop Blur" name="Desenfoque del fondo"/>

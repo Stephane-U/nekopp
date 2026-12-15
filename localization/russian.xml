@@ -503,6 +503,7 @@
                 <Item id="Grain" name="Зерно"/>
                 <Item id="Caret Glow" name="Свечение курсора"/>
                 <Item id="Chrome Opacity" name="Прозрачность интерфейса"/>
+                <Item id="Page Turn in 3D" name="Перелистывание в 3D"/>
                 <Item id="Tilted Panels" name="Наклонные панели"/>
                 <Item id="Scroll Motion Blur" name="Смаз при прокрутке"/>
                 <Item id="Backdrop Blur" name="Размытие фона"/>

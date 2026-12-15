@@ -533,6 +533,7 @@
                 <Item id="Grain" name="Granulație"/>
                 <Item id="Caret Glow" name="Strălucirea cursorului"/>
                 <Item id="Chrome Opacity" name="Opacitatea interfeței"/>
+                <Item id="Page Turn in 3D" name="Întoarcere de pagină 3D"/>
                 <Item id="Tilted Panels" name="Panouri înclinate"/>
                 <Item id="Scroll Motion Blur" name="Estompare la derulare"/>
                 <Item id="Backdrop Blur" name="Estomparea fundalului"/>

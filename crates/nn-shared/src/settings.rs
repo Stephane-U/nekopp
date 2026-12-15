@@ -1063,6 +1063,11 @@ pub struct Settings {
     /// Never below 85: a menu is a thing you read, and a menu you can read the
     /// document through is a menu that has stopped being one.
     pub chrome_opacity: u8,
+    /// Whether Page Up and Page Down turn the page in three dimensions.
+    ///
+    /// A child of `animations`: the view jumps to the new page and the page that
+    /// was there folds away over it, which is a gesture and not a scroll.
+    pub page_turn: bool,
     /// Whether a panel leans back as it arrives and settles flat.
     ///
     /// A child of `animations`, because it is motion and it happens inside the
@@ -1680,6 +1685,7 @@ impl Default for Settings {
             pane_fade: true,
             transition: crate::glide::Transition::Slide,
             chrome_opacity: 100,
+            page_turn: true,
             tilted_panels: true,
             glass: true,
             motion_blur: true,
@@ -1961,6 +1967,7 @@ impl Settings {
                 "panel_slide" => settings.panel_slide = value == "on",
                 "pane_fade" => settings.pane_fade = value == "on",
                 "transition" => settings.transition = crate::glide::Transition::parse(value),
+                "page_turn" => settings.page_turn = value == "on",
                 "tilted_panels" => settings.tilted_panels = value == "on",
                 "glass" => settings.glass = value == "on",
                 "motion_blur" => settings.motion_blur = value == "on",
@@ -2268,6 +2275,7 @@ impl Settings {
         out.push_str(&format!("pane_fade {}\n", on_off(self.pane_fade)));
         out.push_str(&format!("transition {}\n", self.transition.label()));
         out.push_str(&format!("chrome_opacity {}\n", self.chrome_opacity));
+        out.push_str(&format!("page_turn {}\n", on_off(self.page_turn)));
         out.push_str(&format!("tilted_panels {}\n", on_off(self.tilted_panels)));
         out.push_str(&format!("glass {}\n", on_off(self.glass)));
         out.push_str(&format!("motion_blur {}\n", on_off(self.motion_blur)));
@@ -2575,6 +2583,7 @@ mod tests {
         changed.pane_fade = false;
         changed.transition = crate::glide::Transition::Zoom;
         changed.chrome_opacity = 90;
+        changed.page_turn = false;
         changed.tilted_panels = false;
         changed.glass = false;
         changed.motion_blur = false;
@@ -2590,6 +2599,7 @@ mod tests {
         assert!(text.contains("pane_fade off"), "{text}");
         assert!(text.contains("transition Zoom"), "{text}");
         assert!(text.contains("chrome_opacity 90"), "{text}");
+        assert!(text.contains("page_turn off"), "{text}");
         assert!(text.contains("tilted_panels off"), "{text}");
         assert!(text.contains("glass off"), "{text}");
         assert!(text.contains("motion_blur off"), "{text}");

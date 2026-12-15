@@ -3706,6 +3706,7 @@ Notepad++ page this build implements.
 | Grain | On or off: whether the page carries a grain of scanlines | On |
 | Caret Glow | On or off: whether the caret has a light around it | On |
 | Chrome Opacity | 85 % to 100 % in steps of five, wrapping at either end: how opaque the menu bar, the dropdowns, the tooltips, the docks and the status bar are | 100 % |
+| Page Turn in 3D | On or off: whether Page Up and Page Down turn the page, the old one folding away over the new | On |
 | Tilted Panels | On or off: whether a panel leans back a few degrees as it arrives and settles flat | On |
 | Backdrop Blur | On or off: whether the window behind a dialog, a dropdown or a floating panel is blurred, and drawn under it as glass | On |
 | Scroll Motion Blur | On or off: whether a document that is gliding leaves a fifth of the previous frame behind it | On |
@@ -4204,6 +4205,14 @@ from that colour rather than from per-span colours. The dialogs are left out:
 a box of text with the document showing through it is harder to read for no
 gain, and the veil is lifted the moment the overlay reaches them. The floor is
 85 per cent, which is where a menu stops being readable as a menu.
+
+`Page Turn in 3D` is Page Up and Page Down as a page and not a scroll: the view
+jumps to the new page on the frame the key arrives, and the page that was there
+folds up about the top of the text and fades out over 220 ms. The leaf is a copy
+of the frame that was on screen when the turn began -- copied once, because the
+frame kept for the cross-fade is rewritten every frame and a leaf that folded a
+picture of itself would never run out of leaves. A page key that moves the caret
+without moving the view is not a page turn and keeps the ordinary glide.
 
 `Tilted Panels` is the first row drawn through a projection of our own. A panel
 that is arriving leans back twelve degrees about its own middle and settles flat

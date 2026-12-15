@@ -1231,6 +1231,7 @@ fn main() {
             false,
             false,
             None,
+            None,
         );
     }
     let _ = device.poll(wgpu::PollType::wait_indefinitely());
@@ -1521,6 +1522,7 @@ fn main() {
             false,
             false,
             None,
+            None,
         );
         let _ = device.poll(wgpu::PollType::wait_indefinitely());
         dump_frame(&device, &queue, &texture, width, height, path);
@@ -1739,6 +1741,7 @@ fn measure(
             1.0,
             false,
             false,
+            None,
             None,
         );
         let _ = device.poll(wgpu::PollType::wait_indefinitely());

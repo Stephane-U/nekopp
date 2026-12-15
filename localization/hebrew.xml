@@ -485,6 +485,7 @@
                 <Item id="Grain" name="גרעין"/>
                 <Item id="Caret Glow" name="הילת סמן"/>
                 <Item id="Chrome Opacity" name="אטימות ממשק"/>
+                <Item id="Page Turn in 3D" name="דפדוף תלת-ממדי"/>
                 <Item id="Tilted Panels" name="חלוניות מוטות"/>
                 <Item id="Scroll Motion Blur" name="טשטוש תנועה בגלילה"/>
                 <Item id="Backdrop Blur" name="טשטוש רקע"/>

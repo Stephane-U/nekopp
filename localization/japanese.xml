@@ -520,6 +520,7 @@
                 <Item id="Grain" name="粒子"/>
                 <Item id="Caret Glow" name="キャレットの光"/>
                 <Item id="Chrome Opacity" name="インターフェースの不透明度"/>
+                <Item id="Page Turn in 3D" name="3D ページめくり"/>
                 <Item id="Tilted Panels" name="パネルの傾き"/>
                 <Item id="Scroll Motion Blur" name="スクロールのモーションブラー"/>
                 <Item id="Backdrop Blur" name="背景のぼかし"/>

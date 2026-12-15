@@ -550,6 +550,7 @@
                 <Item id="Grain" name="颗粒"/>
                 <Item id="Caret Glow" name="光标光晕"/>
                 <Item id="Chrome Opacity" name="界面不透明度"/>
+                <Item id="Page Turn in 3D" name="3D 翻页"/>
                 <Item id="Tilted Panels" name="倾斜面板"/>
                 <Item id="Scroll Motion Blur" name="滚动动态模糊"/>
                 <Item id="Backdrop Blur" name="背景模糊"/>

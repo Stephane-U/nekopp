@@ -311,10 +311,14 @@ fn place_areas(
     swash_cache: &mut cosmic_text::SwashCache,
     areas: &[TextArea<'_>],
     dy: f32,
+    alpha: f32,
 ) -> usize {
         let mut placed = Vec::new();
         for area in areas {
-            let colour = linear(area.default_color);
+            let mut colour = linear(area.default_color);
+            // The page that is turning fades as it goes: a leaf that vanishes
+            // edge-on is a leaf nobody saw leave.
+            colour[3] *= alpha;
             let bounds = [
                 area.bounds.left.max(0) as f32,
                 area.bounds.top.max(0) as f32,
@@ -545,6 +549,13 @@ pub struct Renderer {
     /// The rectangles of a panel that is leaning, drawn after the flat ones and
     /// through a projection of their own.
     late: crate::quad::QuadRenderer,
+    /// The page that is turning: a copy of the frame taken when the turn began,
+    /// folded away over the new page. Copied once, because the kept frame is
+    /// rewritten every frame and a leaf that folded a picture of itself would
+    /// never run out of leaves.
+    page_frame: Option<(wgpu::Texture, wgpu::TextureView)>,
+    /// Whether the leaf for the turn in flight has been copied yet.
+    page_leaf: bool,
     glyph_demo: Option<cosmic_text::Buffer>,
     /// Whether the hidden comparison is on: `NPP_GLYPH_DEMO=1` at launch.
     glyph_demo_on: bool,
@@ -764,6 +775,8 @@ impl Renderer {
             glyphs: crate::glyphs::GlyphRenderer::new(device, format),
             glass: crate::glass::GlassRenderer::new(device, format),
             late: crate::quad::QuadRenderer::new(device, format),
+            page_frame: None,
+            page_leaf: false,
             glyph_demo: None,
             glyph_demo_on: std::env::var("NPP_GLYPH_DEMO").is_ok_and(|value| value != "0"),
             format,
@@ -963,6 +976,7 @@ impl Renderer {
         panel_shadows: bool,
         backdrop_glass: bool,
         panel_tilt: Option<(Panel, f32)>,
+        page_turn: Option<f32>,
     ) {
         // The playground is not a layer over the window: it replaces it. Taking
         // the whole frame rather than drawing over the editor is what lets the
@@ -1270,7 +1284,27 @@ impl Renderer {
         // The panel that is leaning this frame, and the projection its batch is
         // drawn through: a few degrees about its own middle, settling every frame
         // until it is flat.
-        let leaning = panel_tilt.and_then(|(panel, angle)| {
+        // The page that is turning: the frame as it was, folded up about the top
+        // of the text and faded out. The leaf is a copy of the frame that was on
+        // screen when the turn began.
+        let turning = page_turn.map(|t| {
+            let angle = 88.0 * t;
+            let pivot = panes_top;
+            // An eye a page and a bit away: the fold reads as a leaf and not as
+            // a wall, and the near edge never reaches the divide by zero.
+            let eye = (panes_height * 1.2).max(1.0);
+            (
+                crate::glyphs::Projection::ortho(width, height).tilt_about(
+                    -angle, width, height, pivot, eye,
+                ),
+                (1.0 - t * t).clamp(0.0, 1.0),
+            )
+        });
+        // One glyph camera a frame, and the page turn is the one that matters.
+        let leaning = if turning.is_some() {
+            None
+        } else {
+            panel_tilt.and_then(|(panel, angle)| {
             if angle.abs() < 0.01 {
                 return None;
             }
@@ -1291,7 +1325,8 @@ impl Renderer {
                 angle, width, height, pivot, eye,
             );
             Some((panel, area, projection))
-        });
+            })
+        };
         push_dock_frames(
             &mut self.quads,
             &mut self.late,
@@ -1623,6 +1658,7 @@ impl Renderer {
             queue,
             leaning
                 .map(|(_, _, projection)| projection)
+                .or(turning.map(|(projection, _)| projection))
                 .unwrap_or_else(|| crate::glyphs::Projection::ortho(width, height)),
         );
         if let Some((_, _, projection)) = leaning {
@@ -1635,8 +1671,62 @@ impl Renderer {
                 swash_cache,
                 ..
             } = self;
-            place_areas(glyphs, font_system, swash_cache, &leaning_areas, 0.0);
+            place_areas(glyphs, font_system, swash_cache, &leaning_areas, 0.0, 1.0);
             self.glyphs.upload(device, queue);
+        }
+
+        // The leaf is the frame that was there when the turn began, copied once:
+        // the kept frame is rewritten every frame, so folding it directly would
+        // fold a picture of the fold.
+        let mut leaf = None;
+        if let (Some(_), Some(kept)) = (turning, &self.kept_frame) {
+            let size = target_texture.size();
+            let stale = self
+                .page_frame
+                .as_ref()
+                .is_none_or(|(texture, _)| texture.size() != size);
+            if stale || !self.page_leaf {
+                let texture = device.create_texture(&wgpu::TextureDescriptor {
+                    label: Some("page turn"),
+                    size,
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: self.format,
+                    usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                    view_formats: &[],
+                });
+                let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+                self.page_frame = Some((texture, view));
+            }
+            if let Some((texture, _)) = &self.page_frame {
+                let mut copy = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("page turn copy"),
+                });
+                copy.copy_texture_to_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &kept.texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    wgpu::TexelCopyTextureInfo {
+                        texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    size,
+                );
+                queue.submit(Some(copy.finish()));
+                self.page_leaf = true;
+            }
+        }
+        if turning.is_none() {
+            self.page_leaf = false;
+        }
+        if self.page_leaf {
+            leaf = self.page_frame.as_ref().map(|(_, view)| view);
         }
 
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -1665,6 +1755,22 @@ impl Renderer {
             }
             if let Err(err) = self.text_renderer.render(&self.atlas, &self.viewport, &mut pass) {
                 eprintln!("npp: text render failed: {err:?}");
+            }
+            if let (Some(view), Some((projection, alpha))) = (leaf, turning) {
+                // The leaf is a picture of the whole window, so the scissor
+                // glyphon left behind is not the one it is drawn under either.
+                let size = target_texture.size();
+                pass.set_scissor_rect(0, 0, size.width, size.height);
+                self.glass.draw_page(
+                    device,
+                    queue,
+                    &mut pass,
+                    view,
+                    [editor_area.x, panes_top, editor_area.width, panes_height],
+                    projection,
+                    alpha,
+                    (width, height),
+                );
             }
             if leaning.is_some() {
                 // glyphon leaves its own scissor behind, the union of the areas

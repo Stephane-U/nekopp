@@ -1707,7 +1707,7 @@ mod tests {
         prefs.set_selected(at);
         assert!(prefs.adjust(1));
         assert!(prefs.settings().visual_effects);
-        assert_eq!(prefs.rows_on_offer().len(), short + 9);
+        assert_eq!(prefs.rows_on_offer().len(), short + 10);
         assert!(prefs.rows_on_offer().contains(&Row::WindowOpacity));
     }
 
