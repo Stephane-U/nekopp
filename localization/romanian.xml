@@ -519,6 +519,8 @@
                 <Item id="Inertia" name="Inerție"/>
                 <Item id="Smooth Menus" name="Meniuri fluide"/>
                 <Item id="Theme Fade" name="Tranziție de temă"/>
+                <Item id="Visual Effects" name="Efecte vizuale"/>
+                <Item id="Window Opacity" name="Opacitatea ferestrei"/>
                 <Item id="Gentle" name="Blând"/>
                 <Item id="Snappy" name="Rapid"/>
                 <Item id="Spring" name="Arc"/>

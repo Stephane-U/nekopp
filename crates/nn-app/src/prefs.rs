@@ -1083,6 +1083,11 @@ impl Preferences {
         if !self.settings.animations {
             visible.retain(|row| !row.needs_animations());
         }
+        // And the same rule for the second master, which is off unless someone
+        // asked for it too.
+        if !self.settings.visual_effects {
+            visible.retain(|row| !row.needs_visual_effects());
+        }
         self.visible = visible;
         self.selected = 0;
         self.first_row = 0;
@@ -1110,7 +1115,7 @@ impl Preferences {
         // The master decides whether its children are in the list at all, so
         // the list is rebuilt and the highlight stays on the switch that just
         // moved it -- not on row zero, which is the theme.
-        if changed && row == Row::Animations {
+        if changed && matches!(row, Row::Animations | Row::VisualEffects) {
             self.refilter_rows();
             if let Some(at) = self.visible.iter().position(|held| *held == row) {
                 self.selected = at;
@@ -1645,6 +1650,7 @@ mod tests {
     fn open_full(prefs: &mut Preferences) {
         prefs.open(&Settings {
             animations: true,
+            visual_effects: true,
             ..Settings::default()
         });
     }
@@ -1672,6 +1678,30 @@ mod tests {
         prefs.open(&settings);
         assert!(prefs.is_open());
         assert_eq!(prefs.settings(), &settings);
+    }
+
+    #[test]
+    fn the_opacity_row_waits_for_the_visual_effects_switch() {
+        // A child of a master switch that is off is not offered, and its value
+        // stays in the file: the rule the animations rows already follow. The
+        // switch itself stays in the list, or there would be no way back.
+        let mut prefs = dialog();
+        prefs.open(&Settings::default());
+        assert!(!prefs.rows_on_offer().contains(&Row::WindowOpacity));
+        assert!(prefs.rows_on_offer().contains(&Row::VisualEffects));
+        // The animations master is off in the defaults too, so the count is
+        // not `ROWS`: it grows by this one row when the switch is turned on.
+        let short = prefs.rows_on_offer().len();
+        let at = prefs
+            .rows_on_offer()
+            .iter()
+            .position(|row| *row == Row::VisualEffects)
+            .expect("the switch");
+        prefs.set_selected(at);
+        assert!(prefs.adjust(1));
+        assert!(prefs.settings().visual_effects);
+        assert_eq!(prefs.rows_on_offer().len(), short + 1);
+        assert!(prefs.rows_on_offer().contains(&Row::WindowOpacity));
     }
 
     #[test]

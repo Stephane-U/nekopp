@@ -499,6 +499,8 @@
                 <Item id="Inertia" name="Eylemsizlik"/>
                 <Item id="Smooth Menus" name="Yumuşak menüler"/>
                 <Item id="Theme Fade" name="Tema geçişi"/>
+                <Item id="Visual Effects" name="Görsel efektler"/>
+                <Item id="Window Opacity" name="Pencere opaklığı"/>
                 <Item id="Gentle" name="Yumuşak"/>
                 <Item id="Snappy" name="Çevik"/>
                 <Item id="Spring" name="Yay"/>

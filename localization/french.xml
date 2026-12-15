@@ -514,6 +514,8 @@
                 <Item id="Inertia" name="Inertie"/>
                 <Item id="Smooth Menus" name="Menus fluides"/>
                 <Item id="Theme Fade" name="Fondu de thème"/>
+                <Item id="Visual Effects" name="Effets visuels"/>
+                <Item id="Window Opacity" name="Opacité de la fenêtre"/>
                 <Item id="Gentle" name="Doux"/>
                 <Item id="Snappy" name="Vif"/>
                 <Item id="Spring" name="Ressort"/>

@@ -452,6 +452,8 @@
                 <Item id="Inertia" name="Hitaus"/>
                 <Item id="Smooth Menus" name="Sulavat valikot"/>
                 <Item id="Theme Fade" name="Teeman häivytys"/>
+                <Item id="Visual Effects" name="Visuaaliset tehosteet"/>
+                <Item id="Window Opacity" name="Ikkunan peittävyys"/>
                 <Item id="Gentle" name="Pehmeä"/>
                 <Item id="Snappy" name="Nopea"/>
                 <Item id="Spring" name="Jousi"/>

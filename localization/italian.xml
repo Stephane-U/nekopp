@@ -513,6 +513,8 @@
                 <Item id="Inertia" name="Inerzia"/>
                 <Item id="Smooth Menus" name="Menu fluidi"/>
                 <Item id="Theme Fade" name="Dissolvenza tema"/>
+                <Item id="Visual Effects" name="Effetti visivi"/>
+                <Item id="Window Opacity" name="Opacità della finestra"/>
                 <Item id="Gentle" name="Delicato"/>
                 <Item id="Snappy" name="Rapido"/>
                 <Item id="Spring" name="Molla"/>

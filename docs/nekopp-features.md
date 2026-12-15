@@ -3689,12 +3689,14 @@ Notepad++ page this build implements.
 | Search Hidden Folders | On or off: whether find-in-files walks into folders whose name starts with a dot | Off |
 | Search Depth | How many folders deep find-in-files walks, 1 to 64 | 24 |
 | Minimap | On or off | On |
-| Animations | On or off: the master switch for everything that moves. The two rows under it are only on the list while it is on | Off |
+| Animations | On or off: the master switch for everything that moves. The rows under it are only on the list while it is on | Off |
 | Smooth Scrolling | On or off: whether the wheel glides to its destination instead of jumping there | On |
 | Motion | Gentle, Snappy, Spring or Linear: the curve and duration a glide uses | Gentle |
 | Inertia | On or off: whether a flick of the wheel coasts on after the last notch | Off |
 | Smooth Menus | On or off: whether a dropdown slides and fades into place instead of appearing | On |
 | Theme Fade | On or off: whether a palette swap fades from the old colours to the new ones | On |
+| Visual Effects | On or off: the master switch for the effects the windowing system draws for us. The row under it is only on the list while it is on | Off |
+| Window Opacity | 50 % to 100 % in steps of five, wrapping at the bottom: how much of the desktop shows through the window | 100 % |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4079,6 +4081,33 @@ clamps at the first and last line instead of bouncing off them. Any key, any
 click and any resize ends it where it was going: a caret that arrives where the
 text is not would be worse than a jump. The coast is a glide like any other, so
 a click during it stops it dead.
+
+
+### Visual Effects
+
+The second master switch, and the same rule: `Visual Effects` is off by default,
+the rows under it are not on the list while it is off, and their values are kept
+as they were. Unlike `Animations` it is not about time -- it is about work the
+window can ask something else to do, and the first such row costs no frame at
+all.
+
+`Window Opacity` makes the window see-through. It is not a shader and not a
+blend pass: the compositor already draws every window over the desktop, and X11
+has one property, `_NET_WM_WINDOW_OPACITY`, that says how much of the window to
+show. Setting it is one round trip to the X server when the row moves, and
+nothing per frame afterwards, which is why it is the first visual effect in the
+list. The value offered is 50 % to 100 %: below about half the text stops
+reading whatever the palette, and a window nobody can read is not a setting.
+
+The property is written at startup and whenever the row or its master switch
+changes, and 100 % writes the opaque value rather than removing the property, so
+a compositor that was restarted finds the window as it should be. There is no
+equivalent on Wayland, where the decision belongs to the compositor and a client
+cannot ask for it; the request is dropped there rather than pretended, which
+means the row does nothing under a Wayland session. Nothing else in the editor
+changes with it -- the text is drawn opaque, into a window the compositor then
+blends -- so the font, the palette and the caret are the ones the other rows
+gave.
 
 
 ## Sessions, Backups and Crash Recovery

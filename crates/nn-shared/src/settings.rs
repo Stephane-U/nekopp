@@ -1034,6 +1034,15 @@ pub struct Settings {
     pub smooth_menus: bool,
     /// Whether a palette swap fades from the old colours to the new ones.
     pub theme_fade: bool,
+    /// The second master: everything the GPU draws that does not move.
+    ///
+    /// Off by default, like `animations`, and with its own children.
+    pub visual_effects: bool,
+    /// How much of the desktop shows through the window, in per cent.
+    ///
+    /// 100 is opaque. The compositor does the blending, so this costs nothing
+    /// per frame; see `nn_app::opacity`.
+    pub window_opacity: u8,
     /// Whether the toolbar is shown.
     pub toolbar: bool,
     /// The labels of the toolbar's buttons the reader has hidden, in the
@@ -1592,6 +1601,8 @@ impl Default for Settings {
             inertia: false,
             smooth_menus: true,
             theme_fade: true,
+            visual_effects: false,
+            window_opacity: 100,
             toolbar: true,
             toolbar_hidden: Vec::new(),
             hide_menu_bar: false,
@@ -1849,6 +1860,10 @@ impl Settings {
                 "inertia" => settings.inertia = value == "on",
                 "smooth_menus" => settings.smooth_menus = value == "on",
                 "theme_fade" => settings.theme_fade = value == "on",
+                "visual_effects" => settings.visual_effects = value == "on",
+                "window_opacity" => {
+                    settings.window_opacity = value.parse::<u8>().unwrap_or(100).min(100)
+                }
                 "toolbar" => settings.toolbar = value == "on",
                 "hide_menu_bar" => settings.hide_menu_bar = value == "on",
                 "menu_buttons" => settings.menu_buttons = value == "on",
@@ -2137,6 +2152,11 @@ impl Settings {
         out.push_str(&format!("inertia {}\n", on_off(self.inertia)));
         out.push_str(&format!("smooth_menus {}\n", on_off(self.smooth_menus)));
         out.push_str(&format!("theme_fade {}\n", on_off(self.theme_fade)));
+        out.push_str(&format!(
+            "visual_effects {}\n",
+            on_off(self.visual_effects)
+        ));
+        out.push_str(&format!("window_opacity {}\n", self.window_opacity));
         // One line per hidden button, sorted and deduplicated, so the file is
         // stable however the dialog was worked: a reader who hides the same
         // button twice by hand gets one line rather than two.
@@ -2411,6 +2431,8 @@ mod tests {
         assert!(text.contains("inertia on"), "{text}");
         assert!(text.contains("smooth_menus off"), "{text}");
         assert!(text.contains("theme_fade off"), "{text}");
+        assert!(text.contains("visual_effects off"), "{text}");
+        assert!(text.contains("window_opacity 100"), "{text}");
         assert_eq!(Settings::parse(&text), changed);
 
         // A name nobody knows falls back to the default rather than making the

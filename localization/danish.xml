@@ -505,6 +505,8 @@
                 <Item id="Inertia" name="Træghed"/>
                 <Item id="Smooth Menus" name="Bløde menuer"/>
                 <Item id="Theme Fade" name="Temaovergang"/>
+                <Item id="Visual Effects" name="Visuelle effekter"/>
+                <Item id="Window Opacity" name="Vinduesgennemsigtighed"/>
                 <Item id="Gentle" name="Blid"/>
                 <Item id="Snappy" name="Kvik"/>
                 <Item id="Spring" name="Fjeder"/>

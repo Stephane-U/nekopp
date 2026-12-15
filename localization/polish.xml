@@ -443,6 +443,8 @@
                 <Item id="Inertia" name="Bezwładność"/>
                 <Item id="Smooth Menus" name="Płynne menu"/>
                 <Item id="Theme Fade" name="Przenikanie motywu"/>
+                <Item id="Visual Effects" name="Efekty wizualne"/>
+                <Item id="Window Opacity" name="Krycie okna"/>
                 <Item id="Gentle" name="Łagodny"/>
                 <Item id="Snappy" name="Żwawy"/>
                 <Item id="Spring" name="Sprężyna"/>

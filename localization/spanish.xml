@@ -527,6 +527,8 @@
                 <Item id="Inertia" name="Inercia"/>
                 <Item id="Smooth Menus" name="Menús suaves"/>
                 <Item id="Theme Fade" name="Transición de tema"/>
+                <Item id="Visual Effects" name="Efectos visuales"/>
+                <Item id="Window Opacity" name="Opacidad de la ventana"/>
                 <Item id="Gentle" name="Suave"/>
                 <Item id="Snappy" name="Ágil"/>
                 <Item id="Spring" name="Muelle"/>

@@ -54,6 +54,7 @@ pub mod layout;
 pub mod links;
 pub mod menu;
 pub mod minimap;
+pub mod opacity;
 pub mod palette;
 pub mod playground;
 pub mod pluginlist;

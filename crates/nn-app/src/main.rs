@@ -1425,6 +1425,9 @@ struct State {
     /// Whether a frame has been presented: the first one is drawn with whatever
     /// palette it starts on, not faded into from the default.
     painted: bool,
+    /// The opacity the compositor was last told about, so the round trip
+    /// happens on a change and not on every frame.
+    opacity_applied: u8,
     /// The dropdown's own glide, 0 to 1, and whether a menu was open on the last
     /// frame so the opening can be told from it staying open.
     menu_glide: Option<nn_shared::glide::Glide>,
@@ -2824,6 +2827,7 @@ impl State {
             flick: None,
             theme_fade: None,
             painted: false,
+            opacity_applied: 100,
             menu_glide: None,
             menu_seen_open: false,
             glide: None,
@@ -3351,6 +3355,9 @@ impl State {
         ));
         // And a `stylers.xml` theme still wins over the built-in palette.
         self.apply_saved_theme();
+        // How see-through the window is follows the same rows, and the
+        // compositor is told rather than the renderer: nothing is redrawn.
+        self.sync_window_opacity();
         self.reload_context_layout();
         // The editor's own settings follow the dialog as it is pressed, not
         // only once it closes: the two panes are drawn while it is open.
@@ -11693,6 +11700,28 @@ impl State {
         ));
         self.window.request_redraw();
         self.repaint_in(GLIDE_STEP);
+    }
+
+    /// Tells the compositor how much of the desktop shows through.
+    ///
+    /// Silent on a display server that cannot do it: the row still holds its
+    /// value, and a Wayland session simply keeps an opaque window rather than
+    /// being told about a property it has never heard of.
+    fn sync_window_opacity(&mut self) {
+        let percent = if self.settings.visual_effects {
+            self.settings.window_opacity
+        } else {
+            100
+        };
+        if self.opacity_applied == percent {
+            return;
+        }
+        self.opacity_applied = percent;
+        if let Err(_why) = nn_app::opacity::apply(&self.window, percent) {
+            // A session without the property is not an error worth a sentence
+            // on every frame; the first failure is remembered by the field
+            // above, so this runs once.
+        }
     }
 
     /// Swaps the palette in one frame, and ends any fade in flight.

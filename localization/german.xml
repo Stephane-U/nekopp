@@ -502,6 +502,8 @@
                 <Item id="Inertia" name="Trägheit"/>
                 <Item id="Smooth Menus" name="Weiche Menüs"/>
                 <Item id="Theme Fade" name="Themenüberblendung"/>
+                <Item id="Visual Effects" name="Visuelle Effekte"/>
+                <Item id="Window Opacity" name="Fensterdeckkraft"/>
                 <Item id="Gentle" name="Sanft"/>
                 <Item id="Snappy" name="Zügig"/>
                 <Item id="Spring" name="Feder"/>

@@ -445,6 +445,8 @@
                 <Item id="Inertia" name="관성"/>
                 <Item id="Smooth Menus" name="부드러운 메뉴"/>
                 <Item id="Theme Fade" name="테마 페이드"/>
+                <Item id="Visual Effects" name="시각 효과"/>
+                <Item id="Window Opacity" name="창 불투명도"/>
                 <Item id="Gentle" name="부드럽게"/>
                 <Item id="Snappy" name="경쾌하게"/>
                 <Item id="Spring" name="스프링"/>

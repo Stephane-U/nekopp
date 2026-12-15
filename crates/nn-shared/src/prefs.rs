@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 90;
+pub const ROWS: usize = 92;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -210,6 +210,10 @@ pub enum Row {
     Menus,
     /// Whether a palette swap fades from the old colours to the new ones.
     ThemeFade,
+    /// The second master: everything drawn that does not move.
+    VisualEffects,
+    /// How much of the desktop shows through the window, in per cent.
+    WindowOpacity,
 }
 
 impl Row {
@@ -305,6 +309,8 @@ impl Row {
         Row::Inertia,
         Row::Menus,
         Row::ThemeFade,
+        Row::VisualEffects,
+        Row::WindowOpacity,
     ];
 
     /// The label drawn on the left.
@@ -382,6 +388,8 @@ impl Row {
             Row::Inertia => "Inertia",
             Row::Menus => "Smooth Menus",
             Row::ThemeFade => "Theme Fade",
+            Row::VisualEffects => "Visual Effects",
+            Row::WindowOpacity => "Window Opacity",
             Row::Toolbar => "Toolbar",
             // The manual's Customize Toolbar, on the row under the switch that
             // shows the bar: one row for the bar, one for what is on it.
@@ -506,6 +514,14 @@ impl Row {
         )
     }
 
+    /// Whether this row is one of the ones `Visual Effects` has to be on for.
+    ///
+    /// The same rule as `needs_animations`: absent from the list while the
+    /// master is off, kept in the file either way.
+    pub fn needs_visual_effects(self) -> bool {
+        matches!(self, Row::WindowOpacity)
+    }
+
     /// Whether the row is a switch rather than a number.
     ///
     /// The theme is not one: it has fifty values, and a switch would have to
@@ -525,6 +541,7 @@ impl Row {
                 | Row::Inertia
                 | Row::Menus
                 | Row::ThemeFade
+                | Row::VisualEffects
                 | Row::Toolbar
                 | Row::HideMenuBar
                 | Row::MenuButtons
@@ -727,6 +744,8 @@ pub fn value_of_for(
         Row::Inertia => on_off(settings.inertia),
         Row::Menus => on_off(settings.smooth_menus),
         Row::ThemeFade => on_off(settings.theme_fade),
+        Row::VisualEffects => on_off(settings.visual_effects),
+        Row::WindowOpacity => format!("{} %", settings.window_opacity),
         Row::Toolbar => on_off(settings.toolbar),
         // How many buttons are hidden, because the row is a way into a list
         // rather than a value: "Edit..." says nothing about what was edited
@@ -1081,6 +1100,20 @@ pub fn adjust_for(
         Row::Inertia => settings.inertia = !settings.inertia,
         Row::Menus => settings.smooth_menus = !settings.smooth_menus,
         Row::ThemeFade => settings.theme_fade = !settings.theme_fade,
+        Row::VisualEffects => settings.visual_effects = !settings.visual_effects,
+        // Five steps at a time through the range that is still usable: below
+        // about half the text stops reading, whatever the palette.
+        Row::WindowOpacity => {
+            let at = i32::from(settings.window_opacity);
+            let next = at + delta * 5;
+            settings.window_opacity = if next < 50 {
+                100
+            } else if next > 100 {
+                50
+            } else {
+                next as u8
+            };
+        }
         // A choice of four, not a switch: none of them is another's off
         // position, and the row steps through them like the caret's shape.
         Row::Motion => {
@@ -2810,6 +2843,40 @@ mod tests {
         assert!(rows_matching("fo", french).len() > 1);
         assert_eq!(rows_matching("   ", french), Row::ALL.to_vec());
         assert!(rows_matching("zzzz", french).is_empty());
+    }
+
+    #[test]
+    fn the_opacity_row_steps_by_five_and_wraps_at_the_bottom() {
+        // The whole offered range is the text's last readable fifth of the
+        // scale, so the step is five and the ends are a lap rather than a wall:
+        // nobody wants to hold a key down fifty times to get back to opaque.
+        let mut settings = Settings::default();
+        assert!(Row::VisualEffects.is_switch());
+        assert!(!settings.visual_effects, "the effect is asked for, not given");
+        assert!(!Row::WindowOpacity.is_switch());
+        assert_eq!(settings.window_opacity, 100);
+        assert_eq!(
+            value_of(&settings, Row::WindowOpacity, &[], &identity),
+            "100 %"
+        );
+        assert!(adjust(&mut settings, Row::WindowOpacity, -1, &[]));
+        assert_eq!(settings.window_opacity, 95);
+        assert_eq!(
+            value_of(&settings, Row::WindowOpacity, &[], &identity),
+            "95 %"
+        );
+        for _ in 0..8 {
+            assert!(adjust(&mut settings, Row::WindowOpacity, -1, &[]));
+        }
+        assert_eq!(settings.window_opacity, 55);
+        assert!(adjust(&mut settings, Row::WindowOpacity, -1, &[]));
+        assert_eq!(settings.window_opacity, 50);
+        // The floor is a lap: one more press is opaque again, which is how the
+        // row is put back without counting the steps.
+        assert!(adjust(&mut settings, Row::WindowOpacity, -1, &[]));
+        assert_eq!(settings.window_opacity, 100);
+        assert!(adjust(&mut settings, Row::WindowOpacity, 1, &[]));
+        assert_eq!(settings.window_opacity, 50);
     }
 
     #[test]

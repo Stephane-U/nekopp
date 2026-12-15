@@ -496,6 +496,8 @@
                 <Item id="Inertia" name="Tröghet"/>
                 <Item id="Smooth Menus" name="Mjuka menyer"/>
                 <Item id="Theme Fade" name="Temaövergång"/>
+                <Item id="Visual Effects" name="Visuella effekter"/>
+                <Item id="Window Opacity" name="Fönstrets opacitet"/>
                 <Item id="Gentle" name="Mjuk"/>
                 <Item id="Snappy" name="Kvick"/>
                 <Item id="Spring" name="Fjäder"/>
