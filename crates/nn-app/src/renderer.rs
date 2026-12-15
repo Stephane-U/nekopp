@@ -477,6 +477,7 @@ impl Renderer {
         width: f32,
         height: f32,
         menu_motion: f32,
+        panel_shadows: bool,
     ) {
         // The playground is not a layer over the window: it replaces it. Taking
         // the whole frame rather than drawing over the editor is what lets the
@@ -826,7 +827,14 @@ impl Renderer {
                 }
             }
         }
-        menu.push_dropdown_quads(&mut self.overlay, ui, &theme, width, menu_motion);
+        menu.push_dropdown_quads(
+            &mut self.overlay,
+            ui,
+            &theme,
+            width,
+            menu_motion,
+            panel_shadows,
+        );
         complete.push_quads(&mut self.overlay, ui, &theme);
         // The hint sits under the caret, which is where the popup also opens, so
         // it goes above the popup: when both are up the hint is the one you are
@@ -860,7 +868,7 @@ impl Renderer {
             // The toolbar customizer is opened from that panel and covers it,
             // the way the shortcut editor does.
             if !toolbar_list.is_open() {
-                prefs.push_quads(&mut self.overlay, &theme);
+                prefs.push_quads(&mut self.overlay, &theme, panel_shadows);
             }
             plugin_list.push_quads(&mut self.overlay, &theme);
             toolbar_list.push_quads(&mut self.overlay, &theme);

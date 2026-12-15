@@ -3697,6 +3697,7 @@ Notepad++ page this build implements.
 | Theme Fade | On or off: whether a palette swap fades from the old colours to the new ones | On |
 | Visual Effects | On or off: the master switch for the effects the windowing system draws for us. The row under it is only on the list while it is on | Off |
 | Window Opacity | 50 % to 100 % in steps of five, wrapping at the bottom: how much of the desktop shows through the window | 100 % |
+| Panel Shadows | On or off: whether the dropdowns and the preferences dialog cast a soft shadow | On |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4116,6 +4117,14 @@ a handshake, an atom lookup and a close around one request is three round trips
 where the work is one -- on a server busy drawing a 1440p window at 120 Hz, the
 length of that queue is what a keypress would wait for. Holding the arrow key
 through ten steps costs ten requests, not ten re-shapes.
+
+`Panel Shadows` puts a rim of darkness under the dropdowns and the
+preferences dialog: six black rectangles, each larger and fainter than the one
+inside it, pushed before the panel so only the margin outside it is seen. That
+is a shadow without a blur target, a second pass or a texture to keep -- the
+overlap of the rings is the falloff, and the panel covers the middle. A menu's
+shadow rides its own fade, so the two arrive together; a shadow that appeared
+after the panel would read as a second thing opening.
 
 There is no equivalent on Wayland, where the decision belongs to the
 compositor and a client cannot ask for it; the request is dropped there rather

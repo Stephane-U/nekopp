@@ -32,6 +32,53 @@ pub struct QuadInstance {
     pub color: [f32; 4],
 }
 
+/// How many rectangles one shadow is made of.
+///
+/// Six is the point where the steps stop reading as steps at the sizes menus
+/// and dialogs are drawn: fewer and the edge is banded, more and the overlap
+/// sums to a black rim.
+pub const SHADOW_LAYERS: usize = 6;
+
+/// How far a panel's shadow reaches outside it, in pixels.
+pub const SHADOW_SPREAD: f32 = 9.0;
+
+/// How dark the darkest ring of that shadow is.
+///
+/// Low because the rings overlap: six of them at this alpha add up to a rim you
+/// can see and cannot quite point at, which is what a shadow under a menu should
+/// be.
+pub const SHADOW_STRENGTH: f32 = 0.11;
+
+/// The rectangles and colours of a soft shadow under `area`.
+///
+/// `spread` is how far the shadow reaches outside the panel, `strength` the
+/// opacity of the darkest ring. Every ring is black, and each is larger and
+/// fainter than the one inside it, so the overlap near the panel edge is the
+/// darkest part -- which is what a shadow looks like.
+pub fn shadow_instances(area: [f32; 4], spread: f32, strength: f32) -> Vec<QuadInstance> {
+    let [x, y, width, height] = area;
+    let mut rings = Vec::with_capacity(SHADOW_LAYERS);
+    if spread <= 0.0 || strength <= 0.0 || width <= 0.0 || height <= 0.0 {
+        return rings;
+    }
+    for layer in 0..SHADOW_LAYERS {
+        // Layer 0 is the outermost ring: the full spread and the faintest ink.
+        let out = (SHADOW_LAYERS - layer) as f32 / SHADOW_LAYERS as f32;
+        let grow = spread * out;
+        let weight = 0.15 + 0.85 * (1.0 - out);
+        rings.push(QuadInstance {
+            rect: [
+                x - grow,
+                y - grow,
+                width + grow * 2.0,
+                height + grow * 2.0,
+            ],
+            color: [0.0, 0.0, 0.0, strength * weight],
+        });
+    }
+    rings
+}
+
 const SHADER: &str = r#"
 struct Globals {
     resolution: vec2<f32>,
@@ -210,6 +257,19 @@ impl QuadRenderer {
         });
     }
 
+    /// Pushes a soft shadow under `area`, in physical pixels.
+    ///
+    /// A shadow here is a stack of rectangles rather than a blurred texture:
+    /// each ring is larger than the one inside it and fainter, so the edge reads
+    /// as a falloff without a second target, a blur pass or a cache to
+    /// invalidate. The panel is drawn over the middle of it, so only the margin
+    /// shows, which is the part that is supposed to.
+    pub fn push_shadow(&mut self, area: [f32; 4], spread: f32, strength: f32) {
+        for ring in shadow_instances(area, spread, strength) {
+            self.data.push(ring);
+        }
+    }
+
     /// Uploads the queued rectangles and the target resolution.
     pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, width: f32, height: f32) {
         if self.data.len() > self.capacity {
@@ -240,5 +300,37 @@ impl QuadRenderer {
         pass.set_bind_group(0, &self.bind_group, &[]);
         pass.set_vertex_buffer(0, self.instances.slice(..));
         pass.draw(0..6, 0..self.data.len() as u32);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_shadow_is_a_stack_that_grows_inwards_and_darkens() {
+        // Six rings, each inside the one before it and darker than it, all black
+        // and drawn around the panel rather than over it.
+        let rings = shadow_instances([100.0, 50.0, 300.0, 200.0], 9.0, 0.30);
+        assert_eq!(rings.len(), SHADOW_LAYERS);
+        for pair in rings.windows(2) {
+            let (outer, inner) = (&pair[0], &pair[1]);
+            assert!(inner.rect[0] > outer.rect[0], "{:?}", pair);
+            assert!(inner.rect[1] > outer.rect[1]);
+            assert!(inner.rect[2] < outer.rect[2]);
+            assert!(inner.rect[3] < outer.rect[3]);
+            assert!(inner.color[3] > outer.color[3]);
+            assert!(inner.color[3] <= 0.30);
+            assert_eq!(&inner.color[..3], &[0.0, 0.0, 0.0][..]);
+        }
+        // The outermost ring reaches exactly the spread; the innermost still sits
+        // outside the panel, so the middle of the shadow is never drawn.
+        let outer = rings.first().expect("a ring");
+        assert!((100.0 - outer.rect[0] - 9.0).abs() < 0.01);
+        let inner = rings.last().expect("a ring");
+        assert!(inner.rect[0] > 100.0 - 9.0 + 0.5);
+        // Nothing to draw is nothing pushed.
+        assert!(shadow_instances([0.0, 0.0, 10.0, 10.0], 0.0, 0.3).is_empty());
+        assert!(shadow_instances([0.0, 0.0, 0.0, 10.0], 9.0, 0.3).is_empty());
     }
 }

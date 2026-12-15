@@ -445,6 +445,7 @@
                 <Item id="Theme Fade" name="Przenikanie motywu"/>
                 <Item id="Visual Effects" name="Efekty wizualne"/>
                 <Item id="Window Opacity" name="Krycie okna"/>
+                <Item id="Panel Shadows" name="Cienie paneli"/>
                 <Item id="Gentle" name="Łagodny"/>
                 <Item id="Snappy" name="Żwawy"/>
                 <Item id="Spring" name="Sprężyna"/>

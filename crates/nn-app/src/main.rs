@@ -6595,6 +6595,10 @@ impl State {
             width,
             height,
             menu_motion,
+            // The shadow under a menu and a dialog is one of the visual effects,
+            // and its own row decides it: a reader who wants the plain window
+            // back has two answers, the master and the row.
+            self.settings.visual_effects && self.settings.panel_shadows,
         );
         self.gpu.queue.present(frame);
         if !self.painted {

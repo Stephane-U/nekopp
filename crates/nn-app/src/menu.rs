@@ -29,7 +29,7 @@ use glyphon::{TextArea, TextBounds};
 
 use crate::i18n::Catalog;
 use crate::keymap::Keymap;
-use crate::quad::QuadRenderer;
+use crate::quad::{QuadRenderer, SHADOW_SPREAD, SHADOW_STRENGTH};
 use crate::text::shaping_for;
 use crate::theme::{Theme, ToGpu};
 
@@ -1328,6 +1328,7 @@ impl MenuBar {
         theme: &Theme,
         width: f32,
         motion: f32,
+        shadow: bool,
     ) {
         let row_height = self.row_height(line_height);
         // Six pixels of travel is enough to read as a slide and too little to
@@ -1342,6 +1343,16 @@ impl MenuBar {
                 top: panel.top + slide,
                 ..*panel
             };
+            // A menu opens over the text, so it gets a rim of darkness under it
+            // on the same clock as its own fade: a shadow that arrived after the
+            // panel did would read as a second thing appearing.
+            if shadow {
+                quads.push_shadow(
+                    [panel.left, panel.top, panel.width, panel.height],
+                    SHADOW_SPREAD * alpha,
+                    SHADOW_STRENGTH * alpha,
+                );
+            }
             quads.push(
                 panel.left,
                 panel.top,

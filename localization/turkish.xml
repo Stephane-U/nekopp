@@ -501,6 +501,7 @@
                 <Item id="Theme Fade" name="Tema geçişi"/>
                 <Item id="Visual Effects" name="Görsel efektler"/>
                 <Item id="Window Opacity" name="Pencere opaklığı"/>
+                <Item id="Panel Shadows" name="Panel gölgeleri"/>
                 <Item id="Gentle" name="Yumuşak"/>
                 <Item id="Snappy" name="Çevik"/>
                 <Item id="Spring" name="Yay"/>

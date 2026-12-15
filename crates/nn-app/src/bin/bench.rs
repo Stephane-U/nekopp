@@ -1224,6 +1224,7 @@ fn main() {
             width as f32,
             height as f32,
             1.0,
+            false,
         );
     }
     let _ = device.poll(wgpu::PollType::wait_indefinitely());
@@ -1507,6 +1508,7 @@ fn main() {
             width as f32,
             height as f32,
             1.0,
+            false,
         );
         let _ = device.poll(wgpu::PollType::wait_indefinitely());
         dump_frame(&device, &queue, &texture, width, height, path);
@@ -1718,6 +1720,7 @@ fn measure(
             width as f32,
             height as f32,
             1.0,
+            false,
         );
         let _ = device.poll(wgpu::PollType::wait_indefinitely());
         samples.push(start.elapsed().as_secs_f64() * 1000.0);

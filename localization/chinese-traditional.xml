@@ -531,6 +531,7 @@
                 <Item id="Theme Fade" name="主題淡入"/>
                 <Item id="Visual Effects" name="視覺效果"/>
                 <Item id="Window Opacity" name="視窗不透明度"/>
+                <Item id="Panel Shadows" name="面板陰影"/>
                 <Item id="Gentle" name="柔和"/>
                 <Item id="Snappy" name="俐落"/>
                 <Item id="Spring" name="彈跳"/>

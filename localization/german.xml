@@ -504,6 +504,7 @@
                 <Item id="Theme Fade" name="Themenüberblendung"/>
                 <Item id="Visual Effects" name="Visuelle Effekte"/>
                 <Item id="Window Opacity" name="Fensterdeckkraft"/>
+                <Item id="Panel Shadows" name="Panel-Schatten"/>
                 <Item id="Gentle" name="Sanft"/>
                 <Item id="Snappy" name="Zügig"/>
                 <Item id="Spring" name="Feder"/>

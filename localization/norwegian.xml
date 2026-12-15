@@ -503,6 +503,7 @@
                 <Item id="Theme Fade" name="Temaovergang"/>
                 <Item id="Visual Effects" name="Visuelle effekter"/>
                 <Item id="Window Opacity" name="Vinduets gjennomsiktighet"/>
+                <Item id="Panel Shadows" name="Panelskygger"/>
                 <Item id="Gentle" name="Myk"/>
                 <Item id="Snappy" name="Kjapp"/>
                 <Item id="Spring" name="Fjær"/>

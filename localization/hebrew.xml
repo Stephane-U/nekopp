@@ -473,6 +473,7 @@
                 <Item id="Theme Fade" name="מעבר ערכה"/>
                 <Item id="Visual Effects" name="אפקטים חזותיים"/>
                 <Item id="Window Opacity" name="אטימות החלון"/>
+                <Item id="Panel Shadows" name="צללי פאנלים"/>
                 <Item id="Gentle" name="עדין"/>
                 <Item id="Snappy" name="זריז"/>
                 <Item id="Spring" name="קפיץ"/>

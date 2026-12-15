@@ -28,7 +28,7 @@ use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics};
 use glyphon::{TextArea, TextBounds};
 
 use crate::i18n::Catalog;
-use crate::quad::QuadRenderer;
+use crate::quad::{QuadRenderer, SHADOW_SPREAD, SHADOW_STRENGTH};
 use crate::settings::{FileDialog, Settings, ThemeChoice};
 use crate::text::shaping_for;
 use crate::theme::{Theme, ToGpu};
@@ -1437,7 +1437,7 @@ impl Preferences {
     }
 
     /// Queues the frame, the title, the selected row, and the hint.
-    pub fn push_quads(&self, quads: &mut QuadRenderer, theme: &Theme) {
+    pub fn push_quads(&self, quads: &mut QuadRenderer, theme: &Theme, shadow: bool) {
         if !self.open {
             return;
         }
@@ -1445,6 +1445,11 @@ impl Preferences {
         let width = self.width();
         let height = self.height();
 
+        // Under the panel, so only the margin outside it is seen: the shadow of
+        // a dialog is a rim of darkness, not a wash over its own rows.
+        if shadow {
+            quads.push_shadow([left, top, width, height], SHADOW_SPREAD, SHADOW_STRENGTH);
+        }
         quads.push(left, top, width, height, theme.menu_background.to_linear());
         let border = theme.menu_border.to_linear();
         quads.push(left, top, width, 1.0, border);
@@ -1690,7 +1695,8 @@ mod tests {
         assert!(!prefs.rows_on_offer().contains(&Row::WindowOpacity));
         assert!(prefs.rows_on_offer().contains(&Row::VisualEffects));
         // The animations master is off in the defaults too, so the count is
-        // not `ROWS`: it grows by this one row when the switch is turned on.
+        // not `ROWS`: it grows by the rows under this switch when it is turned
+        // on, which is the opacity row and the shadow row.
         let short = prefs.rows_on_offer().len();
         let at = prefs
             .rows_on_offer()
@@ -1700,7 +1706,7 @@ mod tests {
         prefs.set_selected(at);
         assert!(prefs.adjust(1));
         assert!(prefs.settings().visual_effects);
-        assert_eq!(prefs.rows_on_offer().len(), short + 1);
+        assert_eq!(prefs.rows_on_offer().len(), short + 2);
         assert!(prefs.rows_on_offer().contains(&Row::WindowOpacity));
     }
 

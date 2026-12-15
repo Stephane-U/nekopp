@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 92;
+pub const ROWS: usize = 93;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -214,6 +214,9 @@ pub enum Row {
     VisualEffects,
     /// How much of the desktop shows through the window, in per cent.
     WindowOpacity,
+    /// Shadows under the menus and the dialogs: the first of the effects that
+    /// need a pass of their own, and the cheapest of them.
+    PanelShadows,
 }
 
 impl Row {
@@ -311,6 +314,7 @@ impl Row {
         Row::ThemeFade,
         Row::VisualEffects,
         Row::WindowOpacity,
+        Row::PanelShadows,
     ];
 
     /// The label drawn on the left.
@@ -390,6 +394,7 @@ impl Row {
             Row::ThemeFade => "Theme Fade",
             Row::VisualEffects => "Visual Effects",
             Row::WindowOpacity => "Window Opacity",
+            Row::PanelShadows => "Panel Shadows",
             Row::Toolbar => "Toolbar",
             // The manual's Customize Toolbar, on the row under the switch that
             // shows the bar: one row for the bar, one for what is on it.
@@ -519,7 +524,7 @@ impl Row {
     /// The same rule as `needs_animations`: absent from the list while the
     /// master is off, kept in the file either way.
     pub fn needs_visual_effects(self) -> bool {
-        matches!(self, Row::WindowOpacity)
+        matches!(self, Row::WindowOpacity | Row::PanelShadows)
     }
 
     /// Whether the row is a switch rather than a number.
@@ -542,6 +547,7 @@ impl Row {
                 | Row::Menus
                 | Row::ThemeFade
                 | Row::VisualEffects
+                | Row::PanelShadows
                 | Row::Toolbar
                 | Row::HideMenuBar
                 | Row::MenuButtons
@@ -746,6 +752,7 @@ pub fn value_of_for(
         Row::ThemeFade => on_off(settings.theme_fade),
         Row::VisualEffects => on_off(settings.visual_effects),
         Row::WindowOpacity => format!("{} %", settings.window_opacity),
+        Row::PanelShadows => on_off(settings.panel_shadows),
         Row::Toolbar => on_off(settings.toolbar),
         // How many buttons are hidden, because the row is a way into a list
         // rather than a value: "Edit..." says nothing about what was edited
@@ -1101,6 +1108,7 @@ pub fn adjust_for(
         Row::Menus => settings.smooth_menus = !settings.smooth_menus,
         Row::ThemeFade => settings.theme_fade = !settings.theme_fade,
         Row::VisualEffects => settings.visual_effects = !settings.visual_effects,
+        Row::PanelShadows => settings.panel_shadows = !settings.panel_shadows,
         // Five steps at a time through the range that is still usable: below
         // about half the text stops reading, whatever the palette.
         Row::WindowOpacity => {
