@@ -484,6 +484,7 @@
                 <Item id="Backdrop" name="רקע"/>
                 <Item id="Grain" name="גרעין"/>
                 <Item id="Caret Glow" name="הילת סמן"/>
+                <Item id="Chrome Opacity" name="אטימות ממשק"/>
                 <Item id="Gentle" name="עדין"/>
                 <Item id="Snappy" name="זריז"/>
                 <Item id="Spring" name="קפיץ"/>

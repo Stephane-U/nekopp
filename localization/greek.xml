@@ -491,6 +491,7 @@
                 <Item id="Backdrop" name="Φόντο"/>
                 <Item id="Grain" name="Κόκκος"/>
                 <Item id="Caret Glow" name="Λάμψη δρομέα"/>
+                <Item id="Chrome Opacity" name="Αδιαφάνεια διεπαφής"/>
                 <Item id="Gentle" name="Απαλή"/>
                 <Item id="Snappy" name="Γρήγορη"/>
                 <Item id="Spring" name="Ελατήριο"/>

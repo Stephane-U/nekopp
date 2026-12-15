@@ -537,6 +537,7 @@
                 <Item id="Backdrop" name="Fundo"/>
                 <Item id="Grain" name="Granulação"/>
                 <Item id="Caret Glow" name="Brilho do cursor"/>
+                <Item id="Chrome Opacity" name="Opacidade da interface"/>
                 <Item id="Gentle" name="Suave"/>
                 <Item id="Snappy" name="Rápido"/>
                 <Item id="Spring" name="Mola"/>

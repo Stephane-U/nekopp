@@ -549,6 +549,7 @@
                 <Item id="Backdrop" name="背景"/>
                 <Item id="Grain" name="颗粒"/>
                 <Item id="Caret Glow" name="光标光晕"/>
+                <Item id="Chrome Opacity" name="界面不透明度"/>
                 <Item id="Gentle" name="柔和"/>
                 <Item id="Snappy" name="干脆"/>
                 <Item id="Spring" name="弹跳"/>

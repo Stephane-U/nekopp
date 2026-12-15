@@ -1057,6 +1057,12 @@ pub struct Settings {
     /// Its own row rather than four switches: it is one choice, and the slide is
     /// what the row means when nobody has said otherwise.
     pub transition: crate::glide::Transition,
+    /// How opaque the chrome is: the menu bar, the dropdowns, the tooltips, the
+    /// docks and the status bar, in per cent.
+    ///
+    /// Never below 85: a menu is a thing you read, and a menu you can read the
+    /// document through is a menu that has stopped being one.
+    pub chrome_opacity: u8,
     /// The second master: everything the GPU draws that does not move.
     ///
     /// Off by default, like `animations`, and with its own children.
@@ -1655,6 +1661,7 @@ impl Default for Settings {
             panel_slide: true,
             pane_fade: true,
             transition: crate::glide::Transition::Slide,
+            chrome_opacity: 100,
             visual_effects: false,
             window_opacity: 100,
             panel_shadows: true,
@@ -1730,6 +1737,17 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// What the chrome's colours are multiplied by, given the two rows.
+    ///
+    /// One is the whole answer for a reader who left the row alone, and it is
+    /// also the answer for a reader who turned the effects master off.
+    pub fn chrome_alpha(&self) -> f32 {
+        if !self.visual_effects {
+            return 1.0;
+        }
+        f32::from(self.chrome_opacity.clamp(85, 100)) / 100.0
+    }
+
     /// The file the settings are stored in.
     pub fn path() -> Option<std::path::PathBuf> {
         paths::config_file("settings.txt")
@@ -1922,6 +1940,9 @@ impl Settings {
                 "panel_slide" => settings.panel_slide = value == "on",
                 "pane_fade" => settings.pane_fade = value == "on",
                 "transition" => settings.transition = crate::glide::Transition::parse(value),
+                "chrome_opacity" => {
+                    settings.chrome_opacity = value.parse::<u8>().unwrap_or(100).min(100)
+                }
                 "visual_effects" => settings.visual_effects = value == "on",
                 "panel_shadows" => settings.panel_shadows = value == "on",
                 "backdrop" => settings.backdrop = value == "on",
@@ -2222,6 +2243,7 @@ impl Settings {
         out.push_str(&format!("panel_slide {}\n", on_off(self.panel_slide)));
         out.push_str(&format!("pane_fade {}\n", on_off(self.pane_fade)));
         out.push_str(&format!("transition {}\n", self.transition.label()));
+        out.push_str(&format!("chrome_opacity {}\n", self.chrome_opacity));
         out.push_str(&format!(
             "visual_effects {}\n",
             on_off(self.visual_effects)
@@ -2525,6 +2547,7 @@ mod tests {
         changed.panel_slide = false;
         changed.pane_fade = false;
         changed.transition = crate::glide::Transition::Zoom;
+        changed.chrome_opacity = 90;
         let text = changed.render();
         assert!(text.contains("animations on"), "{text}");
         assert!(text.contains("smooth_scrolling off"), "{text}");
@@ -2536,6 +2559,7 @@ mod tests {
         assert!(text.contains("panel_slide off"), "{text}");
         assert!(text.contains("pane_fade off"), "{text}");
         assert!(text.contains("transition Zoom"), "{text}");
+        assert!(text.contains("chrome_opacity 90"), "{text}");
         assert!(text.contains("visual_effects off"), "{text}");
         assert!(text.contains("window_opacity 100"), "{text}");
         assert!(text.contains("panel_shadows on"), "{text}");

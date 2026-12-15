@@ -3705,6 +3705,7 @@ Notepad++ page this build implements.
 | Backdrop | On or off: whether the page behind the text is a gradient with a vignette instead of one flat colour | On |
 | Grain | On or off: whether the page carries a grain of scanlines | On |
 | Caret Glow | On or off: whether the caret has a light around it | On |
+| Chrome Opacity | 85 % to 100 % in steps of five, wrapping at either end: how opaque the menu bar, the dropdowns, the tooltips, the docks and the status bar are | 100 % |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4189,6 +4190,17 @@ the pass drawn after the glyphs and before every menu, tooltip and floating
 panel: the wash lies over the document and under anything the reader opened on
 top of it. A theme's page colour rather than black, so a light theme washes
 towards white.
+
+`Chrome Opacity` is the one effect that makes the window look like glass rather
+than like a photograph of glass: the menu bar, the dropdowns, the tooltips, the
+docks and the status bar are drawn at 85 to 100 per cent, over the page. It is
+one multiplier on the draw call rather than a parameter of the six widgets that
+draw chrome -- `QuadRenderer::set_alpha` -- and one pass over the text areas
+that turns `default_color` down with it, because the chrome's glyphs are drawn
+from that colour rather than from per-span colours. The dialogs are left out:
+a box of text with the document showing through it is harder to read for no
+gain, and the veil is lifted the moment the overlay reaches them. The floor is
+85 per cent, which is where a menu stops being readable as a menu.
 
 `Panel Transition` is the shape `Panel Slide` uses: `None` is the panel being
 there on the next frame, `Slide` grows it out of its edge at full opacity,

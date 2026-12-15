@@ -514,6 +514,7 @@
                 <Item id="Backdrop" name="Фон"/>
                 <Item id="Grain" name="Зерно"/>
                 <Item id="Caret Glow" name="Світіння курсора"/>
+                <Item id="Chrome Opacity" name="Прозорість інтерфейсу"/>
                 <Item id="Gentle" name="М'який"/>
                 <Item id="Snappy" name="Жвавий"/>
                 <Item id="Spring" name="Пружина"/>

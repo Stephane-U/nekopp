@@ -248,6 +248,29 @@ fn push_float_frames(quads: &mut QuadRenderer, docked: &Docked, theme: &Theme) {
     }
 }
 
+/// The same text areas, every colour held back by `alpha`.
+///
+/// The chrome's glyphs are drawn from `default_color` rather than per-span
+/// colours, so one pass over the areas is enough to fade a whole menu's text.
+/// The custom glyphs are left alone: they are the tick and the arrow, they are
+/// a dozen pixels of ink, and at the 15 per cent the row can take they do not
+/// read differently enough to be worth owning a copy of the slice for.
+fn faded(mut areas: Vec<glyphon::TextArea<'_>>, alpha: f32) -> Vec<glyphon::TextArea<'_>> {
+    if alpha >= 1.0 {
+        return areas;
+    }
+    for area in &mut areas {
+        let colour = area.default_color;
+        area.default_color = cosmic_text::Color::rgba(
+            colour.r(),
+            colour.g(),
+            colour.b(),
+            (f32::from(colour.a()) * alpha).round() as u8,
+        );
+    }
+    areas
+}
+
 /// The name strips of the placed panels, as text areas.
 ///
 /// `floating` says which of the two passes they belong to: a docked panel's name
@@ -691,6 +714,7 @@ impl Renderer {
         focused_second: bool,
         pane_dims: (f32, f32),
         panel_washes: &[(Panel, f32)],
+        chrome_alpha: f32,
         find: &mut FindBar,
         dialog: &mut FindDialog,
         menu: &mut MenuBar,
@@ -1026,6 +1050,10 @@ impl Renderer {
         // Every panel the dock placed, in the rectangle it was given: its
         // content in `content_rect`, its name and its splitter in the two strips
         // above and beside it. Floating panels go in the overlay instead, below.
+        // From here to the menu bar the batch is the chrome's, and the row that
+        // makes it see-through is one multiplier on the batch rather than a
+        // parameter of six widgets.
+        self.quads.set_alpha(chrome_alpha);
         push_dock_frames(&mut self.quads, docked, &theme);
         for (panel, area) in docked
             .slots
@@ -1055,6 +1083,7 @@ impl Renderer {
         if show_menu {
             menu.push_quads(&mut self.quads, width, ui, &theme);
         }
+        self.quads.set_alpha(1.0);
         self.quads.upload(device, queue, width, height);
 
         self.overlay.begin();
@@ -1096,6 +1125,7 @@ impl Renderer {
                 [colour[0], colour[1], colour[2], colour[3] * wash.min(1.0)],
             );
         }
+        self.overlay.set_alpha(chrome_alpha);
         // A floating panel is over the text, so it belongs to the overlay: its
         // frame, its content and its name are drawn above the glyphs of the
         // document it covers.
@@ -1137,6 +1167,10 @@ impl Renderer {
         // and below the modals: a label is an annotation on the window, and a
         // dialog is a replacement for it.
         tooltip.push_quads(&mut self.overlay, ui, &theme);
+        // The dialogs are the reader's whole attention for as long as they are
+        // up, so the veil stops here: a box of text with the document showing
+        // through it is harder to read for no gain.
+        self.overlay.set_alpha(1.0);
         // The search sheet is a dialog, so it goes above the tooltip and below
         // the peeker and the About box, which answer to a key and cover more.
         dialog.push_quads(&mut self.overlay, find, ui, &theme);
@@ -1204,28 +1238,33 @@ impl Renderer {
             .filter_map(|(panel, _)| docked.content(*panel).map(|content| (*panel, content)))
         {
             match panel {
-                Panel::Results => areas.extend(results.text_areas(area, ui, padding, &theme)),
-                Panel::DocumentList => areas.extend(docs.text_areas(area, ui, &theme)),
-                Panel::ChangeHistory => {
-                    areas.extend(history.text_areas(area, ui, padding, &theme))
+                Panel::Results => {
+                    areas.extend(faded(results.text_areas(area, ui, padding, &theme), chrome_alpha))
                 }
-                Panel::FunctionList => areas.extend(functions.text_areas(area, padding, &theme)),
-                Panel::Folder => areas.extend(folder.text_areas(area, padding, &theme)),
+                Panel::DocumentList => {
+                    areas.extend(faded(docs.text_areas(area, ui, &theme), chrome_alpha))
+                }
+                Panel::ChangeHistory => {
+                    areas.extend(faded(history.text_areas(area, ui, padding, &theme), chrome_alpha))
+                }
+                Panel::FunctionList => {
+                    areas.extend(faded(functions.text_areas(area, padding, &theme), chrome_alpha))
+                }
+                Panel::Folder => {
+                    areas.extend(faded(folder.text_areas(area, padding, &theme), chrome_alpha))
+                }
                 Panel::Plugin(slot) => {
-                    areas.extend(plugin_panels.text_areas(slot, area, padding, &theme))
+                    areas.extend(faded(plugin_panels.text_areas(slot, area, padding, &theme), chrome_alpha))
                 }
             }
         }
         if show_menu {
-            areas.extend(menu.text_areas(width, ui, &theme));
+            areas.extend(faded(menu.text_areas(width, ui, &theme), chrome_alpha));
         }
         if show_status {
-            areas.extend(status.text_areas(
-                width,
-                height - status_height,
-                ui,
-                padding,
-                &theme,
+            areas.extend(faded(
+                status.text_areas(width, height - status_height, ui, padding, &theme),
+                chrome_alpha,
             ));
         }
         if let Err(err) = self.text_renderer.prepare(
@@ -1279,7 +1318,7 @@ impl Renderer {
         // rectangles would still be painted under the editor's text.
         // Only when a dropdown is open: the bar's own titles are already drawn in
         // the first pass, and a second pass costs a full prepare.
-        let mut menu_areas = menu.dropdown_areas(ui, &theme, width, menu_motion);
+        let mut menu_areas = faded(menu.dropdown_areas(ui, &theme, width, menu_motion), chrome_alpha);
         menu_areas.extend(dock_title_areas(&self.dock_titles, docked, true, ui, &theme));
         for (panel, area) in docked
             .floats
@@ -1303,11 +1342,11 @@ impl Renderer {
                 }
             }
         }
-        menu_areas.extend(complete.text_areas(ui, &theme));
-        menu_areas.extend(param_hint.text_areas(ui, &theme));
-        menu_areas.extend(tooltip.text_areas(ui, &theme));
+        menu_areas.extend(faded(complete.text_areas(ui, &theme), chrome_alpha));
+        menu_areas.extend(faded(param_hint.text_areas(ui, &theme), chrome_alpha));
+        menu_areas.extend(faded(tooltip.text_areas(ui, &theme), chrome_alpha));
         menu_areas.extend(dialog.text_areas(find, ui, &theme));
-        menu_areas.extend(context.text_areas(ui, &theme));
+        menu_areas.extend(faded(context.text_areas(ui, &theme), chrome_alpha));
         menu_areas.extend(peeker.text_areas(ui, &theme));
         menu_areas.extend(about.text_areas(ui, &theme));
         menu_areas.extend(confirm.text_areas(ui, &theme));

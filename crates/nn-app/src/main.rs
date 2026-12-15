@@ -6594,6 +6594,7 @@ impl State {
         // this frame needs from the focus and the borrows below are exclusive.
         let pane_washes = self.pane_dims();
         let panel_washes = self.panel_washes();
+        let chrome_alpha = self.settings.chrome_alpha();
         // One `PaneRef` per pane, built from disjoint field borrows so the
         // renderer can hold both at once. The focused pane is the `State`'s own
         // fields; the other is behind `Option`.
@@ -6622,6 +6623,7 @@ impl State {
             self.focused_second,
             pane_washes,
             &panel_washes,
+            chrome_alpha,
             &mut self.find,
             &mut self.find_dialog,
             &mut self.menu,

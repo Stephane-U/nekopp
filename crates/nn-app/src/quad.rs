@@ -283,6 +283,9 @@ pub struct QuadRenderer {
     instances: wgpu::Buffer,
     data: Vec<QuadInstance>,
     capacity: usize,
+    /// What every colour pushed from now on is multiplied by, 1 for a batch that
+    /// is not the chrome's.
+    alpha: f32,
 }
 
 impl QuadRenderer {
@@ -388,6 +391,7 @@ impl QuadRenderer {
             instances,
             data: Vec::with_capacity(capacity),
             capacity,
+            alpha: 1.0,
         }
     }
 
@@ -403,8 +407,22 @@ impl QuadRenderer {
         }
         self.data.push(QuadInstance {
             rect: [x, y, width, height],
-            color,
+            color: self.veiled(color),
         });
+    }
+
+    /// Says how opaque everything pushed from now on is.
+    ///
+    /// One multiplier in the batch rather than one in every widget: the chrome
+    /// is drawn by six of them, and a row that changes how see-through it is
+    /// should not have to be threaded through all six.
+    pub fn set_alpha(&mut self, alpha: f32) {
+        self.alpha = alpha.clamp(0.0, 1.0);
+    }
+
+    /// The colour as the current alpha allows it.
+    fn veiled(&self, color: [f32; 4]) -> [f32; 4] {
+        [color[0], color[1], color[2], color[3] * self.alpha]
     }
 
     /// Queues one rectangle that was worked out elsewhere.
@@ -414,7 +432,8 @@ impl QuadRenderer {
     /// are computed by a function a test can call on its own.
     pub fn push_instance(&mut self, quad: QuadInstance) {
         if quad.rect[2] > 0.0 && quad.rect[3] > 0.0 {
-            self.data.push(quad);
+            let color = self.veiled(quad.color);
+            self.data.push(QuadInstance { color, ..quad });
         }
     }
 

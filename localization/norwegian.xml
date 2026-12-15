@@ -514,6 +514,7 @@
                 <Item id="Backdrop" name="Bakgrunn"/>
                 <Item id="Grain" name="Korn"/>
                 <Item id="Caret Glow" name="Markørglød"/>
+                <Item id="Chrome Opacity" name="Gjennomsiktighet for elementer"/>
                 <Item id="Gentle" name="Myk"/>
                 <Item id="Snappy" name="Kjapp"/>
                 <Item id="Spring" name="Fjær"/>

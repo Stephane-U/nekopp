@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 100;
+pub const ROWS: usize = 101;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -218,6 +218,8 @@ pub enum Row {
     PaneFade,
     /// How a panel that appears arrives.
     Transition,
+    /// How opaque the menu bar, the dropdowns, the docks and the status bar are.
+    ChromeOpacity,
     /// The second master: everything drawn that does not move.
     VisualEffects,
     /// How much of the desktop shows through the window, in per cent.
@@ -336,6 +338,7 @@ impl Row {
         Row::Backdrop,
         Row::Grain,
         Row::CaretGlow,
+        Row::ChromeOpacity,
     ];
 
     /// The label drawn on the left.
@@ -417,12 +420,14 @@ impl Row {
             Row::PanelSlide => "Panel Slide",
             Row::PaneFade => "Pane Focus Fade",
             Row::Transition => "Panel Transition",
+            Row::ChromeOpacity => "Chrome Opacity",
             Row::VisualEffects => "Visual Effects",
             Row::WindowOpacity => "Window Opacity",
             Row::PanelShadows => "Panel Shadows",
             Row::Backdrop => "Backdrop",
             Row::Grain => "Grain",
             Row::CaretGlow => "Caret Glow",
+            Row::ChromeOpacity => "Chrome Opacity",
             Row::Toolbar => "Toolbar",
             // The manual's Customize Toolbar, on the row under the switch that
             // shows the bar: one row for the bar, one for what is on it.
@@ -562,7 +567,12 @@ impl Row {
     pub fn needs_visual_effects(self) -> bool {
         matches!(
             self,
-            Row::WindowOpacity | Row::PanelShadows | Row::Backdrop | Row::Grain | Row::CaretGlow
+            Row::WindowOpacity
+                | Row::PanelShadows
+                | Row::Backdrop
+                | Row::Grain
+                | Row::CaretGlow
+                | Row::ChromeOpacity
         )
     }
 
@@ -799,6 +809,7 @@ pub fn value_of_for(
         Row::PanelSlide => on_off(settings.panel_slide),
         Row::PaneFade => on_off(settings.pane_fade),
         Row::Transition => settings.transition.label().to_string(),
+        Row::ChromeOpacity => format!("{} %", settings.chrome_opacity),
         Row::VisualEffects => on_off(settings.visual_effects),
         Row::WindowOpacity => format!("{} %", settings.window_opacity),
         Row::PanelShadows => on_off(settings.panel_shadows),
@@ -1182,6 +1193,19 @@ pub fn adjust_for(
         }
         // A choice of four, not a switch: none of them is another's off
         // position, and the row steps through them like the caret's shape.
+        // The same lap as the window's opacity, a shorter scale: the chrome
+        // stops at 85, because a menu you can read the document through has
+        // stopped being a menu.
+        Row::ChromeOpacity => {
+            let next = i32::from(settings.chrome_opacity) + delta * 5;
+            settings.chrome_opacity = if next < 85 {
+                100
+            } else if next > 100 {
+                85
+            } else {
+                next as u8
+            };
+        }
         Row::Transition => {
             let all = crate::glide::Transition::ALL;
             let at = all
@@ -2995,6 +3019,32 @@ mod tests {
         assert!(settings.render().contains("transition None"));
         assert!(adjust(&mut settings, Row::Transition, -1, &[]));
         assert_eq!(settings.transition, crate::glide::Transition::Zoom);
+    }
+
+    #[test]
+    fn the_chrome_opacity_row_steps_by_five_and_stops_at_eighty_five() {
+        // The short scale: the window can go to half, the chrome cannot, because
+        // a menu is a thing you read.
+        assert!(Row::ChromeOpacity.needs_visual_effects());
+        assert!(!Row::ChromeOpacity.is_switch());
+        assert_eq!(Row::ChromeOpacity.label(), "Chrome Opacity");
+        let mut settings = Settings::default();
+        assert_eq!(settings.chrome_opacity, 100);
+        assert_eq!(settings.chrome_alpha(), 1.0);
+        assert_eq!(value_of(&settings, Row::ChromeOpacity, &[], &identity), "100 %");
+        assert!(adjust(&mut settings, Row::ChromeOpacity, 1, &[]));
+        assert_eq!(settings.chrome_opacity, 85);
+        assert_eq!(value_of(&settings, Row::ChromeOpacity, &[], &identity), "85 %");
+        // The floor is a lap, not a wall: down from 85 is back to opaque.
+        assert!(adjust(&mut settings, Row::ChromeOpacity, -1, &[]));
+        assert_eq!(settings.chrome_opacity, 100);
+        assert!(adjust(&mut settings, Row::ChromeOpacity, 1, &[]));
+        assert_eq!(settings.chrome_opacity, 85);
+        // The master is what decides whether it is applied at all.
+        assert_eq!(settings.chrome_alpha(), 1.0);
+        settings.visual_effects = true;
+        assert!((settings.chrome_alpha() - 0.85).abs() < f32::EPSILON);
+        assert!(settings.render().contains("chrome_opacity 85"));
     }
 
     #[test]

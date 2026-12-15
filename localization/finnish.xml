@@ -465,6 +465,7 @@
                 <Item id="Backdrop" name="Tausta"/>
                 <Item id="Grain" name="Rakeisuus"/>
                 <Item id="Caret Glow" name="Kohokin hehku"/>
+                <Item id="Chrome Opacity" name="Käyttöliittymän läpinäkyvyys"/>
                 <Item id="Gentle" name="Pehmeä"/>
                 <Item id="Snappy" name="Nopea"/>
                 <Item id="Spring" name="Jousi"/>

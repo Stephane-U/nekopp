@@ -510,6 +510,7 @@
                 <Item id="Backdrop" name="Achtergrond"/>
                 <Item id="Grain" name="Korrel"/>
                 <Item id="Caret Glow" name="Cursorgloed"/>
+                <Item id="Chrome Opacity" name="Doorzichtigheid van de bediening"/>
                 <Item id="Gentle" name="Zacht"/>
                 <Item id="Snappy" name="Vlot"/>
                 <Item id="Spring" name="Veer"/>
