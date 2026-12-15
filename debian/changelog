@@ -1,3 +1,26 @@
+npp (0.13.0-1) unstable; urgency=medium
+
+  * Motion, behind one switch: Settings > Preferences > Animations, off by
+    default, with six children of its own (Smooth Scrolling, Motion, Inertia,
+    Smooth Menus, Theme Fade) that are absent from the list while it is off
+    and keep their values while it is.
+  * The wheel, Page Up/Down, Ctrl+Home/End, Up/Down at the edge of the view
+    and the minimap all glide to where they are going. The clock follows the
+    distance: a notch is 260 ms, a page about half a second, a line 90.
+  * Inertia carries a flick on for another 420 ms after the last notch. Off by
+    default, because a touchpad already sends momentum of its own.
+  * A dropdown slides in over six pixels and fades from nothing, hit-tested
+    against the geometry it settles on; a palette swap crosses the whole
+    window field by field.
+  * Fixed: the end of a frame cleared the deadline an animation had just set
+    for its next one, so glides arrived in a couple of jumps.
+  * Fixed: the view settings painted the palette themselves, which left a
+    cross-fade with nothing to do.
+  * --version, the About box and `npp-tui --version` print the commit the
+    build came from.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Mon, 15 Dec 2026 08:00:00 +0100
+
 npp (0.12.1-1) unstable; urgency=medium
 
   * Resizing the window no longer rebuilds the swap chain once per motion
