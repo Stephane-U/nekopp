@@ -1426,8 +1426,10 @@ struct State {
     /// palette it starts on, not faded into from the default.
     painted: bool,
     /// The opacity the compositor was last told about, so the round trip
-    /// happens on a change and not on every frame.
-    opacity_applied: u8,
+    /// happens on a change and not on every frame. `None` is "never told", which
+    /// is what the first frame puts back: the write has to be made again once
+    /// the window is the one on screen.
+    opacity_applied: Option<u8>,
     /// Whether the whole settings path has run once. The two window rows are
     /// answered by a shortcut, and a shortcut taken before the first full pass
     /// would leave the localizations and the palette unread: it waits for the
@@ -2832,7 +2834,7 @@ impl State {
             flick: None,
             theme_fade: None,
             painted: false,
-            opacity_applied: 100,
+            opacity_applied: None,
             settings_applied: false,
             menu_glide: None,
             menu_seen_open: false,
@@ -6595,6 +6597,15 @@ impl State {
             menu_motion,
         );
         self.gpu.queue.present(frame);
+        if !self.painted {
+            // The window the property was written on at startup is not
+            // necessarily the one that reaches the screen: creating the surface
+            // can replace it, and a property dies with the window it was set on.
+            // The first frame is the first moment the window is final, so the
+            // answer is given again here -- one round trip, once.
+            self.opacity_applied = None;
+            self.sync_window_opacity();
+        }
         self.painted = true;
         // The document is on screen, so the warnings that were waiting for it
         // can be said: the status bar they write to is the one the first frame
@@ -11729,10 +11740,10 @@ impl State {
         } else {
             100
         };
-        if self.opacity_applied == percent {
+        if self.opacity_applied == Some(percent) {
             return;
         }
-        self.opacity_applied = percent;
+        self.opacity_applied = Some(percent);
         if let Err(_why) = nn_app::opacity::apply(&self.window, percent) {
             // A session without the property is not an error worth a sentence
             // on every frame; the first failure is remembered by the field
