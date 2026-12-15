@@ -541,6 +541,7 @@
                 <Item id="Grain" name="Grano"/>
                 <Item id="Caret Glow" name="Resplandor del cursor"/>
                 <Item id="Chrome Opacity" name="Opacidad de la interfaz"/>
+                <Item id="Scroll Motion Blur" name="Desenfoque de desplazamiento"/>
                 <Item id="Gentle" name="Suave"/>
                 <Item id="Snappy" name="Ágil"/>
                 <Item id="Spring" name="Muelle"/>

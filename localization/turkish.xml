@@ -513,6 +513,7 @@
                 <Item id="Grain" name="Gren"/>
                 <Item id="Caret Glow" name="İmleç parıltısı"/>
                 <Item id="Chrome Opacity" name="Arayüz opaklığı"/>
+                <Item id="Scroll Motion Blur" name="Kaydırma hareket bulanıklığı"/>
                 <Item id="Gentle" name="Yumuşak"/>
                 <Item id="Snappy" name="Çevik"/>
                 <Item id="Spring" name="Yay"/>

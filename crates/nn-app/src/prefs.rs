@@ -1696,8 +1696,8 @@ mod tests {
         assert!(prefs.rows_on_offer().contains(&Row::VisualEffects));
         // The animations master is off in the defaults too, so the count is
         // not `ROWS`: it grows by the rows under this switch when it is turned
-        // on, which is the opacity, shadow, backdrop, grain, glow and chrome
-        // opacity rows.
+        // on, which is the opacity, shadow, backdrop, grain, glow, chrome
+        // opacity and motion blur rows.
         let short = prefs.rows_on_offer().len();
         let at = prefs
             .rows_on_offer()
@@ -1707,7 +1707,7 @@ mod tests {
         prefs.set_selected(at);
         assert!(prefs.adjust(1));
         assert!(prefs.settings().visual_effects);
-        assert_eq!(prefs.rows_on_offer().len(), short + 6);
+        assert_eq!(prefs.rows_on_offer().len(), short + 7);
         assert!(prefs.rows_on_offer().contains(&Row::WindowOpacity));
     }
 
@@ -1797,14 +1797,19 @@ mod tests {
 
     #[test]
     fn selection_clamps_at_both_ends() {
+        // Against a snapshot of the list, taken once: the rows the dialog offers
+        // change when a master switch is turned, so asking it twice in the same
+        // test is asking about two lists.
         let mut prefs = dialog();
+        let rows = prefs.rows_on_offer().to_vec();
         prefs.move_selection(-1);
-        assert_eq!(prefs.selected(), Row::Theme);
-        prefs.move_selection(100);
-        // The end of the list, whichever row that is: the motion rows were
-        // added after Shortcuts, so naming it here would be a test about the
-        // order of the file rather than about clamping.
-        assert_eq!(prefs.selected(), *Row::ALL.last().expect("a last row"));
+        assert_eq!(prefs.selected(), rows[0], "the top of the list is a wall");
+        prefs.move_selection(rows.len() as isize * 2);
+        assert_eq!(
+            prefs.selected(),
+            *rows.last().expect("a last row"),
+            "the end of the list is a wall"
+        );
     }
 
     #[test]

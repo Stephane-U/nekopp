@@ -201,6 +201,13 @@ const PANE_FADE: std::time::Duration = std::time::Duration::from_millis(120);
 /// the one a keystroke would not reach.
 const PANE_DIM: f32 = 0.35;
 
+/// How much of the previous frame a gliding document leaves behind.
+///
+/// A fifth: enough that a fast glide is read as movement rather than as a jump,
+/// little enough that the text under it stays the text you are reading. It is
+/// laid over the new frame once per frame, so it decays on its own.
+const TRAIL: f32 = 0.2;
+
 /// How long a resize has to stop before a wrapped document reflows.
 ///
 /// A width change renumbers every row of a wrapped document, which is a walk
@@ -6433,8 +6440,16 @@ impl State {
         // The cross-fade keeps a copy of every frame, so it is asked for here,
         // every frame, from the two switches that own it: a row turned off takes
         // the copy away with it.
-        self.renderer
-            .set_keep_frames(self.settings.animations && self.settings.cross_fade);
+        // The trail is motion and the blend is a look, and either one of them
+        // needs the same kept texture: the row that is on is the one that asks.
+        let motion_blur = self.settings.visual_effects && self.settings.motion_blur;
+        self.renderer.set_keep_frames(
+            (self.settings.animations && self.settings.cross_fade) || motion_blur,
+        );
+        // A frame of the page left behind while the text glides, and nothing at
+        // all once it stops: a still window pays for none of it.
+        let trailing = motion_blur && self.glide.is_some();
+        self.renderer.set_trail(if trailing { TRAIL } else { 0.0 });
         // The dock is laid out after this point, so a panel that appeared
         // between two frames is seen here, before the frame that shows it.
         self.track_panel_slides();

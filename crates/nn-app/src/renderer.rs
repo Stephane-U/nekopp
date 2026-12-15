@@ -380,6 +380,12 @@ pub struct Renderer {
     dock_titles: Vec<(nn_shared::dock::Panel, cosmic_text::Buffer)>,
     /// The last frame presented, kept so a cross-fade has something to blend.
     kept_frame: Option<Kept>,
+    /// The other texture, so a frame that has to copy *and* blend in the same
+    /// turn -- a scroll's trail -- does not read the one it is writing.
+    spare_frame: Option<Kept>,
+    /// How strongly the previous frame is laid over this one while the text is
+    /// moving: the scroll's motion blur.
+    trail: f32,
     fade_pipeline: wgpu::RenderPipeline,
     fade_bind_layout: wgpu::BindGroupLayout,
     fade_uniform: wgpu::Buffer,
@@ -572,6 +578,8 @@ impl Renderer {
             viewport,
             dock_titles,
             kept_frame: None,
+            spare_frame: None,
+            trail: 0.0,
             fade_pipeline,
             fade_bind_layout,
             fade_uniform,
@@ -600,6 +608,7 @@ impl Renderer {
         if !keep {
             self.fade_started = None;
             self.kept_frame = None;
+            self.spare_frame = None;
         }
     }
 
@@ -614,6 +623,16 @@ impl Renderer {
             &self.fade_uniform,
             &self.fade_sampler,
         )
+    }
+
+    /// How much of the previous frame a moving document leaves behind it.
+    ///
+    /// A frame of light left on the page while the text glides: the cheapest
+    /// motion blur there is, because it is the texture the cross-fade already
+    /// keeps and the triangle that already draws it. Cleared to zero when the
+    /// text stops, so a still page costs nothing.
+    pub fn set_trail(&mut self, trail: f32) {
+        self.trail = trail.clamp(0.0, 0.9);
     }
 
     /// Starts a cross-fade from the frame on screen to the one drawn next.
@@ -1454,14 +1473,69 @@ impl Renderer {
             None => 0.0,
         };
         let size = target_texture.size();
-        if self
-            .kept_frame
-            .as_ref()
-            .is_none_or(|kept| kept.texture.size() != size)
-        {
+        let wrong = |kept: &Option<Kept>| kept.as_ref().is_none_or(|k| k.texture.size() != size);
+        if wrong(&self.kept_frame) {
             // A window that changed size has no frame worth keeping, and the
             // first frame of one has none either.
             self.kept_frame = Some(self.kept(device, size.width, size.height));
+        }
+        if self.trail > 0.0 && alpha <= 0.0 {
+            // A trail copies this frame and blends the last one in the same turn,
+            // so it needs a second texture: the copy must not land in the one the
+            // blend reads. The two swap places every frame, which is cheaper than
+            // a second copy and cannot drift.
+            if wrong(&self.spare_frame) {
+                self.spare_frame = Some(self.kept(device, size.width, size.height));
+            }
+            if let (Some(kept), Some(spare)) = (&self.kept_frame, &self.spare_frame) {
+                let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("trail"),
+                });
+                encoder.copy_texture_to_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: target_texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &spare.texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    size,
+                );
+                queue.write_buffer(
+                    &self.fade_uniform,
+                    0,
+                    bytemuck::cast_slice(&[self.trail, 0.0, 0.0, 0.0]),
+                );
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("trail pass"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: target,
+                        depth_slice: None,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                pass.set_pipeline(&self.fade_pipeline);
+                pass.set_bind_group(0, &kept.bind, &[]);
+                pass.draw(0..3, 0..1);
+                drop(pass);
+                queue.submit(Some(encoder.finish()));
+                // The frame just copied is the one the next trail reads.
+                std::mem::swap(&mut self.kept_frame, &mut self.spare_frame);
+            }
+            return;
         }
         if alpha > 0.0 {
             if let Some(kept) = &self.kept_frame {

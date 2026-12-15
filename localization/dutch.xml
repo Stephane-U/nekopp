@@ -511,6 +511,7 @@
                 <Item id="Grain" name="Korrel"/>
                 <Item id="Caret Glow" name="Cursorgloed"/>
                 <Item id="Chrome Opacity" name="Doorzichtigheid van de bediening"/>
+                <Item id="Scroll Motion Blur" name="Bewegingsonscherpte bij scrollen"/>
                 <Item id="Gentle" name="Zacht"/>
                 <Item id="Snappy" name="Vlot"/>
                 <Item id="Spring" name="Veer"/>

@@ -510,6 +510,7 @@
                 <Item id="Grain" name="Korn"/>
                 <Item id="Caret Glow" name="Markörglöd"/>
                 <Item id="Chrome Opacity" name="Genomskinlighet för gränssnittet"/>
+                <Item id="Scroll Motion Blur" name="Rörelseoskärpa vid rullning"/>
                 <Item id="Gentle" name="Mjuk"/>
                 <Item id="Snappy" name="Kvick"/>
                 <Item id="Spring" name="Fjäder"/>

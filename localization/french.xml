@@ -528,6 +528,7 @@
                 <Item id="Grain" name="Grain"/>
                 <Item id="Caret Glow" name="Halo du curseur"/>
                 <Item id="Chrome Opacity" name="Opacité de l'interface"/>
+                <Item id="Scroll Motion Blur" name="Flou de défilement"/>
                 <Item id="Gentle" name="Doux"/>
                 <Item id="Snappy" name="Vif"/>
                 <Item id="Spring" name="Ressort"/>

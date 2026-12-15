@@ -516,6 +516,7 @@
                 <Item id="Grain" name="Körnung"/>
                 <Item id="Caret Glow" name="Cursorschein"/>
                 <Item id="Chrome Opacity" name="Deckkraft der Bedienelemente"/>
+                <Item id="Scroll Motion Blur" name="Bewegungsunschärfe beim Scrollen"/>
                 <Item id="Gentle" name="Sanft"/>
                 <Item id="Snappy" name="Zügig"/>
                 <Item id="Spring" name="Feder"/>

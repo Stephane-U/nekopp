@@ -519,6 +519,7 @@
                 <Item id="Grain" name="Korn"/>
                 <Item id="Caret Glow" name="Markørglød"/>
                 <Item id="Chrome Opacity" name="Gennemsigtighed for elementer"/>
+                <Item id="Scroll Motion Blur" name="Bevægelsesslør ved rul"/>
                 <Item id="Gentle" name="Blid"/>
                 <Item id="Snappy" name="Kvik"/>
                 <Item id="Spring" name="Fjeder"/>

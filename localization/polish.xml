@@ -457,6 +457,7 @@
                 <Item id="Grain" name="Ziarno"/>
                 <Item id="Caret Glow" name="Poświata kursora"/>
                 <Item id="Chrome Opacity" name="Krycie interfejsu"/>
+                <Item id="Scroll Motion Blur" name="Rozmycie ruchu przewijania"/>
                 <Item id="Gentle" name="Łagodny"/>
                 <Item id="Snappy" name="Żwawy"/>
                 <Item id="Spring" name="Sprężyna"/>

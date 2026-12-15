@@ -503,6 +503,7 @@
                 <Item id="Grain" name="Зерно"/>
                 <Item id="Caret Glow" name="Свечение курсора"/>
                 <Item id="Chrome Opacity" name="Прозрачность интерфейса"/>
+                <Item id="Scroll Motion Blur" name="Смаз при прокрутке"/>
                 <Item id="Gentle" name="Мягкое"/>
                 <Item id="Snappy" name="Быстрое"/>
                 <Item id="Spring" name="Пружина"/>

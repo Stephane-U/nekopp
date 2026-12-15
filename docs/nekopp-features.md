@@ -3706,6 +3706,7 @@ Notepad++ page this build implements.
 | Grain | On or off: whether the page carries a grain of scanlines | On |
 | Caret Glow | On or off: whether the caret has a light around it | On |
 | Chrome Opacity | 85 % to 100 % in steps of five, wrapping at either end: how opaque the menu bar, the dropdowns, the tooltips, the docks and the status bar are | 100 % |
+| Scroll Motion Blur | On or off: whether a document that is gliding leaves a fifth of the previous frame behind it | On |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4201,6 +4202,15 @@ from that colour rather than from per-span colours. The dialogs are left out:
 a box of text with the document showing through it is harder to read for no
 gain, and the veil is lifted the moment the overlay reaches them. The floor is
 85 per cent, which is where a menu stops being readable as a menu.
+
+`Scroll Motion Blur` is the cross-fade's texture doing a second job: while the
+document glides, the frame before this one is laid over the new one at a fifth,
+which is what a camera does and what makes a fast glide read as movement rather
+than as a jump. It costs nothing when the text is still -- the row is asked for
+on every frame, and the answer is zero the moment the glide ends, so the still
+window pays for the copy and the pass not at all. It needs the second texture
+the cross-fade does not: a frame that copies and blends in the same turn cannot
+do both to the same texture, so the two swap places every frame.
 
 `Panel Transition` is the shape `Panel Slide` uses: `None` is the panel being
 there on the next frame, `Slide` grows it out of its edge at full opacity,

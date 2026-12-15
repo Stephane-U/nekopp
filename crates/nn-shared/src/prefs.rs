@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 101;
+pub const ROWS: usize = 102;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -220,6 +220,8 @@ pub enum Row {
     Transition,
     /// How opaque the menu bar, the dropdowns, the docks and the status bar are.
     ChromeOpacity,
+    /// Whether a document that is gliding leaves a frame of itself behind.
+    MotionBlur,
     /// The second master: everything drawn that does not move.
     VisualEffects,
     /// How much of the desktop shows through the window, in per cent.
@@ -339,6 +341,7 @@ impl Row {
         Row::Grain,
         Row::CaretGlow,
         Row::ChromeOpacity,
+        Row::MotionBlur,
     ];
 
     /// The label drawn on the left.
@@ -420,7 +423,6 @@ impl Row {
             Row::PanelSlide => "Panel Slide",
             Row::PaneFade => "Pane Focus Fade",
             Row::Transition => "Panel Transition",
-            Row::ChromeOpacity => "Chrome Opacity",
             Row::VisualEffects => "Visual Effects",
             Row::WindowOpacity => "Window Opacity",
             Row::PanelShadows => "Panel Shadows",
@@ -428,6 +430,7 @@ impl Row {
             Row::Grain => "Grain",
             Row::CaretGlow => "Caret Glow",
             Row::ChromeOpacity => "Chrome Opacity",
+            Row::MotionBlur => "Scroll Motion Blur",
             Row::Toolbar => "Toolbar",
             // The manual's Customize Toolbar, on the row under the switch that
             // shows the bar: one row for the bar, one for what is on it.
@@ -573,6 +576,7 @@ impl Row {
                 | Row::Grain
                 | Row::CaretGlow
                 | Row::ChromeOpacity
+                | Row::MotionBlur
         )
     }
 
@@ -603,6 +607,7 @@ impl Row {
                 | Row::Backdrop
                 | Row::Grain
                 | Row::CaretGlow
+                | Row::MotionBlur
                 | Row::Toolbar
                 | Row::HideMenuBar
                 | Row::MenuButtons
@@ -810,6 +815,7 @@ pub fn value_of_for(
         Row::PaneFade => on_off(settings.pane_fade),
         Row::Transition => settings.transition.label().to_string(),
         Row::ChromeOpacity => format!("{} %", settings.chrome_opacity),
+        Row::MotionBlur => on_off(settings.motion_blur),
         Row::VisualEffects => on_off(settings.visual_effects),
         Row::WindowOpacity => format!("{} %", settings.window_opacity),
         Row::PanelShadows => on_off(settings.panel_shadows),
@@ -1196,6 +1202,7 @@ pub fn adjust_for(
         // The same lap as the window's opacity, a shorter scale: the chrome
         // stops at 85, because a menu you can read the document through has
         // stopped being a menu.
+        Row::MotionBlur => settings.motion_blur = !settings.motion_blur,
         Row::ChromeOpacity => {
             let next = i32::from(settings.chrome_opacity) + delta * 5;
             settings.chrome_opacity = if next < 85 {
@@ -3045,6 +3052,21 @@ mod tests {
         settings.visual_effects = true;
         assert!((settings.chrome_alpha() - 0.85).abs() < f32::EPSILON);
         assert!(settings.render().contains("chrome_opacity 85"));
+    }
+
+    #[test]
+    fn the_motion_blur_row_is_a_child_of_the_effects_master() {
+        // Under the effects master rather than the motion one: it is a look, and
+        // it does nothing at all when the document is still.
+        assert!(Row::MotionBlur.needs_visual_effects());
+        assert!(Row::MotionBlur.is_switch());
+        assert_eq!(Row::MotionBlur.label(), "Scroll Motion Blur");
+        let mut settings = Settings::default();
+        assert!(settings.motion_blur);
+        assert_eq!(value_of(&settings, Row::MotionBlur, &[], &identity), "On");
+        assert!(adjust(&mut settings, Row::MotionBlur, 1, &[]));
+        assert!(!settings.motion_blur);
+        assert!(settings.render().contains("motion_blur off"));
     }
 
     #[test]
