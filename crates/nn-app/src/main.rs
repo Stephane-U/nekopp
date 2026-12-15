@@ -10454,25 +10454,30 @@ impl State {
         let Some(row) = nn_shared::themes::rows().get(index).cloned() else {
             return;
         };
+        // Through `apply_theme` rather than straight onto the view: a hover is
+        // the one place a palette swap is seen, because a pick has already been
+        // previewed by the time it commits. With the fade on, moving down the
+        // list walks the window from one palette to the next; with it off, each
+        // row lands at once, which is what a reader who turned it off asked for.
         if let Some(choice) = row.choice() {
             let mut settings = self.settings.clone();
             settings.theme = choice;
             settings.theme_path = None;
-            self.set_theme_now(nn_shared::theme::settings_theme(&settings, self.system_light));
+            self.apply_theme(nn_shared::theme::settings_theme(&settings, self.system_light));
             return;
         }
         if let Some(path) = row.path() {
             // A file that will not parse previews nothing: the pick refuses it
             // with a sentence, and a hover has no business saying anything.
             if let Some(theme) = nn_shared::theme::saved_theme(&path.to_string_lossy()) {
-                self.set_theme_now(nn_shared::tone::toned(theme, self.settings.tone));
+                self.apply_theme(nn_shared::tone::toned(theme, self.settings.tone));
             }
         }
     }
 
     /// Puts the theme the settings name back on the screen.
     fn restore_recorded_theme(&mut self) {
-        self.set_theme_now(nn_shared::theme::settings_theme(
+        self.apply_theme(nn_shared::theme::settings_theme(
             &self.settings,
             self.system_light,
         ));
