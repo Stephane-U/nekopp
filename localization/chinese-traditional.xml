@@ -533,6 +533,8 @@
                 <Item id="Window Opacity" name="視窗不透明度"/>
                 <Item id="Panel Shadows" name="面板陰影"/>
                 <Item id="Backdrop" name="背景"/>
+                <Item id="Grain" name="顆粒"/>
+                <Item id="Caret Glow" name="游標光暈"/>
                 <Item id="Gentle" name="柔和"/>
                 <Item id="Snappy" name="俐落"/>
                 <Item id="Spring" name="彈跳"/>

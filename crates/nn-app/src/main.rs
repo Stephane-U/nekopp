@@ -1749,6 +1749,8 @@ impl State {
         // The backdrop is one of the visual effects, so the master has to be on
         // as well as the row: a reader who wants the plain page has both.
         view.set_backdrop(settings.visual_effects && settings.backdrop);
+        view.set_grain(settings.visual_effects && settings.grain);
+        view.set_caret_glow(settings.visual_effects && settings.caret_glow);
     }
 
     /// Builds a pane whose view matches the focused one's settings.

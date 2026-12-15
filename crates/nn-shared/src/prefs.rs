@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 94;
+pub const ROWS: usize = 96;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -219,6 +219,10 @@ pub enum Row {
     PanelShadows,
     /// A gradient and a vignette behind the page instead of one flat colour.
     Backdrop,
+    /// Scanlines over the page, the cheapest way to give it a surface.
+    Grain,
+    /// A light around the caret and the edge of the selection.
+    CaretGlow,
 }
 
 impl Row {
@@ -318,6 +322,8 @@ impl Row {
         Row::WindowOpacity,
         Row::PanelShadows,
         Row::Backdrop,
+        Row::Grain,
+        Row::CaretGlow,
     ];
 
     /// The label drawn on the left.
@@ -399,6 +405,8 @@ impl Row {
             Row::WindowOpacity => "Window Opacity",
             Row::PanelShadows => "Panel Shadows",
             Row::Backdrop => "Backdrop",
+            Row::Grain => "Grain",
+            Row::CaretGlow => "Caret Glow",
             Row::Toolbar => "Toolbar",
             // The manual's Customize Toolbar, on the row under the switch that
             // shows the bar: one row for the bar, one for what is on it.
@@ -528,7 +536,10 @@ impl Row {
     /// The same rule as `needs_animations`: absent from the list while the
     /// master is off, kept in the file either way.
     pub fn needs_visual_effects(self) -> bool {
-        matches!(self, Row::WindowOpacity | Row::PanelShadows | Row::Backdrop)
+        matches!(
+            self,
+            Row::WindowOpacity | Row::PanelShadows | Row::Backdrop | Row::Grain | Row::CaretGlow
+        )
     }
 
     /// Whether the row is a switch rather than a number.
@@ -553,6 +564,8 @@ impl Row {
                 | Row::VisualEffects
                 | Row::PanelShadows
                 | Row::Backdrop
+                | Row::Grain
+                | Row::CaretGlow
                 | Row::Toolbar
                 | Row::HideMenuBar
                 | Row::MenuButtons
@@ -759,6 +772,8 @@ pub fn value_of_for(
         Row::WindowOpacity => format!("{} %", settings.window_opacity),
         Row::PanelShadows => on_off(settings.panel_shadows),
         Row::Backdrop => on_off(settings.backdrop),
+        Row::Grain => on_off(settings.grain),
+        Row::CaretGlow => on_off(settings.caret_glow),
         Row::Toolbar => on_off(settings.toolbar),
         // How many buttons are hidden, because the row is a way into a list
         // rather than a value: "Edit..." says nothing about what was edited
@@ -1116,6 +1131,8 @@ pub fn adjust_for(
         Row::VisualEffects => settings.visual_effects = !settings.visual_effects,
         Row::PanelShadows => settings.panel_shadows = !settings.panel_shadows,
         Row::Backdrop => settings.backdrop = !settings.backdrop,
+        Row::Grain => settings.grain = !settings.grain,
+        Row::CaretGlow => settings.caret_glow = !settings.caret_glow,
         // Five steps at a time through the range that is still usable: below
         // about half the text stops reading, whatever the palette.
         Row::WindowOpacity => {

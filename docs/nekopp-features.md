@@ -3699,6 +3699,8 @@ Notepad++ page this build implements.
 | Window Opacity | 50 % to 100 % in steps of five, wrapping at the bottom: how much of the desktop shows through the window | 100 % |
 | Panel Shadows | On or off: whether the dropdowns and the preferences dialog cast a soft shadow | On |
 | Backdrop | On or off: whether the page behind the text is a gradient with a vignette instead of one flat colour | On |
+| Grain | On or off: whether the page carries a grain of scanlines | On |
+| Caret Glow | On or off: whether the caret has a light around it | On |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4137,6 +4139,17 @@ overlap, so the gradient is exactly the mix of its two ends; the vignette is the
 only thing laid over it, and it fades by the square of the distance rather than
 linearly, which is what keeps its inner edge invisible. All of it is in the same
 draw call the flat rectangle used, so the cost is fill and no new state.
+
+`Grain` puts a dark line every three pixels over the page, six per cent of
+black, under every glyph: the cheapest way to give a flat page a surface, and it
+needs no texture -- one rectangle per line, in the draw call that was already
+there. It goes on last of the background layers, so the gradient and the
+vignette are under it and the text is over it.
+
+`Caret Glow` stacks four rings around the caret in the caret's own colour, each
+larger and fainter than the one inside it, five pixels of spread at the widest:
+the caret is the brightest thing in the middle of its own light, and the trick
+is the one the panel shadows use rather than a blur.
 
 There is no equivalent on Wayland, where the decision belongs to the
 compositor and a client cannot ask for it; the request is dropped there rather

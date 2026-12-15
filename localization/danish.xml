@@ -509,6 +509,8 @@
                 <Item id="Window Opacity" name="Vinduesgennemsigtighed"/>
                 <Item id="Panel Shadows" name="Panelskygger"/>
                 <Item id="Backdrop" name="Baggrund"/>
+                <Item id="Grain" name="Korn"/>
+                <Item id="Caret Glow" name="Markørglød"/>
                 <Item id="Gentle" name="Blid"/>
                 <Item id="Snappy" name="Kvik"/>
                 <Item id="Spring" name="Fjeder"/>

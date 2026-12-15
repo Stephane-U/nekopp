@@ -447,6 +447,8 @@
                 <Item id="Window Opacity" name="Krycie okna"/>
                 <Item id="Panel Shadows" name="Cienie paneli"/>
                 <Item id="Backdrop" name="Tło"/>
+                <Item id="Grain" name="Ziarno"/>
+                <Item id="Caret Glow" name="Poświata kursora"/>
                 <Item id="Gentle" name="Łagodny"/>
                 <Item id="Snappy" name="Żwawy"/>
                 <Item id="Spring" name="Sprężyna"/>

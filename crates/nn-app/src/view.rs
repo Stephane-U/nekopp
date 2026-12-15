@@ -591,6 +591,12 @@ fn segment_span(doc: &mut Document, line: usize, segment: u16) -> (usize, usize)
 }
 
 /// Everything needed to draw the editor.
+/// How far apart the lines of the grain are, in pixels.
+///
+/// Three is close enough to read as a surface at a normal scale and far enough
+/// not to darken the page by more than a few per cent.
+const GRAIN_PITCH: f32 = 3.0;
+
 pub struct EditorView {
     cache: LineCache,
     numbers: HashMap<u32, Buffer>,
@@ -602,6 +608,10 @@ pub struct EditorView {
     /// Whether the page behind the text is a gradient with a vignette rather
     /// than one flat colour: a visual effect, set from the settings.
     backdrop: bool,
+    /// Whether the page carries a grain of scanlines, and whether the caret
+    /// glows: two more of the same switch's children.
+    grain: bool,
+    caret_glow: bool,
     width: f32,
     height: f32,
     /// Where this view's top-left corner sits in the window.
@@ -792,6 +802,8 @@ impl EditorView {
             fold_width: 14.0,
             show_change_history: true,
             backdrop: true,
+            grain: true,
+            caret_glow: true,
             change_margin: Margin::default(),
             plugin_marks: nn_shared::pluginmarks::Marks::default(),
             carry_drop: None,
@@ -1681,6 +1693,16 @@ impl EditorView {
         self.backdrop = backdrop;
     }
 
+    /// Says whether the page carries a grain, on the same terms as the backdrop.
+    pub fn set_grain(&mut self, grain: bool) {
+        self.grain = grain;
+    }
+
+    /// Says whether the caret has a light around it.
+    pub fn set_caret_glow(&mut self, glow: bool) {
+        self.caret_glow = glow;
+    }
+
     /// Recomputes the gutter width for a document of `lines` lines.
     fn update_gutter(&mut self, lines: usize) {
         let digits = lines.max(1).to_string().len().max(3);
@@ -1743,6 +1765,15 @@ impl EditorView {
                 self.height,
                 self.theme.background.to_linear(),
             );
+        }
+        // The grain is its own row, so it goes over whichever page the backdrop
+        // row asked for: a gradient with grain and a flat page with grain are
+        // both things a reader can choose.
+        if self.grain {
+            let grain = [0.0, 0.0, 0.0, 0.06];
+            for line in crate::quad::grain_instances(page, grain, GRAIN_PITCH) {
+                quads.push_instance(line);
+            }
         }
         quads.push(
             self.origin_x,
@@ -1923,6 +1954,19 @@ impl EditorView {
                     }
                     None => (x, self.char_width),
                 };
+                // The caret's own light, under the caret and around it: four
+                // rings in the caret's colour, each larger and fainter than the
+                // one inside it, so the brightest thing in the middle is the
+                // caret itself.
+                if self.caret_glow {
+                    let mut ink = caret_color;
+                    ink[3] = caret_color[3] * 0.45;
+                    for ring in
+                        crate::quad::glow_instances([left, top, width, height], ink, 5.0, 4)
+                    {
+                        quads.push_instance(ring);
+                    }
+                }
                 quads.push(left, top, width, height, caret_color);
             }
         }

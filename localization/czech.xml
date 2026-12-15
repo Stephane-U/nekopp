@@ -477,6 +477,8 @@
                 <Item id="Window Opacity" name="Krytí okna"/>
                 <Item id="Panel Shadows" name="Stíny panelů"/>
                 <Item id="Backdrop" name="Pozadí"/>
+                <Item id="Grain" name="Zrno"/>
+                <Item id="Caret Glow" name="Záře kurzoru"/>
                 <Item id="Gentle" name="Jemné"/>
                 <Item id="Snappy" name="Svižné"/>
                 <Item id="Spring" name="Pružina"/>

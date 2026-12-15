@@ -449,6 +449,8 @@
                 <Item id="Window Opacity" name="창 불투명도"/>
                 <Item id="Panel Shadows" name="패널 그림자"/>
                 <Item id="Backdrop" name="배경"/>
+                <Item id="Grain" name="입자"/>
+                <Item id="Caret Glow" name="캐럿 광채"/>
                 <Item id="Gentle" name="부드럽게"/>
                 <Item id="Snappy" name="경쾌하게"/>
                 <Item id="Spring" name="스프링"/>

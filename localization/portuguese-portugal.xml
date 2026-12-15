@@ -528,6 +528,8 @@
                 <Item id="Window Opacity" name="Opacidade da janela"/>
                 <Item id="Panel Shadows" name="Sombras de painéis"/>
                 <Item id="Backdrop" name="Fundo"/>
+                <Item id="Grain" name="Granulação"/>
+                <Item id="Caret Glow" name="Brilho do cursor"/>
                 <Item id="Gentle" name="Suave"/>
                 <Item id="Snappy" name="Rápido"/>
                 <Item id="Spring" name="Mola"/>

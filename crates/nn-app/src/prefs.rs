@@ -1696,7 +1696,7 @@ mod tests {
         assert!(prefs.rows_on_offer().contains(&Row::VisualEffects));
         // The animations master is off in the defaults too, so the count is
         // not `ROWS`: it grows by the rows under this switch when it is turned
-        // on, which is the opacity row, the shadow row and the backdrop row.
+        // on, which is the opacity, shadow, backdrop, grain and glow rows.
         let short = prefs.rows_on_offer().len();
         let at = prefs
             .rows_on_offer()
@@ -1706,7 +1706,7 @@ mod tests {
         prefs.set_selected(at);
         assert!(prefs.adjust(1));
         assert!(prefs.settings().visual_effects);
-        assert_eq!(prefs.rows_on_offer().len(), short + 3);
+        assert_eq!(prefs.rows_on_offer().len(), short + 5);
         assert!(prefs.rows_on_offer().contains(&Row::WindowOpacity));
     }
 
@@ -2094,8 +2094,10 @@ mod tests {
         let mut prefs = dialog();
         open_full(&mut prefs);
         // Tall enough for the whole box at either density: this test is about
-        // the row pitch, and a window that capped the box would change it.
-        prefs.set_viewport(1000.0, 4000.0);
+        // the row pitch, and a window that capped the box would change it. The
+        // height is asked of the dialog rather than written down, so a row added
+        // above the cap moves this with it.
+        prefs.set_viewport(1000.0, 6000.0);
         // The row pitch and the highlight over it are the metrics' line height.
         // A copy kept beside the metrics is what left both at the size the
         // window opened at while the labels grew, which is the fault this test

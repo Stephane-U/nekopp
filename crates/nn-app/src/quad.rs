@@ -175,6 +175,60 @@ pub fn vignette_instances(
     out
 }
 
+/// The lines of a grain overlay: one dark row every `pitch` pixels.
+///
+/// A texture would be the obvious way to do grain, and it is the way this will
+/// be done when there is a texture to spare. Scanlines need none: one rectangle
+/// per line, all in the draw call that already exists, and at a low enough alpha
+/// they read as the page having a surface rather than as stripes.
+pub fn grain_instances(area: [f32; 4], ink: [f32; 4], pitch: f32) -> Vec<QuadInstance> {
+    let [x, y, width, height] = area;
+    let mut out = Vec::new();
+    if width <= 0.0 || height <= 0.0 || pitch < 1.0 || ink[3] <= 0.0 {
+        return out;
+    }
+    let mut offset = 0.0f32;
+    while offset + 1.0 <= height {
+        out.push(QuadInstance {
+            rect: [x, y + offset, width, 1.0],
+            color: ink,
+        });
+        offset += pitch;
+    }
+    out
+}
+
+/// The rectangles of a glow around `area`: `layers` rings, each larger and
+/// fainter than the one inside it, in the same colour as the thing they surround.
+///
+/// The caret's own light, and the same trick as the panel shadow: the rings
+/// overlap where the eye reads a falloff, and nothing is blurred.
+pub fn glow_instances(
+    area: [f32; 4],
+    ink: [f32; 4],
+    spread: f32,
+    layers: usize,
+) -> Vec<QuadInstance> {
+    let [x, y, width, height] = area;
+    let mut out = Vec::with_capacity(layers);
+    if width <= 0.0 || height <= 0.0 || spread <= 0.0 || layers == 0 || ink[3] <= 0.0 {
+        return out;
+    }
+    for layer in 0..layers {
+        // Layer 0 is the ring furthest out: the whole spread and the faintest ink.
+        let out_ratio = (layers - layer) as f32 / layers as f32;
+        let grow = spread * out_ratio;
+        let weight = 0.10 + 0.90 * (1.0 - out_ratio);
+        let mut color = ink;
+        color[3] = ink[3] * weight;
+        out.push(QuadInstance {
+            rect: [x - grow, y - grow, width + grow * 2.0, height + grow * 2.0],
+            color,
+        });
+    }
+    out
+}
+
 const SHADER: &str = r#"
 struct Globals {
     resolution: vec2<f32>,
@@ -413,6 +467,41 @@ impl QuadRenderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_grain_is_one_line_every_pitch_and_no_more() {
+        let ink = [0.0, 0.0, 0.0, 0.05];
+        let lines = grain_instances([0.0, 0.0, 400.0, 100.0], ink, 3.0);
+        // Rows 0, 3, 6 ... 99: the line at 99 still fits, the one at 102 would
+        // not, and a line half outside the page is a line drawn over the chrome.
+        assert_eq!(lines.len(), 34);
+        assert_eq!(lines[0].rect, [0.0, 0.0, 400.0, 1.0]);
+        assert_eq!(lines[1].rect[1], 3.0);
+        assert_eq!(lines[33].rect[1], 99.0);
+        assert!(lines.iter().all(|line| line.color == ink));
+        // A pitch under one pixel is a solid wash and is refused; an empty page
+        // draws nothing; no ink is nothing to draw.
+        assert!(grain_instances([0.0, 0.0, 400.0, 100.0], ink, 0.5).is_empty());
+        assert!(grain_instances([0.0, 0.0, 0.0, 100.0], ink, 3.0).is_empty());
+        assert!(grain_instances([0.0, 0.0, 400.0, 100.0], [0.0, 0.0, 0.0, 0.0], 3.0).is_empty());
+    }
+
+    #[test]
+    fn a_glow_is_a_stack_around_the_caret_that_fades_outwards() {
+        let ink = [1.0, 0.5, 0.0, 0.5];
+        let rings = glow_instances([100.0, 100.0, 2.0, 20.0], ink, 6.0, 4);
+        assert_eq!(rings.len(), 4);
+        // The widest ring touches the spread and is the faintest; the caret is
+        // the brightest thing in the middle of it.
+        assert!((rings[0].rect[0] - (100.0 - 6.0)).abs() < 0.001);
+        assert!(rings[0].color[3] < rings[1].color[3]);
+        assert!(rings[3].color[3] < 0.5);
+        assert_eq!(&rings[3].color[..3], &ink[..3]);
+        assert!(rings[3].rect[0] > rings[0].rect[0]);
+        // Nothing to glow around is nothing pushed.
+        assert!(glow_instances([0.0, 0.0, 0.0, 10.0], ink, 6.0, 4).is_empty());
+        assert!(glow_instances([0.0, 0.0, 2.0, 10.0], ink, 0.0, 4).is_empty());
+    }
 
     #[test]
     fn the_backdrop_is_a_gradient_that_tiles_the_page() {

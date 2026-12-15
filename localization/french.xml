@@ -518,6 +518,8 @@
                 <Item id="Window Opacity" name="Opacité de la fenêtre"/>
                 <Item id="Panel Shadows" name="Ombres des panneaux"/>
                 <Item id="Backdrop" name="Arrière-plan"/>
+                <Item id="Grain" name="Grain"/>
+                <Item id="Caret Glow" name="Halo du curseur"/>
                 <Item id="Gentle" name="Doux"/>
                 <Item id="Snappy" name="Vif"/>
                 <Item id="Spring" name="Ressort"/>

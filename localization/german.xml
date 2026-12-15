@@ -506,6 +506,8 @@
                 <Item id="Window Opacity" name="Fensterdeckkraft"/>
                 <Item id="Panel Shadows" name="Panel-Schatten"/>
                 <Item id="Backdrop" name="Hintergrund"/>
+                <Item id="Grain" name="Körnung"/>
+                <Item id="Caret Glow" name="Cursorschein"/>
                 <Item id="Gentle" name="Sanft"/>
                 <Item id="Snappy" name="Zügig"/>
                 <Item id="Spring" name="Feder"/>

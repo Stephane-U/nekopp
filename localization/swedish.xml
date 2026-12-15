@@ -500,6 +500,8 @@
                 <Item id="Window Opacity" name="Fönstrets opacitet"/>
                 <Item id="Panel Shadows" name="Panelskuggor"/>
                 <Item id="Backdrop" name="Bakgrund"/>
+                <Item id="Grain" name="Korn"/>
+                <Item id="Caret Glow" name="Markörglöd"/>
                 <Item id="Gentle" name="Mjuk"/>
                 <Item id="Snappy" name="Kvick"/>
                 <Item id="Spring" name="Fjäder"/>

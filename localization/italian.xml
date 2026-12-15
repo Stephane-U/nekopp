@@ -517,6 +517,8 @@
                 <Item id="Window Opacity" name="Opacità della finestra"/>
                 <Item id="Panel Shadows" name="Ombre dei pannelli"/>
                 <Item id="Backdrop" name="Sfondo"/>
+                <Item id="Grain" name="Granulosità"/>
+                <Item id="Caret Glow" name="Bagliore del cursore"/>
                 <Item id="Gentle" name="Delicato"/>
                 <Item id="Snappy" name="Rapido"/>
                 <Item id="Spring" name="Molla"/>
