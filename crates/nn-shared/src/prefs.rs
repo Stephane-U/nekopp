@@ -572,6 +572,8 @@ impl Row {
                 | Row::PanelSlide
                 | Row::PaneFade
                 | Row::Transition
+                | Row::PageTurn
+                | Row::TiltedPanels
         )
     }
 
@@ -588,8 +590,6 @@ impl Row {
                 | Row::Grain
                 | Row::CaretGlow
                 | Row::ChromeOpacity
-                | Row::PageTurn
-                | Row::TiltedPanels
                 | Row::Glass
                 | Row::MotionBlur
         )
