@@ -8636,6 +8636,15 @@ impl State {
         };
 
         if let Some(motion) = motion {
+            // A move that scrolls the view is a move the reader follows with
+            // the eye, so with motion on it is one the view glides to: the
+            // position before is kept, and the frames carry it to the position
+            // the move produced.
+            let glide = if self.settings.animations && !shift && Self::glides_after(motion) {
+                Some(self.pane_position(false))
+            } else {
+                None
+            };
             if (alt && shift) || (self.column_mode && shift) {
                 self.extend_block(motion);
             } else {
@@ -8643,6 +8652,12 @@ impl State {
                 // Moving the caret is the "move" half of Begin/End Select, so the
                 // marker has to survive it; only a fresh click clears it.
                 self.edit(Step::Move(motion, shift), |ed| ed.move_caret(motion, shift));
+            }
+            if let Some(before) = glide {
+                let after = self.pane_position(false);
+                if (after - before).abs() > 0.01 {
+                    self.glide_view(before, after);
+                }
             }
             return;
         }
@@ -9038,6 +9053,49 @@ impl State {
         } else {
             self.repaint_in(GLIDE_STEP);
         }
+    }
+
+    /// Starts a glide from `from` to `to` on the focused pane.
+    ///
+    /// The caller has already moved the view (a jump, a caret move that
+    /// scrolled); this puts it back where it was and lets the frames carry it
+    /// to where it now belongs. The caret is where the motion put it either
+    /// way, so what the reader sees is the text arriving under it.
+    fn glide_view(&mut self, from: f32, to: f32) {
+        let now = std::time::Instant::now();
+        self.pane_scroll_to(from, false);
+        // One line of travel is a flick, not a page: the same curve against a
+        // shorter clock, or typing after an arrow feels like the window is
+        // catching up with the keyboard.
+        let line = self.view.line_height();
+        let duration = if (to - from).abs() <= line * 1.5 {
+            self.settings.motion.duration().min(std::time::Duration::from_millis(90))
+        } else {
+            self.settings.motion.duration()
+        };
+        let stamp = self.tabs[self.active].stamp;
+        self.glide = Some(ScrollGlide {
+            glide: nn_shared::glide::Glide::new_timed(
+                from,
+                to,
+                self.settings.motion,
+                duration,
+                now,
+            ),
+            other: false,
+            stamp,
+        });
+        self.window.request_redraw();
+        self.repaint_in(GLIDE_STEP);
+    }
+
+    /// Whether a caret motion is one the view glides to follow.
+    fn glides_after(motion: nn_core::editor::Motion) -> bool {
+        use nn_core::editor::Motion as M;
+        matches!(
+            motion,
+            M::LineUp | M::LineDown | M::PageUp | M::PageDown | M::DocStart | M::DocEnd
+        )
     }
 
     /// Ends a glide where it was going.

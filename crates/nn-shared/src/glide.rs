@@ -120,17 +120,41 @@ pub struct Glide {
     to: f32,
     started: Instant,
     motion: Motion,
+    /// How long this glide takes. The preset's own duration, unless the caller
+    /// asked for a shorter one: one line of travel is 90 ms whatever curve was
+    /// chosen, or typing after an arrow feels like the window is catching up.
+    duration: Duration,
 }
 
 impl Glide {
-    /// Starts a glide from `from` to `to` at `now`.
+    /// Starts a glide from `from` to `to` at `now`, over the preset's duration.
     pub fn new(from: f32, to: f32, motion: Motion, now: Instant) -> Glide {
+        Glide::new_timed(from, to, motion, motion.duration(), now)
+    }
+
+    /// Starts a glide with a duration of its own.
+    ///
+    /// The curve is unchanged: a line of travel is the same shape as a page,
+    /// just shorter, and a reader who picked the spring keeps the spring.
+    pub fn new_timed(
+        from: f32,
+        to: f32,
+        motion: Motion,
+        duration: Duration,
+        now: Instant,
+    ) -> Glide {
         Glide {
             from,
             to,
             started: now,
             motion,
+            duration: duration.max(Duration::from_millis(1)),
         }
+    }
+
+    /// How long this glide takes.
+    pub fn duration(&self) -> Duration {
+        self.duration
     }
 
     /// Where the glide is going.
@@ -151,7 +175,7 @@ impl Glide {
 
     /// The position at `now`.
     pub fn position(&self, now: Instant) -> f32 {
-        let duration = self.motion.duration().as_secs_f32();
+        let duration = self.duration.as_secs_f32();
         if duration <= 0.0 {
             return self.to;
         }
@@ -163,7 +187,7 @@ impl Glide {
     /// Whether the glide has arrived, which is when the caller stops asking for
     /// frames.
     pub fn is_done(&self, now: Instant) -> bool {
-        now.saturating_duration_since(self.started) >= self.motion.duration()
+        now.saturating_duration_since(self.started) >= self.duration
     }
 }
 
@@ -259,6 +283,28 @@ mod tests {
             "the retarget did not pull the position forward: {before} -> {after}"
         );
         assert_eq!(glide.position(start + Motion::Gentle.duration()), 300.0);
+    }
+
+    #[test]
+    fn a_shorter_duration_keeps_the_curve_and_lands_on_time() {
+        // One line of travel is 90 ms whatever was chosen: the same curve,
+        // measured against a shorter clock. A spring still springs.
+        let start = Instant::now();
+        let short = Duration::from_millis(90);
+        for motion in Motion::ALL {
+            let glide = Glide::new_timed(0.0, 20.0, motion, short, start);
+            assert_eq!(glide.duration(), short);
+            assert_eq!(glide.position(start), 0.0);
+            assert_eq!(glide.position(start + short), 20.0);
+            assert!(glide.is_done(start + short), "{:?} overran", motion);
+            assert!(!glide.is_done(start + short / 2), "{:?} was early", motion);
+            // Halfway through a 90 ms glide is halfway in the curve, not in
+            // the preset's own 180: the shape is the same, the clock is not.
+            // The spring is past its target by the midpoint -- that is what an
+            // overshoot is -- so the ceiling here is a sanity bound, not a rule.
+            let mid = glide.position(start + short / 2);
+            assert!(mid > 0.0 && mid < 24.0, "{:?} stood still at {mid}", motion);
+        }
     }
 
     #[test]
