@@ -41,6 +41,8 @@ pub trait ToGpu {
     fn to_linear_alpha(self, alpha: f32) -> [f32; 4];
     /// The colour in the form glyphon expects.
     fn to_cosmic(self) -> cosmic_text::Color;
+    /// The same, with an alpha of its own.
+    fn to_cosmic_alpha(self, alpha: f32) -> cosmic_text::Color;
     /// The colour in the form `wgpu` expects for a clear value.
     fn to_wgpu(self) -> wgpu::Color;
 }
@@ -62,6 +64,11 @@ impl ToGpu for Rgb {
 
     fn to_cosmic(self) -> cosmic_text::Color {
         cosmic_text::Color::rgb(self.0, self.1, self.2)
+    }
+
+    fn to_cosmic_alpha(self, alpha: f32) -> cosmic_text::Color {
+        let alpha = (alpha.clamp(0.0, 1.0) * 255.0).round() as u8;
+        cosmic_text::Color::rgba(self.0, self.1, self.2, alpha)
     }
 
     fn to_wgpu(self) -> wgpu::Color {

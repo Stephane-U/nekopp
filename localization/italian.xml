@@ -511,6 +511,8 @@
                 <Item id="Smooth Scrolling" name="Scorrimento fluido"/>
                 <Item id="Motion" name="Movimento"/>
                 <Item id="Inertia" name="Inerzia"/>
+                <Item id="Smooth Menus" name="Menu fluidi"/>
+                <Item id="Theme Fade" name="Dissolvenza tema"/>
                 <Item id="Gentle" name="Delicato"/>
                 <Item id="Snappy" name="Rapido"/>
                 <Item id="Spring" name="Molla"/>

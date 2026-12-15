@@ -534,6 +534,8 @@
                 <Item id="Smooth Scrolling" name="平滑滚动"/>
                 <Item id="Motion" name="动效"/>
                 <Item id="Inertia" name="惯性"/>
+                <Item id="Smooth Menus" name="平滑菜单"/>
+                <Item id="Theme Fade" name="主题淡入"/>
                 <Item id="Gentle" name="柔和"/>
                 <Item id="Snappy" name="干脆"/>
                 <Item id="Spring" name="弹跳"/>

@@ -476,6 +476,7 @@ impl Renderer {
         cursor_y: f32,
         width: f32,
         height: f32,
+        menu_motion: f32,
     ) {
         // The playground is not a layer over the window: it replaces it. Taking
         // the whole frame rather than drawing over the editor is what lets the
@@ -825,7 +826,7 @@ impl Renderer {
                 }
             }
         }
-        menu.push_dropdown_quads(&mut self.overlay, ui, &theme, width);
+        menu.push_dropdown_quads(&mut self.overlay, ui, &theme, width, menu_motion);
         complete.push_quads(&mut self.overlay, ui, &theme);
         // The hint sits under the caret, which is where the popup also opens, so
         // it goes above the popup: when both are up the hint is the one you are
@@ -981,7 +982,7 @@ impl Renderer {
         // rectangles would still be painted under the editor's text.
         // Only when a dropdown is open: the bar's own titles are already drawn in
         // the first pass, and a second pass costs a full prepare.
-        let mut menu_areas = menu.dropdown_areas(ui, &theme, width);
+        let mut menu_areas = menu.dropdown_areas(ui, &theme, width, menu_motion);
         menu_areas.extend(dock_title_areas(&self.dock_titles, docked, true, ui, &theme));
         for (panel, area) in docked
             .floats

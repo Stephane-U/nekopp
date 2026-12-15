@@ -469,6 +469,8 @@
                 <Item id="Smooth Scrolling" name="גלילה חלקה"/>
                 <Item id="Motion" name="תנועה"/>
                 <Item id="Inertia" name="אינרציה"/>
+                <Item id="Smooth Menus" name="תפריטים חלקים"/>
+                <Item id="Theme Fade" name="מעבר ערכה"/>
                 <Item id="Gentle" name="עדין"/>
                 <Item id="Snappy" name="זריז"/>
                 <Item id="Spring" name="קפיץ"/>

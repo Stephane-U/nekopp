@@ -516,6 +516,8 @@
                 <Item id="Smooth Scrolling" name="Rolagem suave"/>
                 <Item id="Motion" name="Movimento"/>
                 <Item id="Inertia" name="Inércia"/>
+                <Item id="Smooth Menus" name="Menus suaves"/>
+                <Item id="Theme Fade" name="Transição de tema"/>
                 <Item id="Gentle" name="Suave"/>
                 <Item id="Snappy" name="Ágil"/>
                 <Item id="Spring" name="Mola"/>

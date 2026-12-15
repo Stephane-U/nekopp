@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 88;
+pub const ROWS: usize = 90;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -206,6 +206,10 @@ pub enum Row {
     /// Whether a flick of the wheel coasts on after the last notch. A child of
     /// the master, and off by default.
     Inertia,
+    /// Whether a dropdown slides and fades into place instead of appearing.
+    Menus,
+    /// Whether a palette swap fades from the old colours to the new ones.
+    ThemeFade,
 }
 
 impl Row {
@@ -299,6 +303,8 @@ impl Row {
         Row::SmoothScrolling,
         Row::Motion,
         Row::Inertia,
+        Row::Menus,
+        Row::ThemeFade,
     ];
 
     /// The label drawn on the left.
@@ -374,6 +380,8 @@ impl Row {
             Row::SmoothScrolling => "Smooth Scrolling",
             Row::Motion => "Motion",
             Row::Inertia => "Inertia",
+            Row::Menus => "Smooth Menus",
+            Row::ThemeFade => "Theme Fade",
             Row::Toolbar => "Toolbar",
             // The manual's Customize Toolbar, on the row under the switch that
             // shows the bar: one row for the bar, one for what is on it.
@@ -494,7 +502,7 @@ impl Row {
     pub fn needs_animations(self) -> bool {
         matches!(
             self,
-            Row::SmoothScrolling | Row::Motion | Row::Inertia
+            Row::SmoothScrolling | Row::Motion | Row::Inertia | Row::Menus | Row::ThemeFade
         )
     }
 
@@ -515,6 +523,8 @@ impl Row {
                 | Row::Animations
                 | Row::SmoothScrolling
                 | Row::Inertia
+                | Row::Menus
+                | Row::ThemeFade
                 | Row::Toolbar
                 | Row::HideMenuBar
                 | Row::MenuButtons
@@ -715,6 +725,8 @@ pub fn value_of_for(
         Row::SmoothScrolling => on_off(settings.smooth_scrolling),
         Row::Motion => tr(settings.motion.label()).to_string(),
         Row::Inertia => on_off(settings.inertia),
+        Row::Menus => on_off(settings.smooth_menus),
+        Row::ThemeFade => on_off(settings.theme_fade),
         Row::Toolbar => on_off(settings.toolbar),
         // How many buttons are hidden, because the row is a way into a list
         // rather than a value: "Edit..." says nothing about what was edited
@@ -1067,6 +1079,8 @@ pub fn adjust_for(
         Row::Animations => settings.animations = !settings.animations,
         Row::SmoothScrolling => settings.smooth_scrolling = !settings.smooth_scrolling,
         Row::Inertia => settings.inertia = !settings.inertia,
+        Row::Menus => settings.smooth_menus = !settings.smooth_menus,
+        Row::ThemeFade => settings.theme_fade = !settings.theme_fade,
         // A choice of four, not a switch: none of them is another's off
         // position, and the row steps through them like the caret's shape.
         Row::Motion => {
@@ -2786,8 +2800,12 @@ mod tests {
         };
         assert_eq!(rows_matching("thème", french), vec![Row::Theme]);
         // And the English spelling finds it in the same dialog, so a reader who
-        // swapped language mid-search is not left with an empty list.
-        assert_eq!(rows_matching("theme", french), vec![Row::Theme]);
+        // swapped language mid-search is not left with an empty list. `Theme
+        // Fade` answers to the same word, which is the right answer: both rows
+        // are about the palette.
+        let found = rows_matching("theme", french);
+        assert!(found.contains(&Row::Theme), "{found:?}");
+        assert!(found.contains(&Row::ThemeFade), "{found:?}");
         // Fewer letters, more rows; nothing typed, all of them.
         assert!(rows_matching("fo", french).len() > 1);
         assert_eq!(rows_matching("   ", french), Row::ALL.to_vec());

@@ -3693,6 +3693,8 @@ Notepad++ page this build implements.
 | Smooth Scrolling | On or off: whether the wheel glides to its destination instead of jumping there | On |
 | Motion | Gentle, Snappy, Spring or Linear: the curve and duration a glide uses | Gentle |
 | Inertia | On or off: whether a flick of the wheel coasts on after the last notch | Off |
+| Smooth Menus | On or off: whether a dropdown slides and fades into place instead of appearing | On |
+| Theme Fade | On or off: whether a palette swap fades from the old colours to the new ones | On |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4051,6 +4053,19 @@ already slowing down, and it stops on the last line rather than overshooting.
 It is off by default, because a touchpad sends momentum of its own and two
 momentum phases together make the page run away. A notch on its own never
 coasts: a reader turning the wheel one click at a time is aiming at a line.
+
+`Smooth Menus` brings a dropdown in over six pixels and fades it from nothing
+to solid, on the preset's clock. The menu is hit-tested against the geometry it
+settles on, so a click that arrives mid-slide lands on the row the reader aimed
+at rather than on the row that happened to be under the pointer. Closing is
+instant: a menu that lingered would keep eating clicks it no longer answers.
+
+`Theme Fade` walks the whole window from one palette to the next: every colour
+is mixed from the old value to the new one over the preset's clock, so a swap
+reads as a change of light rather than as a flash. A hover in the theme picker
+is not faded -- a preview that lagged behind the pointer would be a preview you
+cannot use -- and neither is a saved `stylers.xml`, which replaces the palette
+whole.
 
 A glide always lands exactly on its destination, the spring included, and it
 clamps at the first and last line instead of bouncing off them. Any key, any

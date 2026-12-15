@@ -2193,6 +2193,8 @@ mod tests {
         assert!(!prefs.rows_on_offer().contains(&Row::SmoothScrolling));
         assert!(!prefs.rows_on_offer().contains(&Row::Motion));
         assert!(!prefs.rows_on_offer().contains(&Row::Inertia));
+        assert!(!prefs.rows_on_offer().contains(&Row::Menus));
+        assert!(!prefs.rows_on_offer().contains(&Row::ThemeFade));
 
         // A search finds a name only when the row is on offer.
         prefs.search_type("smooth");
@@ -2213,6 +2215,8 @@ mod tests {
         assert!(prefs.rows_on_offer().contains(&Row::SmoothScrolling));
         assert!(prefs.rows_on_offer().contains(&Row::Motion));
         assert!(prefs.rows_on_offer().contains(&Row::Inertia));
+        assert!(prefs.rows_on_offer().contains(&Row::Menus));
+        assert!(prefs.rows_on_offer().contains(&Row::ThemeFade));
 
         // And the switch goes back off with the rows disappearing after it.
         assert!(prefs.adjust(1));
@@ -2220,6 +2224,8 @@ mod tests {
         assert!(!prefs.rows_on_offer().contains(&Row::SmoothScrolling));
         assert!(!prefs.rows_on_offer().contains(&Row::Motion));
         assert!(!prefs.rows_on_offer().contains(&Row::Inertia));
+        assert!(!prefs.rows_on_offer().contains(&Row::Menus));
+        assert!(!prefs.rows_on_offer().contains(&Row::ThemeFade));
     }
 
     #[test]
@@ -2752,10 +2758,11 @@ mod tests {
         // The view is already showing the last page, so the press has nowhere to
         // scroll: it means the last setting, and the first one at the other end.
         let mut prefs = dialog();
-        prefs.set_viewport(1000.0, 1000.0);
+        // A box tall enough to hold half the list: one page from the top can
+        // then reach the end, which is what this test is about.
+        prefs.set_viewport(1200.0, 1200.0);
         open_full(&mut prefs);
         let room = prefs.rows_room();
-        // Two pages reach the end: exactly, with 88 rows in a 44-row box.
         assert!(room * 2 >= ROWS, "{room} rows of {ROWS}");
         prefs.page_selection(1);
         assert_eq!(prefs.first(), ROWS - room);
@@ -2795,8 +2802,22 @@ mod tests {
         assert_eq!(last, ROWS - prefs.rows_room());
         // The label of the last row is in the body, and the first row's is not.
         prefs.prepare(&mut FontSystem::new());
-        assert!(prefs.body_shaped.contains(Row::Shortcuts.label()));
-        assert!(!prefs.body_shaped.contains(Row::Theme.label()));
+        // Line by line rather than by substring: "Theme" is the first row's
+        // label and the first word of the last row's, so a `contains` would
+        // answer yes for both and the test would hold nothing.
+        let lines: Vec<&str> = prefs.body_shaped.lines().collect();
+        let first = prefs.first();
+        let room = prefs.rows_room();
+        assert!(
+            lines[0].starts_with(Row::ALL[first].label()),
+            "the window starts at another row: {}",
+            lines[0]
+        );
+        assert!(
+            lines[room - 1].starts_with(Row::ALL[first + room - 1].label()),
+            "the window ends at another row: {}",
+            lines[room - 1]
+        );
         // Home puts it back, which is the same rule the walk down used.
         prefs.move_selection(-(ROWS as isize));
         assert_eq!(prefs.first(), 0);

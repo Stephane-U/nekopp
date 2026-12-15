@@ -26,6 +26,8 @@
 
 use std::time::{Duration, Instant};
 
+use crate::theme::Theme;
+
 /// The four curves a glide can follow, chosen once for the whole window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Motion {
@@ -188,6 +190,63 @@ impl Glide {
     /// frames.
     pub fn is_done(&self, now: Instant) -> bool {
         now.saturating_duration_since(self.started) >= self.duration
+    }
+}
+
+/// A palette swap on the glide's clock.
+///
+/// Small on purpose: what a cross-fade is, is "the old colours, the new ones,
+/// and a curve between", and putting that in three fields here is what lets it
+/// be tested without a window. The window keeps one of these for the length of
+/// a swap and asks it for the palette of the frame it is about to draw.
+#[derive(Debug, Clone, Copy)]
+pub struct Fade {
+    /// 0 at the old palette and 1 at the new one, eased by the preset.
+    glide: Glide,
+    from: Theme,
+    to: Theme,
+}
+
+impl Fade {
+    /// Starts a fade from `from` to `to` at `now`, over the preset's duration.
+    pub fn new(from: Theme, to: Theme, motion: Motion, now: Instant) -> Fade {
+        Fade {
+            glide: Glide::new(0.0, 1.0, motion, now),
+            from,
+            to,
+        }
+    }
+
+    /// Starts a fade on a clock of its own.
+    pub fn new_timed(
+        from: Theme,
+        to: Theme,
+        motion: Motion,
+        duration: Duration,
+        now: Instant,
+    ) -> Fade {
+        Fade {
+            glide: Glide::new_timed(0.0, 1.0, motion, duration, now),
+            from,
+            to,
+        }
+    }
+
+    /// The palette of the frame at `now`, and whether the fade has finished.
+    ///
+    /// The last step is exact rather than merely close: a fade that stopped at
+    /// 0.999 would leave one unit of the old colour on screen for good.
+    pub fn step(&self, now: Instant) -> (Theme, bool) {
+        if self.glide.is_done(now) {
+            return (self.to, true);
+        }
+        let t = self.glide.position(now);
+        (Theme::blend(self.from, self.to, t), false)
+    }
+
+    /// Where the fade is going.
+    pub fn target(&self) -> Theme {
+        self.to
     }
 }
 
@@ -392,6 +451,40 @@ mod tests {
             let mid = glide.position(start + short / 2);
             assert!(mid > 0.0 && mid < 24.0, "{:?} stood still at {mid}", motion);
         }
+    }
+
+    #[test]
+    fn a_fade_starts_on_the_old_palette_and_ends_on_the_new_one() {
+        let start = Instant::now();
+        let fade = Fade::new_timed(
+            Theme::DARK,
+            Theme::LIGHT,
+            Motion::Linear,
+            Duration::from_millis(200),
+            start,
+        );
+        // The first frame is the palette the reader had, not a blend of it.
+        let (first, done) = fade.step(start);
+        assert_eq!(first, Theme::DARK);
+        assert!(!done);
+
+        // Halfway is strictly between the two, and it is a real blend rather
+        // than one of the ends: the background of the dark theme is not the
+        // background of the light one.
+        let (half, done) = fade.step(start + Duration::from_millis(100));
+        assert!(!done);
+        assert_ne!(half, Theme::DARK);
+        assert_ne!(half, Theme::LIGHT);
+        assert!(half.background.0 > Theme::DARK.background.0);
+        assert!(half.background.0 < Theme::LIGHT.background.0);
+
+        // The last frame is the new palette exactly, and it says so.
+        let (last, done) = fade.step(start + Duration::from_millis(200));
+        assert!(done);
+        assert_eq!(last, Theme::LIGHT);
+        assert_eq!(fade.target(), Theme::LIGHT);
+        // And it stays there: a deadline that has passed does not go back.
+        assert_eq!(fade.step(start + Duration::from_secs(9)), (Theme::LIGHT, true));
     }
 
     #[test]

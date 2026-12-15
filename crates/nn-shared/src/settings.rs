@@ -1030,6 +1030,10 @@ pub struct Settings {
     /// Off by default: a trackpad already sends momentum of its own, and two
     /// momenta together make the page run away. A mouse wheel has none.
     pub inertia: bool,
+    /// Whether a dropdown slides and fades into place instead of appearing.
+    pub smooth_menus: bool,
+    /// Whether a palette swap fades from the old colours to the new ones.
+    pub theme_fade: bool,
     /// Whether the toolbar is shown.
     pub toolbar: bool,
     /// The labels of the toolbar's buttons the reader has hidden, in the
@@ -1586,6 +1590,8 @@ impl Default for Settings {
             smooth_scrolling: true,
             motion: crate::glide::Motion::Gentle,
             inertia: false,
+            smooth_menus: true,
+            theme_fade: true,
             toolbar: true,
             toolbar_hidden: Vec::new(),
             hide_menu_bar: false,
@@ -1841,6 +1847,8 @@ impl Settings {
                 "smooth_scrolling" => settings.smooth_scrolling = value == "on",
                 "motion" => settings.motion = crate::glide::Motion::parse(value),
                 "inertia" => settings.inertia = value == "on",
+                "smooth_menus" => settings.smooth_menus = value == "on",
+                "theme_fade" => settings.theme_fade = value == "on",
                 "toolbar" => settings.toolbar = value == "on",
                 "hide_menu_bar" => settings.hide_menu_bar = value == "on",
                 "menu_buttons" => settings.menu_buttons = value == "on",
@@ -2127,6 +2135,8 @@ impl Settings {
         ));
         out.push_str(&format!("motion {}\n", self.motion.label()));
         out.push_str(&format!("inertia {}\n", on_off(self.inertia)));
+        out.push_str(&format!("smooth_menus {}\n", on_off(self.smooth_menus)));
+        out.push_str(&format!("theme_fade {}\n", on_off(self.theme_fade)));
         // One line per hidden button, sorted and deduplicated, so the file is
         // stable however the dialog was worked: a reader who hides the same
         // button twice by hand gets one line rather than two.
@@ -2392,11 +2402,15 @@ mod tests {
         changed.smooth_scrolling = false;
         changed.motion = crate::glide::Motion::Spring;
         changed.inertia = true;
+        changed.smooth_menus = false;
+        changed.theme_fade = false;
         let text = changed.render();
         assert!(text.contains("animations on"), "{text}");
         assert!(text.contains("smooth_scrolling off"), "{text}");
         assert!(text.contains("motion Spring"), "{text}");
         assert!(text.contains("inertia on"), "{text}");
+        assert!(text.contains("smooth_menus off"), "{text}");
+        assert!(text.contains("theme_fade off"), "{text}");
         assert_eq!(Settings::parse(&text), changed);
 
         // A name nobody knows falls back to the default rather than making the

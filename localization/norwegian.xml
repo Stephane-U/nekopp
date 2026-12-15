@@ -499,6 +499,8 @@
                 <Item id="Smooth Scrolling" name="Myk rulling"/>
                 <Item id="Motion" name="Bevegelse"/>
                 <Item id="Inertia" name="Treghet"/>
+                <Item id="Smooth Menus" name="Myke menyer"/>
+                <Item id="Theme Fade" name="Temaovergang"/>
                 <Item id="Gentle" name="Myk"/>
                 <Item id="Snappy" name="Kjapp"/>
                 <Item id="Spring" name="Fjær"/>

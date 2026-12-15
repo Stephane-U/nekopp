@@ -1317,22 +1317,37 @@ impl MenuBar {
     ///
     /// These are queued in a separate batch drawn after the editor's glyphs,
     /// because a dropdown has to cover the text underneath it.
+    /// `motion` is 0 just as the menu opened and 1 when it has settled: the
+    /// panel comes down a few pixels and fades in over the preset's clock. The
+    /// geometry it is hit-tested against is the settled one, so a click that
+    /// arrives mid-slide lands on the row it was aimed at.
     pub fn push_dropdown_quads(
         &self,
         quads: &mut QuadRenderer,
         line_height: f32,
         theme: &Theme,
         width: f32,
+        motion: f32,
     ) {
         let row_height = self.row_height(line_height);
-        let border = theme.menu_border.to_linear();
+        // Six pixels of travel is enough to read as a slide and too little to
+        // make the pointer chase a moving target.
+        let slide = (1.0 - motion.clamp(0.0, 1.0)) * -6.0;
+        let alpha = motion.clamp(0.0, 1.0);
+        let border = theme.menu_border.to_linear_alpha(alpha);
+        let panel_ink = theme.menu_background.to_linear_alpha(alpha);
+        let hover_ink = theme.menu_hover.to_linear_alpha(alpha);
         for (level, panel) in self.panels(width, line_height).iter().enumerate() {
+            let panel = &Panel {
+                top: panel.top + slide,
+                ..*panel
+            };
             quads.push(
                 panel.left,
                 panel.top,
                 panel.width,
                 panel.height,
-                theme.menu_background.to_linear(),
+                panel_ink,
             );
             // A one pixel frame, drawn as four bars.
             quads.push(panel.left, panel.top, panel.width, 1.0, border);
@@ -1370,7 +1385,7 @@ impl MenuBar {
                         y,
                         panel.width - 2.0,
                         row_height,
-                        theme.menu_hover.to_linear(),
+                        hover_ink,
                     );
                 }
             }
@@ -1435,15 +1450,23 @@ impl MenuBar {
     ///
     /// These are drawn in a second pass, after the editor's glyphs, because a
     /// dropdown has to cover the text underneath it.
+    /// The labels of the open dropdown, faded with the panel they sit on.
     pub fn dropdown_areas<'a>(
         &'a self,
         line_height: f32,
         theme: &Theme,
         width: f32,
+        motion: f32,
     ) -> Vec<TextArea<'a>> {
         let mut areas = Vec::with_capacity(32);
         let row_height = self.row_height(line_height);
+        let slide = (1.0 - motion.clamp(0.0, 1.0)) * -6.0;
+        let alpha = motion.clamp(0.0, 1.0);
         for (level, panel) in self.panels(width, line_height).iter().enumerate() {
+            let panel = &Panel {
+                top: panel.top + slide,
+                ..*panel
+            };
             // The same clamp the background uses: a label drawn at the title's
             // left edge while the panel is pulled back would hang off the panel.
             let bounds = TextBounds {
@@ -1476,7 +1499,7 @@ impl MenuBar {
                     top: y,
                     scale: 1.0,
                     bounds,
-                    default_color: ink.to_cosmic(),
+                    default_color: ink.to_cosmic_alpha(alpha),
                     custom_glyphs: &[],
                 });
                 if !item.shortcut.is_empty() {
@@ -1487,7 +1510,7 @@ impl MenuBar {
                         top: y,
                         scale: 1.0,
                         bounds,
-                        default_color: theme.menu_shortcut.to_cosmic(),
+                        default_color: theme.menu_shortcut.to_cosmic_alpha(alpha),
                         custom_glyphs: &[],
                     });
                 }
@@ -1498,7 +1521,7 @@ impl MenuBar {
                         top: y,
                         scale: 1.0,
                         bounds,
-                        default_color: theme.menu_shortcut.to_cosmic(),
+                        default_color: theme.menu_shortcut.to_cosmic_alpha(alpha),
                         custom_glyphs: &[],
                     });
                 }
@@ -2115,7 +2138,7 @@ mod tests {
         let left = b.dropdown_left(last, width);
         assert!(left + b.dropdown_width(last) <= width + 0.01);
         // The text follows the panel: the first label starts inside it.
-        let areas = b.dropdown_areas(20.0, &Theme::DARK, width);
+        let areas = b.dropdown_areas(20.0, &Theme::DARK, width, 1.0);
         let first = areas.first().expect("a label");
         assert!(first.left >= left);
         assert!(first.left < left + b.dropdown_width(last));

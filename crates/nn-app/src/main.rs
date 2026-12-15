@@ -1419,6 +1419,16 @@ struct State {
     /// The speed the wheel was turning at when it last moved, for the coast
     /// that follows a flick. Cleared whenever the glide is stopped.
     flick: Option<nn_shared::glide::Inertia>,
+    /// The palette cross-fade in flight, from the colours on screen to the ones
+    /// that were picked.
+    theme_fade: Option<nn_shared::glide::Fade>,
+    /// Whether a frame has been presented: the first one is drawn with whatever
+    /// palette it starts on, not faded into from the default.
+    painted: bool,
+    /// The dropdown's own glide, 0 to 1, and whether a menu was open on the last
+    /// frame so the opening can be told from it staying open.
+    menu_glide: Option<nn_shared::glide::Glide>,
+    menu_seen_open: bool,
     /// When the loop owes the window a frame it could not draw earlier.
     ///
     /// A surface that reports itself occluded hands back no image, and on a
@@ -1705,13 +1715,12 @@ impl State {
         view: &mut EditorView,
         font_system: &mut cosmic_text::FontSystem,
         settings: &Settings,
-        system_light: Option<bool>,
         scale: f32,
     ) {
-        // The Dark Mode row's two halves, in the order they layer: the palette
-        // the theme names, the tone's tint over its chrome, then the sixteen
-        // colours the Style Configurator has edited by hand.
-        view.set_theme(nn_shared::theme::settings_theme(&settings, system_light));
+        // The palette is not set here: `apply_theme` owns it, so that a swap can
+        // cross-fade instead of being painted in one frame by a helper that did
+        // not know a fade was coming. A new pane is given its theme by its
+        // constructor; an existing one by the caller.
         // The text follows the display as well as the furniture: a 4K screen that
         // doubled the menu bar and left the document at fifteen pixels would be
         // the same complaint in a different place. The preference stays what it
@@ -1742,7 +1751,6 @@ impl State {
             &mut view,
             self.renderer.font_system(),
             &settings,
-            self.system_light,
             self.ui.scale(),
         );
         let mut tab_bar = TabBar::new(
@@ -2814,6 +2822,10 @@ impl State {
             minimap_drag: false,
             wrap_hold_until: None,
             flick: None,
+            theme_fade: None,
+            painted: false,
+            menu_glide: None,
+            menu_seen_open: false,
             glide: None,
             repaint_at: None,
             blink_at: std::time::Instant::now(),
@@ -3268,13 +3280,11 @@ impl State {
     /// Applies the dialog's settings and redraws, without writing the file.
     fn apply_settings_quiet(&mut self) {
         let settings = self.prefs.settings().clone();
-        let system_light = self.system_light;
         let scale = ui_scale(&settings, self.window.scale_factor());
         Self::apply_view_settings(
             &mut self.view,
             self.renderer.font_system(),
             &settings,
-            system_light,
             scale,
         );
         if let Some(other) = &mut self.other {
@@ -3282,7 +3292,6 @@ impl State {
                 &mut other.view,
                 self.renderer.font_system(),
                 &settings,
-                system_light,
                 scale,
             );
         }
@@ -6343,8 +6352,11 @@ impl State {
             self.resize(size.width, size.height);
         }
         // A glide moves the text this frame is about to draw, so it is
-        // advanced before anything reads the viewport.
+        // advanced before anything reads the viewport. The palette fade is the
+        // same rule: the colours are read by every widget below it.
         self.advance_glide();
+        self.advance_theme_fade();
+        self.track_menu_motion();
         // Whether this frame may reflow: the drag holds it back until the
         // window stops moving, which is what keeps a wrapped file of tens of
         // megabytes from walking itself on every step.
@@ -6493,6 +6505,9 @@ impl State {
                 .view
                 .set_plugin_marks(other.tabs[other_active].plugin_marks.clone());
         }
+        // How far the open dropdown has come in, read before the panes borrow
+        // the fields it needs.
+        let menu_motion = self.menu_motion();
         // One `PaneRef` per pane, built from disjoint field borrows so the
         // renderer can hold both at once. The focused pane is the `State`'s own
         // fields; the other is behind `Option`.
@@ -6554,15 +6569,19 @@ impl State {
             self.cursor.1 as f32,
             width,
             height,
+            menu_motion,
         );
         self.gpu.queue.present(frame);
+        self.painted = true;
         // The document is on screen, so the warnings that were waiting for it
         // can be said: the status bar they write to is the one the first frame
         // has already drawn.
         self.report_after_first_frame();
         // A frame reached the screen, so the window is no longer behind on
-        // anything a retry was going to fix.
-        self.repaint_at = None;
+        // anything a retry was going to fix. The deadline itself is left alone
+        // when the frame set a new one: that is an animation asking for its next
+        // frame, not a retry, and dropping it here is what made a glide arrive
+        // in two jumps and a cross-fade never start at all.
         self.repaint_tries = 0;
     }
 
@@ -7049,12 +7068,10 @@ impl State {
     fn rescale(&mut self, display: f64) {
         let scale = ui_scale(&self.settings, display);
         let settings = self.settings.clone();
-        let system_light = self.system_light;
         Self::apply_view_settings(
             &mut self.view,
             self.renderer.font_system(),
             &settings,
-            system_light,
             scale,
         );
         if let Some(other) = &mut self.other {
@@ -7062,7 +7079,6 @@ impl State {
                 &mut other.view,
                 self.renderer.font_system(),
                 &settings,
-                system_light,
                 scale,
             );
         }
@@ -9097,6 +9113,64 @@ impl State {
     /// scrolled); this puts it back where it was and lets the frames carry it
     /// to where it now belongs. The caret is where the motion put it either
     /// way, so what the reader sees is the text arriving under it.
+    /// Steps the palette cross-fade, and ends it exactly on the new colours.
+    fn advance_theme_fade(&mut self) {
+        let Some(fade) = &self.theme_fade else {
+            return;
+        };
+        let (palette, done) = fade.step(std::time::Instant::now());
+        if done {
+            self.theme_fade = None;
+            self.paint_theme(palette);
+        } else {
+            self.paint_theme(palette);
+            self.repaint_in(GLIDE_STEP);
+        }
+    }
+
+    /// Starts the dropdown's opening glide when one opens, and forgets it when
+    /// one closes.
+    ///
+    /// Watched here rather than at every path that opens a menu: a title
+    /// clicked, a letter pressed, the keyboard cycling, the pointer sliding from
+    /// one title to the next all end in `MenuBar::is_open`, and that is the one
+    /// place the answer cannot go stale.
+    fn track_menu_motion(&mut self) {
+        let open = self.menu.is_open();
+        let animate = self.settings.animations && self.settings.smooth_menus;
+        if open && !self.menu_seen_open && animate {
+            self.menu_glide = Some(nn_shared::glide::Glide::new(
+                0.0,
+                1.0,
+                self.settings.motion,
+                std::time::Instant::now(),
+            ));
+            self.repaint_in(GLIDE_STEP);
+        }
+        if !open {
+            self.menu_glide = None;
+        }
+        self.menu_seen_open = open;
+    }
+
+    /// How far the open dropdown has come in: 0 just opened, 1 settled.
+    ///
+    /// Hit testing is untouched by this on purpose: a click lands on the row
+    /// that will be under the pointer, which is the row the reader aimed at.
+    fn menu_motion(&mut self) -> f32 {
+        let Some(glide) = &self.menu_glide else {
+            return 1.0;
+        };
+        let now = std::time::Instant::now();
+        let at = glide.position(now);
+        if glide.is_done(now) {
+            self.menu_glide = None;
+        } else {
+            self.repaint_in(GLIDE_STEP);
+        }
+        at
+    }
+
     fn glide_view(&mut self, from: f32, to: f32) {
         let now = std::time::Instant::now();
         self.pane_scroll_to(from, false);
@@ -10384,21 +10458,21 @@ impl State {
             let mut settings = self.settings.clone();
             settings.theme = choice;
             settings.theme_path = None;
-            self.apply_theme(nn_shared::theme::settings_theme(&settings, self.system_light));
+            self.set_theme_now(nn_shared::theme::settings_theme(&settings, self.system_light));
             return;
         }
         if let Some(path) = row.path() {
             // A file that will not parse previews nothing: the pick refuses it
             // with a sentence, and a hover has no business saying anything.
             if let Some(theme) = nn_shared::theme::saved_theme(&path.to_string_lossy()) {
-                self.apply_theme(nn_shared::tone::toned(theme, self.settings.tone));
+                self.set_theme_now(nn_shared::tone::toned(theme, self.settings.tone));
             }
         }
     }
 
     /// Puts the theme the settings name back on the screen.
     fn restore_recorded_theme(&mut self) {
-        self.apply_theme(nn_shared::theme::settings_theme(
+        self.set_theme_now(nn_shared::theme::settings_theme(
             &self.settings,
             self.system_light,
         ));
@@ -11574,13 +11648,47 @@ impl State {
     /// Both panes, because a theme is a property of the window rather than of a
     /// document: leaving the right pane on the old colours would look like a bug
     /// in the split rather than a half-applied theme.
+    /// Puts a palette on screen, fading to it when motion is on.
+    ///
+    /// The fade is the whole window, not a layer over it: every colour the
+    /// reader can see moves from the old value to the new one, which is what
+    /// makes a swap read as a change of light rather than as a flash.
     fn apply_theme(&mut self, theme: nn_app::theme::Theme) {
+        let animate = self.settings.animations && self.settings.theme_fade;
+        if !animate || !self.painted || self.view.theme() == theme {
+            self.set_theme_now(theme);
+            return;
+        }
+        let from = self.view.theme();
+        let now = std::time::Instant::now();
+        self.theme_fade = Some(nn_shared::glide::Fade::new(
+            from,
+            theme,
+            self.settings.motion,
+            now,
+        ));
+        self.window.request_redraw();
+        self.repaint_in(GLIDE_STEP);
+    }
+
+    /// Swaps the palette in one frame, and ends any fade in flight.
+    fn set_theme_now(&mut self, theme: nn_app::theme::Theme) {
+        self.theme_fade = None;
+        self.paint_theme(theme);
+        self.window.request_redraw();
+    }
+
+    /// Puts a palette on both views, leaving the fade alone.
+    ///
+    /// The step of a cross-fade calls this and not `set_theme_now`: clearing
+    /// the fade on every step would end it after the first one, and the window
+    /// would sit on the palette it started from.
+    fn paint_theme(&mut self, theme: nn_app::theme::Theme) {
         self.view.set_theme(theme);
         if let Some(pane) = &mut self.other {
             pane.view.set_theme(theme);
         }
         self.sync_palette();
-        self.window.request_redraw();
     }
 
     /// Opens a URL in the user's browser, reporting a failure in the status bar.
@@ -17213,12 +17321,18 @@ mod dark_mode {
             theme: nn_shared::theme::ThemeChoice::Dark,
             ..Settings::default()
         };
-        State::apply_view_settings(&mut view, &mut fonts, &settings, None, 1.0);
+        // The palette is the caller's to set now, as it is in the window: the
+        // view settings move everything but the colours, so that a swap can
+        // cross-fade.
+        let palette = nn_shared::theme::settings_theme(&settings, None);
+        view.set_theme(palette);
+        State::apply_view_settings(&mut view, &mut fonts, &settings, 1.0);
         let plain = view.theme();
         // Black, the default, lays no tint.
         assert_eq!(plain, Theme::DARK);
         settings.tone = Tone::Olive;
-        State::apply_view_settings(&mut view, &mut fonts, &settings, None, 1.0);
+        view.set_theme(nn_shared::theme::settings_theme(&settings, None));
+        State::apply_view_settings(&mut view, &mut fonts, &settings, 1.0);
         assert_eq!(
             view.theme().menu_background,
             toned(Theme::DARK, Tone::Olive).menu_background
@@ -17230,7 +17344,8 @@ mod dark_mode {
         assert_eq!(view.theme().gutter_background, plain.gutter_background);
         // A light palette is left whole: the tones are part of Dark Mode.
         settings.theme = nn_shared::theme::ThemeChoice::Light;
-        State::apply_view_settings(&mut view, &mut fonts, &settings, None, 1.0);
+        view.set_theme(nn_shared::theme::settings_theme(&settings, None));
+        State::apply_view_settings(&mut view, &mut fonts, &settings, 1.0);
         assert_eq!(view.theme(), Theme::LIGHT);
     }
 }

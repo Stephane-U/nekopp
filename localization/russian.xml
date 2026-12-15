@@ -487,6 +487,8 @@
                 <Item id="Smooth Scrolling" name="Плавная прокрутка"/>
                 <Item id="Motion" name="Движение"/>
                 <Item id="Inertia" name="Инерция"/>
+                <Item id="Smooth Menus" name="Плавные меню"/>
+                <Item id="Theme Fade" name="Плавная смена темы"/>
                 <Item id="Gentle" name="Мягкое"/>
                 <Item id="Snappy" name="Быстрое"/>
                 <Item id="Spring" name="Пружина"/>

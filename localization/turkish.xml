@@ -497,6 +497,8 @@
                 <Item id="Smooth Scrolling" name="Yumuşak kaydırma"/>
                 <Item id="Motion" name="Hareket"/>
                 <Item id="Inertia" name="Eylemsizlik"/>
+                <Item id="Smooth Menus" name="Yumuşak menüler"/>
+                <Item id="Theme Fade" name="Tema geçişi"/>
                 <Item id="Gentle" name="Yumuşak"/>
                 <Item id="Snappy" name="Çevik"/>
                 <Item id="Spring" name="Yay"/>

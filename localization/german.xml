@@ -500,6 +500,8 @@
                 <Item id="Smooth Scrolling" name="Weiches Scrollen"/>
                 <Item id="Motion" name="Bewegung"/>
                 <Item id="Inertia" name="Trägheit"/>
+                <Item id="Smooth Menus" name="Weiche Menüs"/>
+                <Item id="Theme Fade" name="Themenüberblendung"/>
                 <Item id="Gentle" name="Sanft"/>
                 <Item id="Snappy" name="Zügig"/>
                 <Item id="Spring" name="Feder"/>

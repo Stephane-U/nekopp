@@ -471,6 +471,8 @@
                 <Item id="Smooth Scrolling" name="Plynulé posouvání"/>
                 <Item id="Motion" name="Pohyb"/>
                 <Item id="Inertia" name="Setrvačnost"/>
+                <Item id="Smooth Menus" name="Plynulé nabídky"/>
+                <Item id="Theme Fade" name="Přechod motivu"/>
                 <Item id="Gentle" name="Jemné"/>
                 <Item id="Snappy" name="Svižné"/>
                 <Item id="Spring" name="Pružina"/>

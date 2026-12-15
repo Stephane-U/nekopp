@@ -503,6 +503,8 @@
                 <Item id="Smooth Scrolling" name="Blød rulning"/>
                 <Item id="Motion" name="Bevægelse"/>
                 <Item id="Inertia" name="Træghed"/>
+                <Item id="Smooth Menus" name="Bløde menuer"/>
+                <Item id="Theme Fade" name="Temaovergang"/>
                 <Item id="Gentle" name="Blid"/>
                 <Item id="Snappy" name="Kvik"/>
                 <Item id="Spring" name="Fjeder"/>

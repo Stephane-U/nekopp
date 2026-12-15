@@ -476,6 +476,8 @@
                 <Item id="Smooth Scrolling" name="Ομαλή κύλιση"/>
                 <Item id="Motion" name="Κίνηση"/>
                 <Item id="Inertia" name="Αδράνεια"/>
+                <Item id="Smooth Menus" name="Ομαλά μενού"/>
+                <Item id="Theme Fade" name="Μετάβαση θέματος"/>
                 <Item id="Gentle" name="Απαλή"/>
                 <Item id="Snappy" name="Γρήγορη"/>
                 <Item id="Spring" name="Ελατήριο"/>

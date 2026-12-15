@@ -445,6 +445,36 @@ mod tests {
     }
 
     #[test]
+    fn a_blend_ends_on_the_palette_it_was_going_to() {
+        // Both ends are exact, which is what makes the fade a fade rather than a
+        // slow drift towards the wrong colour: at zero the old palette, at one
+        // the new one, and everything in between strictly between the two.
+        let a = Theme::DARK;
+        let b = Theme::LIGHT;
+        assert_eq!(Theme::blend(a, b, 0.0), a);
+        assert_eq!(Theme::blend(a, b, 1.0), b);
+
+        let half = Theme::blend(a, b, 0.5);
+        assert_ne!(half, a);
+        assert_ne!(half, b);
+        // A field the two disagree about landed between them, and one the two
+        // agree about did not move. Comparing the whole struct at both ends
+        // above is what catches a field added later and forgotten here: it
+        // would keep the old value at t = 1 and fail.
+        let between = |x: u8, y: u8, got: u8| got >= x.min(y) && got <= x.max(y);
+        assert!(between(
+            a.background.0,
+            b.background.0,
+            half.background.0
+        ));
+        assert!(between(
+            a.syntax[1].1,
+            b.syntax[1].1,
+            half.syntax[1].1
+        ));
+    }
+
+    #[test]
     fn the_three_built_ins_are_not_in_the_named_table() {
         for (at, choice) in ThemeChoice::ALL.iter().enumerate() {
             let expected = if at < 3 { None } else { Some(at) };
@@ -606,6 +636,70 @@ pub struct Theme {
     pub whitespace: Rgb,
     /// The vertical rules marking each indent level.
     pub indent_guide: Rgb,
+}
+
+impl Theme {
+    /// Halfway between two palettes, in sRGB space.
+    ///
+    /// Used by the cross-fade: a palette swap drawn over the glide's clock
+    /// rather than in one frame. Every colour is mixed, so a theme that
+    /// changes one hue fades that hue and leaves the rest alone; anything that
+    /// is not a colour has no part to play and is taken from `to`.
+    pub fn blend(from: Theme, to: Theme, t: f32) -> Theme {
+        let t = t.clamp(0.0, 1.0);
+        Theme {
+            background: mix(from.background, to.background, t),
+            foreground: mix(from.foreground, to.foreground, t),
+            gutter_background: mix(from.gutter_background, to.gutter_background, t),
+            gutter_foreground: mix(from.gutter_foreground, to.gutter_foreground, t),
+            gutter_active: mix(from.gutter_active, to.gutter_active, t),
+            current_line: mix(from.current_line, to.current_line, t),
+            fold_background: mix(from.fold_background, to.fold_background, t),
+            fold_marker: mix(from.fold_marker, to.fold_marker, t),
+            bookmark: mix(from.bookmark, to.bookmark, t),
+            menu_background: mix(from.menu_background, to.menu_background, t),
+            toolbar_background: mix(from.toolbar_background, to.toolbar_background, t),
+            toolbar_border: mix(from.toolbar_border, to.toolbar_border, t),
+            toolbar_hover: mix(from.toolbar_hover, to.toolbar_hover, t),
+            toolbar_text: mix(from.toolbar_text, to.toolbar_text, t),
+            icon_ink: mix(from.icon_ink, to.icon_ink, t),
+            icon_accent: mix(from.icon_accent, to.icon_accent, t),
+            menu_text: mix(from.menu_text, to.menu_text, t),
+            menu_text_disabled: mix(from.menu_text_disabled, to.menu_text_disabled, t),
+            menu_hover: mix(from.menu_hover, to.menu_hover, t),
+            menu_border: mix(from.menu_border, to.menu_border, t),
+            divider: mix(from.divider, to.divider, t),
+            menu_shortcut: mix(from.menu_shortcut, to.menu_shortcut, t),
+            link: mix(from.link, to.link, t),
+            selection: mix(from.selection, to.selection, t),
+            caret: mix(from.caret, to.caret, t),
+            syntax: std::array::from_fn(|at| mix(from.syntax[at], to.syntax[at], t)),
+            errors: std::array::from_fn(|at| mix(from.errors[at], to.errors[at], t)),
+            bar_background: mix(from.bar_background, to.bar_background, t),
+            bar_border: mix(from.bar_border, to.bar_border, t),
+            bar_label: mix(from.bar_label, to.bar_label, t),
+            toggle_on: mix(from.toggle_on, to.toggle_on, t),
+            toggle_on_text: mix(from.toggle_on_text, to.toggle_on_text, t),
+            match_highlight: mix(from.match_highlight, to.match_highlight, t),
+            match_current: mix(from.match_current, to.match_current, t),
+            mark_styles: std::array::from_fn(|at| mix(from.mark_styles[at], to.mark_styles[at], t)),
+            smart_highlight: mix(from.smart_highlight, to.smart_highlight, t),
+            tab_bar_background: mix(from.tab_bar_background, to.tab_bar_background, t),
+            tab_inactive: mix(from.tab_inactive, to.tab_inactive, t),
+            tab_active_rule: mix(from.tab_active_rule, to.tab_active_rule, t),
+            tab_active_text: mix(from.tab_active_text, to.tab_active_text, t),
+            tab_inactive_text: mix(from.tab_inactive_text, to.tab_inactive_text, t),
+            tab_hover: mix(from.tab_hover, to.tab_hover, t),
+            tab_button: mix(from.tab_button, to.tab_button, t),
+            tab_unsaved: mix(from.tab_unsaved, to.tab_unsaved, t),
+            tooltip_background: mix(from.tooltip_background, to.tooltip_background, t),
+            tooltip_text: mix(from.tooltip_text, to.tooltip_text, t),
+            minimap_background: mix(from.minimap_background, to.minimap_background, t),
+            minimap_viewport: mix(from.minimap_viewport, to.minimap_viewport, t),
+            whitespace: mix(from.whitespace, to.whitespace, t),
+            indent_guide: mix(from.indent_guide, to.indent_guide, t),
+        }
+    }
 }
 
 /// The hue each error-list class is drawn in, in [`nn_core::errorlist::STYLES`]

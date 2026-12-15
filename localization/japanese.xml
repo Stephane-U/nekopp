@@ -504,6 +504,8 @@
                 <Item id="Smooth Scrolling" name="スムーズスクロール"/>
                 <Item id="Motion" name="モーション"/>
                 <Item id="Inertia" name="慣性"/>
+                <Item id="Smooth Menus" name="スムーズメニュー"/>
+                <Item id="Theme Fade" name="テーマのフェード"/>
                 <Item id="Gentle" name="やわらか"/>
                 <Item id="Snappy" name="きびきび"/>
                 <Item id="Spring" name="ばね"/>
