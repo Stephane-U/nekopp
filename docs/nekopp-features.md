@@ -3706,6 +3706,7 @@ Notepad++ page this build implements.
 | Grain | On or off: whether the page carries a grain of scanlines | On |
 | Caret Glow | On or off: whether the caret has a light around it | On |
 | Chrome Opacity | 85 % to 100 % in steps of five, wrapping at either end: how opaque the menu bar, the dropdowns, the tooltips, the docks and the status bar are | 100 % |
+| Backdrop Blur | On or off: whether the window behind a dialog, a dropdown or a floating panel is blurred, and drawn under it as glass | On |
 | Scroll Motion Blur | On or off: whether a document that is gliding leaves a fifth of the previous frame behind it | On |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
@@ -4202,6 +4203,15 @@ from that colour rather than from per-span colours. The dialogs are left out:
 a box of text with the document showing through it is harder to read for no
 gain, and the veil is lifted the moment the overlay reaches them. The floor is
 85 per cent, which is where a menu stops being readable as a menu.
+
+`Backdrop Blur` is glass: while a dialog, a dropdown or a floating panel is
+open, the frame already on screen is blurred to a quarter of its size and back
+-- nine taps across, nine down -- and drawn over the window under the surface.
+The panel's own colours are mixed into it, so what shows through the dialog is
+the shape of the document and none of its letters. It is drawn from the frame
+kept for the cross-fade, which is the only whole frame there is; a still window
+redraws nothing, so nothing is copied and nothing is blurred until something
+opens.
 
 `Scroll Motion Blur` is the cross-fade's texture doing a second job: while the
 document glides, the frame before this one is laid over the new one at a fifth,

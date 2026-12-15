@@ -551,6 +551,7 @@
                 <Item id="Caret Glow" name="光标光晕"/>
                 <Item id="Chrome Opacity" name="界面不透明度"/>
                 <Item id="Scroll Motion Blur" name="滚动动态模糊"/>
+                <Item id="Backdrop Blur" name="背景模糊"/>
                 <Item id="Gentle" name="柔和"/>
                 <Item id="Snappy" name="干脆"/>
                 <Item id="Spring" name="弹跳"/>

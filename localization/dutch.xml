@@ -512,6 +512,7 @@
                 <Item id="Caret Glow" name="Cursorgloed"/>
                 <Item id="Chrome Opacity" name="Doorzichtigheid van de bediening"/>
                 <Item id="Scroll Motion Blur" name="Bewegingsonscherpte bij scrollen"/>
+                <Item id="Backdrop Blur" name="Achtergrondvervaging"/>
                 <Item id="Gentle" name="Zacht"/>
                 <Item id="Snappy" name="Vlot"/>
                 <Item id="Spring" name="Veer"/>

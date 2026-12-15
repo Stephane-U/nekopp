@@ -488,6 +488,7 @@
                 <Item id="Caret Glow" name="Záře kurzoru"/>
                 <Item id="Chrome Opacity" name="Průhlednost rozhraní"/>
                 <Item id="Scroll Motion Blur" name="Rozmazání při posunu"/>
+                <Item id="Backdrop Blur" name="Rozostření pozadí"/>
                 <Item id="Gentle" name="Jemné"/>
                 <Item id="Snappy" name="Svižné"/>
                 <Item id="Spring" name="Pružina"/>

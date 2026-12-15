@@ -394,6 +394,8 @@ pub struct Renderer {
     fade_started: Option<std::time::Instant>,
     /// Our own glyph drawing, and the line the comparison puts through it.
     glyphs: crate::glyphs::GlyphRenderer,
+    /// The window behind the overlays, blurred: `Backdrop Blur`.
+    glass: crate::glass::GlassRenderer,
     glyph_demo: Option<cosmic_text::Buffer>,
     /// Whether the hidden comparison is on: `NPP_GLYPH_DEMO=1` at launch.
     glyph_demo_on: bool,
@@ -407,10 +409,26 @@ pub struct Renderer {
     keep_frames: bool,
 }
 
+/// How much of the window the glass backdrop keeps under it.
+///
+/// Not one: a window that went entirely soft under a dialog would hide the
+/// document the reader is still looking at, and not zero either, or the blur
+/// would be a picture of nothing.
+const GLASS_ALPHA: f32 = 0.78;
+
+/// How far the glass is pulled towards the page colour.
+///
+/// A blur of black text on a dark page is a dark blur; a third of the page's own
+/// colour behind it is what makes a dropdown's words readable over it.
+const GLASS_TINT: f32 = 0.30;
+
 /// A frame kept on the GPU: the texture, a view of it and the bind group that
 /// lets the fade shader read it.
 struct Kept {
     texture: wgpu::Texture,
+    /// The same texture as the blur pass reads it. A bind group cannot hand its
+    /// texture back, so the view is made once and kept beside it.
+    view: wgpu::TextureView,
     bind: wgpu::BindGroup,
 }
 
@@ -457,7 +475,11 @@ impl Kept {
                 },
             ],
         });
-        Self { texture, bind }
+        Self {
+            texture,
+            view,
+            bind,
+        }
     }
 }
 
@@ -591,6 +613,7 @@ impl Renderer {
             fade_sampler,
             fade_started: None,
             glyphs: crate::glyphs::GlyphRenderer::new(device, format),
+            glass: crate::glass::GlassRenderer::new(device, format),
             glyph_demo: None,
             glyph_demo_on: std::env::var("NPP_GLYPH_DEMO").is_ok_and(|value| value != "0"),
             format,
@@ -780,6 +803,7 @@ impl Renderer {
         height: f32,
         menu_motion: f32,
         panel_shadows: bool,
+        backdrop_glass: bool,
     ) {
         // The playground is not a layer over the window: it replaces it. Taking
         // the whole frame rather than drawing over the editor is what lets the
@@ -889,6 +913,7 @@ impl Renderer {
 
         self.prepare_dock_titles(ui, plugin_panels);
         self.quads.begin();
+        self.glass.begin();
         menu.prepare(&mut self.font_system);
         for pane in panes.iter_mut() {
             pane.tabs.prepare(&mut self.font_system);
@@ -1343,6 +1368,34 @@ impl Renderer {
             eprintln!("npp: text prepare failed: {err:?}");
         }
 
+        // The backdrop is blurred before the frame is drawn, from the frame
+        // that is already on screen: a whole frame is the only one there is, and
+        // a window under a dialog has not moved since.
+        let glass_up = backdrop_glass && self.kept_frame.is_some();
+        if glass_up {
+            let size = target_texture.size();
+            let mut blur = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("backdrop blur"),
+            });
+            if let Some(kept) = &self.kept_frame {
+                self.glass.blur(
+                    device,
+                    queue,
+                    &mut blur,
+                    &kept.view,
+                    (size.width, size.height),
+                );
+            }
+            let colour = theme.background.to_linear();
+            self.glass.push(
+                [0.0, 0.0, width, height],
+                [colour[0], colour[1], colour[2], GLASS_TINT],
+                GLASS_ALPHA,
+            );
+            self.glass.upload(device, queue, (width, height));
+            queue.submit(Some(blur.finish()));
+        }
+
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("frame"),
         });
@@ -1369,6 +1422,9 @@ impl Renderer {
             }
             if let Err(err) = self.text_renderer.render(&self.atlas, &self.viewport, &mut pass) {
                 eprintln!("npp: text render failed: {err:?}");
+            }
+            if glass_up {
+                self.glass.draw(&mut pass, 0, self.glass.queued());
             }
             self.overlay.draw(&mut pass);
         }

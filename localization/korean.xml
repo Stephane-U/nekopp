@@ -460,6 +460,7 @@
                 <Item id="Caret Glow" name="캐럿 광채"/>
                 <Item id="Chrome Opacity" name="인터페이스 불투명도"/>
                 <Item id="Scroll Motion Blur" name="스크롤 모션 블러"/>
+                <Item id="Backdrop Blur" name="배경 흐림"/>
                 <Item id="Gentle" name="부드럽게"/>
                 <Item id="Snappy" name="경쾌하게"/>
                 <Item id="Spring" name="스프링"/>

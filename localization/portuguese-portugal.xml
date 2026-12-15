@@ -539,6 +539,7 @@
                 <Item id="Caret Glow" name="Brilho do cursor"/>
                 <Item id="Chrome Opacity" name="Opacidade da interface"/>
                 <Item id="Scroll Motion Blur" name="Desfoque de movimento ao deslocar"/>
+                <Item id="Backdrop Blur" name="Desfoque do fundo"/>
                 <Item id="Gentle" name="Suave"/>
                 <Item id="Snappy" name="Rápido"/>
                 <Item id="Spring" name="Mola"/>

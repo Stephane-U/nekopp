@@ -486,6 +486,7 @@
                 <Item id="Caret Glow" name="הילת סמן"/>
                 <Item id="Chrome Opacity" name="אטימות ממשק"/>
                 <Item id="Scroll Motion Blur" name="טשטוש תנועה בגלילה"/>
+                <Item id="Backdrop Blur" name="טשטוש רקע"/>
                 <Item id="Gentle" name="עדין"/>
                 <Item id="Snappy" name="זריז"/>
                 <Item id="Spring" name="קפיץ"/>

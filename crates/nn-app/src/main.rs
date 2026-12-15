@@ -6443,8 +6443,12 @@ impl State {
         // The trail is motion and the blend is a look, and either one of them
         // needs the same kept texture: the row that is on is the one that asks.
         let motion_blur = self.settings.visual_effects && self.settings.motion_blur;
+        // Glass keeps a frame too, and keeps it always rather than from the
+        // moment a dialog opens: the frame a dialog covers is the one from
+        // before it opened, and there would be nothing to blur without it.
+        let glass = self.settings.visual_effects && self.settings.glass;
         self.renderer.set_keep_frames(
-            (self.settings.animations && self.settings.cross_fade) || motion_blur,
+            (self.settings.animations && self.settings.cross_fade) || motion_blur || glass,
         );
         // A frame of the page left behind while the text glides, and nothing at
         // all once it stops: a still window pays for none of it.
@@ -6610,6 +6614,7 @@ impl State {
         let pane_washes = self.pane_dims();
         let panel_washes = self.panel_washes();
         let chrome_alpha = self.settings.chrome_alpha();
+        let backdrop_glass = glass && self.overlay_glass();
         // One `PaneRef` per pane, built from disjoint field borrows so the
         // renderer can hold both at once. The focused pane is the `State`'s own
         // fields; the other is behind `Option`.
@@ -6680,6 +6685,7 @@ impl State {
             // and its own row decides it: a reader who wants the plain window
             // back has two answers, the master and the row.
             self.settings.visual_effects && self.settings.panel_shadows,
+            backdrop_glass,
         );
         self.gpu.queue.present(frame);
         // A cross-fade is drawn over several frames, so it asks for the next one
@@ -12352,6 +12358,33 @@ impl State {
     }
 
     /// How far a panel's arrival has got, or nothing when it is not arriving.
+    /// Whether something is drawn over the document that wants glass behind it.
+    ///
+    /// Only the surfaces that cover the text: a dock has the page's own gradient
+    /// behind it, and blurring a gradient is a gradient.
+    fn overlay_glass(&self) -> bool {
+        !self.docked.floats.is_empty()
+            || self.menu.is_open()
+            || self.tooltip.is_open()
+            || self.context.is_open()
+            || self.complete.is_open()
+            || self.param_hint.is_open()
+            || self.find_dialog.is_open(&self.find)
+            || self.prefs.is_open()
+            || self.about.is_open()
+            || self.confirm.is_open()
+            || self.peeker.is_open()
+            || self.print.is_open()
+            || self.styles.is_open()
+            || self.udl.is_open()
+            || self.shortcuts.is_open()
+            || self.browser.is_open()
+            || self.plugin_list.is_open()
+            || self.toolbar_list.is_open()
+            || self.hash_dialog.is_open()
+            || self.charset.is_open()
+    }
+
     fn panel_progress(&self, panel: Panel) -> Option<f32> {
         if !self.settings.animations || !self.settings.panel_slide {
             return None;

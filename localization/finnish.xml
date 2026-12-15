@@ -467,6 +467,7 @@
                 <Item id="Caret Glow" name="Kohokin hehku"/>
                 <Item id="Chrome Opacity" name="Käyttöliittymän läpinäkyvyys"/>
                 <Item id="Scroll Motion Blur" name="Vierityksen liike-epäterävyys"/>
+                <Item id="Backdrop Blur" name="Taustan sumennus"/>
                 <Item id="Gentle" name="Pehmeä"/>
                 <Item id="Snappy" name="Nopea"/>
                 <Item id="Spring" name="Jousi"/>
