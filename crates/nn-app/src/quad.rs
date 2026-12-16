@@ -302,18 +302,21 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     var alpha = in.color.a;
-    if in.noise > 1.5 {
-        // A tube: the lit half of every two rows of pixels takes the ink and the
-        // gap between them does not. Which way that reads is the caller's ink --
-        // white lines on a dark page, dark ones on a light page -- and both are
-        // the same two lines of arithmetic.
-        alpha = alpha * smoothstep(0.25, 0.75, fract(in.position.y * 0.5));
-    } else if in.noise > 2.5 {
+    // Three ways of not being a flat colour, and the flag that says which. The
+    // ring's number is the highest, so it is tested first: a chain of `>` has an
+    // order and this one is it.
+    if in.noise > 2.5 {
         // A ring: the ink holds near the edge of the rectangle and nowhere else,
         // so one rectangle draws a circle. Sixteen dots were a stop sign at this
         // size and a hundred were a polygon with corners; a distance is a circle.
         let d = distance(in.uv, vec2<f32>(0.5, 0.5)) * 2.0;
         alpha = alpha * (1.0 - smoothstep(0.05, 0.15, abs(d - 0.82)));
+    } else if in.noise > 1.5 {
+        // A tube: the lit half of every two rows of pixels takes the ink and the
+        // gap between them does not. Which way that reads is the caller's ink --
+        // white lines on a dark page, dark ones on a light page -- and both are
+        // the same two lines of arithmetic.
+        alpha = alpha * smoothstep(0.25, 0.75, fract(in.position.y * 0.5));
     } else if in.noise > 0.5 {
         // Two pixels to a speckle. One pixel is static on a screen; film grain
         // is a cluster you can almost point at, and at 1x the difference is the
@@ -322,6 +325,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     }
     return vec4<f32>(in.color.rgb, alpha);
 }
+
 "#;
 
 /// Draws batches of coloured rectangles.

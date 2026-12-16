@@ -1851,9 +1851,9 @@ impl EditorView {
             // rectangles.
             let light_page = self.theme.background.luminance() > 128;
             let ink = if light_page {
-                [0.0, 0.0, 0.0, 0.10]
+                [0.0, 0.0, 0.0, 0.22]
             } else {
-                [1.0, 1.0, 1.0, 0.075]
+                [1.0, 1.0, 1.0, 0.035]
             };
             quads.push_scanlines(page[0], page[1], page[2], page[3], ink);
             // The corners of the tube: the same vignette the backdrop uses, at a

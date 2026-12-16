@@ -721,6 +721,7 @@ impl Row {
                 | Row::WorkspaceExt
                 | Row::DateFormat
                 | Row::LanguageAdditions
+                | Row::SfxOptions
         )
     }
 
