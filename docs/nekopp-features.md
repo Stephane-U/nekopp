@@ -3703,13 +3703,16 @@ Notepad++ page this build implements.
 | Window Opacity | 50 % to 100 % in steps of five, wrapping at the bottom: how much of the desktop shows through the window | 100 % |
 | Panel Shadows | On or off: whether the dropdowns and the preferences dialog cast a soft shadow | On |
 | Backdrop | On or off: whether the page behind the text is a gradient with a vignette instead of one flat colour | On |
-| Grain | On or off: whether the page carries a grain of scanlines | On |
+| Grain | On or off: whether the page carries a grain of noise, one speckle per two pixels | On |
 | Caret Glow | On or off: whether the caret has a light around it | On |
+| CRT Scanlines | On or off: whether the page is drawn as a tube, a lit row every other row and the corners rounded off | Off |
 | Chrome Opacity | 85 % to 100 % in steps of five, wrapping at either end: how opaque the menu bar, the dropdowns, the tooltips, the docks and the status bar are | 100 % |
 | Page Turn in 3D | On or off: whether Page Up and Page Down turn the page, the old one folding away over the new | On |
 | Tilted Panels | On or off: whether a panel leans back a few degrees as it arrives and settles flat | On |
 | Backdrop Blur | On or off: whether the window behind a dialog, a dropdown or a floating panel is blurred, and drawn under it as glass | On |
 | Scroll Motion Blur | On or off: whether a document that is gliding leaves a fifth of the previous frame behind it | On |
+| Keystroke FX | On or off: the master switch for the effects that answer a keystroke. The row under it is only on the list while it is on | Off |
+| SFX Options | The window where the three keystroke effects are switched, one each | Edit... |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4149,16 +4152,57 @@ only thing laid over it, and it fades by the square of the distance rather than
 linearly, which is what keeps its inner edge invisible. All of it is in the same
 draw call the flat rectangle used, so the cost is fill and no new state.
 
-`Grain` puts a dark line every three pixels over the page, six per cent of
-black, under every glyph: the cheapest way to give a flat page a surface, and it
-needs no texture -- one rectangle per line, in the draw call that was already
-there. It goes on last of the background layers, so the gradient and the
-vignette are under it and the text is over it.
+`Grain` puts a speckle on the page, one every two pixels, under every glyph:
+the cheapest way to give a flat page a surface. It is a hash of the pixel's own
+coordinates in the fragment shader rather than a texture, and it takes its ink
+from the page -- white at one and a half per cent on a dark page, black at six
+per cent on a light one, because a black speckle on a black page is nothing at
+all. It goes on last of the background layers, so the gradient and the vignette
+are under it and the text is over it, and the whole page is one rectangle
+whatever its size.
 
-`Caret Glow` stacks four rings around the caret in the caret's own colour, each
-larger and fainter than the one inside it, five pixels of spread at the widest:
-the caret is the brightest thing in the middle of its own light, and the trick
-is the one the panel shadows use rather than a blur.
+`Caret Glow` stacks five rings around the caret in the caret's own colour, each
+larger and fainter than the one inside it, seven pixels of spread at the widest
+and a third of the caret's ink: the caret is the brightest thing in the middle of
+its own light, and the trick is the one the panel shadows use rather than a blur.
+
+`CRT Scanlines` draws the page as a tube: a lit row every other row of pixels, in
+white at three and a half per cent on a dark page and black at twenty-two per
+cent on a light one, and the vignette above at a sixty-pixel reach. One
+rectangle covers the page and the fragment shader decides which of the two rows
+takes the ink, so the row costs a hash per pixel rather than a rectangle per
+line. On a dark page the lit rows come out at 62 against the page's 30.
+
+### Keystroke FX
+
+The third master switch, and the only one that answers the reader rather than
+the window: `Keystroke FX` is off by default, and while it is on every letter
+typed into a document sets off the effects that are switched inside it.
+
+They are gathered in a **window of their own**, opened by Enter on the `SFX
+Options` row, because three switches about one subject are not at home in a list
+of a hundred settings. The window is a small centred panel with the same frame,
+shadow and highlighted row as the list, its own keys (Up and Down walk it, Enter
+switches the row, Escape closes the window rather than the dialog under it), and
+one line per effect:
+
+| Effect | What it is |
+|---|---|
+| Ripple | two circles spreading out from the caret, the crest leading and the trough a beat behind, both slowing as they go and fading as they spread |
+| Sparks | ten streaks thrown out and up, each leaning along the axis it travels furthest on and slowing on a square root |
+| Wick | a flame of three stacked rectangles over the caret, rising for the first third of its life and going out over the rest |
+
+A ripple's circles are one rectangle each: the fragment shader draws the edge of
+a circle from the fragment's own corner, which is what sixteen dots around the
+caret could not do -- they read as a stop sign -- and what eighty of them were
+not worth. The whole burst is over in under two fifths of a second, because at
+forty words a minute a key lands every 250 ms and an effect that outlived that
+would be three effects at once.
+
+A keystroke does not know where the caret is drawn, so the key sets a flag and
+the next frame puts the bursts at the caret it has just placed: the ring is
+centred where the letter the key typed has just left the caret, and the frame
+loop keeps asking for frames while a burst is in the air.
 
 `Buffer Cross-Fade` is the one row of the batch that moves and reads as a change
 of place: switching tabs, closing a tab or moving to the other pane blends the
