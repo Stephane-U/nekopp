@@ -1,3 +1,15 @@
+npp (0.14.2-1) unstable; urgency=medium
+
+  * Fixed: changing any row with the Preferences dialog open replaced the
+    frame the backdrop blur reads with one that was never written, so the veil
+    went black over the whole window -- Chrome Opacity showed it first.
+  * Fixed: the backdrop blur washed the menu bar it was drawn under; a menu
+    bar that goes soft under its own dropdown is the bar the reader just
+    clicked. The veil now covers the page and only the page, and the chrome --
+    bar, toolbar, tabs, status bar, docks -- keeps its frame.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 16 Dec 2026 06:56:00 +0100
+
 npp (0.14.1-1) unstable; urgency=medium
 
   * One window for every effect: Preferences > Effects... opens Special
