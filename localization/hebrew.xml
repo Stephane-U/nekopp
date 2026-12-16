@@ -487,6 +487,8 @@
                 <Item id="CRT Scanlines" name="קווי CRT"/>
                 <Item id="Keystroke FX" name="אפקטי הקלדה"/>
                 <Item id="SFX Options" name="אפשרויות אפקטים"/>
+                <Item id="Effects..." name="אפקטים..."/>
+                <Item id="Special Effects" name="אפקטים מיוחדים"/>
                 <Item id="Ripple" name="אדווה"/>
                 <Item id="Sparks" name="ניצוצות"/>
                 <Item id="Wick" name="פתיל"/>

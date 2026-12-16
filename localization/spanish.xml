@@ -543,6 +543,8 @@
                 <Item id="CRT Scanlines" name="Líneas CRT"/>
                 <Item id="Keystroke FX" name="Efectos de tecleo"/>
                 <Item id="SFX Options" name="Opciones de efectos"/>
+                <Item id="Effects..." name="Efectos..."/>
+                <Item id="Special Effects" name="Efectos especiales"/>
                 <Item id="Ripple" name="Onda"/>
                 <Item id="Sparks" name="Chispas"/>
                 <Item id="Wick" name="Mecha"/>

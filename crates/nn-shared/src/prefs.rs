@@ -461,7 +461,7 @@ impl Row {
             Row::CaretGlow => "Caret Glow",
             Row::Crt => "CRT Scanlines",
             Row::Sfx => "Keystroke FX",
-            Row::SfxOptions => "SFX Options",
+            Row::SfxOptions => "Effects...",
             Row::SfxRipple => "Ripple",
             Row::SfxSparks => "Sparks",
             Row::SfxWick => "Wick",
@@ -632,6 +632,44 @@ impl Row {
 
     /// The rows of the keystroke window, top to bottom.
     pub const SFX: [Row; 3] = [Row::SfxRipple, Row::SfxSparks, Row::SfxWick];
+
+    /// Whether the row is one of the effects a master switches on.
+    ///
+    /// These are the rows the Effects window lists: everything either master
+    /// has to be on for, plus the three keystroke effects, which are on their
+    /// own master and have no sub-rows of their own.
+    pub fn is_effect(self) -> bool {
+        self.needs_animations()
+            || self.needs_visual_effects()
+            || matches!(self, Row::SfxRipple | Row::SfxSparks | Row::SfxWick)
+    }
+
+    /// The Effects window, top to bottom: every effect row, one master's group
+    /// after another, and the list's order kept inside a group.
+    pub fn effects() -> Vec<Row> {
+        let mut rows: Vec<Row> = Row::ALL
+            .iter()
+            .copied()
+            .filter(|row| row.is_effect())
+            .collect();
+        // By master rather than by list position: the list puts two of the
+        // animation rows after the visual ones, and a group broken in two by a
+        // row that belongs to the group before it is a group nobody can read.
+        // The sort is stable, so the list's own order stands inside a group.
+        rows.sort_by_key(|row| {
+            if row.needs_animations() {
+                0
+            } else if row.needs_visual_effects() {
+                1
+            } else {
+                2
+            }
+        });
+        // The keystroke three are not in `ALL` -- they are rows of the window
+        // beside this list, not of the list -- so they are appended by hand.
+        rows.extend(Row::SFX);
+        rows
+    }
 
     /// Whether the row is a switch rather than a number.
     ///

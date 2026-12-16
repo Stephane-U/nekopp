@@ -468,6 +468,8 @@
                 <Item id="CRT Scanlines" name="CRT-juovat"/>
                 <Item id="Keystroke FX" name="Näppäintehosteet"/>
                 <Item id="SFX Options" name="Tehosteasetukset"/>
+                <Item id="Effects..." name="Tehosteet..."/>
+                <Item id="Special Effects" name="Erikoistehosteet"/>
                 <Item id="Ripple" name="Aalto"/>
                 <Item id="Sparks" name="Kipinät"/>
                 <Item id="Wick" name="Sydän"/>

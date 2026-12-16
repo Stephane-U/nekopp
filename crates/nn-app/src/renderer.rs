@@ -542,6 +542,15 @@ pub struct Renderer {
     fade_sampler: wgpu::Sampler,
     /// When the cross-fade in flight started, if any.
     fade_started: Option<std::time::Instant>,
+    /// Whether the frame kept for the effects is frozen.
+    ///
+    /// A menu is blurred out of the frame that was on screen before it opened.
+    /// Once a second menu is opened over the first, that frame holds the first
+    /// menu, and the blur draws it under the new one -- a menu that fades out
+    /// over half a second where another was opened. Frozen while anything is
+    /// open, the kept frame stays the page as it was, which is what "the window
+    /// behind this" has always meant.
+    hold_frame: bool,
     /// Our own glyph drawing, and the line the comparison puts through it.
     glyphs: crate::glyphs::GlyphRenderer,
     /// The window behind the overlays, blurred: `Backdrop Blur`.
@@ -549,6 +558,12 @@ pub struct Renderer {
     /// The rectangles of a panel that is leaning, drawn after the flat ones and
     /// through a projection of their own.
     late: crate::quad::QuadRenderer,
+    /// The rectangles of a window a dialog opens over itself -- the list behind a
+    /// row, the effects window -- drawn after the dialog's own text and before
+    /// their own. A dialog's panel goes in the overlay and its rows in the
+    /// chrome pass, so a child window is the one thing neither batch can hold:
+    /// its panel has to be above the parent's rows and below its own.
+    chrome: crate::quad::QuadRenderer,
     /// The page that is turning: a copy of the frame taken when the turn began,
     /// folded away over the new page. Copied once, because the kept frame is
     /// rewritten every frame and a leaf that folded a picture of itself would
@@ -776,9 +791,11 @@ impl Renderer {
             fade_uniform,
             fade_sampler,
             fade_started: None,
+            hold_frame: false,
             glyphs: crate::glyphs::GlyphRenderer::new(device, format),
             glass: crate::glass::GlassRenderer::new(device, format),
             late: crate::quad::QuadRenderer::new(device, format),
+            chrome: crate::quad::QuadRenderer::new(device, format),
             page_frame: None,
             page_leaf: false,
             glyph_demo: None,
@@ -847,6 +864,28 @@ impl Renderer {
     pub fn fading(&self) -> bool {
         self.fade_started
             .is_some_and(|start| start.elapsed() < FADE)
+    }
+
+    /// Drops every frame kept for an effect: the cross-fade's, the trail's, the
+    /// page turn's and the glass's.
+    ///
+    /// A setting that changes what the page looks like -- the tube, the grain,
+    /// the backdrop -- is drawn into a window whose backdrop blur still holds the
+    /// page from before it changed, and the frame that follows blends a little of
+    /// that one back in. The result is a page that creeps from the old brightness
+    /// to the new over four or five frames, which reads as a slow dissolve where
+    /// a switch was pressed. Nothing kept, nothing to blend: the next frame is the
+    /// whole answer.
+    pub fn forget_frames(&mut self) {
+        self.kept_frame = None;
+        self.spare_frame = None;
+        self.fade_started = None;
+    }
+
+    /// Says whether the kept frame is frozen: true while an overlay is open, so
+    /// the blur behind it is the page rather than the previous overlay.
+    pub fn set_hold_frame(&mut self, hold: bool) {
+        self.hold_frame = hold;
     }
 
     /// Tells glyphon the target size.
@@ -1091,6 +1130,7 @@ impl Renderer {
         self.prepare_dock_titles(ui, plugin_panels);
         self.quads.begin();
         self.late.begin();
+        self.chrome.begin();
         self.glyphs.begin();
         self.glass.begin();
         menu.prepare(&mut self.font_system);
@@ -1486,7 +1526,7 @@ impl Renderer {
             // The toolbar customizer is opened from that panel and covers it,
             // the way the shortcut editor does.
             if !toolbar_list.is_open() {
-                prefs.push_quads(&mut self.overlay, &theme, panel_shadows);
+                prefs.push_quads(&mut self.overlay, &mut self.chrome, &theme, panel_shadows);
             }
             plugin_list.push_quads(&mut self.overlay, &theme);
             toolbar_list.push_quads(&mut self.overlay, &theme);
@@ -1503,6 +1543,7 @@ impl Renderer {
         // characters are picked, so it goes above everything else.
         charset.push_quads(&mut self.overlay, &theme);
         self.overlay.upload(device, queue, width, height);
+        self.chrome.upload(device, queue, width, height);
 
         let mut areas: Vec<TextArea<'_>> = Vec::new();
         let mut leaning_areas: Vec<TextArea<'_>> = Vec::new();
@@ -1916,6 +1957,77 @@ impl Renderer {
             queue.submit(Some(encoder.finish()));
         }
 
+        // The windows a dialog opens over itself -- the list behind a row, the
+        // effects window -- and then their words.
+        //
+        // Two passes, and only while one of them is up: a window's panel has to
+        // be above the dialog's rows, and its rows above its own panel, and the
+        // batches above put the parent's words last. The panels are queued in a
+        // batch of their own for exactly this gap.
+        if self.chrome.queued() > 0 {
+            let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("chrome above"),
+            });
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("chrome above pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: target,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Load,
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            self.chrome.draw(&mut pass);
+            drop(pass);
+            queue.submit(Some(encoder.finish()));
+
+            let above = prefs.above_text_areas(&theme);
+            if !above.is_empty() {
+                if let Err(err) = self.text_renderer.prepare(
+                    device,
+                    queue,
+                    &mut self.font_system,
+                    &mut self.atlas,
+                    &self.viewport,
+                    above,
+                    &mut self.swash_cache,
+                ) {
+                    eprintln!("npp: window prepare failed: {err:?}");
+                }
+                let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("chrome above text"),
+                });
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("chrome above text pass"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: target,
+                        depth_slice: None,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                if let Err(err) = self.text_renderer.render(&self.atlas, &self.viewport, &mut pass) {
+                    eprintln!("npp: window render failed: {err:?}");
+                }
+                drop(pass);
+                queue.submit(Some(encoder.finish()));
+            }
+        }
+
         // The other half of the comparison: the same buffer through our own
         // atlas, our own pipeline and our own projection, drawn under glyphon's
         // copy. Nothing else in the window goes through it yet.
@@ -2136,6 +2248,12 @@ impl Renderer {
         let Some(kept) = &self.kept_frame else {
             return;
         };
+        if self.hold_frame {
+            // An overlay is open: the frame kept is the one from before it, and
+            // copying this one would put the overlay itself into every blur that
+            // follows.
+            return;
+        }
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("kept frame"),
         });

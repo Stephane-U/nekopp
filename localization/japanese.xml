@@ -522,6 +522,8 @@
                 <Item id="CRT Scanlines" name="CRT 走査線"/>
                 <Item id="Keystroke FX" name="キー入力エフェクト"/>
                 <Item id="SFX Options" name="エフェクト設定"/>
+                <Item id="Effects..." name="エフェクト..."/>
+                <Item id="Special Effects" name="特殊効果"/>
                 <Item id="Ripple" name="波紋"/>
                 <Item id="Sparks" name="火花"/>
                 <Item id="Wick" name="芯"/>

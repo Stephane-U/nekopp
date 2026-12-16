@@ -505,6 +505,8 @@
                 <Item id="CRT Scanlines" name="Строки CRT"/>
                 <Item id="Keystroke FX" name="Эффекты набора"/>
                 <Item id="SFX Options" name="Параметры эффектов"/>
+                <Item id="Effects..." name="Эффекты..."/>
+                <Item id="Special Effects" name="Особые эффекты"/>
                 <Item id="Ripple" name="Волна"/>
                 <Item id="Sparks" name="Искры"/>
                 <Item id="Wick" name="Фитиль"/>

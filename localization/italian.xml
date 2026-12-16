@@ -529,6 +529,8 @@
                 <Item id="CRT Scanlines" name="Righe CRT"/>
                 <Item id="Keystroke FX" name="Effetti di battitura"/>
                 <Item id="SFX Options" name="Opzioni effetti"/>
+                <Item id="Effects..." name="Effetti..."/>
+                <Item id="Special Effects" name="Effetti speciali"/>
                 <Item id="Ripple" name="Increspatura"/>
                 <Item id="Sparks" name="Scintille"/>
                 <Item id="Wick" name="Stoppino"/>

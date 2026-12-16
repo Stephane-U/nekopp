@@ -489,6 +489,8 @@
                 <Item id="CRT Scanlines" name="Řádkování CRT"/>
                 <Item id="Keystroke FX" name="Efekty kláves"/>
                 <Item id="SFX Options" name="Možnosti efektů"/>
+                <Item id="Effects..." name="Efekty..."/>
+                <Item id="Special Effects" name="Zvláštní efekty"/>
                 <Item id="Ripple" name="Vlnka"/>
                 <Item id="Sparks" name="Jiskry"/>
                 <Item id="Wick" name="Knot"/>

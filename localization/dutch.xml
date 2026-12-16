@@ -513,6 +513,8 @@
                 <Item id="CRT Scanlines" name="CRT-scanlijnen"/>
                 <Item id="Keystroke FX" name="Toetsaanslageffecten"/>
                 <Item id="SFX Options" name="Effectopties"/>
+                <Item id="Effects..." name="Effecten..."/>
+                <Item id="Special Effects" name="Speciale effecten"/>
                 <Item id="Ripple" name="Rimpel"/>
                 <Item id="Sparks" name="Vonken"/>
                 <Item id="Wick" name="Lont"/>

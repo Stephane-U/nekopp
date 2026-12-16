@@ -316,7 +316,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         // gap between them does not. Which way that reads is the caller's ink --
         // white lines on a dark page, dark ones on a light page -- and both are
         // the same two lines of arithmetic.
-        alpha = alpha * smoothstep(0.25, 0.75, fract(in.position.y * 0.5));
+        alpha = alpha * smoothstep(0.25, 0.75, fract(in.position.y * 0.25));
     } else if in.noise > 0.5 {
         // Two pixels to a speckle. One pixel is static on a screen; film grain
         // is a cluster you can almost point at, and at 1x the difference is the

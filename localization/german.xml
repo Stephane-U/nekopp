@@ -518,6 +518,8 @@
                 <Item id="CRT Scanlines" name="CRT-Zeilen"/>
                 <Item id="Keystroke FX" name="Tastatureffekte"/>
                 <Item id="SFX Options" name="Effektoptionen"/>
+                <Item id="Effects..." name="Effekte..."/>
+                <Item id="Special Effects" name="Spezialeffekte"/>
                 <Item id="Ripple" name="Welle"/>
                 <Item id="Sparks" name="Funken"/>
                 <Item id="Wick" name="Docht"/>

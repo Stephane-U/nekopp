@@ -515,6 +515,8 @@
                 <Item id="CRT Scanlines" name="CRT satırları"/>
                 <Item id="Keystroke FX" name="Tuş efektleri"/>
                 <Item id="SFX Options" name="Efekt seçenekleri"/>
+                <Item id="Effects..." name="Efektler..."/>
+                <Item id="Special Effects" name="Özel efektler"/>
                 <Item id="Ripple" name="Dalga"/>
                 <Item id="Sparks" name="Kıvılcımlar"/>
                 <Item id="Wick" name="Fitil"/>

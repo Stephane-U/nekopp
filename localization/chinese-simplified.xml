@@ -552,6 +552,8 @@
                 <Item id="CRT Scanlines" name="CRT 扫描线"/>
                 <Item id="Keystroke FX" name="按键特效"/>
                 <Item id="SFX Options" name="特效选项"/>
+                <Item id="Effects..." name="特效..."/>
+                <Item id="Special Effects" name="特殊效果"/>
                 <Item id="Ripple" name="涟漪"/>
                 <Item id="Sparks" name="火花"/>
                 <Item id="Wick" name="烛芯"/>

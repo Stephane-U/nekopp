@@ -461,6 +461,8 @@
                 <Item id="CRT Scanlines" name="CRT 주사선"/>
                 <Item id="Keystroke FX" name="키 입력 효과"/>
                 <Item id="SFX Options" name="효과 옵션"/>
+                <Item id="Effects..." name="효과..."/>
+                <Item id="Special Effects" name="특수 효과"/>
                 <Item id="Ripple" name="파문"/>
                 <Item id="Sparks" name="불꽃"/>
                 <Item id="Wick" name="심지"/>

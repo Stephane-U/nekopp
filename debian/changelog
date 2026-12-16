@@ -1,3 +1,25 @@
+npp (0.14.1-1) unstable; urgency=medium
+
+  * One window for every effect: Preferences > Effects... opens Special
+    Effects, which lists every row the Animations and Visual Effects masters
+    switch on, one group after another, with the keystroke three at the end.
+    Up and Down walk it, Left and Right step a value or turn a switch over,
+    Enter walks a value up, Escape closes the window and not the dialog. The
+    row is on offer while at least one of the three masters is on.
+  * The tube's scanlines are one row in four rather than one in two: at a
+    119 Hz panel one in two is a comb finer than the eye resolves.
+  * Turning a master off cuts instead of dissolving, and a dropdown opened
+    over another no longer shows the first one, blurred, underneath it.
+  * Alt and a letter cycles between the menus that share it while a dropdown
+    is open -- Alt+S twice is Search, then Settings -- because the Alt of the
+    second chord used to close the menu being switched away from.
+  * Fixed: a window or a list a dialog opens over itself drew under the
+    dialog's own rows, which showed through its panel.
+  * Effects... and Special Effects are in the twenty-three complete
+    languages.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 16 Dec 2026 06:13:00 +0100
+
 npp (0.14.0-1) unstable; urgency=medium
 
   * The page as a tube: Settings > Preferences > Visual Effects > CRT

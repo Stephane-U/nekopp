@@ -530,6 +530,8 @@
                 <Item id="CRT Scanlines" name="Lignes CRT"/>
                 <Item id="Keystroke FX" name="Effets de frappe"/>
                 <Item id="SFX Options" name="Options des effets"/>
+                <Item id="Effects..." name="Effets..."/>
+                <Item id="Special Effects" name="Effets spéciaux"/>
                 <Item id="Ripple" name="Ondulation"/>
                 <Item id="Sparks" name="Étincelles"/>
                 <Item id="Wick" name="Mèche"/>

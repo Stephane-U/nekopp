@@ -6647,7 +6647,12 @@ impl State {
         let panel_tilt = self.leaning_panel();
         let page_turn = self.page_turn();
         let chrome_alpha = self.settings.chrome_alpha();
-        let backdrop_glass = glass && self.overlay_glass();
+        // The blur behind an open overlay is the page from before it opened, and
+        // that frame is frozen while anything is open: a second menu opened over
+        // the first must not find the first one in it.
+        let overlays = self.overlay_glass();
+        self.renderer.set_hold_frame(overlays);
+        let backdrop_glass = glass && overlays;
         // One `PaneRef` per pane, built from disjoint field borrows so the
         // renderer can hold both at once. The focused pane is the `State`'s own
         // fields; the other is behind `Option`.
@@ -7231,6 +7236,11 @@ impl State {
         // next keystroke.
         self.refresh_smart();
         self.settings.save();
+        // Whatever was kept for a fade, a trail or the blur behind a dialog is a
+        // picture of the page as it was before this change: dropped here, the
+        // next frame is drawn from nothing and the new setting is on screen at
+        // once, which is what a switch is for.
+        self.renderer.forget_frames();
         self.window.request_redraw();
     }
 
@@ -7367,9 +7377,10 @@ impl State {
     /// Returns whether the key was consumed. Every key is: a modal that let
     /// typing through to the document would be a modal you cannot trust.
     fn handle_prefs_key(&mut self, event: &winit::event::KeyEvent) -> bool {
-        // The keystroke window is over the dialog and takes the keys first, its
+        // The effects window is over the dialog and takes the keys first, its
         // Escape included: the key that closes a window does not also close the
-        // dialog it stands over.
+        // dialog it stands over. Left and Right step a value down and up, and
+        // turn a switch over, the way they do in the dialog behind it.
         if self.prefs.sfx_showing() {
             let changed = match &event.logical_key {
                 Key::Named(NamedKey::ArrowDown) => {
@@ -7380,10 +7391,10 @@ impl State {
                     self.prefs.sfx_move(-1);
                     false
                 }
+                Key::Named(NamedKey::ArrowLeft) => self.prefs.sfx_step(-1),
                 Key::Named(NamedKey::Enter)
                 | Key::Named(NamedKey::Space)
-                | Key::Named(NamedKey::ArrowLeft)
-                | Key::Named(NamedKey::ArrowRight) => self.prefs.sfx_toggle(),
+                | Key::Named(NamedKey::ArrowRight) => self.prefs.sfx_step(1),
                 Key::Named(NamedKey::Escape) => {
                     self.prefs.close_sfx();
                     false
@@ -8596,6 +8607,21 @@ impl State {
                     self.menu.close();
                 }
             }
+            // A modifier on its own is not a key the menu has no use for: it is
+            // half of a chord, and the chord is what the reader is spelling.
+            // Closing on it is what made `Alt+S` twice land back on the first
+            // `S` menu -- the Alt of the second chord shut the first one -- and
+            // it is why the pair looked like it re-opened rather than cycled.
+            Key::Named(
+                NamedKey::Alt
+                | NamedKey::AltGraph
+                | NamedKey::Control
+                | NamedKey::Shift
+                | NamedKey::Super
+                | NamedKey::CapsLock
+                | NamedKey::NumLock
+                | NamedKey::ScrollLock,
+            ) => {}
             _ => {
                 self.menu.close();
                 return false;

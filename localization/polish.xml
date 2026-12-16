@@ -459,6 +459,8 @@
                 <Item id="CRT Scanlines" name="Linie CRT"/>
                 <Item id="Keystroke FX" name="Efekty klawiszy"/>
                 <Item id="SFX Options" name="Opcje efektów"/>
+                <Item id="Effects..." name="Efekty..."/>
+                <Item id="Special Effects" name="Efekty specjalne"/>
                 <Item id="Ripple" name="Fala"/>
                 <Item id="Sparks" name="Iskry"/>
                 <Item id="Wick" name="Knot"/>

@@ -494,6 +494,8 @@
                 <Item id="CRT Scanlines" name="Γραμμές CRT"/>
                 <Item id="Keystroke FX" name="Εφέ πληκτρολόγησης"/>
                 <Item id="SFX Options" name="Επιλογές εφέ"/>
+                <Item id="Effects..." name="Εφέ..."/>
+                <Item id="Special Effects" name="Ειδικά εφέ"/>
                 <Item id="Ripple" name="Κυματισμός"/>
                 <Item id="Sparks" name="Σπινθήρες"/>
                 <Item id="Wick" name="Φιτίλι"/>

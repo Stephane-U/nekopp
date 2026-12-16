@@ -512,6 +512,8 @@
                 <Item id="CRT Scanlines" name="CRT-linjer"/>
                 <Item id="Keystroke FX" name="Tangenttryckseffekter"/>
                 <Item id="SFX Options" name="Effektinställningar"/>
+                <Item id="Effects..." name="Effekter..."/>
+                <Item id="Special Effects" name="Specialeffekter"/>
                 <Item id="Ripple" name="Våg"/>
                 <Item id="Sparks" name="Gnistor"/>
                 <Item id="Wick" name="Veke"/>

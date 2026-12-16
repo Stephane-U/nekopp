@@ -3712,7 +3712,7 @@ Notepad++ page this build implements.
 | Backdrop Blur | On or off: whether the window behind a dialog, a dropdown or a floating panel is blurred, and drawn under it as glass | On |
 | Scroll Motion Blur | On or off: whether a document that is gliding leaves a fifth of the previous frame behind it | On |
 | Keystroke FX | On or off: the master switch for the effects that answer a keystroke. The row under it is only on the list while it is on | Off |
-| SFX Options | The window where the three keystroke effects are switched, one each | Edit... |
+| Effects... | The window that gathers every effect of the three masters in one list; the row is on the list while at least one master is on | Edit... |
 | Toolbar | On or off | On |
 | Toolbar Buttons | The dialog that hides individual buttons; the value counts them | Edit... |
 | Hide Menu Bar | On or off; F10 brings the bar back for the session | Off |
@@ -4179,12 +4179,20 @@ The third master switch, and the only one that answers the reader rather than
 the window: `Keystroke FX` is off by default, and while it is on every letter
 typed into a document sets off the effects that are switched inside it.
 
-They are gathered in a **window of their own**, opened by Enter on the `SFX
-Options` row, because three switches about one subject are not at home in a list
-of a hundred settings. The window is a small centred panel with the same frame,
-shadow and highlighted row as the list, its own keys (Up and Down walk it, Enter
-switches the row, Escape closes the window rather than the dialog under it), and
-one line per effect:
+They are gathered in the **Special Effects window**, opened by Enter on the
+`Effects...` row, because three switches about one subject are not at home in a
+list of a hundred settings -- and because the effects of the other two masters,
+`Animations` and `Visual Effects`, were scattered through that list as well. The
+window lists **every** effect of the three masters, in one place: the rows under
+`Animations` first, then those under `Visual Effects`, then the keystroke three,
+with a blank line between the groups. It appears while at least one of the three
+masters is on.
+
+It is a small centred panel with the same frame, shadow and highlighted row as
+the list, and its own keys: Up and Down walk the rows, Left and Right step a
+value down and up -- which turns a switch over, the way those keys do in the
+dialog behind it -- Enter walks a value up, and Escape closes the window rather
+than the dialog under it. The keystroke effects read:
 
 | Effect | What it is |
 |---|---|

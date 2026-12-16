@@ -534,6 +534,8 @@
                 <Item id="CRT Scanlines" name="Linhas CRT"/>
                 <Item id="Keystroke FX" name="Efeitos de digitação"/>
                 <Item id="SFX Options" name="Opções de efeitos"/>
+                <Item id="Effects..." name="Efeitos..."/>
+                <Item id="Special Effects" name="Efeitos especiais"/>
                 <Item id="Ripple" name="Ondulação"/>
                 <Item id="Sparks" name="Faíscas"/>
                 <Item id="Wick" name="Pavio"/>

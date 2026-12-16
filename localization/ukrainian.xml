@@ -517,6 +517,8 @@
                 <Item id="CRT Scanlines" name="Рядки CRT"/>
                 <Item id="Keystroke FX" name="Ефекти набору"/>
                 <Item id="SFX Options" name="Параметри ефектів"/>
+                <Item id="Effects..." name="Ефекти..."/>
+                <Item id="Special Effects" name="Особливі ефекти"/>
                 <Item id="Ripple" name="Хвиля"/>
                 <Item id="Sparks" name="Іскри"/>
                 <Item id="Wick" name="Ґніт"/>
