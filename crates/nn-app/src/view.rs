@@ -1770,7 +1770,16 @@ impl EditorView {
         // row asked for: a gradient with grain and a flat page with grain are
         // both things a reader can choose.
         if self.grain {
-            let grain = [0.0, 0.0, 0.0, 0.06];
+            // One line in three, in ink that goes whichever way the page does:
+            // black on a light page is a surface, and black on a dark one is
+            // nothing at all -- which is how the row came to be measurable and
+            // invisible at the same time.
+            let light_page = self.theme.background.luminance() > 128;
+            let grain = if light_page {
+                [0.0, 0.0, 0.0, 0.06]
+            } else {
+                [1.0, 1.0, 1.0, 0.045]
+            };
             for line in crate::quad::grain_instances(page, grain, GRAIN_PITCH) {
                 quads.push_instance(line);
             }
@@ -1954,15 +1963,17 @@ impl EditorView {
                     }
                     None => (x, self.char_width),
                 };
-                // The caret's own light, under the caret and around it: four
+                // The caret's own light, under the caret and around it: five
                 // rings in the caret's colour, each larger and fainter than the
                 // one inside it, so the brightest thing in the middle is the
-                // caret itself.
+                // caret itself. Four rings of five pixels at half the caret's
+                // ink came out as a handful of pixels: a glow that has to be
+                // zoomed in on is a glow nobody turned on.
                 if self.caret_glow {
                     let mut ink = caret_color;
-                    ink[3] = caret_color[3] * 0.45;
+                    ink[3] = caret_color[3] * 0.7;
                     for ring in
-                        crate::quad::glow_instances([left, top, width, height], ink, 5.0, 4)
+                        crate::quad::glow_instances([left, top, width, height], ink, 7.0, 5)
                     {
                         quads.push_instance(ring);
                     }
