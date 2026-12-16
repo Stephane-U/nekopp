@@ -1,3 +1,21 @@
+npp (0.14.3-1) unstable; urgency=medium
+
+  * Fixed: opening the search sheet with Backdrop Blur on blurred the page it
+    searches. The sheet puts no glass behind it any more, so the match and the
+    line a replace just changed stay readable.
+  * Every row under Animations moved into the Effects window: motion is six
+    shapes and a clock, not a switch in a list of a hundred settings. The master
+    stays on the list, and the list counts 97 rows instead of 108.
+  * Page Turn in 3D is Page Turn. The fold has no perspective -- the leaf is
+    squeezed and narrowed -- so the name promised more than the row did.
+  * The About box names the rasterizer when the window is drawn by one, and
+    says that the frame rate is the encoder's and not the program's.
+  * A launch that hands its files to the editor already open now says so
+    instead of exiting silently, which is what made a new build look like a
+    build that never ran.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 16 Dec 2026 16:34:00 +0100
+
 npp (0.14.2-1) unstable; urgency=medium
 
   * Fixed: changing any row with the Preferences dialog open replaced the
