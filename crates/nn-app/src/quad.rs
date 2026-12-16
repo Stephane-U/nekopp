@@ -30,6 +30,25 @@ pub struct QuadInstance {
     pub rect: [f32; 4],
     /// Linear RGBA.
     pub color: [f32; 4],
+    /// Zero for a rectangle of one flat colour, one for a rectangle whose alpha
+    /// is a noise drawn per pixel, scaled by the colour's own alpha.
+    ///
+    /// A flag rather than a second pipeline and a texture: the grain is the only
+    /// rectangle in the editor that is not one colour, and a texture for it would
+    /// be a resource to create, bind and sample for one effect. In the shader the
+    /// noise is one hash of the pixel's own coordinates.
+    pub noise: f32,
+}
+
+impl QuadInstance {
+    /// A rectangle of one flat colour: what every rectangle but the grain is.
+    const fn flat(rect: [f32; 4], color: [f32; 4]) -> Self {
+        Self {
+            rect,
+            color,
+            noise: 0.0,
+        }
+    }
 }
 
 /// How many rectangles one shadow is made of.
@@ -66,15 +85,15 @@ pub fn shadow_instances(area: [f32; 4], spread: f32, strength: f32) -> Vec<QuadI
         let out = (SHADOW_LAYERS - layer) as f32 / SHADOW_LAYERS as f32;
         let grow = spread * out;
         let weight = 0.15 + 0.85 * (1.0 - out);
-        rings.push(QuadInstance {
-            rect: [
+        rings.push(QuadInstance::flat(
+            [
                 x - grow,
                 y - grow,
                 width + grow * 2.0,
                 height + grow * 2.0,
             ],
-            color: [0.0, 0.0, 0.0, strength * weight],
-        });
+            [0.0, 0.0, 0.0, strength * weight],
+        ));
     }
     rings
 }
@@ -120,10 +139,7 @@ pub fn backdrop_instances(
         } else {
             band
         };
-        out.push(QuadInstance {
-            rect: [x, top_y, width, this],
-            color,
-        });
+        out.push(QuadInstance::flat([x, top_y, width, this], color));
     }
     out
 }
@@ -155,47 +171,34 @@ pub fn vignette_instances(
         let inset = index as f32 * step;
         // Top and bottom span the whole width; left and right the height between
         // them, so the corners are the vertical bands' and are never doubled.
-        out.push(QuadInstance {
-            rect: [x, y + inset, width, step],
-            color,
-        });
-        out.push(QuadInstance {
-            rect: [x, y + height - inset - step, width, step],
-            color,
-        });
-        out.push(QuadInstance {
-            rect: [x + inset, y + reach, step, height - reach * 2.0],
-            color,
-        });
-        out.push(QuadInstance {
-            rect: [x + width - inset - step, y + reach, step, height - reach * 2.0],
-            color,
-        });
+        out.push(QuadInstance::flat([x, y + inset, width, step], color));
+        out.push(QuadInstance::flat([x, y + height - inset - step, width, step], color));
+        out.push(QuadInstance::flat([x + inset, y + reach, step, height - reach * 2.0], color));
+        out.push(QuadInstance::flat([x + width - inset - step, y + reach, step, height - reach * 2.0], color));
     }
     out
 }
 
-/// The lines of a grain overlay: one dark row every `pitch` pixels.
+/// The one rectangle a page's grain is drawn as, or nothing to draw.
 ///
-/// A texture would be the obvious way to do grain, and it is the way this will
-/// be done when there is a texture to spare. Scanlines need none: one rectangle
-/// per line, all in the draw call that already exists, and at a low enough alpha
-/// they read as the page having a surface rather than as stripes.
-pub fn grain_instances(area: [f32; 4], ink: [f32; 4], pitch: f32) -> Vec<QuadInstance> {
+/// It used to be one rectangle per line, a thin band every three pixels: a
+/// hundred thousand instances on a 4K page, and on screen a set of even stripes.
+/// Grain has no direction, so it is decided per pixel in the fragment shader now
+/// and the whole page is one rectangle with `noise` set, whatever its size.
+///
+/// `ink` is the colour the speckle lifts the page towards, its alpha the most
+/// any pixel is lifted: the shader scales it by a hash of the pixel's position,
+/// so the average is half of it.
+pub fn grain_instance(area: [f32; 4], ink: [f32; 4]) -> Option<QuadInstance> {
     let [x, y, width, height] = area;
-    let mut out = Vec::new();
-    if width <= 0.0 || height <= 0.0 || pitch < 1.0 || ink[3] <= 0.0 {
-        return out;
+    if width <= 0.0 || height <= 0.0 || ink[3] <= 0.0 {
+        return None;
     }
-    let mut offset = 0.0f32;
-    while offset + 1.0 <= height {
-        out.push(QuadInstance {
-            rect: [x, y + offset, width, 1.0],
-            color: ink,
-        });
-        offset += pitch;
-    }
-    out
+    Some(QuadInstance {
+        rect: [x, y, width, height],
+        color: ink,
+        noise: 1.0,
+    })
 }
 
 /// The rectangles of a glow around `area`: `layers` rings, each larger and
@@ -221,10 +224,10 @@ pub fn glow_instances(
         let weight = 0.10 + 0.90 * (1.0 - out_ratio);
         let mut color = ink;
         color[3] = ink[3] * weight;
-        out.push(QuadInstance {
-            rect: [x - grow, y - grow, width + grow * 2.0, height + grow * 2.0],
+        out.push(QuadInstance::flat(
+            [x - grow, y - grow, width + grow * 2.0, height + grow * 2.0],
             color,
-        });
+        ));
     }
     out
 }
@@ -239,12 +242,25 @@ struct Camera {
 struct Instance {
     @location(0) rect: vec4<f32>,
     @location(1) color: vec4<f32>,
+    @location(2) noise: f32,
 };
 
 struct VsOut {
     @builtin(position) position: vec4<f32>,
     @location(0) color: vec4<f32>,
+    @location(1) noise: f32,
 };
+
+// A hash of the pixel's own coordinates, in nought to one.
+//
+// The grain is this and nothing else: no texture to create, sample and keep,
+// no pattern to tile, and no relation between one pixel and its neighbour --
+// which is the difference between grain and the stripes this used to draw.
+fn grain(p: vec2<f32>) -> f32 {
+    var q = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+    q = q + dot(q, vec3<f32>(q.y, q.z, q.x) + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
 
 @vertex
 fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
@@ -263,12 +279,20 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     // a dock that leans is the same rectangles through a different matrix.
     out.position = camera.projection * vec4<f32>(pixel, 0.0, 1.0);
     out.color = inst.color;
+    out.noise = inst.noise;
     return out;
 }
 
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
-    return in.color;
+    var alpha = in.color.a;
+    if in.noise > 0.5 {
+        // Two pixels to a speckle. One pixel is static on a screen; film grain
+        // is a cluster you can almost point at, and at 1x the difference is the
+        // difference between a scanned page and a broken one.
+        alpha = alpha * grain(floor(in.position.xy * 0.5));
+    }
+    return vec4<f32>(in.color.rgb, alpha);
 }
 "#;
 
@@ -352,6 +376,11 @@ impl QuadRenderer {
                             shader_location: 1,
                             format: wgpu::VertexFormat::Float32x4,
                         },
+                        wgpu::VertexAttribute {
+                            offset: 32,
+                            shader_location: 2,
+                            format: wgpu::VertexFormat::Float32,
+                        },
                     ],
                 })],
             },
@@ -375,10 +404,10 @@ impl QuadRenderer {
         let capacity = 1024;
         let instances = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("quad instances"),
-            contents: bytemuck::cast_slice(&vec![QuadInstance {
-                rect: [0.0; 4],
-                color: [0.0; 4],
-            }; capacity]),
+            contents: bytemuck::cast_slice(&vec![QuadInstance::flat(
+                [0.0; 4],
+                [0.0; 4],
+            ); capacity]),
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
         });
 
@@ -403,10 +432,10 @@ impl QuadRenderer {
         if width <= 0.0 || height <= 0.0 {
             return;
         }
-        self.data.push(QuadInstance {
-            rect: [x, y, width, height],
-            color: self.veiled(color),
-        });
+        self.data.push(QuadInstance::flat(
+            [x, y, width, height],
+            self.veiled(color),
+        ));
     }
 
     /// Says how opaque everything pushed from now on is.
@@ -497,21 +526,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_grain_is_one_line_every_pitch_and_no_more() {
+    fn the_grain_is_one_rectangle_however_big_the_page() {
         let ink = [0.0, 0.0, 0.0, 0.05];
-        let lines = grain_instances([0.0, 0.0, 400.0, 100.0], ink, 3.0);
-        // Rows 0, 3, 6 ... 99: the line at 99 still fits, the one at 102 would
-        // not, and a line half outside the page is a line drawn over the chrome.
-        assert_eq!(lines.len(), 34);
-        assert_eq!(lines[0].rect, [0.0, 0.0, 400.0, 1.0]);
-        assert_eq!(lines[1].rect[1], 3.0);
-        assert_eq!(lines[33].rect[1], 99.0);
-        assert!(lines.iter().all(|line| line.color == ink));
-        // A pitch under one pixel is a solid wash and is refused; an empty page
-        // draws nothing; no ink is nothing to draw.
-        assert!(grain_instances([0.0, 0.0, 400.0, 100.0], ink, 0.5).is_empty());
-        assert!(grain_instances([0.0, 0.0, 0.0, 100.0], ink, 3.0).is_empty());
-        assert!(grain_instances([0.0, 0.0, 400.0, 100.0], [0.0, 0.0, 0.0, 0.0], 3.0).is_empty());
+        let grain = grain_instance([0.0, 0.0, 400.0, 100.0], ink).expect("a page has a grain");
+        // The whole page, and marked as noise rather than as one flat colour: the
+        // flag is what the fragment shader reads to decide per pixel.
+        assert_eq!(grain.rect, [0.0, 0.0, 400.0, 100.0]);
+        assert_eq!(grain.color, ink);
+        assert_eq!(grain.noise, 1.0);
+        // Ten times the page is still one rectangle, and the same ink.
+        let big = grain_instance([0.0, 0.0, 3840.0, 2160.0], ink).expect("a big page too");
+        assert_eq!(big.rect, [0.0, 0.0, 3840.0, 2160.0]);
+        // Nothing to draw: no page, or no ink.
+        assert!(grain_instance([0.0, 0.0, 0.0, 100.0], ink).is_none());
+        assert!(grain_instance([0.0, 0.0, 400.0, 100.0], [0.0, 0.0, 0.0, 0.0]).is_none());
+        // Every other rectangle in the editor is flat, and says so.
+        let flat = QuadInstance::flat([1.0, 2.0, 3.0, 4.0], ink);
+        assert_eq!(flat.noise, 0.0);
     }
 
     #[test]

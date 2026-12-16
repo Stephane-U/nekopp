@@ -591,11 +591,6 @@ fn segment_span(doc: &mut Document, line: usize, segment: u16) -> (usize, usize)
 }
 
 /// Everything needed to draw the editor.
-/// How far apart the lines of the grain are, in pixels.
-///
-/// Three is close enough to read as a surface at a normal scale and far enough
-/// not to darken the page by more than a few per cent.
-const GRAIN_PITCH: f32 = 3.0;
 
 pub struct EditorView {
     cache: LineCache,
@@ -608,7 +603,7 @@ pub struct EditorView {
     /// Whether the page behind the text is a gradient with a vignette rather
     /// than one flat colour: a visual effect, set from the settings.
     backdrop: bool,
-    /// Whether the page carries a grain of scanlines, and whether the caret
+    /// Whether the page carries a grain of noise, and whether the caret
     /// glows: two more of the same switch's children.
     grain: bool,
     caret_glow: bool,
@@ -1770,18 +1765,19 @@ impl EditorView {
         // row asked for: a gradient with grain and a flat page with grain are
         // both things a reader can choose.
         if self.grain {
-            // One line in three, in ink that goes whichever way the page does:
-            // black on a light page is a surface, and black on a dark one is
-            // nothing at all -- which is how the row came to be measurable and
-            // invisible at the same time.
+            // Ink that goes whichever way the page does: black on a light page
+            // is a surface, and black on a dark one is nothing at all -- which is
+            // how the row came to be measurable and invisible at the same time.
+            // Per pixel now rather than one line in three, so the page is one
+            // rectangle instead of a hundred thousand.
             let light_page = self.theme.background.luminance() > 128;
-            let grain = if light_page {
-                [0.0, 0.0, 0.0, 0.06]
+            let ink = if light_page {
+                [0.0, 0.0, 0.0, 0.09]
             } else {
-                [1.0, 1.0, 1.0, 0.045]
+                [1.0, 1.0, 1.0, 0.015]
             };
-            for line in crate::quad::grain_instances(page, grain, GRAIN_PITCH) {
-                quads.push_instance(line);
+            if let Some(grain) = crate::quad::grain_instance(page, ink) {
+                quads.push_instance(grain);
             }
         }
         quads.push(

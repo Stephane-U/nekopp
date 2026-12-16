@@ -1099,7 +1099,7 @@ pub struct Settings {
     pub panel_shadows: bool,
     /// Whether the page behind the text is a gradient with a vignette.
     pub backdrop: bool,
-    /// Whether the page carries a grain of scanlines.
+    /// Whether the page carries a grain of noise, one speckle per pixel.
     pub grain: bool,
     /// Whether the caret and the selection edge glow.
     pub caret_glow: bool,
