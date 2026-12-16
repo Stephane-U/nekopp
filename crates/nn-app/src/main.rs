@@ -16623,6 +16623,11 @@ impl nn_shared::host::Host for State {
             Action::OpenInNewInstance => self.new_instance(false),
             Action::Summary => self.summary(),
             Action::DocumentMap => self.toggle_minimap(),
+            // The two rows sat in the View menu with nothing behind them: the
+            // panel was a press that did nothing, which is how they were found
+            // -- a screenshot of the menu and a click on the row, and no panel.
+            Action::DocumentList => self.document_list(),
+            Action::ToggleFunctionList => self.toggle_function_list(),
             Action::SyncScrollV => {
                 self.settings.sync_scroll_v = !self.settings.sync_scroll_v;
                 self.settings.save();
