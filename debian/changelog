@@ -1,3 +1,25 @@
+npp (0.14.0-1) unstable; urgency=medium
+
+  * The page as a tube: Settings > Preferences > Visual Effects > CRT
+    Scanlines draws a dark line every other row of the page and rounds the
+    corners, in one rectangle for the whole page.
+  * Keystroke FX, a master of its own and off by default: a ripple that spreads
+    out from the caret like a drop in water, ten sparks thrown out and up, and a
+    flame that rises and goes out. The three are gathered in a window of their
+    own, opened from the SFX Options row.
+  * The grain is drawn per pixel in the fragment shader, so it reads as a
+    texture rather than as scanlines, and one rectangle replaces a hundred
+    thousand.
+  * The caret's halo is five rings at a third of its ink: visible at 1x, and
+    still a bar rather than a box.
+  * View > Document List and View > Function List had no handler and opened
+    nothing; they open their docks now.
+  * The page turn no longer crashes on its first turn.
+  * Narrowing the preferences list dissolves it into the one a letter leaves,
+    box and all, instead of redrawing in one frame.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Wed, 16 Dec 2026 05:20:00 +0100
+
 npp (0.13.0-1) unstable; urgency=medium
 
   * Motion, behind one switch: Settings > Preferences > Animations, off by
