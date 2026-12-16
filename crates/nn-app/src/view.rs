@@ -1971,7 +1971,7 @@ impl EditorView {
                 // zoomed in on is a glow nobody turned on.
                 if self.caret_glow {
                     let mut ink = caret_color;
-                    ink[3] = caret_color[3] * 0.7;
+                    ink[3] = caret_color[3] * 0.35;
                     for ring in
                         crate::quad::glow_instances([left, top, width, height], ink, 7.0, 5)
                     {
