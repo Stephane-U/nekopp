@@ -465,6 +465,7 @@
                 <Item id="Date time format:" name="Datum- en tijdnotatie:"/>
                 <Item id="Save a copy as:" name="Een kopie opslaan als:"/>
                 <Item id="A GPU-rendered text editor" name="Een teksteditor die door de GPU wordt weergegeven"/>
+                <Item id="software rendering, expect a slower frame rate" name="softwarerendering, verwacht minder beelden per seconde"/>
                 <Item id="Simple" name="Eenvoudig"/>
                 <Item id="Export to:" name="Exporteren naar:"/>
                 <Item id="Go to line:" name="Ga naar regel:"/>
@@ -519,7 +520,7 @@
                 <Item id="Sparks" name="Vonken"/>
                 <Item id="Wick" name="Lont"/>
                 <Item id="Chrome Opacity" name="Doorzichtigheid van de bediening"/>
-                <Item id="Page Turn in 3D" name="Bladzijde omslaan in 3D"/>
+                <Item id="Page Turn" name="Bladzijde omslaan"/>
                 <Item id="Tilted Panels" name="Schuine panelen"/>
                 <Item id="Scroll Motion Blur" name="Bewegingsonscherpte bij scrollen"/>
                 <Item id="Backdrop Blur" name="Achtergrondvervaging"/>

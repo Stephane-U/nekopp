@@ -425,6 +425,7 @@
                 <Item id="Verbose" name="Detaljert"/>
                 <Item id="Export to:" name="Eksporter til:"/>
                 <Item id="A GPU-rendered text editor" name="En GPU-akselerert teksteditor"/>
+                <Item id="software rendering, expect a slower frame rate" name="programvarurendering, forvent færre bilder i sekundet"/>
                 <Item id="Simple" name="Enkel"/>
                 <Item id="Replace" name="Erstatt"/>
                 <Item id="Replace All" name="Erstatt alle"/>
@@ -523,7 +524,7 @@
                 <Item id="Sparks" name="Gnister"/>
                 <Item id="Wick" name="Veke"/>
                 <Item id="Chrome Opacity" name="Gjennomsiktighet for elementer"/>
-                <Item id="Page Turn in 3D" name="Sidevending i 3D"/>
+                <Item id="Page Turn" name="Sidevending"/>
                 <Item id="Tilted Panels" name="Skrå paneler"/>
                 <Item id="Scroll Motion Blur" name="Bevegelsesuskarphet ved rulling"/>
                 <Item id="Backdrop Blur" name="Bakgrunnsuskarphet"/>

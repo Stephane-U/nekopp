@@ -2733,11 +2733,17 @@ impl State {
             cosmic_text::Family::Monospace,
             view.char_width(),
         );
-        let about = AboutBox::new(
+        let mut about = AboutBox::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
             view.char_width(),
         );
+        // Said in the box as well as on the console: a window at five frames a
+        // second makes every animation in the program look broken, and the box
+        // that names the version is where a reader looks for the reason.
+        if gpu.is_software() {
+            about.set_software(Some(gpu.describe()));
+        }
         let confirm = Confirm::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,

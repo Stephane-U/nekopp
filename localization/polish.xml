@@ -424,6 +424,7 @@
                 <Item id="length:" name="długość:"/>
                 <Item id="Edit..." name="Edycja..."/>
                 <Item id="A GPU-rendered text editor" name="Edytor tekstu renderowany przez GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="renderowanie programowe, spodziewaj się mniejszej liczby klatek"/>
                 <Item id="Export to:" name="Eksportuj do:"/>
                 <Item id="Folder:" name="Folder:"/>
                 <Item id="Date time format:" name="Format daty i czasu:"/>
@@ -465,7 +466,7 @@
                 <Item id="Sparks" name="Iskry"/>
                 <Item id="Wick" name="Knot"/>
                 <Item id="Chrome Opacity" name="Krycie interfejsu"/>
-                <Item id="Page Turn in 3D" name="Przewracanie strony w 3D"/>
+                <Item id="Page Turn" name="Przewracanie strony"/>
                 <Item id="Tilted Panels" name="Pochylone panele"/>
                 <Item id="Scroll Motion Blur" name="Rozmycie ruchu przewijania"/>
                 <Item id="Backdrop Blur" name="Rozmycie tła"/>

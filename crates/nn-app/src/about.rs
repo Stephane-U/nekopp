@@ -93,6 +93,9 @@ pub struct AboutBox {
     char_width: f32,
     /// The localization the box's words come from.
     catalog: Option<Catalog>,
+    /// The adapter, when it is a software rasterizer: two words and a warning
+    /// that the frame rate is the encoder's fault and not the program's.
+    software: Option<String>,
 }
 
 impl AboutBox {
@@ -109,6 +112,7 @@ impl AboutBox {
             metrics,
             char_width,
             catalog: None,
+            software: None,
         }
     }
 
@@ -133,7 +137,20 @@ impl AboutBox {
     /// a version number and a person's name are the same in every language, and
     /// an address is an address.
     pub fn labels() -> Vec<&'static str> {
-        vec![BUTTON_LABEL, "A GPU-rendered text editor"]
+        vec![
+            BUTTON_LABEL,
+            "A GPU-rendered text editor",
+            nn_shared::about::SOFTWARE_NOTE,
+        ]
+    }
+
+    /// Names the adapter when it is a software rasterizer, or clears it.
+    pub fn set_software(&mut self, adapter: Option<String>) {
+        self.software = adapter;
+        if self.open {
+            self.lines = self.translated_lines();
+            self.shaped = None;
+        }
     }
 
     /// Swaps in a localization, or clears it with `None`.
@@ -154,7 +171,7 @@ impl AboutBox {
             Some(catalog) => catalog.tr(english).to_string(),
             None => english.to_string(),
         };
-        lines()
+        let mut out: Vec<String> = lines()
             .into_iter()
             .map(|line| match line.as_str() {
                 "A GPU-rendered text editor" => tr("A GPU-rendered text editor"),
@@ -166,7 +183,14 @@ impl AboutBox {
                 }
                 _ => line,
             })
-            .collect()
+            .collect();
+        // Under the version, where a reader who has just noticed that nothing
+        // moves smoothly is already looking.
+        if let Some(adapter) = &self.software {
+            let note = tr(nn_shared::about::SOFTWARE_NOTE);
+            out.insert(1, format!("{adapter} -- {note}"));
+        }
+        out
     }
 
     /// The button's label, in the current language.

@@ -466,7 +466,7 @@ impl Row {
             Row::SfxSparks => "Sparks",
             Row::SfxWick => "Wick",
             Row::ChromeOpacity => "Chrome Opacity",
-            Row::PageTurn => "Page Turn in 3D",
+            Row::PageTurn => "Page Turn",
             Row::TiltedPanels => "Tilted Panels",
             Row::Glass => "Backdrop Blur",
             Row::MotionBlur => "Scroll Motion Blur",
@@ -642,16 +642,6 @@ impl Row {
         self.needs_animations()
             || self.needs_visual_effects()
             || matches!(self, Row::SfxRipple | Row::SfxSparks | Row::SfxWick)
-    }
-
-    /// Whether the row is one of the effects drawn in three dimensions.
-    ///
-    /// These are the rows the Effects window keeps and the settings list does
-    /// not: a page that folds away and a panel that leans back are a different
-    /// kind of thing from a switch, and a reader looking for them opens the
-    /// window rather than scrolling past them.
-    pub fn is_3d(self) -> bool {
-        matches!(self, Row::PageTurn | Row::TiltedPanels)
     }
 
     /// The Effects window, top to bottom: every effect row, one master's group

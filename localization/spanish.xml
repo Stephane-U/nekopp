@@ -549,7 +549,7 @@
                 <Item id="Sparks" name="Chispas"/>
                 <Item id="Wick" name="Mecha"/>
                 <Item id="Chrome Opacity" name="Opacidad de la interfaz"/>
-                <Item id="Page Turn in 3D" name="Pasar página en 3D"/>
+                <Item id="Page Turn" name="Pasar página"/>
                 <Item id="Tilted Panels" name="Paneles inclinados"/>
                 <Item id="Scroll Motion Blur" name="Desenfoque de desplazamiento"/>
                 <Item id="Backdrop Blur" name="Desenfoque del fondo"/>
@@ -576,6 +576,7 @@
                 <Item id="Window Scale" name="Escala de la ventana"/>
                 <Item id="Follow the display" name="Seguir la pantalla"/>
                 <Item id="A GPU-rendered text editor" name="Un editor de texto renderizado por GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="renderizado por software, espere menos imágenes por segundo"/>
                 <Item id="Search URL:" name="URL de búsqueda:"/>
             <Item id="Count" name="Contar"/>
             <Item id="Find All in Current Document" name="Buscar todo en el documento actual"/>

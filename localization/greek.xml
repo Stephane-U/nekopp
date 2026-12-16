@@ -453,6 +453,7 @@
                 <Item id="Export to:" name="Εξαγωγή σε:"/>
                 <Item id="Edit..." name="Επεξεργασία..."/>
                 <Item id="A GPU-rendered text editor" name="Επεξεργαστής κειμένου με απόδοση μέσω GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="απόδοση με λογισμικό, περιμένετε λιγότερα καρέ ανά δευτερόλεπτο"/>
                 <Item id="Sel:" name="Επιλ:"/>
                 <Item id="Find" name="Εύρεση"/>
                 <Item id="Find in files:" name="Εύρεση σε αρχεία:"/>
@@ -500,7 +501,7 @@
                 <Item id="Sparks" name="Σπινθήρες"/>
                 <Item id="Wick" name="Φιτίλι"/>
                 <Item id="Chrome Opacity" name="Αδιαφάνεια διεπαφής"/>
-                <Item id="Page Turn in 3D" name="Γύρισμα σελίδας σε 3D"/>
+                <Item id="Page Turn" name="Γύρισμα σελίδας"/>
                 <Item id="Tilted Panels" name="Κεκλιμένα πλαίσια"/>
                 <Item id="Scroll Motion Blur" name="Θόλωση κύλισης"/>
                 <Item id="Backdrop Blur" name="Θόλωση φόντου"/>

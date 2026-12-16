@@ -1103,19 +1103,17 @@ impl Preferences {
     /// count -- the `n/m` on the hint line -- is the same question asked of
     /// `Row::ALL`, and two copies of a filter are two answers waiting to differ.
     fn is_offered(&self, row: Row) -> bool {
-        // The 3D rows are the Effects window's, and only its: a page that folds
-        // and a panel that leans are not switches in a list of a hundred, so
-        // they are not in it at all, whatever the search box is spelling.
-        if row.is_3d() {
+        // The children of `Animations` are the Effects window's, and only its:
+        // motion is six shapes and a clock, which is not a switch in a list of a
+        // hundred settings, and the list is the shorter for it whatever the
+        // search box is spelling. The master itself stays, so a reader can still
+        // turn motion on and off from here.
+        if row.needs_animations() {
             return false;
         }
-        // The children of `Animations` are only on offer while it is on: the
-        // submenu appears when the master is switched, rather than sitting
-        // there greyed under a switch that changes nothing. The same rule for
-        // the second master, which is off unless someone asked for it too.
-        if !self.settings.animations && row.needs_animations() {
-            return false;
-        }
+        // The children of `Visual Effects` stay in the list while the master is
+        // on: the submenu appears when it is switched, rather than sitting there
+        // greyed under a switch that changes nothing.
         if !self.settings.visual_effects && row.needs_visual_effects() {
             return false;
         }
@@ -2146,9 +2144,9 @@ mod tests {
         let mut prefs = dialog();
         open_full(&mut prefs);
         assert_eq!(prefs.search(), None);
-        // Two rows short of `ROWS`: the 3D ones are the Effects window's.
+        // Eleven rows short of `ROWS`: the motion ones are the window's.
         let rows = prefs.rows_on_offer().len();
-        assert_eq!(rows, ROWS - 2);
+        assert_eq!(rows, ROWS - 11);
 
         assert!(prefs.search_type("font"));
         assert_eq!(prefs.rows_on_offer(), &[Row::FontSize]);
@@ -2826,49 +2824,56 @@ mod tests {
     }
 
     #[test]
-    fn the_motion_rows_appear_only_while_the_master_is_on() {
+    fn the_motion_rows_are_the_windows_and_never_the_lists() {
         let mut prefs = dialog();
         prefs.open(&Settings::default());
-        // Off by default, and the two children are not on the list at all --
-        // not greyed, not stepped over, absent.
+        // The master is on the list whatever it holds -- it is how motion is
+        // turned on -- and none of its children are, on or off.
         assert!(!prefs.settings().animations);
         assert!(prefs.rows_on_offer().contains(&Row::Animations));
-        assert!(!prefs.rows_on_offer().contains(&Row::SmoothScrolling));
-        assert!(!prefs.rows_on_offer().contains(&Row::Motion));
-        assert!(!prefs.rows_on_offer().contains(&Row::Inertia));
-        assert!(!prefs.rows_on_offer().contains(&Row::Menus));
-        assert!(!prefs.rows_on_offer().contains(&Row::ThemeFade));
-
+        for row in [
+            Row::SmoothScrolling,
+            Row::Motion,
+            Row::Inertia,
+            Row::Menus,
+            Row::ThemeFade,
+            Row::PanelSlide,
+            Row::PaneFade,
+            Row::Transition,
+            Row::PageTurn,
+            Row::TiltedPanels,
+        ] {
+            assert!(
+                !prefs.rows_on_offer().contains(&row),
+                "{row:?} is in the list"
+            );
+        }
         // A search finds a name only when the row is on offer.
         prefs.search_type("smooth");
         assert!(prefs.rows_on_offer().is_empty(), "a hidden row was found");
         assert!(prefs.clear_search());
 
-        // Switching the master on brings them back, and the highlight stays on
-        // the switch that was just flipped rather than jumping to the top.
-        prefs.set_selected(
-            Row::ALL
-                .iter()
-                .position(|row| *row == Row::Animations)
-                .expect("the row"),
-        );
+        // Switching the master on leaves them out: they are the window's rows,
+        // and the window lists every one of them.
+        let at = prefs
+            .rows_on_offer()
+            .iter()
+            .position(|row| *row == Row::Animations)
+            .expect("the row");
+        prefs.set_selected(at);
         assert!(prefs.adjust(1));
         assert!(prefs.settings().animations);
         assert_eq!(prefs.selected(), Row::Animations);
-        assert!(prefs.rows_on_offer().contains(&Row::SmoothScrolling));
-        assert!(prefs.rows_on_offer().contains(&Row::Motion));
-        assert!(prefs.rows_on_offer().contains(&Row::Inertia));
-        assert!(prefs.rows_on_offer().contains(&Row::Menus));
-        assert!(prefs.rows_on_offer().contains(&Row::ThemeFade));
-
-        // And the switch goes back off with the rows disappearing after it.
-        assert!(prefs.adjust(1));
-        assert!(!prefs.settings().animations);
         assert!(!prefs.rows_on_offer().contains(&Row::SmoothScrolling));
-        assert!(!prefs.rows_on_offer().contains(&Row::Motion));
-        assert!(!prefs.rows_on_offer().contains(&Row::Inertia));
-        assert!(!prefs.rows_on_offer().contains(&Row::Menus));
-        assert!(!prefs.rows_on_offer().contains(&Row::ThemeFade));
+        let window = Row::effects();
+        for row in [
+            Row::SmoothScrolling,
+            Row::Motion,
+            Row::PageTurn,
+            Row::TiltedPanels,
+        ] {
+            assert!(window.contains(&row), "{row:?} is not in the window");
+        }
     }
 
     #[test]

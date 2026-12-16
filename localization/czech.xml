@@ -495,7 +495,7 @@
                 <Item id="Sparks" name="Jiskry"/>
                 <Item id="Wick" name="Knot"/>
                 <Item id="Chrome Opacity" name="Průhlednost rozhraní"/>
-                <Item id="Page Turn in 3D" name="Otáčení stránky ve 3D"/>
+                <Item id="Page Turn" name="Otáčení stránky"/>
                 <Item id="Tilted Panels" name="Nakloněné panely"/>
                 <Item id="Scroll Motion Blur" name="Rozmazání při posunu"/>
                 <Item id="Backdrop Blur" name="Rozostření pozadí"/>
@@ -557,6 +557,7 @@
                 <Item id="Sync Horizontal Scroll" name="Synchronizovat vodorovné posouvání"/>
                 <Item id="System dialog" name="Systémový dialog"/>
                 <Item id="A GPU-rendered text editor" name="Textový editor vykreslovaný pomocí GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="softwarové vykreslování, čekejte méně snímků za sekundu"/>
                 <Item id="Print" name="Tisk"/>
                 <Item id="Save Current Macro" name="Uložit aktuální makro"/>
                 <Item id="Save as:" name="Uložit jako:"/>

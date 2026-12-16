@@ -523,7 +523,7 @@
                 <Item id="Sparks" name="Іскри"/>
                 <Item id="Wick" name="Ґніт"/>
                 <Item id="Chrome Opacity" name="Прозорість інтерфейсу"/>
-                <Item id="Page Turn in 3D" name="Перегортання у 3D"/>
+                <Item id="Page Turn" name="Перегортання"/>
                 <Item id="Tilted Panels" name="Похилі панелі"/>
                 <Item id="Scroll Motion Blur" name="Змаз під час прокручування"/>
                 <Item id="Backdrop Blur" name="Розмиття тла"/>
@@ -554,6 +554,7 @@
                 <Item id="Col:" name="Стовп:"/>
                 <Item id="Folder:" name="Тека:"/>
                 <Item id="A GPU-rendered text editor" name="Текстовий редактор із рендерингом на GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="програмний рендеринг, очікуйте менше кадрів за секунду"/>
                 <Item id="Volatile Find" name="Тимчасовий пошук"/>
                 <Item id="On" name="Увімк."/>
                 <Item id="Hash file:" name="Файл хешу:"/>

@@ -428,6 +428,7 @@
                 <Item id="Replace in files:" name="Korvaa tiedostoissa:"/>
                 <Item id="Find:" name="Etsi:"/>
                 <Item id="A GPU-rendered text editor" name="GPU-kiihdytetty tekstieditori"/>
+                <Item id="software rendering, expect a slower frame rate" name="ohjelmistopohjainen renderöinti, odota vähemmän kuvia sekunnissa"/>
                 <Item id="Volatile Find" name="Haihtuva etsintä"/>
                 <Item id="Search URL:" name="Haun URL:"/>
                 <Item id="Split on:" name="Jakoperuste:"/>
@@ -474,7 +475,7 @@
                 <Item id="Sparks" name="Kipinät"/>
                 <Item id="Wick" name="Sydän"/>
                 <Item id="Chrome Opacity" name="Käyttöliittymän läpinäkyvyys"/>
-                <Item id="Page Turn in 3D" name="Sivun kääntö 3D:nä"/>
+                <Item id="Page Turn" name="Sivun kääntö"/>
                 <Item id="Tilted Panels" name="Kallistetut paneelit"/>
                 <Item id="Scroll Motion Blur" name="Vierityksen liike-epäterävyys"/>
                 <Item id="Backdrop Blur" name="Taustan sumennus"/>

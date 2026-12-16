@@ -483,6 +483,7 @@
                 <Item id="bad regex" name="geçersiz düzenli ifade"/>
                 <Item id="Volatile Find" name="Geçici arama"/>
                 <Item id="A GPU-rendered text editor" name="GPU ile işlenen bir metin düzenleyici"/>
+                <Item id="software rendering, expect a slower frame rate" name="yazılım işleme, saniyede daha az kare bekleyin"/>
                 <Item id="Off" name="Kapalı"/>
                 <Item id="Character code:" name="Karakter kodu:"/>
                 <Item id="Backup on Save" name="Kaydederken yedekle"/>
@@ -521,7 +522,7 @@
                 <Item id="Sparks" name="Kıvılcımlar"/>
                 <Item id="Wick" name="Fitil"/>
                 <Item id="Chrome Opacity" name="Arayüz opaklığı"/>
-                <Item id="Page Turn in 3D" name="3B sayfa çevirme"/>
+                <Item id="Page Turn" name="Sayfa çevirme"/>
                 <Item id="Tilted Panels" name="Eğik paneller"/>
                 <Item id="Scroll Motion Blur" name="Kaydırma hareket bulanıklığı"/>
                 <Item id="Backdrop Blur" name="Arka plan bulanıklığı"/>

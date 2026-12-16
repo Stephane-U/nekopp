@@ -416,6 +416,7 @@
                 <Item id="Word Completion" name="단어 완성"/>
                 <Item id="Zoom" name="확대/축소"/>
                 <Item id="A GPU-rendered text editor" name="GPU로 렌더링되는 텍스트 편집기"/>
+                <Item id="software rendering, expect a slower frame rate" name="소프트웨어 렌더링이라 프레임 속도가 낮습니다"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Sync Horizontal Scroll" name="가로 스크롤 동기화"/>
                 <Item id="Import from:" name="가져올 위치:"/>
@@ -467,7 +468,7 @@
                 <Item id="Sparks" name="불꽃"/>
                 <Item id="Wick" name="심지"/>
                 <Item id="Chrome Opacity" name="인터페이스 불투명도"/>
-                <Item id="Page Turn in 3D" name="3D 페이지 넘김"/>
+                <Item id="Page Turn" name="페이지 넘김"/>
                 <Item id="Tilted Panels" name="기울어진 패널"/>
                 <Item id="Scroll Motion Blur" name="스크롤 모션 블러"/>
                 <Item id="Backdrop Blur" name="배경 흐림"/>

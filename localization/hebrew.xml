@@ -493,7 +493,7 @@
                 <Item id="Sparks" name="ניצוצות"/>
                 <Item id="Wick" name="פתיל"/>
                 <Item id="Chrome Opacity" name="אטימות ממשק"/>
-                <Item id="Page Turn in 3D" name="דפדוף תלת-ממדי"/>
+                <Item id="Page Turn" name="דפדוף"/>
                 <Item id="Tilted Panels" name="חלוניות מוטות"/>
                 <Item id="Scroll Motion Blur" name="טשטוש תנועה בגלילה"/>
                 <Item id="Backdrop Blur" name="טשטוש רקע"/>
@@ -507,6 +507,7 @@
                 <Item id="Sync Vertical Scroll" name="סנכרון גלילה אנכית"/>
                 <Item id="Toolbar" name="סרגל כלים"/>
                 <Item id="A GPU-rendered text editor" name="עורך טקסט המרונדר ב־GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="עיבוד בתוכנה, צפו לפחות פריימים בשנייה"/>
                 <Item id="Col:" name="עמ׳:"/>
                 <Item id="Edit..." name="עריכה..."/>
                 <Item id="Split on:" name="פיצול לפי:"/>

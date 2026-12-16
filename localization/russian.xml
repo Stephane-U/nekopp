@@ -511,7 +511,7 @@
                 <Item id="Sparks" name="Искры"/>
                 <Item id="Wick" name="Фитиль"/>
                 <Item id="Chrome Opacity" name="Прозрачность интерфейса"/>
-                <Item id="Page Turn in 3D" name="Перелистывание в 3D"/>
+                <Item id="Page Turn" name="Перелистывание"/>
                 <Item id="Tilted Panels" name="Наклонные панели"/>
                 <Item id="Scroll Motion Blur" name="Смаз при прокрутке"/>
                 <Item id="Backdrop Blur" name="Размытие фона"/>
@@ -555,6 +555,7 @@
                 <Item id="Ln:" name="Стр:"/>
                 <Item id="lines:" name="строк:"/>
                 <Item id="A GPU-rendered text editor" name="Текстовый редактор с отрисовкой на GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="программный рендеринг, ожидайте меньше кадров в секунду"/>
                 <Item id="Zoom In" name="Увеличить"/>
                 <Item id="Zoom Out" name="Уменьшить"/>
                 <Item id="Hash file:" name="Файл хеша:"/>

@@ -535,7 +535,7 @@
                 <Item id="Sparks" name="Scintille"/>
                 <Item id="Wick" name="Stoppino"/>
                 <Item id="Chrome Opacity" name="Opacità dell'interfaccia"/>
-                <Item id="Page Turn in 3D" name="Volta pagina in 3D"/>
+                <Item id="Page Turn" name="Volta pagina"/>
                 <Item id="Tilted Panels" name="Pannelli inclinati"/>
                 <Item id="Scroll Motion Blur" name="Sfocatura di scorrimento"/>
                 <Item id="Backdrop Blur" name="Sfocatura dello sfondo"/>
@@ -575,6 +575,7 @@
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Su/Giù  Sinistra/Destra  Invio  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Su/Giù  Sinistra/Destra  Invio apre  Esc chiude"/>
                 <Item id="A GPU-rendered text editor" name="Un editor di testo visualizzato tramite GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="rendering software, aspettati meno fotogrammi al secondo"/>
                 <Item id="Search URL:" name="URL di ricerca:"/>
                 <Item id="Go to line:" name="Vai alla riga:"/>
             <Item id="Count" name="Conta"/>

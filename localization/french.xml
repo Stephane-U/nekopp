@@ -536,7 +536,7 @@
                 <Item id="Sparks" name="Étincelles"/>
                 <Item id="Wick" name="Mèche"/>
                 <Item id="Chrome Opacity" name="Opacité de l'interface"/>
-                <Item id="Page Turn in 3D" name="Tourne-page en 3D"/>
+                <Item id="Page Turn" name="Tourne-page"/>
                 <Item id="Tilted Panels" name="Panneaux inclinés"/>
                 <Item id="Scroll Motion Blur" name="Flou de défilement"/>
                 <Item id="Backdrop Blur" name="Flou d'arrière-plan"/>
@@ -573,6 +573,7 @@
                 <Item id="Window Scale" name="Échelle de la fenêtre"/>
                 <Item id="Follow the display" name="Suivre l'écran"/>
                 <Item id="A GPU-rendered text editor" name="Un éditeur de texte rendu par le GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="rendu logiciel, attendez-vous à moins d'images par seconde"/>
                 <Item id="Search URL:" name="URL de recherche :"/>
                 <Item id="Verbose" name="Verbeux"/>
                 <Item id="Zoom Out" name="Zoom arrière"/>

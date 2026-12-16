@@ -541,7 +541,7 @@
                 <Item id="Sparks" name="Scântei"/>
                 <Item id="Wick" name="Fitil"/>
                 <Item id="Chrome Opacity" name="Opacitatea interfeței"/>
-                <Item id="Page Turn in 3D" name="Întoarcere de pagină 3D"/>
+                <Item id="Page Turn" name="Întoarcere de pagină"/>
                 <Item id="Tilted Panels" name="Panouri înclinate"/>
                 <Item id="Scroll Motion Blur" name="Estompare la derulare"/>
                 <Item id="Backdrop Blur" name="Estomparea fundalului"/>
@@ -576,6 +576,7 @@
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Sus/Jos  Stânga/Dreapta  Enter deschide  Esc închide"/>
                 <Item id="Print" name="Tipărește"/>
                 <Item id="A GPU-rendered text editor" name="Un editor de text randat cu GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="randare software, așteptați-vă la mai puține cadre pe secundă"/>
                 <Item id="Search URL:" name="URL de căutare:"/>
             <Item id="Count" name="Numără"/>
             <Item id="Find All in Current Document" name="Găsește tot în documentul curent"/>

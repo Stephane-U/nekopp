@@ -469,6 +469,7 @@
                 <Item id="Print" name="Drucken"/>
                 <Item id="On" name="Ein"/>
                 <Item id="A GPU-rendered text editor" name="Ein GPU-gerenderter Texteditor"/>
+                <Item id="software rendering, expect a slower frame rate" name="Software-Rendering, mit weniger Bildern pro Sekunde rechnen"/>
                 <Item id="Simple" name="Einfach"/>
                 <Item id="Insert at column:" name="Einfügen in Spalte:"/>
                 <Item id="Insert numbers:" name="Zahlen einfügen:"/>
@@ -524,7 +525,7 @@
                 <Item id="Sparks" name="Funken"/>
                 <Item id="Wick" name="Docht"/>
                 <Item id="Chrome Opacity" name="Deckkraft der Bedienelemente"/>
-                <Item id="Page Turn in 3D" name="Seitenwechsel in 3D"/>
+                <Item id="Page Turn" name="Seitenwechsel"/>
                 <Item id="Tilted Panels" name="Gekippte Bereiche"/>
                 <Item id="Scroll Motion Blur" name="Bewegungsunschärfe beim Scrollen"/>
                 <Item id="Backdrop Blur" name="Hintergrundunschärfe"/>

@@ -417,6 +417,7 @@
                 <Item id="Zoom" name="縮放"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="A GPU-rendered text editor" name="一款由 GPU 繪製的文字編輯器"/>
+                <Item id="software rendering, expect a slower frame rate" name="軟體轉譯，影格率會較低"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="上/下  左/右  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="上/下  左/右  Enter 開啟  Esc 關閉"/>
                 <Item id="Import theme from:" name="主題匯入來源:"/>
@@ -551,7 +552,7 @@
                 <Item id="Sparks" name="火花"/>
                 <Item id="Wick" name="燭芯"/>
                 <Item id="Chrome Opacity" name="介面不透明度"/>
-                <Item id="Page Turn in 3D" name="3D 翻頁"/>
+                <Item id="Page Turn" name="翻頁"/>
                 <Item id="Tilted Panels" name="傾斜面板"/>
                 <Item id="Scroll Motion Blur" name="捲動動態模糊"/>
                 <Item id="Backdrop Blur" name="背景模糊"/>

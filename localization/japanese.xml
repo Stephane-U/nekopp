@@ -416,6 +416,7 @@
                 <Item id="Word Completion" name="単語補完"/>
                 <Item id="Zoom" name="ズーム"/>
                 <Item id="A GPU-rendered text editor" name="GPU で描画するテキストエディタ"/>
+                <Item id="software rendering, expect a slower frame rate" name="ソフトウェア描画のためフレームレートは低くなります"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="↑/↓  ←/→  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="↑/↓  ←/→  Enter で開く  Esc で閉じる"/>
@@ -528,7 +529,7 @@
                 <Item id="Sparks" name="火花"/>
                 <Item id="Wick" name="芯"/>
                 <Item id="Chrome Opacity" name="インターフェースの不透明度"/>
-                <Item id="Page Turn in 3D" name="3D ページめくり"/>
+                <Item id="Page Turn" name="ページめくり"/>
                 <Item id="Tilted Panels" name="パネルの傾き"/>
                 <Item id="Scroll Motion Blur" name="スクロールのモーションブラー"/>
                 <Item id="Backdrop Blur" name="背景のぼかし"/>

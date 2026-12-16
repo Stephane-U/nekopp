@@ -546,7 +546,7 @@
                 <Item id="Sparks" name="Faíscas"/>
                 <Item id="Wick" name="Pavio"/>
                 <Item id="Chrome Opacity" name="Opacidade da interface"/>
-                <Item id="Page Turn in 3D" name="Virar página em 3D"/>
+                <Item id="Page Turn" name="Virar página"/>
                 <Item id="Tilted Panels" name="Painéis inclinados"/>
                 <Item id="Scroll Motion Blur" name="Desfoque de movimento ao deslocar"/>
                 <Item id="Backdrop Blur" name="Desfoque do fundo"/>
@@ -576,6 +576,7 @@
                 <Item id="Window Scale" name="Escala da janela"/>
                 <Item id="Follow the display" name="Seguir o ecrã"/>
                 <Item id="A GPU-rendered text editor" name="Um editor de texto renderizado por GPU"/>
+                <Item id="software rendering, expect a slower frame rate" name="renderização por software, espere menos imagens por segundo"/>
                 <Item id="Search URL:" name="URL de pesquisa:"/>
             <Item id="Count" name="Contar"/>
             <Item id="Find All in Current Document" name="Localizar tudo no documento atual"/>

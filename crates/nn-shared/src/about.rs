@@ -48,6 +48,13 @@ pub const LINK_URL: &str = "https://fr.linkedin.com/in/stephane-urdy-05b2729";
 /// A blank line is a paragraph break. The author and the LinkedIn address are
 /// separate lines rather than one, because the address is long enough that joining
 /// them would push the box past the width of a small window.
+/// What the About box adds when the window is drawn by a software rasterizer.
+///
+/// Said out loud in the box as well as on the console: at five frames a second
+/// every animation in the program looks broken, and the one place a reader looks
+/// for an explanation is the box that names the version.
+pub const SOFTWARE_NOTE: &str = "software rendering, expect a slower frame rate";
+
 pub fn lines() -> Vec<String> {
     vec![
         crate::version::label(),
