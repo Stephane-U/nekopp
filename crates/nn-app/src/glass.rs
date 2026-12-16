@@ -96,6 +96,10 @@ struct Camera {
     rect: vec4<f32>,
     // `x` is the page's opacity.
     extra: vec4<f32>,
+    // The part of the frame the quad reads, in uv: the rect divided by the
+    // window. Carried rather than worked out in the shader, because the shader
+    // sees the *projected* corner and a fold can move it anywhere.
+    uv: vec4<f32>,
 };
 
 @group(0) @binding(0) var blurred: texture_2d<f32>;
@@ -151,7 +155,10 @@ fn vs_page(@builtin(vertex_index) vi: u32) -> VsOut {
     let pixel = camera.rect.xy + corner * camera.rect.zw;
     var out: VsOut;
     out.position = camera.projection * vec4<f32>(pixel, 0.0, 1.0);
-    out.uv = pixel / camera.resolution.xy;
+    out.uv = vec2<f32>(
+        mix(camera.uv.x, camera.uv.z, corner.x),
+        mix(camera.uv.y, camera.uv.w, corner.y),
+    );
     out.tint = vec4<f32>(camera.extra.x, 0.0, 0.0, 0.0);
     out.opacity = camera.extra.x;
     return out;
@@ -343,7 +350,7 @@ impl GlassRenderer {
         });
         let camera = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("glass camera"),
-            size: 112,
+            size: 128,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -688,12 +695,18 @@ impl GlassRenderer {
         rect: [f32; 4],
         alpha: f32,
     ) {
-        let mut camera = [0.0f32; 28];
+        let mut camera = [0.0f32; 32];
         camera[..16].copy_from_slice(&projection.0);
         camera[16] = size.0;
         camera[17] = size.1;
         camera[20..24].copy_from_slice(&rect);
         camera[24] = alpha;
+        // The pane's own part of the frame, so the quad reads the page and not
+        // whatever the fold has done to its corners.
+        camera[28] = rect[0] / size.0.max(1.0);
+        camera[29] = rect[1] / size.1.max(1.0);
+        camera[30] = (rect[0] + rect[2]) / size.0.max(1.0);
+        camera[31] = (rect[1] + rect[3]) / size.1.max(1.0);
         queue.write_buffer(&self.camera, 0, bytemuck::cast_slice(&camera));
     }
 

@@ -613,7 +613,11 @@ impl Kept {
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            // `COPY_SRC` as well as the destination: the page that turns is a
+            // copy of this frame, taken on the frame the turn begins.
+            usage: wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::COPY_DST
+                | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
@@ -1289,16 +1293,21 @@ impl Renderer {
         // of the text and faded out. The leaf is a copy of the frame that was on
         // screen when the turn began.
         let turning = page_turn.map(|t| {
-            let angle = 88.0 * t;
-            let pivot = panes_top;
-            // An eye a page and a bit away: the fold reads as a leaf and not as
-            // a wall, and the near edge never reaches the divide by zero.
-            let eye = (panes_height * 1.2).max(1.0);
+            let eased = t * t * (3.0 - 2.0 * t);
             (
-                crate::glyphs::Projection::ortho(width, height).tilt_about(
-                    -angle, width, height, pivot, eye,
+                crate::glyphs::Projection::ortho(width, height).fold(
+                    panes_top,
+                    // Its height goes from all of it to a fifth, and its width in
+                    // by a tenth: a leaf turning away, not a leaf flying at you.
+                    (1.0 - 0.8 * eased).max(0.0),
+                    (1.0 - 0.1 * eased).max(0.0),
+                    width,
+                    height,
                 ),
-                (1.0 - t * t).clamp(0.0, 1.0),
+                // Out over the whole turn. A page squeezed into a tenth of its
+                // height is a page of needles, and the fade is what keeps the
+                // last of it from being seen as one.
+                (1.0 - eased).clamp(0.0, 1.0),
             )
         });
         // One glyph camera a frame, and the page turn is the one that matters.
@@ -1686,7 +1695,10 @@ impl Renderer {
                 .page_frame
                 .as_ref()
                 .is_none_or(|(texture, _)| texture.size() != size);
-            if stale || !self.page_leaf {
+            // A fresh leaf when the window changed size, and otherwise only on
+            // the frame the turn begins.
+            let fresh = stale || !self.page_leaf;
+            if stale {
                 let texture = device.create_texture(&wgpu::TextureDescriptor {
                     label: Some("page turn"),
                     size,
@@ -1700,27 +1712,32 @@ impl Renderer {
                 let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
                 self.page_frame = Some((texture, view));
             }
-            if let Some((texture, _)) = &self.page_frame {
-                let mut copy = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                    label: Some("page turn copy"),
-                });
-                copy.copy_texture_to_texture(
-                    wgpu::TexelCopyTextureInfo {
-                        texture: &kept.texture,
-                        mip_level: 0,
-                        origin: wgpu::Origin3d::ZERO,
-                        aspect: wgpu::TextureAspect::All,
-                    },
-                    wgpu::TexelCopyTextureInfo {
-                        texture,
-                        mip_level: 0,
-                        origin: wgpu::Origin3d::ZERO,
-                        aspect: wgpu::TextureAspect::All,
-                    },
-                    size,
-                );
-                queue.submit(Some(copy.finish()));
-                self.page_leaf = true;
+            // Once, on the frame the turn begins. Copying again would take the
+            // leaf for the frame that has the last leaf in it, and a page turning
+            // into a picture of itself is a fan of its own lines.
+            if fresh {
+                if let Some((texture, _)) = &self.page_frame {
+                    let mut copy = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("page turn copy"),
+                    });
+                    copy.copy_texture_to_texture(
+                        wgpu::TexelCopyTextureInfo {
+                            texture: &kept.texture,
+                            mip_level: 0,
+                            origin: wgpu::Origin3d::ZERO,
+                            aspect: wgpu::TextureAspect::All,
+                        },
+                        wgpu::TexelCopyTextureInfo {
+                            texture,
+                            mip_level: 0,
+                            origin: wgpu::Origin3d::ZERO,
+                            aspect: wgpu::TextureAspect::All,
+                        },
+                        size,
+                    );
+                    queue.submit(Some(copy.finish()));
+                    self.page_leaf = true;
+                }
             }
         }
         if turning.is_none() {
@@ -1758,10 +1775,15 @@ impl Renderer {
                 eprintln!("npp: text render failed: {err:?}");
             }
             if let (Some(view), Some((projection, alpha))) = (leaf, turning) {
-                // The leaf is a picture of the whole window, so the scissor
-                // glyphon left behind is not the one it is drawn under either.
-                let size = target_texture.size();
-                pass.set_scissor_rect(0, 0, size.width, size.height);
+                // The leaf is a picture of the whole window and the projection
+                // can swing its corners outside the pane: it is cut to the text
+                // area, which is the only place a page belongs.
+                pass.set_scissor_rect(
+                    editor_area.x.max(0.0) as u32,
+                    panes_top.max(0.0) as u32,
+                    (editor_area.width.max(1.0)) as u32,
+                    (panes_height.max(1.0)) as u32,
+                );
                 self.glass.draw_page(
                     device,
                     queue,
@@ -1772,6 +1794,9 @@ impl Renderer {
                     alpha,
                     (width, height),
                 );
+                // Everything after the leaf is drawn where it always was.
+                let size = target_texture.size();
+                pass.set_scissor_rect(0, 0, size.width, size.height);
             }
             if leaning.is_some() {
                 // glyphon leaves its own scissor behind, the union of the areas

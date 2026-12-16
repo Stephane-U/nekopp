@@ -171,6 +171,32 @@ impl Projection {
         self.tilt_about(degrees, width, height, height / 2.0, height)
     }
 
+    /// A leaf folding up about a line, without the perspective.
+    ///
+    /// The page turn wants the shape of a fold and none of the drama: a true
+    /// perspective about the top of the text swings the leaf's near edge towards
+    /// the reader, and at the angles a page turns through that edge is magnified
+    /// until the text on it is a wall of letters. So the leaf is *squeezed*
+    /// towards the pivot and narrowed a little, which is what a page turning away
+    /// looks like once the perspective has stopped shouting.
+    ///
+    /// `squeeze` is how much of its height the leaf keeps, `narrow` how much of
+    /// its width, and the pivot is where the fold is: the top of the text.
+    pub fn fold(self, pivot: f32, squeeze: f32, narrow: f32, width: f32, height: f32) -> Self {
+        let (w, h) = (width.max(1.0), height.max(1.0));
+        let s = squeeze.clamp(0.0, 1.0);
+        let n = narrow.clamp(0.0, 1.0);
+        let centre = w / 2.0;
+        let mut out = self.0;
+        // Columns are pairs of (scale, translation) in clip space: the window's
+        // own ortho with the leaf's two scales folded in.
+        out[0] = 2.0 * n / w;
+        out[12] = 2.0 * centre * (1.0 - n) / w - 1.0;
+        out[5] = -2.0 * s / h;
+        out[13] = 1.0 + 2.0 * pivot * (s - 1.0) / h;
+        Self(out)
+    }
+
     /// The same, leaning about a line of the caller's choosing.
     ///
     /// A dock at the bottom of the window does not tilt about the middle of the
@@ -670,6 +696,31 @@ mod tests {
         assert!(bottom > 1.0, "the bottom edge should overhang: {bottom}");
         // A zero tilt is the identity, not a near miss.
         assert_eq!(flat.tilt(0.0, 600.0, height), flat);
+    }
+
+    #[test]
+    fn a_fold_squeezes_the_leaf_towards_its_pivot_and_leaves_the_pivot_alone() {
+        let flat = Projection::ortho(600.0, 400.0);
+        let folded = flat.fold(100.0, 0.5, 0.9, 600.0, 400.0);
+        // The pivot does not move: it is the line the leaf turns about.
+        let before = flat.apply(300.0, 100.0);
+        let after = folded.apply(300.0, 100.0);
+        assert!((before[1] - after[1]).abs() < 0.002, "{before:?} {after:?}");
+        // Half the height, all of it towards the pivot: the bottom edge comes up
+        // to the middle of the way it had to travel.
+        let bottom = folded.apply(300.0, 400.0);
+        assert!(bottom[1] > flat.apply(300.0, 400.0)[1], "{bottom:?}");
+        assert!(bottom[1] < after[1], "the leaf must not turn inside out");
+        // Nine tenths of the width, about the middle.
+        let left = folded.apply(0.0, 300.0)[0];
+        assert!(left > -1.0, "the leaf narrows: {left}");
+        // A leaf that keeps everything is the window's own projection.
+        let same = flat.fold(100.0, 1.0, 1.0, 600.0, 400.0);
+        for (x, y) in [(0.0, 0.0), (600.0, 400.0), (300.0, 100.0)] {
+            let a = flat.apply(x, y);
+            let b = same.apply(x, y);
+            assert!((a[0] - b[0]).abs() < 0.001 && (a[1] - b[1]).abs() < 0.001);
+        }
     }
 
     #[test]
