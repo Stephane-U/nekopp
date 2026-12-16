@@ -877,9 +877,17 @@ impl Renderer {
     /// a switch was pressed. Nothing kept, nothing to blend: the next frame is the
     /// whole answer.
     pub fn forget_frames(&mut self) {
-        self.kept_frame = None;
-        self.spare_frame = None;
         self.fade_started = None;
+        self.spare_frame = None;
+        // The glass reads the kept frame, and while an overlay holds the copy
+        // back nothing would fill it again: a texture dropped here and never
+        // written is a black veil over the window rather than a blur of it,
+        // which is what stepping a chrome value with the dialog open looked
+        // like. Held, the frame the blur reads is the one it was already
+        // reading, which is the page as it was before the dialog.
+        if !self.hold_frame {
+            self.kept_frame = None;
+        }
     }
 
     /// Says whether the kept frame is frozen: true while an overlay is open, so
