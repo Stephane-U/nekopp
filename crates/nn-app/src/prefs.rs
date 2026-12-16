@@ -63,6 +63,14 @@ const PICKER_FOOTER: &str = "Up/Down  Left/Right  Enter  Esc";
 const TITLE: &str = "Preferences";
 /// The hint line under the rows.
 const HINT: &str = "Up/Down  Left/Right  Enter open  Esc close";
+
+/// How long a narrowed list takes to dissolve into the one before it.
+///
+/// A fixed clock rather than the motion row's: those are durations for things
+/// that *move*, and a dissolve is a change of content. Gentle's 260 ms leaves
+/// the rows a letter took away hanging over the ones it left long enough to be
+/// read twice; 90 ms is a cut with extra steps.
+const FILTER_FADE: std::time::Duration = std::time::Duration::from_millis(140);
 // The rows themselves moved to `nn-shared` in the hundred-and-fourteenth pass:
 // which twenty-five settings the dialog offers, what each is called and which of
 // them step rather than switch are the same decisions in a terminal, and a
@@ -188,6 +196,17 @@ struct Panel {
 }
 
 /// The modal preferences list.
+/// Where a dissolve stands after `elapsed`, as the share of the way from the
+/// old list to the new one.
+///
+/// Ease-out cubic, the shape of the `Gentle` preset: the letters have already
+/// been typed by the time this is drawn, so the start is not the part worth
+/// showing, and a dissolve that ends abruptly looks like a stutter.
+fn ease(elapsed: std::time::Duration) -> f32 {
+    let t = (elapsed.as_secs_f32() / FILTER_FADE.as_secs_f32()).clamp(0.0, 1.0);
+    1.0 - (1.0 - t).powi(3)
+}
+
 pub struct Preferences {
     open: bool,
     selected: usize,
@@ -224,6 +243,27 @@ pub struct Preferences {
     title_shaped: String,
     body: Buffer,
     body_shaped: String,
+    /// The list as it stood before the last letter, while it fades out.
+    ///
+    /// A filter that takes twenty rows away does it between two frames, and a
+    /// list that loses half its lines between two frames reads as a redraw
+    /// rather than as a filter. This holds the frame that was, so the two can be
+    /// drawn at the alphas a dissolve needs.
+    body_before: Buffer,
+    body_before_shaped: String,
+    /// Set when the list has just been narrowed, so the next `prepare` -- the
+    /// first place with a font system in hand -- takes the copy and starts the
+    /// clock.
+    fade_pending: bool,
+    /// When the dissolve in hand started, if one is running.
+    fade_since: Option<std::time::Instant>,
+    /// The height the dialog stood at when that dissolve started.
+    ///
+    /// The box is as tall as its list, so filtering it narrows the box as well
+    /// as emptying it, and a box that changes size between two frames moves the
+    /// rows under the reader's eyes -- which is the jump the dissolve is meant
+    /// to take away. The height is glided with the text instead.
+    height_from: f32,
     picker_body: Buffer,
     picker_shaped: String,
     family: Family<'static>,
@@ -253,6 +293,11 @@ impl Preferences {
             title_shaped: String::new(),
             body: Buffer::new_empty(metrics),
             body_shaped: String::new(),
+            body_before: Buffer::new_empty(metrics),
+            body_before_shaped: String::new(),
+            fade_pending: false,
+            fade_since: None,
+            height_from: 0.0,
             picker_body: Buffer::new_empty(metrics),
             picker_shaped: String::new(),
             family,
@@ -275,6 +320,7 @@ impl Preferences {
         self.metrics = metrics;
         self.title.set_metrics(metrics);
         self.body.set_metrics(metrics);
+        self.body_before.set_metrics(metrics);
         self.picker_body.set_metrics(metrics);
     }
 
@@ -294,6 +340,13 @@ impl Preferences {
         self.first_row = 0;
         self.search.clear();
         self.refilter_rows();
+        // The list this dialog shows on opening is not a narrowing of the one
+        // it showed last time: there is nothing on screen to dissolve from, and
+        // the rows from the last visit are not a frame of this one.
+        self.fade_pending = false;
+        self.fade_since = None;
+        self.body_before_shaped.clear();
+        self.body_shaped.clear();
         self.open = true;
         self.picker = None;
     }
@@ -302,6 +355,9 @@ impl Preferences {
     pub fn close(&mut self) {
         self.open = false;
         self.picker = None;
+        // A dissolve cannot outlive the dialog it was drawn in.
+        self.fade_pending = false;
+        self.fade_since = None;
     }
 
     /// Whether the dialog is showing.
@@ -1088,9 +1144,41 @@ impl Preferences {
         if !self.settings.visual_effects {
             visible.retain(|row| !row.needs_visual_effects());
         }
+        // A letter that changes nothing is not a change of scene: only a list
+        // that lost or gained a row has two states to dissolve between.
+        let narrowed = visible != self.visible;
+        // Read before the list changes, because the box is as tall as its rows
+        // and this is the height it is standing at on screen.
+        let was = self.height();
         self.visible = visible;
         self.selected = 0;
         self.first_row = 0;
+        // Nothing to fade from on the frame the dialog opens -- there is no
+        // list drawn yet -- and nothing to fade with when motion is off.
+        if narrowed && self.settings.animations && !self.body_shaped.is_empty() {
+            self.body_before_shaped = self.body_shaped.clone();
+            self.height_from = was;
+            self.fade_pending = true;
+        }
+    }
+
+    /// Whether a dissolve between two lists is still running.
+    ///
+    /// The frame loop asks this to know whether to draw the next frame: an
+    /// animation that stops asking draws its first frame twice and its last
+    /// never.
+    pub fn fading(&self) -> bool {
+        self.fading_out().is_some()
+    }
+
+    /// How much of the outgoing list is left, or `None` when there is no
+    /// dissolve and so nothing to draw beside the one list there is.
+    fn fading_out(&self) -> Option<f32> {
+        let since = self.fade_since?;
+        if since.elapsed() >= FILTER_FADE {
+            return None;
+        }
+        Some(1.0 - ease(since.elapsed()))
     }
 
     /// Changes the highlighted row's value by `delta`.
@@ -1162,6 +1250,21 @@ impl Preferences {
     /// that ignored the window would draw its last rows past the bottom edge,
     /// where no key reaches them.
     pub fn height(&self) -> f32 {
+        // Between two lists the box is on its way from one height to the other,
+        // at the same clock as the text: the rows and the box around them move
+        // as one thing rather than the text dissolving inside a box that jumped.
+        let settled = self.settled_height();
+        match self.fading_out() {
+            Some(left_of_it) => {
+                let travelled = 1.0 - left_of_it;
+                self.height_from + (settled - self.height_from) * travelled
+            }
+            None => settled,
+        }
+    }
+
+    /// The height the dialog takes once it is not moving.
+    fn settled_height(&self) -> f32 {
         // Four lines are the frame, not rows: the title and the gap under it,
         // then the gap and the hint under the rows. A search that leaves one
         // row leaves a box one row tall, rather than eighty-three lines of
@@ -1268,6 +1371,29 @@ impl Preferences {
     pub fn prepare(&mut self, font_system: &mut FontSystem) {
         if !self.open {
             return;
+        }
+        // The list a letter took away is shaped here, because this is the first
+        // place with a font system in hand, and here is where its clock starts.
+        if self.fade_pending {
+            self.fade_pending = false;
+            let text = std::mem::take(&mut self.body_before_shaped);
+            self.body_before.set_text(
+                &text,
+                &Attrs::new().family(self.family),
+                shaping_for(&text),
+                None,
+            );
+            self.body_before.shape_until_scroll(font_system, false);
+            self.body_before_shaped = text;
+            self.fade_since = Some(std::time::Instant::now());
+        } else if self
+            .fade_since
+            .is_some_and(|since| since.elapsed() >= FILTER_FADE)
+        {
+            // Over. The copy goes, so a window that is not animating holds one
+            // list and draws in the ink it always did.
+            self.fade_since = None;
+            self.body_before_shaped.clear();
         }
         // The window can change while the list is open, so the scroll is
         // re-clamped against the rows that actually fit before anything is
@@ -1547,26 +1673,51 @@ impl Preferences {
             right: (left + self.width()) as i32,
             bottom: (top + self.height()) as i32,
         };
-        let mut areas = vec![
-            TextArea {
-                buffer: &self.title,
+        let mut areas = vec![TextArea {
+            buffer: &self.title,
+            left: left + PADDING,
+            top: top + PADDING,
+            scale: 1.0,
+            bounds,
+            default_color: theme.bar_label.to_cosmic(),
+            custom_glyphs: &[],
+        }];
+        // The rows, and during a dissolve the rows they are replacing: the
+        // frame that was drawn last fades out while the narrowed one fades in,
+        // which is the difference between a list being filtered and a list being
+        // redrawn. Both go through `default_color`, so the fade is one number per
+        // area rather than a second shaped copy per row.
+        let body_top = top + PADDING + self.line_height() * 2.0;
+        let ink = theme.foreground.to_cosmic();
+        let at = |alpha: f32| {
+            cosmic_text::Color::rgba(
+                ink.r(),
+                ink.g(),
+                ink.b(),
+                (f32::from(ink.a()) * alpha).round() as u8,
+            )
+        };
+        let outgoing = self.fading_out();
+        if let Some(left_of_it) = outgoing {
+            areas.push(TextArea {
+                buffer: &self.body_before,
                 left: left + PADDING,
-                top: top + PADDING,
+                top: body_top,
                 scale: 1.0,
                 bounds,
-                default_color: theme.bar_label.to_cosmic(),
+                default_color: at(left_of_it),
                 custom_glyphs: &[],
-            },
-            TextArea {
-                buffer: &self.body,
-                left: left + PADDING,
-                top: top + PADDING + self.line_height() * 2.0,
-                scale: 1.0,
-                bounds,
-                default_color: theme.foreground.to_cosmic(),
-                custom_glyphs: &[],
-            },
-        ];
+            });
+        }
+        areas.push(TextArea {
+            buffer: &self.body,
+            left: left + PADDING,
+            top: body_top,
+            scale: 1.0,
+            bounds,
+            default_color: at(outgoing.map_or(1.0, |left_of_it| 1.0 - left_of_it)),
+            custom_glyphs: &[],
+        });
         if let Some((panel_left, panel_top, panel_width, panel_height)) = self.picker_panel() {
             areas.push(TextArea {
                 buffer: &self.picker_body,
@@ -1739,6 +1890,73 @@ mod tests {
         assert!(prefs.clear_search());
         assert_eq!(prefs.rows_on_offer().len(), ROWS);
         assert!(!prefs.clear_search(), "nothing left to drop");
+    }
+
+    #[test]
+    fn a_letter_dissolves_the_list_it_narrowed() {
+        // The list is drawn before a letter can take rows out of it, and it is
+        // that drawn frame the dissolve fades out. `prepare` is where the copy is
+        // shaped and the clock started -- the first place with a font system --
+        // so what is decided here is whether there are two states to show.
+        let mut prefs = dialog();
+        open_full(&mut prefs);
+        prefs.body_shaped = "Theme  Dark\nFont Size  15".to_string();
+
+        assert!(!prefs.fading(), "nothing to fade before a letter");
+        assert!(prefs.search_type("gra"));
+        assert_eq!(prefs.rows_on_offer(), &[Row::Grain]);
+        assert!(prefs.fade_pending, "a narrowed list has a frame to fade from");
+        assert_eq!(prefs.body_before_shaped, "Theme  Dark\nFont Size  15");
+
+        // A letter that leaves exactly the rows already on offer is not a change
+        // of scene: there is no second list to dissolve into, and fading one into
+        // itself would read as a flicker.
+        prefs.fade_pending = false;
+        prefs.body_shaped = "Grain  on".to_string();
+        assert!(prefs.search_type("in"));
+        assert_eq!(prefs.rows_on_offer(), &[Row::Grain]);
+        assert!(!prefs.fade_pending);
+        assert_eq!(
+            prefs.body_before_shaped, "Theme  Dark\nFont Size  15",
+            "no new copy is taken when there is nothing to dissolve"
+        );
+    }
+
+    #[test]
+    fn a_list_with_motion_off_is_cut_rather_than_dissolved() {
+        let mut prefs = dialog();
+        prefs.open(&Settings {
+            animations: false,
+            visual_effects: true,
+            ..Settings::default()
+        });
+        prefs.body_shaped = "rows".to_string();
+        assert!(prefs.search_type("gra"));
+        assert_eq!(prefs.rows_on_offer(), &[Row::Grain]);
+        assert!(!prefs.fade_pending, "no animation, no dissolve");
+    }
+
+    #[test]
+    fn the_dissolve_runs_from_the_old_list_to_the_new() {
+        // The share of the way from the old list to the new one: nought at the
+        // start, one at the end, and past halfway at half time, because the
+        // letters have already been typed and the ease is out of the old frame.
+        assert_eq!(ease(std::time::Duration::ZERO), 0.0);
+        let half = ease(FILTER_FADE / 2);
+        assert!(half > 0.5 && half < 1.0, "{half}");
+        assert_eq!(ease(FILTER_FADE), 1.0);
+        assert_eq!(ease(FILTER_FADE * 2), 1.0, "a clock that overran lands");
+
+        // A dissolve in hand is drawn as two states; one that ran out is drawn
+        // as the one list, at full ink, and a closed dialog draws neither.
+        let mut prefs = dialog();
+        open_full(&mut prefs);
+        prefs.fade_since = Some(std::time::Instant::now());
+        assert!(prefs.fading());
+        assert!(prefs.fading_out().is_some_and(|left| left > 0.9));
+        prefs.fade_since = Some(std::time::Instant::now() - FILTER_FADE);
+        assert!(!prefs.fading());
+        assert_eq!(prefs.fading_out(), None);
     }
 
     #[test]

@@ -6718,7 +6718,14 @@ impl State {
         // A cross-fade is drawn over several frames, so it asks for the next one
         // itself: the switch that started it asked once, and a loop that stopped
         // there would leave the window on the page being faded out.
-        if self.renderer.fading() || self.panel_sliding() || self.pane_fade.is_some() {
+        // The preferences list dissolving into the one a letter left is the
+        // same bargain: the key asked for one frame, and the fade needs the
+        // dozen after it.
+        if self.renderer.fading()
+            || self.panel_sliding()
+            || self.pane_fade.is_some()
+            || self.prefs.fading()
+        {
             self.repaint_in(GLIDE_STEP);
         }
         if !self.painted {
