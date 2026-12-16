@@ -510,6 +510,12 @@
                 <Item id="Backdrop" name="Achtergrond"/>
                 <Item id="Grain" name="Korrel"/>
                 <Item id="Caret Glow" name="Cursorgloed"/>
+                <Item id="CRT Scanlines" name="CRT-scanlijnen"/>
+                <Item id="Keystroke FX" name="Toetsaanslageffecten"/>
+                <Item id="SFX Options" name="Effectopties"/>
+                <Item id="Ripple" name="Rimpel"/>
+                <Item id="Sparks" name="Vonken"/>
+                <Item id="Wick" name="Lont"/>
                 <Item id="Chrome Opacity" name="Doorzichtigheid van de bediening"/>
                 <Item id="Page Turn in 3D" name="Bladzijde omslaan in 3D"/>
                 <Item id="Tilted Panels" name="Schuine panelen"/>

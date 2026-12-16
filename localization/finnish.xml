@@ -465,6 +465,12 @@
                 <Item id="Backdrop" name="Tausta"/>
                 <Item id="Grain" name="Rakeisuus"/>
                 <Item id="Caret Glow" name="Kohokin hehku"/>
+                <Item id="CRT Scanlines" name="CRT-juovat"/>
+                <Item id="Keystroke FX" name="Näppäintehosteet"/>
+                <Item id="SFX Options" name="Tehosteasetukset"/>
+                <Item id="Ripple" name="Aalto"/>
+                <Item id="Sparks" name="Kipinät"/>
+                <Item id="Wick" name="Sydän"/>
                 <Item id="Chrome Opacity" name="Käyttöliittymän läpinäkyvyys"/>
                 <Item id="Page Turn in 3D" name="Sivun kääntö 3D:nä"/>
                 <Item id="Tilted Panels" name="Kallistetut paneelit"/>

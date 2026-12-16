@@ -540,6 +540,12 @@
                 <Item id="Backdrop" name="Fondo"/>
                 <Item id="Grain" name="Grano"/>
                 <Item id="Caret Glow" name="Resplandor del cursor"/>
+                <Item id="CRT Scanlines" name="Líneas CRT"/>
+                <Item id="Keystroke FX" name="Efectos de tecleo"/>
+                <Item id="SFX Options" name="Opciones de efectos"/>
+                <Item id="Ripple" name="Onda"/>
+                <Item id="Sparks" name="Chispas"/>
+                <Item id="Wick" name="Mecha"/>
                 <Item id="Chrome Opacity" name="Opacidad de la interfaz"/>
                 <Item id="Page Turn in 3D" name="Pasar página en 3D"/>
                 <Item id="Tilted Panels" name="Paneles inclinados"/>

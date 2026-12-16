@@ -590,8 +590,18 @@ fn segment_span(doc: &mut Document, line: usize, segment: u16) -> (usize, usize)
     (base + span.start, base + span.end)
 }
 
-/// Everything needed to draw the editor.
+/// One keystroke effect in the air: which, where, and when it started.
+struct Burst {
+    kind: crate::sfx::Kind,
+    x: f32,
+    y: f32,
+    born: std::time::Instant,
+    /// What the sparks are thrown along: one number per burst, so the same burst
+    /// throws the same sparks on every frame of it.
+    seed: u32,
+}
 
+/// Everything needed to draw the editor.
 pub struct EditorView {
     cache: LineCache,
     numbers: HashMap<u32, Buffer>,
@@ -603,6 +613,24 @@ pub struct EditorView {
     /// Whether the page behind the text is a gradient with a vignette rather
     /// than one flat colour: a visual effect, set from the settings.
     backdrop: bool,
+    /// Whether the page is drawn as a tube, through the same page quads.
+    crt: bool,
+    /// The three keystroke effects, and the bursts still running.
+    ///
+    /// A keystroke does not know where the caret is drawn -- the view works that
+    /// out while it draws -- so the key that arrives sets a flag and the next
+    /// frame puts a burst at the caret it has just placed. That also means a
+    /// burst lands where the caret *appears*, which after a keystroke is the cell
+    /// to the right of the letter just typed.
+    sfx_ripple: bool,
+    sfx_sparks: bool,
+    sfx_wick: bool,
+    sfx_pending: bool,
+    bursts: Vec<Burst>,
+    /// Bumped once per burst, so two keystrokes throw sparks along different
+    /// lines. The view is the only thing that decides what a burst looks like,
+    /// so the number that seeds it lives here too.
+    sfx_seed: u32,
     /// Whether the page carries a grain of noise, and whether the caret
     /// glows: two more of the same switch's children.
     grain: bool,
@@ -799,6 +827,13 @@ impl EditorView {
             backdrop: true,
             grain: true,
             caret_glow: true,
+            crt: false,
+            sfx_ripple: true,
+            sfx_sparks: true,
+            sfx_wick: true,
+            sfx_pending: false,
+            bursts: Vec::new(),
+            sfx_seed: 0,
             change_margin: Margin::default(),
             plugin_marks: nn_shared::pluginmarks::Marks::default(),
             carry_drop: None,
@@ -1693,6 +1728,34 @@ impl EditorView {
         self.grain = grain;
     }
 
+    /// Says whether the page is a tube: scanlines and a rounded corner.
+    pub fn set_crt(&mut self, crt: bool) {
+        self.crt = crt;
+    }
+
+    /// Says which keystroke effects are on.
+    pub fn set_sfx(&mut self, ripple: bool, sparks: bool, wick: bool) {
+        self.sfx_ripple = ripple;
+        self.sfx_sparks = sparks;
+        self.sfx_wick = wick;
+    }
+
+    /// Says a key was pressed: the next frame puts a burst at the caret it
+    /// draws.
+    pub fn sfx_keystroke(&mut self) {
+        self.sfx_pending = true;
+    }
+
+    /// Whether a burst is still in the air, which is what the frame loop asks to
+    /// know whether to draw the next frame.
+    pub fn sfx_active(&self) -> bool {
+        self.sfx_pending
+            || self
+                .bursts
+                .iter()
+                .any(|burst| burst.born.elapsed() < burst.kind.life())
+    }
+
     /// Says whether the caret has a light around it.
     pub fn set_caret_glow(&mut self, glow: bool) {
         self.caret_glow = glow;
@@ -1778,6 +1841,31 @@ impl EditorView {
             };
             if let Some(grain) = crate::quad::grain_instance(page, ink) {
                 quads.push_instance(grain);
+            }
+        }
+        if self.crt {
+            // The tube: lit rows on a dark page, dark ones on a light page, and
+            // a vignette to round it off. The scanline pass is one rectangle for
+            // the whole page -- the shader decides which rows take the ink -- so
+            // the price of the row is one hash of a pixel, not two hundred
+            // rectangles.
+            let light_page = self.theme.background.luminance() > 128;
+            let ink = if light_page {
+                [0.0, 0.0, 0.0, 0.10]
+            } else {
+                [1.0, 1.0, 1.0, 0.075]
+            };
+            quads.push_scanlines(page[0], page[1], page[2], page[3], ink);
+            // The corners of the tube: the same vignette the backdrop uses, at a
+            // reach a page can lose without losing a word of it.
+            let reach = 40.0 * self.scale;
+            for step in crate::quad::vignette_instances(
+                page,
+                [0.0, 0.0, 0.0, 0.22],
+                reach,
+                crate::quad::VIGNETTE_BANDS,
+            ) {
+                quads.push_instance(step);
             }
         }
         quads.push(
@@ -1913,6 +2001,9 @@ impl EditorView {
         // drawn in the half of its period the window says.
         let visible = editor.viewport.visible_lines(editor.doc.visible_line_count());
         let caret_color = self.theme.caret.to_linear();
+        // Where the primary caret was drawn, which is where a keystroke's burst
+        // goes: filled in by the loop below, and read by the block under it.
+        let mut placed: Option<(f32, f32)> = None;
         let caret = if self.caret_shown { self.caret } else { CaretStyle::None };
         if caret != CaretStyle::None {
             // The positions first, because a caret read from the shaped row needs
@@ -1975,7 +2066,62 @@ impl EditorView {
                     }
                 }
                 quads.push(left, top, width, height, caret_color);
+                if pos == editor.selections.primary().caret {
+                    placed = Some((x + width / 2.0, top + height / 2.0));
+                }
             }
+        }
+
+        // The keystroke effects, at the caret that was just placed. The burst is
+        // made here rather than when the key arrived because this is the only
+        // place that knows where the caret is drawn, and the caret moves with the
+        // letter the key typed.
+        match placed {
+            Some((cx, cy)) => {
+                if self.sfx_pending {
+                    self.sfx_pending = false;
+                    self.sfx_seed = self.sfx_seed.wrapping_add(1);
+                    let seed = self.sfx_seed;
+                    let now = std::time::Instant::now();
+                    for (on, kind) in [
+                        (self.sfx_ripple, crate::sfx::Kind::Ripple),
+                        (self.sfx_sparks, crate::sfx::Kind::Sparks),
+                        (self.sfx_wick, crate::sfx::Kind::Wick),
+                    ] {
+                        if on {
+                            self.bursts.push(Burst {
+                                kind,
+                                x: cx,
+                                y: cy,
+                                born: now,
+                                seed,
+                            });
+                        }
+                    }
+                }
+                self.bursts
+                    .retain(|burst| burst.born.elapsed() < burst.kind.life());
+                // The ink of a ring is the caret's own; a flame and a spark have
+                // theirs inside them, because a coal is not the colour of a
+                // cursor.
+                let mut ink = caret_color;
+                ink[3] = 0.9;
+                for burst in &self.bursts {
+                    for part in burst.kind.instances(
+                        burst.x,
+                        burst.y,
+                        burst.born.elapsed(),
+                        ink,
+                        burst.seed,
+                        self.scale,
+                    ) {
+                        quads.push_instance(part);
+                    }
+                }
+            }
+            // No caret on this page: a burst has nowhere to land, and one left
+            // waiting would fire on the next frame that had a caret.
+            None => self.sfx_pending = false,
         }
 
         // The cache is keyed by document line, so it is trimmed to the span the

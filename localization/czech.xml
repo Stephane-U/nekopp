@@ -486,6 +486,12 @@
                 <Item id="Backdrop" name="Pozadí"/>
                 <Item id="Grain" name="Zrno"/>
                 <Item id="Caret Glow" name="Záře kurzoru"/>
+                <Item id="CRT Scanlines" name="Řádkování CRT"/>
+                <Item id="Keystroke FX" name="Efekty kláves"/>
+                <Item id="SFX Options" name="Možnosti efektů"/>
+                <Item id="Ripple" name="Vlnka"/>
+                <Item id="Sparks" name="Jiskry"/>
+                <Item id="Wick" name="Knot"/>
                 <Item id="Chrome Opacity" name="Průhlednost rozhraní"/>
                 <Item id="Page Turn in 3D" name="Otáčení stránky ve 3D"/>
                 <Item id="Tilted Panels" name="Nakloněné panely"/>

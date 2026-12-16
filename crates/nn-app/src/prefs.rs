@@ -64,6 +64,10 @@ const TITLE: &str = "Preferences";
 /// The hint line under the rows.
 const HINT: &str = "Up/Down  Left/Right  Enter open  Esc close";
 
+/// The keystroke window's title and the line of keys under its rows.
+const SFX_TITLE: &str = "Keystroke FX";
+const SFX_HINT: &str = "Up/Down  Enter  Esc";
+
 /// How long a narrowed list takes to dissolve into the one before it.
 ///
 /// A fixed clock rather than the motion row's: those are durations for things
@@ -257,6 +261,16 @@ pub struct Preferences {
     fade_pending: bool,
     /// When the dissolve in hand started, if one is running.
     fade_since: Option<std::time::Instant>,
+    /// The keystroke window: open or not, the row the highlight is on, and the
+    /// text it draws.
+    ///
+    /// A window of its own rather than three more rows in the list, because the
+    /// effect a reader wants to turn off is one of three that are all about the
+    /// same thing, and a hundred-row list is not the place to look for it.
+    sfx_open: bool,
+    sfx_selected: usize,
+    sfx_body: Buffer,
+    sfx_shaped: String,
     /// The height the dialog stood at when that dissolve started.
     ///
     /// The box is as tall as its list, so filtering it narrows the box as well
@@ -298,6 +312,10 @@ impl Preferences {
             fade_pending: false,
             fade_since: None,
             height_from: 0.0,
+            sfx_open: false,
+            sfx_selected: 0,
+            sfx_body: Buffer::new_empty(metrics),
+            sfx_shaped: String::new(),
             picker_body: Buffer::new_empty(metrics),
             picker_shaped: String::new(),
             family,
@@ -322,6 +340,7 @@ impl Preferences {
         self.body.set_metrics(metrics);
         self.body_before.set_metrics(metrics);
         self.picker_body.set_metrics(metrics);
+        self.sfx_body.set_metrics(metrics);
     }
 
     /// The line height the widget was built with.
@@ -355,6 +374,7 @@ impl Preferences {
     pub fn close(&mut self) {
         self.open = false;
         self.picker = None;
+        self.sfx_open = false;
         // A dissolve cannot outlive the dialog it was drawn in.
         self.fade_pending = false;
         self.fade_since = None;
@@ -1144,6 +1164,12 @@ impl Preferences {
         if !self.settings.visual_effects {
             visible.retain(|row| !row.needs_visual_effects());
         }
+        // And the window the third master opens is only on offer while that
+        // master is on: a switch for effects that are off is a row that changes
+        // nothing.
+        if !self.settings.sfx {
+            visible.retain(|row| !row.needs_sfx());
+        }
         // A letter that changes nothing is not a change of scene: only a list
         // that lost or gained a row has two states to dissolve between.
         let narrowed = visible != self.visible;
@@ -1181,6 +1207,81 @@ impl Preferences {
         Some(1.0 - ease(since.elapsed()))
     }
 
+    /// Opens the keystroke window, on its first row.
+    pub fn open_sfx(&mut self) {
+        if !self.open {
+            return;
+        }
+        self.sfx_open = true;
+        self.sfx_selected = 0;
+    }
+
+    /// Closes it. Returns whether it was open, so a key can tell whether it had
+    /// a window to close.
+    pub fn close_sfx(&mut self) -> bool {
+        let was = self.sfx_open;
+        self.sfx_open = false;
+        was
+    }
+
+    /// Whether the keystroke window is showing.
+    pub fn sfx_showing(&self) -> bool {
+        self.sfx_open
+    }
+
+    /// The row the window's highlight is on.
+    pub fn sfx_selected(&self) -> Row {
+        Row::SFX[self.sfx_selected.min(Row::SFX.len() - 1)]
+    }
+
+    /// Moves that highlight, clamping at both ends: three rows is a list you
+    /// can see all of, and wrapping in one is a surprise.
+    pub fn sfx_move(&mut self, delta: isize) {
+        let last = Row::SFX.len() as isize - 1;
+        self.sfx_selected = (self.sfx_selected as isize + delta).clamp(0, last) as usize;
+    }
+
+    /// Switches the highlighted effect. Returns whether the settings changed.
+    pub fn sfx_toggle(&mut self) -> bool {
+        let row = self.sfx_selected();
+        let changed = nn_shared::prefs::adjust_for(
+            &mut self.settings,
+            row,
+            1,
+            &self.languages,
+            self.language.as_deref(),
+        );
+        changed
+    }
+
+    /// The panel of that window: `(left, top, width, height)` in window pixels.
+    ///
+    /// Centred like the dialog it stands over, and as tall as its three rows:
+    /// a window that took the dialog's height would be a second list to read
+    /// instead of three switches.
+    fn sfx_panel(&self) -> Option<(f32, f32, f32, f32)> {
+        if !self.sfx_open {
+            return None;
+        }
+        let widest = Row::SFX
+            .iter()
+            .map(|row| self.label(*row).chars().count() + 8)
+            .chain([
+                self.tr(SFX_TITLE).chars().count(),
+                self.tr(SFX_HINT).chars().count(),
+            ])
+            .max()
+            .unwrap_or(0);
+        let floor = 260.0 * crate::renderer::scale_of(self.metrics);
+        let width = (widest as f32 * self.char_width + PADDING * 2.0).max(floor);
+        let lines = Row::SFX.len() as f32 + 4.0;
+        let height = PADDING * 2.0 + lines * self.line_height();
+        let (viewport_width, viewport_height) = self.viewport;
+        let left = ((viewport_width - width) / 2.0).max(0.0);
+        let top = ((viewport_height - height) / 2.0).max(0.0);
+        Some((left, top, width, height))
+    }
+
     /// Changes the highlighted row's value by `delta`.
     ///
     /// Returns whether anything changed, so the caller can skip a redraw and a
@@ -1203,7 +1304,7 @@ impl Preferences {
         // The master decides whether its children are in the list at all, so
         // the list is rebuilt and the highlight stays on the switch that just
         // moved it -- not on row zero, which is the theme.
-        if changed && matches!(row, Row::Animations | Row::VisualEffects) {
+        if changed && matches!(row, Row::Animations | Row::VisualEffects | Row::Sfx) {
             self.refilter_rows();
             if let Some(at) = self.visible.iter().position(|held| *held == row) {
                 self.selected = at;
@@ -1486,6 +1587,7 @@ impl Preferences {
         // Always: scrolling the list changes its text without changing the
         // dialog's, so the early return above cannot be allowed to skip it.
         self.prepare_picker(font_system);
+        self.prepare_sfx(font_system);
     }
 
     /// The line under the list: the keys, and what has been typed when
@@ -1562,6 +1664,48 @@ impl Preferences {
         self.picker_shaped = text;
     }
 
+    /// Shapes the keystroke window: its title, its three rows and its line of
+    /// keys.
+    fn prepare_sfx(&mut self, font_system: &mut FontSystem) {
+        if !self.sfx_open {
+            return;
+        }
+        let mut text = String::new();
+        text.push_str(self.tr(SFX_TITLE));
+        text.push_str("\n\n");
+        // One column for the three labels, so the switches line up.
+        let column = Row::SFX
+            .iter()
+            .map(|row| self.label(*row).chars().count())
+            .max()
+            .unwrap_or(0)
+            + 2;
+        for (index, row) in Row::SFX.iter().enumerate() {
+            if index > 0 {
+                text.push('\n');
+            }
+            let label = self.label(*row);
+            text.push_str(&label);
+            for _ in label.chars().count()..column {
+                text.push(' ');
+            }
+            text.push_str(&self.value(*row));
+        }
+        text.push_str("\n\n");
+        text.push_str(self.tr(SFX_HINT));
+        if text == self.sfx_shaped {
+            return;
+        }
+        self.sfx_body.set_text(
+            &text,
+            &Attrs::new().family(self.family),
+            shaping_for(&text),
+            None,
+        );
+        self.sfx_body.shape_until_scroll(font_system, false);
+        self.sfx_shaped = text;
+    }
+
     /// Queues the frame, the title, the selected row, and the hint.
     pub fn push_quads(&self, quads: &mut QuadRenderer, theme: &Theme, shadow: bool) {
         if !self.open {
@@ -1598,6 +1742,33 @@ impl Preferences {
         }
 
         self.push_picker_quads(quads, theme);
+        self.push_sfx_quads(quads, theme, shadow);
+    }
+
+    /// Queues the keystroke window: its panel over the dialog's, and the band
+    /// under the row the highlight is on.
+    fn push_sfx_quads(&self, quads: &mut QuadRenderer, theme: &Theme, shadow: bool) {
+        let Some((left, top, width, height)) = self.sfx_panel() else {
+            return;
+        };
+        if shadow {
+            quads.push_shadow([left, top, width, height], SHADOW_SPREAD, SHADOW_STRENGTH);
+        }
+        let border = theme.menu_border.to_linear();
+        quads.push(left, top, width, height, theme.menu_background.to_linear());
+        quads.push(left, top, width, 1.0, border);
+        quads.push(left, top + height - 1.0, width, 1.0, border);
+        quads.push(left, top, 1.0, height, border);
+        quads.push(left + width - 1.0, top, 1.0, height, border);
+        // Two lines of title and gap above the rows, as everywhere else.
+        let rows_top = top + PADDING + self.line_height() * 2.0;
+        quads.push(
+            left + 1.0,
+            rows_top + self.sfx_selected as f32 * self.line_height(),
+            width - 2.0,
+            self.line_height(),
+            theme.menu_hover.to_linear(),
+        );
     }
 
     /// Queues the open list: its panel, its rule, and the highlighted row.
@@ -1736,6 +1907,24 @@ impl Preferences {
                 custom_glyphs: &[],
             });
         }
+        if let Some((panel_left, panel_top, panel_width, panel_height)) = self.sfx_panel() {
+            areas.push(TextArea {
+                buffer: &self.sfx_body,
+                left: panel_left + PADDING,
+                top: panel_top + PADDING,
+                scale: 1.0,
+                // Clipped to its own panel: a switch that hung outside it would
+                // be a switch drawn over the panel that owns it.
+                bounds: TextBounds {
+                    left: panel_left as i32,
+                    top: panel_top as i32,
+                    right: (panel_left + panel_width) as i32,
+                    bottom: (panel_top + panel_height) as i32,
+                },
+                default_color: theme.foreground.to_cosmic(),
+                custom_glyphs: &[],
+            });
+        }
         areas
     }
 
@@ -1800,13 +1989,14 @@ mod tests {
         Preferences::new(Metrics::new(15.0, 20.0), Family::Monospace, 8.0)
     }
 
-    /// Opens the dialog with motion on, which is the only list that offers
-    /// every row: the children of `Animations` are hidden while it is off, so a
+    /// Opens the dialog with all three masters on, which is the only list that
+    /// offers every row: the children of each are hidden while it is off, so a
     /// count of `ROWS` is the count of the whole list, not of the default one.
     fn open_full(prefs: &mut Preferences) {
         prefs.open(&Settings {
             animations: true,
             visual_effects: true,
+            sfx: true,
             ..Settings::default()
         });
     }
@@ -1847,8 +2037,8 @@ mod tests {
         assert!(prefs.rows_on_offer().contains(&Row::VisualEffects));
         // The animations master is off in the defaults too, so the count is
         // not `ROWS`: it grows by the rows under this switch when it is turned
-        // on, which is the opacity, shadow, backdrop, grain, glow, chrome
-        // opacity and motion blur rows.
+        // on, which is the opacity, shadow, backdrop, grain, glow, scanline,
+        // chrome opacity, glass and motion blur rows.
         let short = prefs.rows_on_offer().len();
         let at = prefs
             .rows_on_offer()
@@ -1858,7 +2048,7 @@ mod tests {
         prefs.set_selected(at);
         assert!(prefs.adjust(1));
         assert!(prefs.settings().visual_effects);
-        assert_eq!(prefs.rows_on_offer().len(), short + 8);
+        assert_eq!(prefs.rows_on_offer().len(), short + 9);
         assert!(prefs.rows_on_offer().contains(&Row::WindowOpacity));
     }
 
@@ -1957,6 +2147,59 @@ mod tests {
         prefs.fade_since = Some(std::time::Instant::now() - FILTER_FADE);
         assert!(!prefs.fading());
         assert_eq!(prefs.fading_out(), None);
+    }
+
+    #[test]
+    fn the_keystroke_master_offers_its_window_and_only_while_it_is_on() {
+        // The three effects are the window's rows, not the list's: the list has
+        // one row for the master and one that opens the window, and neither of
+        // them is a switch for a ripple.
+        let mut prefs = dialog();
+        prefs.open(&Settings::default());
+        assert!(prefs.rows_on_offer().contains(&Row::Sfx));
+        assert!(!prefs.rows_on_offer().contains(&Row::SfxOptions));
+        assert!(!prefs.rows_on_offer().contains(&Row::SfxRipple));
+        let at = prefs
+            .rows_on_offer()
+            .iter()
+            .position(|row| *row == Row::Sfx)
+            .expect("the switch");
+        prefs.set_selected(at);
+        assert!(prefs.adjust(1));
+        assert!(prefs.settings().sfx);
+        assert!(prefs.rows_on_offer().contains(&Row::SfxOptions));
+        assert!(prefs.open_picker() == false, "the window is not a picker");
+        prefs.open_sfx();
+        assert!(prefs.sfx_showing());
+        // Escape's counterpart: the window closes and the dialog stays.
+        assert!(prefs.close_sfx());
+        assert!(!prefs.sfx_showing());
+        assert!(prefs.is_open());
+    }
+
+    #[test]
+    fn the_window_switches_the_three_effects_one_at_a_time() {
+        let mut prefs = dialog();
+        open_full(&mut prefs);
+        prefs.open_sfx();
+        // Ripple first, then Sparks, then Wick: the order the window draws.
+        assert_eq!(prefs.sfx_selected(), Row::SfxRipple);
+        assert!(prefs.sfx_toggle());
+        assert!(!prefs.settings().sfx_ripple);
+        // And it stops at both ends rather than wrapping round to the other.
+        prefs.sfx_move(-1);
+        assert_eq!(prefs.sfx_selected(), Row::SfxRipple);
+        prefs.sfx_move(9);
+        assert_eq!(prefs.sfx_selected(), Row::SfxWick);
+        assert!(prefs.sfx_toggle());
+        assert!(!prefs.settings().sfx_wick);
+        assert!(prefs.settings().sfx_sparks, "the middle one is untouched");
+        // Closing the dialog takes the window with it.
+        prefs.close_sfx();
+        prefs.open_sfx();
+        assert!(prefs.sfx_showing());
+        prefs.close();
+        assert!(!prefs.sfx_showing());
     }
 
     #[test]

@@ -77,6 +77,7 @@ pub mod results;
 // every test path in this crate spelled the way it was.
 pub use nn_shared::session;
 pub mod settings;
+pub mod sfx;
 pub mod shortcuts;
 #[cfg(target_os = "linux")]
 pub mod single;

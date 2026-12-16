@@ -542,6 +542,12 @@
                 <Item id="Backdrop" name="背景"/>
                 <Item id="Grain" name="顆粒"/>
                 <Item id="Caret Glow" name="游標光暈"/>
+                <Item id="CRT Scanlines" name="CRT 掃描線"/>
+                <Item id="Keystroke FX" name="按鍵特效"/>
+                <Item id="SFX Options" name="特效選項"/>
+                <Item id="Ripple" name="漣漪"/>
+                <Item id="Sparks" name="火花"/>
+                <Item id="Wick" name="燭芯"/>
                 <Item id="Chrome Opacity" name="介面不透明度"/>
                 <Item id="Page Turn in 3D" name="3D 翻頁"/>
                 <Item id="Tilted Panels" name="傾斜面板"/>

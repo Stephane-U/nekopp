@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 105;
+pub const ROWS: usize = 108;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -241,6 +241,24 @@ pub enum Row {
     Grain,
     /// A light around the caret and the edge of the selection.
     CaretGlow,
+    /// Whether the page is drawn as a tube, scanlines and all.
+    Crt,
+    /// The third master: the effects that answer a keystroke. Off by default.
+    Sfx,
+    /// The window where those effects are chosen, one switch each.
+    ///
+    /// A window rather than three more rows in this list: the list is already a
+    /// hundred rows long, and the effect a reader wants to turn off is one of
+    /// four that are all about the same thing. The three below are its rows, not
+    /// this dialog's -- they are labelled and switched by the same functions and
+    /// are deliberately absent from [`Row::ALL`].
+    SfxOptions,
+    /// A ring spreading out from the caret, like a drop in water.
+    SfxRipple,
+    /// A handful of sparks thrown off the keystroke.
+    SfxSparks,
+    /// A flame over the caret that gutters and goes out.
+    SfxWick,
 }
 
 impl Row {
@@ -346,11 +364,14 @@ impl Row {
         Row::Backdrop,
         Row::Grain,
         Row::CaretGlow,
+        Row::Crt,
         Row::ChromeOpacity,
         Row::PageTurn,
         Row::TiltedPanels,
         Row::Glass,
         Row::MotionBlur,
+        Row::Sfx,
+        Row::SfxOptions,
     ];
 
     /// The label drawn on the left.
@@ -438,6 +459,12 @@ impl Row {
             Row::Backdrop => "Backdrop",
             Row::Grain => "Grain",
             Row::CaretGlow => "Caret Glow",
+            Row::Crt => "CRT Scanlines",
+            Row::Sfx => "Keystroke FX",
+            Row::SfxOptions => "SFX Options",
+            Row::SfxRipple => "Ripple",
+            Row::SfxSparks => "Sparks",
+            Row::SfxWick => "Wick",
             Row::ChromeOpacity => "Chrome Opacity",
             Row::PageTurn => "Page Turn in 3D",
             Row::TiltedPanels => "Tilted Panels",
@@ -589,11 +616,22 @@ impl Row {
                 | Row::Backdrop
                 | Row::Grain
                 | Row::CaretGlow
+                | Row::Crt
                 | Row::ChromeOpacity
                 | Row::Glass
                 | Row::MotionBlur
         )
     }
+
+    /// Whether this row is one of the ones the keystroke master has to be on
+    /// for. The same rule again: absent while the master is off, kept in the
+    /// settings file either way.
+    pub fn needs_sfx(self) -> bool {
+        matches!(self, Row::SfxOptions)
+    }
+
+    /// The rows of the keystroke window, top to bottom.
+    pub const SFX: [Row; 3] = [Row::SfxRipple, Row::SfxSparks, Row::SfxWick];
 
     /// Whether the row is a switch rather than a number.
     ///
@@ -843,6 +881,12 @@ pub fn value_of_for(
         Row::Backdrop => on_off(settings.backdrop),
         Row::Grain => on_off(settings.grain),
         Row::CaretGlow => on_off(settings.caret_glow),
+        Row::Crt => on_off(settings.crt),
+        Row::Sfx => on_off(settings.sfx),
+        Row::SfxOptions => tr("Edit...").to_string(),
+        Row::SfxRipple => on_off(settings.sfx_ripple),
+        Row::SfxSparks => on_off(settings.sfx_sparks),
+        Row::SfxWick => on_off(settings.sfx_wick),
         Row::Toolbar => on_off(settings.toolbar),
         // How many buttons are hidden, because the row is a way into a list
         // rather than a value: "Edit..." says nothing about what was edited
@@ -1205,6 +1249,11 @@ pub fn adjust_for(
         Row::Backdrop => settings.backdrop = !settings.backdrop,
         Row::Grain => settings.grain = !settings.grain,
         Row::CaretGlow => settings.caret_glow = !settings.caret_glow,
+        Row::Crt => settings.crt = !settings.crt,
+        Row::Sfx => settings.sfx = !settings.sfx,
+        Row::SfxRipple => settings.sfx_ripple = !settings.sfx_ripple,
+        Row::SfxSparks => settings.sfx_sparks = !settings.sfx_sparks,
+        Row::SfxWick => settings.sfx_wick = !settings.sfx_wick,
         // Five steps at a time through the range that is still usable: below
         // about half the text stops reading, whatever the palette.
         Row::WindowOpacity => {
@@ -1422,7 +1471,9 @@ pub fn adjust_for(
         }
         // Nothing to step through: the row opens a list or a dialog instead.
         Row::NewEol | Row::NewEncoding | Row::NewLanguage => {}
-        Row::Shortcuts | Row::ToolbarButtons => {}
+        // The three that open something -- a list, a window, a dialog -- hold no
+        // value of their own, so stepping them changes nothing.
+        Row::Shortcuts | Row::ToolbarButtons | Row::SfxOptions => {}
     }
     *settings != before
 }

@@ -458,6 +458,12 @@
                 <Item id="Backdrop" name="배경"/>
                 <Item id="Grain" name="입자"/>
                 <Item id="Caret Glow" name="캐럿 광채"/>
+                <Item id="CRT Scanlines" name="CRT 주사선"/>
+                <Item id="Keystroke FX" name="키 입력 효과"/>
+                <Item id="SFX Options" name="효과 옵션"/>
+                <Item id="Ripple" name="파문"/>
+                <Item id="Sparks" name="불꽃"/>
+                <Item id="Wick" name="심지"/>
                 <Item id="Chrome Opacity" name="인터페이스 불투명도"/>
                 <Item id="Page Turn in 3D" name="3D 페이지 넘김"/>
                 <Item id="Tilted Panels" name="기울어진 패널"/>

@@ -514,6 +514,12 @@
                 <Item id="Backdrop" name="Bakgrunn"/>
                 <Item id="Grain" name="Korn"/>
                 <Item id="Caret Glow" name="Markørglød"/>
+                <Item id="CRT Scanlines" name="CRT-linjer"/>
+                <Item id="Keystroke FX" name="Tastetrykkeffekter"/>
+                <Item id="SFX Options" name="Effektvalg"/>
+                <Item id="Ripple" name="Bølge"/>
+                <Item id="Sparks" name="Gnister"/>
+                <Item id="Wick" name="Veke"/>
                 <Item id="Chrome Opacity" name="Gjennomsiktighet for elementer"/>
                 <Item id="Page Turn in 3D" name="Sidevending i 3D"/>
                 <Item id="Tilted Panels" name="Skrå paneler"/>

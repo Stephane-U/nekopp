@@ -1805,6 +1805,14 @@ impl State {
         view.set_backdrop(settings.visual_effects && settings.backdrop);
         view.set_grain(settings.visual_effects && settings.grain);
         view.set_caret_glow(settings.visual_effects && settings.caret_glow);
+        view.set_crt(settings.visual_effects && settings.crt);
+        // The keystroke effects hang off their own master, and each of the three
+        // off a switch of its own inside it.
+        view.set_sfx(
+            settings.sfx && settings.sfx_ripple,
+            settings.sfx && settings.sfx_sparks,
+            settings.sfx && settings.sfx_wick,
+        );
     }
 
     /// Builds a pane whose view matches the focused one's settings.
@@ -6725,6 +6733,7 @@ impl State {
             || self.panel_sliding()
             || self.pane_fade.is_some()
             || self.prefs.fading()
+            || self.view.sfx_active()
         {
             self.repaint_in(GLIDE_STEP);
         }
@@ -7358,6 +7367,35 @@ impl State {
     /// Returns whether the key was consumed. Every key is: a modal that let
     /// typing through to the document would be a modal you cannot trust.
     fn handle_prefs_key(&mut self, event: &winit::event::KeyEvent) -> bool {
+        // The keystroke window is over the dialog and takes the keys first, its
+        // Escape included: the key that closes a window does not also close the
+        // dialog it stands over.
+        if self.prefs.sfx_showing() {
+            let changed = match &event.logical_key {
+                Key::Named(NamedKey::ArrowDown) => {
+                    self.prefs.sfx_move(1);
+                    false
+                }
+                Key::Named(NamedKey::ArrowUp) => {
+                    self.prefs.sfx_move(-1);
+                    false
+                }
+                Key::Named(NamedKey::Enter)
+                | Key::Named(NamedKey::Space)
+                | Key::Named(NamedKey::ArrowLeft)
+                | Key::Named(NamedKey::ArrowRight) => self.prefs.sfx_toggle(),
+                Key::Named(NamedKey::Escape) => {
+                    self.prefs.close_sfx();
+                    false
+                }
+                _ => false,
+            };
+            if changed {
+                self.apply_settings();
+            }
+            self.window.request_redraw();
+            return true;
+        }
         // An open list takes the keys first, including Escape, so closing it
         // does not also close the dialog it lives in.
         if self.prefs.picker_open() {
@@ -7508,6 +7546,10 @@ impl State {
                 let start = self.prefs.settings().datetime_format.clone();
                 self.prompt.open(PromptKind::DateTimeFormat, &start);
             }
+            // The three keystroke effects, one switch each, in a window of their
+            // own: they are one subject, and the dialog's list is a catalogue of
+            // ninety.
+            nn_shared::prefs::Row::SfxOptions => self.prefs.open_sfx(),
             // The list is seeded from the settings being edited rather than from
             // the bar, so what it shows is the file the panel would write.
             nn_shared::prefs::Row::ToolbarButtons => {
@@ -8957,6 +8999,10 @@ impl State {
     /// commit arrives as one `text` event holding many characters, and closing a
     /// bracket in the middle of it would be wrong.
     fn type_text(&mut self, text: &str) {
+        // Every keystroke that reaches the document answers with its effect. It
+        // is set here rather than in the arms below because every one of them --
+        // an insert, an overwrite, a closer stepped over -- is a key that landed.
+        self.view.sfx_keystroke();
         let was_completing = self.complete.is_open();
         let mut chars = text.chars();
         let single = match (chars.next(), chars.next()) {

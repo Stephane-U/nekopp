@@ -532,6 +532,12 @@
                 <Item id="Backdrop" name="Fundal"/>
                 <Item id="Grain" name="Granulație"/>
                 <Item id="Caret Glow" name="Strălucirea cursorului"/>
+                <Item id="CRT Scanlines" name="Linii CRT"/>
+                <Item id="Keystroke FX" name="Efecte de tastare"/>
+                <Item id="SFX Options" name="Opțiuni efecte"/>
+                <Item id="Ripple" name="Undă"/>
+                <Item id="Sparks" name="Scântei"/>
+                <Item id="Wick" name="Fitil"/>
                 <Item id="Chrome Opacity" name="Opacitatea interfeței"/>
                 <Item id="Page Turn in 3D" name="Întoarcere de pagină 3D"/>
                 <Item id="Tilted Panels" name="Panouri înclinate"/>

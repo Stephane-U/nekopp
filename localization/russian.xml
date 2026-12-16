@@ -502,6 +502,12 @@
                 <Item id="Backdrop" name="Фон"/>
                 <Item id="Grain" name="Зерно"/>
                 <Item id="Caret Glow" name="Свечение курсора"/>
+                <Item id="CRT Scanlines" name="Строки CRT"/>
+                <Item id="Keystroke FX" name="Эффекты набора"/>
+                <Item id="SFX Options" name="Параметры эффектов"/>
+                <Item id="Ripple" name="Волна"/>
+                <Item id="Sparks" name="Искры"/>
+                <Item id="Wick" name="Фитиль"/>
                 <Item id="Chrome Opacity" name="Прозрачность интерфейса"/>
                 <Item id="Page Turn in 3D" name="Перелистывание в 3D"/>
                 <Item id="Tilted Panels" name="Наклонные панели"/>

@@ -1103,6 +1103,22 @@ pub struct Settings {
     pub grain: bool,
     /// Whether the caret and the selection edge glow.
     pub caret_glow: bool,
+    /// Whether the page is drawn as a tube: scanlines between the lines of text.
+    pub crt: bool,
+    /// The third master: the little effects that answer a keystroke. Off by
+    /// default, and the three rows under it are only on offer while it is on.
+    ///
+    /// A master of its own rather than a child of `visual_effects`: these are
+    /// not a page that looks a certain way, they are a reaction to typing, and a
+    /// reader who wants a still, plain page should not have to give up the
+    /// shadows to get one.
+    pub sfx: bool,
+    /// A ring spreading out from the caret, like a drop in water.
+    pub sfx_ripple: bool,
+    /// A handful of sparks thrown off the keystroke.
+    pub sfx_sparks: bool,
+    /// A flame over the caret that gutters and goes out.
+    pub sfx_wick: bool,
     /// Whether the toolbar is shown.
     pub toolbar: bool,
     /// The labels of the toolbar's buttons the reader has hidden, in the
@@ -1695,6 +1711,11 @@ impl Default for Settings {
             backdrop: true,
             grain: true,
             caret_glow: true,
+            crt: false,
+            sfx: false,
+            sfx_ripple: true,
+            sfx_sparks: true,
+            sfx_wick: true,
             toolbar: true,
             toolbar_hidden: Vec::new(),
             hide_menu_bar: false,
@@ -1979,6 +2000,11 @@ impl Settings {
                 "backdrop" => settings.backdrop = value == "on",
                 "grain" => settings.grain = value == "on",
                 "caret_glow" => settings.caret_glow = value == "on",
+                "crt" => settings.crt = value == "on",
+                "sfx" => settings.sfx = value == "on",
+                "sfx_ripple" => settings.sfx_ripple = value == "on",
+                "sfx_sparks" => settings.sfx_sparks = value == "on",
+                "sfx_wick" => settings.sfx_wick = value == "on",
                 "window_opacity" => {
                     settings.window_opacity = value.parse::<u8>().unwrap_or(100).min(100)
                 }
@@ -2288,6 +2314,11 @@ impl Settings {
         out.push_str(&format!("backdrop {}\n", on_off(self.backdrop)));
         out.push_str(&format!("grain {}\n", on_off(self.grain)));
         out.push_str(&format!("caret_glow {}\n", on_off(self.caret_glow)));
+        out.push_str(&format!("crt {}\n", on_off(self.crt)));
+        out.push_str(&format!("sfx {}\n", on_off(self.sfx)));
+        out.push_str(&format!("sfx_ripple {}\n", on_off(self.sfx_ripple)));
+        out.push_str(&format!("sfx_sparks {}\n", on_off(self.sfx_sparks)));
+        out.push_str(&format!("sfx_wick {}\n", on_off(self.sfx_wick)));
         // One line per hidden button, sorted and deduplicated, so the file is
         // stable however the dialog was worked: a reader who hides the same
         // button twice by hand gets one line rather than two.
@@ -2609,6 +2640,9 @@ mod tests {
         assert!(text.contains("backdrop on"), "{text}");
         assert!(text.contains("grain on"), "{text}");
         assert!(text.contains("caret_glow on"), "{text}");
+        assert!(text.contains("crt off"), "{text}");
+        assert!(text.contains("sfx off"), "{text}");
+        assert!(text.contains("sfx_ripple on"), "{text}");
         assert_eq!(Settings::parse(&text), changed);
 
         // A name nobody knows falls back to the default rather than making the

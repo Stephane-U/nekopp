@@ -456,6 +456,12 @@
                 <Item id="Backdrop" name="Tło"/>
                 <Item id="Grain" name="Ziarno"/>
                 <Item id="Caret Glow" name="Poświata kursora"/>
+                <Item id="CRT Scanlines" name="Linie CRT"/>
+                <Item id="Keystroke FX" name="Efekty klawiszy"/>
+                <Item id="SFX Options" name="Opcje efektów"/>
+                <Item id="Ripple" name="Fala"/>
+                <Item id="Sparks" name="Iskry"/>
+                <Item id="Wick" name="Knot"/>
                 <Item id="Chrome Opacity" name="Krycie interfejsu"/>
                 <Item id="Page Turn in 3D" name="Przewracanie strony w 3D"/>
                 <Item id="Tilted Panels" name="Pochylone panele"/>

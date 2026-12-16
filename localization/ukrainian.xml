@@ -514,6 +514,12 @@
                 <Item id="Backdrop" name="Фон"/>
                 <Item id="Grain" name="Зерно"/>
                 <Item id="Caret Glow" name="Світіння курсора"/>
+                <Item id="CRT Scanlines" name="Рядки CRT"/>
+                <Item id="Keystroke FX" name="Ефекти набору"/>
+                <Item id="SFX Options" name="Параметри ефектів"/>
+                <Item id="Ripple" name="Хвиля"/>
+                <Item id="Sparks" name="Іскри"/>
+                <Item id="Wick" name="Ґніт"/>
                 <Item id="Chrome Opacity" name="Прозорість інтерфейсу"/>
                 <Item id="Page Turn in 3D" name="Перегортання у 3D"/>
                 <Item id="Tilted Panels" name="Похилі панелі"/>

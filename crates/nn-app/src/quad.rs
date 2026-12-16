@@ -41,12 +41,23 @@ pub struct QuadInstance {
 }
 
 impl QuadInstance {
-    /// A rectangle of one flat colour: what every rectangle but the grain is.
-    const fn flat(rect: [f32; 4], color: [f32; 4]) -> Self {
+    /// A rectangle of one flat colour: what every rectangle but the effects is.
+    pub const fn flat(rect: [f32; 4], color: [f32; 4]) -> Self {
         Self {
             rect,
             color,
             noise: 0.0,
+        }
+    }
+
+    /// A circle of `radius` pixels around `(cx, cy)`: the rectangle that holds
+    /// it, with the flag that tells the shader to draw the edge rather than the
+    /// whole of it.
+    pub const fn ring(cx: f32, cy: f32, radius: f32, color: [f32; 4]) -> Self {
+        Self {
+            rect: [cx - radius, cy - radius, radius * 2.0, radius * 2.0],
+            color,
+            noise: 3.0,
         }
     }
 }
@@ -249,6 +260,10 @@ struct VsOut {
     @builtin(position) position: vec4<f32>,
     @location(0) color: vec4<f32>,
     @location(1) noise: f32,
+    // Where the fragment sits inside its own rectangle, nought to one on each
+    // axis. The ring is drawn from it, which is what lets a circle be one
+    // rectangle instead of a polygon of dots.
+    @location(2) uv: vec2<f32>,
 };
 
 // A hash of the pixel's own coordinates, in nought to one.
@@ -280,13 +295,26 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     out.position = camera.projection * vec4<f32>(pixel, 0.0, 1.0);
     out.color = inst.color;
     out.noise = inst.noise;
+    out.uv = corner;
     return out;
 }
 
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     var alpha = in.color.a;
-    if in.noise > 0.5 {
+    if in.noise > 1.5 {
+        // A tube: the lit half of every two rows of pixels takes the ink and the
+        // gap between them does not. Which way that reads is the caller's ink --
+        // white lines on a dark page, dark ones on a light page -- and both are
+        // the same two lines of arithmetic.
+        alpha = alpha * smoothstep(0.25, 0.75, fract(in.position.y * 0.5));
+    } else if in.noise > 2.5 {
+        // A ring: the ink holds near the edge of the rectangle and nowhere else,
+        // so one rectangle draws a circle. Sixteen dots were a stop sign at this
+        // size and a hundred were a polygon with corners; a distance is a circle.
+        let d = distance(in.uv, vec2<f32>(0.5, 0.5)) * 2.0;
+        alpha = alpha * (1.0 - smoothstep(0.05, 0.15, abs(d - 0.82)));
+    } else if in.noise > 0.5 {
         // Two pixels to a speckle. One pixel is static on a screen; film grain
         // is a cluster you can almost point at, and at 1x the difference is the
         // difference between a scanned page and a broken one.
@@ -425,6 +453,38 @@ impl QuadRenderer {
     /// Discards the previous frame's rectangles.
     pub fn begin(&mut self) {
         self.data.clear();
+    }
+
+    /// Queues a ring of `radius` pixels around `(cx, cy)`, in `ink`.
+    ///
+    /// One rectangle, and the fragment shader draws the edge of a circle in it.
+    /// The band is a sixth of the radius: wider reads as a disc with a hole,
+    /// narrower is a hairline that disappears at a keystroke's alpha.
+    pub fn push_ring(&mut self, cx: f32, cy: f32, radius: f32, color: [f32; 4]) {
+        if radius <= 0.0 {
+            return;
+        }
+        self.data.push(QuadInstance {
+            rect: [cx - radius, cy - radius, radius * 2.0, radius * 2.0],
+            color: self.veiled(color),
+            noise: 3.0,
+        });
+    }
+
+    /// Queues the scanlines of a tube over `area`, in `ink`.
+    ///
+    /// One rectangle for the whole page and one line of arithmetic per pixel,
+    /// like the grain: the alternative is a rectangle per line, which is what
+    /// the grain used to be and what made it read as stripes.
+    pub fn push_scanlines(&mut self, x: f32, y: f32, width: f32, height: f32, color: [f32; 4]) {
+        if width <= 0.0 || height <= 0.0 {
+            return;
+        }
+        self.data.push(QuadInstance {
+            rect: [x, y, width, height],
+            color: self.veiled(color),
+            noise: 2.0,
+        });
     }
 
     /// Queues a rectangle. Zero-area rectangles are dropped.
