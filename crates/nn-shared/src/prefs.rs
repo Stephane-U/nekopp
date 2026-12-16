@@ -644,6 +644,16 @@ impl Row {
             || matches!(self, Row::SfxRipple | Row::SfxSparks | Row::SfxWick)
     }
 
+    /// Whether the row is one of the effects drawn in three dimensions.
+    ///
+    /// These are the rows the Effects window keeps and the settings list does
+    /// not: a page that folds away and a panel that leans back are a different
+    /// kind of thing from a switch, and a reader looking for them opens the
+    /// window rather than scrolling past them.
+    pub fn is_3d(self) -> bool {
+        matches!(self, Row::PageTurn | Row::TiltedPanels)
+    }
+
     /// The Effects window, top to bottom: every effect row, one master's group
     /// after another, and the list's order kept inside a group.
     pub fn effects() -> Vec<Row> {

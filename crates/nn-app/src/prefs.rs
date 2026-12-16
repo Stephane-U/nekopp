@@ -943,7 +943,7 @@ impl Preferences {
         // list carries that line whatever its length: it is where the letters
         // typed and the count left are shown, and a filter that matched nothing
         // would otherwise be a blank box with no word about why.
-        let hint_top = rows_top + ROWS as f32 * self.line_height() + self.line_height();
+        let hint_top = rows_top + self.rows_room() as f32 * self.line_height() + self.line_height();
         let mut footer = !picker.filter.is_empty() || y + height > hint_top;
         if footer {
             if viewport_height <= 0.0 || y + height + self.line_height() <= viewport_height {
@@ -1097,6 +1097,44 @@ impl Preferences {
         &self.visible
     }
 
+    /// Whether the list offers `row`, with the settings as they stand.
+    ///
+    /// One predicate rather than a pass of `retain`s, because the list's own
+    /// count -- the `n/m` on the hint line -- is the same question asked of
+    /// `Row::ALL`, and two copies of a filter are two answers waiting to differ.
+    fn is_offered(&self, row: Row) -> bool {
+        // The 3D rows are the Effects window's, and only its: a page that folds
+        // and a panel that leans are not switches in a list of a hundred, so
+        // they are not in it at all, whatever the search box is spelling.
+        if row.is_3d() {
+            return false;
+        }
+        // The children of `Animations` are only on offer while it is on: the
+        // submenu appears when the master is switched, rather than sitting
+        // there greyed under a switch that changes nothing. The same rule for
+        // the second master, which is off unless someone asked for it too.
+        if !self.settings.animations && row.needs_animations() {
+            return false;
+        }
+        if !self.settings.visual_effects && row.needs_visual_effects() {
+            return false;
+        }
+        // And the window that gathers every effect of the three masters is on
+        // offer while at least one of them is on: with all three off it would
+        // be a window of switches that change nothing.
+        let any_master = self.settings.animations || self.settings.visual_effects || self.settings.sfx;
+        !(row.needs_sfx() && !any_master)
+    }
+
+    /// How many rows the list holds with nothing typed in the search box.
+    fn offered(&self) -> usize {
+        Row::ALL
+            .iter()
+            .copied()
+            .filter(|row| self.is_offered(*row))
+            .count()
+    }
+
     /// Which row stands at `index` in `Row::ALL`, or its place in the list on
     /// offer when a search has taken it out.
     fn position_of(&self, row: Row) -> Option<usize> {
@@ -1153,23 +1191,7 @@ impl Preferences {
     fn refilter_rows(&mut self) {
         let mut visible =
             nn_shared::prefs::rows_matching(&self.search, |row| self.tr(row.label()).to_string());
-        // The children of `Animations` are only on offer while it is on: the
-        // submenu appears when the master is switched, rather than sitting
-        // there greyed under a switch that changes nothing.
-        if !self.settings.animations {
-            visible.retain(|row| !row.needs_animations());
-        }
-        // And the same rule for the second master, which is off unless someone
-        // asked for it too.
-        if !self.settings.visual_effects {
-            visible.retain(|row| !row.needs_visual_effects());
-        }
-        // And the window that gathers every effect of the three masters is on
-        // offer while at least one of them is on: with all three off it would
-        // be a window of switches that change nothing.
-        if !self.settings.animations && !self.settings.visual_effects && !self.settings.sfx {
-            visible.retain(|row| !row.needs_sfx());
-        }
+        visible.retain(|row| self.is_offered(*row));
         // A letter that changes nothing is not a change of scene: only a list
         // that lost or gained a row has two states to dissolve between.
         let narrowed = visible != self.visible;
@@ -1479,7 +1501,7 @@ impl Preferences {
         if self.search.is_empty() {
             return self.hint();
         }
-        let count = format!("  {}/{}", self.visible.len(), ROWS);
+        let count = format!("  {}/{}", self.visible.len(), self.offered());
         let budget = width.saturating_sub(count.chars().count());
         let letters: Vec<char> = self.search.chars().collect();
         let shown: String = letters[letters.len().saturating_sub(budget)..]
@@ -2124,7 +2146,9 @@ mod tests {
         let mut prefs = dialog();
         open_full(&mut prefs);
         assert_eq!(prefs.search(), None);
-        assert_eq!(prefs.rows_on_offer().len(), ROWS);
+        // Two rows short of `ROWS`: the 3D ones are the Effects window's.
+        let rows = prefs.rows_on_offer().len();
+        assert_eq!(rows, ROWS - 2);
 
         assert!(prefs.search_type("font"));
         assert_eq!(prefs.rows_on_offer(), &[Row::FontSize]);
@@ -2142,7 +2166,7 @@ mod tests {
         assert_eq!(prefs.search(), Some("fo"));
         assert!(prefs.rows_on_offer().len() > 1, "`fo` is not one row");
         assert!(prefs.clear_search());
-        assert_eq!(prefs.rows_on_offer().len(), ROWS);
+        assert_eq!(prefs.rows_on_offer().len(), rows);
         assert!(!prefs.clear_search(), "nothing left to drop");
     }
 
@@ -2211,6 +2235,34 @@ mod tests {
         prefs.fade_since = Some(std::time::Instant::now() - FILTER_FADE);
         assert!(!prefs.fading());
         assert_eq!(prefs.fading_out(), None);
+    }
+
+    #[test]
+    fn the_3d_rows_are_the_windows_and_not_the_lists() {
+        let mut prefs = dialog();
+        open_full(&mut prefs);
+        // The page turn and the tilt are effects, so the window lists them.
+        let effects = Row::effects();
+        assert!(effects.contains(&Row::PageTurn));
+        assert!(effects.contains(&Row::TiltedPanels));
+        // And the list of a hundred does not, not even when the search box is
+        // spelling their name: they are the window's rows.
+        assert!(!prefs.rows_on_offer().contains(&Row::PageTurn));
+        assert!(!prefs.rows_on_offer().contains(&Row::TiltedPanels));
+        assert!(prefs.search_type("page turn"));
+        assert!(!prefs.rows_on_offer().contains(&Row::PageTurn));
+        prefs.clear_search();
+        // Still switchable there: the band walks to the row and the key turns it.
+        prefs.open_sfx();
+        let at = effects
+            .iter()
+            .position(|row| *row == Row::PageTurn)
+            .expect("the row");
+        prefs.sfx_move(at as isize);
+        assert_eq!(prefs.sfx_selected(), Row::PageTurn);
+        let before = prefs.settings().page_turn;
+        assert!(prefs.sfx_step(1));
+        assert_ne!(prefs.settings().page_turn, before);
     }
 
     #[test]
@@ -2311,12 +2363,13 @@ mod tests {
 
         prefs.search_type("font");
         let line = prefs.hint_line();
-        assert_eq!(line.trim_end(), format!("font  1/{ROWS}"));
+        let all = prefs.offered();
+        assert_eq!(line.trim_end(), format!("font  1/{all}"));
         assert_eq!(line.chars().count(), prefs.hint().chars().count());
 
         // Nothing matched still says so, and the box keeps its line.
         prefs.search_type("zz");
-        assert_eq!(prefs.hint_line().trim_end(), format!("fontzz  0/{ROWS}"));
+        assert_eq!(prefs.hint_line().trim_end(), format!("fontzz  0/{all}"));
         assert!(prefs.rows_on_offer().is_empty());
         assert_eq!(prefs.rows_room(), 1, "an empty list still takes a line");
     }
@@ -2659,7 +2712,8 @@ mod tests {
         assert_eq!(prefs.row_at(left + 20.0, rows_top + 45.0), Some(1));
         assert_eq!(prefs.row_at(left + 20.0, rows_top + 85.0), Some(2));
         // The box grows with them: the rows are the height's largest term.
-        assert_eq!(prefs.height(), PADDING * 2.0 + (ROWS as f32 + 4.0) * 40.0);
+        let rows = prefs.rows_on_offer().len() as f32;
+        assert_eq!(prefs.height(), PADDING * 2.0 + (rows + 4.0) * 40.0);
     }
 
     #[test]
@@ -2669,7 +2723,7 @@ mod tests {
         prefs.set_viewport(1000.0, 800.0);
         let (left, top) = prefs.origin();
         let rows_top = top + PADDING + prefs.line_height() * 2.0;
-        let y = rows_top + ROWS as f32 * prefs.line_height() + 5.0;
+        let y = rows_top + prefs.rows_on_offer().len() as f32 * prefs.line_height() + 5.0;
         assert_eq!(prefs.row_at(left + 20.0, y), None);
     }
 
@@ -3331,15 +3385,16 @@ mod tests {
         prefs.set_viewport(1000.0, 420.0);
         open_full(&mut prefs);
         let room = prefs.rows_room();
-        assert!(room * 2 < ROWS, "{room} rows of {ROWS}");
+        let rows = prefs.rows_on_offer().len();
+        assert!(room * 2 < rows, "{room} rows of {rows}");
         prefs.move_selection(3);
-        assert_eq!(prefs.selected(), Row::ALL[3]);
+        assert_eq!(prefs.selected(), prefs.rows_on_offer()[3]);
         prefs.page_selection(1);
         assert_eq!(prefs.first(), room);
-        assert_eq!(prefs.selected(), Row::ALL[3 + room]);
+        assert_eq!(prefs.selected(), prefs.rows_on_offer()[3 + room]);
         prefs.page_selection(-1);
         assert_eq!(prefs.first(), 0);
-        assert_eq!(prefs.selected(), Row::ALL[3]);
+        assert_eq!(prefs.selected(), prefs.rows_on_offer()[3]);
     }
 
     #[test]
@@ -3352,17 +3407,18 @@ mod tests {
         prefs.set_viewport(1200.0, 1200.0);
         open_full(&mut prefs);
         let room = prefs.rows_room();
-        assert!(room * 2 >= ROWS, "{room} rows of {ROWS}");
+        let rows = prefs.rows_on_offer().len();
+        assert!(room * 2 >= rows, "{room} rows of {rows}");
         prefs.page_selection(1);
-        assert_eq!(prefs.first(), ROWS - room);
+        assert_eq!(prefs.first(), rows - room);
         prefs.page_selection(1);
-        assert_eq!(prefs.first(), ROWS - room);
-        assert_eq!(prefs.selected(), Row::ALL[ROWS - 1]);
+        assert_eq!(prefs.first(), rows - room);
+        assert_eq!(prefs.selected(), *prefs.rows_on_offer().last().unwrap());
         // Back up: the view turns a page and the highlight keeps the place it
         // held on the screen, which was the last line of the box.
         prefs.page_selection(-1);
         assert_eq!(prefs.first(), 0);
-        assert_eq!(prefs.selected(), Row::ALL[room - 1]);
+        assert_eq!(prefs.selected(), prefs.rows_on_offer()[room - 1]);
         // With the view already at the top the press is the first row.
         prefs.page_selection(-1);
         assert_eq!(prefs.selected(), Row::Theme);
@@ -3382,13 +3438,14 @@ mod tests {
         // frame where nobody can see it.
         assert_eq!(prefs.rows_room(), 44);
         assert_eq!(prefs.first(), 0);
+        let rows = prefs.rows_on_offer().len();
         let mut seen = Vec::new();
-        for _ in 0..(ROWS + 5) {
+        for _ in 0..(rows + 5) {
             prefs.move_selection(1);
             seen.push(prefs.first());
         }
         let last = *seen.last().expect("a step");
-        assert_eq!(last, ROWS - prefs.rows_room());
+        assert_eq!(last, rows - prefs.rows_room());
         // The label of the last row is in the body, and the first row's is not.
         prefs.prepare(&mut FontSystem::new());
         // Line by line rather than by substring: "Theme" is the first row's
@@ -3398,17 +3455,17 @@ mod tests {
         let first = prefs.first();
         let room = prefs.rows_room();
         assert!(
-            lines[0].starts_with(Row::ALL[first].label()),
+            lines[0].starts_with(prefs.rows_on_offer()[first].label()),
             "the window starts at another row: {}",
             lines[0]
         );
         assert!(
-            lines[room - 1].starts_with(Row::ALL[first + room - 1].label()),
+            lines[room - 1].starts_with(prefs.rows_on_offer()[first + room - 1].label()),
             "the window ends at another row: {}",
             lines[room - 1]
         );
         // Home puts it back, which is the same rule the walk down used.
-        prefs.move_selection(-(ROWS as isize));
+        prefs.move_selection(-(rows as isize));
         assert_eq!(prefs.first(), 0);
         assert_eq!(prefs.selected(), Row::Theme);
     }
@@ -3428,12 +3485,10 @@ mod tests {
         );
         // Walked to the end, the same two pixels are the last two rows on
         // screen, which is the whole point of the offset.
-        prefs.move_selection(ROWS as isize);
+        let rows = prefs.rows_on_offer().len();
+        prefs.move_selection(rows as isize);
         let bottom = top + PADDING + (2.0 + prefs.rows_room() as f32 - 1.0) * prefs.line_height();
-        assert_eq!(
-            prefs.row_at(left + 20.0, bottom + 5.0),
-            Some(ROWS - 1)
-        );
+        assert_eq!(prefs.row_at(left + 20.0, bottom + 5.0), Some(rows - 1));
         // And the blank line under the last row is not a row at all.
         assert_eq!(
             prefs.row_at(left + 20.0, rows_top + prefs.rows_room() as f32 * prefs.line_height() + 5.0),
@@ -3789,11 +3844,12 @@ mod tests {
     #[test]
     fn a_short_list_leaves_the_dialog_hint_on_screen() {
         let mut prefs = dialog();
-        prefs.set_viewport(1000.0, 300.0);
+        prefs.set_viewport(1000.0, 900.0);
         open_full(&mut prefs);
-        open_row(&mut prefs, Row::Theme);
+        long_list(&mut prefs, Row::Theme, 6);
         prefs.prepare(&mut FontSystem::new());
-        // Ten rows end above the hint, so the panel does not repeat the keys.
+        // Six rows end well above the hint, so the panel does not repeat the
+        // keys it is not covering.
         let panel = prefs.picker_layout().expect("a panel");
         assert!(!panel.footer);
         assert!(!prefs.picker_shaped.contains("Enter"));

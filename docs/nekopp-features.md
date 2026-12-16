@@ -3707,8 +3707,8 @@ Notepad++ page this build implements.
 | Caret Glow | On or off: whether the caret has a light around it | On |
 | CRT Scanlines | On or off: whether the page is drawn as a tube, a lit row every other row and the corners rounded off | Off |
 | Chrome Opacity | 85 % to 100 % in steps of five, wrapping at either end: how opaque the menu bar, the dropdowns, the tooltips, the docks and the status bar are | 100 % |
-| Page Turn in 3D | On or off: whether Page Up and Page Down turn the page, the old one folding away over the new | On |
-| Tilted Panels | On or off: whether a panel leans back a few degrees as it arrives and settles flat | On |
+| Page Turn in 3D | On or off: whether Page Up and Page Down turn the page, the old one folding away over the new. Not a row of this list any more: it is in `Effects...` | On |
+| Tilted Panels | On or off: whether a panel leans back a few degrees as it arrives and settles flat. Also in `Effects...` | On |
 | Backdrop Blur | On or off: whether the page behind a dialog, a dropdown or a floating panel is blurred, and drawn under it as glass. The chrome -- the bar, the toolbar, the tabs, the status bar and the docks -- keeps its own frame | On |
 | Scroll Motion Blur | On or off: whether a document that is gliding leaves a fifth of the previous frame behind it | On |
 | Keystroke FX | On or off: the master switch for the effects that answer a keystroke. The row under it is only on the list while it is on | Off |
@@ -4192,7 +4192,10 @@ It is a small centred panel with the same frame, shadow and highlighted row as
 the list, and its own keys: Up and Down walk the rows, Left and Right step a
 value down and up -- which turns a switch over, the way those keys do in the
 dialog behind it -- Enter walks a value up, and Escape closes the window rather
-than the dialog under it. The keystroke effects read:
+than the dialog under it. The two effects drawn in three dimensions, `Page Turn
+in 3D` and `Tilted Panels`, are here and not in the list: a page that folds and
+a panel that leans are not switches in a list of a hundred settings, and the
+list is the shorter for it. The keystroke effects read:
 
 | Effect | What it is |
 |---|---|
@@ -4275,7 +4278,8 @@ a batch of rectangles and one on the glyph camera, so it costs a second draw cal
 for as long as the slide lasts and nothing at all afterwards.
 
 `Backdrop Blur` is glass: while a dialog, a dropdown or a floating panel is
-open, the frame already on screen is blurred to a quarter of its size and back
+open -- the search sheet excepted, because a reader finds and replaces while
+looking at the text -- the frame already on screen is blurred to a quarter of its size and back
 -- nine taps across, nine down -- and drawn under the surface. It covers the
 page and only the page: a menu bar that went soft under its own dropdown would
 be the bar the reader just clicked, so the veil is cut to the text area and the

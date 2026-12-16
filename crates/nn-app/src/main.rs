@@ -12497,11 +12497,15 @@ impl State {
         self.settings.transition.wash(eased)
     }
 
-    /// How far a panel's arrival has got, or nothing when it is not arriving.
     /// Whether something is drawn over the document that wants glass behind it.
     ///
     /// Only the surfaces that cover the text: a dock has the page's own gradient
     /// behind it, and blurring a gradient is a gradient.
+    ///
+    /// The search sheet is deliberately not one of them. A reader finds and
+    /// replaces while looking at the text -- the match has to be visible under
+    /// the sheet, and so does the line a replace just changed -- so a veil that
+    /// blurred it would be a veil over the one thing the search is for.
     fn overlay_glass(&self) -> bool {
         !self.docked.floats.is_empty()
             || self.menu.is_open()
@@ -12509,7 +12513,6 @@ impl State {
             || self.context.is_open()
             || self.complete.is_open()
             || self.param_hint.is_open()
-            || self.find_dialog.is_open(&self.find)
             || self.prefs.is_open()
             || self.about.is_open()
             || self.confirm.is_open()
@@ -12559,6 +12562,7 @@ impl State {
         Some(t)
     }
 
+    /// How far a panel's arrival has got, or nothing when it is not arriving.
     fn panel_progress(&self, panel: Panel) -> Option<f32> {
         if !self.settings.animations || !self.settings.panel_slide {
             return None;
