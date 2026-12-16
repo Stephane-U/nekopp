@@ -17397,6 +17397,16 @@ fn main() {
                 let mut waiter = if args.wait { client.waiter().ok() } else { None };
                 let request = request_for(&args);
                 if client.send(&request).is_ok() {
+                    // Say what happened. A launch that hands over and exits is
+                    // indistinguishable from a launch that did nothing: a reader
+                    // who has just built a new binary sees the window that was
+                    // already there and concludes the build never happened.
+                    if args.call.is_none() {
+                        eprintln!(
+                            "npp: handed to the editor already open, which is the \
+                             binary it was started from; -n starts this one"
+                        );
+                    }
                     // The launch is over as far as this process is concerned, and
                     // no window is going to be created to say so. Until it is
                     // said the desktop keeps its spinner turning over work that
