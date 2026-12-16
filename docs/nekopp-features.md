@@ -3709,7 +3709,7 @@ Notepad++ page this build implements.
 | Chrome Opacity | 85 % to 100 % in steps of five, wrapping at either end: how opaque the menu bar, the dropdowns, the tooltips, the docks and the status bar are | 100 % |
 | Page Turn in 3D | On or off: whether Page Up and Page Down turn the page, the old one folding away over the new | On |
 | Tilted Panels | On or off: whether a panel leans back a few degrees as it arrives and settles flat | On |
-| Backdrop Blur | On or off: whether the window behind a dialog, a dropdown or a floating panel is blurred, and drawn under it as glass | On |
+| Backdrop Blur | On or off: whether the page behind a dialog, a dropdown or a floating panel is blurred, and drawn under it as glass. The chrome -- the bar, the toolbar, the tabs, the status bar and the docks -- keeps its own frame | On |
 | Scroll Motion Blur | On or off: whether a document that is gliding leaves a fifth of the previous frame behind it | On |
 | Keystroke FX | On or off: the master switch for the effects that answer a keystroke. The row under it is only on the list while it is on | Off |
 | Effects... | The window that gathers every effect of the three masters in one list; the row is on the list while at least one master is on | Edit... |
@@ -4276,12 +4276,14 @@ for as long as the slide lasts and nothing at all afterwards.
 
 `Backdrop Blur` is glass: while a dialog, a dropdown or a floating panel is
 open, the frame already on screen is blurred to a quarter of its size and back
--- nine taps across, nine down -- and drawn over the window under the surface.
-The panel's own colours are mixed into it, so what shows through the dialog is
-the shape of the document and none of its letters. It is drawn from the frame
-kept for the cross-fade, which is the only whole frame there is; a still window
-redraws nothing, so nothing is copied and nothing is blurred until something
-opens.
+-- nine taps across, nine down -- and drawn under the surface. It covers the
+page and only the page: a menu bar that went soft under its own dropdown would
+be the bar the reader just clicked, so the veil is cut to the text area and the
+chrome keeps the frame it had. The panel's own colours are mixed into it, so
+what shows through the dialog is the shape of the document and none of its
+letters. It is drawn from the frame kept for the cross-fade, which is the only
+whole frame there is; a still window redraws nothing, so nothing is copied and
+nothing is blurred until something opens.
 
 `Scroll Motion Blur` is the cross-fade's texture doing a second job: while the
 document glides, the frame before this one is laid over the new one at a fifth,

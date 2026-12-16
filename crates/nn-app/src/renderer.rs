@@ -1858,7 +1858,19 @@ impl Renderer {
                 self.glyphs.draw(&mut pass);
             }
             if glass_up {
+                // Over the page and not over the chrome. A menu bar that goes
+                // soft under its own dropdown is the bar the reader just
+                // clicked, and what a dropdown lies over is the page: the veil
+                // stops at the text area, which is where the page is.
+                pass.set_scissor_rect(
+                    editor_area.x.max(0.0) as u32,
+                    panes_top.max(0.0) as u32,
+                    editor_area.width.max(1.0) as u32,
+                    panes_height.max(1.0) as u32,
+                );
                 self.glass.draw(&mut pass, 0, self.glass.queued());
+                let size = target_texture.size();
+                pass.set_scissor_rect(0, 0, size.width, size.height);
             }
             self.overlay.draw(&mut pass);
         }
