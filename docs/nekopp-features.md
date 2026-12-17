@@ -4436,6 +4436,14 @@ A clone is a second view of the same document, not a copy: an edit in one appear
 in the other, the undo history is shared, and closing one leaves the other open.
 That is what makes a split useful for comparing two parts of one long file.
 
+Each pane lights its own: the word its caret stands in takes the smart
+highlight, and the brackets beside that caret are pointed at, in both halves at
+once. The half the reader is not in keeps the marks of its own caret, which is
+Notepad++'s answer, and the terminal does the same -- it asks each pane's tab for
+its own list once per frame and caches it against the tab, the revision and the
+word. Search matches are the exception, and deliberately: they belong to the view
+the search was run in, which is also Notepad++'s rule.
+
 Scroll synchronisation is a preference as well as a menu toggle, and it is off by
 default: two panes usually hold two different files, and making one move should
 not move the other. When it is on, the other pane takes the scrolling pane's

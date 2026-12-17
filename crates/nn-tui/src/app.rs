@@ -888,6 +888,15 @@ pub struct App {
     smart: Vec<Range<usize>>,
     /// The `(tab, key)` [`App::smart`] was built for.
     smart_key: (usize, nn_shared::smart::Key),
+    /// The same two, for the pane beside this one.
+    ///
+    /// A split has two documents and two carets, so the word one of them stands
+    /// in says nothing about the other. Each pane therefore keeps its own answer,
+    /// and the pane behind -- which no keystroke moves -- pays for one scan when
+    /// its tab changes and two comparisons a frame after that.
+    other_smart: Vec<Range<usize>>,
+    /// The `(tab, key)` [`App::other_smart`] was built for.
+    other_smart_key: (usize, nn_shared::smart::Key),
     /// The results of the last Find in Files, and where its cursor stands.
     ///
     /// Outlives the list itself, which is what lets `Search Results Window`
@@ -1865,6 +1874,8 @@ impl App {
             find: Find::new(),
             smart: Vec::new(),
             smart_key: (usize::MAX, nn_shared::smart::Key::default()),
+            other_smart: Vec::new(),
+            other_smart_key: (usize::MAX, nn_shared::smart::Key::default()),
             results: Results::new(),
             changes: ChangeHistory::new(),
             changes_tab: usize::MAX,
@@ -4064,6 +4075,11 @@ impl App {
         std::mem::swap(&mut self.active, &mut other.active);
         self.other = Some(other);
         self.focused_second = !self.focused_second;
+        // Each pane is now the other one, so both answers name the wrong text.
+        // Dropped rather than swapped: the next frame asks again, and a key that
+        // outlived its ranges would skip the pass that puts them back.
+        self.smart_key = (usize::MAX, nn_shared::smart::Key::default());
+        self.other_smart_key = (usize::MAX, nn_shared::smart::Key::default());
     }
 
     /// Moves the document in front into the other pane, splitting if needed.
@@ -7156,17 +7172,25 @@ impl App {
     /// inside the same word must not pay for it again.
     fn refresh_smart(&mut self) {
         let (find_case, find_word, _, _) = self.find.remembered();
-        let key = nn_shared::smart::key(
-            &self.settings,
-            (find_case, find_word),
-            &self.tab().editor,
-        );
-        if (self.active, key.clone()) == self.smart_key {
-            return;
+        let rules = (find_case, find_word);
+        let key = nn_shared::smart::key(&self.settings, rules, &self.tab().editor);
+        if (self.active, key.clone()) != self.smart_key {
+            let ranges = nn_shared::smart::occurrences(&self.tab().editor, &key);
+            self.smart = ranges;
+            self.smart_key = (self.active, key);
         }
-        let ranges = nn_shared::smart::occurrences(&self.tab().editor, &key);
-        self.smart = ranges;
-        self.smart_key = (self.active, key);
+        // The pane beside this one lights its own tab's word: a split is two
+        // documents, and the word the reader is standing in is not the word the
+        // other half shows.
+        let Some(other) = &self.other else {
+            return;
+        };
+        let key = nn_shared::smart::key(&self.settings, rules, &other.tab().editor);
+        if (other.active, key.clone()) != self.other_smart_key {
+            let ranges = nn_shared::smart::occurrences(&other.tab().editor, &key);
+            self.other_smart = ranges;
+            self.other_smart_key = (other.active, key);
+        }
     }
 
     /// Colours what the pane in front -- or the one behind -- owes a plugin.
@@ -8176,10 +8200,10 @@ impl App {
         if let Some(rect) = behind {
             if let Some(other) = self.other.as_ref() {
                 let behind = Viewport::of(other.tab(), rect, self.settings.change_history);
-                // The pane behind has no caret, so there is no word for it to
-                // light up: its own tab's occurrences are the window's business
-                // only once the reader is in it.
-                self.draw_pane(grid, other.tab(), behind, &[]);
+                // Its own tab's caret is the one it was left at, and that is
+                // the word it lights: the window lights both halves, and the two
+                // front-ends say the same thing.
+                self.draw_pane(grid, other.tab(), behind, &self.other_smart);
             }
         }
         // Where the caret ended up on the screen, which is where the completion
@@ -19694,6 +19718,25 @@ mod tests {
             [Tone::Text, Tone::Operator, Tone::Text],
             "the gap after the first word"
         );
+    }
+
+    #[test]
+    fn both_panes_light_the_word_their_own_caret_stands_in() {
+        let mut app = app("alpha beta alpha\n");
+        app.run(Action::SplitVertical);
+        // The half beside the caret holds a document of its own, with a word of
+        // its own in it: a split is two documents, not two windows on one.
+        {
+            let other = app.other.as_mut().expect("a split");
+            other.tabs[other.active].editor.insert("delta epsilon delta");
+        }
+        // Drawing is what asks for both answers.
+        let mut grid = Grid::new(80, 8);
+        app.draw(&mut grid);
+        // Each pane lights the word its own caret stands in, and neither list is
+        // the other's: the focused half says `alpha`, the half beside it `delta`.
+        assert_eq!(app.smart, vec![0..5, 11..16], "the focused half");
+        assert_eq!(app.other_smart, vec![0..5, 14..19], "the half beside it");
     }
 
     #[test]

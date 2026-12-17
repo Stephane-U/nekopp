@@ -993,6 +993,11 @@ struct Pane {
     active: usize,
     view: EditorView,
     tab_bar: TabBar,
+    /// The smart highlight this pane's view was last given, and the key it was
+    /// built from: `(active tab, key)`, the same pair the focused pane keeps on
+    /// the window itself. Each pane lights its own caret's word, so each keeps
+    /// its own answer.
+    smart_key: (usize, nn_shared::smart::Key),
 }
 
 impl Pane {
@@ -1181,6 +1186,34 @@ fn write_marks(view: &mut EditorView, marks: Marks) {
 /// views the way [`State::ensure_split`] does without a window.
 fn inherit_marks(front: &EditorView, opened: &mut EditorView) {
     write_marks(opened, Marks::of(front));
+}
+
+/// The smart highlight one pane lights, and the key it was built from.
+///
+/// Free rather than a method because a split asks it twice, once per pane, and
+/// the two panes cannot lend each other a `&mut self`. The large-file box is
+/// read inside `smart::key`, which folds it into the rules, so a document over
+/// the ceiling answers an empty list without a second rule here.
+fn lit_word(
+    settings: &Settings,
+    find: (bool, bool),
+    editor: &Editor,
+) -> (nn_shared::smart::Key, Vec<std::ops::Range<usize>>) {
+    let key = nn_shared::smart::key(settings, find, editor);
+    let ranges = nn_shared::smart::occurrences(editor, &key);
+    (key, ranges)
+}
+
+/// The bracket pair one pane points at, or `None`.
+///
+/// Free for the reason [`lit_word`] is. A document over the ceiling keeps the
+/// box's answer: the scan runs from the caret to its partner, and a partner
+/// twenty thousand lines away is a pass nobody asked this frame for.
+fn lit_brace(settings: &Settings, editor: &Editor) -> Option<(usize, usize)> {
+    if editor.is_large() && !settings.allows_in_large(LargeFeature::Brace) {
+        return None;
+    }
+    editor.matching_brace()
 }
 
 /// Flips one mark and writes the whole set to both panes.
@@ -1841,6 +1874,7 @@ impl State {
             active: 0,
             view,
             tab_bar,
+            smart_key: (usize::MAX, nn_shared::smart::Key::default()),
         }
     }
 
@@ -1920,6 +1954,7 @@ impl State {
         self.view.forget_marks();
         if let Some(other) = &mut self.other {
             other.view.forget_marks();
+            other.smart_key = (usize::MAX, nn_shared::smart::Key::default());
         }
         self.smart_key = (usize::MAX, nn_shared::smart::Key::default());
     }
@@ -6810,7 +6845,12 @@ impl State {
         // the other edge; the editor's version measures from the left, where a
         // left-to-right document starts.
         self.follow_direction();
-        if self.find.open {
+        // A closed bar with retained highlights is still tracking the text, so
+        // the test is the pattern rather than `open`: an edit shifts what a box
+        // points at, and a box the reader kept has to move with the text it
+        // marks. Mark All's boxes are not a search -- they were made with a
+        // needle the bar never held -- and are left alone.
+        if self.find.open || !self.find.query.text().is_empty() {
             self.refresh_find();
         }
         self.refresh_brace();
@@ -6855,22 +6895,23 @@ impl State {
         }
     }
 
-    /// Recomputes the bracket highlight from the caret.
+    /// Recomputes the bracket highlight from each pane's caret.
     ///
     /// Called after anything that can move the caret. The scan is bounded, so
     /// this is cheap enough to run on every keystroke rather than only when the
     /// character under the caret is a bracket.
+    ///
+    /// Both panes, because a split has two carets and each one points at its own
+    /// document's pair. A pane that was only ever told while it had the focus
+    /// showed nothing until the reader clicked back into it.
     fn refresh_brace(&mut self) {
-        // A document over the ceiling keeps the box's answer: the scan runs from
-        // the caret to its partner and a partner twenty thousand lines away is a
-        // pass nobody asked this frame for.
-        let large = self.tab().editor.is_large();
-        if large && !self.settings.allows_in_large(LargeFeature::Brace) {
-            self.view.set_brace(None);
-            return;
-        }
-        let brace = self.tab().editor.matching_brace();
+        let brace = lit_brace(&self.settings, &self.tabs[self.active].editor);
         self.view.set_brace(brace);
+        let Some(other) = &mut self.other else {
+            return;
+        };
+        let brace = lit_brace(&self.settings, &other.tabs[other.active].editor);
+        other.view.set_brace(brace);
     }
 
     /// Recomputes the smart highlight from the caret.
@@ -6888,24 +6929,25 @@ impl State {
     /// not one of them: the word was selected and the other occurrences stayed
     /// plain. A frame is the one thing every path ends in, so a path that forgot
     /// can no longer leave a stale answer on screen.
+    ///
+    /// Both panes, each from its own caret and through its own cache: the two
+    /// views stand in two documents, and the word one of them is standing in says
+    /// nothing about the other. The terminal asks its two panes the same way.
     fn refresh_smart(&mut self) {
-        // Before the key is built, not after: `smart::key` reads the caret's word,
-        // and the pass this box is about is the `occurrences` scan below.
-        let large = self.tab().editor.is_large();
-        if large && !self.settings.allows_in_large(LargeFeature::Smart) {
-            if self.smart_key != (self.active, nn_shared::smart::Key::default()) {
-                self.smart_key = (self.active, nn_shared::smart::Key::default());
-                self.view.set_smart(Vec::new());
-            }
-            return;
+        let find = self.find_rules();
+        let (key, ranges) = lit_word(&self.settings, find, &self.tabs[self.active].editor);
+        if (self.active, key.clone()) != self.smart_key {
+            self.smart_key = (self.active, key);
+            self.view.set_smart(ranges);
         }
-        let key = nn_shared::smart::key(&self.settings, self.find_rules(), &self.tab().editor);
-        if (self.active, key.clone()) == self.smart_key {
+        let Some(other) = &mut self.other else {
             return;
+        };
+        let (key, ranges) = lit_word(&self.settings, find, &other.tabs[other.active].editor);
+        if (other.active, key.clone()) != other.smart_key {
+            other.smart_key = (other.active, key);
+            other.view.set_smart(ranges);
         }
-        let ranges = nn_shared::smart::occurrences(&self.tab().editor, &key);
-        self.smart_key = (self.active, key);
-        self.view.set_smart(ranges);
     }
 
     /// The search bar's own two matching rules, which the third smart-row hands
