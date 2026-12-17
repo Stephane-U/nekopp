@@ -6406,7 +6406,6 @@ impl State {
             self.refresh_find();
         }
         self.refresh_brace();
-        self.refresh_smart();
         self.refresh_symbols();
         self.window.request_redraw();
         // The buffer in front has changed, which is the one thing a cross-fade
@@ -6528,6 +6527,10 @@ impl State {
         }
         self.sync_clones();
         self.sync_scroll();
+        // The word under the caret lights up its other occurrences, and this is
+        // the frame that draws them: asked here rather than from the twenty
+        // things that can move a caret, for the reason the scroll is.
+        self.refresh_smart();
         // Each pane's direction is the document's, and both are set before the
         // renderer reads a view: a tab switch, a drag into the other pane and the
         // two Edit rows all end in a frame, and none of them can leave a pane
@@ -6811,7 +6814,6 @@ impl State {
             self.refresh_find();
         }
         self.refresh_brace();
-        self.refresh_smart();
         self.refresh_symbols();
         self.refresh_history();
         // An open hint follows the caret; a closed one stays closed, so the
@@ -6879,6 +6881,13 @@ impl State {
     /// because the terminal draws the same highlight from the same rows. What is
     /// left here is the cache: the scan is one pass over the document, so a
     /// caret move inside the same word must not pay for it.
+    ///
+    /// Asked once a frame from [`State::render`], which is where the terminal
+    /// asks it too. It used to be asked from the handful of places that move the
+    /// caret, and a double click -- the gesture this highlight exists for -- was
+    /// not one of them: the word was selected and the other occurrences stayed
+    /// plain. A frame is the one thing every path ends in, so a path that forgot
+    /// can no longer leave a stale answer on screen.
     fn refresh_smart(&mut self) {
         // Before the key is built, not after: `smart::key` reads the caret's word,
         // and the pass this box is about is the `occurrences` scan below.
@@ -7237,10 +7246,6 @@ impl State {
     /// size you have to guess at.
     fn apply_settings(&mut self) {
         self.apply_settings_quiet();
-        // Two of these settings are the rules the smart highlight matches with,
-        // so a row stepped in the dialog reaches the view now rather than at the
-        // next keystroke.
-        self.refresh_smart();
         self.settings.save();
         // Whatever was kept for a fade, a trail or the blur behind a dialog is a
         // picture of the page as it was before this change: dropped here, the
@@ -13021,7 +13026,6 @@ impl State {
         }
         self.refresh_find();
         self.refresh_brace();
-        self.refresh_smart();
         self.refresh_symbols();
         self.refresh_history();
         self.update_title();
