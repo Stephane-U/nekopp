@@ -1198,6 +1198,7 @@ impl Renderer {
         // knows the surface's height, and the menu's hit tests read it back
         // between frames.
         menu.set_window_height(height);
+        menu.settle(ui);
         menu.prepare(&mut self.font_system);
         for pane in panes.iter_mut() {
             pane.tabs.prepare(&mut self.font_system);

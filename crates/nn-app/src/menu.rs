@@ -76,6 +76,16 @@ struct Panel {
     top: f32,
     width: f32,
     height: f32,
+    /// The first row drawn in it.
+    ///
+    /// A menu with more rows than the window is tall is drawn as a window onto
+    /// itself, starting here. Notepad++'s Language menu is seventy entries and
+    /// the window is not; without this the entries below the glass are rows the
+    /// pointer cannot reach and the arrows cannot step to.
+    first: usize,
+    /// How many rows are drawn. Everything below `first + rows` is off the
+    /// panel, and the row after the last one is where the scrolling resumes.
+    rows: usize,
 }
 
 impl Panel {
@@ -156,6 +166,12 @@ pub struct MenuBar {
     /// Infinite until a frame says otherwise, so the arithmetic of a menu with
     /// no window around it -- a test -- is the arithmetic it always had.
     window_height: f32,
+    /// Where each open panel is scrolled to, one entry per level.
+    ///
+    /// Settled once a frame in [`MenuBar::settle`], which is the one place that
+    /// knows both the window and the highlight: the drawing and the hit tests
+    /// then read the same numbers, so a click lands on the row it was aimed at.
+    scroll: Vec<usize>,
     /// Shaped glyphs for [`MENU_BUTTONS`], in its order.
     button_glyphs: Vec<Buffer>,
     /// The plugins the Plugins menu was last built from.
@@ -404,6 +420,7 @@ impl MenuBar {
             buttons: true,
             hover_button: None,
             window_height: f32::INFINITY,
+            scroll: Vec::new(),
             button_glyphs: Vec::new(),
             plugins: Vec::new(),
             shaped: false,
@@ -890,6 +907,64 @@ impl MenuBar {
         self.window_height = height;
     }
 
+    /// Settles where each open panel is scrolled to, once a frame.
+    ///
+    /// The window's height and the highlight are both known here and nowhere
+    /// else that draws, so this is the one place the two meet: a panel keeps the
+    /// rows it is showing and only moves when the row under the finger or the
+    /// arrow would fall outside them. Without that memory the list would jump a
+    /// whole page on every step, because the only fixed point would be "the
+    /// highlight is at the bottom".
+    pub fn settle(&mut self, line_height: f32) {
+        let Some(capacity) = self.capacity(line_height) else {
+            self.scroll.clear();
+            return;
+        };
+        let levels = 1 + self.path.len();
+        self.scroll.resize(levels, 0);
+        for level in 0..levels {
+            let items = self.level_items(level).len();
+            if items <= capacity {
+                self.scroll[level] = 0;
+                continue;
+            }
+            let mut first = self.scroll[level].min(items - capacity);
+            if let Some(row) = self.highlight_of(level) {
+                if row < first {
+                    first = row;
+                } else if row >= first + capacity {
+                    first = row + 1 - capacity;
+                }
+            }
+            self.scroll[level] = first;
+        }
+    }
+
+    /// How many rows a panel can show, or `None` when the window is unbounded.
+    fn capacity(&self, line_height: f32) -> Option<usize> {
+        if !self.window_height.is_finite() {
+            return None;
+        }
+        let row_height = self.row_height(line_height);
+        let room = self.window_height
+            - self.height(line_height)
+            - 1.0
+            - PANEL_MARGIN
+            - 2.0;
+        Some(((room / row_height).floor().max(1.0)) as usize)
+    }
+
+    /// The row of `level` that is lit, if any.
+    fn highlight_of(&self, level: usize) -> Option<usize> {
+        if level < self.path.len() {
+            Some(self.path[level])
+        } else if level == self.path.len() {
+            self.hover
+        } else {
+            None
+        }
+    }
+
     /// Where each open panel sits, outermost first.
     fn panels(&self, width: f32, line_height: f32) -> Vec<Panel> {
         let mut out = Vec::with_capacity(1 + self.path.len());
@@ -897,11 +972,32 @@ impl MenuBar {
             return out;
         };
         let row_height = self.row_height(line_height);
+        let capacity = self.capacity(line_height);
+        // A panel is as tall as its rows, or as tall as the window can show of
+        // them, and it opens onto whichever rows the last settle left in view.
+        let windowed = |level: usize, items: usize, natural: f32| -> (f32, usize, usize) {
+            let rows = match capacity {
+                Some(capacity) => items.min(capacity),
+                None => items,
+            };
+            let first = self
+                .scroll
+                .get(level)
+                .copied()
+                .unwrap_or(0)
+                .min(items.saturating_sub(rows));
+            let height = (rows as f32 * row_height + 2.0).min(natural);
+            (height, first, rows)
+        };
+        let (height, first, rows) =
+            windowed(0, self.menus[index].items.len(), self.dropdown_height(index, line_height));
         out.push(Panel {
             left: self.dropdown_left(index, width),
             top: self.height(line_height) + 1.0,
             width: self.dropdown_width(index),
-            height: self.dropdown_height(index, line_height),
+            height,
+            first,
+            rows,
         });
         for level in 0..self.path.len() {
             let parent = out[level];
@@ -914,7 +1010,11 @@ impl MenuBar {
                 .get(row)
                 .map_or(&[][..], |shaped| shaped.children.as_slice());
             let panel_width = self.submenu_width(item, children);
-            let panel_height = self.submenu_height(item, line_height);
+            let (panel_height, first, rows) = windowed(
+                level + 1,
+                item.children.len(),
+                self.submenu_height(item, line_height),
+            );
             // To the right of the parent row, overlapping its border so the two
             // panels read as one object rather than two.
             let mut left = parent.left + parent.width - PANEL_OVERLAP;
@@ -937,6 +1037,8 @@ impl MenuBar {
                 top,
                 width: panel_width,
                 height: panel_height,
+                first,
+                rows,
             });
         }
         out
@@ -961,7 +1063,13 @@ impl MenuBar {
         if y < top {
             return None;
         }
-        let row = ((y - top) / self.row_height(line_height)).floor() as usize;
+        let local = ((y - top) / self.row_height(line_height)).floor() as usize;
+        if local >= panel.rows {
+            return None;
+        }
+        // The rows drawn are `first` onwards, so the row under the pointer is
+        // the one the panel is showing rather than the one its height implies.
+        let row = panel.first + local;
         if row < self.level_items(level).len() {
             Some(row)
         } else {
@@ -1413,8 +1521,10 @@ impl MenuBar {
                 border,
             );
 
-            for (row, item) in self.level_items(level).iter().enumerate() {
-                let y = panel.top + 1.0 + row as f32 * row_height;
+            let items = self.level_items(level);
+            for (local, row) in (panel.first..panel.first + panel.rows).enumerate() {
+                let Some(item) = items.get(row) else { break };
+                let y = panel.top + 1.0 + local as f32 * row_height;
                 if item.separator {
                     quads.push(
                         panel.left + 6.0,
@@ -1522,14 +1632,16 @@ impl MenuBar {
                 bottom: (panel.top + panel.height) as i32,
             };
             let shaped = self.level_shaped(level);
-            for (row, item) in self.level_items(level).iter().enumerate() {
+            let items = self.level_items(level);
+            for (local, row) in (panel.first..panel.first + panel.rows).enumerate() {
+                let Some(item) = items.get(row) else { break };
                 if item.separator {
                     continue;
                 }
                 let Some(shaped) = shaped.get(row) else {
                     continue;
                 };
-                let y = panel.top + 1.0 + row as f32 * row_height + ROW_EXTRA * 0.5;
+                let y = panel.top + 1.0 + local as f32 * row_height + ROW_EXTRA * 0.5;
                 // A row that cannot be run is greyed, which is what Notepad++
                 // does with a language it cannot apply: the entry the reader
                 // wrote stays where they expect it, out of order and explained,
@@ -1968,6 +2080,65 @@ mod tests {
         bar.close();
         assert_eq!(bar.depth(), 0);
         assert!(!bar.is_open());
+    }
+
+    #[test]
+    fn a_long_menu_scrolls_instead_of_running_off_the_window() {
+        // The Language menu is the case: seventy languages in a window that
+        // shows a fraction of them. The panel keeps the window's height, the
+        // arrows page it, and the row the pointer lands on is the row that is
+        // drawn under it.
+        let items: Vec<Item> = (0..60)
+            .map(|n| Item::new(format!("Row {n}"), Action::New))
+            .collect();
+        let mut bar = bar_with(vec![Menu {
+            title: "Language".to_string(),
+            english: "Language",
+            items,
+        }]);
+        let line_height = 20.0;
+        let height = 300.0;
+        bar.set_window_height(height);
+        bar.open_menu(0);
+        bar.settle(line_height);
+        let panel = bar.panels(900.0, line_height)[0];
+        assert!(panel.rows >= 4, "{} rows", panel.rows);
+        assert!(panel.rows < 60, "the window is not tall enough for all of them");
+        assert_eq!(panel.first, 0, "the list starts at its first row");
+        assert!(
+            panel.top + panel.height <= height,
+            "{} + {} is past {height}",
+            panel.top,
+            panel.height
+        );
+
+        // Stepped to the end: the last row has to be in the window, and the
+        // panel is showing the rows that end there.
+        for _ in 0..60 {
+            bar.step(1);
+        }
+        assert_eq!(bar.hover, Some(59));
+        bar.settle(line_height);
+        let panel = bar.panels(900.0, line_height)[0];
+        assert_eq!(panel.first + panel.rows, 60);
+        assert!(panel.first > 0);
+
+        // The bottom row drawn is the bottom row of the list, and a press there
+        // is that row -- not the row the panel's own height would have implied.
+        let last_y = panel.top + 1.0 + (panel.rows - 1) as f32 * bar.row_height(line_height) + 2.0;
+        assert!(
+            bar.hover_at(20.0, last_y, line_height, 900.0),
+            "the pointer is inside the panel"
+        );
+        assert_eq!(bar.hover, Some(59));
+
+        // And back to the top: the panel follows the highlight up rather than
+        // staying where it was left.
+        for _ in 0..59 {
+            bar.step(-1);
+        }
+        bar.settle(line_height);
+        assert_eq!(bar.panels(900.0, line_height)[0].first, 0);
     }
 
     #[test]
