@@ -175,6 +175,7 @@ pub const COMPLETE: &[&str] = &[
     "italian.xml",
     "japanese.xml",
     "korean.xml",
+    "lao.xml",
     "malayalam.xml",
     "norwegian.xml",
     "polish.xml",
@@ -182,12 +183,15 @@ pub const COMPLETE: &[&str] = &[
     "portuguese-portugal.xml",
     "romanian.xml",
     "russian.xml",
+    "serbian.xml",
+    "serbian-cyrillic.xml",
     "slovak.xml",
     "spanish.xml",
     "swedish.xml",
     "tamil.xml",
     "turkish.xml",
     "ukrainian.xml",
+    "vietnamese.xml",
 ];
 
 /// Where the translations live in a source checkout.

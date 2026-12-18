@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Vietnamese (Tiếng Việt), imported from Notepad++'s
      vietnamese.xml by packaging/import-npp-localization.py.
-     334 of 668 labels are translated; the rest read
+     372 of 376 labels are translated; the rest read
      English, which is what a catalog does with a key it does not hold. -->
 <NotepadPlus>
     <Native-Langue name="Tiếng Việt" english="Vietnamese" filename="vietnamese.xml">
@@ -341,6 +341,114 @@
                 <Item id="Cyan" name="Xanh lơ"/>
                 <Item id="Olive" name="Xanh ôliu"/>
                 <Item id="Customized" name="Tuỳ chỉnh"/>
+                <Item id="Help" name="Trợ giúp"/>
+                <Item id="Open Containing Folder" name="Mở thư mục chứa tệp"/>
+                <Item id="Close Multiple Documents" name="Đóng nhiều tài liệu"/>
+                <Item id="Close All but Active Document" name="Đóng tất cả trừ tài liệu đang mở"/>
+                <Item id="Insert" name="Chèn"/>
+                <Item id="Date Time" name="Ngày giờ"/>
+                <Item id="Copy Current Full File path" name="Sao chép đường dẫn đầy đủ của tệp hiện tại"/>
+                <Item id="Convert Case to" name="Chuyển chữ hoa và chữ thường"/>
+                <Item id="Line Operations" name="Thao tác trên dòng"/>
+                <Item id="Remove Current Line" name="Xóa dòng hiện tại"/>
+                <Item id="Comment/Uncomment" name="Chú thích/bỏ chú thích"/>
+                <Item id="Function Completion from File" name="Gợi ý hàm từ tệp"/>
+                <Item id="Document Completion" name="Gợi ý theo tài liệu"/>
+                <Item id="EOL Conversion" name="Chuyển kiểu xuống dòng"/>
+                <Item id="Blank Operations" name="Thao tác với khoảng trắng"/>
+                <Item id="Paste Special" name="Dán đặc biệt"/>
+                <Item id="On Selection" name="Trong phần chọn"/>
+                <Item id="Redact Selection" name="Che phần chọn"/>
+                <Item id="Multi-select All" name="Chọn nhiều tất cả"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Bỏ qua hoa thường và toàn từ"/>
+                <Item id="Match Case &amp; Whole Word" name="Phân biệt hoa thường và toàn từ"/>
+                <Item id="Multi-select Next" name="Chọn nhiều mục tiếp theo"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Bỏ qua hoa thường và toàn từ"/>
+                <Item id="Match Case &amp; Whole Word" name="Phân biệt hoa thường và toàn từ"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Bỏ qua mục hiện tại và đến mục chọn nhiều tiếp theo"/>
+                <Item id="Column Editor: Insert Number..." name="Trình sửa cột: chèn số..."/>
+                <Item id="Read-Only in Neko++" name="Chỉ đọc trong Neko++"/>
+                <Item id="Motions" name="Di chuyển"/>
+                <Item id="Paragraph Up" name="Đoạn lên"/>
+                <Item id="Paragraph Down" name="Đoạn xuống"/>
+                <Item id="Word Part Left" name="Phần từ sang trái"/>
+                <Item id="Word Part Right" name="Phần từ sang phải"/>
+                <Item id="Transpose Lines" name="Đảo dòng"/>
+                <Item id="Insert Form Feed" name="Chèn ngắt trang"/>
+                <Item id="Scroll Line Up" name="Cuộn lên một dòng"/>
+                <Item id="Scroll Line Down" name="Cuộn xuống một dòng"/>
+                <Item id="Scroll Page Up" name="Cuộn lên một trang"/>
+                <Item id="Scroll Page Down" name="Cuộn xuống một trang"/>
+                <Item id="Centre the Caret's Line" name="Căn giữa dòng có con trỏ"/>
+                <Item id="Find in Projects..." name="Tìm trong dự án..."/>
+                <Item id="Copy Result Row" name="Sao chép dòng kết quả"/>
+                <Item id="Copy All Results" name="Sao chép mọi kết quả"/>
+                <Item id="Find in These Results" name="Tìm trong các kết quả này"/>
+                <Item id="Replace in This Result" name="Thay thế trong kết quả này"/>
+                <Item id="Style One Token" name="Tô kiểu một token"/>
+                <Item id="Clear Style" name="Xóa kiểu"/>
+                <Item id="Jump Up" name="Nhảy lên"/>
+                <Item id="Jump Down" name="Nhảy xuống"/>
+                <Item id="Copy Styled Text" name="Sao chép văn bản có định dạng"/>
+                <Item id="Bookmark" name="Đánh dấu"/>
+                <Item id="Show Toolbar" name="Hiện thanh công cụ"/>
+                <Item id="View Current File in" name="Xem tệp hiện tại trong"/>
+                <Item id="Show Symbol" name="Hiện ký hiệu"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Hiện ký tự điều khiển và xuống dòng Unicode"/>
+                <Item id="Zoom" name="Thu phóng"/>
+                <Item id="Synchronize Across Views" name="Đồng bộ giữa các khung"/>
+                <Item id="Move/Clone Current Document" name="Di chuyển/nhân bản tài liệu hiện tại"/>
+                <Item id="Next Tab Layout" name="Bố cục thẻ tiếp theo"/>
+                <Item id="Split Vertically" name="Chia dọc"/>
+                <Item id="Split Horizontally" name="Chia ngang"/>
+                <Item id="Remove the Split" name="Bỏ chia"/>
+                <Item id="Rotate Split" name="Xoay cách chia"/>
+                <Item id="Toggle Current Fold" name="Bật tắt gập hiện tại"/>
+                <Item id="Fold Level" name="Mức gập"/>
+                <Item id="Unfold Level" name="Mức mở gập"/>
+                <Item id="Dock Panels" name="Ghim bảng"/>
+                <Item id="Find Results" name="Kết quả tìm kiếm"/>
+                <Item id="Synchronize Vertical Scrolling" name="Đồng bộ cuộn dọc"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Đồng bộ cuộn ngang"/>
+                <Item id="Character sets" name="Bộ ký tự"/>
+                <Item id="Arabic" name="Ả Rập"/>
+                <Item id="Baltic" name="Baltic"/>
+                <Item id="Celtic" name="Celt"/>
+                <Item id="Cyrillic" name="Kirin"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Trung Âu"/>
+                <Item id="Eastern European" name="Đông Âu"/>
+                <Item id="Greek" name="Hy Lạp"/>
+                <Item id="Hebrew" name="Do Thái"/>
+                <Item id="North European" name="Bắc Âu"/>
+                <Item id="Thai" name="Thái"/>
+                <Item id="Turkish" name="Thổ Nhĩ Kỳ"/>
+                <Item id="Western European" name="Tây Âu"/>
+                <Item id="Vietnamese" name="Việt"/>
+                <Item id="User Defined Language" name="Ngôn ngữ tự định nghĩa"/>
+                <Item id="Open Function List folder..." name="Mở thư mục danh sách hàm..."/>
+                <Item id="Import a Language File..." name="Nhập tệp ngôn ngữ..."/>
+                <Item id="Export the Language in Front..." name="Xuất ngôn ngữ đang mở..."/>
+                <Item id="(none installed)" name="(chưa cài đặt)"/>
+                <Item id="Theme" name="Giao diện"/>
+                <Item id="Light" name="Sáng"/>
+                <Item id="Dark" name="Tối"/>
+                <Item id="Open Shortcut Mapper..." name="Mở bảng gán phím tắt..."/>
+                <Item id="Import Notepad++ Config..." name="Nhập cấu hình Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Xuất phím tắt..."/>
+                <Item id="Export style theme..." name="Xuất giao diện kiểu..."/>
+                <Item id="Forget Learned Words" name="Quên các từ đã học"/>
+                <Item id="Save Current Recorded Macro..." name="Lưu macro vừa ghi..."/>
+                <Item id="Delete Macro..." name="Xóa macro..."/>
+                <Item id="Delete Run Command..." name="Xóa lệnh chạy..."/>
+                <Item id="Validate shortcuts.xml" name="Kiểm tra shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Quản lý tiện ích..."/>
+                <Item id="Reload Plugins" name="Tải lại tiện ích"/>
+                <Item id="No Plugins Installed" name="Chưa cài tiện ích nào"/>
+                <Item id="Sort By" name="Sắp xếp theo"/>
+                <Item id="Recent Window" name="Cửa sổ gần đây"/>
+                <Item id="Check for Updates..." name="Kiểm tra cập nhật..."/>
+                <Item id="About Neko++" name="Giới thiệu Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

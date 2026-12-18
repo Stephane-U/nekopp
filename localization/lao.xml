@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Lao (ລາວ), imported from Notepad++'s
      lao.xml by packaging/import-npp-localization.py.
-     334 of 668 labels are translated; the rest read
+     372 of 376 labels are translated; the rest read
      English, which is what a catalog does with a key it does not hold. -->
 <NotepadPlus>
     <Native-Langue name="ລາວ" english="Lao" filename="lao.xml">
@@ -341,6 +341,114 @@
                 <Item id="Cyan" name="ຟ້າອ່ອນ (Cyan)"/>
                 <Item id="Olive" name="ຂຽວໝາກກອກ"/>
                 <Item id="Customized" name="ກຳນົດເອງ"/>
+                <Item id="Help" name="ຊ່ວຍເຫຼືອ"/>
+                <Item id="Open Containing Folder" name="ເປີດໂຟນເດີທີ່ມີໄຟລ໌ນີ້"/>
+                <Item id="Close Multiple Documents" name="ປິດເອກະສານຫຼາຍອັນ"/>
+                <Item id="Close All but Active Document" name="ປິດທັງໝົດ ເວັ້ນເອກະສານທີ່ກຳລັງເຮັດວຽກ"/>
+                <Item id="Insert" name="ແຊກ"/>
+                <Item id="Date Time" name="ວັນທີ ແລະ ເວລາ"/>
+                <Item id="Copy Current Full File path" name="ຄັດລອກເສັ້ນທາງເຕັມຂອງໄຟລ໌ປັດຈຸບັນ"/>
+                <Item id="Convert Case to" name="ປ່ຽນຕົວພິມນ້ອຍ ແລະ ໃຫຍ່"/>
+                <Item id="Line Operations" name="ການດຳເນີນການກັບແຖວ"/>
+                <Item id="Remove Current Line" name="ລຶບແຖວປັດຈຸບັນ"/>
+                <Item id="Comment/Uncomment" name="ໝາຍເຫດ ແລະ ຍົກເລີກໝາຍເຫດ"/>
+                <Item id="Auto-Completion" name="ການເຕີມອັດຕະໂນມັດ"/>
+                <Item id="Function Completion from File" name="ເຕີມຟັງຊັນຈາກໄຟລ໌"/>
+                <Item id="Document Completion" name="ເຕີມເອກະສານ"/>
+                <Item id="EOL Conversion" name="ປ່ຽນການຈົບແຖວ"/>
+                <Item id="Blank Operations" name="ການດຳເນີນການກັບຊ່ອງຫວ່າງ"/>
+                <Item id="Paste Special" name="ວາງແບບພິເສດ"/>
+                <Item id="On Selection" name="ໃນສ່ວນທີ່ເລືອກ"/>
+                <Item id="Redact Selection" name="ປິດບັງສ່ວນທີ່ເລືອກ"/>
+                <Item id="Multi-select All" name="ເລືອກຫຼາຍທັງໝົດ"/>
+                <Item id="Ignore Case &amp; Whole Word" name="ບໍ່ສົນຕົວພິມ ແລະ ຄຳເຕັມ"/>
+                <Item id="Match Case &amp; Whole Word" name="ສົນຕົວພິມ ແລະ ຄຳເຕັມ"/>
+                <Item id="Multi-select Next" name="ເລືອກຫຼາຍອັນຕໍ່ໄປ"/>
+                <Item id="Ignore Case &amp; Whole Word" name="ບໍ່ສົນຕົວພິມ ແລະ ຄຳເຕັມ"/>
+                <Item id="Match Case &amp; Whole Word" name="ສົນຕົວພິມ ແລະ ຄຳເຕັມ"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="ຂ້າມອັນປັດຈຸບັນ ແລະ ໄປອັນຕໍ່ໄປ"/>
+                <Item id="Column Editor: Insert Number..." name="ແກ້ໄຂຖັນ: ແຊກໂຕເລກ..."/>
+                <Item id="Read-Only in Neko++" name="ອ່ານໄດ້ຢ່າງດຽວໃນ Neko++"/>
+                <Item id="Motions" name="ການເຄື່ອນຍ້າຍ"/>
+                <Item id="Paragraph Up" name="ຫຍໍ້ໜ້າຂຶ້ນ"/>
+                <Item id="Paragraph Down" name="ຫຍໍ້ໜ້າລົງ"/>
+                <Item id="Word Part Left" name="ສ່ວນຂອງຄຳທາງຊ້າຍ"/>
+                <Item id="Word Part Right" name="ສ່ວນຂອງຄຳທາງຂວາ"/>
+                <Item id="Transpose Lines" name="ສະຫຼັບແຖວ"/>
+                <Item id="Insert Form Feed" name="ແຊກການຂຶ້ນໜ້າໃໝ່"/>
+                <Item id="Scroll Line Up" name="ເລື່ອນຂຶ້ນໜຶ່ງແຖວ"/>
+                <Item id="Scroll Line Down" name="ເລື່ອນລົງໜຶ່ງແຖວ"/>
+                <Item id="Scroll Page Up" name="ເລື່ອນຂຶ້ນໜຶ່ງໜ້າ"/>
+                <Item id="Scroll Page Down" name="ເລື່ອນລົງໜຶ່ງໜ້າ"/>
+                <Item id="Centre the Caret's Line" name="ໃຫ້ແຖວຂອງເຄີເຊີຢູ່ກາງ"/>
+                <Item id="Find in Projects..." name="ຄົ້ນຫາໃນໂຄງການ..."/>
+                <Item id="Copy Result Row" name="ຄັດລອກແຖວຜົນ"/>
+                <Item id="Copy All Results" name="ຄັດລອກຜົນທັງໝົດ"/>
+                <Item id="Find in These Results" name="ຄົ້ນຫາໃນຜົນເຫຼົ່ານີ້"/>
+                <Item id="Replace in This Result" name="ປ່ຽນແທນໃນຜົນນີ້"/>
+                <Item id="Style All Occurrences of Token" name="ໃສ່ຮູບແບບໃຫ້ທຸກທີ່ຢູ່ຂອງໂທເຄັນ"/>
+                <Item id="Style One Token" name="ໃສ່ຮູບແບບໃຫ້ໂທເຄັນໜຶ່ງ"/>
+                <Item id="Clear Style" name="ລຶບຮູບແບບ"/>
+                <Item id="Jump Up" name="ໂດດຂຶ້ນ"/>
+                <Item id="Jump Down" name="ໂດດລົງ"/>
+                <Item id="Copy Styled Text" name="ຄັດລອກຂໍ້ຄວາມທີ່ມີຮູບແບບ"/>
+                <Item id="Bookmark" name="ບຸກມາກ"/>
+                <Item id="Show Toolbar" name="ສະແດງແຖບເຄື່ອງມື"/>
+                <Item id="View Current File in" name="ເບິ່ງໄຟລ໌ປັດຈຸບັນໃນ"/>
+                <Item id="Show Symbol" name="ສະແດງສັນຍາລັກ"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="ສະແດງຕົວອັກສອນຄວບຄຸມ ແລະ ການຈົບແຖວ Unicode"/>
+                <Item id="Zoom" name="ຂະຫຍາຍ"/>
+                <Item id="Move/Clone Current Document" name="ຍ້າຍ ຫຼື ສຳເນົາເອກະສານປັດຈຸບັນ"/>
+                <Item id="Next Tab Layout" name="ຮູບແບບແທັບຕໍ່ໄປ"/>
+                <Item id="Split Vertically" name="ແບ່ງຕາມລວງຕັ້ງ"/>
+                <Item id="Split Horizontally" name="ແບ່ງຕາມລວງນອນ"/>
+                <Item id="Remove the Split" name="ລຶບການແບ່ງ"/>
+                <Item id="Rotate Split" name="ໝຸນການແບ່ງ"/>
+                <Item id="Toggle Current Fold" name="ສະຫຼັບການພັບປັດຈຸບັນ"/>
+                <Item id="Fold Level" name="ລະດັບການພັບ"/>
+                <Item id="Unfold Level" name="ລະດັບການຂະຫຍາຍ"/>
+                <Item id="Dock Panels" name="ຕິດແຜງ"/>
+                <Item id="Find Results" name="ຜົນການຄົ້ນຫາ"/>
+                <Item id="Synchronize Vertical Scrolling" name="ຊິງຄະໂຣນການເລື່ອນຕັ້ງ"/>
+                <Item id="Synchronize Horizontal Scrolling" name="ຊິງຄະໂຣນການເລື່ອນນອນ"/>
+                <Item id="Character sets" name="ຊຸດຕົວອັກສອນ"/>
+                <Item id="Arabic" name="ອາຣະບິກ"/>
+                <Item id="Baltic" name="ບານຕິກ"/>
+                <Item id="Celtic" name="ເຄລຕິກ"/>
+                <Item id="Cyrillic" name="ຊີຣິລິກ"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="ເອີຣົບກາງ"/>
+                <Item id="Eastern European" name="ເອີຣົບຕາເວັນອອກ"/>
+                <Item id="Greek" name="ກະເລັກ"/>
+                <Item id="Hebrew" name="ຮີບຣູ"/>
+                <Item id="North European" name="ເອີຣົບເໜືອ"/>
+                <Item id="Thai" name="ໄທ"/>
+                <Item id="Turkish" name="ເຕີກີ"/>
+                <Item id="Western European" name="ເອີຣົບຕາເວັນຕົກ"/>
+                <Item id="Vietnamese" name="ຫວຽດນາມ"/>
+                <Item id="User Defined Language" name="ພາສາທີ່ຜູ້ໃຊ້ກຳນົດ"/>
+                <Item id="Open Function List folder..." name="ເປີດໂຟນເດີລາຍການຟັງຊັນ..."/>
+                <Item id="Import a Language File..." name="ນຳເຂົ້າໄຟລ໌ພາສາ..."/>
+                <Item id="Export the Language in Front..." name="ສົ່ງອອກພາສາທີ່ຢູ່ໜ້າ..."/>
+                <Item id="(none installed)" name="(ຍັງບໍ່ໄດ້ຕິດຕັ້ງ)"/>
+                <Item id="Theme" name="ຊຸດສີ"/>
+                <Item id="Light" name="ແຈ້ງ"/>
+                <Item id="Dark" name="ມືດ"/>
+                <Item id="Open Shortcut Mapper..." name="ເປີດການກຳນົດປຸ່ມລັດ..."/>
+                <Item id="Import Notepad++ Config..." name="ນຳເຂົ້າການຕັ້ງຄ່າ Notepad++..."/>
+                <Item id="Export Shortcuts..." name="ສົ່ງອອກປຸ່ມລັດ..."/>
+                <Item id="Export style theme..." name="ສົ່ງອອກຊຸດສີຮູບແບບ..."/>
+                <Item id="Forget Learned Words" name="ລືມຄຳທີ່ຮຽນແລ້ວ"/>
+                <Item id="Save Current Recorded Macro..." name="ບັນທຶກມາໂຄທີ່ບັນທຶກໄວ້..."/>
+                <Item id="Delete Macro..." name="ລຶບມາໂຄ..."/>
+                <Item id="Delete Run Command..." name="ລຶບຄຳສັ່ງລັນ..."/>
+                <Item id="Manage Plugins..." name="ຈັດການປຼັກອິນ..."/>
+                <Item id="Reload Plugins" name="ໂຫຼດປຼັກອິນຄືນ"/>
+                <Item id="No Plugins Installed" name="ບໍ່ມີປຼັກອິນຕິດຕັ້ງ"/>
+                <Item id="Sort By" name="ຈັດລຳດັບຕາມ"/>
+                <Item id="Recent Window" name="ໜ້າຕ່າງຫຼ້າສຸດ"/>
+                <Item id="Check for Updates..." name="ກວດຫາການອັບເດດ..."/>
+                <Item id="About Neko++" name="ກ່ຽວກັບ Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>
