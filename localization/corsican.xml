@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Corsican (Corsu), imported from Notepad++'s
      corsican.xml by packaging/import-npp-localization.py.
-     341 of 668 labels are translated; the rest read
+     372 of 376 labels are translated; the rest read
      English, which is what a catalog does with a key it does not hold. -->
 <NotepadPlus>
     <Native-Langue name="Corsu" english="Corsican" filename="corsican.xml">
@@ -348,6 +348,112 @@
                 <Item id="Cyan" name="Cianu"/>
                 <Item id="Olive" name="Verde aliva"/>
                 <Item id="Customized" name="Persunalizatu"/>
+                <Item id="Help" name="Aiutu"/>
+                <Item id="Open Containing Folder" name="Apre u cartulare chì u cuntene"/>
+                <Item id="Close Multiple Documents" name="Chjude parechji documenti"/>
+                <Item id="Close All but Active Document" name="Chjude tuttu fora u documentu attivu"/>
+                <Item id="Insert" name="Insirisce"/>
+                <Item id="Date Time" name="Data è ora"/>
+                <Item id="Copy Current Full File path" name="Cupià u percorsu cumpletu di u schedariu attuale"/>
+                <Item id="Convert Case to" name="Cunvertisce maiuscule è minuscule"/>
+                <Item id="Line Operations" name="Operazioni nantu à e linee"/>
+                <Item id="Remove Current Line" name="Toglie a linea attuale"/>
+                <Item id="Comment/Uncomment" name="Cummentà/toglie u cummentu"/>
+                <Item id="Function Completion from File" name="Cumpletamentu di e funzioni da u schedariu"/>
+                <Item id="Document Completion" name="Cumpletamentu di u documentu"/>
+                <Item id="EOL Conversion" name="Cunversione di a fine di linea"/>
+                <Item id="Blank Operations" name="Operazioni nantu à i spazii"/>
+                <Item id="Paste Special" name="Incollà speciale"/>
+                <Item id="On Selection" name="Nantu à a selezzione"/>
+                <Item id="Redact Selection" name="Oscurà a selezzione"/>
+                <Item id="Multi-select All" name="Selezzione multipla di tuttu"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Ignurà maiuscule è parolla sana"/>
+                <Item id="Match Case &amp; Whole Word" name="Distingue maiuscule è parolla sana"/>
+                <Item id="Multi-select Next" name="Selezzione multipla siguente"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Ignurà maiuscule è parolla sana"/>
+                <Item id="Match Case &amp; Whole Word" name="Distingue maiuscule è parolla sana"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Saltà l'attuale è andà à a siguente"/>
+                <Item id="Column Editor: Insert Number..." name="Editore di colonne: insirisce numeri..."/>
+                <Item id="Read-Only in Neko++" name="Solu lettura in Neko++"/>
+                <Item id="Motions" name="Movimenti"/>
+                <Item id="Paragraph Up" name="Paragrafu in sù"/>
+                <Item id="Paragraph Down" name="Paragrafu in ghjò"/>
+                <Item id="Word Part Left" name="Parte di parolla à manca"/>
+                <Item id="Word Part Right" name="Parte di parolla à diritta"/>
+                <Item id="Transpose Lines" name="Scambià e linee"/>
+                <Item id="Insert Form Feed" name="Insirisce un salto di pagina"/>
+                <Item id="Scroll Line Up" name="Scorrì una linea in sù"/>
+                <Item id="Scroll Line Down" name="Scorrì una linea in ghjò"/>
+                <Item id="Scroll Page Up" name="Scorrì una pagina in sù"/>
+                <Item id="Scroll Page Down" name="Scorrì una pagina in ghjò"/>
+                <Item id="Centre the Caret's Line" name="Centrà a linea di u cursore"/>
+                <Item id="Find in Projects..." name="Circà in i prugetti..."/>
+                <Item id="Copy Result Row" name="Cupià a fila di u risultatu"/>
+                <Item id="Copy All Results" name="Cupià tutti i risultati"/>
+                <Item id="Find in These Results" name="Circà in questi risultati"/>
+                <Item id="Replace in This Result" name="Rimpiazzà in stu risultatu"/>
+                <Item id="Style One Token" name="Stile di un token"/>
+                <Item id="Clear Style" name="Toglie u stile"/>
+                <Item id="Jump Up" name="Saltà in sù"/>
+                <Item id="Jump Down" name="Saltà in ghjò"/>
+                <Item id="Copy Styled Text" name="Cupià u testu cù u stile"/>
+                <Item id="Bookmark" name="Marcapagine"/>
+                <Item id="Show Toolbar" name="Mustrà a barra di l'uttensili"/>
+                <Item id="View Current File in" name="Vede u schedariu attuale in"/>
+                <Item id="Show Symbol" name="Mustrà i simboli"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Mustrà i caratteri di cuntrollu è a fine di linea Unicode"/>
+                <Item id="Zoom" name="Zoom"/>
+                <Item id="Move/Clone Current Document" name="Spustà/clonà u documentu attuale"/>
+                <Item id="Next Tab Layout" name="Disposizione d'etichette siguente"/>
+                <Item id="Split Vertically" name="Sparte verticalmente"/>
+                <Item id="Split Horizontally" name="Sparte orizontalmente"/>
+                <Item id="Remove the Split" name="Toglie a spartizione"/>
+                <Item id="Rotate Split" name="Girà a spartizione"/>
+                <Item id="Toggle Current Fold" name="Cambià u piegu attuale"/>
+                <Item id="Fold Level" name="Livellu di piegu"/>
+                <Item id="Unfold Level" name="Livellu di spiegamentu"/>
+                <Item id="Dock Panels" name="Ancorà i pannelli"/>
+                <Item id="Find Results" name="Risultati di ricerca"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sincrunizà u scorrimentu verticale"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sincrunizà u scorrimentu orizontale"/>
+                <Item id="Character sets" name="Insiemi di caratteri"/>
+                <Item id="Arabic" name="Arabu"/>
+                <Item id="Baltic" name="Balticu"/>
+                <Item id="Celtic" name="Celticu"/>
+                <Item id="Cyrillic" name="Cirillicu"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Europa centrale"/>
+                <Item id="Eastern European" name="Europa orientale"/>
+                <Item id="Greek" name="Grecu"/>
+                <Item id="Hebrew" name="Ebraicu"/>
+                <Item id="North European" name="Europa di u nordu"/>
+                <Item id="Thai" name="Tailandese"/>
+                <Item id="Turkish" name="Turcu"/>
+                <Item id="Western European" name="Europa occidentale"/>
+                <Item id="Vietnamese" name="Vietnamita"/>
+                <Item id="User Defined Language" name="Linguaghju definitu da l'utilizatore"/>
+                <Item id="Open Function List folder..." name="Apre u cartulare di a lista di e funzioni..."/>
+                <Item id="Import a Language File..." name="Impurtà un schedariu di lingua..."/>
+                <Item id="Export the Language in Front..." name="Esportà a lingua in prima..."/>
+                <Item id="(none installed)" name="(nisunu installatu)"/>
+                <Item id="Theme" name="Tema"/>
+                <Item id="Light" name="Chjaru"/>
+                <Item id="Dark" name="Scuru"/>
+                <Item id="Open Shortcut Mapper..." name="Apre a mappa di l'accelli..."/>
+                <Item id="Import Notepad++ Config..." name="Impurtà a configurazione di Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Esportà l'accelli..."/>
+                <Item id="Export style theme..." name="Esportà u tema di stili..."/>
+                <Item id="Forget Learned Words" name="Dimenticà e parolle amparate"/>
+                <Item id="Save Current Recorded Macro..." name="Salvà a macro arregistrata..."/>
+                <Item id="Delete Macro..." name="Supprimà a macro..."/>
+                <Item id="Delete Run Command..." name="Supprimà a cumanda d'esecuzione..."/>
+                <Item id="Manage Plugins..." name="Gestisce i plugin..."/>
+                <Item id="Reload Plugins" name="Ricaricà i plugin"/>
+                <Item id="No Plugins Installed" name="Nisunu plugin installatu"/>
+                <Item id="Sort By" name="Ordina per"/>
+                <Item id="Recent Window" name="Finestra recente"/>
+                <Item id="Check for Updates..." name="Verificà l'aghjurnamenti..."/>
+                <Item id="About Neko++" name="À propositu di Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

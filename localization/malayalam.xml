@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Malayalam (Malayalam), imported from Notepad++'s
      malayalam.xml by packaging/import-npp-localization.py.
-     346 of 668 labels are translated; the rest read
+     375 of 420 labels are translated; the rest read
      English, which is what a catalog does with a key it does not hold. -->
 <NotepadPlus>
     <Native-Langue name="Malayalam" english="Malayalam" filename="malayalam.xml">
@@ -353,6 +353,112 @@
                 <Item id="Cyan" name="സിയാൻ"/>
                 <Item id="Olive" name="ഒലീവ്"/>
                 <Item id="Customized" name="ഇഷ്ടാനുസൃതമാക്കിയ"/>
+                <Item id="Help" name="സഹായം"/>
+                <Item id="Open Containing Folder" name="ഫയൽ ഉള്ള ഫോൾഡർ തുറക്കുക"/>
+                <Item id="Close Multiple Documents" name="ഒന്നിലധികം ഡോക്യുമെന്റുകൾ അടയ്ക്കുക"/>
+                <Item id="Close All but Active Document" name="സജീവ ഡോക്യുമെന്റ് ഒഴികെയുള്ളവയെല്ലാം അടയ്ക്കുക"/>
+                <Item id="Insert" name="ചേർക്കുക"/>
+                <Item id="Date Time" name="തീയതിയും സമയവും"/>
+                <Item id="Copy Current Full File path" name="നിലവിലെ ഫയലിന്റെ പൂർണ്ണ പാത പകർത്തുക"/>
+                <Item id="Convert Case to" name="അക്ഷരവലിപ്പം മാറ്റുക"/>
+                <Item id="Line Operations" name="വരി പ്രവർത്തനങ്ങൾ"/>
+                <Item id="Remove Current Line" name="നിലവിലെ വരി നീക്കുക"/>
+                <Item id="Comment/Uncomment" name="കമന്റ്/കമന്റ് നീക്കുക"/>
+                <Item id="Function Completion from File" name="ഫയലിൽ നിന്ന് ഫങ്ഷൻ പൂരണം"/>
+                <Item id="Document Completion" name="ഡോക്യുമെന്റ് പൂരണം"/>
+                <Item id="EOL Conversion" name="വരിഅവസാന മാറ്റം"/>
+                <Item id="Blank Operations" name="ശൂന്യത പ്രവർത്തനങ്ങൾ"/>
+                <Item id="Paste Special" name="പ്രത്യേക ഒട്ടിക്കൽ"/>
+                <Item id="On Selection" name="തിരഞ്ഞെടുത്തതിൽ"/>
+                <Item id="Redact Selection" name="തിരഞ്ഞെടുത്തത് മറയ്ക്കുക"/>
+                <Item id="Multi-select All" name="എല്ലാം ഒന്നിലധികം തിരഞ്ഞെടുക്കുക"/>
+                <Item id="Ignore Case &amp; Whole Word" name="അക്ഷരവലിപ്പവും മുഴുവൻ വാക്കും അവഗണിക്കുക"/>
+                <Item id="Match Case &amp; Whole Word" name="അക്ഷരവലിപ്പവും മുഴുവൻ വാക്കും പൊരുത്തപ്പെടുത്തുക"/>
+                <Item id="Multi-select Next" name="അടുത്തത് ഒന്നിലധികം തിരഞ്ഞെടുക്കുക"/>
+                <Item id="Ignore Case &amp; Whole Word" name="അക്ഷരവലിപ്പവും മുഴുവൻ വാക്കും അവഗണിക്കുക"/>
+                <Item id="Match Case &amp; Whole Word" name="അക്ഷരവലിപ്പവും മുഴുവൻ വാക്കും പൊരുത്തപ്പെടുത്തുക"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="നിലവിലെത് ഒഴിവാക്കി അടുത്തതിലേക്ക് പോകുക"/>
+                <Item id="Column Editor: Insert Number..." name="കോളം എഡിറ്റർ: സംഖ്യകൾ ചേർക്കുക..."/>
+                <Item id="Read-Only in Neko++" name="Neko++-ൽ വായിക്കാൻ മാത്രം"/>
+                <Item id="Motions" name="ചലനങ്ങൾ"/>
+                <Item id="Paragraph Up" name="ഖണ്ഡിക മുകളിലേക്ക്"/>
+                <Item id="Paragraph Down" name="ഖണ്ഡിക താഴേക്ക്"/>
+                <Item id="Word Part Left" name="വാക്കിന്റെ ഭാഗം ഇടത്തേക്ക്"/>
+                <Item id="Word Part Right" name="വാക്കിന്റെ ഭാഗം വലത്തേക്ക്"/>
+                <Item id="Transpose Lines" name="വരികൾ പരസ്പരം മാറ്റുക"/>
+                <Item id="Insert Form Feed" name="പേജ് ബ്രേക്ക് ചേർക്കുക"/>
+                <Item id="Scroll Line Up" name="ഒരു വരി മുകളിലേക്ക് സ്ക്രോൾ ചെയ്യുക"/>
+                <Item id="Scroll Line Down" name="ഒരു വരി താഴേക്ക് സ്ക്രോൾ ചെയ്യുക"/>
+                <Item id="Scroll Page Up" name="ഒരു പേജ് മുകളിലേക്ക് സ്ക്രോൾ ചെയ്യുക"/>
+                <Item id="Scroll Page Down" name="ഒരു പേജ് താഴേക്ക് സ്ക്രോൾ ചെയ്യുക"/>
+                <Item id="Centre the Caret's Line" name="കെയററിന്റെ വരി മധ്യത്തിലാക്കുക"/>
+                <Item id="Find in Projects..." name="പ്രോജക്റ്റുകളിൽ കണ്ടെത്തുക..."/>
+                <Item id="Copy Result Row" name="ഫല വരി പകർത്തുക"/>
+                <Item id="Copy All Results" name="എല്ലാ ഫലങ്ങളും പകർത്തുക"/>
+                <Item id="Find in These Results" name="ഈ ഫലങ്ങളിൽ കണ്ടെത്തുക"/>
+                <Item id="Replace in This Result" name="ഈ ഫലത്തിൽ മാറ്റിസ്ഥാപിക്കുക"/>
+                <Item id="Style One Token" name="ഒരു ടോക്കണിന് ശൈലി"/>
+                <Item id="Clear Style" name="ശൈലി നീക്കുക"/>
+                <Item id="Jump Up" name="മുകളിലേക്ക് ചാടുക"/>
+                <Item id="Jump Down" name="താഴേക്ക് ചാടുക"/>
+                <Item id="Copy Styled Text" name="ശൈലിയുള്ള ടെക്സ്റ്റ് പകർത്തുക"/>
+                <Item id="Bookmark" name="ബുക്ക്മാർക്ക്"/>
+                <Item id="Show Toolbar" name="ടൂൾബാർ കാണിക്കുക"/>
+                <Item id="View Current File in" name="നിലവിലെ ഫയൽ ഇതിൽ കാണുക"/>
+                <Item id="Show Symbol" name="ചിഹ്നങ്ങൾ കാണിക്കുക"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="നിയന്ത്രണ ചിഹ്നങ്ങളും യൂണിക്കോഡ് വരിഅവസാനവും കാണിക്കുക"/>
+                <Item id="Zoom" name="സൂം"/>
+                <Item id="Move/Clone Current Document" name="നിലവിലെ ഡോക്യുമെന്റ് നീക്കുക/പകർപ്പെടുക്കുക"/>
+                <Item id="Next Tab Layout" name="അടുത്ത ടാബ് ക്രമീകരണം"/>
+                <Item id="Split Vertically" name="ലംബമായി വിഭജിക്കുക"/>
+                <Item id="Split Horizontally" name="തിരശ്ചീനമായി വിഭജിക്കുക"/>
+                <Item id="Remove the Split" name="വിഭജനം നീക്കുക"/>
+                <Item id="Rotate Split" name="വിഭജനം തിരിക്കുക"/>
+                <Item id="Toggle Current Fold" name="നിലവിലെ മടക്ക് മാറ്റുക"/>
+                <Item id="Fold Level" name="മടക്ക് നില"/>
+                <Item id="Unfold Level" name="മടക്ക് തുറക്കൽ നില"/>
+                <Item id="Dock Panels" name="പാനലുകൾ ഡോക്ക് ചെയ്യുക"/>
+                <Item id="Find Results" name="തിരയൽ ഫലങ്ങൾ"/>
+                <Item id="Synchronize Vertical Scrolling" name="ലംബ സ്ക്രോൾ ഒരുമിപ്പിക്കുക"/>
+                <Item id="Synchronize Horizontal Scrolling" name="തിരശ്ചീന സ്ക്രോൾ ഒരുമിപ്പിക്കുക"/>
+                <Item id="Character sets" name="അക്ഷര കൂട്ടങ്ങൾ"/>
+                <Item id="Arabic" name="അറബിക്"/>
+                <Item id="Baltic" name="ബാൾട്ടിക്"/>
+                <Item id="Celtic" name="സെൽറ്റിക്"/>
+                <Item id="Cyrillic" name="സിറിലിക്"/>
+                <Item id="Macintosh" name="മാക്കിൻറോഷ്"/>
+                <Item id="Central European" name="മധ്യ യൂറോപ്യൻ"/>
+                <Item id="Eastern European" name="കിഴക്കൻ യൂറോപ്യൻ"/>
+                <Item id="Greek" name="ഗ്രീക്ക്"/>
+                <Item id="Hebrew" name="ഹീബ്രു"/>
+                <Item id="North European" name="വടക്കൻ യൂറോപ്യൻ"/>
+                <Item id="Thai" name="തായ്"/>
+                <Item id="Turkish" name="തുർക്കിഷ്"/>
+                <Item id="Western European" name="പടിഞ്ഞാറൻ യൂറോപ്യൻ"/>
+                <Item id="Vietnamese" name="വിയറ്റ്നാമീസ്"/>
+                <Item id="User Defined Language" name="ഉപയോക്താവ് നിർവചിച്ച ഭാഷ"/>
+                <Item id="Open Function List folder..." name="ഫംഗ്ഷൻ ലിസ്റ്റ് ഫോൾഡർ തുറക്കുക..."/>
+                <Item id="Import a Language File..." name="ഭാഷാ ഫയൽ ഇറക്കുമതി ചെയ്യുക..."/>
+                <Item id="Export the Language in Front..." name="മുൻപിലുള്ള ഭാഷ കയറ്റുമതി ചെയ്യുക..."/>
+                <Item id="(none installed)" name="(ഒന്നും ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല)"/>
+                <Item id="Theme" name="തീം"/>
+                <Item id="Light" name="ഇളം"/>
+                <Item id="Dark" name="ഇരുണ്ട"/>
+                <Item id="Open Shortcut Mapper..." name="കീബോർഡ് കുറുക്കുവഴി മാപ്പർ തുറക്കുക..."/>
+                <Item id="Import Notepad++ Config..." name="Notepad++ ക്രമീകരണം ഇറക്കുമതി ചെയ്യുക..."/>
+                <Item id="Export Shortcuts..." name="കുറുക്കുവഴികൾ കയറ്റുമതി ചെയ്യുക..."/>
+                <Item id="Export style theme..." name="ശൈലി തീം കയറ്റുമതി ചെയ്യുക..."/>
+                <Item id="Forget Learned Words" name="പഠിച്ച വാക്കുകൾ മറക്കുക"/>
+                <Item id="Save Current Recorded Macro..." name="ഇപ്പോൾ റെക്കോർഡ് ചെയ്ത മാക്രോ സംരക്ഷിക്കുക..."/>
+                <Item id="Delete Macro..." name="മാക്രോ നീക്കുക..."/>
+                <Item id="Delete Run Command..." name="റൺ കമാൻഡ് നീക്കുക..."/>
+                <Item id="Manage Plugins..." name="പ്ലഗിനുകൾ കൈകാര്യം ചെയ്യുക..."/>
+                <Item id="Reload Plugins" name="പ്ലഗിനുകൾ വീണ്ടും ലോഡ് ചെയ്യുക"/>
+                <Item id="No Plugins Installed" name="പ്ലഗിനുകൾ ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല"/>
+                <Item id="Sort By" name="ഇതനുസരിച്ച് അടുക്കുക"/>
+                <Item id="Recent Window" name="സമീപകാല വിൻഡോ"/>
+                <Item id="Check for Updates..." name="അപ്ഡേറ്റുകൾ പരിശോധിക്കുക..."/>
+                <Item id="About Neko++" name="Neko++-നെക്കുറിച്ച്"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Bulgarian (Български), imported from Notepad++'s
      bulgarian.xml by packaging/import-npp-localization.py.
-     338 of 668 labels are translated; the rest read
+     372 of 376 labels are translated; the rest read
      English, which is what a catalog does with a key it does not hold. -->
 <NotepadPlus>
     <Native-Langue name="Български" english="Bulgarian" filename="bulgarian.xml">
@@ -345,6 +345,112 @@
                 <Item id="Cyan" name="Синьо-зелен"/>
                 <Item id="Olive" name="Маслинов"/>
                 <Item id="Customized" name="Цветове по избор"/>
+                <Item id="Help" name="Помощ"/>
+                <Item id="Open Containing Folder" name="Отваряне на папката, която го съдържа"/>
+                <Item id="Close Multiple Documents" name="Затваряне на няколко документа"/>
+                <Item id="Close All but Active Document" name="Затваряне на всички без активния документ"/>
+                <Item id="Insert" name="Вмъкване"/>
+                <Item id="Date Time" name="Дата и час"/>
+                <Item id="Copy Current Full File path" name="Копиране на пълния път до текущия файл"/>
+                <Item id="Convert Case to" name="Промяна на регистъра"/>
+                <Item id="Line Operations" name="Операции с редове"/>
+                <Item id="Remove Current Line" name="Изтриване на текущия ред"/>
+                <Item id="Comment/Uncomment" name="Коментар/премахване на коментар"/>
+                <Item id="Function Completion from File" name="Допълване на функции от файл"/>
+                <Item id="Document Completion" name="Допълване на документа"/>
+                <Item id="EOL Conversion" name="Преобразуване на края на реда"/>
+                <Item id="Blank Operations" name="Операции с интервали"/>
+                <Item id="Paste Special" name="Специално поставяне"/>
+                <Item id="On Selection" name="Върху селекцията"/>
+                <Item id="Redact Selection" name="Скриване на селекцията"/>
+                <Item id="Multi-select All" name="Множествен избор на всичко"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Без значение на регистъра и цяла дума"/>
+                <Item id="Match Case &amp; Whole Word" name="Със значение на регистъра и цяла дума"/>
+                <Item id="Multi-select Next" name="Следващ множествен избор"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Без значение на регистъра и цяла дума"/>
+                <Item id="Match Case &amp; Whole Word" name="Със значение на регистъра и цяла дума"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Пропускане на текущия и преминаване към следващия"/>
+                <Item id="Column Editor: Insert Number..." name="Редактор на колони: вмъкване на числа..."/>
+                <Item id="Read-Only in Neko++" name="Само за четене в Neko++"/>
+                <Item id="Motions" name="Движения"/>
+                <Item id="Paragraph Up" name="Абзац нагоре"/>
+                <Item id="Paragraph Down" name="Абзац надолу"/>
+                <Item id="Word Part Left" name="Част от думата наляво"/>
+                <Item id="Word Part Right" name="Част от думата надясно"/>
+                <Item id="Transpose Lines" name="Размяна на редове"/>
+                <Item id="Insert Form Feed" name="Вмъкване на разделител на страница"/>
+                <Item id="Scroll Line Up" name="Превъртане с един ред нагоре"/>
+                <Item id="Scroll Line Down" name="Превъртане с един ред надолу"/>
+                <Item id="Scroll Page Up" name="Превъртане със страница нагоре"/>
+                <Item id="Scroll Page Down" name="Превъртане със страница надолу"/>
+                <Item id="Centre the Caret's Line" name="Центриране на реда с курсора"/>
+                <Item id="Find in Projects..." name="Търсене в проектите..."/>
+                <Item id="Copy Result Row" name="Копиране на реда с резултат"/>
+                <Item id="Copy All Results" name="Копиране на всички резултати"/>
+                <Item id="Find in These Results" name="Търсене в тези резултати"/>
+                <Item id="Replace in This Result" name="Замяна в този резултат"/>
+                <Item id="Style One Token" name="Стил на един токен"/>
+                <Item id="Clear Style" name="Изчистване на стила"/>
+                <Item id="Jump Up" name="Скок нагоре"/>
+                <Item id="Jump Down" name="Скок надолу"/>
+                <Item id="Copy Styled Text" name="Копиране на форматиран текст"/>
+                <Item id="Bookmark" name="Отметка"/>
+                <Item id="Show Toolbar" name="Показване на лентата с инструменти"/>
+                <Item id="View Current File in" name="Преглед на текущия файл в"/>
+                <Item id="Show Symbol" name="Показване на символите"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Показване на управляващите знаци и Unicode края на реда"/>
+                <Item id="Zoom" name="Мащаб"/>
+                <Item id="Move/Clone Current Document" name="Преместване/клониране на текущия документ"/>
+                <Item id="Next Tab Layout" name="Следващо подреждане на разделите"/>
+                <Item id="Split Vertically" name="Разделяне вертикално"/>
+                <Item id="Split Horizontally" name="Разделяне хоризонтално"/>
+                <Item id="Remove the Split" name="Премахване на разделянето"/>
+                <Item id="Rotate Split" name="Завъртане на разделянето"/>
+                <Item id="Toggle Current Fold" name="Превключване на текущото свиване"/>
+                <Item id="Fold Level" name="Ниво на свиване"/>
+                <Item id="Unfold Level" name="Ниво на разгъване"/>
+                <Item id="Dock Panels" name="Закрепване на панелите"/>
+                <Item id="Find Results" name="Резултати от търсенето"/>
+                <Item id="Synchronize Vertical Scrolling" name="Синхронизиране на вертикалното превъртане"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Синхронизиране на хоризонталното превъртане"/>
+                <Item id="Character sets" name="Набори от знаци"/>
+                <Item id="Arabic" name="Арабски"/>
+                <Item id="Baltic" name="Балтийски"/>
+                <Item id="Celtic" name="Келтски"/>
+                <Item id="Cyrillic" name="Кирилица"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Централноевропейски"/>
+                <Item id="Eastern European" name="Източноевропейски"/>
+                <Item id="Greek" name="Гръцки"/>
+                <Item id="Hebrew" name="Иврит"/>
+                <Item id="North European" name="Северноевропейски"/>
+                <Item id="Thai" name="Тайски"/>
+                <Item id="Turkish" name="Турски"/>
+                <Item id="Western European" name="Западноевропейски"/>
+                <Item id="Vietnamese" name="Виетнамски"/>
+                <Item id="User Defined Language" name="Потребителски дефиниран език"/>
+                <Item id="Open Function List folder..." name="Отваряне на папката на списъка с функции..."/>
+                <Item id="Import a Language File..." name="Внасяне на езиков файл..."/>
+                <Item id="Export the Language in Front..." name="Изнасяне на езика отпред..."/>
+                <Item id="(none installed)" name="(няма инсталирани)"/>
+                <Item id="Theme" name="Тема"/>
+                <Item id="Light" name="Светла"/>
+                <Item id="Dark" name="Тъмна"/>
+                <Item id="Open Shortcut Mapper..." name="Отваряне на настройката на клавишните комбинации..."/>
+                <Item id="Import Notepad++ Config..." name="Внасяне на конфигурация от Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Изнасяне на клавишните комбинации..."/>
+                <Item id="Export style theme..." name="Изнасяне на темата на стиловете..."/>
+                <Item id="Forget Learned Words" name="Забравяне на научените думи"/>
+                <Item id="Save Current Recorded Macro..." name="Запазване на записания макрос..."/>
+                <Item id="Delete Macro..." name="Изтриване на макрос..."/>
+                <Item id="Delete Run Command..." name="Изтриване на команда за изпълнение..."/>
+                <Item id="Manage Plugins..." name="Управление на добавките..."/>
+                <Item id="Reload Plugins" name="Презареждане на добавките"/>
+                <Item id="No Plugins Installed" name="Няма инсталирани добавки"/>
+                <Item id="Sort By" name="Подреждане по"/>
+                <Item id="Recent Window" name="Последен прозорец"/>
+                <Item id="Check for Updates..." name="Проверка за обновления..."/>
+                <Item id="About Neko++" name="Относно Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>
