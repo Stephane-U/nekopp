@@ -1716,7 +1716,21 @@ pub fn languages() -> Vec<&'static str> {
 ///
 /// An empty search is the whole list rather than none of it, so the caller can
 /// pass a freshly opened dialog's empty string straight in.
-pub fn rows_matching(search: &str, translated: impl Fn(Row) -> String) -> Vec<Row> {
+///
+/// `offers` is the words a row is about rather than the word it is called: the
+/// face the `Font Family` row would let you pick, the translations behind
+/// `Language`, the number a row stands at. A reader hunting for Swahili types
+/// Swahili, and a search that answered only the row's own name would hide the
+/// one row that has it -- the value in force is `English`, which is the wrong
+/// word to match. It is deliberately not every entry of every list: `GraphQL`
+/// lives in the document-language list, and a search for `gra` that answered
+/// with that row as well as the `Grain` switch would be a search that stopped
+/// narrowing.
+pub fn rows_matching(
+    search: &str,
+    translated: impl Fn(Row) -> String,
+    offers: impl Fn(Row) -> String,
+) -> Vec<Row> {
     let needle = search.trim().to_lowercase();
     if needle.is_empty() {
         return Row::ALL.to_vec();
@@ -1727,6 +1741,7 @@ pub fn rows_matching(search: &str, translated: impl Fn(Row) -> String) -> Vec<Ro
         .filter(|row| {
             row.label().to_lowercase().contains(&needle)
                 || translated(*row).to_lowercase().contains(&needle)
+                || offers(*row).to_lowercase().contains(&needle)
         })
         .collect()
 }
@@ -3090,18 +3105,41 @@ mod tests {
             Row::Theme => "Thème".to_string(),
             other => other.label().to_string(),
         };
-        assert_eq!(rows_matching("thème", french), vec![Row::Theme]);
+        let none = |_: Row| String::new();
+        assert_eq!(rows_matching("thème", french, none), vec![Row::Theme]);
         // And the English spelling finds it in the same dialog, so a reader who
         // swapped language mid-search is not left with an empty list. `Theme
         // Fade` answers to the same word, which is the right answer: both rows
         // are about the palette.
-        let found = rows_matching("theme", french);
+        let found = rows_matching("theme", french, none);
         assert!(found.contains(&Row::Theme), "{found:?}");
         assert!(found.contains(&Row::ThemeFade), "{found:?}");
         // Fewer letters, more rows; nothing typed, all of them.
-        assert!(rows_matching("fo", french).len() > 1);
-        assert_eq!(rows_matching("   ", french), Row::ALL.to_vec());
-        assert!(rows_matching("zzzz", french).is_empty());
+        assert!(rows_matching("fo", french, none).len() > 1);
+        assert_eq!(rows_matching("   ", french, none), Row::ALL.to_vec());
+        assert!(rows_matching("zzzz", french, none).is_empty());
+    }
+
+    #[test]
+    fn the_search_reaches_the_values_a_row_offers() {
+        // The report that started this: `swa` in the search box answered
+        // nothing and took the Language row away, because the row's label says
+        // `Language` and the value in force said `English`. The translations it
+        // *offers* are the words the reader has in mind.
+        let labels = |row: Row| row.label().to_string();
+        let offers = |row: Row| match row {
+            Row::Language => "English Swahili Kiswahili French".to_string(),
+            Row::FontFamily => "Monospace DejaVu Sans Mono".to_string(),
+            _ => String::new(),
+        };
+        assert_eq!(rows_matching("swahili", labels, offers), vec![Row::Language]);
+        assert_eq!(
+            rows_matching("mono", labels, offers),
+            vec![Row::FontFamily],
+            "the face the row would let you pick"
+        );
+        // And a word no row holds is still nothing, so the filter still filters.
+        assert!(rows_matching("zzzz", labels, offers).is_empty());
     }
 
     #[test]

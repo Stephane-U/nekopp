@@ -368,10 +368,27 @@ impl Prefs {
     /// Rebuilds the list on offer and puts the highlight back at its top.
     fn refilter_rows(&mut self) {
         let catalog = &self.catalog;
-        let visible = nn_shared::prefs::rows_matching(&self.search, |row| match catalog {
-            Some(catalog) => catalog.tr(row.label()).to_string(),
-            None => row.label().to_string(),
-        });
+        // The words a row's list is made of as well as its label: a reader
+        // hunting for the Swahili translation types Swahili, and the row that
+        // offers it is called `Language`.
+        let offers = |row: Row| {
+            let mut words = String::new();
+            if row == Row::Language {
+                for (_, label) in &self.languages {
+                    words.push_str(label);
+                    words.push(' ');
+                }
+            }
+            words
+        };
+        let visible = nn_shared::prefs::rows_matching(
+            &self.search,
+            |row| match catalog {
+                Some(catalog) => catalog.tr(row.label()).to_string(),
+                None => row.label().to_string(),
+            },
+            offers,
+        );
         self.visible = visible;
         self.selected = 0;
     }
@@ -919,6 +936,26 @@ mod tests {
         assert_eq!(settings.theme, before, "an escape wrote a value");
         // The dialog is still up: one escape closes the list, not both.
         assert!(prefs.is_open());
+    }
+
+    #[test]
+    fn the_search_finds_a_language_by_the_name_it_offers() {
+        // The same fault the window had: the row is called `Language` and the
+        // value in force is `English`, so `swa` answered nothing until the
+        // translations the row offers were words the search looked in.
+        let mut prefs = dialog();
+        prefs.set_languages(&[Language {
+            name: "Kiswahili".to_string(),
+            english: "Swahili".to_string(),
+            file: "swahili.xml".to_string(),
+        }]);
+        prefs.search_type("swa");
+        assert_eq!(prefs.rows_on_offer(), [Row::Language]);
+        prefs.search_backspace();
+        prefs.search_backspace();
+        prefs.search_backspace();
+        prefs.search_type("zzz");
+        assert!(prefs.rows_on_offer().is_empty());
     }
 
     #[test]

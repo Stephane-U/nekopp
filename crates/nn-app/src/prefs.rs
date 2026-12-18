@@ -1231,8 +1231,41 @@ impl Preferences {
     /// one the letters just took away, and a highlight left on a row that is no
     /// longer there would be a dialog with no lit row at all.
     fn refilter_rows(&mut self) {
-        let mut visible =
-            nn_shared::prefs::rows_matching(&self.search, |row| self.tr(row.label()).to_string());
+        // The words a row is about on top of the word it is called: a reader
+        // looking for the Swahili translation types Swahili and not `Language`,
+        // and the value in force is `English`, so a search of labels and values
+        // alone answered nothing and took the row away. The two long lists are
+        // the ones whose value says nothing about what they hold; a short one,
+        // like the three line endings, is reached by its row's own name.
+        let offers = |row: Row| {
+            let mut words =
+                nn_shared::prefs::value_of(&self.settings, row, self.languages(), &|english| {
+                    self.tr(english).to_string()
+                });
+            let mut add = |word: &str| {
+                words.push(' ');
+                words.push_str(word);
+            };
+            match row {
+                Row::Language => {
+                    for (_, label) in self.languages() {
+                        add(label);
+                    }
+                }
+                Row::FontFamily => {
+                    for face in &self.faces {
+                        add(face);
+                    }
+                }
+                _ => {}
+            }
+            words
+        };
+        let mut visible = nn_shared::prefs::rows_matching(
+            &self.search,
+            |row| self.tr(row.label()).to_string(),
+            offers,
+        );
         visible.retain(|row| self.is_offered(*row));
         // A letter that changes nothing is not a change of scene: only a list
         // that lost or gained a row has two states to dissolve between.
@@ -2391,6 +2424,39 @@ mod tests {
         assert!(prefs.sfx_showing());
         prefs.close();
         assert!(!prefs.sfx_showing());
+    }
+
+    #[test]
+    fn the_search_finds_a_language_by_the_name_it_offers() {
+        // `swa` used to answer nothing and take the Language row away: the row
+        // is called `Language` and the value in force is `English`, so neither
+        // word holds the translation the reader is looking for.
+        let mut prefs = dialog();
+        prefs.set_viewport(1000.0, 3000.0);
+        prefs.set_languages(&crate::i18n::Catalog::languages(&[
+            nn_shared::i18n::source_localization(),
+        ]));
+        open_full(&mut prefs);
+        assert!(prefs.search_type("swahili"));
+        assert_eq!(prefs.rows_on_offer(), vec![Row::Language]);
+        // The other way round: the face a row would let you pick is a word it
+        // answers to, and so is a value that is not a list at all.
+        prefs.faces = vec![
+            nn_shared::settings::MONOSPACE.to_string(),
+            "DejaVu Sans Mono".to_string(),
+        ];
+        assert!(prefs.clear_search());
+        assert!(prefs.search_type("dejavu"));
+        assert_eq!(prefs.rows_on_offer(), vec![Row::FontFamily]);
+        // A short list is reached by its row's own name rather than by every
+        // word in it: `gra` still means the grain switch, not the document
+        // languages whose list holds GraphQL.
+        assert!(prefs.clear_search());
+        assert!(prefs.search_type("gra"));
+        assert_eq!(prefs.rows_on_offer(), vec![Row::Grain]);
+        assert!(prefs.clear_search());
+        assert!(prefs.search_type("zzz"));
+        assert!(prefs.rows_on_offer().is_empty());
     }
 
     #[test]
