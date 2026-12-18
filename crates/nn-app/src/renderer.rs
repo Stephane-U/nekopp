@@ -1194,6 +1194,10 @@ impl Renderer {
         self.chrome.begin();
         self.glyphs.begin();
         self.glass.begin();
+        // Where the dropdowns have to fit: the renderer is the only thing that
+        // knows the surface's height, and the menu's hit tests read it back
+        // between frames.
+        menu.set_window_height(height);
         menu.prepare(&mut self.font_system);
         for pane in panes.iter_mut() {
             pane.tabs.prepare(&mut self.font_system);

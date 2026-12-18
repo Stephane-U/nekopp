@@ -145,6 +145,17 @@ pub struct MenuBar {
     buttons: bool,
     /// The button the pointer is over, if any.
     hover_button: Option<usize>,
+    /// The height of the window the dropdowns are drawn in, in pixels.
+    ///
+    /// A dropdown whose top was worked out from the row it hangs off runs off
+    /// the bottom of the window when that row is near it: the `S` group of the
+    /// Languages submenu opened on its own last visible row and the languages
+    /// after `Serbian Cyrillic` -- Swahili among them -- were drawn below the
+    /// glass. Every panel is lifted until its last row is inside this height.
+    ///
+    /// Infinite until a frame says otherwise, so the arithmetic of a menu with
+    /// no window around it -- a test -- is the arithmetic it always had.
+    window_height: f32,
     /// Shaped glyphs for [`MENU_BUTTONS`], in its order.
     button_glyphs: Vec<Buffer>,
     /// The plugins the Plugins menu was last built from.
@@ -168,6 +179,8 @@ const COLUMN_GAP: f32 = 24.0;
 const ARROW_COLUMN: f32 = 14.0;
 /// How far a submenu overlaps the panel it came from.
 const PANEL_OVERLAP: f32 = 4.0;
+/// The gap a lifted panel keeps from the bottom of the window.
+const PANEL_MARGIN: f32 = 2.0;
 /// The glyph on a row that opens a submenu.
 ///
 /// U+25B8, which Noto Sans Mono has. A `>` would have been safe in any font and
@@ -390,6 +403,7 @@ impl MenuBar {
             catalog: None,
             buttons: true,
             hover_button: None,
+            window_height: f32::INFINITY,
             button_glyphs: Vec::new(),
             plugins: Vec::new(),
             shaped: false,
@@ -865,6 +879,18 @@ impl MenuBar {
     /// Everything that draws or hit-tests a dropdown goes through this, so the
     /// background, the labels and the pointer cannot disagree about where a panel
     /// is -- which is the bug a second copy of the arithmetic always produces.
+    /// Says how tall the window is, in pixels, so a dropdown that would hang
+    /// off the bottom can be lifted.
+    ///
+    /// Told once a frame by the renderer, which is the only thing that knows the
+    /// surface's height, and read by the hit tests in between: a press is
+    /// answered against the geometry of the last frame, which is the geometry
+    /// the reader is looking at.
+    pub fn set_window_height(&mut self, height: f32) {
+        self.window_height = height;
+    }
+
+    /// Where each open panel sits, outermost first.
     fn panels(&self, width: f32, line_height: f32) -> Vec<Panel> {
         let mut out = Vec::with_capacity(1 + self.path.len());
         let Some(index) = self.open else {
@@ -897,9 +923,18 @@ impl MenuBar {
                 // every desktop menu does at the edge of the screen.
                 left = (parent.left - panel_width + PANEL_OVERLAP).max(0.0);
             }
+            // Hangs off its row, then lifted until its own last row is inside
+            // the window: a submenu opened from the bottom of a long list used
+            // to be drawn past the edge, where the rows after the cut could not
+            // be read or reached.
+            let mut top = parent.top + 1.0 + row as f32 * row_height - PANEL_OVERLAP;
+            if self.window_height.is_finite() {
+                let lowest = self.window_height - panel_height - PANEL_MARGIN;
+                top = top.min(lowest.max(self.height(line_height) + 1.0));
+            }
             out.push(Panel {
                 left,
-                top: parent.top + 1.0 + row as f32 * row_height - PANEL_OVERLAP,
+                top,
                 width: panel_width,
                 height: panel_height,
             });
@@ -1784,6 +1819,41 @@ mod tests {
         assert_eq!(rows[0].items[1].children[0].label, "Explorer");
         assert!(rows[0].items[1].children[1].separator);
         assert!(rows[0].items[0].children.is_empty());
+    }
+
+    #[test]
+    fn a_submenu_near_the_bottom_is_lifted_inside_the_window() {
+        // The `S` group of Settings > Languages opened on its own last visible
+        // row and every language after the fourth was drawn under the edge of
+        // the glass -- Swahili among them, which is how it came to be reported
+        // as missing.
+        let mut bar = submenu_bar();
+        bar.open_menu(0);
+        let y = row_y(&bar, 1, 20.0);
+        bar.hover_at(20.0, y, 20.0, 900.0);
+        assert_eq!(bar.depth(), 1);
+        // No window told, the submenu hangs off its row: the arithmetic is the
+        // one it always had.
+        let open = bar.panels(900.0, 20.0);
+        assert!(open[1].top > open[0].top);
+
+        // A window barely taller than the first panel, so the submenu cannot
+        // hang: its last row has to be inside the glass, and its top can never
+        // be above the bar it belongs to.
+        let height = 40.0 + 2.0 * (20.0 + ROW_EXTRA) + 40.0;
+        bar.set_window_height(height);
+        let lifted = bar.panels(900.0, 20.0);
+        assert_eq!(lifted[0].top, open[0].top, "the top panel opens where it did");
+        assert!(
+            lifted[1].top + lifted[1].height <= height - PANEL_MARGIN + 0.01,
+            "{} + {} is below {height}",
+            lifted[1].top,
+            lifted[1].height
+        );
+        assert!(
+            lifted[1].top >= bar.height(20.0),
+            "a submenu lifted above the bar would cover it"
+        );
     }
 
     #[test]
