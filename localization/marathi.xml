@@ -475,7 +475,7 @@
                 <Item id="Direction" name="दिशा"/>
                 <Item id="Disabled" name="अक्षम"/>
                 <Item id="Don't Save" name="जतन करू नका"/>
-                <Item id="Down" name="Down"/>
+                <Item id="Down" name="खाली"/>
                 <Item id="Edge Background" name="काठाची पार्श्वभूमी"/>
                 <Item id="Effects..." name="परिणाम..."/>
                 <Item id="Enabled" name="सक्षम"/>
@@ -601,7 +601,7 @@
                 <Item id="Tilted Panels" name="कललेले पॅनेल"/>
                 <Item id="Toolbar" name="साधनपट्टी"/>
                 <Item id="Toolbar Buttons" name="साधनपट्टीचे बटण"/>
-                <Item id="Up" name="Up"/>
+                <Item id="Up" name="वर"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter उघडा  Esc बंद"/>
                 <Item id="Verbose" name="तपशीलवार"/>

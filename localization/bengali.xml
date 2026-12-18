@@ -478,7 +478,7 @@
                 <Item id="Direction" name="দিক"/>
                 <Item id="Disabled" name="নিষ্ক্রিয়"/>
                 <Item id="Don't Save" name="সংরক্ষণ করবেন না"/>
-                <Item id="Down" name="Down"/>
+                <Item id="Down" name="নিচে"/>
                 <Item id="Edge Background" name="প্রান্তের পটভূমি"/>
                 <Item id="Effects..." name="প্রভাব..."/>
                 <Item id="Enabled" name="সক্রিয়"/>
@@ -602,7 +602,7 @@
                 <Item id="Tilted Panels" name="ঢালু প্যানেল"/>
                 <Item id="Toolbar" name="সরঞ্জামদণ্ড"/>
                 <Item id="Toolbar Buttons" name="সরঞ্জামদণ্ডের বোতাম"/>
-                <Item id="Up" name="Up"/>
+                <Item id="Up" name="উপরে"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter খুলুন  Esc বন্ধ"/>
                 <Item id="Verbose" name="বিস্তারিত"/>

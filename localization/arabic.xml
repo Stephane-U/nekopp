@@ -254,7 +254,7 @@
                 <Item id="Up" name="أعلى"/>
                 <Item id="Down" name="أسفل"/>
                 <Item id="Normal" name="عادي"/>
-                <Item id="Regular expression" name="Regular expression"/>
+                <Item id="Regular expression" name="تعبير نمطي"/>
                 <Item id="Cancel" name="إلغاء"/>
                 <Item id="Update Silently" name="التحديث بشكل صامت"/>
                 <Item id="Custom Backup Directory" name="الدليل المخصص للنسخ الاحتياطي"/>

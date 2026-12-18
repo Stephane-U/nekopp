@@ -470,7 +470,6 @@
                 <Item id="Panel Transition" name="Paneelin siirtymä"/>
                 <Item id="Fade" name="Häivytys"/>
                 <Item id="Slide" name="Liuku"/>
-                <Item id="Zoom" name="Zoom"/>
                 <Item id="Visual Effects" name="Visuaaliset tehosteet"/>
                 <Item id="Window Opacity" name="Ikkunan peittävyys"/>
                 <Item id="Panel Shadows" name="Paneelien varjot"/>

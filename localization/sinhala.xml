@@ -476,7 +476,7 @@
                 <Item id="Direction" name="දිශාව"/>
                 <Item id="Disabled" name="අබලයි"/>
                 <Item id="Don't Save" name="සුරකින්න එපා"/>
-                <Item id="Down" name="Down"/>
+                <Item id="Down" name="පහළට"/>
                 <Item id="Edge Background" name="අද්දර පසුබිම"/>
                 <Item id="Effects..." name="ප්‍රභාව..."/>
                 <Item id="Enabled" name="සක්‍රීයයි"/>
@@ -601,7 +601,7 @@
                 <Item id="Tilted Panels" name="ඇල වූ පැනල"/>
                 <Item id="Toolbar" name="මෙවලම් තීරුව"/>
                 <Item id="Toolbar Buttons" name="මෙවලම් තීරු බොත්තම්"/>
-                <Item id="Up" name="Up"/>
+                <Item id="Up" name="ඉහළට"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter විවෘත  Esc වසන්න"/>
                 <Item id="Verbose" name="විස්තර සහිත"/>

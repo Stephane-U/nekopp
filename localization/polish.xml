@@ -437,7 +437,7 @@
                 <Item id="A GPU-rendered text editor" name="Edytor tekstu renderowany przez GPU"/>
                 <Item id="software rendering, expect a slower frame rate" name="renderowanie programowe, spodziewaj się mniejszej liczby klatek"/>
                 <Item id="Export to:" name="Eksportuj do:"/>
-                <Item id="Folder:" name="Folder:"/>
+                <Item id="Folder:" name="Katalog:"/>
                 <Item id="Date time format:" name="Format daty i czasu:"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Góra/Dół  Lewo/Prawo  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Góra/Dół  Lewo/Prawo  Enter otwórz  Esc zamknij"/>

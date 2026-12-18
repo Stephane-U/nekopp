@@ -10,7 +10,7 @@
                 <Item id="Edit" name="دەستكاری"/>
                 <Item id="Search" name="گەڕان"/>
                 <Item id="View" name="بینین"/>
-                <Item id="Encoding" name="Encoding"/>
+                <Item id="Encoding" name="کۆدکردن"/>
                 <Item id="Language" name="زمانەكان"/>
                 <Item id="Settings" name="ڕێكخستنەكان"/>
                 <Item id="Tools" name="ئامرازەكان"/>
@@ -47,7 +47,7 @@
                 <Item id="Replace..." name="گۆڕین..."/>
                 <Item id="Find in Files..." name="Find in Files"/>
                 <Item id="Replace in Files..." name="گۆڕین لە پەڕگە"/>
-                <Item id="Incremental Search" name="Incremental Search"/>
+                <Item id="Incremental Search" name="گەڕانی وردەوردە"/>
                 <Item id="Go to..." name="بڕۆ بۆ..."/>
                 <Item id="Select and Find Next" name="دەستنیشانكردن لەگەڵ گەڕان لە داهاتوو"/>
                 <Item id="Select and Find Previous" name="دەستنیشانكردن لەگەڵ گەڕان لە پێشوو"/>
@@ -149,16 +149,16 @@
                 <Item id="Search Mode" name="شێوازی گەڕان"/>
                 <Item id="Transparency" name="ڕوونی"/>
                 <Item id="Always" name="هەمیشە"/>
-                <Item id="Match whole word only" name="Match whole word only"/>
-                <Item id="Match case" name="Match case"/>
-                <Item id="Wrap around" name="Wrap around"/>
+                <Item id="Match whole word only" name="تەنها گونجاندنی وشەی تەواو"/>
+                <Item id="Match case" name="گونجاندنی گەورە و بچووکی پیت"/>
+                <Item id="Wrap around" name="بە دەوردا بگەڕێوە"/>
                 <Item id="In selection" name="لە دیاریكردن"/>
                 <Item id="Bookmark line" name="نیشانكردنی هێل"/>
-                <Item id=". matches newline" name=". matches newline"/>
+                <Item id=". matches newline" name=". لەگەڵ هێڵی نوێ دەگونجێت"/>
                 <Item id="Up" name="سەرەوە"/>
                 <Item id="Down" name="خوارەوە"/>
                 <Item id="Normal" name="ئاسایی"/>
-                <Item id="Regular expression" name="Regular expression"/>
+                <Item id="Regular expression" name="دەربڕینی ئاسایی"/>
                 <Item id="Cancel" name="هه‌ڵوه‌شاندنه‌وه"/>
                 <Item id="Update Silently" name="Update silently"/>
                 <Item id="Help" name="یارمەتی"/>

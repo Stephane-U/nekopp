@@ -40,8 +40,8 @@
                 <Item id="Select All" name="Roghnaigh uile"/>
                 <Item id="Move Up Current Line" name="Bog suas Current Line"/>
                 <Item id="Move Down Current Line" name="Bog síos Current Line"/>
-                <Item id="UPPERCASE" name="UPPERCASE"/>
-                <Item id="lowercase" name="lowercase"/>
+                <Item id="UPPERCASE" name="CEANNLITREACHA"/>
+                <Item id="lowercase" name="litreacha beaga"/>
                 <Item id="Proper Case" name="Cás teidil"/>
                 <Item id="Sentence case" name="Cás abairte"/>
                 <Item id="Find..." name="Aimsigh..."/>

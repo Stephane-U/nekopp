@@ -176,7 +176,7 @@
                 <Item id="Always" name="Simpri"/>
                 <Item id="Match whole word only" name="Cjate dome peraulis intiris"/>
                 <Item id="Match case" name="Maiuscul/Minuscul"/>
-                <Item id="Wrap around" name="Wrap around"/>
+                <Item id="Wrap around" name="Torne al inizi"/>
                 <Item id="In selection" name="Te selezion"/>
                 <Item id="Bookmark line" name="Segne la rie"/>
                 <Item id="Purge for each search" name="Nete a ogni ricercje"/>
@@ -475,7 +475,7 @@
                 <Item id="Direction" name="Direzion"/>
                 <Item id="Disabled" name="Disabilitât"/>
                 <Item id="Don't Save" name="No salvâ"/>
-                <Item id="Down" name="Down"/>
+                <Item id="Down" name="Jù"/>
                 <Item id="Edge Background" name="Fondâl dal ôr"/>
                 <Item id="Effects..." name="Efets..."/>
                 <Item id="Enabled" name="Abilitât"/>
@@ -600,7 +600,7 @@
                 <Item id="Tilted Panels" name="Panels inclinâts"/>
                 <Item id="Toolbar" name="Sbare dai imprescj"/>
                 <Item id="Toolbar Buttons" name="Botons de la sbare dai imprescj"/>
-                <Item id="Up" name="Up"/>
+                <Item id="Up" name="Sù"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter vierç  Esc siere"/>
                 <Item id="Verbose" name="Detaiât"/>

@@ -472,7 +472,7 @@
                 <Item id="Direction" name="Direción"/>
                 <Item id="Disabled" name="Desativau"/>
                 <Item id="Don't Save" name="Nu guardal"/>
-                <Item id="Down" name="Down"/>
+                <Item id="Down" name="Embahu"/>
                 <Item id="Edge Background" name="Fondu la orilla"/>
                 <Item id="Effects..." name="Efeutus..."/>
                 <Item id="Enabled" name="Ativau"/>
@@ -599,7 +599,7 @@
                 <Item id="Tilted Panels" name="Panelis inclinaus"/>
                 <Item id="Toolbar" name="Barra de ferramientas"/>
                 <Item id="Toolbar Buttons" name="Botones de la barra de ferramientas"/>
-                <Item id="Up" name="Up"/>
+                <Item id="Up" name="Zimará"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter abril  Esc fechal"/>
                 <Item id="Verbose" name="Detallau"/>

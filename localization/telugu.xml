@@ -476,7 +476,7 @@
                 <Item id="Direction" name="దిశ"/>
                 <Item id="Disabled" name="నిష్క్రియం"/>
                 <Item id="Don't Save" name="భద్రపరచవద్దు"/>
-                <Item id="Down" name="Down"/>
+                <Item id="Down" name="కిందకి"/>
                 <Item id="Edge Background" name="అంచు నేపథ్యం"/>
                 <Item id="Effects..." name="ప్రభావాలు..."/>
                 <Item id="Enabled" name="క్రియాశీలం"/>
@@ -601,7 +601,7 @@
                 <Item id="Tilted Panels" name="వాలు ప్యానెల్‌లు"/>
                 <Item id="Toolbar" name="సాధన పట్టీ"/>
                 <Item id="Toolbar Buttons" name="సాధన పట్టీ బటన్‌లు"/>
-                <Item id="Up" name="Up"/>
+                <Item id="Up" name="పైకి"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter తెరువు  Esc మూసివేయి"/>
                 <Item id="Verbose" name="వివరణాత్మక"/>

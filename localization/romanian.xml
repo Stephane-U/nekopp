@@ -488,7 +488,7 @@
                 <Item id="Edit..." name="Editează..."/>
                 <Item id="Export to:" name="Exportă în:"/>
                 <Item id="bad regex" name="expresie regulată nevalidă"/>
-                <Item id="Folder:" name="Folder:"/>
+                <Item id="Folder:" name="Dosar:"/>
                 <Item id="Date time format:" name="Format dată și oră:"/>
                 <Item id="Import from:" name="Importă din:"/>
                 <Item id="Import plugin from:" name="Importă modul din:"/>
@@ -536,7 +536,6 @@
                 <Item id="Panel Transition" name="Tranziție panou"/>
                 <Item id="Fade" name="Estompare"/>
                 <Item id="Slide" name="Glisare"/>
-                <Item id="Zoom" name="Zoom"/>
                 <Item id="Visual Effects" name="Efecte vizuale"/>
                 <Item id="Window Opacity" name="Opacitatea ferestrei"/>
                 <Item id="Panel Shadows" name="Umbrele panourilor"/>
@@ -719,7 +718,7 @@
                 <Item id="Green" name="Verde"/>
                 <Item id="Blue" name="Albastru"/>
                 <Item id="Purple" name="Violet"/>
-                <Item id="Cyan" name="Cyan"/>
+                <Item id="Cyan" name="Cian"/>
                 <Item id="Olive" name="Oliv"/>
                 <Item id="Customized" name="Personalizat"/>
             </Main>

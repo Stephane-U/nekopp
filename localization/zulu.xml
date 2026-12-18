@@ -51,8 +51,8 @@
                 <Item id="Toggle Single Line Comment" name="Shintsha amazwana we-Single Line"/>
                 <Item id="Single Line Comment" name="I-Single Line Comment"/>
                 <Item id="Block Comment" name="Vimba amazwana"/>
-                <Item id="UPPERCASE" name="UPPERCASE"/>
-                <Item id="lowercase" name="i-lowercase"/>
+                <Item id="UPPERCASE" name="IZINHLAMVU EZINKHULU"/>
+                <Item id="lowercase" name="izinhlamvu ezincane"/>
                 <Item id="Proper Case" name="Icala elifanele"/>
                 <Item id="Sentence case" name="Icala lesigwebo"/>
                 <Item id="Increase Line Indent" name="Ukwandisa ukufakwa komugqa"/>

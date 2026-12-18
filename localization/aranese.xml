@@ -470,7 +470,7 @@
                 <Item id="Direction" name="Direccion"/>
                 <Item id="Disabled" name="Desactivat"/>
                 <Item id="Don't Save" name="Non sauvar"/>
-                <Item id="Down" name="Down"/>
+                <Item id="Down" name="Baish"/>
                 <Item id="Edge Background" name="Fons dera vòra"/>
                 <Item id="Effects..." name="Efèctes..."/>
                 <Item id="Enabled" name="Activat"/>
@@ -599,7 +599,7 @@
                 <Item id="Tilted Panels" name="Panèths inclinats"/>
                 <Item id="Toolbar" name="Barra d'espleches"/>
                 <Item id="Toolbar Buttons" name="Botons dera barra d'espleches"/>
-                <Item id="Up" name="Up"/>
+                <Item id="Up" name="Naut"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter dóbrir  Esc barra"/>
                 <Item id="Verbose" name="Detalhat"/>

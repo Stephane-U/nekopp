@@ -76,7 +76,7 @@
                 <Item id="Show Wrap Symbol" name="Sarmada Simvolu Göstər"/>
                 <Item id="Show End of Line" name="Sətir Sonunu Göstər"/>
                 <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zoom İn (Ctrl+Mouse Wheel Up)"/>
-                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zoom Out (Ctrl+Mouse Wheel Down)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Miqyası kiçilt (Ctrl+siçan çarxı aşağı)"/>
                 <Item id="Restore Default Zoom" name="Standart Zoom-u Bərpa Et"/>
                 <Item id="Toggle Full Screen Mode" name="Tam Ekran Modunu Dəyiş"/>
                 <Item id="Distraction Free Mode" name="Diqqət Dağıtmayan Rejim"/>
@@ -616,7 +616,7 @@
                 <Item id="Workspace File Extension" name="İş sahəsi faylının uzantısı"/>
                 <Item id="Workspace file extension:" name="İş sahəsi faylının uzantısı:"/>
                 <Item id="Zoom In" name="Zoom İn"/>
-                <Item id="Zoom Out" name="Zoom Out"/>
+                <Item id="Zoom Out" name="Miqyası kiçilt"/>
                 <Item id="bad regex" name="səhv regulyar ifadə"/>
                 <Item id="length:" name="uzunluq:"/>
                 <Item id="lines:" name="sətir:"/>

@@ -478,7 +478,7 @@
                 <Item id="Direction" name="ದಿಕ್ಕು"/>
                 <Item id="Disabled" name="ನಿಷ್ಕ್ರಿಯ"/>
                 <Item id="Don't Save" name="ಉಳಿಸಬೇಡ"/>
-                <Item id="Down" name="Down"/>
+                <Item id="Down" name="ಕೆಳಗೆ"/>
                 <Item id="Edge Background" name="ಅಂಚಿನ ಹಿನ್ನೆಲೆ"/>
                 <Item id="Effects..." name="ಪರಿಣಾಮಗಳು..."/>
                 <Item id="Enabled" name="ಸಕ್ರಿಯ"/>
@@ -602,7 +602,7 @@
                 <Item id="Tilted Panels" name="ಓರೆಯಾದ ಪ್ಯಾನಲ್‌ಗಳು"/>
                 <Item id="Toolbar" name="ಪರಿಕರ ಪಟ್ಟಿ"/>
                 <Item id="Toolbar Buttons" name="ಪರಿಕರ ಪಟ್ಟಿಯ ಬಟನ್‌ಗಳು"/>
-                <Item id="Up" name="Up"/>
+                <Item id="Up" name="ಮೇಲೆ"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter ತೆರೆಯಿರಿ  Esc ಮುಚ್ಚಿ"/>
                 <Item id="Verbose" name="ವಿವರವಾದ"/>

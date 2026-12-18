@@ -478,7 +478,7 @@
                 <Item id="Direction" name="દિશા"/>
                 <Item id="Disabled" name="નિષ્ક્રિય"/>
                 <Item id="Don't Save" name="સાચવશો નહીં"/>
-                <Item id="Down" name="Down"/>
+                <Item id="Down" name="નીચે"/>
                 <Item id="Edge Background" name="કિનારાની પૃષ્ઠભૂમિ"/>
                 <Item id="Effects..." name="અસરો..."/>
                 <Item id="Enabled" name="સક્રિય"/>
@@ -602,7 +602,7 @@
                 <Item id="Tilted Panels" name="નમેલા પેનલ"/>
                 <Item id="Toolbar" name="સાધનપટ્ટી"/>
                 <Item id="Toolbar Buttons" name="સાધનપટ્ટીના બટન"/>
-                <Item id="Up" name="Up"/>
+                <Item id="Up" name="ઉપર"/>
                 <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
                 <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter ખોલો  Esc બંધ"/>
                 <Item id="Verbose" name="વિગતવાર"/>
