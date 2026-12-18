@@ -29,6 +29,7 @@
 //! Flags are order-independent: `fold`, `menu`, `wrap`, `bookmarks`, `light`,
 //! `recent`, `block`, `lines`, `sorted`, `results`, `brace`, `funcs`, `smart`,
 //! `complete`, `prefs`, `carets`, `context`, `tabmenu`, `peeker`, `confirm`,
+//! `sizes`,
 //! `rtl`, and `find=PATTERN` / `tabs=N`.
 //!
 //! `rtl` loads [`rtl_sample`] and points the view at a right-to-left document,
@@ -75,6 +76,9 @@ struct Flags {
     prefs: bool,
     confirm: bool,
     styles: bool,
+    /// Draw the rows with a table that names three sizes, so a frame here is a
+    /// frame of mixed-size rows rather than of one size.
+    sizes: bool,
     shortcuts: bool,
     settings: Option<String>,
     split: Option<Split>,
@@ -289,6 +293,7 @@ fn main() {
             "prefs" => flags.prefs = true,
             "confirm" => flags.confirm = true,
             "styles" => flags.styles = true,
+            "sizes" => flags.sizes = true,
             "shortcuts" => flags.shortcuts = true,
             "settings" => flags.settings = value,
             "split" => flags.split = Some(Split::Vertical),
@@ -1302,6 +1307,31 @@ fn main() {
         find.close(false);
         view.set_matches(find.matches.clone(), find.current_match());
         println!("nonvolatile: {} matches retained", find.matches.len());
+    }
+
+    if flags.sizes {
+        // Three sizes on one line: a comment drawn at seven points, a string the
+        // document's own size asks less for (thirty points, so the view clamps it
+        // back to the document's), and numbers at eleven, which the default row
+        // holds without a run of their own. What the frame then does is shape a
+        // row of mixed sizes, which is the cost the fonts plan's row 6 adds.
+        use nn_core::stylers::{Category, LangStyles, Stylers};
+        let mut set = Stylers::new("stylers");
+        let mut table = LangStyles::new("cpp", "C++");
+        table.set(
+            nn_core::style::COMMENT,
+            Some(Category::default().with_size(Some(7.0))),
+        );
+        table.set(
+            nn_core::style::STRING,
+            Some(Category::default().with_size(Some(30.0))),
+        );
+        table.set(
+            nn_core::style::NUMBER,
+            Some(Category::default().with_size(Some(11.0))),
+        );
+        set.tables.push(table);
+        view.set_palette(nn_app::Palette::styled(Theme::DARK, &set, "C++"));
     }
 
     if let Some(path) = &flags.udl {

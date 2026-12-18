@@ -7644,6 +7644,9 @@ impl State {
         // set has one: a reader who came in to change Python's keyword colour
         // should not have to walk the panes to find it.
         let language = self.tab().language.name(&self.langs);
+        // The size documents are drawn at, so a category naming more than a row
+        // holds is reported as clamped rather than silently drawn smaller.
+        self.styles.set_document_size(self.view.font_size());
         self.styles
             .open(self.view.theme(), self.stylers.clone(), Some(&language));
         self.window.request_redraw();

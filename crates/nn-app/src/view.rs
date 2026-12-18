@@ -318,18 +318,25 @@ fn features(ligatures: bool) -> FontFeatures {
 /// shaped at all: glyphon draws glyphs and nothing under them, so
 /// [`EditorView::underline_rects`] draws it.
 ///
-/// What is *not* here is a size. A run is shaped into the line's one `Buffer`,
-/// which has one `Metrics`, and every number around it -- the character width the
-/// caret is placed by, the row height, the gutter, the cache's key -- is built on
-/// that one metrics; a second size would be a second buffer and a row whose
-/// height depends on what it holds. `palette` says the same thing from its own
-/// side, and the reference says it where a reader looks for styles.
+/// A run may also carry a size, which the palette answers in pixels. The shaper
+/// takes one per run (`Attrs::metrics`), so a comment the file draws at nine
+/// points is nine points of glyphs inside the line the document's own size lays
+/// out: smaller, and drawn on the row's own baseline, which is what a mixed-size
+/// line looks like everywhere else.
+///
+/// A run is never drawn *larger* than the document's size. The row height is the
+/// document's -- the row table, the scroll positions, the minimap and the
+/// caret's y are all arithmetic on one `line_height` -- so a size that asked for
+/// more would paint over the rows above and below it. It is clamped here and the
+/// Style Configurator says which number it is honouring; rows that grow to their
+/// tallest run are a later pass, and not one that can be slipped into this one.
 fn spans<'a>(
     text: &'a str,
     runs: &[(usize, Style)],
     palette: &Palette,
     family: Family<'static>,
     ligatures: bool,
+    metrics: Metrics,
 ) -> Vec<(&'a str, Attrs<'static>)> {
     // One set of features for every run, built once: a face that has no ligature
     // draws exactly as it did, and a face that has them draws them where the
@@ -365,6 +372,17 @@ fn spans<'a>(
             if attributes.italic {
                 attrs = attrs.style(Face::Italic);
             }
+            // A size smaller than the document's, on the row's own line height:
+            // the glyphs get smaller and the row keeps the height the rest of
+            // the window is arithmetic on. `None` is the document's size, and
+            // leaving the metrics alone there is what makes a table that names
+            // no sizes shape exactly as it did before this row existed.
+            if let Some(requested) = palette.size(style) {
+                let size = requested.min(metrics.font_size);
+                if (size - metrics.font_size).abs() > SIZE_STEP {
+                    attrs = attrs.metrics(Metrics::new(size, metrics.line_height));
+                }
+            }
             out.push((&text[begin..end], attrs));
         }
     }
@@ -374,6 +392,15 @@ fn spans<'a>(
 /// Extra columns shaped beyond the ones that fit, so a scroll of a few columns
 /// does not reshape the line.
 const WINDOW_MARGIN: usize = 64;
+
+/// The smallest difference in size worth shaping a run for, in pixels.
+///
+/// A table that names the document's own size and one that names none describe
+/// the same picture, and shaping the first as a run of its own would cache a
+/// second copy of every glyph on the line for nothing. `Category::size_pixels`
+/// rounds to whole pixels, so any size a file really names is further than this
+/// from the document's.
+const SIZE_STEP: f32 = 0.5;
 
 /// The part of `range` that falls inside the row `start..end`.
 ///
@@ -534,7 +561,7 @@ impl LineCache {
             .family(self.family)
             .color(palette.theme.foreground.to_cosmic());
         buffer.set_rich_text(
-            spans(&text, &runs, palette, self.family, self.ligatures),
+            spans(&text, &runs, palette, self.family, self.ligatures, self.metrics),
             &default,
             shaping_for(&text),
             None,
@@ -3946,7 +3973,14 @@ mod tests {
         // the same face rather than another font.
         let palette = palette_with(style::KEYWORD, 3);
         let runs = vec![(0, style::KEYWORD), (3, style::DEFAULT)];
-        let cut = spans("fn main", &runs, &palette, Family::Monospace, false);
+        let cut = spans(
+            "fn main",
+            &runs,
+            &palette,
+            Family::Monospace,
+            false,
+            Metrics::new(15.0, 20.0),
+        );
         assert_eq!(cut.len(), 2);
         assert_eq!(cut[0].0, "fn ");
         assert_eq!(cut[0].1.weight, Weight::BOLD);
@@ -3977,10 +4011,65 @@ mod tests {
         // the line in the document's own.
         let palette = palette_in(style::KEYWORD, "Neko Hangul");
         let runs = vec![(0, style::KEYWORD), (3, style::DEFAULT)];
-        let cut = spans("fn main", &runs, &palette, Family::Monospace, false);
+        let cut = spans(
+            "fn main",
+            &runs,
+            &palette,
+            Family::Monospace,
+            false,
+            Metrics::new(15.0, 20.0),
+        );
         assert_eq!(cut.len(), 2);
         assert_eq!(cut[0].1.family, Family::Name("Neko Hangul"));
         assert_eq!(cut[1].1.family, Family::Monospace);
+    }
+
+    /// A palette whose table for Rust draws `slot` at `points`.
+    fn palette_sized(slot: Style, points: f32) -> Palette {
+        let mut set = nn_core::stylers::Stylers::new("stylers");
+        let mut table = nn_core::stylers::LangStyles::new("rust", "Rust");
+        table.set(
+            slot,
+            Some(nn_core::stylers::Category::default().with_size(Some(points))),
+        );
+        set.tables.push(table);
+        Palette::styled(Theme::default(), &set, "Rust")
+    }
+
+    /// The size a category asks for reaches its run, is clamped to the document's,
+    /// and leaves the row's line height alone.
+    ///
+    /// One `Buffer` carries one set of metrics and the shaper takes one size per
+    /// run (`Attrs::metrics`), which is what makes this a run's business rather
+    /// than a second buffer's: the smaller run is shaped at its own size on the
+    /// row's line height, so the row it is in is as tall as it always was. A size
+    /// past the document's own is clamped, because the row height, the scroll
+    /// positions and the caret's y are all arithmetic on one number.
+    #[test]
+    fn a_category_size_reaches_its_run_and_is_clamped_to_the_document_s() {
+        let metrics = Metrics::new(15.0, 20.0);
+        // Six points is eight pixels: smaller than the document's fifteen.
+        let small = palette_sized(style::COMMENT, 6.0);
+        let cut = spans("# x", &[(0, style::COMMENT)], &small, Family::Monospace, false, metrics);
+        assert_eq!(
+            cut[0].1.metrics_opt.map(Metrics::from),
+            Some(Metrics::new(8.0, 20.0)),
+            "the smaller run keeps the row's line height"
+        );
+        // Thirty points is forty: the row is twenty pixels tall, so it is drawn at
+        // the document's size instead and the dialog says which number it honours.
+        let large = palette_sized(style::KEYWORD, 30.0);
+        let cut = spans("fn", &[(0, style::KEYWORD)], &large, Family::Monospace, false, metrics);
+        assert_eq!(cut[0].1.metrics_opt, None, "a larger size is clamped away");
+        // A table naming the document's own size is the same picture, so no run is
+        // shaped for it: `None` is what keeps a file that names nothing unchanged.
+        let same = palette_sized(style::STRING, 11.25);
+        let cut = spans("\"s\"", &[(0, style::STRING)], &same, Family::Monospace, false, metrics);
+        assert_eq!(cut[0].1.metrics_opt, None);
+        // And a slot the table says nothing about carries no size at all.
+        let plain = Palette::new(Theme::default());
+        let cut = spans("main", &[(0, style::DEFAULT)], &plain, Family::Monospace, false, metrics);
+        assert_eq!(cut[0].1.metrics_opt, None);
     }
 
     #[test]
@@ -3990,7 +4079,14 @@ mod tests {
         // pick on its own, which is what the palette resolves the name away.
         let palette = palette_in(style::COMMENT, "Some Face Nobody Has");
         let runs = vec![(0, style::COMMENT)];
-        let cut = spans("# x", &runs, &palette, Family::Monospace, false);
+        let cut = spans(
+            "# x",
+            &runs,
+            &palette,
+            Family::Monospace,
+            false,
+            Metrics::new(15.0, 20.0),
+        );
         assert_eq!(cut[0].1.family, Family::Monospace);
     }
 
@@ -3998,10 +4094,100 @@ mod tests {
     fn a_plain_palette_asks_the_shaper_for_nothing() {
         let palette = Palette::new(Theme::default());
         let runs = vec![(0, style::KEYWORD)];
-        let cut = spans("fn", &runs, &palette, Family::Monospace, false);
+        let cut = spans(
+            "fn",
+            &runs,
+            &palette,
+            Family::Monospace,
+            false,
+            Metrics::new(15.0, 20.0),
+        );
         assert_eq!(cut.len(), 1);
         assert_eq!(cut[0].1.weight, Weight::NORMAL);
         assert_eq!(cut[0].1.style, Face::Normal);
+    }
+
+    /// A line with three sizes on it: the caret walks them, the selection spans
+    /// them, and the row is as tall as it was.
+    ///
+    /// This is the contract stage (a) of the fonts plan rests on. The caret is
+    /// placed from the shaped run (`CachedLine::boundary`) rather than from a
+    /// column count, so a smaller run of glyphs moves it less per column than the
+    /// document's own size does; the selection rectangles come from the same
+    /// boundaries, so the seam between two sizes has no gap in it; and the row's
+    /// height is the document's, because the scroll positions, the minimap and the
+    /// gutter are arithmetic on that one number.
+    #[test]
+    fn a_row_of_three_sizes_places_the_caret_and_the_selection_on_the_glyphs() {
+        // Five characters at six points, five at thirty (clamped, so drawn at the
+        // document's size), and five more at six.
+        let text = "abcdeABCDEfghij\n";
+        let mut editor = Editor::new(Document::from_text(text));
+        let start = editor.doc.line_range(0).start;
+        editor.doc.set_style_range(start..start + 5, style::COMMENT);
+        editor.doc.set_style_range(start + 5..start + 10, style::STRING);
+        editor.doc.set_style_range(start + 10..start + 15, style::COMMENT);
+        let mut view = view(&mut editor, 900.0, 420.0);
+        // One table naming both sizes, so the row really has three on it: six
+        // points, the document's own (the string's thirty is clamped to it), and
+        // six again.
+        let mut set = nn_core::stylers::Stylers::new("stylers");
+        let mut table = nn_core::stylers::LangStyles::new("python", "Python");
+        table.set(
+            style::COMMENT,
+            Some(nn_core::stylers::Category::default().with_size(Some(6.0))),
+        );
+        table.set(
+            style::STRING,
+            Some(nn_core::stylers::Category::default().with_size(Some(30.0))),
+        );
+        set.tables.push(table);
+        view.set_palette(Palette::styled(Theme::default(), &set, "Python"));
+        shape_row(&mut view, &mut editor);
+        view.sync_rows(&mut editor);
+
+        let line_height = view.line_height();
+        // The row is the document's height whatever it holds.
+        assert_eq!(line_height, 20.0, "a sized run changed the row's height");
+
+        // The caret's own walk: the small run moves it less per column than the
+        // clamped one does, because those glyphs are smaller.
+        let x = |editor: &mut Editor, column: usize| {
+            editor.set_caret(start + column);
+            view.caret_point(editor).0
+        };
+        let small = (x(&mut editor, 5) - x(&mut editor, 0)) / 5.0;
+        let large = (x(&mut editor, 10) - x(&mut editor, 5)) / 5.0;
+        assert!(small > 1.0 && large > 1.0, "a pitch of nothing: {small} {large}");
+        assert!(
+            small < large * 0.8,
+            "six points is not narrower than the document's size: {small} vs {large}"
+        );
+        // And every step is monotone: no column puts the caret left of the one
+        // before it, which is what a run shaped at another size could break.
+        let mut last = f32::MIN;
+        for column in 0..=15 {
+            let at = x(&mut editor, column);
+            assert!(at >= last - 0.01, "column {column} went backwards");
+            last = at;
+        }
+
+        // The selection: one rectangle per run, and the runs meet rather than
+        // leaving a gap at a change of size.
+        let row = view.rows[0];
+        let span = |view: &EditorView, from: usize, to: usize| {
+            view.row_span(&editor, &row, start + from, start + to)
+        };
+        let (a0, a1) = span(&view, 0, 5);
+        let (b0, b1) = span(&view, 5, 10);
+        let (c0, c1) = span(&view, 10, 15);
+        assert!((a1 - b0).abs() < 0.5, "the seam between two sizes has a gap");
+        assert!((b1 - c0).abs() < 0.5, "the seam between two sizes has a gap");
+        assert!(a0 < a1 && b0 < b1 && c0 < c1, "an empty rectangle");
+        // The whole selection covers the same pixels as its three parts.
+        let (all0, all1) = span(&view, 0, 15);
+        assert!((all0 - a0).abs() < 0.5 && (all1 - c1).abs() < 0.5, "the whole is not the sum");
+        assert!((all1 - all0 - ((a1 - a0) + (b1 - b0) + (c1 - c0))).abs() < 0.5);
     }
 
     #[test]

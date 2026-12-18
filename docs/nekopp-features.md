@@ -3271,19 +3271,19 @@ family or size per category is a table of escapes the cell grid cannot hold. The
 file it writes is the same file, so a face set in the window survives a save from
 either front-end.
 
-The window draws the family and not the size. cosmic-text takes a family per run,
-so a comment set in `DejaVu Sans Mono` is drawn in that face beside a keyword in
-the document's own, on the same line and in the same buffer, and a family nothing
-here has installed is drawn in the document's face -- the same fallback the box
-makes when it shows the row. The size is carried, read, edited and saved, and not
-drawn: one buffer has one set of metrics, and the character width that places the
-caret, the row height the scroll and the selection are counted in, the gutter, the
-minimap and the wrap width all come from it, so a second size on a line would need
-a buffer per size, a row whose height depends on which runs it holds, and a caret
-that could no longer be placed by multiplying a column by one width. A documented
-half that works beats a renderer that stutters on every line, and the view's own
-module documentation says the same thing from the side that would have to pay for
-it.
+The window draws the family, and a size smaller than the document's is drawn too.
+cosmic-text takes a family per run, so a comment set in `DejaVu Sans Mono` is drawn
+in that face beside a keyword in the document's own, on the same line and in the
+same buffer, and a family nothing here has installed is drawn in the document's
+face -- the same fallback the box makes when it shows the row. The shaper also
+takes a *size* per run, which is what makes a nine-point comment nine points of
+glyphs on the document's own baseline, in a row as tall as every other row. A row
+is never drawn taller than the document's line: the row height is what the scroll
+positions, the selection rectangles, the gutter, the minimap and the wrap width are
+counted in, so a run that asked for more than the row holds is drawn at the
+document's size instead, and the line under the dialog's title says which number is
+being honoured. Rows that grow to their tallest run are a later pass, written down
+in `planning/fonts-plan.md` with what they would cost.
 
 One consequence is worth saying rather than leaving to be found: the columns this
 build computes are the document's monospace cells, so a run drawn in a proportional

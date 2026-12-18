@@ -123,6 +123,8 @@ pub struct Palette {
     attributes: [Attributes; style::COUNT],
     /// The face a slot asks the shaper for, or `None` for the document's own.
     faces: [Option<Family<'static>>; style::COUNT],
+    /// The size a slot asks for, in pixels, or `None` for the document's own.
+    sizes: [Option<f32>; style::COUNT],
 }
 
 impl Palette {
@@ -148,6 +150,7 @@ impl Palette {
             syntax,
             attributes: [Attributes::NONE; style::COUNT],
             faces: [None; style::COUNT],
+            sizes: [None; style::COUNT],
         }
     }
 
@@ -198,6 +201,11 @@ impl Palette {
                 .family
                 .as_deref()
                 .map(|name| Family::Name(crate::fonts::remember(name)));
+            // Points to pixels once, here, so the shaper is handed the number it
+            // draws rather than a conversion repeated for every run of every
+            // visible row. Whether the size fits the row is the view's question:
+            // it is the one that knows the document's own size.
+            self.sizes[slot as usize] = category.size_pixels();
         }
     }
 
@@ -249,6 +257,18 @@ impl Palette {
     /// The face a style index is drawn in, or `None` for the document's own.
     pub fn family(&self, style: Style) -> Option<Family<'static>> {
         self.faces.get(style as usize).copied().flatten()
+    }
+
+    /// The size a style index is drawn at, in pixels, or `None` for the
+    /// document's own.
+    ///
+    /// The number a `stylers.xml` wrote as `fontSize`, converted from points.
+    /// It is answered as the file asked for it and clamped by whoever knows the
+    /// document's size: a category may name twelve points in a window drawn at
+    /// nine, and only the view can say that the row it would overflow is the
+    /// document's own line.
+    pub fn size(&self, style: Style) -> Option<f32> {
+        self.sizes.get(style as usize).copied().flatten()
     }
 
     /// The colour for a style index.
@@ -357,6 +377,44 @@ mod tests {
         );
         set.tables.push(table);
         set
+    }
+
+    /// A set whose table for `language` draws `slot` at `points`.
+    fn set_with_size(language: &str, label: &str, slot: Style, points: f32) -> Stylers {
+        let mut set = Stylers::new("stylers");
+        let mut table = nn_core::stylers::LangStyles::new(language, label);
+        table.set(
+            slot,
+            Some(nn_core::stylers::Category::default().with_size(Some(points))),
+        );
+        set.tables.push(table);
+        set
+    }
+
+    /// The size a table names reaches its own slot, in pixels.
+    ///
+    /// The conversion is the model's (`Category::size_pixels`), and the palette is
+    /// what carries it to the shaper: a run is told its size where it is told its
+    /// colour, and a slot the table says nothing about stays at the document's.
+    #[test]
+    fn a_size_a_table_names_reaches_its_slot_in_pixels() {
+        let set = set_with_size("python", "Python", style::COMMENT, 9.0);
+        let palette = Palette::styled(Theme::DARK, &set, "Python");
+        assert_eq!(palette.size(style::COMMENT), Some(12.0), "9 pt is 12 px");
+        for slot in [style::DEFAULT, style::KEYWORD, style::STRING] {
+            assert_eq!(palette.size(slot), None, "slot {slot}");
+        }
+        // Another language, and a slot past the table: both the document's size.
+        assert_eq!(Palette::styled(Theme::DARK, &set, "C++").size(style::COMMENT), None);
+        assert_eq!(palette.size(style::COUNT as Style + 7), None);
+        // A table naming the document's own size is answered as named rather than
+        // dropped: whether it is drawn is the view's question, and it asks by
+        // comparing the two numbers.
+        let nine = set_with_size("python", "Python", style::COMMENT, 11.25);
+        assert_eq!(
+            Palette::styled(Theme::DARK, &nine, "Python").size(style::COMMENT),
+            Some(15.0)
+        );
     }
 
     #[test]

@@ -43,9 +43,11 @@
 //! it to the next family in the list.
 //!
 //! The size is in points, and the line under the title says so. What the window
-//! does with it is the view's business and is written down there: one buffer has
-//! one set of metrics, so a document is drawn at one size and a category's size
-//! is carried rather than drawn.
+//! does with it is the view's business and is written down there: a run smaller
+//! than the document's own size is drawn at that size, on the row's line, and a
+//! larger one is drawn at the document's and the line under the title says which
+//! number it is honouring. A row is as tall as the document's line, so a run that
+//! grew past it would paint over its neighbours.
 //!
 //! What a key means is [`command_for`]'s, and the window's event loop asks it
 //! rather than matching on the key itself: the mapping is the dialog's
@@ -91,6 +93,18 @@ const DEFAULT_SIZE: f32 = 10.0;
 const MIN_STEP_SIZE: f32 = 1.0;
 /// The largest size `S` steps up to.
 const MAX_STEP_SIZE: f32 = 72.0;
+
+/// A point size as a row prints it: whole numbers without a decimal point, halves
+/// and quarters with the digits they need.
+///
+/// The dialog steps whole points, but a file may name `10.5` and a document's own
+/// size in pixels is not a whole number of points -- fifteen pixels is 11.25 -- so
+/// both spellings have to be possible.
+fn trimmed(points: f32) -> String {
+    let text = format!("{points:.2}");
+    let text = text.trim_end_matches('0').trim_end_matches('.');
+    text.to_string()
+}
 
 // `Slot`, the record of overrides and the theme they build moved to `nn-shared`
 // in the hundred-and-seventeenth pass: which colours a user may change, what each
@@ -204,6 +218,12 @@ pub struct StyleConfigurator {
     char_width: f32,
     /// Window size, so the dialog can centre itself.
     viewport: (f32, f32),
+    /// The size the editor draws documents at, in pixels.
+    ///
+    /// The ceiling a category's own size is drawn under: a row is as tall as the
+    /// document's line, so a larger run would paint over its neighbours and is
+    /// clamped to this instead. Kept so the row in front can say so.
+    document_size: f32,
     /// Every family this machine has a face for, sorted.
     ///
     /// Filled on the first frame the dialog is drawn, from the font database:
@@ -234,6 +254,7 @@ impl StyleConfigurator {
             metrics,
             char_width,
             viewport: (0.0, 0.0),
+            document_size: metrics.font_size,
             installed: Vec::new(),
             installed_loaded: false,
         }
@@ -279,6 +300,19 @@ impl StyleConfigurator {
         self.set = set;
         self.installed_loaded = false;
         self.open = true;
+    }
+
+    /// Records the size the editor draws documents at, in pixels.
+    ///
+    /// The ceiling a category's own size is drawn under: a row is as tall as the
+    /// document's line, so a larger run would paint over its neighbours and the
+    /// view clamps it to this instead. Kept here so the row in front can say
+    /// which number is being honoured rather than leaving a reader to wonder why
+    /// twelve points look like eleven.
+    pub fn set_document_size(&mut self, size: f32) {
+        if size > 0.0 {
+            self.document_size = size;
+        }
     }
 
     /// Closes the dialog, answering whether the set needs writing.
@@ -583,11 +617,32 @@ impl StyleConfigurator {
         let family = self
             .family_of(row)
             .unwrap_or_else(|| "the document's face".to_string());
+        // The size as the file names it, and not the size it is drawn at: the
+        // line already has a face and a hint on it, and a note that would run
+        // past the box belongs on a line of its own -- see `clamp_note`.
         let size = match self.size_of(row) {
-            Some(points) => format!("{points} pt"),
+            Some(points) => format!("{} pt", trimmed(points)),
             None => "the document's size".to_string(),
         };
         Some(format!("Font: {family}   Size: {size}   F/S change"))
+    }
+
+    /// The line that says a size is being drawn smaller than it was asked for,
+    /// or `None` when the row holds what it names.
+    ///
+    /// Its own line rather than a bracket on the face's: the face line is as wide
+    /// as the box and a note about the row height is a sentence, not a number.
+    fn clamp_note(&self) -> Option<String> {
+        let row = self.selected_row()?;
+        let points = self.size_of(row)?;
+        if points * 4.0 / 3.0 <= self.document_size {
+            return None;
+        }
+        let drawn = trimmed(self.document_size * 3.0 / 4.0);
+        // Short enough to fit inside the box: the face line above it is already
+        // as wide as the box, and a note that ran past the edge would be a note
+        // half of which is not drawn.
+        Some(format!("Drawn at {drawn} pt: the row keeps its height"))
     }
 
     /// The width the dialog occupies.
@@ -601,7 +656,17 @@ impl StyleConfigurator {
 
     /// The height the dialog occupies.
     pub fn height(&self) -> f32 {
-        PADDING * 2.0 + (self.row_count() as f32 + 4.0) * self.line_height()
+        PADDING * 2.0 + (self.row_count() as f32 + self.title_lines() + 2.0) * self.line_height()
+    }
+
+    /// How many lines the title takes: the pane's name and the face's line, and
+    /// the clamp note when there is one.
+    ///
+    /// The rows are drawn under the title rather than over it, so the two numbers
+    /// that place them -- the box's height and the body's top -- are both read
+    /// from here rather than assuming a title of two lines.
+    fn title_lines(&self) -> f32 {
+        2.0 + f32::from(self.clamp_note().is_some())
     }
 
     /// The top-left corner, centred in the window.
@@ -621,7 +686,7 @@ impl StyleConfigurator {
         if x < left || x > left + self.width() {
             return None;
         }
-        let rows_top = top + PADDING + self.line_height() * 2.0;
+        let rows_top = top + PADDING + self.line_height() * self.title_lines();
         if y < rows_top {
             return None;
         }
@@ -696,7 +761,7 @@ impl StyleConfigurator {
         quads.push(left, top, 1.0, height, border);
         quads.push(left + width - 1.0, top, 1.0, height, border);
 
-        let rows_top = top + PADDING + self.line_height() * 2.0;
+        let rows_top = top + PADDING + self.line_height() * self.title_lines();
         quads.push(
             left + 1.0,
             rows_top + self.selected as f32 * self.line_height(),
@@ -748,7 +813,7 @@ impl StyleConfigurator {
             TextArea {
                 buffer: &self.body,
                 left: left + PADDING,
-                top: top + PADDING + self.line_height() * 2.0,
+                top: top + PADDING + self.line_height() * self.title_lines(),
                 scale: 1.0,
                 bounds,
                 default_color: theme.foreground.to_cosmic(),
@@ -769,6 +834,10 @@ impl StyleConfigurator {
         if let Some(line) = self.font_line() {
             title.push('\n');
             title.push_str(&line);
+        }
+        if let Some(note) = self.clamp_note() {
+            title.push('\n');
+            title.push_str(&note);
         }
         title
     }
@@ -1099,6 +1168,59 @@ mod tests {
         d.prepare(&mut crate::fonts::font_system());
         d.set_selected(nn_core::style::KEYWORD as usize);
         d
+    }
+
+    /// The line under the title says which size is being drawn, not just which
+    /// one was asked for.
+    ///
+    /// A row is as tall as the document's line, so a run that asked for more is
+    /// drawn at the document's size; a reader who stepped the size past it has to
+    /// be told, or the numbers they see in the editor stop matching the one in the
+    /// dialog.
+    #[test]
+    fn the_size_line_says_what_the_window_is_honouring() {
+        let mut d = on_python();
+        d.set_document_size(15.0);
+        let row = Row::Category(nn_core::style::KEYWORD);
+        // Nothing named: the document's size, said so.
+        assert!(
+            d.font_line().unwrap().contains("the document's size"),
+            "{}",
+            d.font_line().unwrap()
+        );
+        assert_eq!(d.clamp_note(), None, "a row with no size of its own");
+        // Nine points is twelve pixels, which the fifteen-pixel row holds: the
+        // number is printed as the file names it, and nothing is said about it.
+        d.write_size(row, Some(9.0));
+        assert!(d.font_line().unwrap().contains("Size: 9 pt "), "{}", d.font_line().unwrap());
+        assert_eq!(d.clamp_note(), None);
+        // Thirty points is forty pixels, which the row does not hold: the face
+        // line keeps the number the file names and a line of its own says what is
+        // drawn instead, fifteen pixels reading as 11.25 points.
+        d.write_size(row, Some(30.0));
+        assert!(d.font_line().unwrap().contains("Size: 30 pt "), "{}", d.font_line().unwrap());
+        assert_eq!(
+            d.clamp_note().as_deref(),
+            Some("Drawn at 11.25 pt: the row keeps its height")
+        );
+        // And it is on the title, under the face's own line.
+        let title = d.title_text();
+        assert_eq!(title.lines().count(), 3, "{title}");
+        assert!(title.lines().nth(2).unwrap().starts_with("Drawn at 11.25 pt"), "{title}");
+        // The document's own size named exactly is drawn once, not reported.
+        d.write_size(row, Some(11.25));
+        assert!(d.font_line().unwrap().contains("Size: 11.25 pt   F/S change"), "{}", d.font_line().unwrap());
+        assert_eq!(d.clamp_note(), None);
+        assert_eq!(d.title_text().lines().count(), 2);
+    }
+
+    /// A size prints without a decimal point when it has none.
+    #[test]
+    fn a_size_prints_the_digits_it_needs() {
+        assert_eq!(trimmed(9.0), "9");
+        assert_eq!(trimmed(10.5), "10.5");
+        assert_eq!(trimmed(11.25), "11.25");
+        assert_eq!(trimmed(15.0), "15");
     }
 
     #[test]
