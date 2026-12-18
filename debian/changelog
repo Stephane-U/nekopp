@@ -1,3 +1,14 @@
+npp (0.14.4-1) unstable; urgency=medium
+
+  * Every bundled language now translates the whole window, not only the menu
+    bar: the Preferences panel, the status bar and the dialogs carry 264 labels
+    of their own, and the seventy-one catalogues that were half finished read
+    English beside a translated menu. All ninety-four are whole now, 13 833
+    strings the size of the job, done one language at a time.
+  * A name every language shares no longer counts as untranslated. UTF-8, MD5,
+    the three line endings, Neko++ itself: they read the same everywhere, so
+    they are asked for nowhere.
+
 npp (0.14.3-1) unstable; urgency=medium
 
   * Fixed: opening the search sheet with Backdrop Blur on blurred the page it
