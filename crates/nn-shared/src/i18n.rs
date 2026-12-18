@@ -157,6 +157,7 @@ pub struct Language {
 /// The suite holds the files below to the whole window, and the drafts to being
 /// usable at all: a file that parses and translates a few dozen labels.
 pub const COMPLETE: &[&str] = &[
+    "azerbaijani.xml",
     "chinese-simplified.xml",
     "croatian.xml",
     "chinese-traditional.xml",
@@ -186,6 +187,7 @@ pub const COMPLETE: &[&str] = &[
     "serbian.xml",
     "serbian-cyrillic.xml",
     "slovak.xml",
+    "slovenian.xml",
     "spanish.xml",
     "swedish.xml",
     "tamil.xml",

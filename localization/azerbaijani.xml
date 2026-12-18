@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Azerbaijani (Azərbaycan), imported from Notepad++'s
      azerbaijani.xml by packaging/import-npp-localization.py.
-     318 of 668 labels are translated; the rest read
+     372 of 376 labels are translated; the rest read
      English, which is what a catalog does with a key it does not hold. -->
 <NotepadPlus>
     <Native-Langue name="Azərbaycan" english="Azerbaijani" filename="azerbaijani.xml">
@@ -325,6 +325,128 @@
                 <Item id="Cyan" name="Mavi-yaşıl"/>
                 <Item id="Olive" name="Zeytun"/>
                 <Item id="Customized" name="Xüsusi"/>
+                <Item id="Help" name="Kömək"/>
+                <Item id="Open Containing Folder" name="Faylın olduğu qovluğu aç"/>
+                <Item id="Close Multiple Documents" name="Bir neçə sənədi bağla"/>
+                <Item id="Close All but Active Document" name="Hamısını bağla, aktiv sənəddən başqa"/>
+                <Item id="Insert" name="Daxil et"/>
+                <Item id="Date Time" name="Tarix və saat"/>
+                <Item id="Copy Current Full File path" name="Cari faylın tam yolunu kopyala"/>
+                <Item id="Convert Case to" name="Hərf registrini dəyiş"/>
+                <Item id="Proper Case" name="Hər Sözün Baş Hərfi Böyük"/>
+                <Item id="Proper Case (blend)" name="Hər Sözün Baş Hərfi Böyük qarışıq"/>
+                <Item id="Line Operations" name="Sətir əməliyyatları"/>
+                <Item id="Remove Current Line" name="Cari sətri sil"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Sətirləri dil sırası ilə artan düz"/>
+                <Item id="Sort Lines By Length Ascending" name="Sətirləri uzunluğa görə artan düz"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Sətirləri dil sırası ilə azalan düz"/>
+                <Item id="Sort Lines By Length Descending" name="Sətirləri uzunluğa görə azalan düz"/>
+                <Item id="Comment/Uncomment" name="Şərh et və şərhi götür"/>
+                <Item id="Toggle Single Line Comment" name="Tək sətirlik şərhi aç və ya bağla"/>
+                <Item id="Block Comment" name="Blok şərhi"/>
+                <Item id="Function Completion from File" name="Fayldan funksiya tamamlama"/>
+                <Item id="Document Completion" name="Sənəd üzrə tamamlama"/>
+                <Item id="EOL Conversion" name="Sətir sonu çevrilməsi"/>
+                <Item id="Blank Operations" name="Boşluq əməliyyatları"/>
+                <Item id="Paste Special" name="Xüsusi yerləşdir"/>
+                <Item id="On Selection" name="Seçim üzərində"/>
+                <Item id="Redact Selection" name="Seçimi gizlət"/>
+                <Item id="Multi-select All" name="Hamısını çoxseçimlə seç"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Registri və bütöv sözü nəzərə alma"/>
+                <Item id="Match Case &amp; Whole Word" name="Registri və bütöv sözü nəzərə al"/>
+                <Item id="Multi-select Next" name="Növbəti çoxseçim"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Registri və bütöv sözü nəzərə alma"/>
+                <Item id="Match Case &amp; Whole Word" name="Registri və bütöv sözü nəzərə al"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Cari keç və növbəti çoxseçimə get"/>
+                <Item id="Column Editor: Insert Number..." name="Sütun redaktoru: nömrə daxil et..."/>
+                <Item id="Read-Only in Neko++" name="Neko++ proqramında yalnız oxunuş"/>
+                <Item id="Read-Only for All Documents" name="Bütün sənədlər üçün yalnız oxunuş"/>
+                <Item id="Clear Read-Only for All Documents" name="Bütün sənədlərdə yalnız oxunuşu götür"/>
+                <Item id="Motions" name="Hərəkətlər"/>
+                <Item id="Paragraph Up" name="Abzas yuxarı"/>
+                <Item id="Paragraph Down" name="Abzas aşağı"/>
+                <Item id="Word Part Left" name="Sözün hissəsi sola"/>
+                <Item id="Word Part Right" name="Sözün hissəsi sağa"/>
+                <Item id="Transpose Lines" name="Sətirlərin yerini dəyiş"/>
+                <Item id="Insert Form Feed" name="Səhifə keçidi daxil et"/>
+                <Item id="Scroll Line Up" name="Bir sətir yuxarı sürüşdür"/>
+                <Item id="Scroll Line Down" name="Bir sətir aşağı sürüşdür"/>
+                <Item id="Scroll Page Up" name="Bir səhifə yuxarı sürüşdür"/>
+                <Item id="Scroll Page Down" name="Bir səhifə aşağı sürüşdür"/>
+                <Item id="Centre the Caret's Line" name="Kursorun sətrini mərkəzləşdir"/>
+                <Item id="Find in Projects..." name="Layihələrdə tap..."/>
+                <Item id="Copy Result Row" name="Nəticə sətrini kopyala"/>
+                <Item id="Copy All Results" name="Bütün nəticələri kopyala"/>
+                <Item id="Find in These Results" name="Bu nəticələrdə tap"/>
+                <Item id="Replace in This Result" name="Bu nəticədə dəyişdir"/>
+                <Item id="Style One Token" name="Bir tokeni biçimləndir"/>
+                <Item id="Clear Style" name="Biçimi təmizlə"/>
+                <Item id="Jump Up" name="Yuxarı atla"/>
+                <Item id="Jump Down" name="Aşağı atla"/>
+                <Item id="Copy Styled Text" name="Biçimlənmiş mətni kopyala"/>
+                <Item id="Bookmark" name="Əlfəcin"/>
+                <Item id="Show Toolbar" name="Alət panelini göstər"/>
+                <Item id="View Current File in" name="Cari faylı bunda gör"/>
+                <Item id="Show Symbol" name="Simvolu göstər"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="İdarə simvollarını və Unicode sətir sonlarını göstər"/>
+                <Item id="Zoom" name="Miqyas"/>
+                <Item id="Synchronize Across Views" name="Görünüşlər arasında sinxronlaşdır"/>
+                <Item id="Move/Clone Current Document" name="Cari sənədi köçür və ya kopyala"/>
+                <Item id="Next Tab Layout" name="Növbəti nişan düzümü"/>
+                <Item id="Split Vertically" name="Şaquli böl"/>
+                <Item id="Split Horizontally" name="Üfüqi böl"/>
+                <Item id="Remove the Split" name="Bölməni götür"/>
+                <Item id="Rotate Split" name="Bölməni çevir"/>
+                <Item id="Toggle Current Fold" name="Cari qatlamanı aç və ya bağla"/>
+                <Item id="Fold Level" name="Qatlama səviyyəsi"/>
+                <Item id="Unfold Level" name="Açma səviyyəsi"/>
+                <Item id="Dock Panels" name="Panelləri bərkit"/>
+                <Item id="Find Results" name="Axtarış nəticələri"/>
+                <Item id="Synchronize Vertical Scrolling" name="Şaquli sürüşməni sinxronlaşdır"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Üfüqi sürüşməni sinxronlaşdır"/>
+                <Item id="Character sets" name="Simvol dəstləri"/>
+                <Item id="Arabic" name="Ərəb"/>
+                <Item id="Baltic" name="Baltik"/>
+                <Item id="Celtic" name="Kelt"/>
+                <Item id="Cyrillic" name="Kiril"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Mərkəzi Avropa"/>
+                <Item id="Eastern European" name="Şərqi Avropa"/>
+                <Item id="Greek" name="Yunan"/>
+                <Item id="Hebrew" name="İbrani"/>
+                <Item id="North European" name="Şimali Avropa"/>
+                <Item id="Thai" name="Tay"/>
+                <Item id="Turkish" name="Türk"/>
+                <Item id="Western European" name="Qərbi Avropa"/>
+                <Item id="Vietnamese" name="Vyetnam"/>
+                <Item id="User Defined Language" name="İstifadəçi təyin etdiyi dil"/>
+                <Item id="Open Function List folder..." name="Funksiya siyahısı qovluğunu aç..."/>
+                <Item id="Import a Language File..." name="Dil faylını idxal et..."/>
+                <Item id="Export the Language in Front..." name="Öndəki dili ixrac et..."/>
+                <Item id="(none installed)" name="heç biri quraşdırılmayıb"/>
+                <Item id="Theme" name="Tema"/>
+                <Item id="Light" name="İşıqlı"/>
+                <Item id="Dark" name="Tünd"/>
+                <Item id="Open Shortcut Mapper..." name="Qısayol xəritəsini aç..."/>
+                <Item id="Import Notepad++ Config..." name="Notepad++ ayarlarını idxal et..."/>
+                <Item id="Export Shortcuts..." name="Qısayolları ixrac et..."/>
+                <Item id="Export style theme..." name="Üslub temasını ixrac et..."/>
+                <Item id="Forget Learned Words" name="Öyrənilmiş sözləri unut"/>
+                <Item id="Stop Recording" name="Yazmanı dayandır"/>
+                <Item id="Playback" name="Oxut"/>
+                <Item id="Save Current Recorded Macro..." name="Cari yazılmış makronu saxla..."/>
+                <Item id="Delete Macro..." name="Makronu sil..."/>
+                <Item id="Delete Run Command..." name="İşə salma əmrini sil..."/>
+                <Item id="Validate shortcuts.xml" name="shortcuts.xml faylını yoxla"/>
+                <Item id="Manage Plugins..." name="Plaginləri idarə et..."/>
+                <Item id="Reload Plugins" name="Plaginləri yenidən yüklə"/>
+                <Item id="No Plugins Installed" name="Plagin quraşdırılmayıb"/>
+                <Item id="Sort By" name="Sırala"/>
+                <Item id="Modified Time Ascending" name="Dəyişiklik vaxtı artan"/>
+                <Item id="Modified Time Descending" name="Dəyişiklik vaxtı azalan"/>
+                <Item id="Recent Window" name="Son pəncərə"/>
+                <Item id="Check for Updates..." name="Yeniləmələri yoxla..."/>
+                <Item id="About Neko++" name="Neko++ haqqında"/>
             </Main>
         </Menu>
     </Native-Langue>
