@@ -33,14 +33,17 @@
 //!
 //! A category also has a face of its own, which is what a `stylers.xml` writes
 //! as `fontName` and `fontSize`: a comment may be nine-point monospace while a
-//! keyword is eleven-point something else. `F` walks the families this machine
-//! has, starting from the document's own face, and `S` steps the size a point at
-//! a time. Both are chosen from what exists rather than typed, for the reason the
-//! colours are: a name nothing has installed is a name that would be written into
-//! the file and drawn as the document's face anyway, and a dialog that could type
-//! it would be offering something it cannot honour. A file that names such a face
-//! is still read, and the row says which face it asked for; a step of `F` takes
-//! it to the next family in the list.
+//! keyword is eleven-point something else. `F` opens the list of families this
+//! machine has -- the document's own face first, then every installed one, a
+//! hundred names that are read rather than stepped through blind -- and `S` steps
+//! the size a point at a time. The list takes the box the rows had: the arrows
+//! move its highlight, typing narrows it, `Return` writes the face into the row
+//! the list was opened on, and `Escape` puts the rows back untouched. Both are
+//! chosen from what exists rather than typed, for the reason the colours are: a
+//! name nothing has installed is a name that would be written into the file and
+//! drawn as the document's face anyway, and a dialog that could type it would be
+//! offering something it cannot honour. A file that names such a face is still
+//! read, and the row says which face it asked for.
 //!
 //! The size is in points, and the line under the title says so. What the window
 //! does with it is the view's business and is written down there: a run smaller
@@ -93,6 +96,11 @@ const DEFAULT_SIZE: f32 = 10.0;
 const MIN_STEP_SIZE: f32 = 1.0;
 /// The largest size `S` steps up to.
 const MAX_STEP_SIZE: f32 = 72.0;
+
+/// How the family list spells the document's own face, in lower case so that
+/// typing `doc` finds it: it is the first entry of the list and the one a row
+/// with no face of its own is drawn in.
+const DOCUMENT_FACE: &str = "the document's own face";
 
 /// A point size as a row prints it: whole numbers without a decimal point, halves
 /// and quarters with the digits they need.
@@ -187,6 +195,20 @@ pub fn command_for(key: &Key, shift: bool) -> Command {
     }
 }
 
+/// Which list the box is showing.
+///
+/// The panes' rows are the dialog's business; the families a category may be
+/// drawn in are a list of a hundred names that the reader has to be able to read,
+/// so `F` opens it in place of the rows rather than stepping through it one name
+/// at a time behind a title that only ever shows the current one.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Listing {
+    /// The rows of the pane in front: colours, attributes, faces, sizes.
+    Rows,
+    /// The faces this machine has, filtered by what has been typed.
+    Families,
+}
+
 /// The modal style list.
 pub struct StyleConfigurator {
     open: bool,
@@ -233,6 +255,22 @@ pub struct StyleConfigurator {
     installed: Vec<String>,
     /// Whether the list above has been read yet for this opening.
     installed_loaded: bool,
+    /// Which list the box is showing.
+    listing: Listing,
+    /// The faces the family list offers, in the order it shows them.
+    ///
+    /// The first entry is `None`, which is the document's own face: that is how a
+    /// row puts a face down, and a list that could only ever set one could not
+    /// unset it. The rest are the installed families as `prepare` read them.
+    families: Vec<Option<String>>,
+    /// The entries the filter left, as indices into `families`.
+    matches: Vec<usize>,
+    /// The highlighted entry, as an index into `matches`.
+    family_selected: usize,
+    /// The first entry drawn, for a list longer than the box.
+    family_first: usize,
+    /// What has been typed to narrow the list.
+    filter: String,
 }
 
 impl StyleConfigurator {
@@ -257,6 +295,12 @@ impl StyleConfigurator {
             document_size: metrics.font_size,
             installed: Vec::new(),
             installed_loaded: false,
+            listing: Listing::Rows,
+            families: vec![None],
+            matches: Vec::new(),
+            family_selected: 0,
+            family_first: 0,
+            filter: String::new(),
         }
     }
 
@@ -299,6 +343,11 @@ impl StyleConfigurator {
         self.pane = wanted;
         self.set = set;
         self.installed_loaded = false;
+        self.listing = Listing::Rows;
+        self.filter.clear();
+        self.matches.clear();
+        self.family_selected = 0;
+        self.family_first = 0;
         self.open = true;
     }
 
@@ -519,44 +568,6 @@ impl StyleConfigurator {
         nn_shared::styles::category(&self.set, self.pane(), row).and_then(|style| style.size)
     }
 
-    /// Steps the face of the row in front through the families this machine has.
-    ///
-    /// The list walked is the document's own face first, then every installed
-    /// family in order, wrapping at both ends: the first entry is how a row is
-    /// put back to "no face of its own". A row naming a family nothing here has
-    /// -- a file from another machine -- starts from the document's face, so one
-    /// step takes it to a name that can be drawn rather than leaving it stuck on
-    /// one that cannot.
-    ///
-    /// Answers whether the set changed, which is the caller's cue to repaint and
-    /// to remember that the file needs writing.
-    pub fn step_family(&mut self, delta: i32) -> bool {
-        let Some(row @ Row::Category(_)) = self.selected_row() else {
-            return false;
-        };
-        if delta == 0 || self.installed.is_empty() {
-            // A dialog whose first frame has not been drawn yet has no list to
-            // walk, and a machine with no font at all has nothing to offer.
-            return false;
-        }
-        let current = self.family_of(row);
-        let mut choices: Vec<Option<String>> = Vec::with_capacity(self.installed.len() + 1);
-        choices.push(None);
-        choices.extend(self.installed.iter().cloned().map(Some));
-        let at = current
-            .as_deref()
-            .and_then(|name| {
-                choices
-                    .iter()
-                    .position(|choice| choice.as_deref() == Some(name))
-            })
-            .unwrap_or(0) as i32;
-        let last = choices.len() as i32;
-        let next = (((at + delta) % last) + last) % last;
-        let family = choices[next as usize].clone();
-        self.write_family(row, family.as_deref())
-    }
-
     /// Steps the size of the row in front by `delta` points.
     ///
     /// A row with no size of its own starts at [`DEFAULT_SIZE`], which is the
@@ -583,6 +594,226 @@ impl StyleConfigurator {
             }
         };
         self.write_size(row, size)
+    }
+
+    /// Which list the box is showing.
+    pub fn listing(&self) -> Listing {
+        self.listing
+    }
+
+    /// Whether the family list is open.
+    pub fn families_open(&self) -> bool {
+        self.listing == Listing::Families
+    }
+
+    /// Opens the list of faces this machine has, on the face the row in front
+    /// names.
+    ///
+    /// Answers whether it opened. A theme slot has no face to choose, and a list
+    /// that is already open is left where the reader put it rather than reopened
+    /// at the row's own face -- a second press of `F` used to step the face, and
+    /// a press that threw the highlight back to the top would be the same kind of
+    /// surprise from the other side.
+    pub fn open_families(&mut self) -> bool {
+        if !self.open || self.families_open() {
+            return false;
+        }
+        let Some(row @ Row::Category(_)) = self.selected_row() else {
+            return false;
+        };
+        // The document's face first, then everything installed: the first entry
+        // is how a row is put back to no face of its own.
+        self.families.clear();
+        self.families.push(None);
+        self.families.extend(self.installed.iter().cloned().map(Some));
+        self.filter.clear();
+        self.refilter();
+        // Open on the face the row names, so the list starts where the row is.
+        let current = self.family_of(row);
+        self.family_selected = self
+            .matches
+            .iter()
+            .position(|&index| self.families[index] == current)
+            .unwrap_or(0);
+        self.family_first = 0;
+        self.listing = Listing::Families;
+        self.scroll_families();
+        true
+    }
+
+    /// Closes the family list without choosing, which is what `Escape` is for.
+    pub fn close_families(&mut self) -> bool {
+        if !self.families_open() {
+            return false;
+        }
+        self.listing = Listing::Rows;
+        self.filter.clear();
+        true
+    }
+
+    /// How many faces the filter left.
+    pub fn family_count(&self) -> usize {
+        self.matches.len()
+    }
+
+    /// How many of them the box has room for: the pane's own rows.
+    ///
+    /// The box is as tall as its list, so a family list that grew it would move
+    /// the whole dialog when `F` was pressed. The rows of the pane are the
+    /// measure, and the entries scroll inside it.
+    pub fn family_lines(&self) -> usize {
+        self.row_count().min(self.matches.len())
+    }
+
+    /// The face drawn on line `line` of the list, as the row names it.
+    pub fn family_line(&self, line: usize) -> Option<Option<&str>> {
+        let index = *self.matches.get(self.family_first + line)?;
+        Some(self.families[index].as_deref())
+    }
+
+    /// Whether line `line` of the list is the highlighted one.
+    pub fn family_line_is_selected(&self, line: usize) -> bool {
+        self.family_first + line == self.family_selected
+    }
+
+    /// What has been typed to narrow the list.
+    pub fn filter(&self) -> &str {
+        &self.filter
+    }
+
+    /// Moves the highlight by `delta` entries, clamping at both ends.
+    pub fn family_move(&mut self, delta: isize) -> bool {
+        if !self.families_open() || self.matches.is_empty() {
+            return false;
+        }
+        let last = self.matches.len() as isize - 1;
+        let next = (self.family_selected as isize + delta).clamp(0, last) as usize;
+        if next == self.family_selected {
+            return false;
+        }
+        self.family_selected = next;
+        self.scroll_families();
+        true
+    }
+
+    /// Moves the highlight by `delta` screens of entries.
+    pub fn family_page(&mut self, delta: isize) -> bool {
+        let screen = self.family_lines().max(1) as isize;
+        self.family_move(delta * screen)
+    }
+
+    /// The first entry.
+    pub fn family_home(&mut self) -> bool {
+        self.family_move(isize::MIN / 2)
+    }
+
+    /// The last entry.
+    pub fn family_end(&mut self) -> bool {
+        self.family_move(isize::MAX / 2)
+    }
+
+    /// Adds a typed character to the filter, and puts the highlight back at the
+    /// top of what is left.
+    ///
+    /// Back to the top rather than keeping the entry the highlight was on: the
+    /// list has just been narrowed to the names that match, and the one the
+    /// reader is looking for is more likely to be the first than the twelfth.
+    pub fn family_type(&mut self, text: &str) -> bool {
+        if !self.families_open() || text.chars().any(char::is_control) {
+            return false;
+        }
+        self.filter.push_str(text);
+        self.refilter();
+        self.family_selected = 0;
+        self.family_first = 0;
+        true
+    }
+
+    /// Takes the last character off the filter, widening the list again.
+    pub fn family_backspace(&mut self) -> bool {
+        if !self.families_open() || self.filter.pop().is_none() {
+            return false;
+        }
+        self.refilter();
+        self.family_selected = 0;
+        self.family_first = 0;
+        true
+    }
+
+    /// Highlights the entry `index` of the filtered list, for a click.
+    pub fn family_select(&mut self, index: usize) -> bool {
+        if !self.families_open() || index >= self.matches.len() {
+            return false;
+        }
+        self.family_selected = index;
+        self.scroll_families();
+        true
+    }
+
+    /// The entry a press at `(x, y)` lands on, as an index into the filtered
+    /// list.
+    pub fn family_at(&self, x: f32, y: f32) -> Option<usize> {
+        if !self.families_open() {
+            return None;
+        }
+        let (left, top) = self.origin();
+        if x < left || x > left + self.width() {
+            return None;
+        }
+        let rows_top = top + PADDING + self.line_height() * self.title_lines();
+        if y < rows_top {
+            return None;
+        }
+        let line = ((y - rows_top) / self.line_height()) as usize;
+        (line < self.family_lines()).then_some(self.family_first + line)
+    }
+
+    /// Chooses the highlighted face, answering whether the set changed.
+    ///
+    /// The entry is written into the row the list was opened on, and the list
+    /// closes: what a reader who pressed `Return` wants is the row they were
+    /// editing, with the face they chose on it.
+    pub fn family_choose(&mut self) -> bool {
+        if !self.families_open() {
+            return false;
+        }
+        let Some(&index) = self.matches.get(self.family_selected) else {
+            return false;
+        };
+        let chosen = self.families[index].clone();
+        self.listing = Listing::Rows;
+        self.filter.clear();
+        let Some(row @ Row::Category(_)) = self.selected_row() else {
+            return false;
+        };
+        self.write_family(row, chosen.as_deref())
+    }
+
+    /// Rebuilds the filtered list from the filter in hand.
+    fn refilter(&mut self) {
+        let needle = self.filter.to_lowercase();
+        self.matches = (0..self.families.len())
+            .filter(|&index| match &self.families[index] {
+                // The document's own face is a choice like any other, and it is
+                // spelled so a reader can type its way to it.
+                None => needle.is_empty() || DOCUMENT_FACE.contains(&needle.as_str()),
+                Some(name) => name.to_lowercase().contains(&needle),
+            })
+            .collect();
+        self.family_selected = self.family_selected.min(self.matches.len().saturating_sub(1));
+    }
+
+    /// Scrolls the drawn window of the list until the highlight is inside it.
+    fn scroll_families(&mut self) {
+        let lines = self.row_count().max(1);
+        if self.family_selected < self.family_first {
+            self.family_first = self.family_selected;
+        }
+        if self.family_selected >= self.family_first + lines {
+            self.family_first = self.family_selected + 1 - lines;
+        }
+        let last = self.matches.len().saturating_sub(lines);
+        self.family_first = self.family_first.min(last);
     }
 
     /// Records the face of one category, keeping the rest of the row.
@@ -716,19 +947,45 @@ impl StyleConfigurator {
         }
 
         let mut text = String::new();
-        for index in 0..self.row_count() {
-            if index > 0 {
-                text.push('\n');
+        match self.listing {
+            Listing::Rows => {
+                for index in 0..self.row_count() {
+                    if index > 0 {
+                        text.push('\n');
+                    }
+                    let Some(row) = self.row(index) else {
+                        continue;
+                    };
+                    let label = self.label(row);
+                    text.push_str(label);
+                    for _ in label.chars().count()..VALUE_COLUMN {
+                        text.push(' ');
+                    }
+                    text.push_str(&self.value(row));
+                }
             }
-            let Some(row) = self.row(index) else {
-                continue;
-            };
-            let label = self.label(row);
-            text.push_str(label);
-            for _ in label.chars().count()..VALUE_COLUMN {
-                text.push(' ');
+            // The family list fills the same box the rows do, one face per line.
+            // Every line the pane has is written, blank when the list is shorter
+            // than the box, so the hint stays where it is and the box does not
+            // jump as a filter narrows the list.
+            Listing::Families => {
+                for line in 0..self.row_count() {
+                    if line > 0 {
+                        text.push('\n');
+                    }
+                    match self.family_line(line) {
+                        Some(Some(name)) => text.push_str(name),
+                        Some(None) => text.push_str(DOCUMENT_FACE),
+                        None => {
+                            // One sentence rather than an empty box, and only on
+                            // the first line of an empty list.
+                            if line == 0 {
+                                text.push_str(&format!("no face matches \"{}\"", self.filter));
+                            }
+                        }
+                    }
+                }
             }
-            text.push_str(&self.value(row));
         }
         text.push_str("\n\n");
         text.push_str(self.hint());
@@ -762,13 +1019,20 @@ impl StyleConfigurator {
         quads.push(left + width - 1.0, top, 1.0, height, border);
 
         let rows_top = top + PADDING + self.line_height() * self.title_lines();
+        let lit = match self.listing {
+            Listing::Rows => self.selected,
+            Listing::Families => self.family_selected.saturating_sub(self.family_first),
+        };
         quads.push(
             left + 1.0,
-            rows_top + self.selected as f32 * self.line_height(),
+            rows_top + lit as f32 * self.line_height(),
             width - 2.0,
             self.line_height(),
             theme.menu_hover.to_linear(),
         );
+        if self.families_open() {
+            return;
+        }
 
         // A swatch of the colour itself, left of the hex value. The hex is what
         // you copy; the swatch is what you read.
@@ -831,19 +1095,37 @@ impl StyleConfigurator {
         // The face of the row in front, under the pane's name: the rows show a
         // colour and three letters, and a family would not fit in a column
         // beside them.
-        if let Some(line) = self.font_line() {
+        if self.families_open() {
+            // The list has the box, so the title says what it is a list of and
+            // what has been typed into it. The count is there for the same
+            // reason: "3 of 104" tells a reader the filter worked.
+            title.push('\n');
+            title.push_str(&format!(
+                "Family for {}: {} of {}   filter \"{}\"",
+                self.selected_row()
+                    .map_or(String::new(), |row| self.label(row).to_string()),
+                self.matches.len(),
+                self.families.len(),
+                self.filter
+            ));
+        } else if let Some(line) = self.font_line() {
             title.push('\n');
             title.push_str(&line);
         }
-        if let Some(note) = self.clamp_note() {
-            title.push('\n');
-            title.push_str(&note);
+        if !self.families_open() {
+            if let Some(note) = self.clamp_note() {
+                title.push('\n');
+                title.push_str(&note);
+            }
         }
         title
     }
 
     /// The hint line under the rows.
     pub fn hint(&self) -> &'static str {
+        if self.families_open() {
+            return "Up/Down choose   type to filter   Return applies   Esc cancels";
+        }
         match self.pane() {
             Pane::Theme => "Up/Down select   Left/Right change   Tab tables   Esc save & close",
             Pane::Language(_) => {
@@ -1170,6 +1452,134 @@ mod tests {
         d
     }
 
+    /// A dialog open on the Python table with the faces this machine has read
+    /// the way a frame reads them.
+    fn with_faces() -> StyleConfigurator {
+        let mut d = on_python();
+        d.set_document_size(15.0);
+        d
+    }
+
+    /// `F` opens a list of the faces this machine has, one per line, with the
+    /// document's own face first.
+    ///
+    /// What the reader asked for: the walk through the families one press at a
+    /// time showed a name in the title and never the list, so choosing one meant
+    /// knowing what a hundred entries in a row were called.
+    #[test]
+    fn the_face_key_opens_a_list_of_the_faces_this_machine_has() {
+        let mut d = with_faces();
+        assert_eq!(d.listing(), Listing::Rows);
+        assert!(d.open_families(), "the list did not open on a category row");
+        assert_eq!(d.listing(), Listing::Families);
+        // The document's face first, then everything installed: the row that
+        // names no face of its own is the first entry.
+        assert_eq!(d.family_line(0), Some(None));
+        assert!(d.family_count() > 1, "no installed face reached the list");
+        assert_eq!(
+            d.family_count(),
+            d.set().own("python").map_or(1, |_| 1) + crate::fonts::installed(&crate::fonts::font_system()).len()
+        );
+        // The box does not grow: as many lines as the pane has rows.
+        assert_eq!(d.family_lines(), d.row_count().min(d.family_count()));
+        // Opened on the row's own face, which is none: the first entry.
+        assert!(d.family_line_is_selected(0));
+
+        // Escape is the way out, and it leaves the set alone.
+        assert!(d.close_families());
+        assert_eq!(d.listing(), Listing::Rows);
+        assert!(!d.is_dirty());
+    }
+
+    /// Typing narrows the list, Backspace widens it, and Return writes the face.
+    #[test]
+    fn typing_narrows_the_family_list_and_return_writes_the_face() {
+        let mut d = with_faces();
+        assert!(d.open_families());
+        assert!(d.family_type("deja"));
+        let narrowed = d.family_count();
+        assert!(narrowed >= 1, "deja matched no face");
+        assert!(
+            narrowed < crate::fonts::installed(&crate::fonts::font_system()).len(),
+            "the filter left everything in"
+        );
+        let first = d.family_line(0).and_then(|face| face).unwrap_or_default();
+        assert!(
+            first.to_lowercase().contains("deja"),
+            "the first entry of the filter is {first}"
+        );
+        // The count in the title is the filter's own answer.
+        assert!(d.title_text().contains("of "), "{}", d.title_text());
+        // The highlight goes back to the top of what is left.
+        assert!(d.family_line_is_selected(0));
+
+        // A letter that matches nothing leaves an empty list rather than every
+        // name back again.
+        assert!(d.family_type("zzzz"));
+        assert_eq!(d.family_count(), 0);
+        // The empty list says so, in the box, where the names would have been.
+        d.prepare(&mut crate::fonts::font_system());
+        assert!(
+            d.body_shaped.contains("no face matches"),
+            "{}",
+            d.body_shaped
+        );
+        // Backspace widens it again, and Return writes what was found.
+        for _ in 0..4 {
+            d.family_backspace();
+        }
+        assert!(d.family_count() > 1);
+        let wanted = d.family_line(0).and_then(|face| face).map(str::to_string);
+        assert!(d.family_choose());
+        assert_eq!(d.listing(), Listing::Rows);
+        assert!(d.is_dirty(), "a chosen face is an edit the file does not have");
+        let row = Row::Category(nn_core::style::KEYWORD);
+        assert_eq!(d.family_of(row), wanted, "the face was not written");
+    }
+
+    /// The list refuses a theme slot, and its highlight stays inside it.
+    #[test]
+    fn the_family_list_has_a_first_and_a_last_entry() {
+        let mut d = with_faces();
+        // A theme row is a colour, not a run of text: there is no face to choose.
+        d.step_pane(1);
+        d.set_selected(0);
+        if matches!(d.selected_row(), Some(Row::Slot(_))) {
+            assert!(!d.open_families(), "a theme slot offered a face");
+        }
+        d.step_pane(-1);
+        d.set_selected(nn_core::style::KEYWORD as usize);
+        assert!(d.open_families());
+        // Stepping past either end stops there rather than wrapping.
+        assert!(!d.family_home());
+        assert!(d.family_end());
+        assert_eq!(d.family_count() - 1, 0 + d.family_count() - 1);
+        assert!(d.family_line_is_selected(d.family_lines() - 1), "the last line is not the last entry");
+        assert!(!d.family_move(1), "the highlight walked past the end");
+        assert!(d.family_move(-1));
+        assert!(d.family_page(1), "Page Down moved nothing in a full list");
+        assert!(d.family_page(-1));
+        // And a press maps to the entry under the pointer.
+        d.set_viewport(1600.0, 900.0);
+        let (left, top) = d.origin();
+        let rows_top = top + PADDING + d.line_height() * d.title_lines();
+        assert_eq!(
+            d.family_at(left + 20.0, rows_top + d.line_height() + 5.0),
+            Some(d.family_first + 1)
+        );
+    }
+
+    /// A closed list is a closed list: the keys of the rows stay the rows'.
+    #[test]
+    fn a_closed_family_list_answers_nothing() {
+        let mut d = with_faces();
+        assert!(!d.family_type("deja"));
+        assert!(!d.family_move(1));
+        assert!(!d.family_choose());
+        assert!(!d.close_families());
+        assert_eq!(d.family_at(10.0, 10.0), None);
+    }
+
     /// The line under the title says which size is being drawn, not just which
     /// one was asked for.
     ///
@@ -1223,17 +1633,22 @@ mod tests {
         assert_eq!(trimmed(15.0), "15");
     }
 
+    /// A face chosen from the list is written into the row it was opened on, and
+    /// the row keeps everything else the file said about it.
     #[test]
-    fn a_category_steps_through_the_families_this_machine_has() {
+    fn a_face_chosen_from_the_list_is_written_into_its_row() {
         let mut d = on_python();
         let row = Row::Category(nn_core::style::KEYWORD);
-        // A table that names no face is the document's, which is where the walk
-        // starts: one step forward is the first family the machine has.
+        // A table that names no face is the document's, and that is the entry the
+        // list starts on.
         assert_eq!(d.family_of(row), None);
         let installed = crate::fonts::installed(&mut crate::fonts::font_system());
         assert!(!installed.is_empty(), "a machine with no face at all");
         assert!(!d.is_dirty());
-        assert!(d.step_family(1));
+
+        assert!(d.open_families());
+        assert!(d.family_move(1));
+        assert!(d.family_choose());
         assert!(d.is_dirty());
         assert_eq!(d.family_of(row), Some(installed[0].clone()));
         // The colour and the bits the file named are still there: a face is
@@ -1245,23 +1660,26 @@ mod tests {
             .expect("a category");
         assert_eq!(category.foreground, Some(Rgb8::new(0x11, 0x22, 0x33)));
 
-        // Back one step is the document's face again, which is how a row puts a
-        // face down.
-        assert!(d.step_family(-1));
+        // The first entry puts the row back to the document's face, which is how
+        // a face is taken off a row.
+        assert!(d.open_families());
+        assert!(d.family_home());
+        assert!(d.family_choose());
         assert_eq!(d.family_of(row), None);
 
-        // A theme slot has no face to step: it is a colour, not a run of text.
+        // A theme slot has no face to choose: it is a colour, not a run of text.
         d.step_pane(1);
         d.set_selected(1);
-        assert!(!d.step_family(1));
+        assert!(!d.open_families());
         assert!(!d.step_size(1));
     }
 
+    /// A face the machine has not got is replaced by one it has.
     #[test]
-    fn a_face_this_machine_has_not_starts_the_walk_at_the_document_s() {
+    fn a_face_this_machine_has_not_is_replaced_from_the_list() {
         // A file written elsewhere may name a font nothing here has installed.
-        // The row keeps the name -- a save does not lose it -- and one press of
-        // `F` takes it to a family that can actually be drawn.
+        // The row keeps the name -- a save does not lose it -- and the list opens
+        // at its top rather than on an entry nothing can draw.
         let mut set = python(Rgb::new(0x11, 0x22, 0x33));
         set.table_mut("python").set(
             nn_core::style::KEYWORD,
@@ -1276,7 +1694,10 @@ mod tests {
         d.set_selected(nn_core::style::KEYWORD as usize);
         let row = Row::Category(nn_core::style::KEYWORD);
         assert_eq!(d.family_of(row), Some("Some Face Nobody Has".to_string()));
-        assert!(d.step_family(1));
+        assert!(d.open_families());
+        assert!(d.family_line_is_selected(0), "the list opened off its first entry");
+        assert!(d.family_move(1));
+        assert!(d.family_choose());
         let installed = crate::fonts::installed(&mut crate::fonts::font_system());
         assert_eq!(d.family_of(row), Some(installed[0].clone()));
     }
@@ -1318,7 +1739,9 @@ mod tests {
     fn the_title_says_the_face_and_the_size_of_the_row_in_front() {
         let mut d = on_python();
         assert_eq!(d.title_text(), "Style Configurator -- Python\nFont: the document's face   Size: the document's size   F/S change");
-        d.step_family(1);
+        assert!(d.open_families());
+        assert!(d.family_move(1));
+        assert!(d.family_choose());
         d.step_size(1);
         let title = d.title_text();
         assert!(title.contains("Font: "), "{title}");

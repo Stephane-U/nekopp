@@ -3253,17 +3253,19 @@ the number as pixels would draw every style a quarter of its size small. A whole
 size is written back as the integer it is, a fraction as itself, and a row that
 names neither attribute gains neither.
 
-In the box, `F` walks the families the machine actually has -- starting from the
-document's own face, wrapping at both ends, so the first entry is how a row puts a
-face down -- and `S` steps the size a point at a time, from the ten points
-Notepad++ gives a style it has no size for, down through one point to no size at
-all. Both are chosen from what exists rather than typed, which is the same rule the
-colours follow: a name nothing has installed would be written into the file and
-drawn as the document's face anyway. A file that names one is still read rather
-than refused, and the row keeps the name; one press of `F` takes it to the next
-family that can be drawn. The line under the title says what the row in front
-names, so walking the list with the arrows is also how a reader sees which rows
-carry a face.
+In the box, `F` opens the list of families the machine actually has: the
+document's own face first, which is how a row puts a face down, then every
+installed family in order. It is a list, not a walk -- the arrows move its
+highlight, typing narrows it to the names that match, `Return` writes the face
+into the row it was opened on, and `Escape` puts the rows back untouched. The line
+under the title says what the row in front names, and the list's own title says
+how many names are left of how many, so a filter can be seen working. `S` steps
+the size a point at a time, from the ten points Notepad++ gives a style it has no
+size for, down through one point to no size at all. Both are chosen from what
+exists rather than typed, which is the same rule the colours follow: a name
+nothing has installed would be written into the file and drawn as the document's
+face anyway. A file that names one is still read rather than refused, and the row
+keeps the name.
 
 The terminal's box has neither key, for the reason it has no attributes: a cell is
 one ink and one paper at one size, its tones are built once per theme, and a second

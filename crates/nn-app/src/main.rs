@@ -7660,6 +7660,52 @@ impl State {
     /// (`nn_app::styles::command_for`), so this only carries it out.
     fn handle_styles_key(&mut self, event: &winit::event::KeyEvent, shift: bool) -> bool {
         use nn_app::styles::Command;
+        // The family list is a list to read, so while it is open the keys are
+        // its own: the arrows move its highlight, typing narrows it, Return
+        // writes the face down and Escape puts the rows back. `command_for` is
+        // the dialog's vocabulary for the rows, and a list that answered `B` by
+        // toggling bold under itself would be two dialogs in one box.
+        if self.styles.families_open() {
+            match &event.logical_key {
+                Key::Named(NamedKey::ArrowDown) => {
+                    self.styles.family_move(1);
+                }
+                Key::Named(NamedKey::ArrowUp) => {
+                    self.styles.family_move(-1);
+                }
+                Key::Named(NamedKey::PageDown) => {
+                    self.styles.family_page(1);
+                }
+                Key::Named(NamedKey::PageUp) => {
+                    self.styles.family_page(-1);
+                }
+                Key::Named(NamedKey::Home) => {
+                    self.styles.family_home();
+                }
+                Key::Named(NamedKey::End) => {
+                    self.styles.family_end();
+                }
+                Key::Named(NamedKey::Enter) => {
+                    if self.styles.family_choose() {
+                        self.after_style_change();
+                    }
+                }
+                Key::Named(NamedKey::Escape) => {
+                    self.styles.close_families();
+                }
+                Key::Character(text)
+                    if !self.modifiers.control_key() && !self.modifiers.alt_key() =>
+                {
+                    self.styles.family_type(text);
+                }
+                Key::Named(NamedKey::Backspace) => {
+                    self.styles.family_backspace();
+                }
+                _ => {}
+            }
+            self.window.request_redraw();
+            return true;
+        }
         match nn_app::styles::command_for(&event.logical_key, shift) {
             Command::Up => self.styles.move_selection(-1),
             Command::Down => self.styles.move_selection(1),
@@ -7685,14 +7731,13 @@ impl State {
                     self.after_style_change();
                 }
             }
-            // The face of the row in front: `F` walks the families this machine
-            // has, `S` steps the size, and Shift walks either list backwards.
-            // Applied through the same path a colour is, so the table the
-            // dialog holds and the palette the text is drawn in stay one answer.
-            Command::Family(delta) => {
-                if self.styles.step_family(delta) {
-                    self.after_style_change();
-                }
+            // The face of the row in front: `F` opens the list of families this
+            // machine has -- a hundred names are read, not stepped through
+            // blind -- and `S` steps the size. Applied through the same path a
+            // colour is, so the table the dialog holds and the palette the text
+            // is drawn in stay one answer.
+            Command::Family(_) => {
+                self.styles.open_families();
             }
             Command::Size(delta) => {
                 if self.styles.step_size(delta) {
@@ -9868,7 +9913,16 @@ impl State {
         }
 
         if self.styles.is_open() {
-            if let Some(row) = self.styles.row_at(x as f32, y as f32) {
+            // A press in the family list picks the face it landed on: the list
+            // is a list of answers, and a press on an answer is the answer.
+            if self.styles.families_open() {
+                if let Some(index) = self.styles.family_at(x as f32, y as f32) {
+                    self.styles.family_select(index);
+                    if self.styles.family_choose() {
+                        self.after_style_change();
+                    }
+                }
+            } else if let Some(row) = self.styles.row_at(x as f32, y as f32) {
                 self.styles.set_selected(row);
             }
             self.dragging = false;
