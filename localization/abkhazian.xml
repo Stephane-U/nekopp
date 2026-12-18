@@ -247,9 +247,9 @@
                 <Item id="Replace" name="Алаԥсахра..."/>
                 <Item id="Replace All" name="Иалаԥсахтәуп зегьы"/>
                 <Item id="Find" name="Иԥшаатәуп..."/>
-                <Item id="Find:" name="Иԥшаатәуп"/>
+                <Item id="Find:" name="Иԥшаатәуп:"/>
                 <Item id="Simple" name="Иаабац"/>
-                <Item id="Edit..." name="Ариашара"/>
+                <Item id="Edit..." name="Ариашара..."/>
                 <Item id="Preferences" name="Архиарақәа..."/>
                 <Item id="Count" name="Иԥхьаӡатәуп"/>
                 <Item id="Find All in Current Document" name="Иԥшаатәуп зегьы Абри Адокумент аҟны"/>
@@ -442,6 +442,191 @@
                 <Item id="Recent Window" name="Аҵыхәтәантәи агәылаҵа"/>
                 <Item id="Check for Updates..." name="Игәаҭатәуп арҿыцрақәа..."/>
                 <Item id="About Neko++" name="Neko++ иазку"/>
+                <Item id="%s changed on disk. Reload it?" name="%s адиск аҟны иԥсахит. Ирҿыцтәуп?"/>
+                <Item id="A GPU-rendered text editor" name="GPU ала иҩуа атекст редактор"/>
+                <Item id="Allow Auto-completion" name="Аавтохыркәшара азин аҭара"/>
+                <Item id="Allow Brace Match" name="Ахыцқәа реиԥшра азин аҭара"/>
+                <Item id="Allow Loading Symlinks" name="Асимволтә бӷақәа рыҭагалара азин аҭара"/>
+                <Item id="Allow Smart Highlighting" name="Еиқәшәоу ажәақәа рцәырлашара азин аҭара"/>
+                <Item id="Animations" name="Аанимациақәа"/>
+                <Item id="Append Extension" name="Аҭаҩбара ацнахра"/>
+                <Item id="Ask Before Save All" name="Зегьы еиқәырхараан аҵаҳәара"/>
+                <Item id="Auto-Close Tags" name="Атагқәа рыавтоаркра"/>
+                <Item id="Auto-Complete" name="Аавтохыркәшара"/>
+                <Item id="Auto-Complete: Characters" name="Аавтохыркәшара: асимволқәа"/>
+                <Item id="Auto-Complete: From API File" name="Аавтохыркәшара: API афаил аҟынтә"/>
+                <Item id="Auto-Complete: Insert One" name="Аавтохыркәшара: ак иҭаргылара"/>
+                <Item id="Auto-Complete: Inside Words" name="Аавтохыркәшара: ажәаҿы"/>
+                <Item id="Auto-Complete: Learned Words" name="Аавтохыркәшара: иҵоу ажәақәа"/>
+                <Item id="Auto-Complete: List Offers" name="Аавтохыркәшара: ахьыԥшымрақәа рхыԥхьаӡара"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Аавтохыркәшара: ахыԥхьаӡарақәа рбԥара"/>
+                <Item id="Auto-Indent" name="Аавтохьаҵра"/>
+                <Item id="Auto-Insert Pairs" name="Аҩба-ҩбала иҭаргылара"/>
+                <Item id="Auto-insert pairs:" name="Аҩба-ҩбала иҭаргылара:"/>
+                <Item id="Autosave" name="Аавтоиқәырхара"/>
+                <Item id="Backdrop" name="Ашьҭахь"/>
+                <Item id="Backdrop Blur" name="Ашьҭахь ацәкәара"/>
+                <Item id="Backspace Unindents" name="Backspace ахьаҵ ақәгара"/>
+                <Item id="Backup directory:" name="Арезервтә копиа ркаталог:"/>
+                <Item id="Blank Page At Startup" name="Алагараан иҭацәу адаҟьа"/>
+                <Item id="Blink Rate" name="Аԥшҭылара ашәара"/>
+                <Item id="Buffer Cross-Fade" name="Абуфер аиҭакра алашьаԥра"/>
+                <Item id="Built-in browser" name="Иаҩызоу аброузер"/>
+                <Item id="CRT Scanlines" name="CRT асканирра ацәаҳәақәа"/>
+                <Item id="Caret Glow" name="Акурсор алашара"/>
+                <Item id="Caret Width" name="Акурсор ашәара"/>
+                <Item id="Character code:" name="Асимвол акод:"/>
+                <Item id="Chrome Opacity" name="Аҿырԥш аҵәцара"/>
+                <Item id="Clear Marks" name="Иқәгатәуп азгәаҭақәа"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Икопиахуп"/>
+                <Item id="Current Line Indicator" name="Ацәаҳәа ахьыҟоу адырга"/>
+                <Item id="Custom Date Time Format" name="Арыцхәи Аамҭеи рформат шәхатәу"/>
+                <Item id="Dark Mode Tone" name="Алашьа режим атон"/>
+                <Item id="Date time format:" name="Арыцхәи Аамҭеи рформат:"/>
+                <Item id="Default Directory" name="Истандарту акаталог"/>
+                <Item id="Delete macro number:" name="Ианыхтәуп амакрос аномер:"/>
+                <Item id="Delete run command number:" name="Ианыхтәуп адәықәҵара акоманда аномер:"/>
+                <Item id="Disabled" name="Иаҿыхӡам"/>
+                <Item id="Don't Save" name="Иеиқәырхатәӡам"/>
+                <Item id="Edge Background" name="Аиҟәшагақәа рышьҭахь"/>
+                <Item id="Effects..." name="Аеффектқәа..."/>
+                <Item id="Enabled" name="Иаҿыхуп"/>
+                <Item id="Enter copies, Esc closes" name="Enter икопиақәоит, Esc иаркәоит"/>
+                <Item id="Export language to:" name="Абызшәа аэкспорт ахь:"/>
+                <Item id="Export theme to:" name="Атема аэкспорт ахь:"/>
+                <Item id="Export to:" name="Аэкспорт ахь:"/>
+                <Item id="Extended" name="Ирхианы"/>
+                <Item id="File Dialog" name="Афаил адиалог"/>
+                <Item id="File Status Check" name="Афаил астатус ахәаԥшра"/>
+                <Item id="Find in files:" name="Иԥшаатәуп афаилқәа рҟны:"/>
+                <Item id="Find in projects:" name="Иԥшаатәуп апроектқәа рҟны:"/>
+                <Item id="Find in these results:" name="Иԥшаатәуп абарҭ алҵшәақәа рҟны:"/>
+                <Item id="Floating Search" name="Иԥырҭуа аԥшаара"/>
+                <Item id="Folder:" name="Акаталог:"/>
+                <Item id="Follow the display" name="Аекран ашьҭахь"/>
+                <Item id="Font Size" name="Ашрифт ашәара"/>
+                <Item id="Frame Width" name="Аҿырԥш ашәара"/>
+                <Item id="Go to line:" name="Ииастәуп ацәаҳәа ахь:"/>
+                <Item id="Grain" name="Амарԥа"/>
+                <Item id="Hash file:" name="Аҳеш афаил:"/>
+                <Item id="Hidden" name="Иҵәаху"/>
+                <Item id="Hide Menu Bar" name="Иҵәахтәуп амениу ацәаҳәа"/>
+                <Item id="Hide Status Bar" name="Иҵәахтәуп астатус ацәаҳәа"/>
+                <Item id="IME Input" name="IME аҭагалара"/>
+                <Item id="Import from:" name="Аимпорт ахь:"/>
+                <Item id="Import language from:" name="Абызшәа аимпорт ахь:"/>
+                <Item id="Import plugin from:" name="Аплагин аимпорт ахь:"/>
+                <Item id="Import theme from:" name="Атема аимпорт ахь:"/>
+                <Item id="Indent Using" name="Ахьаҵ ахархәарала"/>
+                <Item id="Inertia" name="Аинерциа"/>
+                <Item id="Insert at column:" name="Иҭаргылатәуп аколонка аҟны:"/>
+                <Item id="Insert numbers:" name="Ахыԥхьаӡарақәа рҭаргылара:"/>
+                <Item id="Keep" name="Ианкылатәуп"/>
+                <Item id="Keystroke FX" name="Аклавиша ахьыҵкыра аеффект"/>
+                <Item id="LARGE" name="ДУ"/>
+                <Item id="Language Extensions and Words" name="Абызшәа аҭаҩбарақәеи ажәақәеи"/>
+                <Item id="Language Indent Using" name="Абызшәа ахьаҵ"/>
+                <Item id="Language Tab Width" name="Абызшәа Tab ашәара"/>
+                <Item id="Language extensions and words:" name="Абызшәа аҭаҩбарақәеи ажәақәеи:"/>
+                <Item id="Large File Restriction" name="Идуу афаил ахәҭакра"/>
+                <Item id="Large File Size" name="Идуу афаил ашәара"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Асессиа аҭагалара:"/>
+                <Item id="Menu Bar Buttons" name="Амениу ацәаҳәа аковчқәа"/>
+                <Item id="Minimap" name="Ахсаала хәыҷы"/>
+                <Item id="Motion" name="Аиагара"/>
+                <Item id="Multi-Instance" name="Ирацәоу аинстанциақәа"/>
+                <Item id="Never" name="Еснагьӡам"/>
+                <Item id="New Document: EOL" name="Адокумент ҿыц: ацәаҳәа анҵәамҭа"/>
+                <Item id="New Document: Encoding" name="Адокумент ҿыц: акодркра"/>
+                <Item id="New Document: Language" name="Адокумент ҿыц: абызшәа"/>
+                <Item id="Off" name="Иааркьаҿӡам"/>
+                <Item id="On" name="Иааркьаҿуп"/>
+                <Item id="Page Turn" name="Адаҟьа аиҭаргара"/>
+                <Item id="Pane Focus Fade" name="Апанель афокус алашьаԥра"/>
+                <Item id="Panel Shadows" name="Апанель ашәҭақәа"/>
+                <Item id="Panel Slide" name="Апанель ахьыԥырҭра"/>
+                <Item id="Panel Transition" name="Апанель аиҭакра"/>
+                <Item id="Play macro times (a number or `all`):" name="Амакрос кырынтә иаҭарбо (ахыԥхьаӡара ма `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Амакрос мазаҩу иаҭарбо (0 = аҭаҩыз):"/>
+                <Item id="Playground" name="Аиҽԥшраҭыԥ"/>
+                <Item id="Playground After" name="Аиҽԥшраҭыԥ анаҩс"/>
+                <Item id="Plugin Manager" name="Аплагинқәа разалхра"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Аҵыхәтәантәи афаилқәа рыхыԥхьаӡара"/>
+                <Item id="Recent Files in Submenu" name="Аҵыхәтәантәи афаилқәа амениу хәыҷ аҟны"/>
+                <Item id="Reload" name="Ирҿыцтәуп"/>
+                <Item id="Remember Inaccessible Files" name="Иаҳәатәуп иаԥшааӡом афаилқәа"/>
+                <Item id="Rename to:" name="Иаҽыҭшәа ахьӡ:"/>
+                <Item id="Replace in files:" name="Иалаԥсахтәуп афаилқәа рҟны:"/>
+                <Item id="Replace:" name="Иалаԥсахтәуп:"/>
+                <Item id="Reverse Date Time Order" name="Арыцхәи Аамҭеи рпорадок еиҭаркәар"/>
+                <Item id="Run Multiple Macros" name="Ирацәоу амакросқәа рдәықәҵара"/>
+                <Item id="Run:" name="Адәықәҵара:"/>
+                <Item id="Save Current Macro" name="Иеиқәырхатәуп амакрос абри"/>
+                <Item id="Save a copy as:" name="Иеиқәырхатәуп акопиа абас:"/>
+                <Item id="Save all open files?" name="Иеиқәырхатәуам иаарту афаилқәа зегьы?"/>
+                <Item id="Save as:" name="Иеиқәырхатәуп абас:"/>
+                <Item id="Save changes to %s?" name="Иеиқәырхатәуам %s аҟны иԥсахаз?"/>
+                <Item id="Save session as:" name="Иеиқәырхатәуп асессиа абас:"/>
+                <Item id="Save this new file?" name="Иеиқәырхатәуам афаил ҿыц абри?"/>
+                <Item id="Scroll After Reload" name="Ииагатәуп ирҿыцра анаҩс"/>
+                <Item id="Scroll Beyond Last Line" name="Ииагатәуп ацәаҳәа аҵыхәтәаны иаҵанакы"/>
+                <Item id="Scroll Motion Blur" name="Аиагара алашьаԥра"/>
+                <Item id="Search Depth" name="Аԥшаара аҟынра"/>
+                <Item id="Search Hidden Folders" name="Иԥшаатәуп иҵәаху акаталогқәа рҟны"/>
+                <Item id="Search URL:" name="Аԥшаара URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Асессиа афаил аҭаҩбара"/>
+                <Item id="Session file extension:" name="Асессиа афаил аҭаҩбара:"/>
+                <Item id="Shortcuts" name="Ашорткатқәа"/>
+                <Item id="Shown" name="Иаарԥшу"/>
+                <Item id="Smart Follows Find Bar" name="Еиқәшәоу аԥшаара ацәаҳәа аць"/>
+                <Item id="Smart Match Case" name="Еиқәшәоу арегистр аиԥшра"/>
+                <Item id="Smart Whole Word" name="Еиқәшәоу ажәа еибгоу"/>
+                <Item id="Smooth Menus" name="Иԥшӡау амениуқәа"/>
+                <Item id="Smooth Scrolling" name="Иԥшӡау аиагара"/>
+                <Item id="Space enables or disables, Esc closes" name="Space иааркьаҿуеит ма иааркьаҿӡам, Esc иаркәоит"/>
+                <Item id="Space shows or hides, Esc closes" name="Space иаарԥшуеит ма иҵәахуеит, Esc иаркәоит"/>
+                <Item id="Special Effects" name="Аспециалтә еффектқәа"/>
+                <Item id="Split on:" name="Еихшатәуп:"/>
+                <Item id="Sync Horizontal Scroll" name="Асинхронизациа арымарахь-арыӷьарахь аиагара"/>
+                <Item id="Sync Vertical Scroll" name="Асинхронизациа аҩада-алада аиагара"/>
+                <Item id="System dialog" name="Асистема адиалог"/>
+                <Item id="Tab Bar" name="Агәылаҵақәа рцәаҳәа"/>
+                <Item id="Tab Double Click Closes" name="Агәылаҵа иахьақәыцәажьуа иаркәоит"/>
+                <Item id="Tab Exit On Last" name="Иааркәоит аҵыхәтәантәи агәылаҵа ианкылча"/>
+                <Item id="Tab Label Length" name="Агәылаҵа ахьӡ аҿакра"/>
+                <Item id="Tab Width" name="Tab ашәара"/>
+                <Item id="Theme Fade" name="Атема алашьаԥра"/>
+                <Item id="Tilted Panels" name="Иҿырԥшыз апанельқәа"/>
+                <Item id="Toolbar" name="Амаругақәа рцәаҳәа"/>
+                <Item id="Toolbar Buttons" name="Амаругақәа рцәаҳәа рковчқәа"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter аартра  Esc аркра"/>
+                <Item id="Verbose" name="Иеилышәаны"/>
+                <Item id="Vertical Edges" name="Аԥшӡатә иҟәшагақәа"/>
+                <Item id="Vertical edges:" name="Аԥшӡатә иҟәшагақәа:"/>
+                <Item id="Virtual Space" name="Авиртуалтә аҭыԥ"/>
+                <Item id="Visual Effects" name="Иаарԥшу аеффектқәа"/>
+                <Item id="Volatile Find" name="Аԥсахуа аԥшаара"/>
+                <Item id="Window Opacity" name="Аԥенџьыр аҵәцара"/>
+                <Item id="Window Scale" name="Аԥенџьыр амасштаб"/>
+                <Item id="Word Characters" name="Ажәа асимволқәа"/>
+                <Item id="Word Wrap: New Documents" name="Ажәақәа риагара: адокумент ҿыцқәа"/>
+                <Item id="Word characters:" name="Ажәа асимволқәа:"/>
+                <Item id="Workspace File Extension" name="Апроект афаил аҭаҩбара"/>
+                <Item id="Workspace file extension:" name="Апроект афаил аҭаҩбара:"/>
+                <Item id="Zoom In" name="Ардура"/>
+                <Item id="Zoom Out" name="Армаҷра"/>
+                <Item id="bad regex" name="иԥаҵаӡам арегулиартә ҵакҭаҩ"/>
+                <Item id="length:" name="аҿакра:"/>
+                <Item id="lines:" name="ацәаҳәақәа:"/>
+                <Item id="no match" name="иеиԥшуӡам"/>
+                <Item id="shortcuts.xml:" name="Афаил shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="программтәи арҵара, акадрқәа рышәара ахьынӡа"/>
+                <Item id="the document" name="адокумент абри"/>
             </Main>
         </Menu>
     </Native-Langue>

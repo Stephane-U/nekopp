@@ -445,6 +445,193 @@
                 <Item id="Command Line Arguments..." name="கட்டளை வரி அளவுருக்கள்..."/>
                 <Item id="Check for Updates..." name="புதுப்பிப்புகளைச் சரிபார்..."/>
                 <Item id="About Neko++" name="Neko++ பற்றி"/>
+                <Item id="%s changed on disk. Reload it?" name="%s வட்டில் மாறியுள்ளது. மீண்டும் ஏற்றவா?"/>
+                <Item id="A GPU-rendered text editor" name="GPU மூலம் வரையப்படும் உரைத் தொகுப்பான்"/>
+                <Item id="Allow Brace Match" name="அடைப்புக்குறி பொருத்தத்தை அனுமதி"/>
+                <Item id="Allow Loading Symlinks" name="குறியீட்டு இணைப்புகளை ஏற்ற அனுமதி"/>
+                <Item id="Allow Smart Highlighting" name="Smart முன்னிலைப்படுத்தலை அனுமதி"/>
+                <Item id="Animations" name="இயங்குபடங்கள்"/>
+                <Item id="Append Extension" name="நீட்சியைச் சேர்"/>
+                <Item id="Ask Before Save All" name="அனைத்தையும் சேமிக்கும் முன் கேள்"/>
+                <Item id="Auto-Close Tags" name="குறிச்சொற்களைத் தானாக மூடு"/>
+                <Item id="Auto-Complete" name="தானியங்கி நிறைவு"/>
+                <Item id="Auto-Complete: Characters" name="தானியங்கி நிறைவு: எழுத்துகள்"/>
+                <Item id="Auto-Complete: From API File" name="தானியங்கி நிறைவு: API கோப்பிலிருந்து"/>
+                <Item id="Auto-Complete: Insert One" name="தானியங்கி நிறைவு: ஒன்றைச் செருகு"/>
+                <Item id="Auto-Complete: Inside Words" name="தானியங்கி நிறைவு: சொற்களுக்குள்"/>
+                <Item id="Auto-Complete: Learned Words" name="தானியங்கி நிறைவு: கற்ற சொற்கள்"/>
+                <Item id="Auto-Complete: List Offers" name="தானியங்கி நிறைவு: பட்டியல் பரிந்துரைகள்"/>
+                <Item id="Auto-Complete: Skip Numbers" name="தானியங்கி நிறைவு: எண்களைத் தவிர்"/>
+                <Item id="Auto-Insert Pairs" name="இணைகளைத் தானாகச் செருகு"/>
+                <Item id="Auto-insert pairs:" name="தானாகச் செருகும் இணைகள்:"/>
+                <Item id="Autosave" name="தானியங்கிச் சேமிப்பு"/>
+                <Item id="Backdrop" name="பின்னணி"/>
+                <Item id="Backdrop Blur" name="பின்னணி மங்கல்"/>
+                <Item id="Backspace Unindents" name="Backspace உள்தள்ளலை நீக்கும்"/>
+                <Item id="Backup directory:" name="காப்புக் கோப்பகம்:"/>
+                <Item id="Blank Page At Startup" name="தொடக்கத்தில் வெற்றுப் பக்கம்"/>
+                <Item id="Blink Rate" name="மின்னல் வீதம்"/>
+                <Item id="Blue" name="நீலம்"/>
+                <Item id="Buffer Cross-Fade" name="ஆவணங்களுக்கிடையே மாறுதல்"/>
+                <Item id="Built-in browser" name="உள்ளமை உலாவி"/>
+                <Item id="CRT Scanlines" name="CRT வருடல் கோடுகள்"/>
+                <Item id="Caret Glow" name="நிலைக்குறி ஒளிர்வு"/>
+                <Item id="Caret Width" name="நிலைக்குறி அகலம்"/>
+                <Item id="Character code:" name="எழுத்துக் குறியீடு:"/>
+                <Item id="Chrome Opacity" name="இடைமுக ஒளிபுகாமை"/>
+                <Item id="Clear Marks" name="குறிகளை அழி"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="நகலெடுக்கப்பட்டது"/>
+                <Item id="Custom Date Time Format" name="தனிப்பயன் தேதி நேர வடிவம்"/>
+                <Item id="Cyan" name="இளநீலம்"/>
+                <Item id="Dark Mode Tone" name="இருண்ட பாங்கு நிறம்"/>
+                <Item id="Date time format:" name="தேதி நேர வடிவம்:"/>
+                <Item id="Default Directory" name="இயல்புநிலை கோப்பகம்"/>
+                <Item id="Delete macro number:" name="நீக்க வேண்டிய மேக்ரோ எண்:"/>
+                <Item id="Delete run command number:" name="நீக்க வேண்டிய கட்டளை எண்:"/>
+                <Item id="Disabled" name="முடக்கப்பட்டது"/>
+                <Item id="Don't Save" name="சேமிக்க வேண்டாம்"/>
+                <Item id="Edge Background" name="விளிம்புப் பின்னணி"/>
+                <Item id="Effects..." name="விளைவுகள்..."/>
+                <Item id="Enabled" name="இயக்கப்பட்டது"/>
+                <Item id="Enter copies, Esc closes" name="Enter நகலெடுக்கும், Esc மூடும்"/>
+                <Item id="Export language to:" name="மொழியை இங்கு ஏற்றுமதி செய்:"/>
+                <Item id="Export theme to:" name="தீமை இங்கு ஏற்றுமதி செய்:"/>
+                <Item id="Export to:" name="இங்கு ஏற்றுமதி செய்:"/>
+                <Item id="Extended" name="விரிவாக்கப்பட்டது"/>
+                <Item id="File Dialog" name="கோப்பு உரையாடல்"/>
+                <Item id="File Status Check" name="கோப்பு நிலைச் சரிபார்ப்பு"/>
+                <Item id="Find in files:" name="கோப்புகளில் கண்டுபிடி:"/>
+                <Item id="Find in projects:" name="திட்டங்களில் கண்டுபிடி:"/>
+                <Item id="Find in these results:" name="இந்த முடிவுகளில் கண்டுபிடி:"/>
+                <Item id="Floating Search" name="மிதக்கும் தேடல்"/>
+                <Item id="Folder:" name="கோப்புறை:"/>
+                <Item id="Follow the display" name="காட்சியைப் பின்தொடர்"/>
+                <Item id="Font Size" name="எழுத்துரு அளவு"/>
+                <Item id="Frame Width" name="சட்டக அகலம்"/>
+                <Item id="Go to line:" name="வரிக்குச் செல்:"/>
+                <Item id="Grain" name="துகள்"/>
+                <Item id="Green" name="பச்சை"/>
+                <Item id="Hash file:" name="ஹாஷ் கோப்பு:"/>
+                <Item id="Hidden" name="மறைவானது"/>
+                <Item id="Hide Menu Bar" name="பட்டிப் பட்டையை மறை"/>
+                <Item id="Hide Status Bar" name="நிலைப் பட்டையை மறை"/>
+                <Item id="IME Input" name="IME உள்ளீடு"/>
+                <Item id="Import from:" name="இங்கிருந்து இறக்குமதி செய்:"/>
+                <Item id="Import language from:" name="மொழியை இங்கிருந்து இறக்குமதி செய்:"/>
+                <Item id="Import plugin from:" name="செருகுநிரலை இங்கிருந்து இறக்குமதி செய்:"/>
+                <Item id="Import theme from:" name="தீமை இங்கிருந்து இறக்குமதி செய்:"/>
+                <Item id="Indent Using" name="உள்தள்ளல் முறை"/>
+                <Item id="Inertia" name="அசைவின்மை"/>
+                <Item id="Insert at column:" name="நெடுவரிசையில் செருகு:"/>
+                <Item id="Insert numbers:" name="எண்களைச் செருகு:"/>
+                <Item id="Keep" name="வைத்திரு"/>
+                <Item id="Keystroke FX" name="விசை அழுத்த விளைவுகள்"/>
+                <Item id="LARGE" name="பெரிய"/>
+                <Item id="Language Extensions and Words" name="மொழி நீட்சிகளும் சொற்களும்"/>
+                <Item id="Language Indent Using" name="மொழி உள்தள்ளல் முறை"/>
+                <Item id="Language Tab Width" name="மொழி தாவல் அகலம்"/>
+                <Item id="Language extensions and words:" name="மொழி நீட்சிகளும் சொற்களும்:"/>
+                <Item id="Large File Size" name="பெரிய கோப்பு அளவு"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="அமர்வை ஏற்று:"/>
+                <Item id="Menu Bar Buttons" name="பட்டிப் பட்டை பொத்தான்கள்"/>
+                <Item id="Minimap" name="சிறு வரைபடம்"/>
+                <Item id="Motion" name="இயக்கம்"/>
+                <Item id="Multi-Instance" name="பல நிகழ்வுகள்"/>
+                <Item id="Never" name="ஒருபோதும் இல்லை"/>
+                <Item id="New Document: EOL" name="புதிய ஆவணம்: EOL"/>
+                <Item id="New Document: Encoding" name="புதிய ஆவணம்: குறியாக்கம்"/>
+                <Item id="New Document: Language" name="புதிய ஆவணம்: மொழி"/>
+                <Item id="Off" name="ஆஃப்"/>
+                <Item id="Olive" name="ஆலிவ்"/>
+                <Item id="On" name="ஆன்"/>
+                <Item id="Page Turn" name="பக்கம் திருப்பு"/>
+                <Item id="Pane Focus Fade" name="பலகை கவனம் மங்கல்"/>
+                <Item id="Panel Shadows" name="பலகை நிழல்கள்"/>
+                <Item id="Panel Slide" name="பலகை நகர்வு"/>
+                <Item id="Panel Transition" name="பலகை மாறுதல்"/>
+                <Item id="Play macro times (a number or `all`):" name="மேக்ரோ இயக்கும் முறைகள் (ஒரு எண் அல்லது `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="எந்த மேக்ரோவை இயக்க வேண்டும் (0 = பதிவு):"/>
+                <Item id="Playground" name="விளையாட்டரங்கம்"/>
+                <Item id="Playground After" name="விளையாட்டரங்கம் பிறகு"/>
+                <Item id="Plugin Manager" name="செருகுநிரல் மேலாளர்"/>
+                <Item id="Purple" name="ஊதா"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="சமீபத்திய கோப்புகள் எண்ணிக்கை"/>
+                <Item id="Recent Files in Submenu" name="துணைப்பட்டியில் சமீபத்திய கோப்புகள்"/>
+                <Item id="Red" name="சிவப்பு"/>
+                <Item id="Reload" name="மீண்டும் ஏற்று"/>
+                <Item id="Remember Inaccessible Files" name="அணுக முடியாத கோப்புகளை நினைவில் வை"/>
+                <Item id="Rename to:" name="இதற்குப் பெயர்மாற்று:"/>
+                <Item id="Replace in files:" name="கோப்புகளில் மாற்றிடு:"/>
+                <Item id="Replace:" name="மாற்றிடு:"/>
+                <Item id="Reverse Date Time Order" name="தேதி நேர வரிசையைத் தலைகீழாக்கு"/>
+                <Item id="Run Multiple Macros" name="பல மேக்ரோக்களை இயக்கு"/>
+                <Item id="Run:" name="இயக்கு:"/>
+                <Item id="Save Current Macro" name="தற்போதைய மேக்ரோவைச் சேமி"/>
+                <Item id="Save a copy as:" name="நகலொன்றை இவ்வாறு சேமி:"/>
+                <Item id="Save all open files?" name="திறந்த அனைத்துக் கோப்புகளையும் சேமிக்கவா?"/>
+                <Item id="Save as:" name="இவ்வாறு சேமி:"/>
+                <Item id="Save changes to %s?" name="%s இல் மாற்றங்களைச் சேமிக்கவா?"/>
+                <Item id="Save session as:" name="அமர்வை இவ்வாறு சேமி:"/>
+                <Item id="Save this new file?" name="இந்தப் புதிய கோப்பைச் சேமிக்கவா?"/>
+                <Item id="Scroll After Reload" name="மீண்டும் ஏற்றிய பின் உருளவை"/>
+                <Item id="Scroll Beyond Last Line" name="கடைசி வரிக்கு அப்பால் உருளவை"/>
+                <Item id="Scroll Motion Blur" name="உருளல் இயக்க மங்கல்"/>
+                <Item id="Search Depth" name="தேடல் ஆழம்"/>
+                <Item id="Search Hidden Folders" name="மறைவான கோப்புறைகளில் தேடு"/>
+                <Item id="Search URL:" name="தேடல் URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="அமர்வுக் கோப்பு நீட்சி"/>
+                <Item id="Session file extension:" name="அமர்வுக் கோப்பு நீட்சி:"/>
+                <Item id="Shortcuts" name="குறுக்குவழிகள்"/>
+                <Item id="Shown" name="காட்டப்பட்டது"/>
+                <Item id="Smart Follows Find Bar" name="தேடல் பட்டையைச் செறிவாகப் பின்தொடர்"/>
+                <Item id="Smart Match Case" name="Smart எழுத்து வகை பொருத்தம்"/>
+                <Item id="Smart Whole Word" name="Smart முழுச் சொல்"/>
+                <Item id="Smooth Menus" name="மென்மையான பட்டிகள்"/>
+                <Item id="Smooth Scrolling" name="மென்மையான உருளல்"/>
+                <Item id="Space enables or disables, Esc closes" name="Space இயக்கும் அல்லது முடக்கும், Esc மூடும்"/>
+                <Item id="Space shows or hides, Esc closes" name="Space காட்டும் அல்லது மறைக்கும், Esc மூடும்"/>
+                <Item id="Special Effects" name="சிறப்பு விளைவுகள்"/>
+                <Item id="Split on:" name="இதில் பிரி:"/>
+                <Item id="Sync Horizontal Scroll" name="கிடைமட்ட உருளலை ஒத்திசை"/>
+                <Item id="Sync Vertical Scroll" name="நெடுக்கு உருளலை ஒத்திசை"/>
+                <Item id="System dialog" name="கணினி உரையாடல்"/>
+                <Item id="Tab Bar" name="தாவல் பட்டை"/>
+                <Item id="Tab Double Click Closes" name="தாவலை இருமுறை சொடுக்கினால் மூடும்"/>
+                <Item id="Tab Exit On Last" name="கடைசி தாவலில் வெளியேறு"/>
+                <Item id="Tab Label Length" name="தாவல் சிட்டை நீளம்"/>
+                <Item id="Tab Width" name="தாவல் அகலம்"/>
+                <Item id="Theme Fade" name="தீம் மங்கல்"/>
+                <Item id="Tilted Panels" name="சாய்ந்த பலகைகள்"/>
+                <Item id="Toolbar" name="கருவிப் பட்டை"/>
+                <Item id="Toolbar Buttons" name="கருவிப் பட்டை பொத்தான்கள்"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter திறக்கும்  Esc மூடும்"/>
+                <Item id="Verbose" name="விரிவான"/>
+                <Item id="Vertical Edges" name="நெடுக்கு விளிம்புகள்"/>
+                <Item id="Vertical edges:" name="நெடுக்கு விளிம்புகள்:"/>
+                <Item id="Virtual Space" name="மெய்நிகர் வெளி"/>
+                <Item id="Visual Effects" name="காட்சி விளைவுகள்"/>
+                <Item id="Volatile Find" name="நிலையற்ற தேடல்"/>
+                <Item id="Window Opacity" name="சாளர ஒளிபுகாமை"/>
+                <Item id="Window Scale" name="சாளர அளவு"/>
+                <Item id="Word Characters" name="சொல் எழுத்துகள்"/>
+                <Item id="Word Wrap: New Documents" name="சொல் மடிப்பு: புதிய ஆவணங்கள்"/>
+                <Item id="Word characters:" name="சொல் எழுத்துகள்:"/>
+                <Item id="Workspace File Extension" name="பணியிடக் கோப்பு நீட்சி"/>
+                <Item id="Workspace file extension:" name="பணியிடக் கோப்பு நீட்சி:"/>
+                <Item id="Zoom In" name="பெரிதாக்கு"/>
+                <Item id="Zoom Out" name="சிறிதாக்கு"/>
+                <Item id="bad regex" name="தவறான வழக்கமான உரை"/>
+                <Item id="length:" name="நீளம்:"/>
+                <Item id="lines:" name="வரிகள்:"/>
+                <Item id="no match" name="பொருத்தமில்லை"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="மென்பொருள் வரைதல், மெதுவான இயக்க வீதம் எதிர்பார்க்கலாம்"/>
+                <Item id="the document" name="ஆவணம்"/>
             </Main>
         </Menu>
     </Native-Langue>

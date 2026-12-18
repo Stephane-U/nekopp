@@ -201,7 +201,7 @@
                 <Item id="Replace" name="Солих..."/>
                 <Item id="Replace All" name="Бүгдийг солих"/>
                 <Item id="Find" name="Хайх..."/>
-                <Item id="Edit..." name="Засах"/>
+                <Item id="Edit..." name="Засах..."/>
                 <Item id="Preferences" name="Тохиргоо..."/>
                 <Item id="Count" name="Тоолох"/>
                 <Item id="Find All in Current Document" name="Идэвхитэй байгаа файлаас бүгдийг олох"/>
@@ -424,6 +424,210 @@
                 <Item id="Recent Window" name="Сүүлийн цонх"/>
                 <Item id="Check for Updates..." name="Шинэчлэлт шалгах..."/>
                 <Item id="About Neko++" name="Neko++ тухай"/>
+                <Item id="%s changed on disk. Reload it?" name="%s дискэн дээр өөрчлөгдсөн. Дахин дуудах уу?"/>
+                <Item id="A GPU-rendered text editor" name="GPU-ээр зурдаг текст засварлагч"/>
+                <Item id="Allow Auto-completion" name="Автоматаар гүйцээхийг зөвшөөрөх"/>
+                <Item id="Allow Brace Match" name="Хаалт тааруулахыг зөвшөөрөх"/>
+                <Item id="Allow Loading Symlinks" name="Симбол холбоос дуулахыг зөвшөөрөх"/>
+                <Item id="Allow Smart Highlighting" name="Ухаалаг онцлолтыг зөвшөөрөх"/>
+                <Item id="Always Yes" name="Үргэлж тийм"/>
+                <Item id="Animations" name="Хөдөлгөөнт дүрс"/>
+                <Item id="Append Extension" name="Өргөтгөл залгах"/>
+                <Item id="Ask Before Save All" name="Бүгдийг хадгалахаас өмнө асуух"/>
+                <Item id="Auto-Close Tags" name="Тагыг автоматаар хаах"/>
+                <Item id="Auto-Complete" name="Автомат гүйцээлт"/>
+                <Item id="Auto-Complete: Characters" name="Автомат гүйцээлт: тэмдэгтийн тоо"/>
+                <Item id="Auto-Complete: From API File" name="Автомат гүйцээлт: API файлаас"/>
+                <Item id="Auto-Complete: Insert One" name="Автомат гүйцээлт: нэгийг оруулах"/>
+                <Item id="Auto-Complete: Inside Words" name="Автомат гүйцээлт: үгийн дунд"/>
+                <Item id="Auto-Complete: Learned Words" name="Автомат гүйцээлт: сурсан үгс"/>
+                <Item id="Auto-Complete: List Offers" name="Автомат гүйцээлт: саналын тоо"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Автомат гүйцээлт: тоог алгасах"/>
+                <Item id="Auto-Indent" name="Автомат догол"/>
+                <Item id="Auto-Insert Pairs" name="Хос тэмдэгтийг автоматаар оруулах"/>
+                <Item id="Auto-insert pairs:" name="Хос тэмдэгтийг автоматаар оруулах:"/>
+                <Item id="Autosave" name="Автомат хадгалт"/>
+                <Item id="Backdrop" name="Арын дэвсгэр"/>
+                <Item id="Backdrop Blur" name="Арын дэвсгэрийн бүдгэрэл"/>
+                <Item id="Backspace Unindents" name="Backspace доголыг бууруулна"/>
+                <Item id="Backup directory:" name="Нөөц хавтас:"/>
+                <Item id="Black" name="Хар"/>
+                <Item id="Blank Page At Startup" name="Асаах үед хоосон хуудас"/>
+                <Item id="Blink Rate" name="Анивчих хурд"/>
+                <Item id="Blue" name="Хөх"/>
+                <Item id="Buffer Cross-Fade" name="Буферийн шилжилтийн бүдгэрэл"/>
+                <Item id="Built-in browser" name="Суулгагдсан хөтөч"/>
+                <Item id="CRT Scanlines" name="CRT скан шугам"/>
+                <Item id="Caret Glow" name="Курсорын гэрэл"/>
+                <Item id="Caret Width" name="Курсорын өргөн"/>
+                <Item id="Character code:" name="Тэмдэгтийн код:"/>
+                <Item id="Chrome Opacity" name="Хүрээний тунгалаг"/>
+                <Item id="Clear Marks" name="Тэмдэглэгээг арилгах"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Хуулсан"/>
+                <Item id="Current Line Indicator" name="Одоогийн мөрийн заагч"/>
+                <Item id="Custom Date Time Format" name="Өөрийн огноо, цагийн хэлбэр"/>
+                <Item id="Customized" name="Өөрчилсөн"/>
+                <Item id="Cyan" name="Цэнхэр"/>
+                <Item id="Dark Mode Tone" name="Харанхуй горимын өнгө"/>
+                <Item id="Date time format:" name="Огноо, цагийн хэлбэр:"/>
+                <Item id="Default Directory" name="Өгөгдмөл хавтас"/>
+                <Item id="Delete macro number:" name="Устгах макросын дугаар:"/>
+                <Item id="Delete run command number:" name="Устгах ажиллуулах командын дугаар:"/>
+                <Item id="Direction" name="Чиглэл"/>
+                <Item id="Disabled" name="Идэвхгүй"/>
+                <Item id="Don't Save" name="Хадгалахгүй"/>
+                <Item id="Down" name="Доош"/>
+                <Item id="Edge Background" name="Ирмэгийн дэвсгэр"/>
+                <Item id="Effects..." name="Эффект..."/>
+                <Item id="Enabled" name="Идэвхтэй"/>
+                <Item id="Enter copies, Esc closes" name="Enter хуулна, Esc хаана"/>
+                <Item id="Export language to:" name="Хэлийг экспортлох газар:"/>
+                <Item id="Export theme to:" name="Загварыг экспортлох газар:"/>
+                <Item id="Export to:" name="Экспортлох газар:"/>
+                <Item id="Extended" name="Өргөтгөсөн"/>
+                <Item id="File Dialog" name="Файлын цонх"/>
+                <Item id="File Status Check" name="Файлын төлөв шалгах"/>
+                <Item id="Find in files:" name="Файлуудаас хайх:"/>
+                <Item id="Find in projects:" name="Төслүүдээс хайх:"/>
+                <Item id="Find in these results:" name="Эдгээр үр дүнгээс хайх:"/>
+                <Item id="Find:" name="Хайх:"/>
+                <Item id="Floating Search" name="Хөвөгч хайлт"/>
+                <Item id="Folder:" name="Хавтас:"/>
+                <Item id="Follow the display" name="Дэлгэцийг дагах"/>
+                <Item id="Font Size" name="Фонтын хэмжээ"/>
+                <Item id="Frame Width" name="Хүрээний өргөн"/>
+                <Item id="Go to line:" name="Мөр рүү очих:"/>
+                <Item id="Grain" name="Үртэс"/>
+                <Item id="Green" name="Ногоон"/>
+                <Item id="Hash file:" name="Хэш файл:"/>
+                <Item id="Hidden" name="Далд"/>
+                <Item id="Hide Menu Bar" name="Цэсний мөрийг нуух"/>
+                <Item id="Hide Status Bar" name="Төлвийн мөрийг нуух"/>
+                <Item id="IME Input" name="IME оруулалт"/>
+                <Item id="Import from:" name="Импортлох газар:"/>
+                <Item id="Import language from:" name="Хэлийг импортлох газар:"/>
+                <Item id="Import plugin from:" name="Нэмэлтийг импортлох газар:"/>
+                <Item id="Import theme from:" name="Загварыг импортлох газар:"/>
+                <Item id="Indent Using" name="Доголлох арга"/>
+                <Item id="Inertia" name="Инерци"/>
+                <Item id="Insert at column:" name="Баганад оруулах:"/>
+                <Item id="Insert numbers:" name="Тоо оруулах:"/>
+                <Item id="Keep" name="Үлдээх"/>
+                <Item id="Keystroke FX" name="Товчлуурын эффект"/>
+                <Item id="LARGE" name="ТОМ"/>
+                <Item id="Language Extensions and Words" name="Хэлний өргөтгөл ба үгс"/>
+                <Item id="Language Indent Using" name="Хэлний доголлолт"/>
+                <Item id="Language Tab Width" name="Хэлний табын өргөн"/>
+                <Item id="Language extensions and words:" name="Хэлний өргөтгөл ба үгс:"/>
+                <Item id="Large File Restriction" name="Том файлын хязгаарлалт"/>
+                <Item id="Large File Size" name="Том файлын хэмжээ"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Сессийг дуудах:"/>
+                <Item id="Mark" name="Тэмдэглэх"/>
+                <Item id="Menu Bar Buttons" name="Цэсний мөрийн товч"/>
+                <Item id="Minimap" name="Жижиг газрын зураг"/>
+                <Item id="Motion" name="Хөдөлгөөн"/>
+                <Item id="Multi-Instance" name="Олон хувилбар"/>
+                <Item id="Never" name="Хэзээ ч үгүй"/>
+                <Item id="New Document: EOL" name="Шинэ баримт: мөрийн төгсгөл"/>
+                <Item id="New Document: Encoding" name="Шинэ баримт: кодчилол"/>
+                <Item id="New Document: Language" name="Шинэ баримт: хэл"/>
+                <Item id="No" name="Үгүй"/>
+                <Item id="Off" name="Унтраалттай"/>
+                <Item id="Olive" name="Хүрэн ногоон"/>
+                <Item id="On" name="Асаалттай"/>
+                <Item id="Page Turn" name="Хуудас эргүүлэх"/>
+                <Item id="Pane Focus Fade" name="Цонхны фокусын бүдгэрэл"/>
+                <Item id="Panel Shadows" name="Самбарын сүүдэр"/>
+                <Item id="Panel Slide" name="Самбар гулсалт"/>
+                <Item id="Panel Transition" name="Самбарын шилжилт"/>
+                <Item id="Play macro times (a number or `all`):" name="Макрос хэдэн удаа (тоо эсвэл `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Аль макросыг (0 = саяхан бичсэн):"/>
+                <Item id="Playground" name="Тоглоомын талбар"/>
+                <Item id="Playground After" name="Тоглоомын талбарын дараа"/>
+                <Item id="Plugin Manager" name="Нэмэлтийн менежер"/>
+                <Item id="Purple" name="Нил ягаан"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Сүүлийн файлын тоо"/>
+                <Item id="Recent Files in Submenu" name="Дэд цэсэн дэх сүүлийн файлууд"/>
+                <Item id="Red" name="Улаан"/>
+                <Item id="Reload" name="Дахин дуудах"/>
+                <Item id="Remember Inaccessible Files" name="Хандах боломжгүй файлыг санах"/>
+                <Item id="Rename to:" name="Нэр солих:"/>
+                <Item id="Replace in files:" name="Файлуудад солих:"/>
+                <Item id="Replace:" name="Солих:"/>
+                <Item id="Reverse Date Time Order" name="Огноо, цагийн дарааллыг эргүүлэх"/>
+                <Item id="Run Multiple Macros" name="Олон макрос ажиллуулах"/>
+                <Item id="Run:" name="Ажиллуулах:"/>
+                <Item id="Save Current Macro" name="Одоогийн макросыг хадгалах"/>
+                <Item id="Save a copy as:" name="Хуулбарыг хадгалах:"/>
+                <Item id="Save all open files?" name="Нээлттэй бүх файлыг хадгалах уу?"/>
+                <Item id="Save as:" name="Өөр нэрээр хадгалах:"/>
+                <Item id="Save changes to %s?" name="%s-д хийсэн өөрчлөлтийг хадгалах уу?"/>
+                <Item id="Save session as:" name="Сессийг хадгалах:"/>
+                <Item id="Save this new file?" name="Энэ шинэ файлыг хадгалах уу?"/>
+                <Item id="Scroll After Reload" name="Дахин дууссаны дараа гүйлгэх"/>
+                <Item id="Scroll Beyond Last Line" name="Сүүлийн мөрөөс цааш гүйлгэх"/>
+                <Item id="Scroll Motion Blur" name="Гүйлгэлтийн бүдгэрэл"/>
+                <Item id="Search Depth" name="Хайлтын гүн"/>
+                <Item id="Search Hidden Folders" name="Далд хавтсаас хайх"/>
+                <Item id="Search URL:" name="Хайлтын URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Сессийн файлын өргөтгөл"/>
+                <Item id="Session file extension:" name="Сессийн файлын өргөтгөл:"/>
+                <Item id="Shortcuts" name="Товчлол"/>
+                <Item id="Shown" name="Харагдаж байгаа"/>
+                <Item id="Simple" name="Хялбар"/>
+                <Item id="Smart Follows Find Bar" name="Ухаалаг онцлолт хайлтын мөрийг дагах"/>
+                <Item id="Smart Highlighting" name="Ухаалаг онцлолт"/>
+                <Item id="Smart Match Case" name="Ухаалаг том жижиг тааруулалт"/>
+                <Item id="Smart Whole Word" name="Ухаалаг бүтэн үг"/>
+                <Item id="Smooth Menus" name="Гөлгөр цэс"/>
+                <Item id="Smooth Scrolling" name="Гөлгөр гүйлгэлт"/>
+                <Item id="Space enables or disables, Esc closes" name="Space асаах эсвэл унтраах, Esc хаах"/>
+                <Item id="Space shows or hides, Esc closes" name="Space харуулах эсвэл нуух, Esc хаах"/>
+                <Item id="Special Effects" name="Тусгай эффект"/>
+                <Item id="Split on:" name="Хуваах тэмдэг:"/>
+                <Item id="Sync Horizontal Scroll" name="Хэвтээ гүйлгэлтийг зэрэгцүүлэх"/>
+                <Item id="Sync Vertical Scroll" name="Босоо гүйлгэлтийг зэрэгцүүлэх"/>
+                <Item id="System dialog" name="Системийн цонх"/>
+                <Item id="Tab Bar" name="Табын мөр"/>
+                <Item id="Tab Double Click Closes" name="Табыг давхар товшиход хаагдана"/>
+                <Item id="Tab Exit On Last" name="Сүүлийн таб хаагдахад гарах"/>
+                <Item id="Tab Label Length" name="Табын нэрийн урт"/>
+                <Item id="Tab Width" name="Табын өргөн"/>
+                <Item id="Theme Fade" name="Загварын бүдгэрэл"/>
+                <Item id="Tilted Panels" name="Налуу самбар"/>
+                <Item id="Toolbar" name="Хэрэгслийн мөр"/>
+                <Item id="Toolbar Buttons" name="Хэрэгслийн мөрийн товч"/>
+                <Item id="Up" name="Дээш"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter нээх  Esc хаах"/>
+                <Item id="Verbose" name="Дэлгэрэнгүй"/>
+                <Item id="Vertical Edges" name="Босоо ирмэг"/>
+                <Item id="Vertical edges:" name="Босоо ирмэг:"/>
+                <Item id="Virtual Space" name="Виртуал орон зай"/>
+                <Item id="Visual Effects" name="Харагдах эффект"/>
+                <Item id="Volatile Find" name="Түр хайлт"/>
+                <Item id="Window Opacity" name="Цонхны тунгалаг"/>
+                <Item id="Window Scale" name="Цонхны хэмжээ"/>
+                <Item id="Word Characters" name="Үгийн тэмдэгт"/>
+                <Item id="Word Wrap: New Documents" name="Цонхонд багтаах: шинэ баримт"/>
+                <Item id="Word characters:" name="Үгийн тэмдэгт:"/>
+                <Item id="Workspace File Extension" name="Ажлын талбарын файлын өргөтгөл"/>
+                <Item id="Workspace file extension:" name="Ажлын талбарын файлын өргөтгөл:"/>
+                <Item id="Yes" name="Тийм"/>
+                <Item id="Yes to All" name="Бүгдэд тийм"/>
+                <Item id="Zoom In" name="Томруулах"/>
+                <Item id="Zoom Out" name="Багасгах"/>
+                <Item id="bad regex" name="буруу регуляр илэрхийлэл"/>
+                <Item id="length:" name="урт:"/>
+                <Item id="lines:" name="мөр:"/>
+                <Item id="no match" name="тохироо байхгүй"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml файл:"/>
+                <Item id="software rendering, expect a slower frame rate" name="программ зурлага, кадрын хурд удаан байна"/>
+                <Item id="the document" name="энэ баримт"/>
             </Main>
         </Menu>
     </Native-Langue>

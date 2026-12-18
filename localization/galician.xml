@@ -454,6 +454,186 @@
                 <Item id="Recent Window" name="Xanela recente"/>
                 <Item id="Check for Updates..." name="Buscar actualizacións..."/>
                 <Item id="About Neko++" name="Acerca de Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s cambiou no disco. Recargalo?"/>
+                <Item id="A GPU-rendered text editor" name="Un editor de texto renderizado por GPU"/>
+                <Item id="Allow Loading Symlinks" name="Permitir a carga de ligazóns simbólicas"/>
+                <Item id="Animations" name="Animacións"/>
+                <Item id="Append Extension" name="Engadir extensión"/>
+                <Item id="Ask Before Save All" name="Preguntar antes de gardar todo"/>
+                <Item id="Auto-Close Tags" name="Pechar etiquetas automaticamente"/>
+                <Item id="Auto-Complete" name="Completado automático"/>
+                <Item id="Auto-Complete: Characters" name="Completado automático: caracteres"/>
+                <Item id="Auto-Complete: From API File" name="Completado automático: desde ficheiro API"/>
+                <Item id="Auto-Complete: Insert One" name="Completado automático: inserir un"/>
+                <Item id="Auto-Complete: Inside Words" name="Completado automático: dentro de palabras"/>
+                <Item id="Auto-Complete: Learned Words" name="Completado automático: palabras aprendidas"/>
+                <Item id="Auto-Complete: List Offers" name="Completado automático: ofertas da lista"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Completado automático: omitir números"/>
+                <Item id="Auto-Insert Pairs" name="Inserir pares automaticamente"/>
+                <Item id="Auto-insert pairs:" name="Inserción automática de pares:"/>
+                <Item id="Autosave" name="Gardado automático"/>
+                <Item id="Backdrop" name="Fondo"/>
+                <Item id="Backdrop Blur" name="Desenfoque do fondo"/>
+                <Item id="Backspace Unindents" name="Backspace quita a sangría"/>
+                <Item id="Backup directory:" name="Cartafol de copias de seguridade:"/>
+                <Item id="Blank Page At Startup" name="Páxina en branco ao iniciar"/>
+                <Item id="Blink Rate" name="Velocidade de parpadeo"/>
+                <Item id="Buffer Cross-Fade" name="Transición entre documentos"/>
+                <Item id="Built-in browser" name="Navegador integrado"/>
+                <Item id="CRT Scanlines" name="Liñas de varrido CRT"/>
+                <Item id="Caret Glow" name="Resplandor do cursor"/>
+                <Item id="Caret Width" name="Largura do cursor"/>
+                <Item id="Character code:" name="Código de carácter:"/>
+                <Item id="Chrome Opacity" name="Opacidade da interface"/>
+                <Item id="Clear Marks" name="Borrar marcas"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Copiado"/>
+                <Item id="Custom Date Time Format" name="Formato de data e hora personalizado"/>
+                <Item id="Dark Mode Tone" name="Tono do modo escuro"/>
+                <Item id="Date time format:" name="Formato de data e hora:"/>
+                <Item id="Default Directory" name="Directorio predeterminado"/>
+                <Item id="Delete macro number:" name="Número da macro para borrar:"/>
+                <Item id="Delete run command number:" name="Número da orde para borrar:"/>
+                <Item id="Disabled" name="Deshabilitado"/>
+                <Item id="Don't Save" name="Non gardar"/>
+                <Item id="Edge Background" name="Fondo do bordo"/>
+                <Item id="Effects..." name="Efectos..."/>
+                <Item id="Enabled" name="Habilitado"/>
+                <Item id="Enter copies, Esc closes" name="Enter copia, Esc pecha"/>
+                <Item id="Export language to:" name="Exportar a lingua a:"/>
+                <Item id="Export theme to:" name="Exportar o tema a:"/>
+                <Item id="Export to:" name="Exportar a:"/>
+                <Item id="Extended" name="Ampliado"/>
+                <Item id="File Dialog" name="Diálogo de ficheiros"/>
+                <Item id="File Status Check" name="Comprobación do estado do ficheiro"/>
+                <Item id="Find in files:" name="Buscar en ficheiros:"/>
+                <Item id="Find in projects:" name="Buscar en proxectos:"/>
+                <Item id="Find in these results:" name="Buscar nestes resultados:"/>
+                <Item id="Floating Search" name="Busca flotante"/>
+                <Item id="Folder:" name="Cartafol:"/>
+                <Item id="Follow the display" name="Seguir a pantalla"/>
+                <Item id="Font Size" name="Tamaño da fonte"/>
+                <Item id="Frame Width" name="Largura do marco"/>
+                <Item id="Go to line:" name="Ir á liña:"/>
+                <Item id="Grain" name="Gran"/>
+                <Item id="Hash file:" name="Ficheiro do hash:"/>
+                <Item id="Hidden" name="Oculto"/>
+                <Item id="Hide Menu Bar" name="Ocultar a barra de menús"/>
+                <Item id="Hide Status Bar" name="Ocultar a barra de estado"/>
+                <Item id="IME Input" name="Entrada IME"/>
+                <Item id="Import from:" name="Importar desde:"/>
+                <Item id="Import language from:" name="Importar a lingua desde:"/>
+                <Item id="Import plugin from:" name="Importar o complemento desde:"/>
+                <Item id="Import theme from:" name="Importar o tema desde:"/>
+                <Item id="Indent Using" name="Sangría con"/>
+                <Item id="Inertia" name="Inercia"/>
+                <Item id="Insert at column:" name="Inserir na columna:"/>
+                <Item id="Insert numbers:" name="Inserir números:"/>
+                <Item id="Keep" name="Manter"/>
+                <Item id="Keystroke FX" name="Efectos de tecleo"/>
+                <Item id="LARGE" name="GRANDE"/>
+                <Item id="Language Extensions and Words" name="Extensións e palabras da lingua"/>
+                <Item id="Language Indent Using" name="Sangría da lingua con"/>
+                <Item id="Language Tab Width" name="Largura de tabulación da lingua"/>
+                <Item id="Language extensions and words:" name="Extensións e palabras da lingua:"/>
+                <Item id="Large File Size" name="Tamaño de ficheiro grande"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Cargar sesión:"/>
+                <Item id="Menu Bar Buttons" name="Botóns da barra de menús"/>
+                <Item id="Minimap" name="Minimapa"/>
+                <Item id="Motion" name="Movemento"/>
+                <Item id="Multi-Instance" name="Varias instancias"/>
+                <Item id="Never" name="Nunca"/>
+                <Item id="New Document: EOL" name="Documento novo: EOL"/>
+                <Item id="New Document: Encoding" name="Documento novo: codificación"/>
+                <Item id="New Document: Language" name="Documento novo: lingua"/>
+                <Item id="Off" name="Desactivado"/>
+                <Item id="On" name="Activado"/>
+                <Item id="Page Turn" name="Xiro de páxina"/>
+                <Item id="Pane Focus Fade" name="Desvanecido do foco do panel"/>
+                <Item id="Panel Shadows" name="Sombras dos paneis"/>
+                <Item id="Panel Slide" name="Deslizamento do panel"/>
+                <Item id="Panel Transition" name="Transición do panel"/>
+                <Item id="Play macro times (a number or `all`):" name="Número de execucións da macro (un número ou `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Que macro reproducir (0 = a gravación):"/>
+                <Item id="Playground" name="Zona de probas"/>
+                <Item id="Playground After" name="Zona de probas despois"/>
+                <Item id="Plugin Manager" name="Xestor de complementos"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Número de ficheiros recentes"/>
+                <Item id="Recent Files in Submenu" name="Ficheiros recentes nun submenú"/>
+                <Item id="Reload" name="Recargar"/>
+                <Item id="Remember Inaccessible Files" name="Lembrar os ficheiros inaccesibles"/>
+                <Item id="Rename to:" name="Renomear como:"/>
+                <Item id="Replace in files:" name="Substituír en ficheiros:"/>
+                <Item id="Replace:" name="Substituír:"/>
+                <Item id="Reverse Date Time Order" name="Inverter a orde de data e hora"/>
+                <Item id="Run Multiple Macros" name="Executar varias macros"/>
+                <Item id="Run:" name="Executar:"/>
+                <Item id="Save Current Macro" name="Gardar a macro actual"/>
+                <Item id="Save a copy as:" name="Gardar unha copia como:"/>
+                <Item id="Save all open files?" name="Gardar todos os ficheiros abertos?"/>
+                <Item id="Save as:" name="Gardar como:"/>
+                <Item id="Save changes to %s?" name="Gardar os cambios en %s?"/>
+                <Item id="Save session as:" name="Gardar a sesión como:"/>
+                <Item id="Save this new file?" name="Gardar este ficheiro novo?"/>
+                <Item id="Scroll After Reload" name="Desprazar despois de recargar"/>
+                <Item id="Scroll Beyond Last Line" name="Desprazar alén da última liña"/>
+                <Item id="Scroll Motion Blur" name="Desenfoque ao desprazar"/>
+                <Item id="Search Depth" name="Profundidade da busca"/>
+                <Item id="Search Hidden Folders" name="Buscar en cartafoles ocultos"/>
+                <Item id="Search URL:" name="URL de busca:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Extensión do ficheiro de sesión"/>
+                <Item id="Session file extension:" name="Extensión do ficheiro de sesión:"/>
+                <Item id="Shortcuts" name="Atallos"/>
+                <Item id="Shown" name="Mostrado"/>
+                <Item id="Simple" name="Simple"/>
+                <Item id="Smart Follows Find Bar" name="Seguimento intelixente da barra de busca"/>
+                <Item id="Smart Match Case" name="Maiúsculas e minúsculas intelixentes"/>
+                <Item id="Smart Whole Word" name="Palabra completa intelixente"/>
+                <Item id="Smooth Menus" name="Menús suaves"/>
+                <Item id="Smooth Scrolling" name="Desprazamento suave"/>
+                <Item id="Space enables or disables, Esc closes" name="Space activa ou desactiva, Esc pecha"/>
+                <Item id="Space shows or hides, Esc closes" name="Space mostra ou oculta, Esc pecha"/>
+                <Item id="Special Effects" name="Efectos especiais"/>
+                <Item id="Split on:" name="Dividir por:"/>
+                <Item id="Sync Horizontal Scroll" name="Sincronizar o desprazamento horizontal"/>
+                <Item id="Sync Vertical Scroll" name="Sincronizar o desprazamento vertical"/>
+                <Item id="System dialog" name="Diálogo do sistema"/>
+                <Item id="Tab Bar" name="Barra de pestanas"/>
+                <Item id="Tab Double Click Closes" name="O dobre clic na pestana péchaa"/>
+                <Item id="Tab Exit On Last" name="Saír coa última pestana"/>
+                <Item id="Tab Label Length" name="Lonxitude da etiqueta da pestana"/>
+                <Item id="Tab Width" name="Largura de tabulación"/>
+                <Item id="Theme Fade" name="Desvanecido do tema"/>
+                <Item id="Tilted Panels" name="Paneis inclinados"/>
+                <Item id="Toolbar" name="Barra de ferramentas"/>
+                <Item id="Toolbar Buttons" name="Botóns da barra de ferramentas"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter abre  Esc pecha"/>
+                <Item id="Verbose" name="Detallado"/>
+                <Item id="Vertical Edges" name="Bordos verticais"/>
+                <Item id="Vertical edges:" name="Bordos verticais:"/>
+                <Item id="Virtual Space" name="Espazo virtual"/>
+                <Item id="Visual Effects" name="Efectos visuais"/>
+                <Item id="Volatile Find" name="Busca volátil"/>
+                <Item id="Window Opacity" name="Opacidade da xanela"/>
+                <Item id="Window Scale" name="Escala da xanela"/>
+                <Item id="Word Characters" name="Caracteres de palabra"/>
+                <Item id="Word Wrap: New Documents" name="Axuste do texto: documentos novos"/>
+                <Item id="Word characters:" name="Caracteres de palabra:"/>
+                <Item id="Workspace File Extension" name="Extensión do ficheiro de espazo de traballo"/>
+                <Item id="Workspace file extension:" name="Extensión do ficheiro de espazo de traballo:"/>
+                <Item id="Zoom In" name="Aumentar zoom"/>
+                <Item id="Zoom Out" name="Diminuír zoom"/>
+                <Item id="bad regex" name="expresión regular incorrecta"/>
+                <Item id="length:" name="lonxitude:"/>
+                <Item id="lines:" name="liñas:"/>
+                <Item id="no match" name="sen coincidencias"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="renderizado por software, agárdese unha taxa de fotogramas máis lenta"/>
+                <Item id="the document" name="o documento"/>
             </Main>
         </Menu>
     </Native-Langue>

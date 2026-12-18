@@ -423,6 +423,211 @@
                 <Item id="Command Line Arguments..." name="أرگومينتوس دي لا لينيا دي أوردينيس..."/>
                 <Item id="Check for Updates..." name="بوسكار أكتواليثاثيونيس..."/>
                 <Item id="About Neko++" name="أثيركا دي Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%س كامبيو إن إل ديسكو. ¿ريكارگارلو?"/>
+                <Item id="A GPU-rendered text editor" name="أون إديتور دي تيكستو ديبوخادو پور لا GPU"/>
+                <Item id="Allow Auto-completion" name="پيرميتير إل أوتوكومپليتادو"/>
+                <Item id="Allow Brace Match" name="پيرميتير إل إمپاريخادو دي ياڤيس"/>
+                <Item id="Allow Loading Symlinks" name="پيرميتير كارگار إنلاثيس سيمبوليكوس"/>
+                <Item id="Allow Smart Highlighting" name="پيرميتير إل ريسالتادو إنتيليخينتي"/>
+                <Item id="Always Yes" name="سييمپري سي"/>
+                <Item id="Animations" name="أنيماثيونيس"/>
+                <Item id="Append Extension" name="أنيادير لا إكستينسيون"/>
+                <Item id="Ask Before Save All" name="پريگونتار أنتيس دي گواردار تودو"/>
+                <Item id="Auto-Close Tags" name="ثيرار لاس إتيكيتاس أوتوماتيكامينتي"/>
+                <Item id="Auto-Complete" name="أوتوكومپليتار"/>
+                <Item id="Auto-Complete: Characters" name="أوتوكومپليتار: كاراكتيريس"/>
+                <Item id="Auto-Complete: From API File" name="أوتوكومپليتار: ديسدي أون أرچيڤو API"/>
+                <Item id="Auto-Complete: Insert One" name="أوتوكومپليتار: إنسيرتار أونو"/>
+                <Item id="Auto-Complete: Inside Words" name="أوتوكومپليتار: دينترو دي لاس پالابراس"/>
+                <Item id="Auto-Complete: Learned Words" name="أوتوكومپليتار: پالابراس أپرينديداس"/>
+                <Item id="Auto-Complete: List Offers" name="أوتوكومپليتار: أوفيرتاس دي لا ليستا"/>
+                <Item id="Auto-Complete: Skip Numbers" name="أوتوكومپليتار: أوميتير لوس نوميروس"/>
+                <Item id="Auto-Indent" name="سانگريا أوتوماتيكا"/>
+                <Item id="Auto-Insert Pairs" name="إنسيرتار لوس پاريس أوتوماتيكامينتي"/>
+                <Item id="Auto-insert pairs:" name="پاريس إنسيرتادوس أوتوماتيكامينتي:"/>
+                <Item id="Autosave" name="گواردادو أوتوماتيكو"/>
+                <Item id="Backdrop" name="فوندو"/>
+                <Item id="Backdrop Blur" name="ديسينفوكي ديل فوندو"/>
+                <Item id="Backspace Unindents" name="Backspace كيتا لا سانگريا"/>
+                <Item id="Backup directory:" name="كارپيتا دي كوپيا دي سيگوريداد:"/>
+                <Item id="Black" name="نيگرو"/>
+                <Item id="Blank Page At Startup" name="پاخينا إن بلانكو أل إنيثيار"/>
+                <Item id="Blink Rate" name="فريكوينثيا ديل پارپاديو"/>
+                <Item id="Blue" name="أثول"/>
+                <Item id="Buffer Cross-Fade" name="فونديدو كروثادو دي بوفيريس"/>
+                <Item id="Built-in browser" name="ناڤيگادور إنتيگرادو"/>
+                <Item id="CRT Scanlines" name="لينياس دي باريدو CRT"/>
+                <Item id="Caret Glow" name="برييو ديل كورسور"/>
+                <Item id="Caret Width" name="أنچو ديل كورسور"/>
+                <Item id="Character code:" name="كوديگو ديل كاراكتير:"/>
+                <Item id="Chrome Opacity" name="أوپاثيداد ديل ماركو دي لا ڤينتانا"/>
+                <Item id="Clear Marks" name="كيتار لاس ماركاس"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="كوپيادو"/>
+                <Item id="Current Line Indicator" name="إنديكادور دي لا لينيا أكتوال"/>
+                <Item id="Custom Date Time Format" name="فورماتو دي فيچا ي أورا پيرسوناليثادو"/>
+                <Item id="Customized" name="پيرسوناليثادو"/>
+                <Item id="Cyan" name="ثيان"/>
+                <Item id="Dark Mode Tone" name="تونو ديل مودو أوسكورو"/>
+                <Item id="Date time format:" name="فورماتو دي فيچا ي أورا:"/>
+                <Item id="Default Directory" name="كارپيتا پريديتيرمينادا"/>
+                <Item id="Delete macro number:" name="نوميرو دي لا ماكرو كي بورار:"/>
+                <Item id="Delete run command number:" name="نوميرو ديل كوماندو كي بورار:"/>
+                <Item id="Direction" name="ديريكثيون"/>
+                <Item id="Disabled" name="ديساكتيڤادو"/>
+                <Item id="Don't Save" name="نو گواردار"/>
+                <Item id="Down" name="أباخو"/>
+                <Item id="Edge Background" name="فوندو ديل بوردي"/>
+                <Item id="Effects..." name="إفيكتوس..."/>
+                <Item id="Enabled" name="أكتيڤادو"/>
+                <Item id="Enter copies, Esc closes" name="Enter كوپيا, Esc ثييرا"/>
+                <Item id="Export language to:" name="إكسپورتار إل لينگواخي أ:"/>
+                <Item id="Export theme to:" name="إكسپورتار إل تيما أ:"/>
+                <Item id="Export to:" name="إكسپورتار أ:"/>
+                <Item id="Extended" name="إكستينديدو"/>
+                <Item id="File Dialog" name="ديالوگو دي أرچيڤو"/>
+                <Item id="File Status Check" name="كومپروباثيون ديل إستادو ديل أرچيڤو"/>
+                <Item id="Find in files:" name="بوسكار إن لوس أرچيڤوس:"/>
+                <Item id="Find in projects:" name="بوسكار إن لوس پروييكتوس:"/>
+                <Item id="Find in these results:" name="بوسكار إن إستوس ريسولتادوس:"/>
+                <Item id="Find:" name="بوسكار:"/>
+                <Item id="Floating Search" name="بوسكيدا فلوتانتي"/>
+                <Item id="Folder:" name="كارپيتا:"/>
+                <Item id="Follow the display" name="سيگير لا پانتايا"/>
+                <Item id="Font Size" name="تامانيو دي لا ليترا"/>
+                <Item id="Frame Width" name="أنچو ديل ماركو"/>
+                <Item id="Go to line:" name="إر أ لا لينيا:"/>
+                <Item id="Grain" name="گرانو"/>
+                <Item id="Green" name="ڤيردي"/>
+                <Item id="Hash file:" name="أرچيڤو دي لا سوما دي كونترول:"/>
+                <Item id="Hidden" name="أوكولتو"/>
+                <Item id="Hide Menu Bar" name="أوكولتار لا بارا دي مينوس"/>
+                <Item id="Hide Status Bar" name="أوكولتار لا بارا دي إستادو"/>
+                <Item id="IME Input" name="إنترادا IME"/>
+                <Item id="Import from:" name="إمپورتار ديسدي:"/>
+                <Item id="Import language from:" name="إمپورتار إل لينگواخي ديسدي:"/>
+                <Item id="Import plugin from:" name="إمپورتار إل كومپليمينتو ديسدي:"/>
+                <Item id="Import theme from:" name="إمپورتار إل تيما ديسدي:"/>
+                <Item id="Indent Using" name="سانگريا كون"/>
+                <Item id="Inertia" name="إنيرثيا"/>
+                <Item id="Insert at column:" name="إنسيرتار إن لا كولومنا:"/>
+                <Item id="Insert numbers:" name="إنسيرتار لوس نوميروس:"/>
+                <Item id="Keep" name="كونسيرڤار"/>
+                <Item id="Keystroke FX" name="إفيكتوس دي لاس پولساثيونيس"/>
+                <Item id="LARGE" name="گراندي"/>
+                <Item id="Language Extensions and Words" name="إكستينسيونيس ي پالابراس ديل لينگواخي"/>
+                <Item id="Language Indent Using" name="سانگريا ديل لينگواخي كون"/>
+                <Item id="Language Tab Width" name="أنچو دي تابولاثيون ديل لينگواخي"/>
+                <Item id="Language extensions and words:" name="إكستينسيونيس ي پالابراس ديل لينگواخي:"/>
+                <Item id="Large File Restriction" name="ريستريكثيون دي أرچيڤوس گرانديس"/>
+                <Item id="Large File Size" name="تامانيو دي أرچيڤو گراندي"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="كارگار لا سيسيون:"/>
+                <Item id="Mark" name="ماركار"/>
+                <Item id="Menu Bar Buttons" name="بوتونيس دي لا بارا دي مينوس"/>
+                <Item id="Minimap" name="مينيماپا"/>
+                <Item id="Motion" name="موڤيميينتو"/>
+                <Item id="Multi-Instance" name="ڤارياس إنستانثياس"/>
+                <Item id="Never" name="نونكا"/>
+                <Item id="New Document: EOL" name="دوكومينتو نويڤو: فين دي لينيا"/>
+                <Item id="New Document: Encoding" name="دوكومينتو نويڤو: كوديفيكاثيون"/>
+                <Item id="New Document: Language" name="دوكومينتو نويڤو: لينگواخي"/>
+                <Item id="No" name="نو"/>
+                <Item id="Normal" name="نورمال"/>
+                <Item id="Off" name="أپاگادو"/>
+                <Item id="Olive" name="أوليڤا"/>
+                <Item id="On" name="إنثينديدو"/>
+                <Item id="Page Turn" name="پاسو دي پاخينا"/>
+                <Item id="Pane Focus Fade" name="فونديدو ديل پانيل إنفوكادو"/>
+                <Item id="Panel Shadows" name="سومبراس دي لوس پانيليس"/>
+                <Item id="Panel Slide" name="ديسليثاميينتو دي پانيليس"/>
+                <Item id="Panel Transition" name="ترانسيثيون دي پانيليس"/>
+                <Item id="Play macro times (a number or `all`):" name="ڤيثيس كي إخيكوتار لا ماكرو (أون نوميرو أو `أي`):"/>
+                <Item id="Play which macro (0 = the recording):" name="كي ماكرو إخيكوتار (0 = لا گراباثيون):"/>
+                <Item id="Playground" name="ثونا دي پرويباس"/>
+                <Item id="Playground After" name="ثونا دي پرويباس ديسپويس"/>
+                <Item id="Plugin Manager" name="خيستور دي كومپليمينتوس"/>
+                <Item id="Purple" name="مورادو"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="نوميرو دي أرچيڤوس ريثيينتيس"/>
+                <Item id="Recent Files in Submenu" name="أرچيڤوس ريثيينتيس إن إل سوبمينو"/>
+                <Item id="Red" name="روخو"/>
+                <Item id="Reload" name="ريكارگار"/>
+                <Item id="Remember Inaccessible Files" name="ريكوردار لوس أرچيڤوس إناكثيسيبليس"/>
+                <Item id="Rename to:" name="كامبيار إل نومبري أ:"/>
+                <Item id="Replace in files:" name="رييمپلاثار إن لوس أرچيڤوس:"/>
+                <Item id="Replace:" name="رييمپلاثار:"/>
+                <Item id="Reverse Date Time Order" name="إنڤيرتير إل أوردين دي فيچا ي أورا"/>
+                <Item id="Run Multiple Macros" name="إخيكوتار ڤارياس ماكروس"/>
+                <Item id="Run:" name="إخيكوتار:"/>
+                <Item id="Save Current Macro" name="گواردار لا ماكرو أكتوال"/>
+                <Item id="Save a copy as:" name="گواردار أونا كوپيا كومو:"/>
+                <Item id="Save all open files?" name="¿گواردار تودوس لوس أرچيڤوس أبييرتوس?"/>
+                <Item id="Save as:" name="گواردار كومو:"/>
+                <Item id="Save changes to %s?" name="¿گواردار لوس كامبيوس إن %س?"/>
+                <Item id="Save session as:" name="گواردار لا سيسيون كومو:"/>
+                <Item id="Save this new file?" name="¿گواردار إستي أرچيڤو نويڤو?"/>
+                <Item id="Scroll After Reload" name="ديسپلاثارسي تراس ريكارگار"/>
+                <Item id="Scroll Beyond Last Line" name="ديسپلاثارسي ماس أيا دي لا أولتيما لينيا"/>
+                <Item id="Scroll Motion Blur" name="ديسينفوكي دي موڤيميينتو أل ديسپلاثار"/>
+                <Item id="Search Depth" name="پروفونديداد دي بوسكيدا"/>
+                <Item id="Search Hidden Folders" name="بوسكار إن لاس كارپيتاس أوكولتاس"/>
+                <Item id="Search URL:" name="URL دي بوسكيدا:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="إكستينسيون ديل أرچيڤو دي سيسيون"/>
+                <Item id="Session file extension:" name="إكستينسيون ديل أرچيڤو دي سيسيون:"/>
+                <Item id="Shortcuts" name="أتاخوس"/>
+                <Item id="Shown" name="ڤيسيبلي"/>
+                <Item id="Simple" name="سينثييو"/>
+                <Item id="Smart Follows Find Bar" name="إل ريسالتادو إنتيليخينتي سيگي أ لا بارا دي بوسكيدا"/>
+                <Item id="Smart Highlighting" name="ريسالتادو إنتيليخينتي"/>
+                <Item id="Smart Match Case" name="كوينثيدينثيا إنتيليخينتي دي مايوسكولاس"/>
+                <Item id="Smart Whole Word" name="پالابرا كومپليتا إنتيليخينتي"/>
+                <Item id="Smooth Menus" name="مينوس سواڤيس"/>
+                <Item id="Smooth Scrolling" name="ديسپلاثاميينتو سواڤي"/>
+                <Item id="Space enables or disables, Esc closes" name="Space أكتيڤا أو ديساكتيڤا, Esc ثييرا"/>
+                <Item id="Space shows or hides, Esc closes" name="Space مويسترا أو أوكولتا, Esc ثييرا"/>
+                <Item id="Special Effects" name="إفيكتوس إسپيثياليس"/>
+                <Item id="Split on:" name="ديڤيدير إن:"/>
+                <Item id="Sync Horizontal Scroll" name="سينكرونيثار إل ديسپلاثاميينتو أوريثونتال"/>
+                <Item id="Sync Vertical Scroll" name="سينكرونيثار إل ديسپلاثاميينتو ڤيرتيكال"/>
+                <Item id="System dialog" name="ديالوگو ديل سيستيما"/>
+                <Item id="Tab Bar" name="بارا دي پيستانياس"/>
+                <Item id="Tab Double Click Closes" name="دوبلي كليك إن لا پيستانيا لا ثييرا"/>
+                <Item id="Tab Exit On Last" name="سالير كون لا أولتيما پيستانيا"/>
+                <Item id="Tab Label Length" name="لونخيتود دي لا إتيكيتا دي پيستانيا"/>
+                <Item id="Tab Width" name="أنچو دي تابولاثيون"/>
+                <Item id="Theme Fade" name="فونديدو ديل تيما"/>
+                <Item id="Tilted Panels" name="پانيليس إنكلينادوس"/>
+                <Item id="Toolbar" name="بارا دي إراميينتاس"/>
+                <Item id="Toolbar Buttons" name="بوتونيس دي لا بارا دي إراميينتاس"/>
+                <Item id="Up" name="أريبا"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter أبرير  Esc ثيرار"/>
+                <Item id="Verbose" name="ديتايادو"/>
+                <Item id="Vertical Edges" name="بورديس ڤيرتيكاليس"/>
+                <Item id="Vertical edges:" name="بورديس ڤيرتيكاليس:"/>
+                <Item id="Virtual Space" name="إسپاثيو ڤيرتوال"/>
+                <Item id="Visual Effects" name="إفيكتوس ڤيسواليس"/>
+                <Item id="Volatile Find" name="بوسكيدا ڤولاتيل"/>
+                <Item id="Window Opacity" name="أوپاثيداد دي لا ڤينتانا"/>
+                <Item id="Window Scale" name="إسكالا دي لا ڤينتانا"/>
+                <Item id="Word Characters" name="كاراكتيريس دي پالابرا"/>
+                <Item id="Word Wrap: New Documents" name="أخوستي دي لينيا: دوكومينتوس نويڤوس"/>
+                <Item id="Word characters:" name="كاراكتيريس دي پالابرا:"/>
+                <Item id="Workspace File Extension" name="إكستينسيون ديل أرچيڤو دي إسپاثيو دي تراباخو"/>
+                <Item id="Workspace file extension:" name="إكستينسيون ديل أرچيڤو دي إسپاثيو دي تراباخو:"/>
+                <Item id="Yes" name="سي"/>
+                <Item id="Yes to All" name="سي أ تودو"/>
+                <Item id="Zoom In" name="أومينتار زوم"/>
+                <Item id="Zoom Out" name="ديسمينوير زوم"/>
+                <Item id="bad regex" name="إكسپريسيون ريگولار نو ڤاليدا"/>
+                <Item id="length:" name="لونخيتود:"/>
+                <Item id="lines:" name="لينياس:"/>
+                <Item id="no match" name="سين كوينثيدينثياس"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="ديبوخو پور سوفتواري, سي إسپيران مينوس فوتوگراماس"/>
+                <Item id="the document" name="إل دوكومينتو"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -446,6 +446,187 @@
                 <Item id="Recent Window" name="ໜ້າຕ່າງຫຼ້າສຸດ"/>
                 <Item id="Check for Updates..." name="ກວດຫາການອັບເດດ..."/>
                 <Item id="About Neko++" name="ກ່ຽວກັບ Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s ຖືກປ່ຽນແປງໃນດິສກ໌. ໂຫຼດຄືນບໍ?"/>
+                <Item id="A GPU-rendered text editor" name="ໂປຣແກຣມແກ້ໄຂຂໍ້ຄວາມທີ່ວາດດ້ວຍ GPU"/>
+                <Item id="Allow Loading Symlinks" name="ອະນຸຍາດໃຫ້ໂຫຼດລິ້ງສັນຍະລັກ"/>
+                <Item id="Animations" name="ອະນິເມຊັນ"/>
+                <Item id="Append Extension" name="ເພີ່ມນາມສະກຸນ"/>
+                <Item id="Ask Before Save All" name="ຖາມກ່ອນບັນທຶກທັງໝົດ"/>
+                <Item id="Auto-Close Tags" name="ປິດແທັກອັດຕະໂນມັດ"/>
+                <Item id="Auto-Complete" name="ເຕີມເຕັມອັດຕະໂນມັດ"/>
+                <Item id="Auto-Complete: Characters" name="ເຕີມເຕັມອັດຕະໂນມັດ: ຕົວອັກສອນ"/>
+                <Item id="Auto-Complete: From API File" name="ເຕີມເຕັມອັດຕະໂນມັດ: ຈາກແຟ້ມ API"/>
+                <Item id="Auto-Complete: Insert One" name="ເຕີມເຕັມອັດຕະໂນມັດ: ແຊກໜຶ່ງ"/>
+                <Item id="Auto-Complete: Inside Words" name="ເຕີມເຕັມອັດຕະໂນມັດ: ພາຍໃນຄຳ"/>
+                <Item id="Auto-Complete: Learned Words" name="ເຕີມເຕັມອັດຕະໂນມັດ: ຄຳທີ່ຮຽນຮູ້"/>
+                <Item id="Auto-Complete: List Offers" name="ເຕີມເຕັມອັດຕະໂນມັດ: ຂໍ້ສະເໜີໃນລາຍຊື່"/>
+                <Item id="Auto-Complete: Skip Numbers" name="ເຕີມເຕັມອັດຕະໂນມັດ: ຂ້າມຕົວເລກ"/>
+                <Item id="Auto-Insert Pairs" name="ແຊກຄູ່ອັດຕະໂນມັດ"/>
+                <Item id="Auto-insert pairs:" name="ຄູ່ທີ່ແຊກອັດຕະໂນມັດ:"/>
+                <Item id="Autosave" name="ບັນທຶກອັດຕະໂນມັດ"/>
+                <Item id="Backdrop" name="ພື້ນຫຼັງ"/>
+                <Item id="Backdrop Blur" name="ເບີພື້ນຫຼັງ"/>
+                <Item id="Backspace Unindents" name="Backspace ຫຼຸດຍໍ້ໜ້າ"/>
+                <Item id="Backup directory:" name="ໂຟນເດີສຳຮອງ:"/>
+                <Item id="Blank Page At Startup" name="ໜ້າຫວ່າງເມື່ອເລີ່ມຕົ້ນ"/>
+                <Item id="Blink Rate" name="ຄວາມໄວການກະພິບ"/>
+                <Item id="Buffer Cross-Fade" name="ການປ່ຽນຜ່ານລະຫວ່າງເອກະສານ"/>
+                <Item id="Built-in browser" name="ບຣາວເຊີພາຍໃນ"/>
+                <Item id="CRT Scanlines" name="ເສັ້ນສະແກນ CRT"/>
+                <Item id="Caret Glow" name="ແສງເລາະຂອງເຄີເຊີ"/>
+                <Item id="Caret Width" name="ຄວາມກວ້າງເຄີເຊີ"/>
+                <Item id="Character code:" name="ລະຫັດຕົວອັກສອນ:"/>
+                <Item id="Chrome Opacity" name="ຄວາມໂປ່ງໃສຂອງໜ້າຈໍ"/>
+                <Item id="Clear Marks" name="ລຶບເຄື່ອງໝາຍ"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="ສຳເນົາແລ້ວ"/>
+                <Item id="Custom Backup Directory" name="ໂຟນເດີສຳຮອງກຳນົດເອງ"/>
+                <Item id="Custom Date Time Format" name="ຮູບແບບວັນເວລາກຳນົດເອງ"/>
+                <Item id="Dark Mode Tone" name="ໂທນໂໝດມືດ"/>
+                <Item id="Date time format:" name="ຮູບແບບວັນເວລາ:"/>
+                <Item id="Default Directory" name="ໂຟນເດີເລີ່ມຕົ້ນ"/>
+                <Item id="Delete macro number:" name="ໝາຍເລກມາກໂຄຣທີ່ຈະລຶບ:"/>
+                <Item id="Delete run command number:" name="ໝາຍເລກຄຳສັ່ງທີ່ຈະລຶບ:"/>
+                <Item id="Disabled" name="ປິດໃຊ້ງານ"/>
+                <Item id="Don't Save" name="ບໍ່ບັນທຶກ"/>
+                <Item id="Edge Background" name="ພື້ນຫຼັງຂອບ"/>
+                <Item id="Effects..." name="ເອັບເຟັກ..."/>
+                <Item id="Enabled" name="ເປີດໃຊ້ງານ"/>
+                <Item id="Enter copies, Esc closes" name="Enter ສຳເນົາ, Esc ປິດ"/>
+                <Item id="Export language to:" name="ສົ່ງອອກພາສາໄປທີ່:"/>
+                <Item id="Export theme to:" name="ສົ່ງອອກຊຸດສີໄປທີ່:"/>
+                <Item id="Export to:" name="ສົ່ງອອກໄປທີ່:"/>
+                <Item id="Extended" name="ຂະຫຍາຍ"/>
+                <Item id="File Dialog" name="ກ່ອງໂຕ້ຕອບແຟ້ມ"/>
+                <Item id="File Status Check" name="ກວດສະຖານະແຟ້ມ"/>
+                <Item id="Find in files:" name="ຄົ້ນຫາໃນແຟ້ມ:"/>
+                <Item id="Find in projects:" name="ຄົ້ນຫາໃນໂປຣເຈັກ:"/>
+                <Item id="Find in these results:" name="ຄົ້ນຫາໃນຜົນລັບເຫຼົ່ານີ້:"/>
+                <Item id="Floating Search" name="ການຄົ້ນຫາແບບລອຍ"/>
+                <Item id="Folder:" name="ໂຟນເດີ:"/>
+                <Item id="Follow the display" name="ຕາມໜ້າຈໍ"/>
+                <Item id="Font Size" name="ຂະໜາດຕົວອັກສອນ"/>
+                <Item id="Frame Width" name="ຄວາມກວ້າງກອບ"/>
+                <Item id="Go to line:" name="ໄປທີ່ແຖວ:"/>
+                <Item id="Grain" name="ເມັດ"/>
+                <Item id="Hash file:" name="ແຟ້ມ hash:"/>
+                <Item id="Hidden" name="ເຊື່ອງໄວ້"/>
+                <Item id="Hide Menu Bar" name="ເຊື່ອງແຖບເມນູ"/>
+                <Item id="Hide Status Bar" name="ເຊື່ອງແຖບສະຖານະ"/>
+                <Item id="IME Input" name="ການປ້ອນ IME"/>
+                <Item id="Import from:" name="ນຳເຂົ້າຈາກ:"/>
+                <Item id="Import language from:" name="ນຳເຂົ້າພາສາຈາກ:"/>
+                <Item id="Import plugin from:" name="ນຳເຂົ້າປລັກອິນຈາກ:"/>
+                <Item id="Import theme from:" name="ນຳເຂົ້າຊຸດສີຈາກ:"/>
+                <Item id="Indent Using" name="ຍໍ້ໜ້າດ້ວຍ"/>
+                <Item id="Inertia" name="ຄວາມສະຫຼຽວ"/>
+                <Item id="Insert at column:" name="ແຊກທີ່ຖັນ:"/>
+                <Item id="Insert numbers:" name="ແຊກຕົວເລກ:"/>
+                <Item id="Keep" name="ເກັບໄວ້"/>
+                <Item id="Keystroke FX" name="ເອັບເຟັກການພິມ"/>
+                <Item id="LARGE" name="ໃຫຍ່"/>
+                <Item id="Language Extensions and Words" name="ນາມສະກຸນ ແລະ ຄຳຂອງພາສາ"/>
+                <Item id="Language Indent Using" name="ຍໍ້ໜ້າຂອງພາສາດ້ວຍ"/>
+                <Item id="Language Tab Width" name="ຄວາມກວ້າງແທັບຂອງພາສາ"/>
+                <Item id="Language extensions and words:" name="ນາມສະກຸນ ແລະ ຄຳຂອງພາສາ:"/>
+                <Item id="Large File Size" name="ຂະໜາດແຟ້ມໃຫຍ່"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="ໂຫຼດເຊສຊັນ:"/>
+                <Item id="Menu Bar Buttons" name="ປຸ່ມເທິງແຖບເມນູ"/>
+                <Item id="Minimap" name="ແຜນທີ່ຫຍໍ້"/>
+                <Item id="Motion" name="ການເຄື່ອນໄຫວ"/>
+                <Item id="Multi-Instance" name="ຫຼາຍອິນສະແຕນ"/>
+                <Item id="Never" name="ບໍ່ເຄີຍ"/>
+                <Item id="New Document: EOL" name="ເອກະສານໃໝ່: EOL"/>
+                <Item id="New Document: Encoding" name="ເອກະສານໃໝ່: ການເຂົ້າລະຫັດ"/>
+                <Item id="New Document: Language" name="ເອກະສານໃໝ່: ພາສາ"/>
+                <Item id="Off" name="ປິດ"/>
+                <Item id="On" name="ເປີດ"/>
+                <Item id="Page Turn" name="ພິກໜ້າ"/>
+                <Item id="Pane Focus Fade" name="ຈາງຂອງຈຸດເດັ່ນແຜງ"/>
+                <Item id="Panel Shadows" name="ເງົາແຜງ"/>
+                <Item id="Panel Slide" name="ເລື່ອນແຜງ"/>
+                <Item id="Panel Transition" name="ການປ່ຽນແຜງ"/>
+                <Item id="Play macro times (a number or `all`):" name="ຈຳນວນເທື່ອທີ່ຫຼິ້ນມາກໂຄຣ (ຕົວເລກ ຫຼື `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="ຈະຫຼິ້ນມາກໂຄຣໃດ (0 = ການບັນທຶກ):"/>
+                <Item id="Playground" name="ສະໜາມຫຼິ້ນ"/>
+                <Item id="Playground After" name="ສະໜາມຫຼິ້ນຫຼັງ"/>
+                <Item id="Plugin Manager" name="ຜູ້ຈັດການປລັກອິນ"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="ຈຳນວນແຟ້ມຫຼ້າສຸດ"/>
+                <Item id="Recent Files in Submenu" name="ແຟ້ມຫຼ້າສຸດໃນເມນູຍ່ອຍ"/>
+                <Item id="Reload" name="ໂຫຼດຄືນ"/>
+                <Item id="Remember Inaccessible Files" name="ຈື່ແຟ້ມທີ່ເຂົ້າເຖິງບໍ່ໄດ້"/>
+                <Item id="Rename to:" name="ປ່ຽນຊື່ເປັນ:"/>
+                <Item id="Replace in files:" name="ແທນທີ່ໃນແຟ້ມ:"/>
+                <Item id="Replace:" name="ແທນທີ່:"/>
+                <Item id="Reverse Date Time Order" name="ສະຫຼັບລຳດັບວັນເວລາ"/>
+                <Item id="Run Multiple Macros" name="ແລ່ນຫຼາຍມາກໂຄຣ"/>
+                <Item id="Run:" name="ແລ່ນ:"/>
+                <Item id="Save Current Macro" name="ບັນທຶກມາກໂຄຣປັດຈຸບັນ"/>
+                <Item id="Save a copy as:" name="ບັນທຶກສຳເນົາເປັນ:"/>
+                <Item id="Save all open files?" name="ບັນທຶກແຟ້ມທີ່ເປີດທັງໝົດບໍ?"/>
+                <Item id="Save as:" name="ບັນທຶກເປັນ:"/>
+                <Item id="Save changes to %s?" name="ບັນທຶກການປ່ຽນແປງໃນ %s ບໍ?"/>
+                <Item id="Save session as:" name="ບັນທຶກເຊສຊັນເປັນ:"/>
+                <Item id="Save this new file?" name="ບັນທຶກແຟ້ມໃໝ່ນີ້ບໍ?"/>
+                <Item id="Scroll After Reload" name="ເລື່ອນຫຼັງໂຫຼດຄືນ"/>
+                <Item id="Scroll Beyond Last Line" name="ເລື່ອນເກີນແຖວສຸດທ້າຍ"/>
+                <Item id="Scroll Motion Blur" name="ເບີເວລາເລື່ອນ"/>
+                <Item id="Search Depth" name="ຄວາມເລິກການຄົ້ນຫາ"/>
+                <Item id="Search Hidden Folders" name="ຄົ້ນຫາໃນໂຟນເດີທີ່ເຊື່ອງໄວ້"/>
+                <Item id="Search URL:" name="URL ຄົ້ນຫາ:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="ນາມສະກຸນແຟ້ມເຊສຊັນ"/>
+                <Item id="Session file extension:" name="ນາມສະກຸນແຟ້ມເຊສຊັນ:"/>
+                <Item id="Shortcuts" name="ປຸ່ມລັດ"/>
+                <Item id="Shown" name="ສະແດງຢູ່"/>
+                <Item id="Smart Follows Find Bar" name="ຕາມແຖບຄົ້ນຫາຢ່າງສະຫຼາດ"/>
+                <Item id="Smart Highlighting" name="ການເນັ້ນແບບສະຫຼາດ"/>
+                <Item id="Smart Match Case" name="ກົງກັນຕົວພິມແບບສະຫຼາດ"/>
+                <Item id="Smart Whole Word" name="ຄຳເຕັມແບບສະຫຼາດ"/>
+                <Item id="Smooth Menus" name="ເມນູລຽນ"/>
+                <Item id="Smooth Scrolling" name="ການເລື່ອນລຽນ"/>
+                <Item id="Space enables or disables, Esc closes" name="Space ເປີດ ຫຼື ປິດ, Esc ປິດ"/>
+                <Item id="Space shows or hides, Esc closes" name="Space ສະແດງ ຫຼື ເຊື່ອງ, Esc ປິດ"/>
+                <Item id="Special Effects" name="ເອັບເຟັກພິເສດ"/>
+                <Item id="Split on:" name="ແຍກດ້ວຍ:"/>
+                <Item id="Sync Horizontal Scroll" name="ຊິງຄ໌ການເລື່ອນນອນ"/>
+                <Item id="Sync Vertical Scroll" name="ຊິງຄ໌ການເລື່ອນຕັ້ງ"/>
+                <Item id="System dialog" name="ກ່ອງໂຕ້ຕອບລະບົບ"/>
+                <Item id="Tab Bar" name="ແຖບແທັບ"/>
+                <Item id="Tab Double Click Closes" name="ດັບເບິ້ນຄລິກແທັບເພື່ອປິດ"/>
+                <Item id="Tab Exit On Last" name="ອອກເມື່ອແທັບສຸດທ້າຍ"/>
+                <Item id="Tab Label Length" name="ຄວາມຍາວປ້າຍແທັບ"/>
+                <Item id="Tab Width" name="ຄວາມກວ້າງແທັບ"/>
+                <Item id="Theme Fade" name="ຈາງຂອງຊຸດສີ"/>
+                <Item id="Tilted Panels" name="ແຜງອຽງ"/>
+                <Item id="Toolbar" name="ແຖບເຄື່ອງມື"/>
+                <Item id="Toolbar Buttons" name="ປຸ່ມເທິງແຖບເຄື່ອງມື"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter ເປີດ  Esc ປິດ"/>
+                <Item id="Verbose" name="ລະອຽດ"/>
+                <Item id="Vertical Edges" name="ຂອບຕັ້ງ"/>
+                <Item id="Vertical edges:" name="ຂອບຕັ້ງ:"/>
+                <Item id="Virtual Space" name="ພື້ນທີ່ສະເໝືອນ"/>
+                <Item id="Visual Effects" name="ເອັບເຟັກທາງສາຍຕາ"/>
+                <Item id="Volatile Find" name="ການຄົ້ນຫາຊົ່ວຄາວ"/>
+                <Item id="Window Opacity" name="ຄວາມໂປ່ງໃສຂອງປ່ອງຢ້ຽມ"/>
+                <Item id="Window Scale" name="ຂະໜາດປ່ອງຢ້ຽມ"/>
+                <Item id="Word Characters" name="ຕົວອັກສອນຂອງຄຳ"/>
+                <Item id="Word Wrap: New Documents" name="ຕັດແຖວອັດຕະໂນມັດ: ເອກະສານໃໝ່"/>
+                <Item id="Word characters:" name="ຕົວອັກສອນຂອງຄຳ:"/>
+                <Item id="Workspace File Extension" name="ນາມສະກຸນແຟ້ມພື້ນທີ່ເຮັດວຽກ"/>
+                <Item id="Workspace file extension:" name="ນາມສະກຸນແຟ້ມພື້ນທີ່ເຮັດວຽກ:"/>
+                <Item id="Zoom In" name="ຊູມເຂົ້າ"/>
+                <Item id="Zoom Out" name="ຊູມອອກ"/>
+                <Item id="bad regex" name="ນິພົດເຣກູລາຜິດ"/>
+                <Item id="length:" name="ຄວາມຍາວ:"/>
+                <Item id="lines:" name="ແຖວ:"/>
+                <Item id="no match" name="ບໍ່ພົບທີ່ກົງກັນ"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="ການວາດດ້ວຍຊອບແວ, ຄາດວ່າເຟຣມເຣດຈະຊ້າລົງ"/>
+                <Item id="the document" name="ເອກະສານ"/>
             </Main>
         </Menu>
     </Native-Langue>

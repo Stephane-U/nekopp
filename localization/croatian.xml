@@ -456,6 +456,185 @@
                 <Item id="Recent Window" name="Nedavni prozor"/>
                 <Item id="Check for Updates..." name="Provjeri ažuriranja..."/>
                 <Item id="About Neko++" name="O Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s je promijenjen na disku. Ponovno ga učitati?"/>
+                <Item id="A GPU-rendered text editor" name="Uređivač teksta s GPU iscrtavanjem"/>
+                <Item id="Allow Loading Symlinks" name="Dopusti učitavanje simboličkih poveznica"/>
+                <Item id="Animations" name="Animacije"/>
+                <Item id="Append Extension" name="Dodaj ekstenziju"/>
+                <Item id="Ask Before Save All" name="Pitaj prije spremanja svega"/>
+                <Item id="Auto-Close Tags" name="Automatski zatvaraj oznake"/>
+                <Item id="Auto-Complete" name="Automatsko dovršavanje"/>
+                <Item id="Auto-Complete: Characters" name="Automatsko dovršavanje: znakovi"/>
+                <Item id="Auto-Complete: From API File" name="Automatsko dovršavanje: iz API datoteke"/>
+                <Item id="Auto-Complete: Insert One" name="Automatsko dovršavanje: umetni jedno"/>
+                <Item id="Auto-Complete: Inside Words" name="Automatsko dovršavanje: unutar riječi"/>
+                <Item id="Auto-Complete: Learned Words" name="Automatsko dovršavanje: naučene riječi"/>
+                <Item id="Auto-Complete: List Offers" name="Automatsko dovršavanje: ponude popisa"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Automatsko dovršavanje: preskoči brojeve"/>
+                <Item id="Auto-Insert Pairs" name="Automatski umeći parove"/>
+                <Item id="Auto-insert pairs:" name="Automatsko umetanje parova:"/>
+                <Item id="Autosave" name="Automatsko spremanje"/>
+                <Item id="Backdrop" name="Pozadina"/>
+                <Item id="Backdrop Blur" name="Zamućenje pozadine"/>
+                <Item id="Backspace Unindents" name="Backspace uklanja uvlaku"/>
+                <Item id="Backup directory:" name="Mapa sigurnosnih kopija:"/>
+                <Item id="Blank Page At Startup" name="Prazna stranica pri pokretanju"/>
+                <Item id="Blink Rate" name="Brzina treptanja"/>
+                <Item id="Buffer Cross-Fade" name="Prijelaz između dokumenata"/>
+                <Item id="Built-in browser" name="Ugrađeni preglednik"/>
+                <Item id="CRT Scanlines" name="CRT linije skeniranja"/>
+                <Item id="Caret Glow" name="Sjaj kursora"/>
+                <Item id="Caret Width" name="Širina kursora"/>
+                <Item id="Character code:" name="Kôd znaka:"/>
+                <Item id="Chrome Opacity" name="Prozirnost sučelja"/>
+                <Item id="Clear Marks" name="Obriši oznake"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Kopirano"/>
+                <Item id="Custom Date Time Format" name="Prilagođeni format datuma i vremena"/>
+                <Item id="Dark Mode Tone" name="Ton tamnog načina"/>
+                <Item id="Date time format:" name="Format datuma i vremena:"/>
+                <Item id="Default Directory" name="Zadana mapa"/>
+                <Item id="Delete macro number:" name="Broj makronaredbe za brisanje:"/>
+                <Item id="Delete run command number:" name="Broj naredbe za brisanje:"/>
+                <Item id="Disabled" name="Onemogućeno"/>
+                <Item id="Don't Save" name="Nemoj spremiti"/>
+                <Item id="Edge Background" name="Pozadina ruba"/>
+                <Item id="Effects..." name="Efekti..."/>
+                <Item id="Enabled" name="Omogućeno"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopira, Esc zatvara"/>
+                <Item id="Export language to:" name="Izvezi jezik u:"/>
+                <Item id="Export theme to:" name="Izvezi temu u:"/>
+                <Item id="Export to:" name="Izvezi u:"/>
+                <Item id="Extended" name="Prošireno"/>
+                <Item id="File Dialog" name="Dijalog datoteke"/>
+                <Item id="File Status Check" name="Provjera statusa datoteke"/>
+                <Item id="Find in files:" name="Pronađi u datotekama:"/>
+                <Item id="Find in projects:" name="Pronađi u projektima:"/>
+                <Item id="Find in these results:" name="Pronađi u ovim rezultatima:"/>
+                <Item id="Floating Search" name="Lebdeća pretraga"/>
+                <Item id="Folder:" name="Mapa:"/>
+                <Item id="Follow the display" name="Prati prikaz"/>
+                <Item id="Font Size" name="Veličina fonta"/>
+                <Item id="Frame Width" name="Širina okvira"/>
+                <Item id="Go to line:" name="Idi na redak:"/>
+                <Item id="Grain" name="Zrno"/>
+                <Item id="Hash file:" name="Datoteka za hash:"/>
+                <Item id="Hidden" name="Skriveno"/>
+                <Item id="Hide Menu Bar" name="Sakrij traku izbornika"/>
+                <Item id="Hide Status Bar" name="Sakrij statusnu traku"/>
+                <Item id="IME Input" name="IME unos"/>
+                <Item id="Import from:" name="Uvezi iz:"/>
+                <Item id="Import language from:" name="Uvezi jezik iz:"/>
+                <Item id="Import plugin from:" name="Uvezi dodatak iz:"/>
+                <Item id="Import theme from:" name="Uvezi temu iz:"/>
+                <Item id="Indent Using" name="Uvlaka pomoću"/>
+                <Item id="Inertia" name="Tromost"/>
+                <Item id="Insert at column:" name="Umetni u stupac:"/>
+                <Item id="Insert numbers:" name="Umetni brojeve:"/>
+                <Item id="Keep" name="Zadrži"/>
+                <Item id="Keystroke FX" name="Efekti tipkanja"/>
+                <Item id="LARGE" name="VELIKO"/>
+                <Item id="Language Extensions and Words" name="Ekstenzije i riječi jezika"/>
+                <Item id="Language Indent Using" name="Uvlaka jezika pomoću"/>
+                <Item id="Language Tab Width" name="Širina tabulatora za jezik"/>
+                <Item id="Language extensions and words:" name="Ekstenzije i riječi jezika:"/>
+                <Item id="Large File Size" name="Veličina velike datoteke"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Učitaj sesiju:"/>
+                <Item id="Menu Bar Buttons" name="Gumbi trake izbornika"/>
+                <Item id="Minimap" name="Minikarta"/>
+                <Item id="Motion" name="Kretanje"/>
+                <Item id="Multi-Instance" name="Više instanci"/>
+                <Item id="Never" name="Nikada"/>
+                <Item id="New Document: EOL" name="Novi dokument: EOL"/>
+                <Item id="New Document: Encoding" name="Novi dokument: kodiranje"/>
+                <Item id="New Document: Language" name="Novi dokument: jezik"/>
+                <Item id="Off" name="Isključeno"/>
+                <Item id="On" name="Uključeno"/>
+                <Item id="Page Turn" name="Okretanje stranice"/>
+                <Item id="Pane Focus Fade" name="Blijeđenje fokusa okna"/>
+                <Item id="Panel Shadows" name="Sjene ploča"/>
+                <Item id="Panel Slide" name="Klizanje ploče"/>
+                <Item id="Panel Transition" name="Prijelaz ploče"/>
+                <Item id="Play macro times (a number or `all`):" name="Broj pokretanja makronaredbe (broj ili `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Koju makronaredbu pokrenuti (0 = snimka):"/>
+                <Item id="Playground" name="Igralište"/>
+                <Item id="Playground After" name="Igralište nakon"/>
+                <Item id="Plugin Manager" name="Upravitelj dodacima"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Broj nedavnih datoteka"/>
+                <Item id="Recent Files in Submenu" name="Nedavne datoteke u podizborniku"/>
+                <Item id="Reload" name="Ponovno učitaj"/>
+                <Item id="Remember Inaccessible Files" name="Zapamti nedostupne datoteke"/>
+                <Item id="Rename to:" name="Preimenuj u:"/>
+                <Item id="Replace in files:" name="Zamijeni u datotekama:"/>
+                <Item id="Replace:" name="Zamijeni:"/>
+                <Item id="Reverse Date Time Order" name="Obrnuti redoslijed datuma i vremena"/>
+                <Item id="Run Multiple Macros" name="Pokreni više makronaredbi"/>
+                <Item id="Run:" name="Pokreni:"/>
+                <Item id="Save Current Macro" name="Spremi trenutni makro"/>
+                <Item id="Save a copy as:" name="Spremi kopiju kao:"/>
+                <Item id="Save all open files?" name="Spremiti sve otvorene datoteke?"/>
+                <Item id="Save as:" name="Spremi kao:"/>
+                <Item id="Save changes to %s?" name="Spremiti promjene u %s?"/>
+                <Item id="Save session as:" name="Spremi sesiju kao:"/>
+                <Item id="Save this new file?" name="Spremiti ovu novu datoteku?"/>
+                <Item id="Scroll After Reload" name="Pomicanje nakon ponovnog učitavanja"/>
+                <Item id="Scroll Beyond Last Line" name="Pomicanje preko zadnjeg retka"/>
+                <Item id="Scroll Motion Blur" name="Zamućenje pri pomicanju"/>
+                <Item id="Search Depth" name="Dubina pretrage"/>
+                <Item id="Search Hidden Folders" name="Pretraži skrivene mape"/>
+                <Item id="Search URL:" name="URL pretrage:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Ekstenzija datoteke sesije"/>
+                <Item id="Session file extension:" name="Ekstenzija datoteke sesije:"/>
+                <Item id="Shortcuts" name="Prečaci"/>
+                <Item id="Shown" name="Prikazano"/>
+                <Item id="Smart Follows Find Bar" name="Pametno prati traku pretrage"/>
+                <Item id="Smart Match Case" name="Pametno razlikovanje velikih i malih slova"/>
+                <Item id="Smart Whole Word" name="Pametna cijela riječ"/>
+                <Item id="Smooth Menus" name="Glatki izbornici"/>
+                <Item id="Smooth Scrolling" name="Glatko pomicanje"/>
+                <Item id="Space enables or disables, Esc closes" name="Space uključuje ili isključuje, Esc zatvara"/>
+                <Item id="Space shows or hides, Esc closes" name="Space prikazuje ili skriva, Esc zatvara"/>
+                <Item id="Special Effects" name="Posebni efekti"/>
+                <Item id="Split on:" name="Razdvoji po:"/>
+                <Item id="Sync Horizontal Scroll" name="Sinkroniziraj vodoravno pomicanje"/>
+                <Item id="Sync Vertical Scroll" name="Sinkroniziraj okomito pomicanje"/>
+                <Item id="System dialog" name="Sustavski dijalog"/>
+                <Item id="Tab Bar" name="Traka kartica"/>
+                <Item id="Tab Double Click Closes" name="Dvostruki klik na karticu je zatvara"/>
+                <Item id="Tab Exit On Last" name="Izlaz na zadnjoj kartici"/>
+                <Item id="Tab Label Length" name="Duljina naziva kartice"/>
+                <Item id="Tab Width" name="Širina tabulatora"/>
+                <Item id="Theme Fade" name="Blijeđenje teme"/>
+                <Item id="Tilted Panels" name="Nagnute ploče"/>
+                <Item id="Toolbar" name="Alatna traka"/>
+                <Item id="Toolbar Buttons" name="Gumbi alatne trake"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter otvara  Esc zatvara"/>
+                <Item id="Verbose" name="Opširno"/>
+                <Item id="Vertical Edges" name="Okomiti rubovi"/>
+                <Item id="Vertical edges:" name="Okomiti rubovi:"/>
+                <Item id="Virtual Space" name="Virtualni prostor"/>
+                <Item id="Visual Effects" name="Vizualni efekti"/>
+                <Item id="Volatile Find" name="Nestalna pretraga"/>
+                <Item id="Window Opacity" name="Prozirnost prozora"/>
+                <Item id="Window Scale" name="Mjerilo prozora"/>
+                <Item id="Word Characters" name="Znakovi riječi"/>
+                <Item id="Word Wrap: New Documents" name="Prijelom teksta: novi dokumenti"/>
+                <Item id="Word characters:" name="Znakovi riječi:"/>
+                <Item id="Workspace File Extension" name="Ekstenzija datoteke radnog prostora"/>
+                <Item id="Workspace file extension:" name="Ekstenzija datoteke radnog prostora:"/>
+                <Item id="Zoom In" name="Uvećaj"/>
+                <Item id="Zoom Out" name="Umanji"/>
+                <Item id="bad regex" name="neispravan regularni izraz"/>
+                <Item id="length:" name="duljina:"/>
+                <Item id="lines:" name="redaka:"/>
+                <Item id="no match" name="nema podudaranja"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="softversko iscrtavanje, očekujte sporiju brzinu osvježavanja"/>
+                <Item id="the document" name="dokument"/>
             </Main>
         </Menu>
     </Native-Langue>

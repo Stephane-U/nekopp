@@ -604,6 +604,55 @@
                 <Item id="Modified Time Ascending" name="Muda wa Mabadiliko Kupanda"/>
                 <Item id="Modified Time Descending" name="Muda wa Mabadiliko Kushuka"/>
                 <Item id="Recent Window" name="Dirisha la Hivi Karibuni"/>
+                <Item id="A GPU-rendered text editor" name="Kihariri cha maandishi kinachochorwa na GPU"/>
+                <Item id="Animations" name="Uhuishaji"/>
+                <Item id="Backdrop" name="Pazia la nyuma"/>
+                <Item id="Backdrop Blur" name="Ukungu wa pazia la nyuma"/>
+                <Item id="Backup on Save" name="Nakala akiba wakati wa kuhifadhi"/>
+                <Item id="Buffer Cross-Fade" name="Mpito laini wa bafa"/>
+                <Item id="CRT Scanlines" name="Mistari ya kuchanganua ya CRT"/>
+                <Item id="Caret Glow" name="Mwangaza wa kishale"/>
+                <Item id="Chrome Opacity" name="Uwazi wa kiolesura"/>
+                <Item id="Copied" name="Imenakiliwa"/>
+                <Item id="Disabled" name="Imezimwa"/>
+                <Item id="Effects..." name="Athari..."/>
+                <Item id="Enabled" name="Imewashwa"/>
+                <Item id="Enter copies, Esc closes" name="Enter hunakili, Esc hufunga"/>
+                <Item id="Find in files:" name="Tafuta katika faili:"/>
+                <Item id="Find in projects:" name="Tafuta katika miradi:"/>
+                <Item id="Find in these results:" name="Tafuta katika matokeo haya:"/>
+                <Item id="Find:" name="Tafuta:"/>
+                <Item id="Grain" name="Nafaka"/>
+                <Item id="Hidden" name="Imefichwa"/>
+                <Item id="Inertia" name="Ulegevu"/>
+                <Item id="Keystroke FX" name="Athari za kitufe"/>
+                <Item id="Motion" name="Mwendo"/>
+                <Item id="Page Turn" name="Kugeuza ukurasa"/>
+                <Item id="Pane Focus Fade" name="Kufifia kwa mtazamo wa paneli"/>
+                <Item id="Panel Shadows" name="Vivuli vya paneli"/>
+                <Item id="Panel Slide" name="Kuteleza kwa paneli"/>
+                <Item id="Panel Transition" name="Mpito wa paneli"/>
+                <Item id="Plugin Manager" name="Msimamizi wa programu-jalizi"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Replace in files:" name="Badilisha katika faili:"/>
+                <Item id="Replace:" name="Badilisha:"/>
+                <Item id="Scroll Motion Blur" name="Ukungu wa mwendo wa kusogeza"/>
+                <Item id="Search URL:" name="URL ya utafutaji:"/>
+                <Item id="Shown" name="Imeonyeshwa"/>
+                <Item id="Smooth Menus" name="Menyu laini"/>
+                <Item id="Smooth Scrolling" name="Kusogeza laini"/>
+                <Item id="Space enables or disables, Esc closes" name="Space huwasha au huzima, Esc hufunga"/>
+                <Item id="Space shows or hides, Esc closes" name="Space huonyesha au huficha, Esc hufunga"/>
+                <Item id="Special Effects" name="Athari maalum"/>
+                <Item id="Theme Fade" name="Kufifia kwa mandhari"/>
+                <Item id="Tilted Panels" name="Paneli zilizoinama"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter fungua  Esc funga"/>
+                <Item id="Visual Effects" name="Athari za kuona"/>
+                <Item id="Window Opacity" name="Uwazi wa dirisha"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="uchoraji wa programu, tarajia kasi ndogo ya fremu"/>
+                <Item id="the document" name="hati"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -429,6 +429,206 @@
                 <Item id="Recent Window" name="ਹਾਲੀਆ ਝਰੋਖਾ"/>
                 <Item id="Check for Updates..." name="ਅੱਪਡੇਟ ਜਾਂਚੋ..."/>
                 <Item id="About Neko++" name="Neko++ ਬਾਰੇ"/>
+                <Item id="%s changed on disk. Reload it?" name="%s ਡਿਸਕ 'ਤੇ ਬਦਲ ਗਈ। ਮੁੜ ਲੋਡ ਕਰਨੀ?"/>
+                <Item id="A GPU-rendered text editor" name="GPU ਨਾਲ ਰੈਂਡਰ ਹੋਣ ਵਾਲਾ ਪਾਠ ਸੰਪਾਦਕ"/>
+                <Item id="Allow Auto-completion" name="ਆਪਣੇ-ਆਪ ਪੂਰਤੀ ਦੀ ਆਗਿਆ ਦਿਓ"/>
+                <Item id="Allow Brace Match" name="ਬਰੈਕਟ ਮਿਲਾਣ ਦੀ ਆਗਿਆ ਦਿਓ"/>
+                <Item id="Allow Loading Symlinks" name="ਸਿਮਲਿੰਕ ਲੋਡ ਕਰਨ ਦੀ ਆਗਿਆ ਦਿਓ"/>
+                <Item id="Allow Smart Highlighting" name="ਸਮਾਰਟ ਹਾਈਲਾਈਟਿੰਗ ਦੀ ਆਗਿਆ ਦਿਓ"/>
+                <Item id="Always Yes" name="ਹਮੇਸ਼ਾ ਹਾਂ"/>
+                <Item id="Animations" name="ਐਨੀਮੇਸ਼ਨ"/>
+                <Item id="Append Extension" name="ਐਕਸਟੈਂਸ਼ਨ ਜੋੜੋ"/>
+                <Item id="Ask Before Save All" name="ਸਭ ਸੰਭਾਲਣ ਤੋਂ ਪਹਿਲਾਂ ਪੁੱਛੋ"/>
+                <Item id="Auto-Close Tags" name="ਟੈਗ ਆਪਣੇ-ਆਪ ਬੰਦ ਕਰੋ"/>
+                <Item id="Auto-Complete" name="ਆਪਣੇ-ਆਪ ਪੂਰਾ ਕਰੋ"/>
+                <Item id="Auto-Complete: Characters" name="ਆਪਣੇ-ਆਪ ਪੂਰਤੀ: ਅੱਖਰ"/>
+                <Item id="Auto-Complete: From API File" name="ਆਪਣੇ-ਆਪ ਪੂਰਤੀ: API ਫਾਇਲ ਤੋਂ"/>
+                <Item id="Auto-Complete: Insert One" name="ਆਪਣੇ-ਆਪ ਪੂਰਤੀ: ਇੱਕ ਸ਼ਾਮਲ ਕਰੋ"/>
+                <Item id="Auto-Complete: Inside Words" name="ਆਪਣੇ-ਆਪ ਪੂਰਤੀ: ਸ਼ਬਦਾਂ ਦੇ ਅੰਦਰ"/>
+                <Item id="Auto-Complete: Learned Words" name="ਆਪਣੇ-ਆਪ ਪੂਰਤੀ: ਸਿੱਖੇ ਸ਼ਬਦ"/>
+                <Item id="Auto-Complete: List Offers" name="ਆਪਣੇ-ਆਪ ਪੂਰਤੀ: ਸੂਚੀ ਦੇ ਸੁਝਾਅ"/>
+                <Item id="Auto-Complete: Skip Numbers" name="ਆਪਣੇ-ਆਪ ਪੂਰਤੀ: ਨੰਬਰ ਛੱਡੋ"/>
+                <Item id="Auto-Indent" name="ਆਪਣੇ-ਆਪ ਇੰਨਡੈਂਟ"/>
+                <Item id="Auto-Insert Pairs" name="ਜੋੜੇ ਆਪਣੇ-ਆਪ ਪਾਓ"/>
+                <Item id="Auto-insert pairs:" name="ਜੋੜੇ ਆਪਣੇ-ਆਪ ਪਾਓ:"/>
+                <Item id="Autosave" name="ਆਪਣੇ-ਆਪ ਸੰਭਾਲੋ"/>
+                <Item id="Backdrop" name="ਪਿਛੋਕੜ"/>
+                <Item id="Backdrop Blur" name="ਪਿਛੋਕੜ ਧੁੰਧਲਾਪਣ"/>
+                <Item id="Backspace Unindents" name="Backspace ਨਾਲ ਇੰਨਡੈਂਟ ਘਟਾਓ"/>
+                <Item id="Backup directory:" name="ਬੈਕਅਪ ਫੋਲਡਰ:"/>
+                <Item id="Black" name="ਕਾਲਾ"/>
+                <Item id="Blank Page At Startup" name="ਸ਼ੁਰੂ ਵਿੱਚ ਖਾਲੀ ਸਫ਼ਾ"/>
+                <Item id="Blink Rate" name="ਝਪਕਣ ਦੀ ਦਰ"/>
+                <Item id="Blue" name="ਨੀਲਾ"/>
+                <Item id="Buffer Cross-Fade" name="ਬਫ਼ਰ ਕਰਾਸ-ਫੇਡ"/>
+                <Item id="Built-in browser" name="ਅੰਦਰੂਨੀ ਬਰਾਊਜ਼ਰ"/>
+                <Item id="CRT Scanlines" name="CRT ਸਕੈਨਲਾਈਨ"/>
+                <Item id="Caret Glow" name="ਕਰਸਰ ਚਮਕ"/>
+                <Item id="Caret Width" name="ਕਰਸਰ ਚੌੜਾਈ"/>
+                <Item id="Character code:" name="ਅੱਖਰ ਕੋਡ:"/>
+                <Item id="Chrome Opacity" name="ਕਰੋਮ ਅਪਾਰਦਰਸ਼ਤਾ"/>
+                <Item id="Clear Marks" name="ਨਿਸ਼ਾਨ ਹਟਾਓ"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="ਨਕਲ ਹੋ ਗਿਆ"/>
+                <Item id="Current Line Indicator" name="ਮੌਜੂਦਾ ਸਤਰ ਸੂਚਕ"/>
+                <Item id="Custom Date Time Format" name="ਆਪਣਾ ਮਿਤੀ ਸਮਾਂ ਰੂਪ"/>
+                <Item id="Customized" name="ਅਨੁਕੂਲਿਤ"/>
+                <Item id="Cyan" name="ਸਿਆਨ"/>
+                <Item id="Dark Mode Tone" name="ਗੂੜ੍ਹੇ ਮੋਡ ਦੀ ਛਾਂ"/>
+                <Item id="Date time format:" name="ਮਿਤੀ ਸਮਾਂ ਰੂਪ:"/>
+                <Item id="Default Directory" name="ਡਿਫਾਲਟ ਫੋਲਡਰ"/>
+                <Item id="Delete macro number:" name="ਮੈਕਰੋ ਨੰਬਰ ਮਿਟਾਓ:"/>
+                <Item id="Delete run command number:" name="ਰਨ ਕਮਾਂਡ ਨੰਬਰ ਮਿਟਾਓ:"/>
+                <Item id="Disabled" name="ਬੰਦ"/>
+                <Item id="Don't Save" name="ਸੰਭਾਲੋ ਨਾ"/>
+                <Item id="Edge Background" name="ਕਿਨਾਰੇ ਦਾ ਪਿਛੋਕੜ"/>
+                <Item id="Effects..." name="ਪ੍ਰਭਾਵ..."/>
+                <Item id="Enabled" name="ਚਾਲੂ"/>
+                <Item id="Enter copies, Esc closes" name="Enter ਨਾਲ ਨਕਲ, Esc ਨਾਲ ਬੰਦ"/>
+                <Item id="Export language to:" name="ਭਾਸ਼ਾ ਇੱਥੇ ਨਿਰਯਾਤ ਕਰੋ:"/>
+                <Item id="Export theme to:" name="ਥੀਮ ਇੱਥੇ ਨਿਰਯਾਤ ਕਰੋ:"/>
+                <Item id="Export to:" name="ਇੱਥੇ ਨਿਰਯਾਤ ਕਰੋ:"/>
+                <Item id="Extended" name="ਵਿਸਤਾਰਤ"/>
+                <Item id="File Dialog" name="ਫਾਇਲ ਸੰਵਾਦ"/>
+                <Item id="File Status Check" name="ਫਾਇਲ ਸਥਿਤੀ ਜਾਂਚ"/>
+                <Item id="Find in files:" name="ਫਾਇਲਾਂ ਵਿੱਚ ਖੋਜੋ:"/>
+                <Item id="Find in projects:" name="ਪ੍ਰੋਜੈਕਟਾਂ ਵਿੱਚ ਖੋਜੋ:"/>
+                <Item id="Find in these results:" name="ਇਹਨਾਂ ਨਤੀਜਿਆਂ ਵਿੱਚ ਖੋਜੋ:"/>
+                <Item id="Find:" name="ਖੋਜੋ:"/>
+                <Item id="Floating Search" name="ਤੈਰਦੀ ਖੋਜ"/>
+                <Item id="Folder:" name="ਫੋਲਡਰ:"/>
+                <Item id="Follow the display" name="ਡਿਸਪਲੇ ਦਾ ਪਿੱਛਾ ਕਰੋ"/>
+                <Item id="Font Size" name="ਫ਼ੌਂਟ ਆਕਾਰ"/>
+                <Item id="Frame Width" name="ਫਰੇਮ ਚੌੜਾਈ"/>
+                <Item id="Go to line:" name="ਸਤਰ 'ਤੇ ਜਾਓ:"/>
+                <Item id="Grain" name="ਕਣ"/>
+                <Item id="Green" name="ਹਰਾ"/>
+                <Item id="Hash file:" name="ਫਾਇਲ ਹੈਸ਼:"/>
+                <Item id="Hidden" name="ਲੁਕਾਇਆ"/>
+                <Item id="Hide Menu Bar" name="ਮੀਨੂ ਪੱਟੀ ਲੁਕਾਓ"/>
+                <Item id="Hide Status Bar" name="ਹਾਲਤ ਪੱਟੀ ਲੁਕਾਓ"/>
+                <Item id="IME Input" name="IME ਇਨਪੁੱਟ"/>
+                <Item id="Import from:" name="ਇੱਥੋਂ ਦਰਾਮਦ ਕਰੋ:"/>
+                <Item id="Import language from:" name="ਭਾਸ਼ਾ ਇੱਥੋਂ ਦਰਾਮਦ ਕਰੋ:"/>
+                <Item id="Import plugin from:" name="ਪਲੱਗਇਨ ਇੱਥੋਂ ਦਰਾਮਦ ਕਰੋ:"/>
+                <Item id="Import theme from:" name="ਥੀਮ ਇੱਥੋਂ ਦਰਾਮਦ ਕਰੋ:"/>
+                <Item id="Indent Using" name="ਇੰਨਡੈਂਟ ਇਸ ਨਾਲ ਕਰੋ"/>
+                <Item id="Inertia" name="ਜੜ੍ਹਤਾ"/>
+                <Item id="Insert at column:" name="ਇਸ ਕਾਲਮ 'ਤੇ ਪਾਓ:"/>
+                <Item id="Insert numbers:" name="ਨੰਬਰ ਪਾਓ:"/>
+                <Item id="Keep" name="ਰੱਖੋ"/>
+                <Item id="Keystroke FX" name="ਕੀਸਟ੍ਰੋਕ ਪ੍ਰਭਾਵ"/>
+                <Item id="LARGE" name="ਵੱਡਾ"/>
+                <Item id="Language Extensions and Words" name="ਭਾਸ਼ਾ ਦੇ ਐਕਸਟੈਂਸ਼ਨ ਤੇ ਸ਼ਬਦ"/>
+                <Item id="Language Indent Using" name="ਭਾਸ਼ਾ ਦਾ ਇੰਨਡੈਂਟ ਇਸ ਨਾਲ"/>
+                <Item id="Language Tab Width" name="ਭਾਸ਼ਾ ਦੀ ਟੈਬ ਚੌੜਾਈ"/>
+                <Item id="Language extensions and words:" name="ਭਾਸ਼ਾ ਦੇ ਐਕਸਟੈਂਸ਼ਨ ਤੇ ਸ਼ਬਦ:"/>
+                <Item id="Large File Restriction" name="ਵੱਡੀ ਫਾਇਲ ਸੀਮਾ"/>
+                <Item id="Large File Size" name="ਵੱਡੀ ਫਾਇਲ ਦਾ ਆਕਾਰ"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="ਸੈਸ਼ਨ ਲੋਡ ਕਰੋ:"/>
+                <Item id="Menu Bar Buttons" name="ਮੀਨੂ ਪੱਟੀ ਦੇ ਬਟਨ"/>
+                <Item id="Minimap" name="ਮਿਨੀਮੈਪ"/>
+                <Item id="Motion" name="ਗਤੀ"/>
+                <Item id="Multi-Instance" name="ਬਹੁ-ਉਦਾਹਰਨ"/>
+                <Item id="Never" name="ਕਦੇ ਨਹੀਂ"/>
+                <Item id="New Document: EOL" name="ਨਵਾਂ ਦਸਤਾਵੇਜ਼: ਸਤਰ-ਅੰਤ"/>
+                <Item id="New Document: Encoding" name="ਨਵਾਂ ਦਸਤਾਵੇਜ਼: ਇੰਕੋਡਿੰਗ"/>
+                <Item id="New Document: Language" name="ਨਵਾਂ ਦਸਤਾਵੇਜ਼: ਭਾਸ਼ਾ"/>
+                <Item id="No" name="ਨਹੀਂ"/>
+                <Item id="Off" name="ਬੰਦ"/>
+                <Item id="Olive" name="ਜੈਤੂਨੀ"/>
+                <Item id="On" name="ਚਾਲੂ"/>
+                <Item id="Page Turn" name="ਸਫ਼ਾ ਪਲਟਣਾ"/>
+                <Item id="Pane Focus Fade" name="ਫਲਕ ਫੋਕਸ ਫੇਡ"/>
+                <Item id="Panel Shadows" name="ਪੈਨਲ ਛਾਵਾਂ"/>
+                <Item id="Panel Slide" name="ਪੈਨਲ ਖਿਸਕਣਾ"/>
+                <Item id="Panel Transition" name="ਪੈਨਲ ਤਬਦੀਲੀ"/>
+                <Item id="Play macro times (a number or `all`):" name="ਮੈਕਰੋ ਕਿੰਨੀ ਵਾਰ ਚਲਾਓ (ਨੰਬਰ ਜਾਂ `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="ਕਿਹੜਾ ਮੈਕਰੋ ਚਲਾਓ (0 = ਰਿਕਾਰਡਿੰਗ):"/>
+                <Item id="Playground" name="ਅਭਿਆਸ ਖੇਤਰ"/>
+                <Item id="Playground After" name="ਅਭਿਆਸ ਖੇਤਰ ਬਾਅਦ ਵਿੱਚ"/>
+                <Item id="Plugin Manager" name="ਪਲੱਗਇਨ ਪ੍ਰਬੰਧਕ"/>
+                <Item id="Purple" name="ਬੈਂਗਣੀ"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="ਹਾਲੀਆ ਫਾਇਲਾਂ ਦੀ ਗਿਣਤੀ"/>
+                <Item id="Recent Files in Submenu" name="ਉਪ-ਮੀਨੂ ਵਿੱਚ ਹਾਲੀਆ ਫਾਇਲਾਂ"/>
+                <Item id="Red" name="ਲਾਲ"/>
+                <Item id="Reload" name="ਮੁੜ ਲੋਡ ਕਰੋ"/>
+                <Item id="Remember Inaccessible Files" name="ਨਾ ਪਹੁੰਚਣ ਵਾਲੀਆਂ ਫਾਇਲਾਂ ਯਾਦ ਰੱਖੋ"/>
+                <Item id="Rename to:" name="ਨਵਾਂ ਨਾਮ:"/>
+                <Item id="Replace in files:" name="ਫਾਇਲਾਂ ਵਿੱਚ ਬਦਲੋ:"/>
+                <Item id="Replace:" name="ਬਦਲੋ:"/>
+                <Item id="Reverse Date Time Order" name="ਮਿਤੀ ਸਮਾਂ ਕ੍ਰਮ ਉਲਟਾਓ"/>
+                <Item id="Run Multiple Macros" name="ਕਈ ਮੈਕਰੋ ਇਕੱਠੇ ਚਲਾਓ"/>
+                <Item id="Run:" name="ਚਲਾਓ:"/>
+                <Item id="Save Current Macro" name="ਮੌਜੂਦਾ ਮੈਕਰੋ ਸੰਭਾਲੋ"/>
+                <Item id="Save a copy as:" name="ਨਕਲ ਇੱਥੇ ਸੰਭਾਲੋ:"/>
+                <Item id="Save all open files?" name="ਸਾਰੀਆਂ ਖੁੱਲ੍ਹੀਆਂ ਫਾਇਲਾਂ ਸੰਭਾਲੀਆਂ?"/>
+                <Item id="Save as:" name="ਇੱਥੇ ਸੰਭਾਲੋ:"/>
+                <Item id="Save changes to %s?" name="%s ਵਿੱਚ ਕੀਤੇ ਬਦਲਾਅ ਸੰਭਾਲੀਏ?"/>
+                <Item id="Save session as:" name="ਸੈਸ਼ਨ ਇੱਥੇ ਸੰਭਾਲੋ:"/>
+                <Item id="Save this new file?" name="ਇਹ ਨਵੀਂ ਫਾਇਲ ਸੰਭਾਲੀਏ?"/>
+                <Item id="Scroll After Reload" name="ਲੋਡ ਤੋਂ ਬਾਅਦ ਸਕ੍ਰੋਲ ਕਰੋ"/>
+                <Item id="Scroll Beyond Last Line" name="ਆਖਰੀ ਸਤਰ ਤੋਂ ਅੱਗੇ ਸਕ੍ਰੋਲ"/>
+                <Item id="Scroll Motion Blur" name="ਸਕ੍ਰੋਲ ਗਤੀ ਧੁੰਧਲਾਪਣ"/>
+                <Item id="Search Depth" name="ਖੋਜ ਡੂੰਘਾਈ"/>
+                <Item id="Search Hidden Folders" name="ਲੁਕੇ ਫੋਲਡਰਾਂ ਵਿੱਚ ਖੋਜੋ"/>
+                <Item id="Search URL:" name="ਖੋਜ URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="ਸੈਸ਼ਨ ਫਾਇਲ ਐਕਸਟੈਂਸ਼ਨ"/>
+                <Item id="Session file extension:" name="ਸੈਸ਼ਨ ਫਾਇਲ ਐਕਸਟੈਂਸ਼ਨ:"/>
+                <Item id="Shortcuts" name="ਸ਼ਾਰਟਕਟ"/>
+                <Item id="Shown" name="ਦਿਖਾਇਆ"/>
+                <Item id="Simple" name="ਸਾਦਾ"/>
+                <Item id="Smart Follows Find Bar" name="ਸਮਾਰਟ ਖੋਜ ਪੱਟੀ ਦਾ ਪਿੱਛਾ ਕਰੇ"/>
+                <Item id="Smart Highlighting" name="ਸਮਾਰਟ ਹਾਈਲਾਈਟਿੰਗ"/>
+                <Item id="Smart Match Case" name="ਸਮਾਰਟ ਅੱਖਰ ਮਿਲਾਣ"/>
+                <Item id="Smart Whole Word" name="ਸਮਾਰਟ ਪੂਰਾ ਸ਼ਬਦ"/>
+                <Item id="Smooth Menus" name="ਸਲੀਕੇ ਮੀਨੂ"/>
+                <Item id="Smooth Scrolling" name="ਸਲੀਕਾ ਸਕ੍ਰੋਲ"/>
+                <Item id="Space enables or disables, Esc closes" name="Space ਨਾਲ ਚਾਲੂ/ਬੰਦ, Esc ਨਾਲ ਬੰਦ"/>
+                <Item id="Space shows or hides, Esc closes" name="Space ਨਾਲ ਵਿਖਾਓ/ਲੁਕਾਓ, Esc ਨਾਲ ਬੰਦ"/>
+                <Item id="Special Effects" name="ਖਾਸ ਪ੍ਰਭਾਵ"/>
+                <Item id="Split on:" name="ਇਸ 'ਤੇ ਵੰਡੋ:"/>
+                <Item id="Sync Horizontal Scroll" name="ਲੇਟਵੇਂ ਸਕ੍ਰੋਲ ਦਾ ਤਾਲਮੇਲ"/>
+                <Item id="Sync Vertical Scroll" name="ਖੜ੍ਹਵੇਂ ਸਕ੍ਰੋਲ ਦਾ ਤਾਲਮੇਲ"/>
+                <Item id="System dialog" name="ਪ੍ਰਣਾਲੀ ਸੰਵਾਦ"/>
+                <Item id="Tab Bar" name="ਟੈਬ ਪੱਟੀ"/>
+                <Item id="Tab Double Click Closes" name="ਟੈਬ 'ਤੇ ਦੋ ਕਲਿੱਕ ਨਾਲ ਬੰਦ"/>
+                <Item id="Tab Exit On Last" name="ਆਖਰੀ ਟੈਬ 'ਤੇ ਬਾਹਰ ਨਿਕਲੋ"/>
+                <Item id="Tab Label Length" name="ਟੈਬ ਲੇਬਲ ਦੀ ਲੰਬਾਈ"/>
+                <Item id="Tab Width" name="ਟੈਬ ਚੌੜਾਈ"/>
+                <Item id="Theme Fade" name="ਥੀਮ ਫੇਡ"/>
+                <Item id="Tilted Panels" name="ਝੁਕੇ ਪੈਨਲ"/>
+                <Item id="Toolbar" name="ਔਜ਼ਾਰ ਪੱਟੀ"/>
+                <Item id="Toolbar Buttons" name="ਔਜ਼ਾਰ ਪੱਟੀ ਦੇ ਬਟਨ"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter ਖੋਲ੍ਹੋ  Esc ਬੰਦ"/>
+                <Item id="Verbose" name="ਵਿਸਥਾਰਤ"/>
+                <Item id="Vertical Edges" name="ਖੜ੍ਹਵੇਂ ਕਿਨਾਰੇ"/>
+                <Item id="Vertical edges:" name="ਖੜ੍ਹਵੇਂ ਕਿਨਾਰੇ:"/>
+                <Item id="Virtual Space" name="ਆਭਾਸੀ ਥਾਂ"/>
+                <Item id="Visual Effects" name="ਦ੍ਰਿਸ਼ ਪ੍ਰਭਾਵ"/>
+                <Item id="Volatile Find" name="ਅਸਥਿਰ ਖੋਜ"/>
+                <Item id="Window Opacity" name="ਝਰੋਖਾ ਅਪਾਰਦਰਸ਼ਤਾ"/>
+                <Item id="Window Scale" name="ਝਰੋਖੇ ਦਾ ਪੈਮਾਨਾ"/>
+                <Item id="Word Characters" name="ਸ਼ਬਦ ਅੱਖਰ"/>
+                <Item id="Word Wrap: New Documents" name="ਸਮੇਟੋ: ਨਵੇਂ ਦਸਤਾਵੇਜ਼"/>
+                <Item id="Word characters:" name="ਸ਼ਬਦ ਅੱਖਰ:"/>
+                <Item id="Workspace File Extension" name="ਕਾਰਜਖੇਤਰ ਫਾਇਲ ਐਕਸਟੈਂਸ਼ਨ"/>
+                <Item id="Workspace file extension:" name="ਕਾਰਜਖੇਤਰ ਫਾਇਲ ਐਕਸਟੈਂਸ਼ਨ:"/>
+                <Item id="Yes" name="ਹਾਂ"/>
+                <Item id="Yes to All" name="ਸਭ ਲਈ ਹਾਂ"/>
+                <Item id="Zoom In" name="ਜ਼ੂਮ ਵਧਾਓ"/>
+                <Item id="Zoom Out" name="ਜ਼ੂਮ ਘਟਾਓ"/>
+                <Item id="bad regex" name="ਗਲਤ ਰੈਗੁਲਰ ਐਕਸਪ੍ਰੈਸ਼ਨ"/>
+                <Item id="length:" name="ਲੰਬਾਈ:"/>
+                <Item id="lines:" name="ਸਤਰਾਂ:"/>
+                <Item id="no match" name="ਕੋਈ ਮਿਲਾਣ ਨਹੀਂ"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="ਸਾਫ਼ਟਵੇਅਰ ਰੈਂਡਰਿੰਗ, ਫਰੇਮ ਦਰ ਹੌਲੀ ਰਹੇਗੀ"/>
+                <Item id="the document" name="ਦਸਤਾਵੇਜ਼"/>
             </Main>
         </Menu>
     </Native-Langue>

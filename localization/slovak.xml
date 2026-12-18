@@ -452,6 +452,185 @@
                 <Item id="Recent Window" name="Nedávne okno"/>
                 <Item id="Check for Updates..." name="Skontrolovať aktualizácie..."/>
                 <Item id="About Neko++" name="O programe Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s sa zmenil na disku. Načítať ho znova?"/>
+                <Item id="A GPU-rendered text editor" name="Textový editor vykresľovaný cez GPU"/>
+                <Item id="Allow Loading Symlinks" name="Povoliť načítavanie symbolických odkazov"/>
+                <Item id="Animations" name="Animácie"/>
+                <Item id="Append Extension" name="Pridať príponu"/>
+                <Item id="Ask Before Save All" name="Spýtať sa pred uložením všetkého"/>
+                <Item id="Auto-Close Tags" name="Automaticky uzavrieť značky"/>
+                <Item id="Auto-Complete" name="Automatické dopĺňanie"/>
+                <Item id="Auto-Complete: Characters" name="Automatické dopĺňanie: znaky"/>
+                <Item id="Auto-Complete: From API File" name="Automatické dopĺňanie: zo súboru API"/>
+                <Item id="Auto-Complete: Insert One" name="Automatické dopĺňanie: vložiť jedno"/>
+                <Item id="Auto-Complete: Inside Words" name="Automatické dopĺňanie: vnútri slov"/>
+                <Item id="Auto-Complete: Learned Words" name="Automatické dopĺňanie: naučené slová"/>
+                <Item id="Auto-Complete: List Offers" name="Automatické dopĺňanie: ponuky zoznamu"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Automatické dopĺňanie: preskočiť čísla"/>
+                <Item id="Auto-Insert Pairs" name="Automaticky vkladať páry"/>
+                <Item id="Auto-insert pairs:" name="Automatické vkladanie párov:"/>
+                <Item id="Autosave" name="Automatické ukladanie"/>
+                <Item id="Backdrop" name="Pozadie"/>
+                <Item id="Backdrop Blur" name="Rozmazanie pozadia"/>
+                <Item id="Backspace Unindents" name="Backspace zruší odsadenie"/>
+                <Item id="Backup directory:" name="Priečinok záloh:"/>
+                <Item id="Blank Page At Startup" name="Prázdna stránka pri spustení"/>
+                <Item id="Blink Rate" name="Rýchlosť blikania"/>
+                <Item id="Buffer Cross-Fade" name="Prechod medzi dokumentmi"/>
+                <Item id="Built-in browser" name="Vstavaný prehliadač"/>
+                <Item id="CRT Scanlines" name="CRT riadky skenovania"/>
+                <Item id="Caret Glow" name="Žiara kurzora"/>
+                <Item id="Caret Width" name="Šírka kurzora"/>
+                <Item id="Character code:" name="Kód znaku:"/>
+                <Item id="Chrome Opacity" name="Priehľadnosť rozhrania"/>
+                <Item id="Clear Marks" name="Vymazať značky"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Skopírované"/>
+                <Item id="Custom Date Time Format" name="Vlastný formát dátumu a času"/>
+                <Item id="Dark Mode Tone" name="Tón tmavého režimu"/>
+                <Item id="Date time format:" name="Formát dátumu a času:"/>
+                <Item id="Default Directory" name="Predvolený priečinok"/>
+                <Item id="Delete macro number:" name="Číslo makra na vymazanie:"/>
+                <Item id="Delete run command number:" name="Číslo príkazu na vymazanie:"/>
+                <Item id="Disabled" name="Zakázané"/>
+                <Item id="Don't Save" name="Neukladať"/>
+                <Item id="Edge Background" name="Pozadie okraja"/>
+                <Item id="Effects..." name="Efekty..."/>
+                <Item id="Enabled" name="Povolené"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopíruje, Esc zatvára"/>
+                <Item id="Export language to:" name="Exportovať jazyk do:"/>
+                <Item id="Export theme to:" name="Exportovať tému do:"/>
+                <Item id="Export to:" name="Exportovať do:"/>
+                <Item id="Extended" name="Rozšírené"/>
+                <Item id="File Dialog" name="Dialóg súboru"/>
+                <Item id="File Status Check" name="Kontrola stavu súboru"/>
+                <Item id="Find in files:" name="Hľadať v súboroch:"/>
+                <Item id="Find in projects:" name="Hľadať v projektoch:"/>
+                <Item id="Find in these results:" name="Hľadať v týchto výsledkoch:"/>
+                <Item id="Floating Search" name="Plávajúce hľadanie"/>
+                <Item id="Folder:" name="Priečinok:"/>
+                <Item id="Follow the display" name="Podľa zobrazenia"/>
+                <Item id="Font Size" name="Veľkosť písma"/>
+                <Item id="Frame Width" name="Šírka rámu"/>
+                <Item id="Go to line:" name="Prejsť na riadok:"/>
+                <Item id="Grain" name="Zrno"/>
+                <Item id="Hash file:" name="Súbor s hashom:"/>
+                <Item id="Hidden" name="Skryté"/>
+                <Item id="Hide Menu Bar" name="Skryť lištu ponuky"/>
+                <Item id="Hide Status Bar" name="Skryť stavový riadok"/>
+                <Item id="IME Input" name="Vstup IME"/>
+                <Item id="Import from:" name="Importovať z:"/>
+                <Item id="Import language from:" name="Importovať jazyk z:"/>
+                <Item id="Import plugin from:" name="Importovať doplnok z:"/>
+                <Item id="Import theme from:" name="Importovať tému z:"/>
+                <Item id="Indent Using" name="Odsadenie pomocou"/>
+                <Item id="Inertia" name="Zotrvačnosť"/>
+                <Item id="Insert at column:" name="Vložiť do stĺpca:"/>
+                <Item id="Insert numbers:" name="Vložiť čísla:"/>
+                <Item id="Keep" name="Ponechať"/>
+                <Item id="Keystroke FX" name="Efekty stlačenia klávesov"/>
+                <Item id="LARGE" name="VEĽKÉ"/>
+                <Item id="Language Extensions and Words" name="Prípony a slová jazyka"/>
+                <Item id="Language Indent Using" name="Odsadenie jazyka pomocou"/>
+                <Item id="Language Tab Width" name="Šírka tabulátora jazyka"/>
+                <Item id="Language extensions and words:" name="Prípony a slová jazyka:"/>
+                <Item id="Large File Size" name="Veľkosť veľkého súboru"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Načítať reláciu:"/>
+                <Item id="Menu Bar Buttons" name="Tlačidlá lišty ponuky"/>
+                <Item id="Minimap" name="Minimapa"/>
+                <Item id="Motion" name="Pohyb"/>
+                <Item id="Multi-Instance" name="Viacero inštancií"/>
+                <Item id="Never" name="Nikdy"/>
+                <Item id="New Document: EOL" name="Nový dokument: EOL"/>
+                <Item id="New Document: Encoding" name="Nový dokument: kódovanie"/>
+                <Item id="New Document: Language" name="Nový dokument: jazyk"/>
+                <Item id="Off" name="Vypnuté"/>
+                <Item id="On" name="Zapnuté"/>
+                <Item id="Page Turn" name="Otáčanie strán"/>
+                <Item id="Pane Focus Fade" name="Zoslabnutie fokusu panela"/>
+                <Item id="Panel Shadows" name="Tiene panelov"/>
+                <Item id="Panel Slide" name="Posúvanie panela"/>
+                <Item id="Panel Transition" name="Prechod panela"/>
+                <Item id="Play macro times (a number or `all`):" name="Počet spustení makra (číslo alebo `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Ktoré makro spustiť (0 = záznam):"/>
+                <Item id="Playground" name="Ihrisko"/>
+                <Item id="Playground After" name="Ihrisko po"/>
+                <Item id="Plugin Manager" name="Správca doplnkov"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Počet nedávnych súborov"/>
+                <Item id="Recent Files in Submenu" name="Nedávne súbory v podponuke"/>
+                <Item id="Reload" name="Načítať znova"/>
+                <Item id="Remember Inaccessible Files" name="Pamätať si nedostupné súbory"/>
+                <Item id="Rename to:" name="Premenovať na:"/>
+                <Item id="Replace in files:" name="Nahradiť v súboroch:"/>
+                <Item id="Replace:" name="Nahradiť:"/>
+                <Item id="Reverse Date Time Order" name="Opačné poradie dátumu a času"/>
+                <Item id="Run Multiple Macros" name="Spustiť viac makier"/>
+                <Item id="Run:" name="Spustiť:"/>
+                <Item id="Save Current Macro" name="Uložiť aktuálne makro"/>
+                <Item id="Save a copy as:" name="Uložiť kópiu ako:"/>
+                <Item id="Save all open files?" name="Uložiť všetky otvorené súbory?"/>
+                <Item id="Save as:" name="Uložiť ako:"/>
+                <Item id="Save changes to %s?" name="Uložiť zmeny v %s?"/>
+                <Item id="Save session as:" name="Uložiť reláciu ako:"/>
+                <Item id="Save this new file?" name="Uložiť tento nový súbor?"/>
+                <Item id="Scroll After Reload" name="Posun po opätovnom načítaní"/>
+                <Item id="Scroll Beyond Last Line" name="Posun za posledný riadok"/>
+                <Item id="Scroll Motion Blur" name="Rozmazanie pri posune"/>
+                <Item id="Search Depth" name="Hĺbka hľadania"/>
+                <Item id="Search Hidden Folders" name="Hľadať v skrytých priečinkoch"/>
+                <Item id="Search URL:" name="URL hľadania:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Prípona súboru relácie"/>
+                <Item id="Session file extension:" name="Prípona súboru relácie:"/>
+                <Item id="Shortcuts" name="Skratky"/>
+                <Item id="Shown" name="Zobrazené"/>
+                <Item id="Smart Follows Find Bar" name="Inteligentne sleduje lištu hľadania"/>
+                <Item id="Smart Match Case" name="Inteligentné rozlišovanie veľkých a malých písmen"/>
+                <Item id="Smart Whole Word" name="Inteligentné celé slovo"/>
+                <Item id="Smooth Menus" name="Plynulé ponuky"/>
+                <Item id="Smooth Scrolling" name="Plynulé posúvanie"/>
+                <Item id="Space enables or disables, Esc closes" name="Space zapína alebo vypína, Esc zatvára"/>
+                <Item id="Space shows or hides, Esc closes" name="Space zobrazuje alebo skrýva, Esc zatvára"/>
+                <Item id="Special Effects" name="Špeciálne efekty"/>
+                <Item id="Split on:" name="Rozdeliť podľa:"/>
+                <Item id="Sync Horizontal Scroll" name="Synchronizovať vodorovný posun"/>
+                <Item id="Sync Vertical Scroll" name="Synchronizovať zvislý posun"/>
+                <Item id="System dialog" name="Systémový dialóg"/>
+                <Item id="Tab Bar" name="Lišta kariet"/>
+                <Item id="Tab Double Click Closes" name="Dvojité kliknutie na kartu ju zavrie"/>
+                <Item id="Tab Exit On Last" name="Ukončiť pri poslednej karte"/>
+                <Item id="Tab Label Length" name="Dĺžka názvu karty"/>
+                <Item id="Tab Width" name="Šírka tabulátora"/>
+                <Item id="Theme Fade" name="Zoslabnutie témy"/>
+                <Item id="Tilted Panels" name="Naklonené panely"/>
+                <Item id="Toolbar" name="Panel nástrojov"/>
+                <Item id="Toolbar Buttons" name="Tlačidlá panela nástrojov"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter otvorí  Esc zatvorí"/>
+                <Item id="Verbose" name="Podrobné"/>
+                <Item id="Vertical Edges" name="Zvislé okraje"/>
+                <Item id="Vertical edges:" name="Zvislé okraje:"/>
+                <Item id="Virtual Space" name="Virtuálny priestor"/>
+                <Item id="Visual Effects" name="Vizuálne efekty"/>
+                <Item id="Volatile Find" name="Prchavé hľadanie"/>
+                <Item id="Window Opacity" name="Priehľadnosť okna"/>
+                <Item id="Window Scale" name="Mierka okna"/>
+                <Item id="Word Characters" name="Znaky slov"/>
+                <Item id="Word Wrap: New Documents" name="Zalomiť riadky: nové dokumenty"/>
+                <Item id="Word characters:" name="Znaky slov:"/>
+                <Item id="Workspace File Extension" name="Prípona súboru pracovnej oblasti"/>
+                <Item id="Workspace file extension:" name="Prípona súboru pracovnej oblasti:"/>
+                <Item id="Zoom In" name="Priblížiť"/>
+                <Item id="Zoom Out" name="Oddialiť"/>
+                <Item id="bad regex" name="neplatný regulárny výraz"/>
+                <Item id="length:" name="dĺžka:"/>
+                <Item id="lines:" name="riadky:"/>
+                <Item id="no match" name="žiadna zhoda"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="softvérové vykresľovanie, očakávajte nižšiu snímkovú frekvenciu"/>
+                <Item id="the document" name="dokument"/>
             </Main>
         </Menu>
     </Native-Langue>

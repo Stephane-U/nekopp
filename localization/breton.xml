@@ -431,6 +431,202 @@
                 <Item id="Recent Window" name="Prenestr diwezhañ"/>
                 <Item id="Check for Updates..." name="Klask hizivadurioù..."/>
                 <Item id="About Neko++" name="Diwar-benn Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s zo bet kemmet war an disk. Adkargañ anezhañ?"/>
+                <Item id="A GPU-rendered text editor" name="Ur skridaozer testenn treset gant GPU"/>
+                <Item id="Allow Auto-completion" name="Aotren ar c'hlokadur emgefre"/>
+                <Item id="Allow Brace Match" name="Aotren klotadur ar vriataennoù"/>
+                <Item id="Allow Loading Symlinks" name="Aotren kargañ al liammoù arouezel"/>
+                <Item id="Allow Smart Highlighting" name="Aotren an dreistluziañ fur"/>
+                <Item id="Always Yes" name="Atav Ya"/>
+                <Item id="Animations" name="Bevetadurioù"/>
+                <Item id="Append Extension" name="Ouzhpennañ an astenn"/>
+                <Item id="Ask Before Save All" name="Goulenn a-raok enrollañ pep-tra"/>
+                <Item id="Auto-Close Tags" name="Emserriñ an tikedennoù"/>
+                <Item id="Auto-Complete" name="Klokadur emgefre"/>
+                <Item id="Auto-Complete: Characters" name="Klokadur emgefre: arouezioù"/>
+                <Item id="Auto-Complete: From API File" name="Klokadur emgefre: eus ar restr API"/>
+                <Item id="Auto-Complete: Insert One" name="Klokadur emgefre: enlakaat unan"/>
+                <Item id="Auto-Complete: Inside Words" name="Klokadur emgefre: e-barzh ar gerioù"/>
+                <Item id="Auto-Complete: Learned Words" name="Klokadur emgefre: gerioù desket"/>
+                <Item id="Auto-Complete: List Offers" name="Klokadur emgefre: rollañ ar c'hinnigoù"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Klokadur emgefre: lezel an niveroù"/>
+                <Item id="Auto-Indent" name="Emendantadur"/>
+                <Item id="Auto-Insert Pairs" name="Enlakaat ar c'houbladoù emgefre"/>
+                <Item id="Auto-insert pairs:" name="Enlakaat ar c'houbladoù emgefre:"/>
+                <Item id="Autosave" name="Emennrollañ"/>
+                <Item id="Backdrop" name="Talbenn a-dreñv"/>
+                <Item id="Backdrop Blur" name="Moustrañ an talbenn a-dreñv"/>
+                <Item id="Backspace Unindents" name="Backspace a waska an endantadur"/>
+                <Item id="Backup directory:" name="Doser ar c'hendalc'hoù:"/>
+                <Item id="Black" name="Du"/>
+                <Item id="Blank Page At Startup" name="Pajenn wenn en deroù"/>
+                <Item id="Blink Rate" name="Tizh ar flistrañ"/>
+                <Item id="Blue" name="Glas"/>
+                <Item id="Buffer Cross-Fade" name="Tremen blot etre ar bferioù"/>
+                <Item id="Built-in browser" name="Merdeer enframmet"/>
+                <Item id="CRT Scanlines" name="Linennoù skanniñ CRT"/>
+                <Item id="Caret Glow" name="Gouloù ar gurloc'had"/>
+                <Item id="Caret Width" name="Ledander ar gurloc'had"/>
+                <Item id="Character code:" name="Kod an arouez:"/>
+                <Item id="Chrome Opacity" name="Opakded ar framm"/>
+                <Item id="Clear Marks" name="Diverkañ ar merkoù"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Eilet"/>
+                <Item id="Current Line Indicator" name="Diskouezher al linenn-red"/>
+                <Item id="Custom Date Time Format" name="Furmad deiziad-eur personelaet"/>
+                <Item id="Customized" name="Personelaet"/>
+                <Item id="Cyan" name="Sian"/>
+                <Item id="Dark Mode Tone" name="Ton ar mod teñval"/>
+                <Item id="Date time format:" name="Furmad deiziad-eur:"/>
+                <Item id="Default Directory" name="Doser dre ziouer"/>
+                <Item id="Delete macro number:" name="Dilemel ar makro niverenn:"/>
+                <Item id="Delete run command number:" name="Dilemel an urzhiad seveniñ niverenn:"/>
+                <Item id="Disabled" name="Diweredekaet"/>
+                <Item id="Don't Save" name="Na enrollañ"/>
+                <Item id="Edge Background" name="Drekleur ar vevenn"/>
+                <Item id="Effects..." name="Efedoù..."/>
+                <Item id="Enabled" name="Gweredekaet"/>
+                <Item id="Enter copies, Esc closes" name="Enter a eil, Esc a serr"/>
+                <Item id="Export language to:" name="Ezporzhiañ ar yezh da:"/>
+                <Item id="Export theme to:" name="Ezporzhiañ an tem da:"/>
+                <Item id="Export to:" name="Ezporzhiañ da:"/>
+                <Item id="Extended" name="Astennet"/>
+                <Item id="File Dialog" name="Kaozeadenn restr"/>
+                <Item id="File Status Check" name="Gwiriañ stad ar restr"/>
+                <Item id="Find in files:" name="Kavout er restroù:"/>
+                <Item id="Find in projects:" name="Kavout er raktresoù:"/>
+                <Item id="Find in these results:" name="Kavout en disoc'hoù-mañ:"/>
+                <Item id="Find:" name="Kavout:"/>
+                <Item id="Floating Search" name="Klask neuñv"/>
+                <Item id="Folder:" name="Doser:"/>
+                <Item id="Follow the display" name="Heuliañ ar skramm"/>
+                <Item id="Font Size" name="Ment an nodrezh"/>
+                <Item id="Frame Width" name="Ledander ar framm"/>
+                <Item id="Go to line:" name="Mont d'al linenn:"/>
+                <Item id="Grain" name="Greunadur"/>
+                <Item id="Green" name="Gwer"/>
+                <Item id="Hash file:" name="Hac'hadur ar restr:"/>
+                <Item id="Hidden" name="Kuzhet"/>
+                <Item id="Hide Menu Bar" name="Kuzhat barrenn al lañser"/>
+                <Item id="Hide Status Bar" name="Kuzhat barrenn an stad"/>
+                <Item id="IME Input" name="Antre IME"/>
+                <Item id="Import from:" name="Emporzhiañ eus:"/>
+                <Item id="Import language from:" name="Emporzhiañ ar yezh eus:"/>
+                <Item id="Import plugin from:" name="Emporzhiañ al lugant eus:"/>
+                <Item id="Import theme from:" name="Emporzhiañ an tem eus:"/>
+                <Item id="Indent Using" name="Endantadur gant"/>
+                <Item id="Inertia" name="Inersiezh"/>
+                <Item id="Insert at column:" name="Enlakaat er golonenn:"/>
+                <Item id="Insert numbers:" name="Enlakaat an niveroù:"/>
+                <Item id="Keep" name="Derc'hel"/>
+                <Item id="Keystroke FX" name="Efedoù an touchennoù"/>
+                <Item id="LARGE" name="BRAS"/>
+                <Item id="Language Extensions and Words" name="Astennoù ha gerioù ar yezh"/>
+                <Item id="Language Indent Using" name="Endantadur ar yezh gant"/>
+                <Item id="Language Tab Width" name="Ledander tab ar yezh"/>
+                <Item id="Language extensions and words:" name="Astennoù ha gerioù ar yezh:"/>
+                <Item id="Large File Restriction" name="Bevenn ar restroù bras"/>
+                <Item id="Large File Size" name="Ment ar restr vras"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Kargañ an dalc'h:"/>
+                <Item id="Menu Bar Buttons" name="Boutonoù barrenn al lañser"/>
+                <Item id="Minimap" name="Kartenn vihan"/>
+                <Item id="Motion" name="Fiñv"/>
+                <Item id="Multi-Instance" name="Meur a iñstañs"/>
+                <Item id="Never" name="Morse"/>
+                <Item id="New Document: EOL" name="Teuliad nevez: diwezh al linenn"/>
+                <Item id="New Document: Encoding" name="Teuliad nevez: enkodadur"/>
+                <Item id="New Document: Language" name="Teuliad nevez: yezh"/>
+                <Item id="Off" name="Lazhet"/>
+                <Item id="Olive" name="Olivez"/>
+                <Item id="On" name="Enaouet"/>
+                <Item id="Page Turn" name="Tro ar bajenn"/>
+                <Item id="Pane Focus Fade" name="Verglañ ar fokus war ar banell"/>
+                <Item id="Panel Shadows" name="Skeudoù ar banelloù"/>
+                <Item id="Panel Slide" name="Rilsadur ar banell"/>
+                <Item id="Panel Transition" name="Tremen ar banell"/>
+                <Item id="Play macro times (a number or `all`):" name="Peseurt gwech lenn ar makro (un niverenn pe `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Peseurt makro lenn (0 = an enrolladenn):"/>
+                <Item id="Playground" name="Tachenn c'hoari"/>
+                <Item id="Playground After" name="An dachenn c'hoari war-lerc'h"/>
+                <Item id="Plugin Manager" name="Meraer al lugantoù"/>
+                <Item id="Purple" name="Mouk"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Niver ar restroù diwezhañ"/>
+                <Item id="Recent Files in Submenu" name="Restroù diwezhañ en islañser"/>
+                <Item id="Red" name="Ruz"/>
+                <Item id="Reload" name="Adkargañ"/>
+                <Item id="Remember Inaccessible Files" name="Derc'hel soñj eus ar restroù dizhent"/>
+                <Item id="Rename to:" name="Anv nevez:"/>
+                <Item id="Replace in files:" name="Erlec'hiañ er restroù:"/>
+                <Item id="Replace:" name="Erlec'hiañ:"/>
+                <Item id="Reverse Date Time Order" name="Disteuler urzh an deiziad-eur"/>
+                <Item id="Run Multiple Macros" name="Seveniñ meur a vakro"/>
+                <Item id="Run:" name="Seveniñ:"/>
+                <Item id="Save Current Macro" name="Enrollañ ar makro-red"/>
+                <Item id="Save a copy as:" name="Enrollañ un eilad evel:"/>
+                <Item id="Save all open files?" name="Enrollañ an holl restroù digor?"/>
+                <Item id="Save as:" name="Enrollañ evel:"/>
+                <Item id="Save changes to %s?" name="Enrollañ ar c'hemmoù e %s?"/>
+                <Item id="Save session as:" name="Enrollañ an dalc'h evel:"/>
+                <Item id="Save this new file?" name="Enrollañ ar restr nevez-mañ?"/>
+                <Item id="Scroll After Reload" name="Skrollañ goude adkargañ"/>
+                <Item id="Scroll Beyond Last Line" name="Skrollañ en tu all d'al linenn ziwezhañ"/>
+                <Item id="Scroll Motion Blur" name="Moustrañ fiñv ar skrollañ"/>
+                <Item id="Search Depth" name="Donder an enklask"/>
+                <Item id="Search Hidden Folders" name="Klask en doseroù kuzhet"/>
+                <Item id="Search URL:" name="URL an enklask:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Astenn restr an dalc'h"/>
+                <Item id="Session file extension:" name="Astenn restr an dalc'h:"/>
+                <Item id="Shortcuts" name="Berradurioù-klavier"/>
+                <Item id="Shown" name="Diskwelet"/>
+                <Item id="Simple" name="Eeun"/>
+                <Item id="Smart Follows Find Bar" name="Ar mod fur a heul barrenn ar c'hlask"/>
+                <Item id="Smart Match Case" name="Klotadur fur ar c'hemm-bras"/>
+                <Item id="Smart Whole Word" name="Ger klok fur"/>
+                <Item id="Smooth Menus" name="Lañserioù flour"/>
+                <Item id="Smooth Scrolling" name="Skrolladur flour"/>
+                <Item id="Space enables or disables, Esc closes" name="Space a enaou pe a laz, Esc a serr"/>
+                <Item id="Space shows or hides, Esc closes" name="Space a ziskouez pe a guzh, Esc a serr"/>
+                <Item id="Special Effects" name="Efedoù dibar"/>
+                <Item id="Split on:" name="Faoutañ war:"/>
+                <Item id="Sync Horizontal Scroll" name="Goubredañ ar skrolladur a-led"/>
+                <Item id="Sync Vertical Scroll" name="Goubredañ ar skrolladur a-serzh"/>
+                <Item id="System dialog" name="Kaozeadenn ar sistem"/>
+                <Item id="Tab Bar" name="Barrenn an ivinelloù"/>
+                <Item id="Tab Double Click Closes" name="Daou glik war an ivinell a serr"/>
+                <Item id="Tab Exit On Last" name="Kuitaat war an ivinell ziwezhañ"/>
+                <Item id="Tab Label Length" name="Hirder anv an ivinell"/>
+                <Item id="Tab Width" name="Ledander an tab"/>
+                <Item id="Theme Fade" name="Verglañ an tem"/>
+                <Item id="Tilted Panels" name="Panelloù stouet"/>
+                <Item id="Toolbar" name="Barrenn-ostilhoù"/>
+                <Item id="Toolbar Buttons" name="Boutonoù ar varrenn-ostilhoù"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter digeriñ  Esc serriñ"/>
+                <Item id="Verbose" name="Munut"/>
+                <Item id="Vertical Edges" name="Bevennoù a-serzh"/>
+                <Item id="Vertical edges:" name="Bevennoù a-serzh:"/>
+                <Item id="Virtual Space" name="Egor goullo"/>
+                <Item id="Visual Effects" name="Efedoù gweledel"/>
+                <Item id="Volatile Find" name="Klask berrbad"/>
+                <Item id="Window Opacity" name="Opakded ar prenestr"/>
+                <Item id="Window Scale" name="Skeul ar prenestr"/>
+                <Item id="Word Characters" name="Arouezioù ar gerioù"/>
+                <Item id="Word Wrap: New Documents" name="Goloiñ ar gerioù: teulioù nevez"/>
+                <Item id="Word characters:" name="Arouezioù ar gerioù:"/>
+                <Item id="Workspace File Extension" name="Astenn restr ar spas-labour"/>
+                <Item id="Workspace file extension:" name="Astenn restr ar spas-labour:"/>
+                <Item id="Zoom In" name="Zoumiñ"/>
+                <Item id="Zoom Out" name="Dizoumiñ"/>
+                <Item id="bad regex" name="reolennad fall"/>
+                <Item id="length:" name="hirder:"/>
+                <Item id="lines:" name="linennoù:"/>
+                <Item id="no match" name="klotadur ebet"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="tresadur meziantel, gortoz ur feur framoù gorrekaet"/>
+                <Item id="the document" name="an teuliad"/>
             </Main>
         </Menu>
     </Native-Langue>

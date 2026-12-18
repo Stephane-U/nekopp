@@ -428,6 +428,207 @@
                 <Item id="Recent Window" name="Lasta fenestro"/>
                 <Item id="Check for Updates..." name="Kontrolu ĝisdatigojn..."/>
                 <Item id="About Neko++" name="Pri Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s ŝanĝiĝis sur la disko. Ĉu reŝargi ĝin?"/>
+                <Item id="A GPU-rendered text editor" name="Tekstredaktilo desegnata per GPU"/>
+                <Item id="Allow Auto-completion" name="Permesi aŭtomatan kompletigon"/>
+                <Item id="Allow Brace Match" name="Permesi krampan parigon"/>
+                <Item id="Allow Loading Symlinks" name="Permesi ŝarĝadon de simbolaj ligoj"/>
+                <Item id="Allow Smart Highlighting" name="Permesi inteligentan reliefigon"/>
+                <Item id="Always Yes" name="Ĉiam jes"/>
+                <Item id="Animations" name="Animacioj"/>
+                <Item id="Append Extension" name="Aldoni finaĵon"/>
+                <Item id="Ask Before Save All" name="Demandi antaŭ ol konservi ĉiujn"/>
+                <Item id="Auto-Close Tags" name="Aŭtomata fermo de etikedoj"/>
+                <Item id="Auto-Complete" name="Aŭtomata kompletigo"/>
+                <Item id="Auto-Complete: Characters" name="Aŭtomata kompletigo: signoj"/>
+                <Item id="Auto-Complete: From API File" name="Aŭtomata kompletigo: el API-dosiero"/>
+                <Item id="Auto-Complete: Insert One" name="Aŭtomata kompletigo: enmeti unu"/>
+                <Item id="Auto-Complete: Inside Words" name="Aŭtomata kompletigo: ene de vortoj"/>
+                <Item id="Auto-Complete: Learned Words" name="Aŭtomata kompletigo: lernitaj vortoj"/>
+                <Item id="Auto-Complete: List Offers" name="Aŭtomata kompletigo: listigi proponojn"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Aŭtomata kompletigo: preterpasi nombrojn"/>
+                <Item id="Auto-Indent" name="Aŭtomata deŝovo"/>
+                <Item id="Auto-Insert Pairs" name="Aŭtomata enmeto de paroj"/>
+                <Item id="Auto-insert pairs:" name="Aŭtomata enmeto de paroj:"/>
+                <Item id="Autosave" name="Aŭtomata konservo"/>
+                <Item id="Backdrop" name="Fonaĵo"/>
+                <Item id="Backdrop Blur" name="Fona malklarigo"/>
+                <Item id="Backspace Unindents" name="Backspace malgrandigas la deŝovon"/>
+                <Item id="Backup directory:" name="Savkopiuja dosierujo:"/>
+                <Item id="Black" name="Nigra"/>
+                <Item id="Blank Page At Startup" name="Malplena paĝo ĉe lanĉo"/>
+                <Item id="Blink Rate" name="Pulsada rapido"/>
+                <Item id="Blue" name="Blua"/>
+                <Item id="Buffer Cross-Fade" name="Interbufra transiro"/>
+                <Item id="Built-in browser" name="Enkonstruita retumilo"/>
+                <Item id="CRT Scanlines" name="CRT-skanlinioj"/>
+                <Item id="Caret Glow" name="Kursora brilo"/>
+                <Item id="Caret Width" name="Kursora larĝo"/>
+                <Item id="Character code:" name="Signa kodo:"/>
+                <Item id="Chrome Opacity" name="Kadra opakeco"/>
+                <Item id="Clear Marks" name="Forigi markojn"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Kopiite"/>
+                <Item id="Current Line Indicator" name="Indikilo de la aktuala linio"/>
+                <Item id="Custom Date Time Format" name="Propra dato-hora aranĝo"/>
+                <Item id="Customized" name="Agordita"/>
+                <Item id="Cyan" name="Cejana"/>
+                <Item id="Dark Mode Tone" name="Nuanco de malluma reĝimo"/>
+                <Item id="Date time format:" name="Dato-hora aranĝo:"/>
+                <Item id="Default Directory" name="Implicita dosierujo"/>
+                <Item id="Delete macro number:" name="Forigi makroon numero:"/>
+                <Item id="Delete run command number:" name="Forigi rulkomandon numero:"/>
+                <Item id="Disabled" name="Malŝaltita"/>
+                <Item id="Don't Save" name="Ne konservu"/>
+                <Item id="Edge Background" name="Randa fono"/>
+                <Item id="Effects..." name="Efektoj..."/>
+                <Item id="Enabled" name="Ŝaltita"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopias, Esc fermas"/>
+                <Item id="Export language to:" name="Eksporti lingvon al:"/>
+                <Item id="Export theme to:" name="Eksporti etoson al:"/>
+                <Item id="Export to:" name="Eksporti al:"/>
+                <Item id="Extended" name="Etendita"/>
+                <Item id="File Dialog" name="Dosiera dialogo"/>
+                <Item id="File Status Check" name="Kontrolo de dosiera stato"/>
+                <Item id="Find in files:" name="Serĉi en dosieroj:"/>
+                <Item id="Find in projects:" name="Serĉi en projektoj:"/>
+                <Item id="Find in these results:" name="Serĉi en ĉi tiuj rezultoj:"/>
+                <Item id="Find:" name="Serĉi:"/>
+                <Item id="Floating Search" name="Ŝveba serĉo"/>
+                <Item id="Folder:" name="Dosierujo:"/>
+                <Item id="Follow the display" name="Sekvi la ekranon"/>
+                <Item id="Font Size" name="Tipara grando"/>
+                <Item id="Frame Width" name="Kadra larĝo"/>
+                <Item id="Go to line:" name="Iri al linio:"/>
+                <Item id="Grain" name="Grajneco"/>
+                <Item id="Green" name="Verda"/>
+                <Item id="Hash file:" name="Dosiera haketo:"/>
+                <Item id="Hidden" name="Kaŝita"/>
+                <Item id="Hide Menu Bar" name="Kaŝi la menuobreton"/>
+                <Item id="Hide Status Bar" name="Kaŝi la statobreton"/>
+                <Item id="IME Input" name="IME-enigo"/>
+                <Item id="Import from:" name="Importi el:"/>
+                <Item id="Import language from:" name="Importi lingvon el:"/>
+                <Item id="Import plugin from:" name="Importi kromaĵon el:"/>
+                <Item id="Import theme from:" name="Importi etoson el:"/>
+                <Item id="Indent Using" name="Deŝovo per"/>
+                <Item id="Inertia" name="Inercio"/>
+                <Item id="Insert at column:" name="Enmeti ĉe kolumno:"/>
+                <Item id="Insert numbers:" name="Enmeti nombrojn:"/>
+                <Item id="Keep" name="Konservi"/>
+                <Item id="Keystroke FX" name="Klavpremaj efektoj"/>
+                <Item id="LARGE" name="GRANDA"/>
+                <Item id="Language Extensions and Words" name="Lingvaj finaĵoj kaj vortoj"/>
+                <Item id="Language Indent Using" name="Lingva deŝovo per"/>
+                <Item id="Language Tab Width" name="Lingva taba larĝo"/>
+                <Item id="Language extensions and words:" name="Lingvaj finaĵoj kaj vortoj:"/>
+                <Item id="Large File Restriction" name="Limigo por grandaj dosieroj"/>
+                <Item id="Large File Size" name="Grando de granda dosiero"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Ŝargi seancon:"/>
+                <Item id="Mark" name="Marki"/>
+                <Item id="Menu Bar Buttons" name="Butonoj de la menuobreto"/>
+                <Item id="Minimap" name="Malgranda mapo"/>
+                <Item id="Motion" name="Movo"/>
+                <Item id="Multi-Instance" name="Pluraj instancoj"/>
+                <Item id="Never" name="Neniam"/>
+                <Item id="New Document: EOL" name="Nova dokumento: linifino"/>
+                <Item id="New Document: Encoding" name="Nova dokumento: kodado"/>
+                <Item id="New Document: Language" name="Nova dokumento: lingvo"/>
+                <Item id="No" name="Ne"/>
+                <Item id="Off" name="Malŝalte"/>
+                <Item id="Olive" name="Olivkolora"/>
+                <Item id="On" name="Ŝalte"/>
+                <Item id="Page Turn" name="Paĝoturno"/>
+                <Item id="Pane Focus Fade" name="Malfortiĝo de panela fokuso"/>
+                <Item id="Panel Shadows" name="Panelaj ombroj"/>
+                <Item id="Panel Slide" name="Panela ŝovo"/>
+                <Item id="Panel Transition" name="Panela transiro"/>
+                <Item id="Play macro times (a number or `all`):" name="Kiom da fojoj ludi la makroon (nombro aŭ `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Kiun makroon ludi (0 = la registraĵo):"/>
+                <Item id="Playground" name="Ludejo"/>
+                <Item id="Playground After" name="Sekva ludejo"/>
+                <Item id="Plugin Manager" name="Administranto de kromaĵoj"/>
+                <Item id="Purple" name="Purpura"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Nombro de lastaj dosieroj"/>
+                <Item id="Recent Files in Submenu" name="Lastaj dosieroj en submenuo"/>
+                <Item id="Red" name="Ruĝa"/>
+                <Item id="Reload" name="Reŝargi"/>
+                <Item id="Remember Inaccessible Files" name="Memori neatingeblajn dosierojn"/>
+                <Item id="Rename to:" name="Nova nomo:"/>
+                <Item id="Replace in files:" name="Anstataŭigi en dosieroj:"/>
+                <Item id="Replace:" name="Anstataŭigi:"/>
+                <Item id="Reverse Date Time Order" name="Inversigi la dato-horan ordon"/>
+                <Item id="Run Multiple Macros" name="Ruli plurajn makroojn"/>
+                <Item id="Run:" name="Ruli:"/>
+                <Item id="Save Current Macro" name="Konservi la aktualan makroon"/>
+                <Item id="Save a copy as:" name="Konservi kopion kiel:"/>
+                <Item id="Save all open files?" name="Ĉu konservi ĉiujn malfermitajn dosierojn?"/>
+                <Item id="Save as:" name="Konservi kiel:"/>
+                <Item id="Save changes to %s?" name="Ĉu konservi la ŝanĝojn en %s?"/>
+                <Item id="Save session as:" name="Konservi seancon kiel:"/>
+                <Item id="Save this new file?" name="Ĉu konservi ĉi tiun novan dosieron?"/>
+                <Item id="Scroll After Reload" name="Rulumi post reŝargo"/>
+                <Item id="Scroll Beyond Last Line" name="Rulumi preter la lasta linio"/>
+                <Item id="Scroll Motion Blur" name="Malklariĝo de ruluma movo"/>
+                <Item id="Search Depth" name="Serĉa profundo"/>
+                <Item id="Search Hidden Folders" name="Serĉi en kaŝitaj dosierujoj"/>
+                <Item id="Search URL:" name="Serĉa URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Finaĵo de seanca dosiero"/>
+                <Item id="Session file extension:" name="Finaĵo de seanca dosiero:"/>
+                <Item id="Shortcuts" name="Fulmoklavoj"/>
+                <Item id="Shown" name="Montrita"/>
+                <Item id="Simple" name="Simpla"/>
+                <Item id="Smart Follows Find Bar" name="Inteligenta reĝimo sekvas la serĉobreton"/>
+                <Item id="Smart Highlighting" name="Inteligenta reliefigo"/>
+                <Item id="Smart Match Case" name="Inteligenta uskleco"/>
+                <Item id="Smart Whole Word" name="Inteligenta tuta vorto"/>
+                <Item id="Smooth Menus" name="Glataj menuoj"/>
+                <Item id="Smooth Scrolling" name="Glata rulumado"/>
+                <Item id="Space enables or disables, Esc closes" name="Space ŝaltas aŭ malŝaltas, Esc fermas"/>
+                <Item id="Space shows or hides, Esc closes" name="Space montras aŭ kaŝas, Esc fermas"/>
+                <Item id="Special Effects" name="Specialaj efektoj"/>
+                <Item id="Split on:" name="Dividi laŭ:"/>
+                <Item id="Sync Horizontal Scroll" name="Sinkronigi horizontalan rulumadon"/>
+                <Item id="Sync Vertical Scroll" name="Sinkronigi vertikalan rulumadon"/>
+                <Item id="System dialog" name="Sistema dialogo"/>
+                <Item id="Tab Bar" name="Langeta breto"/>
+                <Item id="Tab Double Click Closes" name="Duobla klako sur langeto fermas"/>
+                <Item id="Tab Exit On Last" name="Eliri ĉe la lasta langeto"/>
+                <Item id="Tab Label Length" name="Longo de langeta nomo"/>
+                <Item id="Tab Width" name="Larĝo de tabo"/>
+                <Item id="Theme Fade" name="Etosa fandiĝo"/>
+                <Item id="Tilted Panels" name="Kliniĝintaj paneloj"/>
+                <Item id="Toolbar" name="Ilobreto"/>
+                <Item id="Toolbar Buttons" name="Butonoj de la ilobreto"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter malfermas  Esc fermas"/>
+                <Item id="Verbose" name="Detala"/>
+                <Item id="Vertical Edges" name="Vertikalaj randoj"/>
+                <Item id="Vertical edges:" name="Vertikalaj randoj:"/>
+                <Item id="Virtual Space" name="Virtuala spaco"/>
+                <Item id="Visual Effects" name="Vidaj efektoj"/>
+                <Item id="Volatile Find" name="Provizora serĉo"/>
+                <Item id="Window Opacity" name="Fenestra opakeco"/>
+                <Item id="Window Scale" name="Fenestra skalo"/>
+                <Item id="Word Characters" name="Vortaj signoj"/>
+                <Item id="Word Wrap: New Documents" name="Vortlinia volvo: novaj dokumentoj"/>
+                <Item id="Word characters:" name="Vortaj signoj:"/>
+                <Item id="Workspace File Extension" name="Finaĵo de laborspaca dosiero"/>
+                <Item id="Workspace file extension:" name="Finaĵo de laborspaca dosiero:"/>
+                <Item id="Yes" name="Jes"/>
+                <Item id="Yes to All" name="Jes al ĉiuj"/>
+                <Item id="Zoom In" name="Grandigi"/>
+                <Item id="Zoom Out" name="Malgrandigi"/>
+                <Item id="bad regex" name="malbona regula esprimo"/>
+                <Item id="length:" name="longo:"/>
+                <Item id="lines:" name="linioj:"/>
+                <Item id="no match" name="neniu kongruo"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="programara desegnado, atendu pli malrapidan kadran rapidon"/>
+                <Item id="the document" name="la dokumento"/>
             </Main>
         </Menu>
     </Native-Langue>

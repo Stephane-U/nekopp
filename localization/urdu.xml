@@ -411,6 +411,221 @@
                 <Item id="Command Line Arguments..." name="کمانڈ لائن دلائل..."/>
                 <Item id="Check for Updates..." name="تازہ کاری چیک کریں..."/>
                 <Item id="About Neko++" name="Neko++ کے بارے میں"/>
+                <Item id="%s changed on disk. Reload it?" name="%s ڈسک پر تبدیل ہو چکی۔ دوبارہ لوڈ کریں؟"/>
+                <Item id=". matches newline" name=". نئی سطر سے بھی مطابقت رکھتا ہے"/>
+                <Item id="A GPU-rendered text editor" name="GPU کے ذریعے دکھایا جانے والا متن ایڈیٹر"/>
+                <Item id="Allow Auto-completion" name="خودکار تکمیل کی اجازت"/>
+                <Item id="Allow Brace Match" name="قوسین کی مطابقت کی اجازت"/>
+                <Item id="Allow Loading Symlinks" name="علامتی روابط لوڈ کرنے کی اجازت"/>
+                <Item id="Allow Smart Highlighting" name="ہوشیار نمایاں کاری کی اجازت"/>
+                <Item id="Always" name="ہمیشہ"/>
+                <Item id="Always Yes" name="ہمیشہ ہاں"/>
+                <Item id="Animations" name="حرکات"/>
+                <Item id="Append Extension" name="توسیع شامل کریں"/>
+                <Item id="Ask Before Save All" name="سب محفوظ کرنے سے پہلے پوچھیں"/>
+                <Item id="Auto-Close Tags" name="ٹیگز خودکار بند کریں"/>
+                <Item id="Auto-Complete" name="خودکار تکمیل"/>
+                <Item id="Auto-Complete: Characters" name="خودکار تکمیل: حروف"/>
+                <Item id="Auto-Complete: From API File" name="خودکار تکمیل: API فائل سے"/>
+                <Item id="Auto-Complete: Insert One" name="خودکار تکمیل: ایک داخل کریں"/>
+                <Item id="Auto-Complete: Inside Words" name="خودکار تکمیل: الفاظ کے اندر"/>
+                <Item id="Auto-Complete: Learned Words" name="خودکار تکمیل: سیکھے ہوئے الفاظ"/>
+                <Item id="Auto-Complete: List Offers" name="خودکار تکمیل: فہرست کی پیشکشیں"/>
+                <Item id="Auto-Complete: Skip Numbers" name="خودکار تکمیل: اعداد چھوڑیں"/>
+                <Item id="Auto-Indent" name="خودکار حاشیہ"/>
+                <Item id="Auto-Insert Pairs" name="جوڑے خودکار داخل کریں"/>
+                <Item id="Auto-insert pairs:" name="خودکار داخل کردہ جوڑے:"/>
+                <Item id="Autosave" name="خودکار محفوظ"/>
+                <Item id="Backdrop" name="پس منظر"/>
+                <Item id="Backdrop Blur" name="پس منظر کی دھندلاہٹ"/>
+                <Item id="Backspace Unindents" name="Backspace حاشیہ ہٹاتا ہے"/>
+                <Item id="Backup directory:" name="بیک اپ ڈائریکٹری:"/>
+                <Item id="Backup on Save" name="محفوظ کرنے پر بیک اپ"/>
+                <Item id="Black" name="سیاہ"/>
+                <Item id="Blank Page At Startup" name="آغاز میں خالی صفحہ"/>
+                <Item id="Blink Rate" name="چمکنے کی رفتار"/>
+                <Item id="Blue" name="نیلا"/>
+                <Item id="Buffer Cross-Fade" name="بفرز کا متبادل دھندلانا"/>
+                <Item id="Built-in browser" name="بلٹ اِن براؤزر"/>
+                <Item id="CRT Scanlines" name="CRT اسکین لکیریں"/>
+                <Item id="Caret Glow" name="کرسر کی چمک"/>
+                <Item id="Caret Width" name="کرسر کی چوڑائی"/>
+                <Item id="Character code:" name="حرف کا کوڈ:"/>
+                <Item id="Chrome Opacity" name="فریم کی دھندلاہٹ"/>
+                <Item id="Clear Marks" name="نشانات صاف کریں"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="نقل ہو گیا"/>
+                <Item id="Current Line Indicator" name="موجودہ سطر کا نشان"/>
+                <Item id="Custom Backup Directory" name="حسبِ ضرورت بیک اپ ڈائریکٹری"/>
+                <Item id="Custom Date Time Format" name="حسبِ ضرورت تاریخ و وقت کی صورت"/>
+                <Item id="Customized" name="حسبِ ضرورت"/>
+                <Item id="Cyan" name="فیروزی"/>
+                <Item id="Dark Mode Tone" name="گہرے موڈ کا رنگ"/>
+                <Item id="Date time format:" name="تاریخ و وقت کی صورت:"/>
+                <Item id="Default Directory" name="طے شدہ ڈائریکٹری"/>
+                <Item id="Delete macro number:" name="حذف کرنے کے لیے میکرو نمبر:"/>
+                <Item id="Delete run command number:" name="حذف کرنے کے لیے چلانے کا حکم نمبر:"/>
+                <Item id="Direction" name="سمت"/>
+                <Item id="Disabled" name="غیر فعال"/>
+                <Item id="Don't Save" name="محفوظ نہ کریں"/>
+                <Item id="Down" name="نیچے"/>
+                <Item id="Edge Background" name="کنارے کا پس منظر"/>
+                <Item id="Effects..." name="اثرات..."/>
+                <Item id="Enabled" name="فعال"/>
+                <Item id="Enter copies, Esc closes" name="Enter نقل کرتا ہے، Esc بند کرتا ہے"/>
+                <Item id="Export language to:" name="زبان یہاں برآمد کریں:"/>
+                <Item id="Export theme to:" name="تھیم یہاں برآمد کریں:"/>
+                <Item id="Export to:" name="یہاں برآمد کریں:"/>
+                <Item id="Extended" name="وسیع"/>
+                <Item id="File Dialog" name="فائل ڈائیلاگ"/>
+                <Item id="File Status Check" name="فائل کی حالت کی جانچ"/>
+                <Item id="Find in files:" name="فائلوں میں تلاش کریں:"/>
+                <Item id="Find in projects:" name="منصوبوں میں تلاش کریں:"/>
+                <Item id="Find in these results:" name="ان نتائج میں تلاش کریں:"/>
+                <Item id="Find:" name="تلاش:"/>
+                <Item id="Floating Search" name="رواں تلاش"/>
+                <Item id="Folder:" name="فولڈر:"/>
+                <Item id="Follow the display" name="ڈسپلے کی پیروی"/>
+                <Item id="Font Size" name="فونٹ کا سائز"/>
+                <Item id="Frame Width" name="فریم کی چوڑائی"/>
+                <Item id="Go to line:" name="سطر پر جائیں:"/>
+                <Item id="Grain" name="دانے"/>
+                <Item id="Green" name="سبز"/>
+                <Item id="Hash file:" name="ہیش فائل:"/>
+                <Item id="Hidden" name="پوشیدہ"/>
+                <Item id="Hide Menu Bar" name="مینیو پٹی چھپائیں"/>
+                <Item id="Hide Status Bar" name="حالت پٹی چھپائیں"/>
+                <Item id="IME Input" name="IME ان پٹ"/>
+                <Item id="Import from:" name="یہاں سے درآمد کریں:"/>
+                <Item id="Import language from:" name="زبان یہاں سے درآمد کریں:"/>
+                <Item id="Import plugin from:" name="پلگ ان یہاں سے درآمد کریں:"/>
+                <Item id="Import theme from:" name="تھیم یہاں سے درآمد کریں:"/>
+                <Item id="Indent Using" name="حاشیہ بذریعہ"/>
+                <Item id="Inertia" name="جمود"/>
+                <Item id="Insert at column:" name="کالم پر داخل کریں:"/>
+                <Item id="Insert numbers:" name="اعداد داخل کریں:"/>
+                <Item id="Keep" name="رکھیں"/>
+                <Item id="Keystroke FX" name="کلیدی ضربوں کے اثرات"/>
+                <Item id="LARGE" name="بڑا"/>
+                <Item id="Language Extensions and Words" name="زبان کی توسیعات اور الفاظ"/>
+                <Item id="Language Indent Using" name="زبان کا حاشیہ بذریعہ"/>
+                <Item id="Language Tab Width" name="زبان کی ٹیب چوڑائی"/>
+                <Item id="Language extensions and words:" name="زبان کی توسیعات اور الفاظ:"/>
+                <Item id="Large File Restriction" name="بڑی فائل کی پابندی"/>
+                <Item id="Large File Size" name="بڑی فائل کا حجم"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="نشست لوڈ کریں:"/>
+                <Item id="Mark" name="نشان زد"/>
+                <Item id="Menu Bar Buttons" name="مینیو پٹی کے بٹن"/>
+                <Item id="Minimap" name="چھوٹا نقشہ"/>
+                <Item id="Motion" name="حرکت"/>
+                <Item id="Multi-Instance" name="متعدد مثالیں"/>
+                <Item id="Never" name="کبھی نہیں"/>
+                <Item id="New Document: EOL" name="نئی دستاویز: سطر اختتام"/>
+                <Item id="New Document: Encoding" name="نئی دستاویز: انکوڈنگ"/>
+                <Item id="New Document: Language" name="نئی دستاویز: زبان"/>
+                <Item id="No" name="نہیں"/>
+                <Item id="None" name="کوئی نہیں"/>
+                <Item id="Normal" name="عام"/>
+                <Item id="Off" name="بند"/>
+                <Item id="Olive" name="زیتونی"/>
+                <Item id="On" name="چالو"/>
+                <Item id="On losing focus" name="توجہ ہٹنے پر"/>
+                <Item id="Open:" name="کھولیں:"/>
+                <Item id="Page Turn" name="صفحہ پلٹیں"/>
+                <Item id="Pane Focus Fade" name="پین کی توجہ کا دھندلانا"/>
+                <Item id="Panel Shadows" name="پینل کے سائے"/>
+                <Item id="Panel Slide" name="پینل کی سرک"/>
+                <Item id="Panel Transition" name="پینل کی منتقلی"/>
+                <Item id="Play macro times (a number or `all`):" name="میکرو کتنی بار چلائیں (عدد یا `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="کون سا میکرو چلائیں (0 = ریکارڈنگ):"/>
+                <Item id="Playground" name="کھیل کا میدان"/>
+                <Item id="Playground After" name="کھیل کا میدان بعد میں"/>
+                <Item id="Plugin Manager" name="پلگ ان منتظم"/>
+                <Item id="Preferences" name="ترجیحات"/>
+                <Item id="Purple" name="جامنی"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="حالیہ فائلوں کی تعداد"/>
+                <Item id="Recent Files in Submenu" name="حالیہ فائلیں ذیلی مینیو میں"/>
+                <Item id="Red" name="سرخ"/>
+                <Item id="Reload" name="دوبارہ لوڈ"/>
+                <Item id="Remember Inaccessible Files" name="ناقابلِ رسائی فائلیں یاد رکھیں"/>
+                <Item id="Rename to:" name="نیا نام:"/>
+                <Item id="Replace in files:" name="فائلوں میں تبدیل کریں:"/>
+                <Item id="Replace:" name="تبدیل کریں:"/>
+                <Item id="Reverse Date Time Order" name="تاریخ و وقت کی ترتیب الٹ کریں"/>
+                <Item id="Run Multiple Macros" name="متعدد میکرو چلائیں"/>
+                <Item id="Run:" name="چلائیں:"/>
+                <Item id="Save Current Macro" name="موجودہ میکرو محفوظ کریں"/>
+                <Item id="Save a copy as:" name="نقل یوں محفوظ کریں:"/>
+                <Item id="Save all open files?" name="تمام کھلی فائلیں محفوظ کریں؟"/>
+                <Item id="Save as:" name="یوں محفوظ کریں:"/>
+                <Item id="Save changes to %s?" name="%s میں تبدیلیاں محفوظ کریں؟"/>
+                <Item id="Save session as:" name="نشست یوں محفوظ کریں:"/>
+                <Item id="Save this new file?" name="یہ نئی فائل محفوظ کریں؟"/>
+                <Item id="Scroll After Reload" name="دوبارہ لوڈ کے بعد اسکرول"/>
+                <Item id="Scroll Beyond Last Line" name="آخری سطر کے بعد اسکرول"/>
+                <Item id="Scroll Motion Blur" name="اسکرول حرکت کی دھندلاہٹ"/>
+                <Item id="Search Depth" name="تلاش کی گہرائی"/>
+                <Item id="Search Hidden Folders" name="چھپے فولڈرز میں تلاش"/>
+                <Item id="Search Mode" name="تلاش کی صورت"/>
+                <Item id="Search URL:" name="تلاش URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="نشست فائل کی توسیع"/>
+                <Item id="Session file extension:" name="نشست فائل کی توسیع:"/>
+                <Item id="Shortcuts" name="شارٹ کٹس"/>
+                <Item id="Shown" name="دکھایا گیا"/>
+                <Item id="Simple" name="سادہ"/>
+                <Item id="Smart Follows Find Bar" name="ہوشیار نمایاں کاری تلاش پٹی کی پیروی کرے"/>
+                <Item id="Smart Highlighting" name="ہوشیار نمایاں کاری"/>
+                <Item id="Smart Match Case" name="ہوشیار حالت مطابقت"/>
+                <Item id="Smart Whole Word" name="ہوشیار مکمل لفظ"/>
+                <Item id="Smooth Menus" name="ہموار مینیو"/>
+                <Item id="Smooth Scrolling" name="ہموار اسکرول"/>
+                <Item id="Space enables or disables, Esc closes" name="Space فعال یا غیر فعال کرتا ہے، Esc بند کرتا ہے"/>
+                <Item id="Space shows or hides, Esc closes" name="Space دکھاتا یا چھپاتا ہے، Esc بند کرتا ہے"/>
+                <Item id="Special Effects" name="خصوصی اثرات"/>
+                <Item id="Split on:" name="تقسیم بذریعہ:"/>
+                <Item id="Sync Horizontal Scroll" name="افقی اسکرول ہم آہنگ کریں"/>
+                <Item id="Sync Vertical Scroll" name="عمودی اسکرول ہم آہنگ کریں"/>
+                <Item id="System dialog" name="سسٹم ڈائیلاگ"/>
+                <Item id="Tab Bar" name="ٹیب پٹی"/>
+                <Item id="Tab Double Click Closes" name="ٹیب پر دہرا کلک اسے بند کرتا ہے"/>
+                <Item id="Tab Exit On Last" name="آخری ٹیب پر اخراج"/>
+                <Item id="Tab Label Length" name="ٹیب لیبل کی لمبائی"/>
+                <Item id="Tab Width" name="ٹیب چوڑائی"/>
+                <Item id="Theme Fade" name="تھیم کی دھندلاہٹ"/>
+                <Item id="Tilted Panels" name="جھکے پینل"/>
+                <Item id="Toolbar" name="اوزار پٹی"/>
+                <Item id="Toolbar Buttons" name="اوزار پٹی کے بٹن"/>
+                <Item id="Up" name="اوپر"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter کھولیں  Esc بند کریں"/>
+                <Item id="Update Silently" name="خاموشی سے تازہ کریں"/>
+                <Item id="Verbose" name="تفصیلی"/>
+                <Item id="Vertical Edges" name="عمودی کنارے"/>
+                <Item id="Vertical edges:" name="عمودی کنارے:"/>
+                <Item id="Virtual Space" name="مجازی جگہ"/>
+                <Item id="Visual Effects" name="بصری اثرات"/>
+                <Item id="Volatile Find" name="عارضی تلاش"/>
+                <Item id="Window Opacity" name="ونڈو کی دھندلاہٹ"/>
+                <Item id="Window Scale" name="ونڈو کا پیمانہ"/>
+                <Item id="Word Characters" name="لفظ کے حروف"/>
+                <Item id="Word Wrap: New Documents" name="لفظ لپیٹ: نئی دستاویزات"/>
+                <Item id="Word characters:" name="لفظ کے حروف:"/>
+                <Item id="Workspace File Extension" name="ورک اسپیس فائل کی توسیع"/>
+                <Item id="Workspace file extension:" name="ورک اسپیس فائل کی توسیع:"/>
+                <Item id="Yes" name="ہاں"/>
+                <Item id="Yes to All" name="سب کے لیے ہاں"/>
+                <Item id="Zoom In" name="زوم بڑھائیں"/>
+                <Item id="Zoom Out" name="زوم گھٹائیں"/>
+                <Item id="bad regex" name="غلط باقاعدہ اظہار"/>
+                <Item id="length:" name="لمبائی:"/>
+                <Item id="lines:" name="سطریں:"/>
+                <Item id="no match" name="کوئی مطابقت نہیں"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="سافٹ ویئر رینڈرنگ، فریم ریٹ سست ہوگا"/>
+                <Item id="the document" name="دستاویز"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -429,6 +429,206 @@
                 <Item id="Recent Window" name="Pēdējais logs"/>
                 <Item id="Check for Updates..." name="Pārbaudīt atjauninājumus..."/>
                 <Item id="About Neko++" name="Par Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s ir mainīts diskā. Ielādēt no jauna?"/>
+                <Item id="A GPU-rendered text editor" name="Teksta redaktors ar GPU attēlošanu"/>
+                <Item id="Allow Auto-completion" name="Atļaut automātisko pabeigšanu"/>
+                <Item id="Allow Brace Match" name="Atļaut iekavu pāru atpazīšanu"/>
+                <Item id="Allow Loading Symlinks" name="Atļaut ielādēt simboliskās saites"/>
+                <Item id="Allow Smart Highlighting" name="Atļaut viedo izcelšanu"/>
+                <Item id="Always Yes" name="Vienmēr jā"/>
+                <Item id="Animations" name="Animācijas"/>
+                <Item id="Append Extension" name="Pievienot paplašinājumu"/>
+                <Item id="Ask Before Save All" name="Jautāt pirms visu saglabāšanas"/>
+                <Item id="Auto-Close Tags" name="Automātiska tagu aizvēršana"/>
+                <Item id="Auto-Complete" name="Automātiskā pabeigšana"/>
+                <Item id="Auto-Complete: Characters" name="Automātiskā pabeigšana: rakstzīmes"/>
+                <Item id="Auto-Complete: From API File" name="Automātiskā pabeigšana: no API faila"/>
+                <Item id="Auto-Complete: Insert One" name="Automātiskā pabeigšana: ievietot vienu"/>
+                <Item id="Auto-Complete: Inside Words" name="Automātiskā pabeigšana: vārdu iekšienē"/>
+                <Item id="Auto-Complete: Learned Words" name="Automātiskā pabeigšana: apgūtie vārdi"/>
+                <Item id="Auto-Complete: List Offers" name="Automātiskā pabeigšana: piedāvāt sarakstu"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Automātiskā pabeigšana: izlaist skaitļus"/>
+                <Item id="Auto-Indent" name="Automātiskā atkāpe"/>
+                <Item id="Auto-Insert Pairs" name="Automātiska pāru ievietošana"/>
+                <Item id="Auto-insert pairs:" name="Automātiski ievietot pārus:"/>
+                <Item id="Autosave" name="Automātiskā saglabāšana"/>
+                <Item id="Backdrop" name="Fons"/>
+                <Item id="Backdrop Blur" name="Fona aizmiglojums"/>
+                <Item id="Backspace Unindents" name="Backspace noņem atkāpi"/>
+                <Item id="Backup directory:" name="Rezerves kopiju mape:"/>
+                <Item id="Black" name="Melns"/>
+                <Item id="Blank Page At Startup" name="Tukša lapa palaišanas laikā"/>
+                <Item id="Blink Rate" name="Mirgošanas biežums"/>
+                <Item id="Blue" name="Zils"/>
+                <Item id="Buffer Cross-Fade" name="Buferu savstarpēja pāreja"/>
+                <Item id="Built-in browser" name="Iebūvētais pārlūks"/>
+                <Item id="CRT Scanlines" name="CRT skenēšanas līnijas"/>
+                <Item id="Caret Glow" name="Kursora spīdums"/>
+                <Item id="Caret Width" name="Kursora platums"/>
+                <Item id="Character code:" name="Rakstzīmes kods:"/>
+                <Item id="Chrome Opacity" name="Saskarnes necaurredzamība"/>
+                <Item id="Clear Marks" name="Notīrīt atzīmes"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Nokopēts"/>
+                <Item id="Current Line Indicator" name="Pašreizējās rindas indikators"/>
+                <Item id="Custom Date Time Format" name="Pielāgots datuma un laika formāts"/>
+                <Item id="Customized" name="Pielāgots"/>
+                <Item id="Cyan" name="Tirkīza"/>
+                <Item id="Dark Mode Tone" name="Tumšā režīma tonis"/>
+                <Item id="Date time format:" name="Datuma un laika formāts:"/>
+                <Item id="Default Directory" name="Noklusējuma mape"/>
+                <Item id="Delete macro number:" name="Dzēšamā makro numurs:"/>
+                <Item id="Delete run command number:" name="Dzēšamās palaišanas komandas numurs:"/>
+                <Item id="Disabled" name="Izslēgts"/>
+                <Item id="Don't Save" name="Nesaglabāt"/>
+                <Item id="Edge Background" name="Malas fons"/>
+                <Item id="Effects..." name="Efekti..."/>
+                <Item id="Enabled" name="Ieslēgts"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopē, Esc aizver"/>
+                <Item id="Export language to:" name="Eksportēt valodu uz:"/>
+                <Item id="Export theme to:" name="Eksportēt motīvu uz:"/>
+                <Item id="Export to:" name="Eksportēt uz:"/>
+                <Item id="Extended" name="Paplašināts"/>
+                <Item id="File Dialog" name="Faila dialogs"/>
+                <Item id="File Status Check" name="Faila stāvokļa pārbaude"/>
+                <Item id="Find in files:" name="Meklēt failos:"/>
+                <Item id="Find in projects:" name="Meklēt projektos:"/>
+                <Item id="Find in these results:" name="Meklēt šajos rezultātos:"/>
+                <Item id="Find:" name="Atrast:"/>
+                <Item id="Floating Search" name="Peldošā meklēšana"/>
+                <Item id="Folder:" name="Mape:"/>
+                <Item id="Follow the display" name="Sekot ekrānam"/>
+                <Item id="Font Size" name="Fonta lielums"/>
+                <Item id="Frame Width" name="Rāmja platums"/>
+                <Item id="Go to line:" name="Pāriet uz rindu:"/>
+                <Item id="Grain" name="Graudainība"/>
+                <Item id="Green" name="Zaļš"/>
+                <Item id="Hash file:" name="Faila jaucējvērtība:"/>
+                <Item id="Hidden" name="Slēpts"/>
+                <Item id="Hide Menu Bar" name="Slēpt izvēlni"/>
+                <Item id="Hide Status Bar" name="Slēpt statusa joslu"/>
+                <Item id="IME Input" name="IME ievade"/>
+                <Item id="Import from:" name="Importēt no:"/>
+                <Item id="Import language from:" name="Importēt valodu no:"/>
+                <Item id="Import plugin from:" name="Importēt spraudni no:"/>
+                <Item id="Import theme from:" name="Importēt motīvu no:"/>
+                <Item id="Indent Using" name="Atkāpe ar"/>
+                <Item id="Inertia" name="Inerce"/>
+                <Item id="Insert at column:" name="Ievietot kolonnā:"/>
+                <Item id="Insert numbers:" name="Ievietot numurus:"/>
+                <Item id="Keep" name="Paturēt"/>
+                <Item id="Keystroke FX" name="Taustiņu efekti"/>
+                <Item id="LARGE" name="LIELS"/>
+                <Item id="Language Extensions and Words" name="Valodas paplašinājumi un vārdi"/>
+                <Item id="Language Indent Using" name="Valodas atkāpe ar"/>
+                <Item id="Language Tab Width" name="Valodas tabulācijas platums"/>
+                <Item id="Language extensions and words:" name="Valodas paplašinājumi un vārdi:"/>
+                <Item id="Large File Restriction" name="Lielu failu ierobežojums"/>
+                <Item id="Large File Size" name="Liela faila izmērs"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Ielādēt sesiju:"/>
+                <Item id="Menu Bar Buttons" name="Izvēlnes joslas pogas"/>
+                <Item id="Minimap" name="Miniatūrkarte"/>
+                <Item id="Motion" name="Kustība"/>
+                <Item id="Multi-Instance" name="Vairāki eksemplāri"/>
+                <Item id="Never" name="Nekad"/>
+                <Item id="New Document: EOL" name="Jauns dokuments: rindu beigas"/>
+                <Item id="New Document: Encoding" name="Jauns dokuments: kodējums"/>
+                <Item id="New Document: Language" name="Jauns dokuments: valoda"/>
+                <Item id="No" name="Nē"/>
+                <Item id="Off" name="Izslēgts"/>
+                <Item id="Olive" name="Olīvzaļš"/>
+                <Item id="On" name="Ieslēgts"/>
+                <Item id="Page Turn" name="Lapas pagriešana"/>
+                <Item id="Pane Focus Fade" name="Rūts fokusa izbalēšana"/>
+                <Item id="Panel Shadows" name="Paneļu ēnas"/>
+                <Item id="Panel Slide" name="Paneļu pabīdīšana"/>
+                <Item id="Panel Transition" name="Paneļu pāreja"/>
+                <Item id="Play macro times (a number or `all`):" name="Makro atskaņošanas reizes (skaitlis vai `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Kuru makro atskaņot (0 = ieraksts):"/>
+                <Item id="Playground" name="Spēļu laukums"/>
+                <Item id="Playground After" name="Spēļu laukums pēc"/>
+                <Item id="Plugin Manager" name="Spraudņu pārvaldnieks"/>
+                <Item id="Purple" name="Violets"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Neseno failu skaits"/>
+                <Item id="Recent Files in Submenu" name="Nesenie faili apakšizvēlnē"/>
+                <Item id="Red" name="Sarkans"/>
+                <Item id="Reload" name="Ielādēt no jauna"/>
+                <Item id="Remember Inaccessible Files" name="Atcerēties nepieejamos failus"/>
+                <Item id="Rename to:" name="Pārdēvēt par:"/>
+                <Item id="Replace in files:" name="Aizstāt failos:"/>
+                <Item id="Replace:" name="Aizstāt:"/>
+                <Item id="Reverse Date Time Order" name="Apgrieztā datuma un laika secība"/>
+                <Item id="Run Multiple Macros" name="Palaist vairākus makro"/>
+                <Item id="Run:" name="Palaist:"/>
+                <Item id="Save Current Macro" name="Saglabāt pašreizējo makro"/>
+                <Item id="Save a copy as:" name="Saglabāt kopiju kā:"/>
+                <Item id="Save all open files?" name="Saglabāt visus atvērtos failus?"/>
+                <Item id="Save as:" name="Saglabāt kā:"/>
+                <Item id="Save changes to %s?" name="Saglabāt izmaiņas failā %s?"/>
+                <Item id="Save session as:" name="Saglabāt sesiju kā:"/>
+                <Item id="Save this new file?" name="Saglabāt šo jauno failu?"/>
+                <Item id="Scroll After Reload" name="Ritināt pēc ielādes"/>
+                <Item id="Scroll Beyond Last Line" name="Ritināt aiz pēdējās rindas"/>
+                <Item id="Scroll Motion Blur" name="Ritināšanas kustības aizmiglojums"/>
+                <Item id="Search Depth" name="Meklēšanas dziļums"/>
+                <Item id="Search Hidden Folders" name="Meklēt slēptajās mapēs"/>
+                <Item id="Search URL:" name="Meklēšanas URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Sesijas faila paplašinājums"/>
+                <Item id="Session file extension:" name="Sesijas faila paplašinājums:"/>
+                <Item id="Shortcuts" name="Īsceļi"/>
+                <Item id="Shown" name="Redzams"/>
+                <Item id="Simple" name="Vienkāršs"/>
+                <Item id="Smart Follows Find Bar" name="Viedā izcelšana seko meklēšanas joslai"/>
+                <Item id="Smart Highlighting" name="Viedā izcelšana"/>
+                <Item id="Smart Match Case" name="Viedā burtu lieluma atbilstība"/>
+                <Item id="Smart Whole Word" name="Viedais pilns vārds"/>
+                <Item id="Smooth Menus" name="Vienmērīgas izvēlnes"/>
+                <Item id="Smooth Scrolling" name="Vienmērīga ritināšana"/>
+                <Item id="Space enables or disables, Esc closes" name="Space ieslēdz vai izslēdz, Esc aizver"/>
+                <Item id="Space shows or hides, Esc closes" name="Space parāda vai paslēpj, Esc aizver"/>
+                <Item id="Special Effects" name="Īpašie efekti"/>
+                <Item id="Split on:" name="Sadalīt pēc:"/>
+                <Item id="Sync Horizontal Scroll" name="Sinhronizēt horizontālo ritināšanu"/>
+                <Item id="Sync Vertical Scroll" name="Sinhronizēt vertikālo ritināšanu"/>
+                <Item id="System dialog" name="Sistēmas dialogs"/>
+                <Item id="Tab Bar" name="Ciļņu josla"/>
+                <Item id="Tab Double Click Closes" name="Dubults klikšķis uz cilnes aizver"/>
+                <Item id="Tab Exit On Last" name="Iziet, aizverot pēdējo cilni"/>
+                <Item id="Tab Label Length" name="Cilnes nosaukuma garums"/>
+                <Item id="Tab Width" name="Tabulācijas platums"/>
+                <Item id="Theme Fade" name="Motīva izbalēšana"/>
+                <Item id="Tilted Panels" name="Noliekti paneļi"/>
+                <Item id="Toolbar" name="Rīkjosla"/>
+                <Item id="Toolbar Buttons" name="Rīkjoslas pogas"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter atver  Esc aizver"/>
+                <Item id="Verbose" name="Detalizēti"/>
+                <Item id="Vertical Edges" name="Vertikālās malas"/>
+                <Item id="Vertical edges:" name="Vertikālās malas:"/>
+                <Item id="Virtual Space" name="Virtuālā telpa"/>
+                <Item id="Visual Effects" name="Vizuālie efekti"/>
+                <Item id="Volatile Find" name="Nestabila meklēšana"/>
+                <Item id="Window Opacity" name="Loga necaurredzamība"/>
+                <Item id="Window Scale" name="Loga mērogs"/>
+                <Item id="Word Characters" name="Vārda rakstzīmes"/>
+                <Item id="Word Wrap: New Documents" name="Vārdu aplaušana: jauni dokumenti"/>
+                <Item id="Word characters:" name="Vārda rakstzīmes:"/>
+                <Item id="Workspace File Extension" name="Darbvietas faila paplašinājums"/>
+                <Item id="Workspace file extension:" name="Darbvietas faila paplašinājums:"/>
+                <Item id="Yes" name="Jā"/>
+                <Item id="Yes to All" name="Jā visiem"/>
+                <Item id="Zoom In" name="Tuvināt"/>
+                <Item id="Zoom Out" name="Tālināt"/>
+                <Item id="bad regex" name="nederīga regulārā izteiksme"/>
+                <Item id="length:" name="garums:"/>
+                <Item id="lines:" name="rindas:"/>
+                <Item id="no match" name="nav sakritību"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="programmatūras attēlošana, gaidiet zemāku kadru ātrumu"/>
+                <Item id="the document" name="dokuments"/>
             </Main>
         </Menu>
     </Native-Langue>

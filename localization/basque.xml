@@ -444,6 +444,190 @@
                 <Item id="Recent Window" name="Azken Leihoa"/>
                 <Item id="Check for Updates..." name="Bilatu Eguneraketak..."/>
                 <Item id="About Neko++" name="Neko++ Honi Buruz"/>
+                <Item id="%s changed on disk. Reload it?" name="%s aldatu da diskoan. Berriz kargatu?"/>
+                <Item id="A GPU-rendered text editor" name="GPU bidez marraztutako testu-editorea"/>
+                <Item id="Allow Auto-completion" name="Baimendu osaketa automatikoa"/>
+                <Item id="Allow Brace Match" name="Baimendu giltzen parekatzea"/>
+                <Item id="Allow Loading Symlinks" name="Baimendu esteka sinbolikoak kargatzea"/>
+                <Item id="Allow Smart Highlighting" name="Baimendu nabarmentze adimenduna"/>
+                <Item id="Animations" name="Animazioak"/>
+                <Item id="Append Extension" name="Gehitu luzapena"/>
+                <Item id="Ask Before Save All" name="Galdetu denak gorde aurretik"/>
+                <Item id="Auto-Close Tags" name="Etiketen auto-itxiera"/>
+                <Item id="Auto-Complete" name="Osaketa automatikoa"/>
+                <Item id="Auto-Complete: Characters" name="Osaketa automatikoa: karaktereak"/>
+                <Item id="Auto-Complete: From API File" name="Osaketa automatikoa: API fitxategitik"/>
+                <Item id="Auto-Complete: Insert One" name="Osaketa automatikoa: txertatu bat"/>
+                <Item id="Auto-Complete: Inside Words" name="Osaketa automatikoa: hitzen barruan"/>
+                <Item id="Auto-Complete: Learned Words" name="Osaketa automatikoa: ikasitako hitzak"/>
+                <Item id="Auto-Complete: List Offers" name="Osaketa automatikoa: eskaintzak zerrendatu"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Osaketa automatikoa: saltatu zenbakiak"/>
+                <Item id="Auto-Indent" name="Koska automatikoa"/>
+                <Item id="Auto-Insert Pairs" name="Pareen auto-txertapena"/>
+                <Item id="Auto-insert pairs:" name="Pareen auto-txertapena:"/>
+                <Item id="Autosave" name="Gordetze automatikoa"/>
+                <Item id="Backdrop" name="Atzeko oihala"/>
+                <Item id="Backdrop Blur" name="Atzeko oihalaren lausotzea"/>
+                <Item id="Backspace Unindents" name="Backspace tek koska kentzen du"/>
+                <Item id="Backup directory:" name="Babes-kopiaren karpeta:"/>
+                <Item id="Blank Page At Startup" name="Orrialde hutsa abioan"/>
+                <Item id="Blink Rate" name="Dirdira-maiztasuna"/>
+                <Item id="Buffer Cross-Fade" name="Buferren arteko trantsizioa"/>
+                <Item id="Built-in browser" name="Barne-nabigatzailea"/>
+                <Item id="CRT Scanlines" name="CRT eskaneatze-lerroak"/>
+                <Item id="Caret Glow" name="Kurtsorearen distira"/>
+                <Item id="Caret Width" name="Kurtsorearen zabalera"/>
+                <Item id="Character code:" name="Karaktere-kodea:"/>
+                <Item id="Chrome Opacity" name="Markoaren opakutasuna"/>
+                <Item id="Clear Marks" name="Garbitu markak"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Kopiatuta"/>
+                <Item id="Custom Date Time Format" name="Data-ordu formatu pertsonalizatua"/>
+                <Item id="Dark Mode Tone" name="Modu ilunaren tonua"/>
+                <Item id="Date time format:" name="Data-ordu formatua:"/>
+                <Item id="Default Directory" name="Karpeta lehenetsia"/>
+                <Item id="Delete macro number:" name="Ezabatu makro zenbakia:"/>
+                <Item id="Delete run command number:" name="Ezabatu exekuzio-komando zenbakia:"/>
+                <Item id="Disabled" name="Desgaituta"/>
+                <Item id="Don't Save" name="Ez gorde"/>
+                <Item id="Edge Background" name="Ertzaren atzeko planoa"/>
+                <Item id="Effects..." name="Efektuak..."/>
+                <Item id="Enabled" name="Gaituta"/>
+                <Item id="Enter copies, Esc closes" name="Enter-ek kopiatzen du, Esc-ek ixten du"/>
+                <Item id="Export language to:" name="Esportatu hizkuntza hona:"/>
+                <Item id="Export theme to:" name="Esportatu gaia hona:"/>
+                <Item id="Export to:" name="Esportatu hona:"/>
+                <Item id="Extended" name="Zabaldua"/>
+                <Item id="File Dialog" name="Fitxategi-elkarrizketa"/>
+                <Item id="File Status Check" name="Fitxategi-egoeraren egiaztapena"/>
+                <Item id="Find in files:" name="Bilatu fitxategietan:"/>
+                <Item id="Find in projects:" name="Bilatu proiektuetan:"/>
+                <Item id="Find in these results:" name="Bilatu emaitza hauetan:"/>
+                <Item id="Floating Search" name="Bilaketa hegalaria"/>
+                <Item id="Folder:" name="Karpeta:"/>
+                <Item id="Follow the display" name="Jarraitu pantailari"/>
+                <Item id="Font Size" name="Letra-tamaina"/>
+                <Item id="Frame Width" name="Markoaren zabalera"/>
+                <Item id="Go to line:" name="Joan lerro honetara:"/>
+                <Item id="Grain" name="Granulua"/>
+                <Item id="Hash file:" name="Fitxategiaren hash-a:"/>
+                <Item id="Hidden" name="Ezkutua"/>
+                <Item id="Hide Menu Bar" name="Ezkutatu menu-barra"/>
+                <Item id="Hide Status Bar" name="Ezkutatu egoera-barra"/>
+                <Item id="IME Input" name="IME sarrera"/>
+                <Item id="Import from:" name="Inportatu hemendik:"/>
+                <Item id="Import language from:" name="Inportatu hizkuntza hemendik:"/>
+                <Item id="Import plugin from:" name="Inportatu plugina hemendik:"/>
+                <Item id="Import theme from:" name="Inportatu gaia hemendik:"/>
+                <Item id="Indent Using" name="Koska nola"/>
+                <Item id="Inertia" name="Inertzia"/>
+                <Item id="Insert at column:" name="Txertatu zutabean:"/>
+                <Item id="Insert numbers:" name="Txertatu zenbakiak:"/>
+                <Item id="Keep" name="Mantendu"/>
+                <Item id="Keystroke FX" name="Tekla-ukitu efektuak"/>
+                <Item id="LARGE" name="HANDIA"/>
+                <Item id="Language Extensions and Words" name="Hizkuntzaren luzapenak eta hitzak"/>
+                <Item id="Language Indent Using" name="Hizkuntzaren koska nola"/>
+                <Item id="Language Tab Width" name="Hizkuntzaren tab zabalera"/>
+                <Item id="Language extensions and words:" name="Hizkuntzaren luzapenak eta hitzak:"/>
+                <Item id="Large File Restriction" name="Fitxategi handien muga"/>
+                <Item id="Large File Size" name="Fitxategi handiaren tamaina"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Kargatu saioa:"/>
+                <Item id="Menu Bar Buttons" name="Menu-barraren botoiak"/>
+                <Item id="Minimap" name="Mapa txikia"/>
+                <Item id="Motion" name="Mugimendua"/>
+                <Item id="Multi-Instance" name="Instantzia anitz"/>
+                <Item id="Never" name="Inoiz ez"/>
+                <Item id="New Document: EOL" name="Dokumentu berria: lerro-amaiera"/>
+                <Item id="New Document: Encoding" name="Dokumentu berria: kodeketa"/>
+                <Item id="New Document: Language" name="Dokumentu berria: hizkuntza"/>
+                <Item id="Off" name="Itzalita"/>
+                <Item id="On" name="Piztuta"/>
+                <Item id="Page Turn" name="Orrialde-itzulera"/>
+                <Item id="Pane Focus Fade" name="Panelaren fokuaren ahultzea"/>
+                <Item id="Panel Shadows" name="Panel-itzalak"/>
+                <Item id="Panel Slide" name="Panelaren irristatzea"/>
+                <Item id="Panel Transition" name="Panelaren trantsizioa"/>
+                <Item id="Play macro times (a number or `all`):" name="Zenbat aldiz erreproduzitu makroa (zenbakia edo `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Zein makro erreproduzitu (0 = grabazioa):"/>
+                <Item id="Playground" name="Proba-eremua"/>
+                <Item id="Playground After" name="Hurrengo proba-eremua"/>
+                <Item id="Plugin Manager" name="Plugin-kudeatzailea"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Azken fitxategien kopurua"/>
+                <Item id="Recent Files in Submenu" name="Azken fitxategiak azpimenuetan"/>
+                <Item id="Reload" name="Birkargatu"/>
+                <Item id="Remember Inaccessible Files" name="Gogoratu eskuraezin diren fitxategiak"/>
+                <Item id="Rename to:" name="Izen berria:"/>
+                <Item id="Replace in files:" name="Ordeztu fitxategietan:"/>
+                <Item id="Replace:" name="Ordeztu:"/>
+                <Item id="Reverse Date Time Order" name="Alderantzizko data-ordu ordena"/>
+                <Item id="Run Multiple Macros" name="Exekutatu makro anitz"/>
+                <Item id="Run:" name="Exekutatu:"/>
+                <Item id="Save Current Macro" name="Gorde uneko makroa"/>
+                <Item id="Save a copy as:" name="Gorde kopia honela:"/>
+                <Item id="Save all open files?" name="Gorde irekitako fitxategi guztiak?"/>
+                <Item id="Save as:" name="Gorde honela:"/>
+                <Item id="Save changes to %s?" name="Gorde %s fitxategiko aldaketak?"/>
+                <Item id="Save session as:" name="Gorde saioa honela:"/>
+                <Item id="Save this new file?" name="Gorde fitxategi berri hau?"/>
+                <Item id="Scroll After Reload" name="Korritu birkargatu ondoren"/>
+                <Item id="Scroll Beyond Last Line" name="Korritu azken lerrotik harago"/>
+                <Item id="Scroll Motion Blur" name="Korritzean mugimendu-lausotzea"/>
+                <Item id="Search Depth" name="Bilaketaren sakonera"/>
+                <Item id="Search Hidden Folders" name="Bilatu karpeta ezkutuetan"/>
+                <Item id="Search URL:" name="Bilaketa-URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Saio-fitxategiaren luzapena"/>
+                <Item id="Session file extension:" name="Saio-fitxategiaren luzapena:"/>
+                <Item id="Shortcuts" name="Laster-teklak"/>
+                <Item id="Shown" name="Erakutsita"/>
+                <Item id="Smart Follows Find Bar" name="Modu adimendunak bilaketa-barra jarraitzen du"/>
+                <Item id="Smart Match Case" name="Maiuskulen erabilera adimenduna"/>
+                <Item id="Smart Whole Word" name="Hitz oso adimenduna"/>
+                <Item id="Smooth Menus" name="Menu leunak"/>
+                <Item id="Smooth Scrolling" name="Korritze leuna"/>
+                <Item id="Space enables or disables, Esc closes" name="Space-k gaitu edo desgaitu egiten du, Esc-ek ixten du"/>
+                <Item id="Space shows or hides, Esc closes" name="Space-k erakutsi edo ezkutatu egiten du, Esc-ek ixten du"/>
+                <Item id="Special Effects" name="Efektu bereziak"/>
+                <Item id="Split on:" name="Zatiketa-marka:"/>
+                <Item id="Sync Horizontal Scroll" name="Sinkronizatu korritze horizontala"/>
+                <Item id="Sync Vertical Scroll" name="Sinkronizatu korritze bertikala"/>
+                <Item id="System dialog" name="Sistema-elkarrizketa"/>
+                <Item id="Tab Bar" name="Fitxa-barra"/>
+                <Item id="Tab Double Click Closes" name="Fitxaren klik bikoitzak ixten du"/>
+                <Item id="Tab Exit On Last" name="Irten azken fitxan"/>
+                <Item id="Tab Label Length" name="Fitxa-izenaren luzera"/>
+                <Item id="Tab Width" name="Tab zabalera"/>
+                <Item id="Theme Fade" name="Gaia ahultzea"/>
+                <Item id="Tilted Panels" name="Panel okertuak"/>
+                <Item id="Toolbar" name="Tresna-barra"/>
+                <Item id="Toolbar Buttons" name="Tresna-barraren botoiak"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter ireki  Esc itxi"/>
+                <Item id="Verbose" name="Xehea"/>
+                <Item id="Vertical Edges" name="Ertz bertikalak"/>
+                <Item id="Vertical edges:" name="Ertz bertikalak:"/>
+                <Item id="Virtual Space" name="Espazio birtuala"/>
+                <Item id="Visual Effects" name="Efektu bisualak"/>
+                <Item id="Volatile Find" name="Bilaketa iragankorra"/>
+                <Item id="Window Opacity" name="Leihoaren opakutasuna"/>
+                <Item id="Window Scale" name="Leihoaren eskala"/>
+                <Item id="Word Characters" name="Hitz-karaktereak"/>
+                <Item id="Word Wrap: New Documents" name="Lerroen itzulbiraketa: dokumentu berriak"/>
+                <Item id="Word characters:" name="Hitz-karaktereak:"/>
+                <Item id="Workspace File Extension" name="Lan-eremuaren fitxategi-luzapena"/>
+                <Item id="Workspace file extension:" name="Lan-eremuaren fitxategi-luzapena:"/>
+                <Item id="Zoom In" name="Zooma handitu"/>
+                <Item id="Zoom Out" name="Zooma gutxitu"/>
+                <Item id="bad regex" name="espresio erregular okerra"/>
+                <Item id="length:" name="luzera:"/>
+                <Item id="lines:" name="lerroak:"/>
+                <Item id="no match" name="bat-etortzerik ez"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="software bidezko marrazketa, koadro-maiztasun motelagoa espero"/>
+                <Item id="the document" name="dokumentua"/>
             </Main>
         </Menu>
     </Native-Langue>

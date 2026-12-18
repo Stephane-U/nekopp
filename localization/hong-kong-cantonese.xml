@@ -282,7 +282,7 @@
                 <Item id="Find" name="搵(F)..."/>
                 <Item id="Find:" name="搵緊："/>
                 <Item id="Simple" name="精簡"/>
-                <Item id="Edit..." name="編輯(E)"/>
+                <Item id="Edit..." name="編輯(E)..."/>
                 <Item id="Preferences" name="偏好設定..."/>
                 <Item id="Count" name="數量(T)"/>
                 <Item id="Find All in Current Document" name="喺目前文件搵晒出嚟"/>
@@ -449,6 +449,185 @@
                 <Item id="Recent Window" name="最近開過嘅視窗"/>
                 <Item id="Check for Updates..." name="檢查有冇更新..."/>
                 <Item id="About Neko++" name="關於 Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s 喺磁碟度改過，要唔要重新載入？"/>
+                <Item id="A GPU-rendered text editor" name="用 GPU 繪圖嘅文字編輯器"/>
+                <Item id="Allow Loading Symlinks" name="容許載入符號連結"/>
+                <Item id="Animations" name="動畫"/>
+                <Item id="Append Extension" name="加埋副檔名"/>
+                <Item id="Ask Before Save All" name="Save 晒之前問一聲"/>
+                <Item id="Auto-Close Tags" name="自動閂標籤"/>
+                <Item id="Auto-Complete" name="自動完成"/>
+                <Item id="Auto-Complete: Characters" name="自動完成：字元數"/>
+                <Item id="Auto-Complete: From API File" name="自動完成：由 API 檔案"/>
+                <Item id="Auto-Complete: Insert One" name="自動完成：插入一個"/>
+                <Item id="Auto-Complete: Inside Words" name="自動完成：詞語中間"/>
+                <Item id="Auto-Complete: Learned Words" name="自動完成：學過嘅字詞"/>
+                <Item id="Auto-Complete: List Offers" name="自動完成：候選清單"/>
+                <Item id="Auto-Complete: Skip Numbers" name="自動完成：略過數字"/>
+                <Item id="Auto-Insert Pairs" name="自動插入成對符號"/>
+                <Item id="Auto-insert pairs:" name="自動插入成對符號："/>
+                <Item id="Autosave" name="自動儲存"/>
+                <Item id="Backdrop" name="背景板"/>
+                <Item id="Backdrop Blur" name="背景板模糊"/>
+                <Item id="Backspace Unindents" name="Backspace 減少縮排"/>
+                <Item id="Backup directory:" name="備份資料夾："/>
+                <Item id="Blank Page At Startup" name="開機時開張白紙"/>
+                <Item id="Blink Rate" name="閃爍速度"/>
+                <Item id="Buffer Cross-Fade" name="緩衝區交替淡化"/>
+                <Item id="Built-in browser" name="內置瀏覽器"/>
+                <Item id="CRT Scanlines" name="CRT 掃描線"/>
+                <Item id="Caret Glow" name="游標光暈"/>
+                <Item id="Caret Width" name="游標粗細"/>
+                <Item id="Character code:" name="字元編碼："/>
+                <Item id="Chrome Opacity" name="外框透明度"/>
+                <Item id="Clear Marks" name="清除標記"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="抄低咗"/>
+                <Item id="Custom Date Time Format" name="自訂日期時間格式"/>
+                <Item id="Dark Mode Tone" name="深色模式色調"/>
+                <Item id="Date time format:" name="日期時間格式："/>
+                <Item id="Default Directory" name="預設資料夾"/>
+                <Item id="Delete macro number:" name="刪除第幾個巨集："/>
+                <Item id="Delete run command number:" name="刪除第幾個執行指令："/>
+                <Item id="Disabled" name="熄咗"/>
+                <Item id="Don't Save" name="唔儲存"/>
+                <Item id="Edge Background" name="邊緣背景"/>
+                <Item id="Effects..." name="效果..."/>
+                <Item id="Enabled" name="開咗"/>
+                <Item id="Enter copies, Esc closes" name="Enter 抄低，Esc 閂"/>
+                <Item id="Export language to:" name="匯出程式語言去："/>
+                <Item id="Export theme to:" name="匯出主題去："/>
+                <Item id="Export to:" name="匯出去："/>
+                <Item id="Extended" name="擴充"/>
+                <Item id="File Dialog" name="檔案對話框"/>
+                <Item id="File Status Check" name="檔案狀態檢查"/>
+                <Item id="Find in files:" name="喺檔案度搵："/>
+                <Item id="Find in projects:" name="喺專案度搵："/>
+                <Item id="Find in these results:" name="喺呢啲結果度搵："/>
+                <Item id="Floating Search" name="浮動搵嘢列"/>
+                <Item id="Folder:" name="資料夾："/>
+                <Item id="Follow the display" name="跟住螢幕"/>
+                <Item id="Font Size" name="字體大細"/>
+                <Item id="Frame Width" name="邊框粗細"/>
+                <Item id="Go to line:" name="跳去第幾行："/>
+                <Item id="Grain" name="顆粒"/>
+                <Item id="Hash file:" name="雜湊檔案："/>
+                <Item id="Hidden" name="收埋咗"/>
+                <Item id="Hide Menu Bar" name="收埋選單列"/>
+                <Item id="Hide Status Bar" name="收埋狀態列"/>
+                <Item id="IME Input" name="IME 輸入"/>
+                <Item id="Import from:" name="由邊度匯入："/>
+                <Item id="Import language from:" name="由邊度匯入程式語言："/>
+                <Item id="Import plugin from:" name="由邊度匯入外掛："/>
+                <Item id="Import theme from:" name="由邊度匯入主題："/>
+                <Item id="Indent Using" name="用乜嘢縮排"/>
+                <Item id="Inertia" name="慣性"/>
+                <Item id="Insert at column:" name="插入喺第幾欄："/>
+                <Item id="Insert numbers:" name="插入數字："/>
+                <Item id="Keep" name="保留"/>
+                <Item id="Keystroke FX" name="按鍵特效"/>
+                <Item id="LARGE" name="大"/>
+                <Item id="Language Extensions and Words" name="程式語言副檔名同字詞"/>
+                <Item id="Language Indent Using" name="程式語言縮排方式"/>
+                <Item id="Language Tab Width" name="程式語言 Tab 闊度"/>
+                <Item id="Language extensions and words:" name="程式語言副檔名同字詞："/>
+                <Item id="Large File Size" name="大型檔案大細"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="載入工作階段："/>
+                <Item id="Menu Bar Buttons" name="選單列按鈕"/>
+                <Item id="Minimap" name="小地圖"/>
+                <Item id="Motion" name="動態"/>
+                <Item id="Multi-Instance" name="多重執行個體"/>
+                <Item id="Never" name="幾時都唔"/>
+                <Item id="New Document: EOL" name="新文件：換行符"/>
+                <Item id="New Document: Encoding" name="新文件：編碼"/>
+                <Item id="New Document: Language" name="新文件：程式語言"/>
+                <Item id="Off" name="熄"/>
+                <Item id="On" name="開"/>
+                <Item id="Page Turn" name="翻頁"/>
+                <Item id="Pane Focus Fade" name="窗格聚焦淡化"/>
+                <Item id="Panel Shadows" name="面板陰影"/>
+                <Item id="Panel Slide" name="面板滑動"/>
+                <Item id="Panel Transition" name="面板轉場"/>
+                <Item id="Play macro times (a number or `all`):" name="巨集播幾多次（數字或者 `all`）："/>
+                <Item id="Play which macro (0 = the recording):" name="播邊個巨集（0 代表啱啱錄製嗰個）："/>
+                <Item id="Playground" name="遊樂場"/>
+                <Item id="Playground After" name="玩完之後"/>
+                <Item id="Plugin Manager" name="外掛管理員"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="最近檔案數量"/>
+                <Item id="Recent Files in Submenu" name="子選單入面嘅最近檔案"/>
+                <Item id="Reload" name="重新載入"/>
+                <Item id="Remember Inaccessible Files" name="記住開唔到嘅檔案"/>
+                <Item id="Rename to:" name="改名做："/>
+                <Item id="Replace in files:" name="喺檔案度取代："/>
+                <Item id="Replace:" name="取代："/>
+                <Item id="Reverse Date Time Order" name="日期時間倒轉排"/>
+                <Item id="Run Multiple Macros" name="一次過執行多個巨集"/>
+                <Item id="Run:" name="執行："/>
+                <Item id="Save Current Macro" name="儲存呢個巨集"/>
+                <Item id="Save a copy as:" name="另存一份做："/>
+                <Item id="Save all open files?" name="要唔要儲存晒所有打開咗嘅檔案？"/>
+                <Item id="Save as:" name="另存為："/>
+                <Item id="Save changes to %s?" name="要唔要儲存對 %s 嘅改動？"/>
+                <Item id="Save session as:" name="工作階段另存為："/>
+                <Item id="Save this new file?" name="要唔要儲存呢個新檔案？"/>
+                <Item id="Scroll After Reload" name="重新載入後捲去邊"/>
+                <Item id="Scroll Beyond Last Line" name="可以捲過最後一行"/>
+                <Item id="Scroll Motion Blur" name="捲動動態模糊"/>
+                <Item id="Search Depth" name="搜尋深度"/>
+                <Item id="Search Hidden Folders" name="連收埋咗嘅資料夾都搵"/>
+                <Item id="Search URL:" name="搜尋網址："/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="工作階段副檔名"/>
+                <Item id="Session file extension:" name="工作階段副檔名："/>
+                <Item id="Shortcuts" name="快捷鍵"/>
+                <Item id="Shown" name="顯示咗"/>
+                <Item id="Smart Follows Find Bar" name="醒目提示跟住搵嘢列"/>
+                <Item id="Smart Match Case" name="醒目符合大細楷"/>
+                <Item id="Smart Whole Word" name="醒目完整單字"/>
+                <Item id="Smooth Menus" name="滑溜選單"/>
+                <Item id="Smooth Scrolling" name="滑溜捲動"/>
+                <Item id="Space enables or disables, Esc closes" name="Space 開關，Esc 閂"/>
+                <Item id="Space shows or hides, Esc closes" name="Space 顯示或收埋，Esc 閂"/>
+                <Item id="Special Effects" name="特別效果"/>
+                <Item id="Split on:" name="按呢個分割："/>
+                <Item id="Sync Horizontal Scroll" name="水平捲動同步"/>
+                <Item id="Sync Vertical Scroll" name="垂直捲動同步"/>
+                <Item id="System dialog" name="系統對話框"/>
+                <Item id="Tab Bar" name="分頁列"/>
+                <Item id="Tab Double Click Closes" name="雙擊分頁就閂"/>
+                <Item id="Tab Exit On Last" name="閂最後一個分頁就退出"/>
+                <Item id="Tab Label Length" name="分頁標籤長度"/>
+                <Item id="Tab Width" name="Tab 闊度"/>
+                <Item id="Theme Fade" name="主題淡化"/>
+                <Item id="Tilted Panels" name="斜面板"/>
+                <Item id="Toolbar" name="工具列"/>
+                <Item id="Toolbar Buttons" name="工具列按鈕"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter 打開  Esc 閂"/>
+                <Item id="Verbose" name="詳細"/>
+                <Item id="Vertical Edges" name="垂直邊緣線"/>
+                <Item id="Vertical edges:" name="垂直邊緣線："/>
+                <Item id="Virtual Space" name="虛擬空間"/>
+                <Item id="Visual Effects" name="視覺效果"/>
+                <Item id="Volatile Find" name="即棄搵嘢"/>
+                <Item id="Window Opacity" name="視窗透明度"/>
+                <Item id="Window Scale" name="視窗縮放大細"/>
+                <Item id="Word Characters" name="單字字元"/>
+                <Item id="Word Wrap: New Documents" name="自動換行：新文件"/>
+                <Item id="Word characters:" name="單字字元："/>
+                <Item id="Workspace File Extension" name="工作區副檔名"/>
+                <Item id="Workspace file extension:" name="工作區副檔名："/>
+                <Item id="Zoom In" name="放大"/>
+                <Item id="Zoom Out" name="縮細"/>
+                <Item id="bad regex" name="規則運算式有錯"/>
+                <Item id="length:" name="長度："/>
+                <Item id="lines:" name="行數："/>
+                <Item id="no match" name="搵唔到"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml："/>
+                <Item id="software rendering, expect a slower frame rate" name="用軟件繪圖，畫面會慢啲"/>
+                <Item id="the document" name="呢份文件"/>
             </Main>
         </Menu>
     </Native-Langue>

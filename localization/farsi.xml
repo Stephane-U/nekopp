@@ -431,6 +431,205 @@
                 <Item id="Recent Window" name="پنجره اخیر"/>
                 <Item id="Check for Updates..." name="بررسی به‌روزرسانی‌ها..."/>
                 <Item id="About Neko++" name="درباره Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s روی دیسک تغییر کرد. دوباره بارگذاری شود؟"/>
+                <Item id="A GPU-rendered text editor" name="ویرایشگر متنی با نمایش GPU"/>
+                <Item id="Allow Auto-completion" name="اجازه تکمیل خودکار"/>
+                <Item id="Allow Brace Match" name="اجازه تطبیق آکولاد"/>
+                <Item id="Allow Loading Symlinks" name="اجازه بارگذاری پیوندهای نمادین"/>
+                <Item id="Allow Smart Highlighting" name="اجازه برجسته‌سازی هوشمند"/>
+                <Item id="Always Yes" name="همیشه بله"/>
+                <Item id="Animations" name="پویانمایی‌ها"/>
+                <Item id="Append Extension" name="افزودن پسوند"/>
+                <Item id="Ask Before Save All" name="پرسش پیش از ذخیره همه"/>
+                <Item id="Auto-Close Tags" name="بستن خودکار برچسب‌ها"/>
+                <Item id="Auto-Complete" name="تکمیل خودکار"/>
+                <Item id="Auto-Complete: Characters" name="تکمیل خودکار: نویسه‌ها"/>
+                <Item id="Auto-Complete: From API File" name="تکمیل خودکار: از پرونده API"/>
+                <Item id="Auto-Complete: Insert One" name="تکمیل خودکار: درج یکی"/>
+                <Item id="Auto-Complete: Inside Words" name="تکمیل خودکار: درون واژه‌ها"/>
+                <Item id="Auto-Complete: Learned Words" name="تکمیل خودکار: واژه‌های آموخته‌شده"/>
+                <Item id="Auto-Complete: List Offers" name="تکمیل خودکار: پیشنهادهای فهرست"/>
+                <Item id="Auto-Complete: Skip Numbers" name="تکمیل خودکار: گذشتن از شماره‌ها"/>
+                <Item id="Auto-Indent" name="تورفتگی خودکار"/>
+                <Item id="Auto-Insert Pairs" name="درج خودکار جفت‌ها"/>
+                <Item id="Auto-insert pairs:" name="جفت‌های درج‌شده خودکار:"/>
+                <Item id="Autosave" name="ذخیره خودکار"/>
+                <Item id="Backdrop" name="پس‌زمینه"/>
+                <Item id="Backdrop Blur" name="تاری پس‌زمینه"/>
+                <Item id="Backspace Unindents" name="Backspace تورفتگی را برمی‌دارد"/>
+                <Item id="Backup directory:" name="پوشه پشتیبان:"/>
+                <Item id="Black" name="سیاه"/>
+                <Item id="Blank Page At Startup" name="صفحه خالی در آغاز"/>
+                <Item id="Blink Rate" name="آهنگ چشمک"/>
+                <Item id="Blue" name="آبی"/>
+                <Item id="Buffer Cross-Fade" name="محوشدگی متقابل میانگیرها"/>
+                <Item id="Built-in browser" name="مرورگر توکار"/>
+                <Item id="CRT Scanlines" name="خطوط پیمایش CRT"/>
+                <Item id="Caret Glow" name="درخشش مکان‌نما"/>
+                <Item id="Caret Width" name="پهنای مکان‌نما"/>
+                <Item id="Character code:" name="کد نویسه:"/>
+                <Item id="Chrome Opacity" name="کدری قاب پنجره"/>
+                <Item id="Clear Marks" name="پاک کردن نشانه‌ها"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="کپی شد"/>
+                <Item id="Current Line Indicator" name="نشانگر خط جاری"/>
+                <Item id="Custom Date Time Format" name="قالب سفارشی تاریخ و ساعت"/>
+                <Item id="Customized" name="سفارشی"/>
+                <Item id="Cyan" name="فیروزه‌ای"/>
+                <Item id="Dark Mode Tone" name="تُن حالت تیره"/>
+                <Item id="Date time format:" name="قالب تاریخ و ساعت:"/>
+                <Item id="Default Directory" name="پوشه پیش‌فرض"/>
+                <Item id="Delete macro number:" name="شماره ماکرو برای حذف:"/>
+                <Item id="Delete run command number:" name="شماره فرمان اجرا برای حذف:"/>
+                <Item id="Disabled" name="غیرفعال"/>
+                <Item id="Don't Save" name="ذخیره نکن"/>
+                <Item id="Edge Background" name="پس‌زمینه لبه"/>
+                <Item id="Effects..." name="جلوه‌ها..."/>
+                <Item id="Enabled" name="فعال"/>
+                <Item id="Enter copies, Esc closes" name="Enter کپی می‌کند، Esc می‌بندد"/>
+                <Item id="Export language to:" name="برون‌بری زبان به:"/>
+                <Item id="Export theme to:" name="برون‌بری پوسته به:"/>
+                <Item id="Export to:" name="برون‌بری به:"/>
+                <Item id="Extended" name="گسترده"/>
+                <Item id="File Dialog" name="گفت‌وگوی پرونده"/>
+                <Item id="File Status Check" name="بررسی وضعیت پرونده"/>
+                <Item id="Find in files:" name="یافتن در پرونده‌ها:"/>
+                <Item id="Find in projects:" name="یافتن در پروژه‌ها:"/>
+                <Item id="Find in these results:" name="یافتن در این نتایج:"/>
+                <Item id="Find:" name="یافتن:"/>
+                <Item id="Floating Search" name="جستجوی شناور"/>
+                <Item id="Folder:" name="پوشه:"/>
+                <Item id="Follow the display" name="پیروی از نمایشگر"/>
+                <Item id="Font Size" name="اندازه قلم"/>
+                <Item id="Frame Width" name="پهنای قاب"/>
+                <Item id="Go to line:" name="رفتن به خط:"/>
+                <Item id="Grain" name="دانه"/>
+                <Item id="Green" name="سبز"/>
+                <Item id="Hash file:" name="پرونده چکیده:"/>
+                <Item id="Hidden" name="پنهان"/>
+                <Item id="Hide Menu Bar" name="پنهان کردن نوار منو"/>
+                <Item id="Hide Status Bar" name="پنهان کردن نوار وضعیت"/>
+                <Item id="IME Input" name="ورودی IME"/>
+                <Item id="Import from:" name="واردکردن از:"/>
+                <Item id="Import language from:" name="واردکردن زبان از:"/>
+                <Item id="Import plugin from:" name="واردکردن افزونه از:"/>
+                <Item id="Import theme from:" name="واردکردن پوسته از:"/>
+                <Item id="Indent Using" name="تورفتگی با"/>
+                <Item id="Inertia" name="لَختی"/>
+                <Item id="Insert at column:" name="درج در ستون:"/>
+                <Item id="Insert numbers:" name="درج شماره‌ها:"/>
+                <Item id="Keep" name="نگه‌داشتن"/>
+                <Item id="Keystroke FX" name="جلوه ضربه‌های کلید"/>
+                <Item id="LARGE" name="بزرگ"/>
+                <Item id="Language Extensions and Words" name="پسوندها و واژه‌های زبان"/>
+                <Item id="Language Indent Using" name="تورفتگی زبان با"/>
+                <Item id="Language Tab Width" name="پهنای تب زبان"/>
+                <Item id="Language extensions and words:" name="پسوندها و واژه‌های زبان:"/>
+                <Item id="Large File Restriction" name="محدودیت پرونده بزرگ"/>
+                <Item id="Large File Size" name="اندازه پرونده بزرگ"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="بارگیری جلسه:"/>
+                <Item id="Menu Bar Buttons" name="دکمه‌های نوار منو"/>
+                <Item id="Minimap" name="نقشه کوچک"/>
+                <Item id="Motion" name="حرکت"/>
+                <Item id="Multi-Instance" name="چند نمونه‌ای"/>
+                <Item id="Never" name="هرگز"/>
+                <Item id="New Document: EOL" name="سند جدید: پایان خط"/>
+                <Item id="New Document: Encoding" name="سند جدید: رمزگذاری"/>
+                <Item id="New Document: Language" name="سند جدید: زبان"/>
+                <Item id="No" name="نه"/>
+                <Item id="Off" name="خاموش"/>
+                <Item id="Olive" name="زیتونی"/>
+                <Item id="On" name="روشن"/>
+                <Item id="Page Turn" name="ورق زدن"/>
+                <Item id="Pane Focus Fade" name="محو شدن کانون قاب"/>
+                <Item id="Panel Shadows" name="سایه‌های پنل"/>
+                <Item id="Panel Slide" name="لغزش پنل"/>
+                <Item id="Panel Transition" name="گذار پنل"/>
+                <Item id="Play macro times (a number or `all`):" name="بارهای اجرای ماکرو (یک عدد یا `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="کدام ماکرو اجرا شود (0 = ضبط):"/>
+                <Item id="Playground" name="زمین بازی"/>
+                <Item id="Playground After" name="زمین بازی پس از"/>
+                <Item id="Plugin Manager" name="مدیر افزونه‌ها"/>
+                <Item id="Purple" name="بنفش"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="شمار پرونده‌های اخیر"/>
+                <Item id="Recent Files in Submenu" name="پرونده‌های اخیر در زیرمنو"/>
+                <Item id="Red" name="سرخ"/>
+                <Item id="Reload" name="بارگذاری دوباره"/>
+                <Item id="Remember Inaccessible Files" name="به‌یاد سپردن پرونده‌های دسترس‌ناپذیر"/>
+                <Item id="Rename to:" name="تغییر نام به:"/>
+                <Item id="Replace in files:" name="جایگزینی در پرونده‌ها:"/>
+                <Item id="Replace:" name="جایگزینی:"/>
+                <Item id="Reverse Date Time Order" name="معکوس کردن ترتیب تاریخ و ساعت"/>
+                <Item id="Run Multiple Macros" name="اجرای چند ماکرو"/>
+                <Item id="Run:" name="اجرا:"/>
+                <Item id="Save Current Macro" name="ذخیره ماکرو جاری"/>
+                <Item id="Save a copy as:" name="ذخیره یک کپی به‌نام:"/>
+                <Item id="Save all open files?" name="همه پرونده‌های باز ذخیره شوند؟"/>
+                <Item id="Save as:" name="ذخیره به‌نام:"/>
+                <Item id="Save changes to %s?" name="تغییرات %s ذخیره شود؟"/>
+                <Item id="Save session as:" name="ذخیره جلسه به‌نام:"/>
+                <Item id="Save this new file?" name="این پرونده جدید ذخیره شود؟"/>
+                <Item id="Scroll After Reload" name="پیمایش پس از بارگذاری دوباره"/>
+                <Item id="Scroll Beyond Last Line" name="پیمایش فراتر از آخرین خط"/>
+                <Item id="Scroll Motion Blur" name="تاری حرکت پیمایش"/>
+                <Item id="Search Depth" name="عمق جستجو"/>
+                <Item id="Search Hidden Folders" name="جستجو در پوشه‌های پنهان"/>
+                <Item id="Search URL:" name="URL جستجو:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="پسوند پرونده جلسه"/>
+                <Item id="Session file extension:" name="پسوند پرونده جلسه:"/>
+                <Item id="Shortcuts" name="میان‌برها"/>
+                <Item id="Shown" name="نمایان"/>
+                <Item id="Simple" name="ساده"/>
+                <Item id="Smart Follows Find Bar" name="پیروی هوشمند از نوار یافتن"/>
+                <Item id="Smart Match Case" name="تطبیق هوشمند حالت حروف"/>
+                <Item id="Smart Whole Word" name="واژه کامل هوشمند"/>
+                <Item id="Smooth Menus" name="منوهای نرم"/>
+                <Item id="Smooth Scrolling" name="پیمایش نرم"/>
+                <Item id="Space enables or disables, Esc closes" name="Space فعال یا غیرفعال می‌کند، Esc می‌بندد"/>
+                <Item id="Space shows or hides, Esc closes" name="Space نشان می‌دهد یا پنهان می‌کند، Esc می‌بندد"/>
+                <Item id="Special Effects" name="جلوه‌های ویژه"/>
+                <Item id="Split on:" name="تقسیم بر:"/>
+                <Item id="Sync Horizontal Scroll" name="همگام‌سازی پیمایش افقی"/>
+                <Item id="Sync Vertical Scroll" name="همگام‌سازی پیمایش عمودی"/>
+                <Item id="System dialog" name="گفت‌وگوی سامانه"/>
+                <Item id="Tab Bar" name="نوار تب"/>
+                <Item id="Tab Double Click Closes" name="دوبار کلیک روی تب آن را می‌بندد"/>
+                <Item id="Tab Exit On Last" name="خروج با آخرین تب"/>
+                <Item id="Tab Label Length" name="طول برچسب تب"/>
+                <Item id="Tab Width" name="پهنای تب"/>
+                <Item id="Theme Fade" name="محو شدن پوسته"/>
+                <Item id="Tilted Panels" name="پنل‌های کج"/>
+                <Item id="Toolbar" name="نوار ابزار"/>
+                <Item id="Toolbar Buttons" name="دکمه‌های نوار ابزار"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter باز کردن  Esc بستن"/>
+                <Item id="Verbose" name="پرجزئیات"/>
+                <Item id="Vertical Edges" name="لبه‌های عمودی"/>
+                <Item id="Vertical edges:" name="لبه‌های عمودی:"/>
+                <Item id="Virtual Space" name="فضای مجازی"/>
+                <Item id="Visual Effects" name="جلوه‌های دیداری"/>
+                <Item id="Volatile Find" name="یافتن فرّار"/>
+                <Item id="Window Opacity" name="کدری پنجره"/>
+                <Item id="Window Scale" name="مقیاس پنجره"/>
+                <Item id="Word Characters" name="نویسه‌های واژه"/>
+                <Item id="Word Wrap: New Documents" name="پیچیدن خط: اسناد جدید"/>
+                <Item id="Word characters:" name="نویسه‌های واژه:"/>
+                <Item id="Workspace File Extension" name="پسوند پرونده فضای کاری"/>
+                <Item id="Workspace file extension:" name="پسوند پرونده فضای کاری:"/>
+                <Item id="Yes" name="بله"/>
+                <Item id="Yes to All" name="بله برای همه"/>
+                <Item id="Zoom In" name="بزرگ‌نمایی"/>
+                <Item id="Zoom Out" name="کوچک‌نمایی"/>
+                <Item id="bad regex" name="عبارت منظم نامعتبر"/>
+                <Item id="length:" name="طول:"/>
+                <Item id="lines:" name="خطوط:"/>
+                <Item id="no match" name="بدون تطبیق"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="نمایش نرم‌افزاری، نرخ تصویر کندتر"/>
+                <Item id="the document" name="سند"/>
             </Main>
         </Menu>
     </Native-Langue>

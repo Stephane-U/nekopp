@@ -420,6 +420,212 @@
                 <Item id="Command Line Arguments..." name="Аргументи на командната линија..."/>
                 <Item id="Check for Updates..." name="Провери за ажурирања..."/>
                 <Item id="About Neko++" name="За Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s е изменет на дискот. Да се вчита повторно?"/>
+                <Item id=". matches newline" name=". одговара на нов ред"/>
+                <Item id="A GPU-rendered text editor" name="Текстуален уредувач со GPU-рендерирање"/>
+                <Item id="Allow Auto-completion" name="Дозволи автоматско дополнување"/>
+                <Item id="Allow Brace Match" name="Дозволи совпаѓање на загради"/>
+                <Item id="Allow Loading Symlinks" name="Дозволи вчитување симболички врски"/>
+                <Item id="Allow Smart Highlighting" name="Дозволи паметно означување"/>
+                <Item id="Always Yes" name="Секогаш да"/>
+                <Item id="Animations" name="Анимации"/>
+                <Item id="Append Extension" name="Додај наставка"/>
+                <Item id="Ask Before Save All" name="Прашај пред зачувување на сè"/>
+                <Item id="Auto-Close Tags" name="Автоматско затворање ознаки"/>
+                <Item id="Auto-Complete" name="Автоматско дополнување"/>
+                <Item id="Auto-Complete: Characters" name="Автоматско дополнување: знаци"/>
+                <Item id="Auto-Complete: From API File" name="Автоматско дополнување: од датотека API"/>
+                <Item id="Auto-Complete: Insert One" name="Автоматско дополнување: вметни едно"/>
+                <Item id="Auto-Complete: Inside Words" name="Автоматско дополнување: внатре во зборови"/>
+                <Item id="Auto-Complete: Learned Words" name="Автоматско дополнување: научени зборови"/>
+                <Item id="Auto-Complete: List Offers" name="Автоматско дополнување: прикажи список"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Автоматско дополнување: прескокни броеви"/>
+                <Item id="Auto-Indent" name="Автоматско вовлекување"/>
+                <Item id="Auto-Insert Pairs" name="Автоматско вметнување парови"/>
+                <Item id="Auto-insert pairs:" name="Автоматско вметнување парови:"/>
+                <Item id="Autosave" name="Автоматско зачувување"/>
+                <Item id="Backdrop" name="Позадина"/>
+                <Item id="Backdrop Blur" name="Заматување на позадината"/>
+                <Item id="Backspace Unindents" name="Backspace го намалува вовлекувањето"/>
+                <Item id="Backup directory:" name="Папка за резервни копии:"/>
+                <Item id="Black" name="Црна"/>
+                <Item id="Blank Page At Startup" name="Празна страница при стартување"/>
+                <Item id="Blink Rate" name="Честота на трепкање"/>
+                <Item id="Blue" name="Сина"/>
+                <Item id="Buffer Cross-Fade" name="Вкрстено избледување на бафери"/>
+                <Item id="Built-in browser" name="Вграден прелистувач"/>
+                <Item id="CRT Scanlines" name="CRT линии на скенирање"/>
+                <Item id="Caret Glow" name="Сјај на курсорот"/>
+                <Item id="Caret Width" name="Ширина на курсорот"/>
+                <Item id="Character code:" name="Код на знакот:"/>
+                <Item id="Chrome Opacity" name="Непровидност на интерфејсот"/>
+                <Item id="Clear Marks" name="Исчисти ознаки"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Копирано"/>
+                <Item id="Current Line Indicator" name="Показател на тековната линија"/>
+                <Item id="Custom Date Time Format" name="Прилагоден формат на датум и време"/>
+                <Item id="Customized" name="Прилагодено"/>
+                <Item id="Cyan" name="Тиркизна"/>
+                <Item id="Dark Mode Tone" name="Тон на темниот режим"/>
+                <Item id="Date time format:" name="Формат на датум и време:"/>
+                <Item id="Default Directory" name="Стандардна папка"/>
+                <Item id="Delete macro number:" name="Број на макро за бришење:"/>
+                <Item id="Delete run command number:" name="Број на команда за вклучување за бришење:"/>
+                <Item id="Direction" name="Насока"/>
+                <Item id="Disabled" name="Оневозможено"/>
+                <Item id="Don't Save" name="Не зачувувај"/>
+                <Item id="Down" name="Надолу"/>
+                <Item id="Edge Background" name="Позадина на работ"/>
+                <Item id="Effects..." name="Ефекти..."/>
+                <Item id="Enabled" name="Овозможено"/>
+                <Item id="Enter copies, Esc closes" name="Enter копира, Esc затвора"/>
+                <Item id="Export language to:" name="Извези јазик во:"/>
+                <Item id="Export theme to:" name="Извези тема во:"/>
+                <Item id="Export to:" name="Извези во:"/>
+                <Item id="Extended" name="Проширено"/>
+                <Item id="File Dialog" name="Дијалог за датотека"/>
+                <Item id="File Status Check" name="Проверка на состојбата на датотеката"/>
+                <Item id="Find in files:" name="Барај во датотеките:"/>
+                <Item id="Find in projects:" name="Барај во проектите:"/>
+                <Item id="Find in these results:" name="Барај во овие резултати:"/>
+                <Item id="Find:" name="Барај:"/>
+                <Item id="Floating Search" name="Пловечко пребарување"/>
+                <Item id="Folder:" name="Папка:"/>
+                <Item id="Follow the display" name="Следи го екранот"/>
+                <Item id="Font Size" name="Големина на фонт"/>
+                <Item id="Frame Width" name="Ширина на рамката"/>
+                <Item id="Go to line:" name="Оди на линија:"/>
+                <Item id="Grain" name="Зрнестост"/>
+                <Item id="Green" name="Зелена"/>
+                <Item id="Hash file:" name="Хеш на датотеката:"/>
+                <Item id="Hidden" name="Скриено"/>
+                <Item id="Hide Menu Bar" name="Скриј мени"/>
+                <Item id="Hide Status Bar" name="Скриј статусна лента"/>
+                <Item id="IME Input" name="Внес преку IME"/>
+                <Item id="Import from:" name="Увези од:"/>
+                <Item id="Import language from:" name="Увези јазик од:"/>
+                <Item id="Import plugin from:" name="Увези додаток од:"/>
+                <Item id="Import theme from:" name="Увези тема од:"/>
+                <Item id="Indent Using" name="Вовлекување со"/>
+                <Item id="Inertia" name="Инерција"/>
+                <Item id="Insert at column:" name="Вметни во колона:"/>
+                <Item id="Insert numbers:" name="Вметни броеви:"/>
+                <Item id="Keep" name="Задржи"/>
+                <Item id="Keystroke FX" name="Ефекти на копчињата"/>
+                <Item id="LARGE" name="ГОЛЕМ"/>
+                <Item id="Language Extensions and Words" name="Наставки и зборови на јазикот"/>
+                <Item id="Language Indent Using" name="Вовлекување на јазикот со"/>
+                <Item id="Language Tab Width" name="Ширина на табулаторот за јазикот"/>
+                <Item id="Language extensions and words:" name="Наставки и зборови на јазикот:"/>
+                <Item id="Large File Restriction" name="Ограничување за големи датотеки"/>
+                <Item id="Large File Size" name="Големина на голема датотека"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Вчитај сесија:"/>
+                <Item id="Mark" name="Означи"/>
+                <Item id="Menu Bar Buttons" name="Копчиња на менито"/>
+                <Item id="Minimap" name="Мини-карта"/>
+                <Item id="Motion" name="Движење"/>
+                <Item id="Multi-Instance" name="Повеќе примероци"/>
+                <Item id="Never" name="Никогаш"/>
+                <Item id="New Document: EOL" name="Нов документ: крај на линија"/>
+                <Item id="New Document: Encoding" name="Нов документ: кодирање"/>
+                <Item id="New Document: Language" name="Нов документ: јазик"/>
+                <Item id="No" name="Не"/>
+                <Item id="Off" name="Исклучено"/>
+                <Item id="Olive" name="Маслинеста"/>
+                <Item id="On" name="Вклучено"/>
+                <Item id="Open:" name="Отвори:"/>
+                <Item id="Page Turn" name="Превртување страница"/>
+                <Item id="Pane Focus Fade" name="Избледување на фокусот на панелот"/>
+                <Item id="Panel Shadows" name="Сенки на панелите"/>
+                <Item id="Panel Slide" name="Лизгање на панелите"/>
+                <Item id="Panel Transition" name="Премин на панелите"/>
+                <Item id="Play macro times (a number or `all`):" name="Колку пати да се изврши макрото (број или `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Кое макро да се изврши (0 = снимката):"/>
+                <Item id="Playground" name="Игралиште"/>
+                <Item id="Playground After" name="Игралиште по"/>
+                <Item id="Plugin Manager" name="Управувач со додатоци"/>
+                <Item id="Purple" name="Виолетова"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Број на скорешни датотеки"/>
+                <Item id="Recent Files in Submenu" name="Скорешни датотеки во подмени"/>
+                <Item id="Red" name="Црвена"/>
+                <Item id="Reload" name="Вчитај повторно"/>
+                <Item id="Remember Inaccessible Files" name="Запамети недостапни датотеки"/>
+                <Item id="Rename to:" name="Преименувај во:"/>
+                <Item id="Replace in files:" name="Замени во датотеките:"/>
+                <Item id="Replace:" name="Замени:"/>
+                <Item id="Reverse Date Time Order" name="Обратен редослед на датум и време"/>
+                <Item id="Run Multiple Macros" name="Изврши повеќе макроа"/>
+                <Item id="Run:" name="Изврши:"/>
+                <Item id="Save Current Macro" name="Зачувај го тековното макро"/>
+                <Item id="Save a copy as:" name="Зачувај копија како:"/>
+                <Item id="Save all open files?" name="Да се зачуваат сите отворени датотеки?"/>
+                <Item id="Save as:" name="Зачувај како:"/>
+                <Item id="Save changes to %s?" name="Да се зачуваат промените во %s?"/>
+                <Item id="Save session as:" name="Зачувај сесија како:"/>
+                <Item id="Save this new file?" name="Да се зачува оваа нова датотека?"/>
+                <Item id="Scroll After Reload" name="Лизгај по повторното вчитување"/>
+                <Item id="Scroll Beyond Last Line" name="Лизгај по последната линија"/>
+                <Item id="Scroll Motion Blur" name="Заматување при лизгање"/>
+                <Item id="Search Depth" name="Длабочина на пребарување"/>
+                <Item id="Search Hidden Folders" name="Пребарувај во скриени папки"/>
+                <Item id="Search URL:" name="URL за пребарување:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Наставка на датотеката за сесија"/>
+                <Item id="Session file extension:" name="Наставка на датотеката за сесија:"/>
+                <Item id="Shortcuts" name="Кратенки"/>
+                <Item id="Shown" name="Прикажано"/>
+                <Item id="Simple" name="Едноставно"/>
+                <Item id="Smart Follows Find Bar" name="Паметното означување го следи полето за барање"/>
+                <Item id="Smart Highlighting" name="Паметно означување"/>
+                <Item id="Smart Match Case" name="Паметно совпаѓање на големината на буквите"/>
+                <Item id="Smart Whole Word" name="Паметен цел збор"/>
+                <Item id="Smooth Menus" name="Мазна анимација на менијата"/>
+                <Item id="Smooth Scrolling" name="Мазна анимација на лизгањето"/>
+                <Item id="Space enables or disables, Esc closes" name="Space вклучува или исклучува, Esc затвора"/>
+                <Item id="Space shows or hides, Esc closes" name="Space покажува или крие, Esc затвора"/>
+                <Item id="Special Effects" name="Специјални ефекти"/>
+                <Item id="Split on:" name="Подели по:"/>
+                <Item id="Sync Horizontal Scroll" name="Синхронизирај хоризонтално лизгање"/>
+                <Item id="Sync Vertical Scroll" name="Синхронизирај вертикално лизгање"/>
+                <Item id="System dialog" name="Системски дијалог"/>
+                <Item id="Tab Bar" name="Лента со јазичиња"/>
+                <Item id="Tab Double Click Closes" name="Двоен клик на јазичето го затвора"/>
+                <Item id="Tab Exit On Last" name="Излези при затворање на последното јазиче"/>
+                <Item id="Tab Label Length" name="Должина на името на јазичето"/>
+                <Item id="Tab Width" name="Ширина на табулаторот"/>
+                <Item id="Theme Fade" name="Избледување на темата"/>
+                <Item id="Tilted Panels" name="Накривени панели"/>
+                <Item id="Toolbar" name="Алатна лента"/>
+                <Item id="Toolbar Buttons" name="Копчиња на алатната лента"/>
+                <Item id="Up" name="Нагоре"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter отвора  Esc затвора"/>
+                <Item id="Verbose" name="Опширно"/>
+                <Item id="Vertical Edges" name="Вертикални рабови"/>
+                <Item id="Vertical edges:" name="Вертикални рабови:"/>
+                <Item id="Virtual Space" name="Виртуелен простор"/>
+                <Item id="Visual Effects" name="Визуелни ефекти"/>
+                <Item id="Volatile Find" name="Непостојано барање"/>
+                <Item id="Window Opacity" name="Непровидност на прозорецот"/>
+                <Item id="Window Scale" name="Размер на прозорецот"/>
+                <Item id="Word Characters" name="Знаци на зборот"/>
+                <Item id="Word Wrap: New Documents" name="Пренесување зборови: нови документи"/>
+                <Item id="Word characters:" name="Знаци на зборот:"/>
+                <Item id="Workspace File Extension" name="Наставка на датотеката за работен простор"/>
+                <Item id="Workspace file extension:" name="Наставка на датотеката за работен простор:"/>
+                <Item id="Yes" name="Да"/>
+                <Item id="Yes to All" name="Да за сите"/>
+                <Item id="Zoom In" name="Зголеми"/>
+                <Item id="Zoom Out" name="Намали"/>
+                <Item id="bad regex" name="лош регуларен израз"/>
+                <Item id="length:" name="должина:"/>
+                <Item id="lines:" name="линии:"/>
+                <Item id="no match" name="нема совпаѓање"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="софтверско рендерирање, очекувајте помала брзина на слики"/>
+                <Item id="the document" name="документот"/>
             </Main>
         </Menu>
     </Native-Langue>

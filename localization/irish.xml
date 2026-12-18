@@ -126,7 +126,7 @@
                 <Item id="UTF-16 LE BOM" name="UCS-2 LE BOM"/>
                 <Item id="Unfold Current Level" name="Uncollapse Current Level"/>
                 <Item id="Word Completion" name="Críochnú focail"/>
-                <Item id="Backup on Save" name="Backup on save"/>
+                <Item id="Backup on Save" name="Cúltaca ar thaisc"/>
                 <Item id="Print" name="Clóbhuail..."/>
                 <Item id="Open" name="Oscail"/>
                 <Item id="Open:" name="Oscail:"/>
@@ -135,35 +135,35 @@
                 <Item id="Replace" name="Ionadaigh..."/>
                 <Item id="Replace All" name="Iondaigh uile"/>
                 <Item id="Find" name="Aimsigh..."/>
-                <Item id="Edit..." name="Eagar"/>
+                <Item id="Edit..." name="Eagar..."/>
                 <Item id="Preferences" name="Sainroghanna..."/>
-                <Item id="Count" name="Count"/>
+                <Item id="Count" name="Líon"/>
                 <Item id="Find All in Current Document" name="Aimsigh uile sa cháipéis reatha"/>
                 <Item id="Find All in All Opened Documents" name="Aimsigh uile sna cáipéisí oscailte uile"/>
-                <Item id="Replace All in All Opened Documents" name="Replace All in All Opened Documents"/>
-                <Item id="Mark" name="Mark..."/>
+                <Item id="Replace All in All Opened Documents" name="Ionadaigh uile sna cáipéisí oscailte uile"/>
+                <Item id="Mark" name="Marcáil"/>
                 <Item id="Find what:" name="Céard ba cheart a aimsiú :"/>
                 <Item id="Replace with:" name="Ionadaigh le :"/>
                 <Item id="Direction" name="Treo"/>
-                <Item id="Search Mode" name="Search mode"/>
+                <Item id="Search Mode" name="Mód cuardaigh"/>
                 <Item id="Transparency" name="Trédhearcacht"/>
                 <Item id="Always" name="I gcónaí"/>
                 <Item id="Match whole word only" name="Focal iomlán amháin"/>
-                <Item id="Match case" name="Match case"/>
-                <Item id="Wrap around" name="Wrap around"/>
+                <Item id="Match case" name="Meaitseáil cás"/>
+                <Item id="Wrap around" name="Timthriall"/>
                 <Item id="In selection" name="Sa rogha"/>
-                <Item id="Bookmark line" name="Bookmark line"/>
-                <Item id=". matches newline" name=". matches newline"/>
+                <Item id="Bookmark line" name="Líne leabharmhairc"/>
+                <Item id=". matches newline" name=". meaitseálann sé líne nua"/>
                 <Item id="Up" name="Suas"/>
                 <Item id="Down" name="Síos"/>
                 <Item id="Normal" name="Gnáth"/>
-                <Item id="Regular expression" name="Regular expression"/>
+                <Item id="Regular expression" name="Slonn rialta"/>
                 <Item id="Cancel" name="Cealaigh"/>
                 <Item id="Update Silently" name="Nuashonraigh go ciúin é"/>
                 <Item id="Smart Highlighting" name="Aibhsiú cliste"/>
-                <Item id="Yes" name="Yes"/>
-                <Item id="Yes to All" name="Yes to all"/>
-                <Item id="No" name="No"/>
+                <Item id="Yes" name="Tá"/>
+                <Item id="Yes to All" name="Tá do gach rud"/>
+                <Item id="No" name="Níl"/>
                 <Item id="Paste HTML Content" name="Greamaigh HTML Content"/>
                 <Item id="Paste Binary Content" name="Greamaigh Binary Content"/>
                 <Item id="Help" name="Cabhair"/>
@@ -423,6 +423,205 @@
                 <Item id="Command Line Arguments..." name="Argóintí na líne ordaithe..."/>
                 <Item id="Check for Updates..." name="Seiceáil le haghaidh nuashonruithe..."/>
                 <Item id="About Neko++" name="Maidir le Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="Athraíodh %s ar an diosca. Athlódáil é?"/>
+                <Item id="A GPU-rendered text editor" name="Eagarthóir téacs a tharraingíonn an GPU"/>
+                <Item id="Allow Auto-completion" name="Ceadaigh uathchríochnú"/>
+                <Item id="Allow Brace Match" name="Ceadaigh meaitseáil lúibíní"/>
+                <Item id="Allow Loading Symlinks" name="Ceadaigh luchtú nasc siombalach"/>
+                <Item id="Allow Smart Highlighting" name="Ceadaigh aibhsiú cliste"/>
+                <Item id="Always Yes" name="Tá i gcónaí"/>
+                <Item id="Animations" name="Beochan"/>
+                <Item id="Append Extension" name="Cuir síneadh leis"/>
+                <Item id="Ask Before Save All" name="Fiafraigh sula dtaisctear uile"/>
+                <Item id="Auto-Close Tags" name="Uathdhún clibeanna"/>
+                <Item id="Auto-Complete" name="Uathchríochnú"/>
+                <Item id="Auto-Complete: Characters" name="Uathchríochnú: carachtair"/>
+                <Item id="Auto-Complete: From API File" name="Uathchríochnú: ó chomhad API"/>
+                <Item id="Auto-Complete: Insert One" name="Uathchríochnú: ionsáigh ceann"/>
+                <Item id="Auto-Complete: Inside Words" name="Uathchríochnú: laistigh de fhocail"/>
+                <Item id="Auto-Complete: Learned Words" name="Uathchríochnú: focail fhoghlaimithe"/>
+                <Item id="Auto-Complete: List Offers" name="Uathchríochnú: tairiscintí liosta"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Uathchríochnú: scipeáil uimhreacha"/>
+                <Item id="Auto-Indent" name="Uath-eangú"/>
+                <Item id="Auto-Insert Pairs" name="Uathionsáigh péirí"/>
+                <Item id="Auto-insert pairs:" name="Uathionsáigh péirí:"/>
+                <Item id="Autosave" name="Uaththaisc"/>
+                <Item id="Backdrop" name="Cúlra"/>
+                <Item id="Backdrop Blur" name="Doiléiriú cúlra"/>
+                <Item id="Backspace Unindents" name="Dí-eangóidh Backspace"/>
+                <Item id="Backup directory:" name="Comhadlann chúltaca:"/>
+                <Item id="Black" name="Dubh"/>
+                <Item id="Blank Page At Startup" name="Leathanach bán ag tosú"/>
+                <Item id="Blink Rate" name="Ráta preabadh"/>
+                <Item id="Blue" name="Gorm"/>
+                <Item id="Buffer Cross-Fade" name="Traschéimniú maoláin"/>
+                <Item id="Built-in browser" name="Brabhsálaí ionsuite"/>
+                <Item id="CRT Scanlines" name="Scanlínte CRT"/>
+                <Item id="Caret Glow" name="Lonradh an chúrsóra"/>
+                <Item id="Caret Width" name="Leithead an chúrsóra"/>
+                <Item id="Character code:" name="Cód carachtair:"/>
+                <Item id="Chrome Opacity" name="Teimhneacht an chomhéadain"/>
+                <Item id="Clear Marks" name="Glan marcanna"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Cóipeáilte"/>
+                <Item id="Current Line Indicator" name="Táscaire na líne reatha"/>
+                <Item id="Custom Backup Directory" name="Comhadlann chúltaca saincheaptha"/>
+                <Item id="Custom Date Time Format" name="Formáid shaincheaptha dáta is ama"/>
+                <Item id="Customized" name="Saincheaptha"/>
+                <Item id="Cyan" name="Cian"/>
+                <Item id="Dark Mode Tone" name="Ton mód dorcha"/>
+                <Item id="Date time format:" name="Formáid dáta is ama:"/>
+                <Item id="Default Directory" name="Comhadlann réamhshocraithe"/>
+                <Item id="Delete macro number:" name="Scrios uimhir an mhacra:"/>
+                <Item id="Delete run command number:" name="Scrios uimhir an ordaithe rite:"/>
+                <Item id="Disabled" name="Díchumasaithe"/>
+                <Item id="Don't Save" name="Ná taisc"/>
+                <Item id="Edge Background" name="Cúlra na n-imeall"/>
+                <Item id="Effects..." name="Éifeachtaí..."/>
+                <Item id="Enabled" name="Cumasaithe"/>
+                <Item id="Enter copies, Esc closes" name="Cóipeálann Enter, dúnann Esc"/>
+                <Item id="Export language to:" name="Easpórtáil teanga chuig:"/>
+                <Item id="Export theme to:" name="Easpórtáil téama chuig:"/>
+                <Item id="Export to:" name="Easpórtáil chuig:"/>
+                <Item id="Extended" name="Leathnaithe"/>
+                <Item id="File Dialog" name="Dialóg comhaid"/>
+                <Item id="File Status Check" name="Seiceáil stádais comhaid"/>
+                <Item id="Find in files:" name="Aimsigh i gcomhaid:"/>
+                <Item id="Find in projects:" name="Aimsigh i dtionscadail:"/>
+                <Item id="Find in these results:" name="Aimsigh sna torthaí seo:"/>
+                <Item id="Find:" name="Aimsigh:"/>
+                <Item id="Floating Search" name="Cuardach ar snámh"/>
+                <Item id="Folder:" name="Fillteán:"/>
+                <Item id="Follow the display" name="Lean an taispeáint"/>
+                <Item id="Font Size" name="Méid an chló"/>
+                <Item id="Frame Width" name="Leithead an fhráma"/>
+                <Item id="Go to line:" name="Téigh go líne:"/>
+                <Item id="Grain" name="Gráinne"/>
+                <Item id="Green" name="Glas"/>
+                <Item id="Hash file:" name="Comhad haise:"/>
+                <Item id="Hidden" name="Folaithe"/>
+                <Item id="Hide Menu Bar" name="Folaigh an barra roghchláir"/>
+                <Item id="Hide Status Bar" name="Folaigh an barra stádais"/>
+                <Item id="IME Input" name="Ionchur IME"/>
+                <Item id="Import from:" name="Iompórtáil ó:"/>
+                <Item id="Import language from:" name="Iompórtáil teanga ó:"/>
+                <Item id="Import plugin from:" name="Iompórtáil breiseáin ó:"/>
+                <Item id="Import theme from:" name="Iompórtáil téama ó:"/>
+                <Item id="Indent Using" name="Eangú le"/>
+                <Item id="Inertia" name="Leisciúlacht"/>
+                <Item id="Insert at column:" name="Ionsáigh ag colún:"/>
+                <Item id="Insert numbers:" name="Ionsáigh uimhreacha:"/>
+                <Item id="Keep" name="Coinnigh"/>
+                <Item id="Keystroke FX" name="Éifeachtaí eochairbhuille"/>
+                <Item id="LARGE" name="MÓR"/>
+                <Item id="Language Extensions and Words" name="Síntí agus focail na teanga"/>
+                <Item id="Language Indent Using" name="Eangú teanga le"/>
+                <Item id="Language Tab Width" name="Leithead tabúlóra na teanga"/>
+                <Item id="Language extensions and words:" name="Síntí agus focail na teanga:"/>
+                <Item id="Large File Restriction" name="Srian ar chomhaid mhóra"/>
+                <Item id="Large File Size" name="Méid an chomhaid mhóir"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Lódáil seisiún:"/>
+                <Item id="Menu Bar Buttons" name="Cnaipí an bharra roghchláir"/>
+                <Item id="Minimap" name="Mionléarscáil"/>
+                <Item id="Motion" name="Gluaiseacht"/>
+                <Item id="Multi-Instance" name="Ilsamplaí"/>
+                <Item id="Never" name="Riamh"/>
+                <Item id="New Document: EOL" name="Cáipéis nua: deireadh líne"/>
+                <Item id="New Document: Encoding" name="Cáipéis nua: ionchódú"/>
+                <Item id="New Document: Language" name="Cáipéis nua: teanga"/>
+                <Item id="Off" name="As"/>
+                <Item id="Olive" name="Ológ"/>
+                <Item id="On" name="Ar"/>
+                <Item id="On losing focus" name="Nuair a chailleann sé fócas"/>
+                <Item id="Page Turn" name="Casadh leathanaigh"/>
+                <Item id="Pane Focus Fade" name="Céimniú fócas na bpánú"/>
+                <Item id="Panel Shadows" name="Scáthanna painéal"/>
+                <Item id="Panel Slide" name="Sleamhnú painéal"/>
+                <Item id="Panel Transition" name="Aistriú painéal"/>
+                <Item id="Play macro times (a number or `all`):" name="Seinn an macra méid uaireanta (uimhir nó `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Cén macra le seinm (0 = an taifeadadh):"/>
+                <Item id="Playground" name="Clós súgartha"/>
+                <Item id="Playground After" name="Clós súgartha tar éis"/>
+                <Item id="Plugin Manager" name="Bainisteoir breiseán"/>
+                <Item id="Purge for each search" name="Glan le haghaidh gach cuardaigh"/>
+                <Item id="Purple" name="Corcra"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Líon na gcomhad le déanaí"/>
+                <Item id="Recent Files in Submenu" name="Comhaid le déanaí sa fho-roghchlár"/>
+                <Item id="Red" name="Dearg"/>
+                <Item id="Reload" name="Athlódáil"/>
+                <Item id="Remember Inaccessible Files" name="Cuimhnigh ar chomhaid dhorochtana"/>
+                <Item id="Rename to:" name="Athainmnigh go:"/>
+                <Item id="Replace in files:" name="Ionadaigh i gcomhaid:"/>
+                <Item id="Replace:" name="Ionadaigh:"/>
+                <Item id="Reverse Date Time Order" name="Aisiompaigh ord an dáta is ama"/>
+                <Item id="Run Multiple Macros" name="Rith macraí iolracha"/>
+                <Item id="Run:" name="Rith:"/>
+                <Item id="Save Current Macro" name="Taisc an macra reatha"/>
+                <Item id="Save a copy as:" name="Taisc cóip mar:"/>
+                <Item id="Save all open files?" name="Taisc gach comhad oscailte?"/>
+                <Item id="Save as:" name="Taisc mar:"/>
+                <Item id="Save changes to %s?" name="Taisc na hathruithe ar %s?"/>
+                <Item id="Save session as:" name="Taisc an seisiún mar:"/>
+                <Item id="Save this new file?" name="Taisc an comhad nua seo?"/>
+                <Item id="Scroll After Reload" name="Scrollaigh tar éis athlódála"/>
+                <Item id="Scroll Beyond Last Line" name="Scrollaigh thar an líne dheireanach"/>
+                <Item id="Scroll Motion Blur" name="Doiléiriú gluaiseachta scrollaithe"/>
+                <Item id="Search Depth" name="Doimhneacht cuardaigh"/>
+                <Item id="Search Hidden Folders" name="Cuardaigh fillteáin fholaithe"/>
+                <Item id="Search URL:" name="URL cuardaigh:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Síneadh comhaid seisiúin"/>
+                <Item id="Session file extension:" name="Síneadh comhaid seisiúin:"/>
+                <Item id="Shortcuts" name="Aicearraí"/>
+                <Item id="Shown" name="Taispeánta"/>
+                <Item id="Simple" name="Simplí"/>
+                <Item id="Smart Follows Find Bar" name="Cliste a leanann an barra aimsithe"/>
+                <Item id="Smart Match Case" name="Cliste: cás"/>
+                <Item id="Smart Whole Word" name="Cliste: focal iomlán"/>
+                <Item id="Smooth Menus" name="Roghchláir réidhe"/>
+                <Item id="Smooth Scrolling" name="Scrollaíocht réidh"/>
+                <Item id="Space enables or disables, Esc closes" name="Cumasaíonn nó díchumasaíonn Space, dúnann Esc"/>
+                <Item id="Space shows or hides, Esc closes" name="Taispeánann nó folaíonn Space, dúnann Esc"/>
+                <Item id="Special Effects" name="Éifeachtaí speisialta"/>
+                <Item id="Split on:" name="Scoilt ar:"/>
+                <Item id="Sync Horizontal Scroll" name="Sioncronaigh scrollaíocht chothrománach"/>
+                <Item id="Sync Vertical Scroll" name="Sioncronaigh scrollaíocht ingearach"/>
+                <Item id="System dialog" name="Dialóg an chórais"/>
+                <Item id="Tab Bar" name="Barra na gcluaisíní"/>
+                <Item id="Tab Double Click Closes" name="Dúnann cliceáil dhúbailte ar chluaisín"/>
+                <Item id="Tab Exit On Last" name="Fág ar an gcluaisín deireanach"/>
+                <Item id="Tab Label Length" name="Fad lipéid an chluaisín"/>
+                <Item id="Tab Width" name="Leithead an tabúlóra"/>
+                <Item id="Theme Fade" name="Céimniú téama"/>
+                <Item id="Tilted Panels" name="Painéil chlaonta"/>
+                <Item id="Toolbar" name="Barra uirlisí"/>
+                <Item id="Toolbar Buttons" name="Cnaipí an bharra uirlisí"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter oscail  Esc dún"/>
+                <Item id="Verbose" name="Foclach"/>
+                <Item id="Vertical Edges" name="Imill ingearacha"/>
+                <Item id="Vertical edges:" name="Imill ingearacha:"/>
+                <Item id="Virtual Space" name="Spás fíorúil"/>
+                <Item id="Visual Effects" name="Éifeachtaí amhairc"/>
+                <Item id="Volatile Find" name="Cuardach luaineach"/>
+                <Item id="Window Opacity" name="Teimhneacht na fuinneoige"/>
+                <Item id="Window Scale" name="Scála na fuinneoige"/>
+                <Item id="Word Characters" name="Carachtair fhocail"/>
+                <Item id="Word Wrap: New Documents" name="Fill téacs: cáipéisí nua"/>
+                <Item id="Word characters:" name="Carachtair fhocail:"/>
+                <Item id="Workspace File Extension" name="Síneadh comhaid spáis oibre"/>
+                <Item id="Workspace file extension:" name="Síneadh comhaid spáis oibre:"/>
+                <Item id="Zoom In" name="Súmáil isteach"/>
+                <Item id="Zoom Out" name="Súmáil amach"/>
+                <Item id="bad regex" name="slonn rialta neamhbhailí"/>
+                <Item id="length:" name="fad:"/>
+                <Item id="lines:" name="línte:"/>
+                <Item id="no match" name="níl aon mheaitseáil"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="rónáireamh bogearraí, bí ag súil le ráta fráma níos moille"/>
+                <Item id="the document" name="an cháipéis"/>
             </Main>
         </Menu>
     </Native-Langue>

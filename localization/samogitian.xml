@@ -406,6 +406,224 @@
                 <Item id="Command Line Arguments..." name="Komandu eilutės argumentā..."/>
                 <Item id="Check for Updates..." name="Tėkrītė atnaujėnėmus..."/>
                 <Item id="About Neko++" name="Aple Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s pasėkeitė diskė. Ėš nauja ėškelėtė?"/>
+                <Item id=". matches newline" name=". atėtėnk nauja eilutė"/>
+                <Item id="A GPU-rendered text editor" name="Teksta redaktuorios so GPU atvaizdavėmo"/>
+                <Item id="Allow Auto-completion" name="Lēdė automatėšką pabengėma"/>
+                <Item id="Allow Brace Match" name="Lēdė sklēstu poru atpažėnėma"/>
+                <Item id="Allow Loading Symlinks" name="Lēdė ėškelėtė sėmbuolėnes nūruodas"/>
+                <Item id="Allow Smart Highlighting" name="Lēdė išmanuojė ėšskīrėma"/>
+                <Item id="Always" name="Vėsada"/>
+                <Item id="Always Yes" name="Vėsada ī"/>
+                <Item id="Animations" name="Anėmacėjės"/>
+                <Item id="Append Extension" name="Prėdietė plėtėni"/>
+                <Item id="Ask Before Save All" name="Klaustė prīš ėšsaugont vėska"/>
+                <Item id="Auto-Close Tags" name="Automatuoms žīmiu oždarīms"/>
+                <Item id="Auto-Complete" name="Automatuoms pabengėms"/>
+                <Item id="Auto-Complete: Characters" name="Automatuoms pabengėms: sėmbuolē"/>
+                <Item id="Auto-Complete: From API File" name="Automatuoms pabengėms: ėš API faila"/>
+                <Item id="Auto-Complete: Insert One" name="Automatuoms pabengėms: ėterptė vīna"/>
+                <Item id="Auto-Complete: Inside Words" name="Automatuoms pabengėms: žuodiu vėdorie"/>
+                <Item id="Auto-Complete: Learned Words" name="Automatuoms pabengėms: ėšmuoktė žuodē"/>
+                <Item id="Auto-Complete: List Offers" name="Automatuoms pabengėms: ruodītė sāraša"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Automatuoms pabengėms: pralēstė skaitlius"/>
+                <Item id="Auto-Indent" name="Automatuotė ėtrauka"/>
+                <Item id="Auto-Insert Pairs" name="Automatėšks poru ėterpėms"/>
+                <Item id="Auto-insert pairs:" name="Automatėšks poru ėterpėms:"/>
+                <Item id="Autosave" name="Automatėšks ėšsauguojėms"/>
+                <Item id="Backdrop" name="Fons"/>
+                <Item id="Backdrop Blur" name="Fona somaišīms"/>
+                <Item id="Backspace Unindents" name="Backspace mažėn ėtrauka"/>
+                <Item id="Backup directory:" name="Atgautėniu kuopėju mapė:"/>
+                <Item id="Backup on Save" name="Atgautėnė kuopėjė ėšsaugont"/>
+                <Item id="Black" name="Jouda"/>
+                <Item id="Blank Page At Startup" name="Tuščios poslapis paleidont"/>
+                <Item id="Blink Rate" name="Mėrkčiuojėma tonkoms"/>
+                <Item id="Blue" name="Mielīna"/>
+                <Item id="Buffer Cross-Fade" name="Buferiu sorėmtėnis zgosėms"/>
+                <Item id="Built-in browser" name="Ėdietuojė naršīklė"/>
+                <Item id="CRT Scanlines" name="CRT nuskaitīma lėnėjės"/>
+                <Item id="Caret Glow" name="Žīmėklė švītiejėms"/>
+                <Item id="Caret Width" name="Žīmėklė platoms"/>
+                <Item id="Character code:" name="Sėmbuolė kuods:"/>
+                <Item id="Chrome Opacity" name="Sāsajas napėršviečiamoms"/>
+                <Item id="Clear Marks" name="Ėšvalītė žīmės"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Nukuopėjuota"/>
+                <Item id="Current Line Indicator" name="Dabartėnės eilutės ruodīklis"/>
+                <Item id="Custom Backup Directory" name="Sava atgautėniu kuopėju mapė"/>
+                <Item id="Custom Date Time Format" name="Savas datas ė čiesa fuormats"/>
+                <Item id="Customized" name="Pritaikīta"/>
+                <Item id="Cyan" name="Torkėza"/>
+                <Item id="Dark Mode Tone" name="Tomsė̄jė rėžėma tuonis"/>
+                <Item id="Date time format:" name="Datas ė čiesa fuormats:"/>
+                <Item id="Default Directory" name="Numatītuojė mapė"/>
+                <Item id="Delete macro number:" name="Trėnama makra numeris:"/>
+                <Item id="Delete run command number:" name="Trėnamas vīkdīma kuomandas numeris:"/>
+                <Item id="Direction" name="Krīptės"/>
+                <Item id="Disabled" name="Oždrausta"/>
+                <Item id="Don't Save" name="Nė ėšsauguotė"/>
+                <Item id="Down" name="Žemīn"/>
+                <Item id="Edge Background" name="Krašta fons"/>
+                <Item id="Effects..." name="Efektā..."/>
+                <Item id="Enabled" name="Lēsta"/>
+                <Item id="Enter copies, Esc closes" name="Enter kuopėjuo, Esc oždaruo"/>
+                <Item id="Export language to:" name="Ėšportoutė kalba i:"/>
+                <Item id="Export theme to:" name="Ėšportoutė tema i:"/>
+                <Item id="Export to:" name="Ėšportoutė i:"/>
+                <Item id="Extended" name="Praplėsts"/>
+                <Item id="File Dialog" name="Faila dialogos"/>
+                <Item id="File Status Check" name="Faila būklės tėkrėnėms"/>
+                <Item id="Find in files:" name="Ėiškuotė failūs:"/>
+                <Item id="Find in projects:" name="Ėiškuotė pruojektūs:"/>
+                <Item id="Find in these results:" name="Ėiškuotė šėtūs rezultatūs:"/>
+                <Item id="Find:" name="Ėiškuotė:"/>
+                <Item id="Floating Search" name="Plaukiuojėntė paėiška"/>
+                <Item id="Folder:" name="Mapė:"/>
+                <Item id="Follow the display" name="Sekti ekrana"/>
+                <Item id="Font Size" name="Šrėfta dėdoms"/>
+                <Item id="Frame Width" name="Rėma platoms"/>
+                <Item id="Go to line:" name="Ė̄tė i eilutė:"/>
+                <Item id="Grain" name="Grūduotoms"/>
+                <Item id="Green" name="Žalė"/>
+                <Item id="Hash file:" name="Faila maiša:"/>
+                <Item id="Hidden" name="Pasklīpts"/>
+                <Item id="Hide Menu Bar" name="Slēptė meniu juosta"/>
+                <Item id="Hide Status Bar" name="Slēptė būklės juosta"/>
+                <Item id="IME Input" name="Ėvėdėms par IME"/>
+                <Item id="Import from:" name="Ėmportoutė ėš:"/>
+                <Item id="Import language from:" name="Ėmportoutė kalba ėš:"/>
+                <Item id="Import plugin from:" name="Ėmportoutė prieda ėš:"/>
+                <Item id="Import theme from:" name="Ėmportoutė tema ėš:"/>
+                <Item id="In selection" name="Pažīmietamė"/>
+                <Item id="Indent Using" name="Ėtrauka so"/>
+                <Item id="Inertia" name="Inercėjė"/>
+                <Item id="Insert at column:" name="Ėterptė stolpelie:"/>
+                <Item id="Insert numbers:" name="Ėterptė numerius:"/>
+                <Item id="Keep" name="Paliktė"/>
+                <Item id="Keystroke FX" name="Klavėšu efektā"/>
+                <Item id="LARGE" name="DĖDLIS"/>
+                <Item id="Language Extensions and Words" name="Kalbuos plėtėnē ė žuodē"/>
+                <Item id="Language Indent Using" name="Kalbuos ėtrauka so"/>
+                <Item id="Language Tab Width" name="Kalbuos tabuliavėma platoms"/>
+                <Item id="Language extensions and words:" name="Kalbuos plėtėnē ė žuodē:"/>
+                <Item id="Large File Restriction" name="Dėdliu failu apribuojėms"/>
+                <Item id="Large File Size" name="Dėdliuo faila dėdoms"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Ėškelėtė sesėjė:"/>
+                <Item id="Mark" name="Pažīmietė"/>
+                <Item id="Menu Bar Buttons" name="Meniu juostas knuopkės"/>
+                <Item id="Minimap" name="Mėnė-žemielapis"/>
+                <Item id="Motion" name="Kustiejėms"/>
+                <Item id="Multi-Instance" name="Kelė egzėmpliuorē"/>
+                <Item id="Never" name="Niekad"/>
+                <Item id="New Document: EOL" name="Naus dokuments: eilutės pabongā"/>
+                <Item id="New Document: Encoding" name="Naus dokuments: kuoduotė"/>
+                <Item id="New Document: Language" name="Naus dokuments: kalba"/>
+                <Item id="No" name="Nė"/>
+                <Item id="None" name="Niekā"/>
+                <Item id="Normal" name="Ėprasta"/>
+                <Item id="Off" name="Ėšjongta"/>
+                <Item id="Olive" name="Alīvėnė"/>
+                <Item id="On" name="Ėjongta"/>
+                <Item id="On losing focus" name="Kumet nā fuokusa"/>
+                <Item id="Open:" name="Atdarītė:"/>
+                <Item id="Page Turn" name="Poslapė vertėms"/>
+                <Item id="Pane Focus Fade" name="Panielė fuokusa zgosėms"/>
+                <Item id="Panel Shadows" name="Panieliu šešielē"/>
+                <Item id="Panel Slide" name="Panieliu pastūmėms"/>
+                <Item id="Panel Transition" name="Panieliu perėjėms"/>
+                <Item id="Play macro times (a number or `all`):" name="Makra paleidėmu skaitlios (skaitlios aba `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Koki makra paleistė (0 = ėrašos):"/>
+                <Item id="Playground" name="Bandīmu aikštelė"/>
+                <Item id="Playground After" name="Bandīmu aikštelė puo"/>
+                <Item id="Plugin Manager" name="Priedu tvarkīklė"/>
+                <Item id="Preferences" name="Nustatīmā"/>
+                <Item id="Purple" name="Violetėnė"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Naujausiu failu skaitlios"/>
+                <Item id="Recent Files in Submenu" name="Naujausė failā padmeniuo"/>
+                <Item id="Red" name="Rauduona"/>
+                <Item id="Reload" name="Ėš nauja ėškelėtė"/>
+                <Item id="Remember Inaccessible Files" name="Atmintė neprieinamus failus"/>
+                <Item id="Rename to:" name="Pavadėntė i:"/>
+                <Item id="Replace All in All Opened Documents" name="Keistė vėsus vėsiūs atėdarītūs dokumentūs"/>
+                <Item id="Replace in files:" name="Keistė failūs:"/>
+                <Item id="Replace:" name="Keistė:"/>
+                <Item id="Reverse Date Time Order" name="Atvėrkštėnė datas ė čiesa tvarka"/>
+                <Item id="Run Multiple Macros" name="Paleistė kelis makrus"/>
+                <Item id="Run:" name="Vīkdītė:"/>
+                <Item id="Save Current Macro" name="Ėšsauguotė dabartėni makra"/>
+                <Item id="Save a copy as:" name="Ėšsauguotė kuopėjė kāp:"/>
+                <Item id="Save all open files?" name="Ėšsauguotė vėsus atėdarītus failus?"/>
+                <Item id="Save as:" name="Ėšsauguotė kāp:"/>
+                <Item id="Save changes to %s?" name="Ėšsauguotė pakeitėmus %s?"/>
+                <Item id="Save session as:" name="Ėšsauguotė sesėjė kāp:"/>
+                <Item id="Save this new file?" name="Ėšsauguotė šėta nauja faila?"/>
+                <Item id="Scroll After Reload" name="Slėnktė puo ėškelėma"/>
+                <Item id="Scroll Beyond Last Line" name="Slėnktė ož paskotėnės eilutės"/>
+                <Item id="Scroll Motion Blur" name="Slėnkėma kustiejėma somaišīms"/>
+                <Item id="Search Depth" name="Paėiškuos gėloms"/>
+                <Item id="Search Hidden Folders" name="Ėiškuotė pasklīptūs mapies"/>
+                <Item id="Search Mode" name="Paėiškuos rėžėms"/>
+                <Item id="Search URL:" name="Paėiškuos URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Sesėjės faila plėtėnīs"/>
+                <Item id="Session file extension:" name="Sesėjės faila plėtėnīs:"/>
+                <Item id="Shortcuts" name="Spartė̄jē klavėšā"/>
+                <Item id="Shown" name="Ruoduoms"/>
+                <Item id="Simple" name="Paprasts"/>
+                <Item id="Smart Follows Find Bar" name="Ėšmanosės ėšskīrėms seka paėiškuos juosta"/>
+                <Item id="Smart Highlighting" name="Ėšmanosės ėšskīrėms"/>
+                <Item id="Smart Match Case" name="Ėšmanosės raidies dėdoma atėtėkėms"/>
+                <Item id="Smart Whole Word" name="Ėšmanosės vėss žuodis"/>
+                <Item id="Smooth Menus" name="Gludē meniu"/>
+                <Item id="Smooth Scrolling" name="Glodos slėnkėms"/>
+                <Item id="Space enables or disables, Esc closes" name="Space ėjong aba ėšjong, Esc oždaruo"/>
+                <Item id="Space shows or hides, Esc closes" name="Space ruoda aba slēp, Esc oždaruo"/>
+                <Item id="Special Effects" name="Specēlė̄jė efektā"/>
+                <Item id="Split on:" name="Padalintė palē:"/>
+                <Item id="Sync Horizontal Scroll" name="Sinchronėzoutė gulsči slėnkėma"/>
+                <Item id="Sync Vertical Scroll" name="Sinchronėzoutė statmėni slėnkėma"/>
+                <Item id="System dialog" name="Sėstemas dialogos"/>
+                <Item id="Tab Bar" name="Korteliu juosta"/>
+                <Item id="Tab Double Click Closes" name="Dvėgobs spūsteliejėms ont kortelės oždaruo"/>
+                <Item id="Tab Exit On Last" name="Ėšētė oždaront paskotėnė kortelė"/>
+                <Item id="Tab Label Length" name="Kortelės pavadėnėma ėlgoms"/>
+                <Item id="Tab Width" name="Tabuliavėma platoms"/>
+                <Item id="Theme Fade" name="Temas zgosėms"/>
+                <Item id="Tilted Panels" name="Palinkė̄ panielē"/>
+                <Item id="Toolbar" name="Īrankiu juosta"/>
+                <Item id="Toolbar Buttons" name="Īrankiu juostas knuopkės"/>
+                <Item id="Transparency" name="Pėršviečiamoms"/>
+                <Item id="Up" name="Aukštīn"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter atdaruo  Esc oždaruo"/>
+                <Item id="Update Silently" name="Atnaujintė tīlē"/>
+                <Item id="Verbose" name="Ėšsamē"/>
+                <Item id="Vertical Edges" name="Statmėnė kraštā"/>
+                <Item id="Vertical edges:" name="Statmėnė kraštā:"/>
+                <Item id="Virtual Space" name="Vėrtualė̄jė erdvė"/>
+                <Item id="Visual Effects" name="Vėzoalė̄jė efektā"/>
+                <Item id="Volatile Find" name="Nestabėlė paėiška"/>
+                <Item id="Window Opacity" name="Luonga napėršviečiamoms"/>
+                <Item id="Window Scale" name="Luonga mastelis"/>
+                <Item id="Word Characters" name="Žuodė sėmbuolē"/>
+                <Item id="Word Wrap: New Documents" name="Žuodiu līnėjėms: naujė dokumentā"/>
+                <Item id="Word characters:" name="Žuodė sėmbuolē:"/>
+                <Item id="Workspace File Extension" name="Darba vėitas faila plėtėnīs"/>
+                <Item id="Workspace file extension:" name="Darba vėitas faila plėtėnīs:"/>
+                <Item id="Yes" name="Ī"/>
+                <Item id="Yes to All" name="Ī vėsiem"/>
+                <Item id="Zoom In" name="Didintė masti"/>
+                <Item id="Zoom Out" name="Mažintė masti"/>
+                <Item id="bad regex" name="bluogs regolērosės ėšraišks"/>
+                <Item id="length:" name="ėlgoms:"/>
+                <Item id="lines:" name="eilutės:"/>
+                <Item id="no match" name="nā atėtėkėmu"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="pruogramėnis atvaizdavėms, laukitės mažesnė kadru dažnė"/>
+                <Item id="the document" name="dokuments"/>
             </Main>
         </Menu>
     </Native-Langue>

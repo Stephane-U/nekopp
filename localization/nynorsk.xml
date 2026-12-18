@@ -172,7 +172,7 @@
                 <Item id="Replace" name="Bytt ut med..."/>
                 <Item id="Replace All" name="Bytt ut alle"/>
                 <Item id="Find" name="Søk..."/>
-                <Item id="Edit..." name="Rediger"/>
+                <Item id="Edit..." name="Rediger..."/>
                 <Item id="Preferences" name="Allment..."/>
                 <Item id="Count" name="Ordtelling"/>
                 <Item id="Find All in Current Document" name="Søk etter alle i aktivt dokument"/>
@@ -423,6 +423,210 @@
                 <Item id="Command Line Arguments..." name="Argument på kommandolinja..."/>
                 <Item id="Check for Updates..." name="Sjå etter oppdateringar..."/>
                 <Item id="About Neko++" name="Om Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s er endra på disken. Last inn på nytt?"/>
+                <Item id=". matches newline" name=". matchar linjeskift"/>
+                <Item id="A GPU-rendered text editor" name="Ein teksthandsamar som teiknar av GPU-en"/>
+                <Item id="Allow Auto-completion" name="Tillat autofullføring"/>
+                <Item id="Allow Brace Match" name="Tillat paring av klammer"/>
+                <Item id="Allow Loading Symlinks" name="Tillat lasting av symbolske lenkjer"/>
+                <Item id="Allow Smart Highlighting" name="Tillat smart framheving"/>
+                <Item id="Always Yes" name="Alltid ja"/>
+                <Item id="Animations" name="Animasjonar"/>
+                <Item id="Append Extension" name="Legg til filending"/>
+                <Item id="Ask Before Save All" name="Spør før alt blir lagra"/>
+                <Item id="Auto-Close Tags" name="Autolukk taggar"/>
+                <Item id="Auto-Complete" name="Autofullfør"/>
+                <Item id="Auto-Complete: Characters" name="Autofullfør: teikn"/>
+                <Item id="Auto-Complete: From API File" name="Autofullfør: frå API-fil"/>
+                <Item id="Auto-Complete: Insert One" name="Autofullfør: set inn éin"/>
+                <Item id="Auto-Complete: Inside Words" name="Autofullfør: inne i ord"/>
+                <Item id="Auto-Complete: Learned Words" name="Autofullfør: innlærte ord"/>
+                <Item id="Auto-Complete: List Offers" name="Autofullfør: liste med forslag"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Autofullfør: hopp over tal"/>
+                <Item id="Auto-Indent" name="Autoinnrykk"/>
+                <Item id="Auto-Insert Pairs" name="Autosett inn par"/>
+                <Item id="Auto-insert pairs:" name="Set inn par automatisk:"/>
+                <Item id="Autosave" name="Autolagring"/>
+                <Item id="Backdrop" name="Kulisse"/>
+                <Item id="Backdrop Blur" name="Uskarp kulisse"/>
+                <Item id="Backspace Unindents" name="Backspace fjernar innrykk"/>
+                <Item id="Backup directory:" name="Mappe for tryggingskopi:"/>
+                <Item id="Black" name="Svart"/>
+                <Item id="Blank Page At Startup" name="Tom side ved oppstart"/>
+                <Item id="Blink Rate" name="Blinkefrekvens"/>
+                <Item id="Blue" name="Blå"/>
+                <Item id="Buffer Cross-Fade" name="Kryssuttoning av buffer"/>
+                <Item id="Built-in browser" name="Innebygd nettlesar"/>
+                <Item id="CRT Scanlines" name="CRT-skanlinjer"/>
+                <Item id="Caret Glow" name="Markørglød"/>
+                <Item id="Caret Width" name="Markørbreidd"/>
+                <Item id="Character code:" name="Teiknkode:"/>
+                <Item id="Chrome Opacity" name="Gjennomsyn av grensesnittet"/>
+                <Item id="Clear Marks" name="Fjern merke"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Kopiert"/>
+                <Item id="Current Line Indicator" name="Indikator for aktiv linje"/>
+                <Item id="Custom Date Time Format" name="Eige dato- og klokkeslettformat"/>
+                <Item id="Customized" name="Tilpassa"/>
+                <Item id="Cyan" name="Turkis"/>
+                <Item id="Dark Mode Tone" name="Tone i mørk modus"/>
+                <Item id="Date time format:" name="Dato- og klokkeslettformat:"/>
+                <Item id="Default Directory" name="Standardmappe"/>
+                <Item id="Delete macro number:" name="Slett makro nummer:"/>
+                <Item id="Delete run command number:" name="Slett køyringskommando nummer:"/>
+                <Item id="Disabled" name="Slått av"/>
+                <Item id="Don't Save" name="Ikkje lagre"/>
+                <Item id="Edge Background" name="Bakgrunn for kantar"/>
+                <Item id="Effects..." name="Effektar..."/>
+                <Item id="Enabled" name="Slått på"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopierer, Esc lukkar"/>
+                <Item id="Export language to:" name="Eksporter språk til:"/>
+                <Item id="Export theme to:" name="Eksporter tema til:"/>
+                <Item id="Export to:" name="Eksporter til:"/>
+                <Item id="Extended" name="Utvida"/>
+                <Item id="File Dialog" name="Fildialog"/>
+                <Item id="File Status Check" name="Statuskontroll for fil"/>
+                <Item id="Find in files:" name="Søk i filer:"/>
+                <Item id="Find in projects:" name="Søk i prosjekt:"/>
+                <Item id="Find in these results:" name="Søk i desse resultata:"/>
+                <Item id="Find:" name="Søk:"/>
+                <Item id="Floating Search" name="Flytande søk"/>
+                <Item id="Folder:" name="Mappe:"/>
+                <Item id="Follow the display" name="Følg visinga"/>
+                <Item id="Font Size" name="Skriftstorleik"/>
+                <Item id="Frame Width" name="Rammebreidd"/>
+                <Item id="Go to line:" name="Gå til linje:"/>
+                <Item id="Grain" name="Korn"/>
+                <Item id="Green" name="Grøn"/>
+                <Item id="Hash file:" name="Hash-fil:"/>
+                <Item id="Hidden" name="Skjult"/>
+                <Item id="Hide Menu Bar" name="Skjul menylinja"/>
+                <Item id="Hide Status Bar" name="Skjul statuslinja"/>
+                <Item id="IME Input" name="IME-inndata"/>
+                <Item id="Import from:" name="Importer frå:"/>
+                <Item id="Import language from:" name="Importer språk frå:"/>
+                <Item id="Import plugin from:" name="Importer programtillegg frå:"/>
+                <Item id="Import theme from:" name="Importer tema frå:"/>
+                <Item id="Indent Using" name="Innrykk med"/>
+                <Item id="Inertia" name="Tregleik"/>
+                <Item id="Insert at column:" name="Set inn ved kolonne:"/>
+                <Item id="Insert numbers:" name="Set inn tal:"/>
+                <Item id="Keep" name="Behald"/>
+                <Item id="Keystroke FX" name="Tastetrykkseffektar"/>
+                <Item id="LARGE" name="STOR"/>
+                <Item id="Language Extensions and Words" name="Språkendingar og ord"/>
+                <Item id="Language Indent Using" name="Språkinnrykk med"/>
+                <Item id="Language Tab Width" name="Tabbreidd for språk"/>
+                <Item id="Language extensions and words:" name="Språkendingar og ord:"/>
+                <Item id="Large File Restriction" name="Grense for store filer"/>
+                <Item id="Large File Size" name="Storleik for store filer"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Last inn økt:"/>
+                <Item id="Mark" name="Merk"/>
+                <Item id="Menu Bar Buttons" name="Knappar i menylinja"/>
+                <Item id="Minimap" name="Minikart"/>
+                <Item id="Motion" name="Rørsle"/>
+                <Item id="Multi-Instance" name="Fleire instansar"/>
+                <Item id="Never" name="Aldri"/>
+                <Item id="New Document: EOL" name="Nytt dokument: linjeskift"/>
+                <Item id="New Document: Encoding" name="Nytt dokument: teiknkoding"/>
+                <Item id="New Document: Language" name="Nytt dokument: språk"/>
+                <Item id="No" name="Nei"/>
+                <Item id="Normal" name="Vanleg"/>
+                <Item id="Off" name="Av"/>
+                <Item id="Olive" name="Oliv"/>
+                <Item id="On" name="På"/>
+                <Item id="Open:" name="Opne:"/>
+                <Item id="Page Turn" name="Sidevending"/>
+                <Item id="Pane Focus Fade" name="Uttoning av panefokus"/>
+                <Item id="Panel Shadows" name="Panelskuggar"/>
+                <Item id="Panel Slide" name="Panelgliding"/>
+                <Item id="Panel Transition" name="Panelovergang"/>
+                <Item id="Play macro times (a number or `all`):" name="Spel makro kor mange gonger (eit tal eller `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Kva makro skal spelast (0 = opptakinga):"/>
+                <Item id="Playground" name="Leikeplass"/>
+                <Item id="Playground After" name="Leikeplass etter"/>
+                <Item id="Plugin Manager" name="Programtilleggshandsamar"/>
+                <Item id="Purple" name="Lilla"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Tal på nylege filer"/>
+                <Item id="Recent Files in Submenu" name="Nylege filer i undermeny"/>
+                <Item id="Red" name="Raud"/>
+                <Item id="Reload" name="Last inn på nytt"/>
+                <Item id="Remember Inaccessible Files" name="Hugs utilgjengelege filer"/>
+                <Item id="Rename to:" name="Gi nytt namn:"/>
+                <Item id="Replace in files:" name="Bytt ut i filer:"/>
+                <Item id="Replace:" name="Bytt ut:"/>
+                <Item id="Reverse Date Time Order" name="Snu dato- og klokkeslettrekkjefølgja"/>
+                <Item id="Run Multiple Macros" name="Køyr fleire makroar"/>
+                <Item id="Run:" name="Køyr:"/>
+                <Item id="Save Current Macro" name="Lagre gjeldande makro"/>
+                <Item id="Save a copy as:" name="Lagre ein kopi som:"/>
+                <Item id="Save all open files?" name="Lagre alle opne filer?"/>
+                <Item id="Save as:" name="Lagre som:"/>
+                <Item id="Save changes to %s?" name="Lagre endringar i %s?"/>
+                <Item id="Save session as:" name="Lagre økt som:"/>
+                <Item id="Save this new file?" name="Lagre denne nye fila?"/>
+                <Item id="Scroll After Reload" name="Rull etter innlasting"/>
+                <Item id="Scroll Beyond Last Line" name="Rull forbi siste linje"/>
+                <Item id="Scroll Motion Blur" name="Rørsleuskarpheit ved rulling"/>
+                <Item id="Search Depth" name="Søkedjupn"/>
+                <Item id="Search Hidden Folders" name="Søk i skjulte mapper"/>
+                <Item id="Search URL:" name="Søkje-URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Filending for økt"/>
+                <Item id="Session file extension:" name="Filending for økt:"/>
+                <Item id="Shortcuts" name="Snarvegar"/>
+                <Item id="Shown" name="Vist"/>
+                <Item id="Simple" name="Enkel"/>
+                <Item id="Smart Follows Find Bar" name="Smart følgjer søkelinja"/>
+                <Item id="Smart Highlighting" name="Smart framheving"/>
+                <Item id="Smart Match Case" name="Smart: store og små bokstavar"/>
+                <Item id="Smart Whole Word" name="Smart: heilt ord"/>
+                <Item id="Smooth Menus" name="Jamne menyar"/>
+                <Item id="Smooth Scrolling" name="Jamn rulling"/>
+                <Item id="Space enables or disables, Esc closes" name="Space slår på eller av, Esc lukkar"/>
+                <Item id="Space shows or hides, Esc closes" name="Space viser eller skjuler, Esc lukkar"/>
+                <Item id="Special Effects" name="Spesialeffektar"/>
+                <Item id="Split on:" name="Del på:"/>
+                <Item id="Sync Horizontal Scroll" name="Synkroniser vassrett rulling"/>
+                <Item id="Sync Vertical Scroll" name="Synkroniser loddrett rulling"/>
+                <Item id="System dialog" name="Systemdialog"/>
+                <Item id="Tab Bar" name="Fanelinje"/>
+                <Item id="Tab Double Click Closes" name="Dobbeltklikk på fane lukkar"/>
+                <Item id="Tab Exit On Last" name="Avslutt på siste fane"/>
+                <Item id="Tab Label Length" name="Lengd på fanetekst"/>
+                <Item id="Tab Width" name="Tabulatorbreidd"/>
+                <Item id="Theme Fade" name="Temaovergang"/>
+                <Item id="Tilted Panels" name="Skeive panel"/>
+                <Item id="Toolbar" name="Verktøylinje"/>
+                <Item id="Toolbar Buttons" name="Knappar i verktøylinja"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter opne  Esc lukke"/>
+                <Item id="Verbose" name="Omstendeleg"/>
+                <Item id="Vertical Edges" name="Loddrette kantar"/>
+                <Item id="Vertical edges:" name="Loddrette kantar:"/>
+                <Item id="Virtual Space" name="Virtuelt rom"/>
+                <Item id="Visual Effects" name="Visuelle effektar"/>
+                <Item id="Volatile Find" name="Flyktig søk"/>
+                <Item id="Window Opacity" name="Gjennomsyn av vindauget"/>
+                <Item id="Window Scale" name="Vindaugsskala"/>
+                <Item id="Word Characters" name="Ordeikn"/>
+                <Item id="Word Wrap: New Documents" name="Bryt tekst: nye dokument"/>
+                <Item id="Word characters:" name="Ordeikn:"/>
+                <Item id="Workspace File Extension" name="Filending for arbeidsområde"/>
+                <Item id="Workspace file extension:" name="Filending for arbeidsområde:"/>
+                <Item id="Yes" name="Ja"/>
+                <Item id="Yes to All" name="Ja til alle"/>
+                <Item id="Zoom In" name="Forstørr"/>
+                <Item id="Zoom Out" name="Forminsk"/>
+                <Item id="bad regex" name="ugyldig regulært uttrykk"/>
+                <Item id="length:" name="lengd:"/>
+                <Item id="lines:" name="linjer:"/>
+                <Item id="no match" name="ingen treff"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="programvarerendring, vent ein lågare biletfrekvens"/>
+                <Item id="the document" name="dokumentet"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -421,6 +421,211 @@
                 <Item id="Command Line Arguments..." name="ئارگیومێنتەکانی هێڵی فەرمان..."/>
                 <Item id="Check for Updates..." name="پشکنین بۆ نوێکردنەوەکان..."/>
                 <Item id="About Neko++" name="دەربارەی Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s لە دیسک گۆڕدرا. دووبارە باربکرێتەوە؟"/>
+                <Item id="A GPU-rendered text editor" name="دەستکاریکەرێکی نووسین کە بە GPU پیشان دەدرێت"/>
+                <Item id="Allow Auto-completion" name="ڕێگەدان بە تەواوکردنی خۆکار"/>
+                <Item id="Allow Brace Match" name="ڕێگەدان بە گونجانی کەوانە"/>
+                <Item id="Allow Loading Symlinks" name="ڕێگەدان بە بارکردنی بەستەرە هێماییەکان"/>
+                <Item id="Allow Smart Highlighting" name="ڕێگەدان بە تیشکخستنی زیرەک"/>
+                <Item id="Always Yes" name="هەمیشە بەڵێ"/>
+                <Item id="Animations" name="جووڵەکان"/>
+                <Item id="Append Extension" name="زیادکردنی پاشگر"/>
+                <Item id="Ask Before Save All" name="پرسیار پێش پاشەکەوتکردنی هەموو"/>
+                <Item id="Auto-Close Tags" name="داخستنی خۆکاری تاگەکان"/>
+                <Item id="Auto-Complete" name="تەواوکردنی خۆکار"/>
+                <Item id="Auto-Complete: Characters" name="تەواوکردنی خۆکار: پیتەکان"/>
+                <Item id="Auto-Complete: From API File" name="تەواوکردنی خۆکار: لە پەڕگەی API"/>
+                <Item id="Auto-Complete: Insert One" name="تەواوکردنی خۆکار: دانانی یەک"/>
+                <Item id="Auto-Complete: Inside Words" name="تەواوکردنی خۆکار: لەناو وشەکان"/>
+                <Item id="Auto-Complete: Learned Words" name="تەواوکردنی خۆکار: وشە فێربووەکان"/>
+                <Item id="Auto-Complete: List Offers" name="تەواوکردنی خۆکار: پێشکەشەکانی لیست"/>
+                <Item id="Auto-Complete: Skip Numbers" name="تەواوکردنی خۆکار: بازدان لە ژمارەکان"/>
+                <Item id="Auto-Indent" name="پاشکشانی خۆکار"/>
+                <Item id="Auto-Insert Pairs" name="دانانی جووتەکان بە خۆکاری"/>
+                <Item id="Auto-insert pairs:" name="جووتەکانی دانراو بە خۆکاری:"/>
+                <Item id="Autosave" name="پاشەکەوتکردنی خۆکار"/>
+                <Item id="Backdrop" name="پاشبنەما"/>
+                <Item id="Backdrop Blur" name="تەمومژاوی پاشبنەما"/>
+                <Item id="Backspace Unindents" name="Backspace پاشکشان دەسڕێتەوە"/>
+                <Item id="Backup directory:" name="بوخچەی پاڵپشت:"/>
+                <Item id="Black" name="ڕەش"/>
+                <Item id="Blank Page At Startup" name="لاپەڕەی بەتاڵ لە دەستپێک"/>
+                <Item id="Blink Rate" name="خێرایی چاوشکاندن"/>
+                <Item id="Blue" name="شین"/>
+                <Item id="Buffer Cross-Fade" name="کاڵبوونەوەی ئاڵوگۆڕی بافر"/>
+                <Item id="Built-in browser" name="وێبگەڕی ناوخۆیی"/>
+                <Item id="CRT Scanlines" name="هێڵەکانی سکانکردنی CRT"/>
+                <Item id="Caret Glow" name="درەوشانەوەی نیشانە"/>
+                <Item id="Caret Width" name="پانی نیشانە"/>
+                <Item id="Character code:" name="کۆدی پیت:"/>
+                <Item id="Chrome Opacity" name="نەڕوونی چوارچێوەی پەنجەرە"/>
+                <Item id="Clear Marks" name="سڕینەوەی نیشانەکان"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="لەبەرگیرایەوە"/>
+                <Item id="Current Line Indicator" name="نیشانەدەری هێلی ئێستا"/>
+                <Item id="Custom Backup Directory" name="بوخچەی پاڵپشتی تایبەت"/>
+                <Item id="Custom Date Time Format" name="شێوازی تایبەتی ڕێکەوت و کات"/>
+                <Item id="Customized" name="تایبەت"/>
+                <Item id="Cyan" name="شینەکەسەوز"/>
+                <Item id="Dark Mode Tone" name="تۆنی دۆخی تاریک"/>
+                <Item id="Date time format:" name="شێوازی ڕێکەوت و کات:"/>
+                <Item id="Default Directory" name="بوخچەی بنەڕەتی"/>
+                <Item id="Delete macro number:" name="ژمارەی ماکرۆی سڕینەوە:"/>
+                <Item id="Delete run command number:" name="ژمارەی فەرمانی جێبەجێکردنی سڕینەوە:"/>
+                <Item id="Disabled" name="ناچالاک"/>
+                <Item id="Don't Save" name="پاشەکەوت مەکە"/>
+                <Item id="Edge Background" name="پاشبنەمای لێوار"/>
+                <Item id="Effects..." name="کاریگەرییەکان..."/>
+                <Item id="Enabled" name="چالاک"/>
+                <Item id="Enter copies, Esc closes" name="Enter لەبەر دەگرێتەوە، Esc دەداخێت"/>
+                <Item id="Export language to:" name="هەناردەکردنی زمان بۆ:"/>
+                <Item id="Export theme to:" name="هەناردەکردنی ڕووکار بۆ:"/>
+                <Item id="Export to:" name="هەناردەکردن بۆ:"/>
+                <Item id="Extended" name="فراوانکراو"/>
+                <Item id="File Dialog" name="دیالۆگی پەڕگە"/>
+                <Item id="File Status Check" name="پشکنینی دۆخی پەڕگە"/>
+                <Item id="Find in files:" name="گەڕان لە پەڕگەکان:"/>
+                <Item id="Find in projects:" name="گەڕان لە پڕۆژەکان:"/>
+                <Item id="Find in these results:" name="گەڕان لەم ئەنجامانە:"/>
+                <Item id="Find:" name="گەڕان:"/>
+                <Item id="Floating Search" name="گەڕانی سەرخستە"/>
+                <Item id="Folder:" name="بوخچە:"/>
+                <Item id="Follow the display" name="شوێنکەوتنی پیشاندەر"/>
+                <Item id="Font Size" name="قەبارەی فۆنت"/>
+                <Item id="Frame Width" name="پانی چوارچێوە"/>
+                <Item id="Go to line:" name="چوون بۆ هێل:"/>
+                <Item id="Grain" name="دانه"/>
+                <Item id="Green" name="سەوز"/>
+                <Item id="Hash file:" name="پەڕگەی هاش:"/>
+                <Item id="Hidden" name="شاراوە"/>
+                <Item id="Hide Menu Bar" name="شاردنەوەی شریتی مێنیو"/>
+                <Item id="Hide Status Bar" name="شاردنەوەی شریتی دۆخ"/>
+                <Item id="IME Input" name="داخڵکردنی IME"/>
+                <Item id="Import from:" name="هاوردەکردن لە:"/>
+                <Item id="Import language from:" name="هاوردەکردنی زمان لە:"/>
+                <Item id="Import plugin from:" name="هاوردەکردنی پێوەکراو لە:"/>
+                <Item id="Import theme from:" name="هاوردەکردنی ڕووکار لە:"/>
+                <Item id="Indent Using" name="پاشکشان بە"/>
+                <Item id="Inertia" name="سستی"/>
+                <Item id="Insert at column:" name="دانان لە ستوونی:"/>
+                <Item id="Insert numbers:" name="دانانی ژمارەکان:"/>
+                <Item id="Keep" name="هێشتنەوە"/>
+                <Item id="Keystroke FX" name="کاریگەریی لێدانی کلیلەکان"/>
+                <Item id="LARGE" name="گەورە"/>
+                <Item id="Language Extensions and Words" name="پاشگرەکان و وشەکانی زمان"/>
+                <Item id="Language Indent Using" name="پاشکشانی زمان بە"/>
+                <Item id="Language Tab Width" name="پانی تابی زمان"/>
+                <Item id="Language extensions and words:" name="پاشگرەکان و وشەکانی زمان:"/>
+                <Item id="Large File Restriction" name="سنووری پەڕگەی گەورە"/>
+                <Item id="Large File Size" name="قەبارەی پەڕگەی گەورە"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="بارکردنی دانیشتن:"/>
+                <Item id="Menu Bar Buttons" name="دوگمەکانی شریتی مێنیو"/>
+                <Item id="Minimap" name="نەخشەی بچووک"/>
+                <Item id="Motion" name="جووڵە"/>
+                <Item id="Multi-Instance" name="فرە نموونە"/>
+                <Item id="Never" name="هەرگیز"/>
+                <Item id="New Document: EOL" name="بەڵگەنامەی نوێ: کۆتایی هێل"/>
+                <Item id="New Document: Encoding" name="بەڵگەنامەی نوێ: کۆدکردن"/>
+                <Item id="New Document: Language" name="بەڵگەنامەی نوێ: زمان"/>
+                <Item id="No" name="نەخێر"/>
+                <Item id="None" name="هیچ"/>
+                <Item id="Off" name="داخراو"/>
+                <Item id="Olive" name="زەیتوونی"/>
+                <Item id="On" name="کراوە"/>
+                <Item id="On losing focus" name="کاتێک سەرنج لەدەست دەچێت"/>
+                <Item id="Open:" name="کردنەوە:"/>
+                <Item id="Page Turn" name="لاپەڕە وەرچەرخان"/>
+                <Item id="Pane Focus Fade" name="کاڵبوونەوەی سەرنجی پانێل"/>
+                <Item id="Panel Shadows" name="سێبەرەکانی پانێل"/>
+                <Item id="Panel Slide" name="خلیسکانی پانێل"/>
+                <Item id="Panel Transition" name="گواستنەوەی پانێل"/>
+                <Item id="Play macro times (a number or `all`):" name="ژمارەی جێبەجێکردنی ماکرۆ (ژمارەیەک یان `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="کام ماکرۆ جێبەجێ بکرێت (0 = تۆمارەکە):"/>
+                <Item id="Playground" name="یاریگا"/>
+                <Item id="Playground After" name="یاریگا دواتر"/>
+                <Item id="Plugin Manager" name="بەڕێوەبەری پێوەکراوەکان"/>
+                <Item id="Purge for each search" name="پاککردنەوە بۆ هەر گەڕانێک"/>
+                <Item id="Purple" name="مۆر"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="ژمارەی پەڕگەکانی نوێ"/>
+                <Item id="Recent Files in Submenu" name="پەڕگەکانی نوێ لە ژێرمێنیو"/>
+                <Item id="Red" name="سوور"/>
+                <Item id="Reload" name="دووبارە بارکردن"/>
+                <Item id="Remember Inaccessible Files" name="بیرخستنەوەی پەڕگە دەستنەڕۆیشتووەکان"/>
+                <Item id="Rename to:" name="ناونان لە:"/>
+                <Item id="Replace in files:" name="گۆڕین لە پەڕگەکان:"/>
+                <Item id="Replace:" name="گۆڕین:"/>
+                <Item id="Reverse Date Time Order" name="پێچەوانەکردنی ڕیزی ڕێکەوت و کات"/>
+                <Item id="Run Multiple Macros" name="جێبەجێکردنی چەند ماکرۆ"/>
+                <Item id="Run:" name="جێبەجێکردن:"/>
+                <Item id="Save Current Macro" name="پاشەکەوتکردنی ماکرۆی ئێستا"/>
+                <Item id="Save a copy as:" name="پاشەکەوتکردنی لەبەرگرتنەوەیەک وەک:"/>
+                <Item id="Save all open files?" name="هەموو پەڕگە کراوەکان پاشەکەوت بکرێن؟"/>
+                <Item id="Save as:" name="پاشەکەوتکردن وەک:"/>
+                <Item id="Save changes to %s?" name="گۆڕانکارییەکان لە %s پاشەکەوت بکرێن؟"/>
+                <Item id="Save session as:" name="پاشەکەوتکردنی دانیشتن وەک:"/>
+                <Item id="Save this new file?" name="ئەم پەڕگەی نوێ پاشەکەوت بکرێت؟"/>
+                <Item id="Scroll After Reload" name="خلیسکان دوای دووبارە بارکردن"/>
+                <Item id="Scroll Beyond Last Line" name="خلیسکان لەدوای دوایین هێل"/>
+                <Item id="Scroll Motion Blur" name="تەمومژاوی جووڵەی خلیسکان"/>
+                <Item id="Search Depth" name="قووڵی گەڕان"/>
+                <Item id="Search Hidden Folders" name="گەڕان لە بوخچە شاراوەکان"/>
+                <Item id="Search URL:" name="URL ی گەڕان:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="پاشگری پەڕگەی دانیشتن"/>
+                <Item id="Session file extension:" name="پاشگری پەڕگەی دانیشتن:"/>
+                <Item id="Shortcuts" name="کورتەڕێکان"/>
+                <Item id="Shown" name="پیشاندراو"/>
+                <Item id="Simple" name="سادە"/>
+                <Item id="Smart Follows Find Bar" name="تیشکخستنی زیرەک شوێن شریتی گەڕان دەکەوێت"/>
+                <Item id="Smart Highlighting" name="تیشکخستنی زیرەک"/>
+                <Item id="Smart Match Case" name="گونجانی زیرەکی حاڵەت"/>
+                <Item id="Smart Whole Word" name="وشەی تەواوی زیرەک"/>
+                <Item id="Smooth Menus" name="مێنیوە نەرمەکان"/>
+                <Item id="Smooth Scrolling" name="خلیسکانی نەرم"/>
+                <Item id="Space enables or disables, Esc closes" name="Space چالاک یان ناچالاک دەکات، Esc دەداخێت"/>
+                <Item id="Space shows or hides, Esc closes" name="Space پیشان دەدات یان دەشارێتەوە، Esc دەداخێت"/>
+                <Item id="Special Effects" name="کاریگەرییە تایبەتەکان"/>
+                <Item id="Split on:" name="دابەشکردن لەسەر:"/>
+                <Item id="Sync Horizontal Scroll" name="هاوکاتکردنی خلیسکانی ئاسۆیی"/>
+                <Item id="Sync Vertical Scroll" name="هاوکاتکردنی خلیسکانی ستوونی"/>
+                <Item id="System dialog" name="دیالۆگی سیستەم"/>
+                <Item id="Tab Bar" name="شریتی تاب"/>
+                <Item id="Tab Double Click Closes" name="دوو کلیک لە تاب دایدەخات"/>
+                <Item id="Tab Exit On Last" name="دەرچوون لە دوایین تاب"/>
+                <Item id="Tab Label Length" name="درێژی ناوی تاب"/>
+                <Item id="Tab Width" name="پانی تاب"/>
+                <Item id="Theme Fade" name="کاڵبوونەوەی ڕووکار"/>
+                <Item id="Tilted Panels" name="پانێلە لارەکان"/>
+                <Item id="Toolbar" name="شریتی ئامراز"/>
+                <Item id="Toolbar Buttons" name="دوگمەکانی شریتی ئامراز"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter کردنەوە  Esc داخستن"/>
+                <Item id="Verbose" name="وردەکاری زۆر"/>
+                <Item id="Vertical Edges" name="لێوارە ستوونییەکان"/>
+                <Item id="Vertical edges:" name="لێوارە ستوونییەکان:"/>
+                <Item id="Virtual Space" name="بۆشایی خەیاڵی"/>
+                <Item id="Visual Effects" name="کاریگەرییە بینراوەکان"/>
+                <Item id="Volatile Find" name="گەڕانی بەردەوام"/>
+                <Item id="Window Opacity" name="نەڕوونی پەنجەرە"/>
+                <Item id="Window Scale" name="پێوەری پەنجەرە"/>
+                <Item id="Word Characters" name="پیتەکانی وشە"/>
+                <Item id="Word Wrap: New Documents" name="پێچانەوەی وشە: بەڵگەنامە نوێیەکان"/>
+                <Item id="Word characters:" name="پیتەکانی وشە:"/>
+                <Item id="Workspace File Extension" name="پاشگری پەڕگەی شوێنی کار"/>
+                <Item id="Workspace file extension:" name="پاشگری پەڕگەی شوێنی کار:"/>
+                <Item id="Yes" name="بەڵێ"/>
+                <Item id="Yes to All" name="بەڵێ بۆ هەموو"/>
+                <Item id="Zoom In" name="گەورەکردن"/>
+                <Item id="Zoom Out" name="بچووککردن"/>
+                <Item id="bad regex" name="دەربڕینی ئاسایی هەڵە"/>
+                <Item id="length:" name="درێژی:"/>
+                <Item id="lines:" name="هێلەکان:"/>
+                <Item id="no match" name="هیچ گونجان"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="پیشاندانی نەرمەوەری، خێرایی وێنە کەمترە"/>
+                <Item id="the document" name="بەڵگەنامەکە"/>
             </Main>
         </Menu>
     </Native-Langue>

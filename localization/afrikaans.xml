@@ -138,7 +138,7 @@
                 <Item id="Replace" name="Vervang..."/>
                 <Item id="Replace All" name="Vervang Als"/>
                 <Item id="Find" name="Vind..."/>
-                <Item id="Edit..." name="Redigeer"/>
+                <Item id="Edit..." name="Redigeer..."/>
                 <Item id="Preferences" name="Verstellings..."/>
                 <Item id="Count" name="Tel"/>
                 <Item id="Find All in Current Document" name="Vind als in huidige dokument"/>
@@ -421,6 +421,212 @@
                 <Item id="Command Line Arguments..." name="Opdragreël-argumente..."/>
                 <Item id="Check for Updates..." name="Kyk vir opdaterings..."/>
                 <Item id="About Neko++" name="Aangaande Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s het op die skyf verander. Herlaai dit?"/>
+                <Item id=". matches newline" name=". pas by nuwe lyn"/>
+                <Item id="A GPU-rendered text editor" name="'n Teksredigeerder wat deur die GPU geteken word"/>
+                <Item id="Allow Auto-completion" name="Laat outovoltooiing toe"/>
+                <Item id="Allow Brace Match" name="Laat hakkie-ooreenstemming toe"/>
+                <Item id="Allow Loading Symlinks" name="Laat die laai van simskakels toe"/>
+                <Item id="Allow Smart Highlighting" name="Laat slim uitlig toe"/>
+                <Item id="Always Yes" name="Altyd ja"/>
+                <Item id="Animations" name="Animasies"/>
+                <Item id="Append Extension" name="Voeg uitbreiding by"/>
+                <Item id="Ask Before Save All" name="Vra voordat alles gestoor word"/>
+                <Item id="Auto-Close Tags" name="Outosluit etikette"/>
+                <Item id="Auto-Complete" name="Outovoltooi"/>
+                <Item id="Auto-Complete: Characters" name="Outovoltooi: karakters"/>
+                <Item id="Auto-Complete: From API File" name="Outovoltooi: uit API-leêr"/>
+                <Item id="Auto-Complete: Insert One" name="Outovoltooi: voeg een in"/>
+                <Item id="Auto-Complete: Inside Words" name="Outovoltooi: binne woorde"/>
+                <Item id="Auto-Complete: Learned Words" name="Outovoltooi: aangeleerde woorde"/>
+                <Item id="Auto-Complete: List Offers" name="Outovoltooi: lys voorstelle"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Outovoltooi: slaan nommers oor"/>
+                <Item id="Auto-Indent" name="Outo-inspring"/>
+                <Item id="Auto-Insert Pairs" name="Outo-invoeg van pare"/>
+                <Item id="Auto-insert pairs:" name="Outo-invoeg pare:"/>
+                <Item id="Autosave" name="Outoberg"/>
+                <Item id="Backdrop" name="Agterdoek"/>
+                <Item id="Backdrop Blur" name="Agterdoek-vervaaging"/>
+                <Item id="Backspace Unindents" name="Backspace verminder die inspring"/>
+                <Item id="Backup directory:" name="Rugsteungids:"/>
+                <Item id="Black" name="Swart"/>
+                <Item id="Blank Page At Startup" name="Leë bladsy by aanvang"/>
+                <Item id="Blink Rate" name="Knipfrekwensie"/>
+                <Item id="Blue" name="Blou"/>
+                <Item id="Buffer Cross-Fade" name="Buffer-kruisvervaaging"/>
+                <Item id="Built-in browser" name="Ingeboude blaaier"/>
+                <Item id="CRT Scanlines" name="CRT-skandlyne"/>
+                <Item id="Caret Glow" name="Kursorglans"/>
+                <Item id="Caret Width" name="Kursorbreedte"/>
+                <Item id="Character code:" name="Karakterkode:"/>
+                <Item id="Chrome Opacity" name="Raamdeursigtigheid"/>
+                <Item id="Clear Marks" name="Vee merke uit"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Gekopieer"/>
+                <Item id="Current Line Indicator" name="Huidigelynaanduiding"/>
+                <Item id="Custom Date Time Format" name="Eie datum-en-tyd-formaat"/>
+                <Item id="Customized" name="Pasgemaak"/>
+                <Item id="Cyan" name="Siaan"/>
+                <Item id="Dark Mode Tone" name="Donkermodus-toon"/>
+                <Item id="Date time format:" name="Datum-en-tyd-formaat:"/>
+                <Item id="Default Directory" name="Verstekgids"/>
+                <Item id="Delete macro number:" name="Nommer van makro om te verwyder:"/>
+                <Item id="Delete run command number:" name="Nommer van loopopdrag om te verwyder:"/>
+                <Item id="Direction" name="Rigting"/>
+                <Item id="Disabled" name="Afgeskakel"/>
+                <Item id="Don't Save" name="Moenie stoor nie"/>
+                <Item id="Down" name="Af"/>
+                <Item id="Edge Background" name="Randagtergrond"/>
+                <Item id="Effects..." name="Effekte..."/>
+                <Item id="Enabled" name="Aan"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopieer, Esc sluit"/>
+                <Item id="Export language to:" name="Voer taal uit na:"/>
+                <Item id="Export theme to:" name="Voer tema uit na:"/>
+                <Item id="Export to:" name="Voer uit na:"/>
+                <Item id="Extended" name="Uitgebreid"/>
+                <Item id="File Dialog" name="Leêrdialoog"/>
+                <Item id="File Status Check" name="Leêrstatuskontrole"/>
+                <Item id="Find in files:" name="Vind in leêrs:"/>
+                <Item id="Find in projects:" name="Vind in projekte:"/>
+                <Item id="Find in these results:" name="Vind in hierdie resultate:"/>
+                <Item id="Find:" name="Vind:"/>
+                <Item id="Floating Search" name="Swevende soek"/>
+                <Item id="Folder:" name="Gids:"/>
+                <Item id="Follow the display" name="Volg die vertoning"/>
+                <Item id="Font Size" name="Lettergrootte"/>
+                <Item id="Frame Width" name="Raambreedte"/>
+                <Item id="Go to line:" name="Gaan na lyn:"/>
+                <Item id="Grain" name="Grein"/>
+                <Item id="Green" name="Groen"/>
+                <Item id="Hash file:" name="Hashleêr:"/>
+                <Item id="Hidden" name="Verborge"/>
+                <Item id="Hide Menu Bar" name="Versteek kieslysbalk"/>
+                <Item id="Hide Status Bar" name="Versteek statusbalk"/>
+                <Item id="IME Input" name="IME-invoer"/>
+                <Item id="Import from:" name="Voer in van:"/>
+                <Item id="Import language from:" name="Voer taal in van:"/>
+                <Item id="Import plugin from:" name="Voer inprop in van:"/>
+                <Item id="Import theme from:" name="Voer tema in van:"/>
+                <Item id="Indent Using" name="Inspring met"/>
+                <Item id="Inertia" name="Traagheid"/>
+                <Item id="Insert at column:" name="Voeg in by kolom:"/>
+                <Item id="Insert numbers:" name="Voeg nommers in:"/>
+                <Item id="Keep" name="Hou"/>
+                <Item id="Keystroke FX" name="Sleuteldruk-effekte"/>
+                <Item id="LARGE" name="GROOT"/>
+                <Item id="Language Extensions and Words" name="Taaluitbreidings en woorde"/>
+                <Item id="Language Indent Using" name="Taalinspring met"/>
+                <Item id="Language Tab Width" name="Taal-TAB-breedte"/>
+                <Item id="Language extensions and words:" name="Taaluitbreidings en woorde:"/>
+                <Item id="Large File Restriction" name="Beperking op groot leêrs"/>
+                <Item id="Large File Size" name="Grootte van groot leêr"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Laai sessie:"/>
+                <Item id="Mark" name="Merk"/>
+                <Item id="Menu Bar Buttons" name="Kieslysbalkknoppies"/>
+                <Item id="Minimap" name="Minikaart"/>
+                <Item id="Motion" name="Beweging"/>
+                <Item id="Multi-Instance" name="Meervoudige instansies"/>
+                <Item id="Never" name="Nooit"/>
+                <Item id="New Document: EOL" name="Nuwe dokument: lynending"/>
+                <Item id="New Document: Encoding" name="Nuwe dokument: enkodering"/>
+                <Item id="New Document: Language" name="Nuwe dokument: taal"/>
+                <Item id="No" name="Nee"/>
+                <Item id="Off" name="Af"/>
+                <Item id="Olive" name="Olyf"/>
+                <Item id="On" name="Aan"/>
+                <Item id="Open:" name="Maak oop:"/>
+                <Item id="Page Turn" name="Bladsyomdraai"/>
+                <Item id="Pane Focus Fade" name="Paneelfokus-vervaging"/>
+                <Item id="Panel Shadows" name="Paneelskaduwees"/>
+                <Item id="Panel Slide" name="Paneelgly"/>
+                <Item id="Panel Transition" name="Paneeloorgang"/>
+                <Item id="Play macro times (a number or `all`):" name="Speel makro hoeveel keer (nommer of `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Watter makro om te speel (0 = die opname):"/>
+                <Item id="Playground" name="Speelplek"/>
+                <Item id="Playground After" name="Speelplek ná"/>
+                <Item id="Plugin Manager" name="Inpropbestuurder"/>
+                <Item id="Purple" name="Purper"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Aantal onlangse leêrs"/>
+                <Item id="Recent Files in Submenu" name="Onlangse leêrs in subkieslys"/>
+                <Item id="Red" name="Rooi"/>
+                <Item id="Reload" name="Herlaai"/>
+                <Item id="Remember Inaccessible Files" name="Onthou ontoeganklike leêrs"/>
+                <Item id="Rename to:" name="Verander naam na:"/>
+                <Item id="Replace in files:" name="Vervang in leêrs:"/>
+                <Item id="Replace:" name="Vervang:"/>
+                <Item id="Reverse Date Time Order" name="Keer datum-en-tyd-orde om"/>
+                <Item id="Run Multiple Macros" name="Loop verskeie makro's"/>
+                <Item id="Run:" name="Loop:"/>
+                <Item id="Save Current Macro" name="Berg huidige makro"/>
+                <Item id="Save a copy as:" name="Berg 'n kopie as:"/>
+                <Item id="Save all open files?" name="Alle oop leêrs stoor?"/>
+                <Item id="Save as:" name="Berg as:"/>
+                <Item id="Save changes to %s?" name="Stoor veranderinge aan %s?"/>
+                <Item id="Save session as:" name="Berg sessie as:"/>
+                <Item id="Save this new file?" name="Hierdie nuwe leêr stoor?"/>
+                <Item id="Scroll After Reload" name="Rol ná herlaai"/>
+                <Item id="Scroll Beyond Last Line" name="Rol verby die laaste lyn"/>
+                <Item id="Scroll Motion Blur" name="Rolbeweging-vervaaging"/>
+                <Item id="Search Depth" name="Soekdiepte"/>
+                <Item id="Search Hidden Folders" name="Deursoek verborge gidse"/>
+                <Item id="Search URL:" name="Soek-URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Sessieleêr-uitbreiding"/>
+                <Item id="Session file extension:" name="Sessieleêr-uitbreiding:"/>
+                <Item id="Shortcuts" name="Kortpaaie"/>
+                <Item id="Shown" name="Getoon"/>
+                <Item id="Simple" name="Eenvoudig"/>
+                <Item id="Smart Follows Find Bar" name="Slim volg die soekbalk"/>
+                <Item id="Smart Highlighting" name="Slim uitlig"/>
+                <Item id="Smart Match Case" name="Slim lettersaak"/>
+                <Item id="Smart Whole Word" name="Slim hele woord"/>
+                <Item id="Smooth Menus" name="Gladde kieslyste"/>
+                <Item id="Smooth Scrolling" name="Gladde rol"/>
+                <Item id="Space enables or disables, Esc closes" name="Space skakel aan of af, Esc sluit"/>
+                <Item id="Space shows or hides, Esc closes" name="Space wys of versteek, Esc sluit"/>
+                <Item id="Special Effects" name="Spesiale effekte"/>
+                <Item id="Split on:" name="Verdeel op:"/>
+                <Item id="Sync Horizontal Scroll" name="Sinchroniseer horisontale rol"/>
+                <Item id="Sync Vertical Scroll" name="Sinchroniseer vertikale rol"/>
+                <Item id="System dialog" name="Stelseldialoog"/>
+                <Item id="Tab Bar" name="Oortjiebalk"/>
+                <Item id="Tab Double Click Closes" name="Dubbelklik op oortjie sluit dit"/>
+                <Item id="Tab Exit On Last" name="Verlaat by laaste oortjie"/>
+                <Item id="Tab Label Length" name="Etiketlengte van oortjie"/>
+                <Item id="Tab Width" name="TAB-breedte"/>
+                <Item id="Theme Fade" name="Tema-vervaging"/>
+                <Item id="Tilted Panels" name="Skuins panele"/>
+                <Item id="Toolbar" name="Nutsbalk"/>
+                <Item id="Toolbar Buttons" name="Nutsbalkknoppies"/>
+                <Item id="Up" name="Op"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter maak oop  Esc sluit"/>
+                <Item id="Verbose" name="Uitvoerig"/>
+                <Item id="Vertical Edges" name="Vertikale rande"/>
+                <Item id="Vertical edges:" name="Vertikale rande:"/>
+                <Item id="Virtual Space" name="Virtuele ruimte"/>
+                <Item id="Visual Effects" name="Visuele effekte"/>
+                <Item id="Volatile Find" name="Globale soek"/>
+                <Item id="Window Opacity" name="Vensterdeursigtigheid"/>
+                <Item id="Window Scale" name="Vensterskaal"/>
+                <Item id="Word Characters" name="Woordkarakters"/>
+                <Item id="Word Wrap: New Documents" name="Vou toe: nuwe dokumente"/>
+                <Item id="Word characters:" name="Woordkarakters:"/>
+                <Item id="Workspace File Extension" name="Werkruimteleêr-uitbreiding"/>
+                <Item id="Workspace file extension:" name="Werkruimteleêr-uitbreiding:"/>
+                <Item id="Yes" name="Ja"/>
+                <Item id="Yes to All" name="Ja vir alles"/>
+                <Item id="Zoom In" name="Zoem in"/>
+                <Item id="Zoom Out" name="Zoem uit"/>
+                <Item id="bad regex" name="slegte regex"/>
+                <Item id="length:" name="lengte:"/>
+                <Item id="lines:" name="lyne:"/>
+                <Item id="no match" name="geen passing nie"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="sagtewaretekening, verwag 'n stadiger raamtempo"/>
+                <Item id="the document" name="die dokument"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -418,6 +418,214 @@
                 <Item id="Command Line Arguments..." name="Argumentus de la línia de comandus..."/>
                 <Item id="Check for Updates..." name="Compruebal si ain atualizacionis..."/>
                 <Item id="About Neko++" name="Enformación sobri Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s á cambiau nel discu. Recargalu?"/>
+                <Item id=". matches newline" name="El puntu correspundi al saltu de línia"/>
+                <Item id="A GPU-rendered text editor" name="Un eital de testu hechu cona GPU"/>
+                <Item id="Allow Auto-completion" name="Permitil el completamentu automáticu"/>
+                <Item id="Allow Brace Match" name="Permitil la correspondencia de paréntesis"/>
+                <Item id="Allow Loading Symlinks" name="Permitil cargal atahus simbólicus"/>
+                <Item id="Allow Smart Highlighting" name="Permitil el resaltau inteligenti"/>
+                <Item id="Always Yes" name="Siempri Sí"/>
+                <Item id="Animations" name="Animacionis"/>
+                <Item id="Append Extension" name="Añidil l'estensión"/>
+                <Item id="Ask Before Save All" name="Preguntal antis de guardal tó"/>
+                <Item id="Auto-Close Tags" name="Fechal las etiquetas solas"/>
+                <Item id="Auto-Complete" name="Completamentu automáticu"/>
+                <Item id="Auto-Complete: Characters" name="Completamentu: carahteris"/>
+                <Item id="Auto-Complete: From API File" name="Completamentu: dende ficheru API"/>
+                <Item id="Auto-Complete: Insert One" name="Completamentu: insertal unu"/>
+                <Item id="Auto-Complete: Inside Words" name="Completamentu: dentru las parabras"/>
+                <Item id="Auto-Complete: Learned Words" name="Completamentu: parabras aprendías"/>
+                <Item id="Auto-Complete: List Offers" name="Completamentu: muestral la lista"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Completamentu: saltal los númarus"/>
+                <Item id="Auto-Indent" name="Sangrau automáticu"/>
+                <Item id="Auto-Insert Pairs" name="Insertaí los pareis solos"/>
+                <Item id="Auto-insert pairs:" name="Pareis de carahteris a insertal solos:"/>
+                <Item id="Autosave" name="Guardau automáticu"/>
+                <Item id="Backdrop" name="Fondu"/>
+                <Item id="Backdrop Blur" name="Fondu esfocau"/>
+                <Item id="Backspace Unindents" name="Backspace quita el sangrau"/>
+                <Item id="Backup directory:" name="Carpeta de copia de seguridá:"/>
+                <Item id="Black" name="Negru"/>
+                <Item id="Blank Page At Startup" name="Páhina vacía al abrí"/>
+                <Item id="Blink Rate" name="Ritmu del parpadeu"/>
+                <Item id="Blue" name="Azul"/>
+                <Item id="Buffer Cross-Fade" name="Esfumau entre buffers"/>
+                <Item id="Built-in browser" name="Navegaol integráu"/>
+                <Item id="CRT Scanlines" name="Línias d'escanéu CRT"/>
+                <Item id="Caret Glow" name="Brillu del cursol"/>
+                <Item id="Caret Width" name="Largol del cursol"/>
+                <Item id="Character code:" name="Códigu del caráuter:"/>
+                <Item id="Chrome Opacity" name="Opacidá del marcu"/>
+                <Item id="Clear Marks" name="Achinal las señalis"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Copiáu"/>
+                <Item id="Current Line Indicator" name="Indicaol de la línia ahtual"/>
+                <Item id="Custom Date Time Format" name="Hormatu personalizau de fecha i hora"/>
+                <Item id="Customized" name="Personalizau"/>
+                <Item id="Cyan" name="Cián"/>
+                <Item id="Dark Mode Tone" name="Toni del móu escuru"/>
+                <Item id="Date time format:" name="Hormatu de fecha i hora:"/>
+                <Item id="Default Directory" name="Carpeta pol defeutu"/>
+                <Item id="Delete macro number:" name="Númaru de la macro a borral:"/>
+                <Item id="Delete run command number:" name="Númaru del comandu a borral:"/>
+                <Item id="Direction" name="Direción"/>
+                <Item id="Disabled" name="Desativau"/>
+                <Item id="Don't Save" name="Nu guardal"/>
+                <Item id="Down" name="Down"/>
+                <Item id="Edge Background" name="Fondu la orilla"/>
+                <Item id="Effects..." name="Efeutus..."/>
+                <Item id="Enabled" name="Ativau"/>
+                <Item id="Enter copies, Esc closes" name="Enter copia, Esc fechal"/>
+                <Item id="Export language to:" name="Esportal la luenga a:"/>
+                <Item id="Export theme to:" name="Esportal el tema a:"/>
+                <Item id="Export to:" name="Esportal a:"/>
+                <Item id="Extended" name="Estendíu"/>
+                <Item id="File Dialog" name="Ventana de ficherus"/>
+                <Item id="File Status Check" name="Comprobación del estau del ficheru"/>
+                <Item id="Find in files:" name="Landeal enos ficherus:"/>
+                <Item id="Find in projects:" name="Landeal enos proyeutus:"/>
+                <Item id="Find in these results:" name="Landeal en estus resurtaus:"/>
+                <Item id="Find:" name="Landeal:"/>
+                <Item id="Floating Search" name="Landeu flotanti"/>
+                <Item id="Folder:" name="Carpeta:"/>
+                <Item id="Follow the display" name="Siguil la pantalla"/>
+                <Item id="Font Size" name="Largol la letra"/>
+                <Item id="Frame Width" name="Largol del marcu"/>
+                <Item id="Go to line:" name="Dil a la línia:"/>
+                <Item id="Grain" name="Granulau"/>
+                <Item id="Green" name="Verde"/>
+                <Item id="Hash file:" name="Hash del ficheru:"/>
+                <Item id="Hidden" name="Achañau"/>
+                <Item id="Hide Menu Bar" name="Achamagal la barra de menús"/>
+                <Item id="Hide Status Bar" name="Achamagal la barra de estau"/>
+                <Item id="IME Input" name="Entrá IME"/>
+                <Item id="Import from:" name="Importal dendi:"/>
+                <Item id="Import language from:" name="Importal la luenga dendi:"/>
+                <Item id="Import plugin from:" name="Importal el complementu dendi:"/>
+                <Item id="Import theme from:" name="Importal el tema dendi:"/>
+                <Item id="Indent Using" name="Sangral con"/>
+                <Item id="Inertia" name="Inercia"/>
+                <Item id="Insert at column:" name="Insertal ena columna:"/>
+                <Item id="Insert numbers:" name="Insertal númarus:"/>
+                <Item id="Keep" name="Conserval"/>
+                <Item id="Keystroke FX" name="Efeutus de las telclas"/>
+                <Item id="LARGE" name="GRANDI"/>
+                <Item id="Language Extensions and Words" name="Estensionis i parabras de la luenga"/>
+                <Item id="Language Indent Using" name="Sangrau de la luenga con"/>
+                <Item id="Language Tab Width" name="Largol del tab de la luenga"/>
+                <Item id="Language extensions and words:" name="Estensionis i parabras de la luenga:"/>
+                <Item id="Large File Restriction" name="Restrición pa ficherus grandis"/>
+                <Item id="Large File Size" name="Largol de ficherus grandis"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Cargal sesión:"/>
+                <Item id="Mark" name="Marcal"/>
+                <Item id="Menu Bar Buttons" name="Botones de la barra de menús"/>
+                <Item id="Minimap" name="Minimapa"/>
+                <Item id="Motion" name="Movimientu"/>
+                <Item id="Multi-Instance" name="Instancias múltiplis"/>
+                <Item id="Never" name="Nunca"/>
+                <Item id="New Document: EOL" name="Ducumentu nuevu: fin de línia"/>
+                <Item id="New Document: Encoding" name="Ducumentu nuevu: codificación"/>
+                <Item id="New Document: Language" name="Ducumentu nuevu: luenga"/>
+                <Item id="No" name="No, grazias"/>
+                <Item id="Normal" name="Móu normal"/>
+                <Item id="Off" name="Desativau"/>
+                <Item id="Olive" name="Verde oliva"/>
+                <Item id="On" name="Ativau"/>
+                <Item id="Open:" name="Abril:"/>
+                <Item id="Page Turn" name="Giral páhina"/>
+                <Item id="Pane Focus Fade" name="Esfumau del panel ativu"/>
+                <Item id="Panel Shadows" name="Sombras de los panelis"/>
+                <Item id="Panel Slide" name="Escurrimientu de los panelis"/>
+                <Item id="Panel Transition" name="Transición de los panelis"/>
+                <Item id="Play macro times (a number or `all`):" name="Númaru de vezis de la macro (un númaru u `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Cuá macro ehecutal (0 = la grabación):"/>
+                <Item id="Playground" name="Espaciu de prebas"/>
+                <Item id="Playground After" name="Espaciu de prebas dispués"/>
+                <Item id="Plugin Manager" name="Chestión de los complementus"/>
+                <Item id="Purple" name="Púrpura"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Cantidá de ficherus recientis"/>
+                <Item id="Recent Files in Submenu" name="Ficherus recientis nel sumenú"/>
+                <Item id="Red" name="Colorau"/>
+                <Item id="Reload" name="Recargal"/>
+                <Item id="Remember Inaccessible Files" name="Remembral ficherus inaccesiblis"/>
+                <Item id="Rename to:" name="Renombral a:"/>
+                <Item id="Replace in files:" name="Remprazal enos ficherus:"/>
+                <Item id="Replace:" name="Remprazal:"/>
+                <Item id="Reverse Date Time Order" name="Invertil l'ordin de fecha i hora"/>
+                <Item id="Run Multiple Macros" name="Ehecutal varias macros"/>
+                <Item id="Run:" name="Ehecutal:"/>
+                <Item id="Save Current Macro" name="Guardal la macro ahtual"/>
+                <Item id="Save a copy as:" name="Guardal una copia comu:"/>
+                <Item id="Save all open files?" name="Guardal tós los ficherus abiertus?"/>
+                <Item id="Save as:" name="Guardal comu:"/>
+                <Item id="Save changes to %s?" name="Guardal los cambeus en %s?"/>
+                <Item id="Save session as:" name="Guardal la sesión comu:"/>
+                <Item id="Save this new file?" name="Guardal esti ficheru nuevu?"/>
+                <Item id="Scroll After Reload" name="Escorrel dispués de recargal"/>
+                <Item id="Scroll Beyond Last Line" name="Escorrel más allá de la úrtima línia"/>
+                <Item id="Scroll Motion Blur" name="Esfocamentu del movimientu d'escorrimientu"/>
+                <Item id="Search Depth" name="Profundidá del landeu"/>
+                <Item id="Search Hidden Folders" name="Landeal enas carpetas achañás"/>
+                <Item id="Search Mode" name="Móu de landeu"/>
+                <Item id="Search URL:" name="URL del landeu:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Estensión de ficherus de sesión"/>
+                <Item id="Session file extension:" name="Estensión de ficherus de sesión:"/>
+                <Item id="Shortcuts" name="Atalhus"/>
+                <Item id="Shown" name="Muestráu"/>
+                <Item id="Simple" name="Sencillu"/>
+                <Item id="Smart Follows Find Bar" name="El landeu inteligenti sigui la barra Landeal"/>
+                <Item id="Smart Highlighting" name="Resaltau inteligenti"/>
+                <Item id="Smart Match Case" name="Distingui mayúsculas (inteligenti)"/>
+                <Item id="Smart Whole Word" name="Parabras enteras (inteligenti)"/>
+                <Item id="Smooth Menus" name="Menús suavis"/>
+                <Item id="Smooth Scrolling" name="Escorrimientu suavi"/>
+                <Item id="Space enables or disables, Esc closes" name="Space ativa u desativa, Esc fechal"/>
+                <Item id="Space shows or hides, Esc closes" name="Space muestra u achaña, Esc fechal"/>
+                <Item id="Special Effects" name="Efeutus especialis"/>
+                <Item id="Split on:" name="Partil en:"/>
+                <Item id="Sync Horizontal Scroll" name="Sincronizal l'escorrimientu orizontal"/>
+                <Item id="Sync Vertical Scroll" name="Sincronizal l'escorrimientu vertical"/>
+                <Item id="System dialog" name="Ventana del sistema"/>
+                <Item id="Tab Bar" name="Barra de pestañas"/>
+                <Item id="Tab Double Click Closes" name="Dobli clic ena pestaña fechal"/>
+                <Item id="Tab Exit On Last" name="Fechal cona úrtima pestaña"/>
+                <Item id="Tab Label Length" name="Largol de la etiqueta de pestañas"/>
+                <Item id="Tab Width" name="Largol del tab"/>
+                <Item id="Theme Fade" name="Esfumau del tema"/>
+                <Item id="Tilted Panels" name="Panelis inclinaus"/>
+                <Item id="Toolbar" name="Barra de ferramientas"/>
+                <Item id="Toolbar Buttons" name="Botones de la barra de ferramientas"/>
+                <Item id="Up" name="Up"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter abril  Esc fechal"/>
+                <Item id="Verbose" name="Detallau"/>
+                <Item id="Vertical Edges" name="Orillas verticalis"/>
+                <Item id="Vertical edges:" name="Orillas verticalis:"/>
+                <Item id="Virtual Space" name="Espaciu virtual"/>
+                <Item id="Visual Effects" name="Efeutus visualis"/>
+                <Item id="Volatile Find" name="Landeu volátil"/>
+                <Item id="Window Opacity" name="Opacidá de la ventana"/>
+                <Item id="Window Scale" name="Escala de la ventana"/>
+                <Item id="Word Characters" name="Carahteris de parabra"/>
+                <Item id="Word Wrap: New Documents" name="Ahusti de línia: ducumentus nuevus"/>
+                <Item id="Word characters:" name="Carahteris de parabra:"/>
+                <Item id="Workspace File Extension" name="Estensión de ficherus d'espaciu de trebahu"/>
+                <Item id="Workspace file extension:" name="Estensión de ficherus d'espaciu de trebahu:"/>
+                <Item id="Yes" name="Sí"/>
+                <Item id="Yes to All" name="Sí a tó"/>
+                <Item id="Zoom In" name="Aumental"/>
+                <Item id="Zoom Out" name="Achiquil"/>
+                <Item id="bad regex" name="espresión regular malu"/>
+                <Item id="length:" name="largol:"/>
+                <Item id="lines:" name="línias:"/>
+                <Item id="no match" name="nengua coincidencia"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="renderizau por software, cuenta con un frame rate más lentu"/>
+                <Item id="the document" name="el ducumentu"/>
             </Main>
         </Menu>
     </Native-Langue>

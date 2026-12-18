@@ -451,6 +451,185 @@
                 <Item id="Recent Window" name="Finestra recente"/>
                 <Item id="Check for Updates..." name="Verificà l'aghjurnamenti..."/>
                 <Item id="About Neko++" name="À propositu di Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s hè statu cambiatu nant’à u discu. Ricaricallu ?"/>
+                <Item id="A GPU-rendered text editor" name="Un editore di testu affissatu da a GPU"/>
+                <Item id="Allow Loading Symlinks" name="Permette di caricà i ligami simbulichi"/>
+                <Item id="Animations" name="Animazioni"/>
+                <Item id="Append Extension" name="Aghjunghje l’estensione"/>
+                <Item id="Ask Before Save All" name="Dumandà nanzu d’arregistrà tuttu"/>
+                <Item id="Auto-Close Tags" name="Chjode l’etichette in modu autumaticu"/>
+                <Item id="Auto-Complete" name="Cumplettamentu autumaticu"/>
+                <Item id="Auto-Complete: Characters" name="Cumplettamentu autumaticu : caratteri"/>
+                <Item id="Auto-Complete: From API File" name="Cumplettamentu autumaticu : da un schedariu API"/>
+                <Item id="Auto-Complete: Insert One" name="Cumplettamentu autumaticu : inserisce unu"/>
+                <Item id="Auto-Complete: Inside Words" name="Cumplettamentu autumaticu : indrentu à e parolle"/>
+                <Item id="Auto-Complete: Learned Words" name="Cumplettamentu autumaticu : parolle amparate"/>
+                <Item id="Auto-Complete: List Offers" name="Cumplettamentu autumaticu : pruposte di a lista"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Cumplettamentu autumaticu : francà i numeri"/>
+                <Item id="Auto-Insert Pairs" name="Inserisce e coppie in modu autumaticu"/>
+                <Item id="Auto-insert pairs:" name="Coppie inserite in modu autumaticu :"/>
+                <Item id="Autosave" name="Arregistramentu autumaticu"/>
+                <Item id="Backdrop" name="Fonu"/>
+                <Item id="Backdrop Blur" name="Sfucamentu di u fonu"/>
+                <Item id="Backspace Unindents" name="Backspace leva l’indentazione"/>
+                <Item id="Backup directory:" name="Cartulare di salvaguardia :"/>
+                <Item id="Blank Page At Startup" name="Pagina bianca à l’avviu"/>
+                <Item id="Blink Rate" name="Ritmu di u lampu"/>
+                <Item id="Buffer Cross-Fade" name="Passaghju trà i ducumenti"/>
+                <Item id="Built-in browser" name="Navigatore integratu"/>
+                <Item id="CRT Scanlines" name="Linee di scansione CRT"/>
+                <Item id="Caret Glow" name="Lume di u cursore"/>
+                <Item id="Caret Width" name="Larghezza di u cursore"/>
+                <Item id="Character code:" name="Codice di u caratteru :"/>
+                <Item id="Chrome Opacity" name="Opacità di l’interfaccia"/>
+                <Item id="Clear Marks" name="Squassà e marche"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Cupiatu"/>
+                <Item id="Custom Date Time Format" name="Formatu di data è ora persunalizatu"/>
+                <Item id="Dark Mode Tone" name="Tonu di u modu scuru"/>
+                <Item id="Date time format:" name="Formatu di data è ora :"/>
+                <Item id="Default Directory" name="Cartulare predefinitu"/>
+                <Item id="Delete macro number:" name="Numeru di a prucedura da cancellà :"/>
+                <Item id="Delete run command number:" name="Numeru di a cumanda da cancellà :"/>
+                <Item id="Disabled" name="Disattivatu"/>
+                <Item id="Don't Save" name="Ùn arregistrà"/>
+                <Item id="Edge Background" name="Fonu di u bordu"/>
+                <Item id="Effects..." name="Effetti..."/>
+                <Item id="Enabled" name="Attivatu"/>
+                <Item id="Enter copies, Esc closes" name="Enter copia, Esc chjode"/>
+                <Item id="Export language to:" name="Esportà a lingua versu :"/>
+                <Item id="Export theme to:" name="Esportà u tema versu :"/>
+                <Item id="Export to:" name="Esportà versu :"/>
+                <Item id="Extended" name="Allargatu"/>
+                <Item id="File Dialog" name="Finestra di dialogu di i schedarii"/>
+                <Item id="File Status Check" name="Verifica di u statu di u schedariu"/>
+                <Item id="Find in files:" name="Circà in i schedarii :"/>
+                <Item id="Find in projects:" name="Circà in i prughjetti :"/>
+                <Item id="Find in these results:" name="Circà in questi risultati :"/>
+                <Item id="Floating Search" name="Ricerca fluttuante"/>
+                <Item id="Folder:" name="Cartulare :"/>
+                <Item id="Follow the display" name="Siguità l’affissata"/>
+                <Item id="Font Size" name="Dimensione di u carattere"/>
+                <Item id="Frame Width" name="Larghezza di u quadru"/>
+                <Item id="Go to line:" name="Andà à a linea :"/>
+                <Item id="Grain" name="Granu"/>
+                <Item id="Hash file:" name="Schedariu di hash :"/>
+                <Item id="Hidden" name="Piattatu"/>
+                <Item id="Hide Menu Bar" name="Piattà a barra di u menu"/>
+                <Item id="Hide Status Bar" name="Piattà a barra di u statu"/>
+                <Item id="IME Input" name="Entrata IME"/>
+                <Item id="Import from:" name="Impurtà da :"/>
+                <Item id="Import language from:" name="Impurtà a lingua da :"/>
+                <Item id="Import plugin from:" name="Impurtà u plugin da :"/>
+                <Item id="Import theme from:" name="Impurtà u tema da :"/>
+                <Item id="Indent Using" name="Indentazione cù"/>
+                <Item id="Inertia" name="Inerzia"/>
+                <Item id="Insert at column:" name="Inserisce in a colonna :"/>
+                <Item id="Insert numbers:" name="Inserisce i numeri :"/>
+                <Item id="Keep" name="Cunsirvà"/>
+                <Item id="Keystroke FX" name="Effetti di e battute"/>
+                <Item id="LARGE" name="GRANDE"/>
+                <Item id="Language Extensions and Words" name="Estensioni è parolle di a lingua"/>
+                <Item id="Language Indent Using" name="Indentazione di a lingua cù"/>
+                <Item id="Language Tab Width" name="Larghezza di a tabulazione di a lingua"/>
+                <Item id="Language extensions and words:" name="Estensioni è parolle di a lingua :"/>
+                <Item id="Large File Size" name="Dimensione di u schedariu maiò"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Caricà a sessione :"/>
+                <Item id="Menu Bar Buttons" name="Buttuni di a barra di u menu"/>
+                <Item id="Minimap" name="Mini-carta"/>
+                <Item id="Motion" name="Muvimentu"/>
+                <Item id="Multi-Instance" name="Diverse istanze"/>
+                <Item id="Never" name="Mai"/>
+                <Item id="New Document: EOL" name="Ducumentu novu : EOL"/>
+                <Item id="New Document: Encoding" name="Ducumentu novu : incodificazione"/>
+                <Item id="New Document: Language" name="Ducumentu novu : lingua"/>
+                <Item id="Off" name="Spentu"/>
+                <Item id="On" name="Accesu"/>
+                <Item id="Page Turn" name="Volta di a pagina"/>
+                <Item id="Pane Focus Fade" name="Sfucamentu di u fucale di u pannellu"/>
+                <Item id="Panel Shadows" name="Ombre di i pannelli"/>
+                <Item id="Panel Slide" name="Scivulamentu di u pannellu"/>
+                <Item id="Panel Transition" name="Transizione di u pannellu"/>
+                <Item id="Play macro times (a number or `all`):" name="Quante volte ripeterà a prucedura (un numeru o `all`) :"/>
+                <Item id="Play which macro (0 = the recording):" name="Quale prucedura ripruduce (0 = u ricordu) :"/>
+                <Item id="Playground" name="Pratellu di ghjocu"/>
+                <Item id="Playground After" name="Pratellu di ghjocu dopu"/>
+                <Item id="Plugin Manager" name="Gestore di i plugin"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Numeru di i schedarii recenti"/>
+                <Item id="Recent Files in Submenu" name="Schedarii recenti in un sottumenu"/>
+                <Item id="Reload" name="Ricaricà"/>
+                <Item id="Remember Inaccessible Files" name="Arricurdà si di i schedarii inaccessibili"/>
+                <Item id="Rename to:" name="Rinumà in :"/>
+                <Item id="Replace in files:" name="Rimpiazzà in i schedarii :"/>
+                <Item id="Replace:" name="Rimpiazzà :"/>
+                <Item id="Reverse Date Time Order" name="Invertisce l’ordine di data è ora"/>
+                <Item id="Run Multiple Macros" name="Eseguisce parechje prucedure"/>
+                <Item id="Run:" name="Eseguisce :"/>
+                <Item id="Save Current Macro" name="Arregistrà a prucedura attuale"/>
+                <Item id="Save a copy as:" name="Arregistrà una copia cum’è :"/>
+                <Item id="Save all open files?" name="Arregistrà tutti i schedarii aperti ?"/>
+                <Item id="Save as:" name="Arregistrà cum’è :"/>
+                <Item id="Save changes to %s?" name="Arregistrà e mudificazione in %s ?"/>
+                <Item id="Save session as:" name="Arregistrà a sessione cum’è :"/>
+                <Item id="Save this new file?" name="Arregistrà stu schedariu novu ?"/>
+                <Item id="Scroll After Reload" name="Scorrimentu dopu à a ricarica"/>
+                <Item id="Scroll Beyond Last Line" name="Scorrimentu al di là di l’ultima linea"/>
+                <Item id="Scroll Motion Blur" name="Sfucamentu à u scorrimentu"/>
+                <Item id="Search Depth" name="Prufundità di a ricerca"/>
+                <Item id="Search Hidden Folders" name="Circà in i cartulari piattati"/>
+                <Item id="Search URL:" name="URL di a ricerca :"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Estensione di u schedariu di sessione"/>
+                <Item id="Session file extension:" name="Estensione di u schedariu di sessione :"/>
+                <Item id="Shortcuts" name="Accurtatoie"/>
+                <Item id="Shown" name="Affissatu"/>
+                <Item id="Smart Follows Find Bar" name="Siguita a barra di ricerca in modu astutu"/>
+                <Item id="Smart Match Case" name="Cassa astuta"/>
+                <Item id="Smart Whole Word" name="Parolla sana astuta"/>
+                <Item id="Smooth Menus" name="Menu lisci"/>
+                <Item id="Smooth Scrolling" name="Scorrimentu lisciu"/>
+                <Item id="Space enables or disables, Esc closes" name="Space attiva o disattiva, Esc chjode"/>
+                <Item id="Space shows or hides, Esc closes" name="Space affissa o piatta, Esc chjode"/>
+                <Item id="Special Effects" name="Effetti speciali"/>
+                <Item id="Split on:" name="Spiccà nant’à :"/>
+                <Item id="Sync Horizontal Scroll" name="Sincrunizà u scorrimentu orizuntale"/>
+                <Item id="Sync Vertical Scroll" name="Sincrunizà u scorrimentu verticale"/>
+                <Item id="System dialog" name="Finestra di dialogu di u sistemu"/>
+                <Item id="Tab Bar" name="Barra di l’unghjette"/>
+                <Item id="Tab Double Click Closes" name="Un doppiu cliccà nant’à l’unghjetta a chjode"/>
+                <Item id="Tab Exit On Last" name="Sorta nant’à l’ultima unghjetta"/>
+                <Item id="Tab Label Length" name="Lunghezza di l’etichetta di l’unghjetta"/>
+                <Item id="Tab Width" name="Larghezza di a tabulazione"/>
+                <Item id="Theme Fade" name="Sfucamentu di u tema"/>
+                <Item id="Tilted Panels" name="Pannelli inchjinati"/>
+                <Item id="Toolbar" name="Barra d’arnesi"/>
+                <Item id="Toolbar Buttons" name="Buttuni di a barra d’arnesi"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter apre  Esc chjode"/>
+                <Item id="Verbose" name="Dettagliatu"/>
+                <Item id="Vertical Edges" name="Bordi verticali"/>
+                <Item id="Vertical edges:" name="Bordi verticali :"/>
+                <Item id="Virtual Space" name="Spaziu virtuale"/>
+                <Item id="Visual Effects" name="Effetti visuali"/>
+                <Item id="Volatile Find" name="Ricerca vulattica"/>
+                <Item id="Window Opacity" name="Opacità di a finestra"/>
+                <Item id="Window Scale" name="Scala di a finestra"/>
+                <Item id="Word Characters" name="Caratteri di e parolle"/>
+                <Item id="Word Wrap: New Documents" name="Ritornu autumaticu à a linea : ducumenti novi"/>
+                <Item id="Word characters:" name="Caratteri di e parolle :"/>
+                <Item id="Workspace File Extension" name="Estensione di u schedariu di spaziu di travagliu"/>
+                <Item id="Workspace file extension:" name="Estensione di u schedariu di spaziu di travagliu :"/>
+                <Item id="Zoom In" name="Ingrandà u testu"/>
+                <Item id="Zoom Out" name="Diminuì u testu"/>
+                <Item id="bad regex" name="espressione regulare invalida"/>
+                <Item id="length:" name="lunghezza :"/>
+                <Item id="lines:" name="linee :"/>
+                <Item id="no match" name="nissuna currispundenza"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml :"/>
+                <Item id="software rendering, expect a slower frame rate" name="affissata in software, aspettatevi una frequenza d’imaghjine più lenta"/>
+                <Item id="the document" name="u ducumentu"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -456,6 +456,185 @@
                 <Item id="Recent Window" name="സമീപകാല വിൻഡോ"/>
                 <Item id="Check for Updates..." name="അപ്ഡേറ്റുകൾ പരിശോധിക്കുക..."/>
                 <Item id="About Neko++" name="Neko++-നെക്കുറിച്ച്"/>
+                <Item id="%s changed on disk. Reload it?" name="%s ഡിസ്കിൽ മാറി. വീണ്ടും ലോഡ് ചെയ്യണോ?"/>
+                <Item id="A GPU-rendered text editor" name="GPU ഉപയോഗിച്ച് റെൻഡർ ചെയ്യുന്ന ടെക്സ്റ്റ് എഡിറ്റർ"/>
+                <Item id="Allow Loading Symlinks" name="സിംബോളിക് ലിങ്കുകൾ ലോഡ് ചെയ്യാൻ അനുവദിക്കുക"/>
+                <Item id="Animations" name="ആനിമേഷനുകൾ"/>
+                <Item id="Append Extension" name="എക്സ്റ്റൻഷൻ ചേർക്കുക"/>
+                <Item id="Ask Before Save All" name="എല്ലാം സംരക്ഷിക്കുന്നതിന് മുൻപ് ചോദിക്കുക"/>
+                <Item id="Auto-Close Tags" name="ടാഗുകൾ സ്വയം അടയ്ക്കുക"/>
+                <Item id="Auto-Complete" name="സ്വയം പൂർത്തിയാക്കൽ"/>
+                <Item id="Auto-Complete: Characters" name="സ്വയം പൂർത്തിയാക്കൽ: അക്ഷരങ്ങൾ"/>
+                <Item id="Auto-Complete: From API File" name="സ്വയം പൂർത്തിയാക്കൽ: API ഫയലിൽ നിന്ന്"/>
+                <Item id="Auto-Complete: Insert One" name="സ്വയം പൂർത്തിയാക്കൽ: ഒന്ന് ചേർക്കുക"/>
+                <Item id="Auto-Complete: Inside Words" name="സ്വയം പൂർത്തിയാക്കൽ: വാക്കുകൾക്കുള്ളിൽ"/>
+                <Item id="Auto-Complete: Learned Words" name="സ്വയം പൂർത്തിയാക്കൽ: പഠിച്ച വാക്കുകൾ"/>
+                <Item id="Auto-Complete: List Offers" name="സ്വയം പൂർത്തിയാക്കൽ: പട്ടികയിലെ നിർദ്ദേശങ്ങൾ"/>
+                <Item id="Auto-Complete: Skip Numbers" name="സ്വയം പൂർത്തിയാക്കൽ: അക്കങ്ങൾ ഒഴിവാക്കുക"/>
+                <Item id="Auto-Insert Pairs" name="ജോടികൾ സ്വയം ചേർക്കുക"/>
+                <Item id="Auto-insert pairs:" name="സ്വയം ചേർക്കുന്ന ജോടികൾ:"/>
+                <Item id="Autosave" name="സ്വയം സംരക്ഷണം"/>
+                <Item id="Backdrop" name="പശ്ചാത്തലം"/>
+                <Item id="Backdrop Blur" name="പശ്ചാത്തലം മങ്ങിക്കുക"/>
+                <Item id="Backspace Unindents" name="Backspace ഇൻഡന്റ് നീക്കും"/>
+                <Item id="Backup directory:" name="ബാക്കപ്പ് ഡയറക്ടറി:"/>
+                <Item id="Blank Page At Startup" name="തുടക്കത്തിൽ ശൂന്യമായ പേജ്"/>
+                <Item id="Blink Rate" name="മിന്നൽ നിരക്ക്"/>
+                <Item id="Buffer Cross-Fade" name="ഡോക്യുമെന്റുകൾക്കിടയിലെ മാറ്റം"/>
+                <Item id="Built-in browser" name="അന്തർനിർമ്മിത ബ്രൗസർ"/>
+                <Item id="CRT Scanlines" name="CRT സ്കാൻ ലൈനുകൾ"/>
+                <Item id="Caret Glow" name="കെയററിന്റെ തിളക്കം"/>
+                <Item id="Caret Width" name="കെയററിന്റെ വീതി"/>
+                <Item id="Character code:" name="അക്ഷര കോഡ്:"/>
+                <Item id="Chrome Opacity" name="ഇന്റർഫേസ് അതാര്യത"/>
+                <Item id="Clear Marks" name="അടയാളങ്ങൾ മായ്ക്കുക"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="പകർത്തി"/>
+                <Item id="Custom Date Time Format" name="ഇഷ്ടാനുസൃത തീയതി സമയ ഫോർമാറ്റ്"/>
+                <Item id="Dark Mode Tone" name="ഡാർക്ക് മോഡ് ടോൺ"/>
+                <Item id="Date time format:" name="തീയതി സമയ ഫോർമാറ്റ്:"/>
+                <Item id="Default Directory" name="സ്ഥിരസ്ഥിതി ഡയറക്ടറി"/>
+                <Item id="Delete macro number:" name="മായ്ക്കേണ്ട മാക്രോ നമ്പർ:"/>
+                <Item id="Delete run command number:" name="മായ്ക്കേണ്ട കമാൻഡ് നമ്പർ:"/>
+                <Item id="Disabled" name="പ്രവർത്തനരഹിതം"/>
+                <Item id="Don't Save" name="സംരക്ഷിക്കരുത്"/>
+                <Item id="Edge Background" name="അരികിന്റെ പശ്ചാത്തലം"/>
+                <Item id="Effects..." name="ഇഫക്റ്റുകൾ..."/>
+                <Item id="Enabled" name="പ്രവർത്തനക്ഷമം"/>
+                <Item id="Enter copies, Esc closes" name="Enter പകർത്തും, Esc അടയ്ക്കും"/>
+                <Item id="Export language to:" name="ഭാഷ ഇവിടേക്ക് കയറ്റുമതി ചെയ്യുക:"/>
+                <Item id="Export theme to:" name="തീം ഇവിടേക്ക് കയറ്റുമതി ചെയ്യുക:"/>
+                <Item id="Export to:" name="ഇവിടേക്ക് കയറ്റുമതി ചെയ്യുക:"/>
+                <Item id="Extended" name="വിപുലീകരിച്ചത്"/>
+                <Item id="File Dialog" name="ഫയൽ ഡയലോഗ്"/>
+                <Item id="File Status Check" name="ഫയൽ നില പരിശോധന"/>
+                <Item id="Find in files:" name="ഫയലുകളിൽ കണ്ടെത്തുക:"/>
+                <Item id="Find in projects:" name="പ്രോജക്റ്റുകളിൽ കണ്ടെത്തുക:"/>
+                <Item id="Find in these results:" name="ഈ ഫലങ്ങളിൽ കണ്ടെത്തുക:"/>
+                <Item id="Floating Search" name="ഫ്ലോട്ടിംഗ് തിരയൽ"/>
+                <Item id="Folder:" name="ഫോൾഡർ:"/>
+                <Item id="Follow the display" name="ഡിസ്പ്ലേയെ പിന്തുടരുക"/>
+                <Item id="Font Size" name="ഫോണ്ട് വലുപ്പം"/>
+                <Item id="Frame Width" name="ഫ്രെയിം വീതി"/>
+                <Item id="Go to line:" name="വരിയിലേക്ക് പോകുക:"/>
+                <Item id="Grain" name="ഗ്രെയിൻ"/>
+                <Item id="Hash file:" name="ഹാഷ് ഫയൽ:"/>
+                <Item id="Hidden" name="മറഞ്ഞത്"/>
+                <Item id="Hide Menu Bar" name="മെനു ബാർ മറയ്ക്കുക"/>
+                <Item id="Hide Status Bar" name="സ്റ്റാറ്റസ് ബാർ മറയ്ക്കുക"/>
+                <Item id="IME Input" name="IME ഇൻപുട്ട്"/>
+                <Item id="Import from:" name="ഇവിടെ നിന്ന് ഇറക്കുമതി ചെയ്യുക:"/>
+                <Item id="Import language from:" name="ഭാഷ ഇവിടെ നിന്ന് ഇറക്കുമതി ചെയ്യുക:"/>
+                <Item id="Import plugin from:" name="പ്ലഗിൻ ഇവിടെ നിന്ന് ഇറക്കുമതി ചെയ്യുക:"/>
+                <Item id="Import theme from:" name="തീം ഇവിടെ നിന്ന് ഇറക്കുമതി ചെയ്യുക:"/>
+                <Item id="Indent Using" name="ഇൻഡന്റ് ഉപയോഗിക്കുന്നത്"/>
+                <Item id="Inertia" name="ജഡത്വം"/>
+                <Item id="Insert at column:" name="നിരയിൽ ചേർക്കുക:"/>
+                <Item id="Insert numbers:" name="അക്കങ്ങൾ ചേർക്കുക:"/>
+                <Item id="Keep" name="നിലനിർത്തുക"/>
+                <Item id="Keystroke FX" name="കീസ്ട്രോക്ക് ഇഫക്റ്റുകൾ"/>
+                <Item id="LARGE" name="വലുത്"/>
+                <Item id="Language Extensions and Words" name="ഭാഷാ എക്സ്റ്റൻഷനുകളും വാക്കുകളും"/>
+                <Item id="Language Indent Using" name="ഭാഷയുടെ ഇൻഡന്റ് ഉപയോഗിക്കുന്നത്"/>
+                <Item id="Language Tab Width" name="ഭാഷയുടെ ടാബ് വീതി"/>
+                <Item id="Language extensions and words:" name="ഭാഷാ എക്സ്റ്റൻഷനുകളും വാക്കുകളും:"/>
+                <Item id="Large File Size" name="വലിയ ഫയൽ വലുപ്പം"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="സെഷൻ ലോഡ് ചെയ്യുക:"/>
+                <Item id="Menu Bar Buttons" name="മെനു ബാർ ബട്ടണുകൾ"/>
+                <Item id="Minimap" name="മിനിമാപ്പ്"/>
+                <Item id="Motion" name="ചലനം"/>
+                <Item id="Multi-Instance" name="ഒന്നിലധികം ഇൻസ്റ്റൻസുകൾ"/>
+                <Item id="Never" name="ഒരിക്കലും"/>
+                <Item id="New Document: EOL" name="പുതിയ ഡോക്യുമെന്റ്: EOL"/>
+                <Item id="New Document: Encoding" name="പുതിയ ഡോക്യുമെന്റ്: എൻകോഡിംഗ്"/>
+                <Item id="New Document: Language" name="പുതിയ ഡോക്യുമെന്റ്: ഭാഷ"/>
+                <Item id="Off" name="ഓഫ്"/>
+                <Item id="On" name="ഓൺ"/>
+                <Item id="Page Turn" name="പേജ് തിരിക്കൽ"/>
+                <Item id="Pane Focus Fade" name="പാനേ ഫോക്കസ് മങ്ങൽ"/>
+                <Item id="Panel Shadows" name="പാനേൽ നിഴലുകൾ"/>
+                <Item id="Panel Slide" name="പാനേൽ സ്ലൈഡ്"/>
+                <Item id="Panel Transition" name="പാനേൽ മാറ്റം"/>
+                <Item id="Play macro times (a number or `all`):" name="മാക്രോ എത്ര തവണ പ്ലേ ചെയ്യണം (ഒരു സംഖ്യ അല്ലെങ്കിൽ `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="ഏത് മാക്രോ പ്ലേ ചെയ്യണം (0 = റെക്കോർഡിംഗ്):"/>
+                <Item id="Playground" name="കളിക്കളം"/>
+                <Item id="Playground After" name="കളിക്കളത്തിന് ശേഷം"/>
+                <Item id="Plugin Manager" name="പ്ലഗിൻ മാനേജർ"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="സമീപകാല ഫയലുകളുടെ എണ്ണം"/>
+                <Item id="Recent Files in Submenu" name="സമീപകാല ഫയലുകൾ സബ്മെനുവിൽ"/>
+                <Item id="Reload" name="വീണ്ടും ലോഡ് ചെയ്യുക"/>
+                <Item id="Remember Inaccessible Files" name="പ്രവേശിക്കാനാകാത്ത ഫയലുകൾ ഓർക്കുക"/>
+                <Item id="Rename to:" name="ഇതിലേക്ക് പേരുമാറ്റുക:"/>
+                <Item id="Replace in files:" name="ഫയലുകളിൽ മാറ്റിസ്ഥാപിക്കുക:"/>
+                <Item id="Replace:" name="മാറ്റിസ്ഥാപിക്കുക:"/>
+                <Item id="Reverse Date Time Order" name="തീയതി സമയ ക്രമം വിപരീതമാക്കുക"/>
+                <Item id="Run Multiple Macros" name="ഒന്നിലധികം മാക്രോകൾ പ്രവർത്തിപ്പിക്കുക"/>
+                <Item id="Run:" name="പ്രവർത്തിപ്പിക്കുക:"/>
+                <Item id="Save Current Macro" name="നിലവിലെ മാക്രോ സംരക്ഷിക്കുക"/>
+                <Item id="Save a copy as:" name="ഒരു പകർപ്പ് ഇതായി സംരക്ഷിക്കുക:"/>
+                <Item id="Save all open files?" name="തുറന്നിരിക്കുന്ന എല്ലാ ഫയലുകളും സംരക്ഷിക്കണോ?"/>
+                <Item id="Save as:" name="ഇതായി സംരക്ഷിക്കുക:"/>
+                <Item id="Save changes to %s?" name="%s എന്നതിലെ മാറ്റങ്ങൾ സംരക്ഷിക്കണോ?"/>
+                <Item id="Save session as:" name="സെഷൻ ഇതായി സംരക്ഷിക്കുക:"/>
+                <Item id="Save this new file?" name="ഈ പുതിയ ഫയൽ സംരക്ഷിക്കണോ?"/>
+                <Item id="Scroll After Reload" name="വീണ്ടും ലോഡ് ചെയ്തതിന് ശേഷം സ്ക്രോൾ ചെയ്യുക"/>
+                <Item id="Scroll Beyond Last Line" name="അവസാന വരിക്ക് അപ്പുറം സ്ക്രോൾ ചെയ്യുക"/>
+                <Item id="Scroll Motion Blur" name="സ്ക്രോൾ ചലന മങ്ങൽ"/>
+                <Item id="Search Depth" name="തിരയൽ ആഴം"/>
+                <Item id="Search Hidden Folders" name="മറഞ്ഞ ഫോൾഡറുകളിൽ തിരയുക"/>
+                <Item id="Search URL:" name="തിരയൽ URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="സെഷൻ ഫയൽ എക്സ്റ്റൻഷൻ"/>
+                <Item id="Session file extension:" name="സെഷൻ ഫയൽ എക്സ്റ്റൻഷൻ:"/>
+                <Item id="Shortcuts" name="കീബോർഡ് കുറുക്കുവഴികൾ"/>
+                <Item id="Shown" name="കാണിച്ചിരിക്കുന്നു"/>
+                <Item id="Smart Follows Find Bar" name="തിരയൽ ബാറിനെ സ്മാർട്ടായി പിന്തുടരുന്നു"/>
+                <Item id="Smart Match Case" name="സ്മാർട്ട് കേസ് പൊരുത്തം"/>
+                <Item id="Smart Whole Word" name="സ്മാർട്ട് മുഴുവൻ വാക്ക്"/>
+                <Item id="Smooth Menus" name="സുഗമമായ മെനുകൾ"/>
+                <Item id="Smooth Scrolling" name="സുഗമമായ സ്ക്രോളിംഗ്"/>
+                <Item id="Space enables or disables, Esc closes" name="Space പ്രവർത്തനക്ഷമമാക്കുകയോ രഹിതമാക്കുകയോ ചെയ്യും, Esc അടയ്ക്കും"/>
+                <Item id="Space shows or hides, Esc closes" name="Space കാണിക്കുകയോ മറയ്ക്കുകയോ ചെയ്യും, Esc അടയ്ക്കും"/>
+                <Item id="Special Effects" name="പ്രത്യേക ഇഫക്റ്റുകൾ"/>
+                <Item id="Split on:" name="ഇതിൽ വിഭജിക്കുക:"/>
+                <Item id="Sync Horizontal Scroll" name="തിരശ്ചീന സ്ക്രോൾ സമന്വയിപ്പിക്കുക"/>
+                <Item id="Sync Vertical Scroll" name="ലംബ സ്ക്രോൾ സമന്വയിപ്പിക്കുക"/>
+                <Item id="System dialog" name="സിസ്റ്റം ഡയലോഗ്"/>
+                <Item id="Tab Bar" name="ടാബ് ബാർ"/>
+                <Item id="Tab Double Click Closes" name="ടാബിൽ ഇരട്ട ക്ലിക്ക് അടയ്ക്കും"/>
+                <Item id="Tab Exit On Last" name="അവസാന ടാബിൽ പുറത്തുകടക്കുക"/>
+                <Item id="Tab Label Length" name="ടാബ് ലേബൽ നീളം"/>
+                <Item id="Tab Width" name="ടാബ് വീതി"/>
+                <Item id="Theme Fade" name="തീം മങ്ങൽ"/>
+                <Item id="Tilted Panels" name="ചരിഞ്ഞ പാനേലുകൾ"/>
+                <Item id="Toolbar" name="ടൂൾബാർ"/>
+                <Item id="Toolbar Buttons" name="ടൂൾബാർ ബട്ടണുകൾ"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter തുറക്കും  Esc അടയ്ക്കും"/>
+                <Item id="Verbose" name="വിശദമായ"/>
+                <Item id="Vertical Edges" name="ലംബ അരികുകൾ"/>
+                <Item id="Vertical edges:" name="ലംബ അരികുകൾ:"/>
+                <Item id="Virtual Space" name="വെർച്വൽ സ്പേസ്"/>
+                <Item id="Visual Effects" name="ദൃശ്യ ഇഫക്റ്റുകൾ"/>
+                <Item id="Volatile Find" name="അസ്ഥിര തിരയൽ"/>
+                <Item id="Window Opacity" name="വിൻഡോ അതാര്യത"/>
+                <Item id="Window Scale" name="വിൻഡോ സ്കെയിൽ"/>
+                <Item id="Word Characters" name="വാക്ക് അക്ഷരങ്ങൾ"/>
+                <Item id="Word Wrap: New Documents" name="വേഡ് റാപ്പ്: പുതിയ ഡോക്യുമെന്റുകൾ"/>
+                <Item id="Word characters:" name="വാക്ക് അക്ഷരങ്ങൾ:"/>
+                <Item id="Workspace File Extension" name="വർക്ക്സ്പേസ് ഫയൽ എക്സ്റ്റൻഷൻ"/>
+                <Item id="Workspace file extension:" name="വർക്ക്സ്പേസ് ഫയൽ എക്സ്റ്റൻഷൻ:"/>
+                <Item id="Zoom In" name="സൂം ഇൻ"/>
+                <Item id="Zoom Out" name="സൂം ഔട്ട്"/>
+                <Item id="bad regex" name="തെറ്റായ റെഗുലർ എക്സ്പ്രഷൻ"/>
+                <Item id="length:" name="നീളം:"/>
+                <Item id="lines:" name="വരികൾ:"/>
+                <Item id="no match" name="പൊരുത്തമില്ല"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="സോഫ്റ്റ്വെയർ റെൻഡറിംഗ്, കുറഞ്ഞ ഫ്രെയിം നിരക്ക് പ്രതീക്ഷിക്കുക"/>
+                <Item id="the document" name="ഡോക്യുമെന്റ്"/>
             </Main>
         </Menu>
     </Native-Langue>

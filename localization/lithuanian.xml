@@ -431,6 +431,205 @@
                 <Item id="Recent Window" name="Paskutinis langas"/>
                 <Item id="Check for Updates..." name="Tikrinti, ar yra naujinimų..."/>
                 <Item id="About Neko++" name="Apie Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s pakeistas diske. Įkelti iš naujo?"/>
+                <Item id="A GPU-rendered text editor" name="Teksto redaktorius su GPU atvaizdavimu"/>
+                <Item id="Allow Auto-completion" name="Leisti automatinį baigimą"/>
+                <Item id="Allow Brace Match" name="Leisti skliaustų porų atpažinimą"/>
+                <Item id="Allow Loading Symlinks" name="Leisti įkelti simbolines nuorodas"/>
+                <Item id="Allow Smart Highlighting" name="Leisti išmanųjį paryškinimą"/>
+                <Item id="Always Yes" name="Visada taip"/>
+                <Item id="Animations" name="Animacijos"/>
+                <Item id="Append Extension" name="Pridėti plėtinį"/>
+                <Item id="Ask Before Save All" name="Klausti prieš išsaugant viską"/>
+                <Item id="Auto-Close Tags" name="Automatinis žymų uždarymas"/>
+                <Item id="Auto-Complete" name="Automatinis baigimas"/>
+                <Item id="Auto-Complete: Characters" name="Automatinis baigimas: simboliai"/>
+                <Item id="Auto-Complete: From API File" name="Automatinis baigimas: iš API failo"/>
+                <Item id="Auto-Complete: Insert One" name="Automatinis baigimas: įterpti vieną"/>
+                <Item id="Auto-Complete: Inside Words" name="Automatinis baigimas: žodžių viduje"/>
+                <Item id="Auto-Complete: Learned Words" name="Automatinis baigimas: išmokti žodžiai"/>
+                <Item id="Auto-Complete: List Offers" name="Automatinis baigimas: siūlyti sąrašą"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Automatinis baigimas: praleisti skaičius"/>
+                <Item id="Auto-Indent" name="Automatinė įtrauka"/>
+                <Item id="Auto-Insert Pairs" name="Automatinis porų įterpimas"/>
+                <Item id="Auto-insert pairs:" name="Automatinis porų įterpimas:"/>
+                <Item id="Autosave" name="Automatinis išsaugojimas"/>
+                <Item id="Backdrop" name="Fonas"/>
+                <Item id="Backdrop Blur" name="Fono suliejimas"/>
+                <Item id="Backspace Unindents" name="Backspace mažina įtrauką"/>
+                <Item id="Backup directory:" name="Atsarginių kopijų katalogas:"/>
+                <Item id="Black" name="Juoda"/>
+                <Item id="Blank Page At Startup" name="Tuščias puslapis paleidžiant"/>
+                <Item id="Blink Rate" name="Mirksėjimo dažnis"/>
+                <Item id="Blue" name="Mėlyna"/>
+                <Item id="Buffer Cross-Fade" name="Buferių kryžminis perėjimas"/>
+                <Item id="Built-in browser" name="Įtaisytoji naršyklė"/>
+                <Item id="CRT Scanlines" name="CRT skleidimo linijos"/>
+                <Item id="Caret Glow" name="Žymeklio švytėjimas"/>
+                <Item id="Caret Width" name="Žymeklio plotis"/>
+                <Item id="Character code:" name="Simbolio kodas:"/>
+                <Item id="Chrome Opacity" name="Sąsajos neskaidrumas"/>
+                <Item id="Clear Marks" name="Išvalyti žymes"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Nukopijuota"/>
+                <Item id="Current Line Indicator" name="Dabartinės eilutės indikatorius"/>
+                <Item id="Custom Date Time Format" name="Pasirinktinis datos ir laiko formatas"/>
+                <Item id="Customized" name="Pritaikyta"/>
+                <Item id="Cyan" name="Žydra"/>
+                <Item id="Dark Mode Tone" name="Tamsiojo režimo atspalvis"/>
+                <Item id="Date time format:" name="Datos ir laiko formatas:"/>
+                <Item id="Default Directory" name="Numatytasis katalogas"/>
+                <Item id="Delete macro number:" name="Šalinamo makro numeris:"/>
+                <Item id="Delete run command number:" name="Šalinamos paleidimo komandos numeris:"/>
+                <Item id="Disabled" name="Išjungta"/>
+                <Item id="Don't Save" name="Neišsaugoti"/>
+                <Item id="Edge Background" name="Krašto fonas"/>
+                <Item id="Effects..." name="Efektai..."/>
+                <Item id="Enabled" name="Įjungta"/>
+                <Item id="Enter copies, Esc closes" name="Enter nukopijuoja, Esc uždaro"/>
+                <Item id="Export language to:" name="Eksportuoti kalbą į:"/>
+                <Item id="Export theme to:" name="Eksportuoti temą į:"/>
+                <Item id="Export to:" name="Eksportuoti į:"/>
+                <Item id="Extended" name="Išplėstas"/>
+                <Item id="File Dialog" name="Failo dialogas"/>
+                <Item id="File Status Check" name="Failo būsenos tikrinimas"/>
+                <Item id="Find in files:" name="Rasti failuose:"/>
+                <Item id="Find in projects:" name="Rasti projektuose:"/>
+                <Item id="Find in these results:" name="Rasti šiuose rezultatuose:"/>
+                <Item id="Find:" name="Rasti:"/>
+                <Item id="Floating Search" name="Plaukiojanti paieška"/>
+                <Item id="Folder:" name="Katalogas:"/>
+                <Item id="Follow the display" name="Sekti ekraną"/>
+                <Item id="Font Size" name="Šrifto dydis"/>
+                <Item id="Frame Width" name="Rėmelio plotis"/>
+                <Item id="Go to line:" name="Pereiti į eilutę:"/>
+                <Item id="Grain" name="Grūdėtumas"/>
+                <Item id="Green" name="Žalia"/>
+                <Item id="Hash file:" name="Failo maiša:"/>
+                <Item id="Hidden" name="Paslėptas"/>
+                <Item id="Hide Menu Bar" name="Slėpti meniu juostą"/>
+                <Item id="Hide Status Bar" name="Slėpti būsenos juostą"/>
+                <Item id="IME Input" name="IME įvestis"/>
+                <Item id="Import from:" name="Importuoti iš:"/>
+                <Item id="Import language from:" name="Importuoti kalbą iš:"/>
+                <Item id="Import plugin from:" name="Importuoti papildinį iš:"/>
+                <Item id="Import theme from:" name="Importuoti temą iš:"/>
+                <Item id="Indent Using" name="Įtrauka naudojant"/>
+                <Item id="Inertia" name="Inercija"/>
+                <Item id="Insert at column:" name="Įterpti stulpelyje:"/>
+                <Item id="Insert numbers:" name="Įterpti numerius:"/>
+                <Item id="Keep" name="Palikti"/>
+                <Item id="Keystroke FX" name="Klavišų efektai"/>
+                <Item id="LARGE" name="DIDELIS"/>
+                <Item id="Language Extensions and Words" name="Kalbos plėtiniai ir žodžiai"/>
+                <Item id="Language Indent Using" name="Kalbos įtrauka naudojant"/>
+                <Item id="Language Tab Width" name="Kalbos tabuliacijos plotis"/>
+                <Item id="Language extensions and words:" name="Kalbos plėtiniai ir žodžiai:"/>
+                <Item id="Large File Restriction" name="Didelių failų apribojimas"/>
+                <Item id="Large File Size" name="Didelio failo dydis"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Įkelti sesiją:"/>
+                <Item id="Menu Bar Buttons" name="Meniu juostos mygtukai"/>
+                <Item id="Minimap" name="Miniatiūrų žemėlapis"/>
+                <Item id="Motion" name="Judesys"/>
+                <Item id="Multi-Instance" name="Keli egzemplioriai"/>
+                <Item id="Never" name="Niekada"/>
+                <Item id="New Document: EOL" name="Naujas dokumentas: eilučių pabaiga"/>
+                <Item id="New Document: Encoding" name="Naujas dokumentas: koduotė"/>
+                <Item id="New Document: Language" name="Naujas dokumentas: kalba"/>
+                <Item id="No" name="Ne"/>
+                <Item id="Off" name="Išjungta"/>
+                <Item id="Olive" name="Alyvinė"/>
+                <Item id="On" name="Įjungta"/>
+                <Item id="Page Turn" name="Puslapio vertimas"/>
+                <Item id="Pane Focus Fade" name="Skydelio fokuso blukimas"/>
+                <Item id="Panel Shadows" name="Skydelių šešėliai"/>
+                <Item id="Panel Slide" name="Skydelių pastūmimas"/>
+                <Item id="Panel Transition" name="Skydelių perėjimas"/>
+                <Item id="Play macro times (a number or `all`):" name="Makro paleidimų skaičius (skaičius arba `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Kurį makro paleisti (0 = įrašas):"/>
+                <Item id="Playground" name="Bandymų aikštelė"/>
+                <Item id="Playground After" name="Bandymų aikštelė po"/>
+                <Item id="Plugin Manager" name="Papildinių tvarkyklė"/>
+                <Item id="Purple" name="Violetinė"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Naujausių failų skaičius"/>
+                <Item id="Recent Files in Submenu" name="Naujausi failai submeniu"/>
+                <Item id="Red" name="Raudona"/>
+                <Item id="Reload" name="Įkelti iš naujo"/>
+                <Item id="Remember Inaccessible Files" name="Prisiminti neprieinamus failus"/>
+                <Item id="Rename to:" name="Pervadinti į:"/>
+                <Item id="Replace in files:" name="Keisti failuose:"/>
+                <Item id="Replace:" name="Keisti:"/>
+                <Item id="Reverse Date Time Order" name="Atvirkštinė datos ir laiko tvarka"/>
+                <Item id="Run Multiple Macros" name="Paleisti kelis makro"/>
+                <Item id="Run:" name="Paleisti:"/>
+                <Item id="Save Current Macro" name="Išsaugoti dabartinį makro"/>
+                <Item id="Save a copy as:" name="Išsaugoti kopiją kaip:"/>
+                <Item id="Save all open files?" name="Išsaugoti visus atidarytus failus?"/>
+                <Item id="Save as:" name="Išsaugoti kaip:"/>
+                <Item id="Save changes to %s?" name="Išsaugoti %s pakeitimus?"/>
+                <Item id="Save session as:" name="Išsaugoti sesiją kaip:"/>
+                <Item id="Save this new file?" name="Išsaugoti šį naują failą?"/>
+                <Item id="Scroll After Reload" name="Slinkti po įkėlimo"/>
+                <Item id="Scroll Beyond Last Line" name="Slinkti už paskutinės eilutės"/>
+                <Item id="Scroll Motion Blur" name="Slinkimo judesio suliejimas"/>
+                <Item id="Search Depth" name="Paieškos gylis"/>
+                <Item id="Search Hidden Folders" name="Ieškoti paslėptuose kataloguose"/>
+                <Item id="Search URL:" name="Paieškos URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Sesijos failo plėtinys"/>
+                <Item id="Session file extension:" name="Sesijos failo plėtinys:"/>
+                <Item id="Shortcuts" name="Spartieji klavišai"/>
+                <Item id="Shown" name="Rodomas"/>
+                <Item id="Simple" name="Paprastas"/>
+                <Item id="Smart Follows Find Bar" name="Išmanusis paryškinimas seka paieškos juostą"/>
+                <Item id="Smart Match Case" name="Išmanusis raidžių dydžio atitikimas"/>
+                <Item id="Smart Whole Word" name="Išmanusis visas žodis"/>
+                <Item id="Smooth Menus" name="Sklandūs meniu"/>
+                <Item id="Smooth Scrolling" name="Sklandus slinkimas"/>
+                <Item id="Space enables or disables, Esc closes" name="Space įjungia arba išjungia, Esc uždaro"/>
+                <Item id="Space shows or hides, Esc closes" name="Space rodo arba slepia, Esc uždaro"/>
+                <Item id="Special Effects" name="Specialieji efektai"/>
+                <Item id="Split on:" name="Skaidyti pagal:"/>
+                <Item id="Sync Horizontal Scroll" name="Sinchronizuoti horizontalų slinkimą"/>
+                <Item id="Sync Vertical Scroll" name="Sinchronizuoti vertikalų slinkimą"/>
+                <Item id="System dialog" name="Sisteminis dialogas"/>
+                <Item id="Tab Bar" name="Kortelių juosta"/>
+                <Item id="Tab Double Click Closes" name="Dvigubas kortelės spustelėjimas uždaro"/>
+                <Item id="Tab Exit On Last" name="Išeiti uždarant paskutinę kortelę"/>
+                <Item id="Tab Label Length" name="Kortelės pavadinimo ilgis"/>
+                <Item id="Tab Width" name="Tabuliacijos plotis"/>
+                <Item id="Theme Fade" name="Temos blukimas"/>
+                <Item id="Tilted Panels" name="Paversti skydeliai"/>
+                <Item id="Toolbar" name="Įrankių juosta"/>
+                <Item id="Toolbar Buttons" name="Įrankių juostos mygtukai"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter atidaro  Esc uždaro"/>
+                <Item id="Verbose" name="Išsamiai"/>
+                <Item id="Vertical Edges" name="Vertikalūs kraštai"/>
+                <Item id="Vertical edges:" name="Vertikalūs kraštai:"/>
+                <Item id="Virtual Space" name="Virtualioji erdvė"/>
+                <Item id="Visual Effects" name="Vizualieji efektai"/>
+                <Item id="Volatile Find" name="Nepastovi paieška"/>
+                <Item id="Window Opacity" name="Lango neskaidrumas"/>
+                <Item id="Window Scale" name="Lango mastelis"/>
+                <Item id="Word Characters" name="Žodžio simboliai"/>
+                <Item id="Word Wrap: New Documents" name="Eilučių pernešimas: nauji dokumentai"/>
+                <Item id="Word characters:" name="Žodžio simboliai:"/>
+                <Item id="Workspace File Extension" name="Darbo aplinkos failo plėtinys"/>
+                <Item id="Workspace file extension:" name="Darbo aplinkos failo plėtinys:"/>
+                <Item id="Yes" name="Taip"/>
+                <Item id="Yes to All" name="Taip visiems"/>
+                <Item id="Zoom In" name="Didinti"/>
+                <Item id="Zoom Out" name="Mažinti"/>
+                <Item id="bad regex" name="blogas reguliarusis reiškinys"/>
+                <Item id="length:" name="ilgis:"/>
+                <Item id="lines:" name="eilutės:"/>
+                <Item id="no match" name="nėra atitikmenų"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="programinis atvaizdavimas, laukite mažesnio kadrų dažnio"/>
+                <Item id="the document" name="dokumentas"/>
             </Main>
         </Menu>
     </Native-Langue>

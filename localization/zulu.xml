@@ -228,14 +228,14 @@
                 <Item id="Replace" name="Faka esikhundleni..."/>
                 <Item id="Replace All" name="Faka esikhundleni All"/>
                 <Item id="Find" name="Thola..."/>
-                <Item id="Edit..." name="hlela"/>
+                <Item id="Edit..." name="hlela..."/>
                 <Item id="Preferences" name="Izintandokazi..."/>
-                <Item id="Count" name="Count"/>
+                <Item id="Count" name="Bala"/>
                 <Item id="Find All in Current Document" name="Thola konke kuDokhumenti yamanje"/>
                 <Item id="Find All in All Opened Documents" name="Faka endaweni Yonke Konke Kuvulwa Amadokhumenti"/>
                 <Item id="Replace All in All Opened Documents" name="Faka endaweni Yonke Konke Kuvulwa Amadokhumenti"/>
                 <Item id="Mark All" name="Maka konke"/>
-                <Item id="Mark" name="Mark..."/>
+                <Item id="Mark" name="Maka"/>
                 <Item id="Find what:" name="Thola ukuthi yini :"/>
                 <Item id="Replace with:" name="U-Repi-lace nge :"/>
                 <Item id="Direction" name="Isiqondiso"/>
@@ -244,8 +244,8 @@
                 <Item id="On losing focus" name="Ukulahlekelwa ukugxila"/>
                 <Item id="Always" name="Njalo"/>
                 <Item id="Match whole word only" name="Match igama eliphelele kuphela"/>
-                <Item id="Match case" name="Match case"/>
-                <Item id="Wrap around" name="Wrap around"/>
+                <Item id="Match case" name="Oanisha usayizi wezinhlamvu"/>
+                <Item id="Wrap around" name="Zungeza"/>
                 <Item id="In selection" name="Uma ukhethaion"/>
                 <Item id="Bookmark line" name="Ibhukuuphawu lomugqa"/>
                 <Item id="Purge for each search" name="Phenya ngokuseshwa ngalunye"/>
@@ -253,7 +253,7 @@
                 <Item id="Up" name="Phezulu"/>
                 <Item id="Down" name="Ngaphansi"/>
                 <Item id="Normal" name="Okujwayelekile"/>
-                <Item id="Regular expression" name="Regular expression"/>
+                <Item id="Regular expression" name="Isisho esivamile"/>
                 <Item id="Cancel" name="Khansela"/>
                 <Item id="Update Silently" name="Buyekeza ngokuthula"/>
                 <Item id="Custom Backup Directory" name="Umlando Wokwenza Isifiso"/>
@@ -430,6 +430,205 @@
                 <Item id="Recent Window" name="Iwindi lwakamuva"/>
                 <Item id="Check for Updates..." name="Bheka izibuyekezo..."/>
                 <Item id="About Neko++" name="Mayelana ne-Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s ishintshile kudiski. Layisha kabusha?"/>
+                <Item id="A GPU-rendered text editor" name="Umhleli wombhalo odwetshwa nge-GPU"/>
+                <Item id="Allow Auto-completion" name="Vumela ukuqedela okuzenzakalelayo"/>
+                <Item id="Allow Brace Match" name="Vumela ukufaniswa kwabakaki"/>
+                <Item id="Allow Loading Symlinks" name="Vumela ukulayisha izixhumanisi ezingokoqobo"/>
+                <Item id="Allow Smart Highlighting" name="Vumela ukuqokomisa okuhlakaniphile"/>
+                <Item id="Always Yes" name="Yebo njalo"/>
+                <Item id="Animations" name="Imidwebo enyakazayo"/>
+                <Item id="Append Extension" name="Engeza isandiso"/>
+                <Item id="Ask Before Save All" name="Buza ngaphambi kokulondoloza konke"/>
+                <Item id="Auto-Close Tags" name="Vala ama-tag ngokuzenzakalelayo"/>
+                <Item id="Auto-Complete" name="Qedela ngokuzenzakalelayo"/>
+                <Item id="Auto-Complete: Characters" name="Qedela: izinhlamvu"/>
+                <Item id="Auto-Complete: From API File" name="Qedela: kusuka kufayela le-API"/>
+                <Item id="Auto-Complete: Insert One" name="Qedela: faka okukodwa"/>
+                <Item id="Auto-Complete: Inside Words" name="Qedela: ngaphakathi kwamagama"/>
+                <Item id="Auto-Complete: Learned Words" name="Qedela: amagama afundiwe"/>
+                <Item id="Auto-Complete: List Offers" name="Qedela: uhlu lweziphakamiso"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Qedela: yeqa izinombolo"/>
+                <Item id="Auto-Indent" name="Ukungena okuzenzakalelayo"/>
+                <Item id="Auto-Insert Pairs" name="Faka amapheya ngokuzenzakalelayo"/>
+                <Item id="Auto-insert pairs:" name="Faka amapheya ngokuzenzakalelayo:"/>
+                <Item id="Autosave" name="Londoloza ngokuzenzakalelayo"/>
+                <Item id="Backdrop" name="Ingemuva"/>
+                <Item id="Backdrop Blur" name="Ukufiphalisa ingemuva"/>
+                <Item id="Backspace Unindents" name="I-Backspace isusa ukungena"/>
+                <Item id="Backup directory:" name="Ifolda yekhophi yokulondoloza:"/>
+                <Item id="Black" name="Mnyama"/>
+                <Item id="Blank Page At Startup" name="Ikhasi elingenalutho ekuqaleni"/>
+                <Item id="Blink Rate" name="Izinga lokugqwayiza"/>
+                <Item id="Blue" name="Luhlaza sasibhakabhaka"/>
+                <Item id="Buffer Cross-Fade" name="Ukuhlangana kwebhafa"/>
+                <Item id="Built-in browser" name="Isiphequluli esakhelwe ngaphakathi"/>
+                <Item id="CRT Scanlines" name="Imigqa yokuskena ye-CRT"/>
+                <Item id="Caret Glow" name="Ukukhanya kwekharetha"/>
+                <Item id="Caret Width" name="Ububanzi bekharetha"/>
+                <Item id="Character code:" name="Ikhodi yohlamvu:"/>
+                <Item id="Chrome Opacity" name="Ukubonakala kwezingxenye zewindi"/>
+                <Item id="Clear Marks" name="Sula amamaki"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Kukopishiwe"/>
+                <Item id="Current Line Indicator" name="Isikhombi somugqa wamanje"/>
+                <Item id="Custom Date Time Format" name="Ifomethi yosuku nesikhathi ngokwezifiso"/>
+                <Item id="Customized" name="Ngokwezifiso"/>
+                <Item id="Cyan" name="Luhlaza okuphaphathekile"/>
+                <Item id="Dark Mode Tone" name="Ithoni yemodi emnyama"/>
+                <Item id="Date time format:" name="Ifomethi yosuku nesikhathi:"/>
+                <Item id="Default Directory" name="Ifolda ezenzakalelayo"/>
+                <Item id="Delete macro number:" name="Susa inombolo yemakro:"/>
+                <Item id="Delete run command number:" name="Susa inombolo yomyalo wokugijima:"/>
+                <Item id="Disabled" name="Kukhutshaziwe"/>
+                <Item id="Don't Save" name="Ungalondolozi"/>
+                <Item id="Edge Background" name="Ingemuva yemiphetho"/>
+                <Item id="Effects..." name="Imiphumela..."/>
+                <Item id="Enabled" name="Kusebenza"/>
+                <Item id="Enter copies, Esc closes" name="I-Enter iyakopisha, i-Esc iyavala"/>
+                <Item id="Export language to:" name="Khiphela ulimi ku:"/>
+                <Item id="Export theme to:" name="Khiphela ithemu ku:"/>
+                <Item id="Export to:" name="Khiphela ku:"/>
+                <Item id="Extended" name="Kwandisiwe"/>
+                <Item id="File Dialog" name="Idayalogi yefayela"/>
+                <Item id="File Status Check" name="Ukuhlolwa kwesimo sefayela"/>
+                <Item id="Find in files:" name="Thola kumafayela:"/>
+                <Item id="Find in projects:" name="Thola kumaphrojekthi:"/>
+                <Item id="Find in these results:" name="Thola kule miphumela:"/>
+                <Item id="Find:" name="Thola:"/>
+                <Item id="Floating Search" name="Ukusesha okuntantayo"/>
+                <Item id="Folder:" name="Ifolda:"/>
+                <Item id="Follow the display" name="Landela isibonisi"/>
+                <Item id="Font Size" name="Usayizi wefonti"/>
+                <Item id="Frame Width" name="Ububanzi bukafulemu"/>
+                <Item id="Go to line:" name="Iya kumugqa:"/>
+                <Item id="Grain" name="Ukusanhlamvu"/>
+                <Item id="Green" name="Luhlaza okotshani"/>
+                <Item id="Hash file:" name="Ifayela le-hash:"/>
+                <Item id="Hidden" name="Kufihliwe"/>
+                <Item id="Hide Menu Bar" name="Fihla ibha yemenyu"/>
+                <Item id="Hide Status Bar" name="Fihla ibha yesimo"/>
+                <Item id="IME Input" name="Ukufakwa kwe-IME"/>
+                <Item id="Import from:" name="Ngenisa kusuka ku:"/>
+                <Item id="Import language from:" name="Ngenisa ulimi kusuka ku:"/>
+                <Item id="Import plugin from:" name="Ngenisa i-plugin kusuka ku:"/>
+                <Item id="Import theme from:" name="Ngenisa ithemu kusuka ku:"/>
+                <Item id="Indent Using" name="Ukungena kusetshenziswa"/>
+                <Item id="Inertia" name="Ubuvila"/>
+                <Item id="Insert at column:" name="Faka kukholomu:"/>
+                <Item id="Insert numbers:" name="Faka izinombolo:"/>
+                <Item id="Keep" name="Gcina"/>
+                <Item id="Keystroke FX" name="Imiphumela yokucindezela kukhiye"/>
+                <Item id="LARGE" name="KUKHULU"/>
+                <Item id="Language Extensions and Words" name="Izandiso namagama olimi"/>
+                <Item id="Language Indent Using" name="Ukungena kolimi kusetshenziswa"/>
+                <Item id="Language Tab Width" name="Ububanzi bethebhu yolimi"/>
+                <Item id="Language extensions and words:" name="Izandiso namagama olimi:"/>
+                <Item id="Large File Restriction" name="Umkhawulo wamafayela amakhulu"/>
+                <Item id="Large File Size" name="Usayizi wefayela elikhulu"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Layisha iseshini:"/>
+                <Item id="Menu Bar Buttons" name="Izinkinobho zebha yemenyu"/>
+                <Item id="Minimap" name="Imephu encane"/>
+                <Item id="Motion" name="Ukunyakaza"/>
+                <Item id="Multi-Instance" name="Izibonelo eziningi"/>
+                <Item id="Never" name="Ungalokothi"/>
+                <Item id="New Document: EOL" name="Idokhumenti entsha: ukuphela komugqa"/>
+                <Item id="New Document: Encoding" name="Idokhumenti entsha: ukufaka ikhodi"/>
+                <Item id="New Document: Language" name="Idokhumenti entsha: ulimi"/>
+                <Item id="No" name="Cha"/>
+                <Item id="Off" name="Cimekile"/>
+                <Item id="Olive" name="U-olivu"/>
+                <Item id="On" name="Kuvuliwe"/>
+                <Item id="Page Turn" name="Ukuphenduka kwekhasi"/>
+                <Item id="Pane Focus Fade" name="Ukufiphala kokugxila kwepani"/>
+                <Item id="Panel Shadows" name="Izithunzi zamaphaneli"/>
+                <Item id="Panel Slide" name="Ukushelela kwamaphaneli"/>
+                <Item id="Panel Transition" name="Ushintsho lwamaphaneli"/>
+                <Item id="Play macro times (a number or `all`):" name="Dlala imakro izikhathi ezingaki (inombolo noma `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Dlala imuphi imakro (0 = ukurekhoda):"/>
+                <Item id="Playground" name="Indawo yokudlala"/>
+                <Item id="Playground After" name="Indawo yokudlala ngemuva"/>
+                <Item id="Plugin Manager" name="Umphathi wama-plugin"/>
+                <Item id="Purple" name="Umphunga"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Inani lamafayela akamuva"/>
+                <Item id="Recent Files in Submenu" name="Amafayela akamuva kumenyu encane"/>
+                <Item id="Red" name="Bomvu"/>
+                <Item id="Reload" name="Layisha kabusha"/>
+                <Item id="Remember Inaccessible Files" name="Khumbula amafayela angafinyeleleki"/>
+                <Item id="Rename to:" name="Qamba kabusha ku:"/>
+                <Item id="Replace in files:" name="Faka esikhundleni kumafayela:"/>
+                <Item id="Replace:" name="Faka esikhundleni:"/>
+                <Item id="Reverse Date Time Order" name="Guqula ukuhleleka kosuku nesikhathi"/>
+                <Item id="Run Multiple Macros" name="Gijima amamakro amaningi"/>
+                <Item id="Run:" name="Gijima:"/>
+                <Item id="Save Current Macro" name="Londoloza imakro yamanje"/>
+                <Item id="Save a copy as:" name="Londoloza ikhophi njengoba:"/>
+                <Item id="Save all open files?" name="Londoloza wonke amafayela avuliwe?"/>
+                <Item id="Save as:" name="Londoloza njengoba:"/>
+                <Item id="Save changes to %s?" name="Londoloza izinguquko ku-%s?"/>
+                <Item id="Save session as:" name="Londoloza iseshini njengoba:"/>
+                <Item id="Save this new file?" name="Londoloza leli fayela elisha?"/>
+                <Item id="Scroll After Reload" name="Skrola ngemuva kokulayisha kabusha"/>
+                <Item id="Scroll Beyond Last Line" name="Skrola ngale komugqa wokugcina"/>
+                <Item id="Scroll Motion Blur" name="Ukufiphala kokunyakaza kokuskrola"/>
+                <Item id="Search Depth" name="Ukujula kokusesha"/>
+                <Item id="Search Hidden Folders" name="Sesha amafolda afihliwe"/>
+                <Item id="Search URL:" name="I-URL yokusesha:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Isandiso sefayela leseshini"/>
+                <Item id="Session file extension:" name="Isandiso sefayela leseshini:"/>
+                <Item id="Shortcuts" name="Izinqamuleli"/>
+                <Item id="Shown" name="Kubonisiwe"/>
+                <Item id="Simple" name="Kulula"/>
+                <Item id="Smart Follows Find Bar" name="Okuhlakaniphile kulandela ibha yokuthola"/>
+                <Item id="Smart Match Case" name="Okuhlakaniphile: usayizi wezinhlamvu"/>
+                <Item id="Smart Whole Word" name="Okuhlakaniphile: igama eliphelele"/>
+                <Item id="Smooth Menus" name="Amamenyu abushelelezi"/>
+                <Item id="Smooth Scrolling" name="Ukuskrola okubushelelezi"/>
+                <Item id="Space enables or disables, Esc closes" name="I-Space iyavumela noma ikhutshaze, i-Esc iyavala"/>
+                <Item id="Space shows or hides, Esc closes" name="I-Space iyabonisa noma ifihle, i-Esc iyavala"/>
+                <Item id="Special Effects" name="Imiphumela ekhethekile"/>
+                <Item id="Split on:" name="Hlukanisa ku:"/>
+                <Item id="Sync Horizontal Scroll" name="Vumelanisa ukuskrola okuvundlile"/>
+                <Item id="Sync Vertical Scroll" name="Vumelanisa ukuskrola okuqondile"/>
+                <Item id="System dialog" name="Idayalogi yesistimu"/>
+                <Item id="Tab Bar" name="Ibha yamathebhu"/>
+                <Item id="Tab Double Click Closes" name="Ukuchofoza kabili kuthebhu kuyavala"/>
+                <Item id="Tab Exit On Last" name="Phuma kuthebhu yokugcina"/>
+                <Item id="Tab Label Length" name="Ubude belebula lethebhu"/>
+                <Item id="Tab Width" name="Ububanzi bethebhu"/>
+                <Item id="Theme Fade" name="Ukufiphala kwethemu"/>
+                <Item id="Tilted Panels" name="Amaphaneli atshekile"/>
+                <Item id="Toolbar" name="Ibha yamathuluzi"/>
+                <Item id="Toolbar Buttons" name="Izinkinobho zebha yamathuluzi"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter vula  Esc vala"/>
+                <Item id="Verbose" name="Kuningiliziwe"/>
+                <Item id="Vertical Edges" name="Imiphetho eqondile"/>
+                <Item id="Vertical edges:" name="Imiphetho eqondile:"/>
+                <Item id="Virtual Space" name="Isikhala esibonakalayo"/>
+                <Item id="Visual Effects" name="Imiphumela yokubona"/>
+                <Item id="Volatile Find" name="Ukuthola okushintshayo"/>
+                <Item id="Window Opacity" name="Ukubonakala kwewindi"/>
+                <Item id="Window Scale" name="Isikali sewindi"/>
+                <Item id="Word Characters" name="Izinhlamvu zamagama"/>
+                <Item id="Word Wrap: New Documents" name="Ukugoqa amagama: amadokhumenti amasha"/>
+                <Item id="Word characters:" name="Izinhlamvu zamagama:"/>
+                <Item id="Workspace File Extension" name="Isandiso sefayela lendawo yokusebenzela"/>
+                <Item id="Workspace file extension:" name="Isandiso sefayela lendawo yokusebenzela:"/>
+                <Item id="Yes" name="Yebo"/>
+                <Item id="Yes to All" name="Yebo kukho konke"/>
+                <Item id="Zoom In" name="Sondeza"/>
+                <Item id="Zoom Out" name="Sondeza phuma"/>
+                <Item id="bad regex" name="i-regex embi"/>
+                <Item id="length:" name="ubude:"/>
+                <Item id="lines:" name="imigqa:"/>
+                <Item id="no match" name="akukho okufanayo"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="ukudweba ngesoftware, lindela izinga lefremu elihamba kancane"/>
+                <Item id="the document" name="idokhumenti"/>
             </Main>
         </Menu>
     </Native-Langue>

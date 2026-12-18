@@ -164,7 +164,7 @@
                 <Item id="Replace" name="แทนที่..."/>
                 <Item id="Replace All" name="แทนที่ทั้งหมด (A)"/>
                 <Item id="Find" name="ค้นหา (F)"/>
-                <Item id="Edit..." name="แก้ไข (E)"/>
+                <Item id="Edit..." name="แก้ไข (E)..."/>
                 <Item id="Preferences" name="กำหนดค่าที่ต้องการ..."/>
                 <Item id="Count" name="นับ"/>
                 <Item id="Find All in Current Document" name="ค้นหาทั้งหมดในเอกสารนี้"/>
@@ -422,6 +422,212 @@
                 <Item id="Command Line Arguments..." name="อาร์กิวเมนต์บรรทัดคำสั่ง..."/>
                 <Item id="Check for Updates..." name="ตรวจหาการอัปเดต..."/>
                 <Item id="About Neko++" name="เกี่ยวกับ Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s ถูกแก้ไขบนดิสก์ ต้องการโหลดใหม่หรือไม่"/>
+                <Item id=". matches newline" name=". ตรงกับขึ้นบรรทัดใหม่"/>
+                <Item id="A GPU-rendered text editor" name="โปรแกรมแก้ไขข้อความที่วาดด้วย GPU"/>
+                <Item id="Allow Auto-completion" name="อนุญาตการเติมข้อความอัตโนมัติ"/>
+                <Item id="Allow Brace Match" name="อนุญาตการจับคู่วงเล็บ"/>
+                <Item id="Allow Loading Symlinks" name="อนุญาตให้โหลดลิงก์สัญลักษณ์"/>
+                <Item id="Allow Smart Highlighting" name="อนุญาตไฮไลต์อัจฉริยะ"/>
+                <Item id="Always Yes" name="ใช่เสมอ"/>
+                <Item id="Animations" name="แอนิเมชัน"/>
+                <Item id="Append Extension" name="ต่อท้ายนามสกุลไฟล์"/>
+                <Item id="Ask Before Save All" name="ถามก่อนบันทึกทั้งหมด"/>
+                <Item id="Auto-Close Tags" name="ปิดแท็กอัตโนมัติ"/>
+                <Item id="Auto-Complete" name="เติมอัตโนมัติ"/>
+                <Item id="Auto-Complete: Characters" name="เติมอัตโนมัติ: จำนวนอักขระ"/>
+                <Item id="Auto-Complete: From API File" name="เติมอัตโนมัติ: จากไฟล์ API"/>
+                <Item id="Auto-Complete: Insert One" name="เติมอัตโนมัติ: แทรกหนึ่งรายการ"/>
+                <Item id="Auto-Complete: Inside Words" name="เติมอัตโนมัติ: กลางคำ"/>
+                <Item id="Auto-Complete: Learned Words" name="เติมอัตโนมัติ: คำที่เรียนรู้แล้ว"/>
+                <Item id="Auto-Complete: List Offers" name="เติมอัตโนมัติ: จำนวนข้อเสนอ"/>
+                <Item id="Auto-Complete: Skip Numbers" name="เติมอัตโนมัติ: ข้ามตัวเลข"/>
+                <Item id="Auto-Indent" name="ย่อหน้าอัตโนมัติ"/>
+                <Item id="Auto-Insert Pairs" name="แทรกคู่สัญลักษณ์อัตโนมัติ"/>
+                <Item id="Auto-insert pairs:" name="แทรกคู่สัญลักษณ์อัตโนมัติ:"/>
+                <Item id="Autosave" name="บันทึกอัตโนมัติ"/>
+                <Item id="Backdrop" name="ฉากหลัง"/>
+                <Item id="Backdrop Blur" name="เบลอฉากหลัง"/>
+                <Item id="Backspace Unindents" name="Backspace ลดย่อหน้า"/>
+                <Item id="Backup directory:" name="ไดเรกทอรีสำรอง:"/>
+                <Item id="Black" name="ดำ"/>
+                <Item id="Blank Page At Startup" name="เปิดหน้าว่างตอนเริ่มโปรแกรม"/>
+                <Item id="Blink Rate" name="ความเร็วการกะพริบ"/>
+                <Item id="Blue" name="น้ำเงิน"/>
+                <Item id="Buffer Cross-Fade" name="บัฟเฟอร์สลับจาง"/>
+                <Item id="Built-in browser" name="เบราว์เซอร์ในตัว"/>
+                <Item id="CRT Scanlines" name="เส้นสแกน CRT"/>
+                <Item id="Caret Glow" name="เรืองแสงเคอร์เซอร์"/>
+                <Item id="Caret Width" name="ความกว้างเคอร์เซอร์"/>
+                <Item id="Character code:" name="รหัสอักขระ:"/>
+                <Item id="Chrome Opacity" name="ความทึบของกรอบ"/>
+                <Item id="Clear Marks" name="ล้างเครื่องหมาย"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="คัดลอกแล้ว"/>
+                <Item id="Current Line Indicator" name="ตัวบอกบรรทัดปัจจุบัน"/>
+                <Item id="Custom Date Time Format" name="รูปแบบวันที่และเวลากำหนดเอง"/>
+                <Item id="Customized" name="กำหนดเอง"/>
+                <Item id="Cyan" name="ฟ้าน้ำทะเล"/>
+                <Item id="Dark Mode Tone" name="โทนโหมดมืด"/>
+                <Item id="Date time format:" name="รูปแบบวันที่และเวลา:"/>
+                <Item id="Default Directory" name="ไดเรกทอรีเริ่มต้น"/>
+                <Item id="Delete macro number:" name="ลบมาโครหมายเลข:"/>
+                <Item id="Delete run command number:" name="ลบคำสั่งเรียกใช้หมายเลข:"/>
+                <Item id="Direction" name="ทิศทาง"/>
+                <Item id="Disabled" name="ปิดใช้งาน"/>
+                <Item id="Don't Save" name="ไม่บันทึก"/>
+                <Item id="Down" name="ลง"/>
+                <Item id="Edge Background" name="พื้นหลังเส้นขอบ"/>
+                <Item id="Effects..." name="เอฟเฟกต์..."/>
+                <Item id="Enabled" name="เปิดใช้งาน"/>
+                <Item id="Enter copies, Esc closes" name="Enter คัดลอก, Esc ปิด"/>
+                <Item id="Export language to:" name="ส่งออกภาษาไปที่:"/>
+                <Item id="Export theme to:" name="ส่งออกธีมไปที่:"/>
+                <Item id="Export to:" name="ส่งออกไปที่:"/>
+                <Item id="Extended" name="ขยาย"/>
+                <Item id="File Dialog" name="กล่องโต้ตอบไฟล์"/>
+                <Item id="File Status Check" name="ตรวจสอบสถานะไฟล์"/>
+                <Item id="Find in files:" name="ค้นหาในไฟล์:"/>
+                <Item id="Find in projects:" name="ค้นหาในโปรเจกต์:"/>
+                <Item id="Find in these results:" name="ค้นหาในผลลัพธ์เหล่านี้:"/>
+                <Item id="Find:" name="ค้นหา:"/>
+                <Item id="Floating Search" name="แถบค้นหาลอย"/>
+                <Item id="Folder:" name="โฟลเดอร์:"/>
+                <Item id="Follow the display" name="ตามจอภาพ"/>
+                <Item id="Font Size" name="ขนาดตัวอักษร"/>
+                <Item id="Frame Width" name="ความกว้างกรอบ"/>
+                <Item id="Go to line:" name="ไปที่บรรทัด:"/>
+                <Item id="Grain" name="เม็ดเกรน"/>
+                <Item id="Green" name="เขียว"/>
+                <Item id="Hash file:" name="ไฟล์แฮช:"/>
+                <Item id="Hidden" name="ซ่อนอยู่"/>
+                <Item id="Hide Menu Bar" name="ซ่อนแถบเมนู"/>
+                <Item id="Hide Status Bar" name="ซ่อนแถบสถานะ"/>
+                <Item id="IME Input" name="การป้อนด้วย IME"/>
+                <Item id="Import from:" name="นำเข้าจาก:"/>
+                <Item id="Import language from:" name="นำเข้าภาษาจาก:"/>
+                <Item id="Import plugin from:" name="นำเข้าปลั๊กอินจาก:"/>
+                <Item id="Import theme from:" name="นำเข้าธีมจาก:"/>
+                <Item id="Indent Using" name="ย่อหน้าโดยใช้"/>
+                <Item id="Inertia" name="ความเฉื่อย"/>
+                <Item id="Insert at column:" name="แทรกที่คอลัมน์:"/>
+                <Item id="Insert numbers:" name="แทรกตัวเลข:"/>
+                <Item id="Keep" name="เก็บไว้"/>
+                <Item id="Keystroke FX" name="เอฟเฟกต์การกดแป้น"/>
+                <Item id="LARGE" name="ใหญ่"/>
+                <Item id="Language Extensions and Words" name="นามสกุลและคำของภาษา"/>
+                <Item id="Language Indent Using" name="การย่อหน้าของภาษา"/>
+                <Item id="Language Tab Width" name="ความกว้างแท็บของภาษา"/>
+                <Item id="Language extensions and words:" name="นามสกุลและคำของภาษา:"/>
+                <Item id="Large File Restriction" name="ข้อจำกัดไฟล์ขนาดใหญ่"/>
+                <Item id="Large File Size" name="ขนาดไฟล์ใหญ่"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="โหลดเซสชัน:"/>
+                <Item id="Mark" name="ทำเครื่องหมาย"/>
+                <Item id="Menu Bar Buttons" name="ปุ่มบนแถบเมนู"/>
+                <Item id="Minimap" name="แผนที่ย่อ"/>
+                <Item id="Motion" name="การเคลื่อนไหว"/>
+                <Item id="Multi-Instance" name="หลายอินสแตนซ์"/>
+                <Item id="Never" name="ไม่เคย"/>
+                <Item id="New Document: EOL" name="เอกสารใหม่: เครื่องหมายสิ้นสุดบรรทัด"/>
+                <Item id="New Document: Encoding" name="เอกสารใหม่: การเข้ารหัส"/>
+                <Item id="New Document: Language" name="เอกสารใหม่: ภาษา"/>
+                <Item id="No" name="ไม่"/>
+                <Item id="Off" name="ปิด"/>
+                <Item id="Olive" name="เขียวมะกอก"/>
+                <Item id="On" name="เปิด"/>
+                <Item id="Open:" name="เปิด:"/>
+                <Item id="Page Turn" name="พลิกหน้า"/>
+                <Item id="Pane Focus Fade" name="จางเมื่อสลับช่องหน้าต่าง"/>
+                <Item id="Panel Shadows" name="เงาแผง"/>
+                <Item id="Panel Slide" name="แผงเลื่อน"/>
+                <Item id="Panel Transition" name="การเปลี่ยนผ่านแผง"/>
+                <Item id="Play macro times (a number or `all`):" name="เล่นมาโครกี่ครั้ง (ตัวเลข หรือ `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="เล่นมาโครตัวใด (0 = ที่เพิ่งบันทึก):"/>
+                <Item id="Playground" name="สนามทดลอง"/>
+                <Item id="Playground After" name="สนามทดลองภายหลัง"/>
+                <Item id="Plugin Manager" name="ตัวจัดการปลั๊กอิน"/>
+                <Item id="Purple" name="ม่วง"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="จำนวนไฟล์ล่าสุด"/>
+                <Item id="Recent Files in Submenu" name="ไฟล์ล่าสุดในเมนูย่อย"/>
+                <Item id="Red" name="แดง"/>
+                <Item id="Reload" name="โหลดใหม่"/>
+                <Item id="Remember Inaccessible Files" name="จำไฟล์ที่เข้าถึงไม่ได้"/>
+                <Item id="Rename to:" name="เปลี่ยนชื่อเป็น:"/>
+                <Item id="Replace in files:" name="แทนที่ในไฟล์:"/>
+                <Item id="Replace:" name="แทนที่:"/>
+                <Item id="Reverse Date Time Order" name="กลับลำดับวันที่และเวลา"/>
+                <Item id="Run Multiple Macros" name="เรียกใช้หลายมาโคร"/>
+                <Item id="Run:" name="เรียกใช้:"/>
+                <Item id="Save Current Macro" name="บันทึกมาโครปัจจุบัน"/>
+                <Item id="Save a copy as:" name="บันทึกสำเนาเป็น:"/>
+                <Item id="Save all open files?" name="บันทึกไฟล์ที่เปิดอยู่ทั้งหมดหรือไม่"/>
+                <Item id="Save as:" name="บันทึกเป็น:"/>
+                <Item id="Save changes to %s?" name="บันทึกการเปลี่ยนแปลงใน %s หรือไม่"/>
+                <Item id="Save session as:" name="บันทึกเซสชันเป็น:"/>
+                <Item id="Save this new file?" name="บันทึกไฟล์ใหม่นี้หรือไม่"/>
+                <Item id="Scroll After Reload" name="เลื่อนไปหลังโหลดใหม่"/>
+                <Item id="Scroll Beyond Last Line" name="เลื่อนเลยบรรทัดสุดท้ายได้"/>
+                <Item id="Scroll Motion Blur" name="เบลอจากการเลื่อน"/>
+                <Item id="Search Depth" name="ความลึกการค้นหา"/>
+                <Item id="Search Hidden Folders" name="ค้นหาในโฟลเดอร์ที่ซ่อนอยู่"/>
+                <Item id="Search URL:" name="URL สำหรับค้นหา:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="นามสกุลไฟล์เซสชัน"/>
+                <Item id="Session file extension:" name="นามสกุลไฟล์เซสชัน:"/>
+                <Item id="Shortcuts" name="ปุ่มลัด"/>
+                <Item id="Shown" name="แสดงอยู่"/>
+                <Item id="Simple" name="อย่างง่าย"/>
+                <Item id="Smart Follows Find Bar" name="ไฮไลต์อัจฉริยะตามแถบค้นหา"/>
+                <Item id="Smart Highlighting" name="ไฮไลต์อัจฉริยะ"/>
+                <Item id="Smart Match Case" name="จับคู่ตัวพิมพ์อัจฉริยะ"/>
+                <Item id="Smart Whole Word" name="จับคู่ทั้งคำอัจฉริยะ"/>
+                <Item id="Smooth Menus" name="เมนูเรียบเนียน"/>
+                <Item id="Smooth Scrolling" name="การเลื่อนเรียบเนียน"/>
+                <Item id="Space enables or disables, Esc closes" name="Space เปิดหรือปิด, Esc ปิด"/>
+                <Item id="Space shows or hides, Esc closes" name="Space แสดงหรือซ่อน, Esc ปิด"/>
+                <Item id="Special Effects" name="เอฟเฟกต์พิเศษ"/>
+                <Item id="Split on:" name="แยกด้วย:"/>
+                <Item id="Sync Horizontal Scroll" name="ซิงค์การเลื่อนแนวนอน"/>
+                <Item id="Sync Vertical Scroll" name="ซิงค์การเลื่อนแนวตั้ง"/>
+                <Item id="System dialog" name="กล่องโต้ตอบของระบบ"/>
+                <Item id="Tab Bar" name="แถบแท็บ"/>
+                <Item id="Tab Double Click Closes" name="ดับเบิลคลิกแท็บเพื่อปิด"/>
+                <Item id="Tab Exit On Last" name="ออกเมื่อปิดแท็บสุดท้าย"/>
+                <Item id="Tab Label Length" name="ความยาวชื่อแท็บ"/>
+                <Item id="Tab Width" name="ความกว้างแท็บ"/>
+                <Item id="Theme Fade" name="ธีมจางหาย"/>
+                <Item id="Tilted Panels" name="แผงเอียง"/>
+                <Item id="Toolbar" name="แถบเครื่องมือ"/>
+                <Item id="Toolbar Buttons" name="ปุ่มบนแถบเครื่องมือ"/>
+                <Item id="Up" name="ขึ้น"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter เปิด  Esc ปิด"/>
+                <Item id="Verbose" name="ละเอียด"/>
+                <Item id="Vertical Edges" name="เส้นขอบแนวตั้ง"/>
+                <Item id="Vertical edges:" name="เส้นขอบแนวตั้ง:"/>
+                <Item id="Virtual Space" name="พื้นที่เสมือน"/>
+                <Item id="Visual Effects" name="เอฟเฟกต์ภาพ"/>
+                <Item id="Volatile Find" name="ค้นหาแบบไม่จำ"/>
+                <Item id="Window Opacity" name="ความทึบหน้าต่าง"/>
+                <Item id="Window Scale" name="ขนาดหน้าต่าง"/>
+                <Item id="Word Characters" name="อักขระของคำ"/>
+                <Item id="Word Wrap: New Documents" name="มัดรวม: เอกสารใหม่"/>
+                <Item id="Word characters:" name="อักขระของคำ:"/>
+                <Item id="Workspace File Extension" name="นามสกุลไฟล์พื้นที่ทำงาน"/>
+                <Item id="Workspace file extension:" name="นามสกุลไฟล์พื้นที่ทำงาน:"/>
+                <Item id="Yes" name="ใช่"/>
+                <Item id="Yes to All" name="ใช่ทั้งหมด"/>
+                <Item id="Zoom In" name="ซูมเข้า"/>
+                <Item id="Zoom Out" name="ซูมออก"/>
+                <Item id="bad regex" name="นิพจน์ปกติผิด"/>
+                <Item id="length:" name="ความยาว:"/>
+                <Item id="lines:" name="บรรทัด:"/>
+                <Item id="no match" name="ไม่พบ"/>
+                <Item id="shortcuts.xml:" name="ไฟล์ shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="กำลังวาดด้วยซอฟต์แวร์ เฟรมเรตจะช้าลง"/>
+                <Item id="the document" name="เอกสารนี้"/>
             </Main>
         </Menu>
     </Native-Langue>

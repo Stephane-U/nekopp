@@ -431,6 +431,205 @@
                 <Item id="Recent Window" name="Viimane aken"/>
                 <Item id="Check for Updates..." name="Otsi uuendusi..."/>
                 <Item id="About Neko++" name="Neko++ teave"/>
+                <Item id="%s changed on disk. Reload it?" name="%s muutus kettal. Kas laadida uuesti?"/>
+                <Item id="A GPU-rendered text editor" name="GPU abil joonistatav tekstiredaktor"/>
+                <Item id="Allow Auto-completion" name="Luba automaattäitmine"/>
+                <Item id="Allow Brace Match" name="Luba sulgude sidumine"/>
+                <Item id="Allow Loading Symlinks" name="Luba sümbollinkide laadimine"/>
+                <Item id="Allow Smart Highlighting" name="Luba nutikas esiletõstmine"/>
+                <Item id="Always Yes" name="Alati jah"/>
+                <Item id="Animations" name="Animatsioonid"/>
+                <Item id="Append Extension" name="Lisa laiend"/>
+                <Item id="Ask Before Save All" name="Küsi enne kõigi salvestamist"/>
+                <Item id="Auto-Close Tags" name="Siltide automaatne sulgemine"/>
+                <Item id="Auto-Complete" name="Automaattäitmine"/>
+                <Item id="Auto-Complete: Characters" name="Automaattäitmine: märgid"/>
+                <Item id="Auto-Complete: From API File" name="Automaattäitmine: API failist"/>
+                <Item id="Auto-Complete: Insert One" name="Automaattäitmine: sisesta üks"/>
+                <Item id="Auto-Complete: Inside Words" name="Automaattäitmine: sõnade sees"/>
+                <Item id="Auto-Complete: Learned Words" name="Automaattäitmine: õpitud sõnad"/>
+                <Item id="Auto-Complete: List Offers" name="Automaattäitmine: pakkumiste loend"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Automaattäitmine: jäta numbrid vahele"/>
+                <Item id="Auto-Indent" name="Automaatne taandamine"/>
+                <Item id="Auto-Insert Pairs" name="Paaride automaatne sisestamine"/>
+                <Item id="Auto-insert pairs:" name="Paaride automaatne sisestamine:"/>
+                <Item id="Autosave" name="Automaatsalvestus"/>
+                <Item id="Backdrop" name="Taustapilt"/>
+                <Item id="Backdrop Blur" name="Taustapildi hägustus"/>
+                <Item id="Backspace Unindents" name="Backspace vähendab taanet"/>
+                <Item id="Backup directory:" name="Varunduskaust:"/>
+                <Item id="Black" name="Must"/>
+                <Item id="Blank Page At Startup" name="Käivitamisel tühi leht"/>
+                <Item id="Blink Rate" name="Vilkuvuse sagedus"/>
+                <Item id="Blue" name="Sinine"/>
+                <Item id="Buffer Cross-Fade" name="Puhvrite risthägustus"/>
+                <Item id="Built-in browser" name="Sisseehitatud brauser"/>
+                <Item id="CRT Scanlines" name="CRT skaneerimisjooned"/>
+                <Item id="Caret Glow" name="Kursori hõõg"/>
+                <Item id="Caret Width" name="Kursori laius"/>
+                <Item id="Character code:" name="Märgi kood:"/>
+                <Item id="Chrome Opacity" name="Raami läbipaistvus"/>
+                <Item id="Clear Marks" name="Eemalda märgistused"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Kopeeritud"/>
+                <Item id="Current Line Indicator" name="Praeguse rea näidik"/>
+                <Item id="Custom Date Time Format" name="Kohandatud kuupäeva-kellaaja vorming"/>
+                <Item id="Customized" name="Kohandatud"/>
+                <Item id="Cyan" name="Tsüaansinine"/>
+                <Item id="Dark Mode Tone" name="Tumeda režiimi toon"/>
+                <Item id="Date time format:" name="Kuupäeva-kellaaja vorming:"/>
+                <Item id="Default Directory" name="Vaikekaust"/>
+                <Item id="Delete macro number:" name="Kustuta makro number:"/>
+                <Item id="Delete run command number:" name="Kustuta käivituskäsu number:"/>
+                <Item id="Disabled" name="Keelatud"/>
+                <Item id="Don't Save" name="Ära salvesta"/>
+                <Item id="Edge Background" name="Serva taust"/>
+                <Item id="Effects..." name="Efektid..."/>
+                <Item id="Enabled" name="Lubatud"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopeerib, Esc sulgeb"/>
+                <Item id="Export language to:" name="Ekspordi keel siia:"/>
+                <Item id="Export theme to:" name="Ekspordi kujundus siia:"/>
+                <Item id="Export to:" name="Ekspordi siia:"/>
+                <Item id="Extended" name="Laiendatud"/>
+                <Item id="File Dialog" name="Failidialoog"/>
+                <Item id="File Status Check" name="Faili oleku kontroll"/>
+                <Item id="Find in files:" name="Otsi failidest:"/>
+                <Item id="Find in projects:" name="Otsi projektidest:"/>
+                <Item id="Find in these results:" name="Otsi nendest tulemustest:"/>
+                <Item id="Find:" name="Otsi:"/>
+                <Item id="Floating Search" name="Hõljuv otsing"/>
+                <Item id="Folder:" name="Kaust:"/>
+                <Item id="Follow the display" name="Järgi ekraani"/>
+                <Item id="Font Size" name="Kirja suurus"/>
+                <Item id="Frame Width" name="Raami laius"/>
+                <Item id="Go to line:" name="Mine reale:"/>
+                <Item id="Grain" name="Terelisus"/>
+                <Item id="Green" name="Roheline"/>
+                <Item id="Hash file:" name="Faili räsi:"/>
+                <Item id="Hidden" name="Peidetud"/>
+                <Item id="Hide Menu Bar" name="Peida menüüriba"/>
+                <Item id="Hide Status Bar" name="Peida olekuriba"/>
+                <Item id="IME Input" name="IME sisestus"/>
+                <Item id="Import from:" name="Impordi siit:"/>
+                <Item id="Import language from:" name="Impordi keel siit:"/>
+                <Item id="Import plugin from:" name="Impordi plugin siit:"/>
+                <Item id="Import theme from:" name="Impordi kujundus siit:"/>
+                <Item id="Indent Using" name="Taande märk"/>
+                <Item id="Inertia" name="Inerts"/>
+                <Item id="Insert at column:" name="Sisesta veergu:"/>
+                <Item id="Insert numbers:" name="Sisesta numbrid:"/>
+                <Item id="Keep" name="Jäta alles"/>
+                <Item id="Keystroke FX" name="Klahvivajutuse efektid"/>
+                <Item id="LARGE" name="SUUR"/>
+                <Item id="Language Extensions and Words" name="Keele laiendid ja sõnad"/>
+                <Item id="Language Indent Using" name="Keele taande märk"/>
+                <Item id="Language Tab Width" name="Keele tabulaatori laius"/>
+                <Item id="Language extensions and words:" name="Keele laiendid ja sõnad:"/>
+                <Item id="Large File Restriction" name="Suurte failide piirang"/>
+                <Item id="Large File Size" name="Suure faili suurus"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Laadi sessioon:"/>
+                <Item id="Menu Bar Buttons" name="Menüüriba nupud"/>
+                <Item id="Minimap" name="Minikaart"/>
+                <Item id="Motion" name="Liikumine"/>
+                <Item id="Multi-Instance" name="Mitmikinstants"/>
+                <Item id="Never" name="Mitte kunagi"/>
+                <Item id="New Document: EOL" name="Uus dokument: rea lõpp"/>
+                <Item id="New Document: Encoding" name="Uus dokument: kodeering"/>
+                <Item id="New Document: Language" name="Uus dokument: keel"/>
+                <Item id="No" name="Ei"/>
+                <Item id="Off" name="Väljas"/>
+                <Item id="Olive" name="Oliivroheline"/>
+                <Item id="On" name="Sees"/>
+                <Item id="Page Turn" name="Lehekülje pööramine"/>
+                <Item id="Pane Focus Fade" name="Paneeli fookuse hääbumine"/>
+                <Item id="Panel Shadows" name="Paneelide varjud"/>
+                <Item id="Panel Slide" name="Paneeli libisemine"/>
+                <Item id="Panel Transition" name="Paneeli üleminek"/>
+                <Item id="Play macro times (a number or `all`):" name="Makro korduste arv (arv või `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Millist makrot esitada (0 = salvestus):"/>
+                <Item id="Playground" name="Harjutusala"/>
+                <Item id="Playground After" name="Järgnev harjutusala"/>
+                <Item id="Plugin Manager" name="Pluginahaldur"/>
+                <Item id="Purple" name="Lilla"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Viimaste failide arv"/>
+                <Item id="Recent Files in Submenu" name="Viimased failid alammenüüs"/>
+                <Item id="Red" name="Punane"/>
+                <Item id="Reload" name="Laadi uuesti"/>
+                <Item id="Remember Inaccessible Files" name="Jäta meelde ligipääsmatud failid"/>
+                <Item id="Rename to:" name="Uus nimi:"/>
+                <Item id="Replace in files:" name="Asenda failides:"/>
+                <Item id="Replace:" name="Asenda:"/>
+                <Item id="Reverse Date Time Order" name="Pööra kuupäeva-kellaaja järjekord"/>
+                <Item id="Run Multiple Macros" name="Käivita mitu makrot"/>
+                <Item id="Run:" name="Käivita:"/>
+                <Item id="Save Current Macro" name="Salvesta praegune makro"/>
+                <Item id="Save a copy as:" name="Salvesta koopia nimega:"/>
+                <Item id="Save all open files?" name="Kas salvestada kõik avatud failid?"/>
+                <Item id="Save as:" name="Salvesta nimega:"/>
+                <Item id="Save changes to %s?" name="Kas salvestada muudatused faili %s?"/>
+                <Item id="Save session as:" name="Salvesta sessioon nimega:"/>
+                <Item id="Save this new file?" name="Kas salvestada see uus fail?"/>
+                <Item id="Scroll After Reload" name="Keri pärast uuestilaadimist"/>
+                <Item id="Scroll Beyond Last Line" name="Keri üle viimase rea"/>
+                <Item id="Scroll Motion Blur" name="Kerimise liikumishägu"/>
+                <Item id="Search Depth" name="Otsingu sügavus"/>
+                <Item id="Search Hidden Folders" name="Otsi peidetud kaustadest"/>
+                <Item id="Search URL:" name="Otsingu URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Sessioonifaili laiend"/>
+                <Item id="Session file extension:" name="Sessioonifaili laiend:"/>
+                <Item id="Shortcuts" name="Kiirklahvid"/>
+                <Item id="Shown" name="Näidatud"/>
+                <Item id="Simple" name="Lihtne"/>
+                <Item id="Smart Follows Find Bar" name="Nutikas režiim järgib otsinguriba"/>
+                <Item id="Smart Match Case" name="Nutikas tõstutundlikkus"/>
+                <Item id="Smart Whole Word" name="Nutikas terviksõna"/>
+                <Item id="Smooth Menus" name="Sujuvad menüüd"/>
+                <Item id="Smooth Scrolling" name="Sujuv kerimine"/>
+                <Item id="Space enables or disables, Esc closes" name="Space lubab või keelab, Esc sulgeb"/>
+                <Item id="Space shows or hides, Esc closes" name="Space näitab või peidab, Esc sulgeb"/>
+                <Item id="Special Effects" name="Erilised efektid"/>
+                <Item id="Split on:" name="Jaotuse märk:"/>
+                <Item id="Sync Horizontal Scroll" name="Sünkrooni rõhtkerimine"/>
+                <Item id="Sync Vertical Scroll" name="Sünkrooni püstkerimine"/>
+                <Item id="System dialog" name="Süsteemidialoog"/>
+                <Item id="Tab Bar" name="Sakiriba"/>
+                <Item id="Tab Double Click Closes" name="Saki topeltklõps sulgeb"/>
+                <Item id="Tab Exit On Last" name="Välju viimasel sakil"/>
+                <Item id="Tab Label Length" name="Saki nime pikkus"/>
+                <Item id="Tab Width" name="Tabulatsiooni laius"/>
+                <Item id="Theme Fade" name="Kujunduse hääbumine"/>
+                <Item id="Tilted Panels" name="Kaldu paneelid"/>
+                <Item id="Toolbar" name="Tööriistariba"/>
+                <Item id="Toolbar Buttons" name="Tööriistariba nupud"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter avab  Esc sulgeb"/>
+                <Item id="Verbose" name="Põhjalik"/>
+                <Item id="Vertical Edges" name="Püstservad"/>
+                <Item id="Vertical edges:" name="Püstservad:"/>
+                <Item id="Virtual Space" name="Virtuaalne ruum"/>
+                <Item id="Visual Effects" name="Visuaalsed efektid"/>
+                <Item id="Volatile Find" name="Ajutine otsing"/>
+                <Item id="Window Opacity" name="Akna läbipaistvus"/>
+                <Item id="Window Scale" name="Akna mõõtkava"/>
+                <Item id="Word Characters" name="Sõnamärgid"/>
+                <Item id="Word Wrap: New Documents" name="Rea mähkimine: uued dokumendid"/>
+                <Item id="Word characters:" name="Sõnamärgid:"/>
+                <Item id="Workspace File Extension" name="Tööruumi faili laiend"/>
+                <Item id="Workspace file extension:" name="Tööruumi faili laiend:"/>
+                <Item id="Yes" name="Jah"/>
+                <Item id="Yes to All" name="Jah kõigile"/>
+                <Item id="Zoom In" name="Suumi sisse"/>
+                <Item id="Zoom Out" name="Suumi välja"/>
+                <Item id="bad regex" name="vigane regulaaravaldis"/>
+                <Item id="length:" name="pikkus:"/>
+                <Item id="lines:" name="ridu:"/>
+                <Item id="no match" name="vastet ei ole"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="tarkvaraline joonistamine, oodata aeglasemat kaadrisagedust"/>
+                <Item id="the document" name="dokument"/>
             </Main>
         </Menu>
     </Native-Langue>

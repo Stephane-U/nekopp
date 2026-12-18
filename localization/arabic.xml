@@ -431,6 +431,202 @@
                 <Item id="Recent Window" name="النافذة الأخيرة"/>
                 <Item id="Check for Updates..." name="التحقق من التحديثات..."/>
                 <Item id="About Neko++" name="حول Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="تغيّر %s على القرص. أتريد إعادة تحميله؟"/>
+                <Item id="A GPU-rendered text editor" name="محرر نصوص يعرضه GPU"/>
+                <Item id="Allow Auto-completion" name="السماح بالإكمال التلقائي"/>
+                <Item id="Allow Brace Match" name="السماح بمطابقة الأقواس"/>
+                <Item id="Allow Loading Symlinks" name="السماح بتحميل الروابط الرمزية"/>
+                <Item id="Allow Smart Highlighting" name="السماح بالتمييز الذكي"/>
+                <Item id="Always Yes" name="دائماً نعم"/>
+                <Item id="Animations" name="الحركات"/>
+                <Item id="Append Extension" name="إضافة الامتداد"/>
+                <Item id="Ask Before Save All" name="السؤال قبل حفظ الكل"/>
+                <Item id="Auto-Close Tags" name="إغلاق الوسوم تلقائياً"/>
+                <Item id="Auto-Complete" name="الإكمال التلقائي"/>
+                <Item id="Auto-Complete: Characters" name="الإكمال التلقائي: الأحرف"/>
+                <Item id="Auto-Complete: From API File" name="الإكمال التلقائي: من ملف API"/>
+                <Item id="Auto-Complete: Insert One" name="الإكمال التلقائي: إدراج واحد"/>
+                <Item id="Auto-Complete: Inside Words" name="الإكمال التلقائي: داخل الكلمات"/>
+                <Item id="Auto-Complete: Learned Words" name="الإكمال التلقائي: الكلمات المتعلَّمة"/>
+                <Item id="Auto-Complete: List Offers" name="الإكمال التلقائي: العروض في القائمة"/>
+                <Item id="Auto-Complete: Skip Numbers" name="الإكمال التلقائي: تجاوز الأرقام"/>
+                <Item id="Auto-Indent" name="إزاحة تلقائية"/>
+                <Item id="Auto-Insert Pairs" name="إدراج الأزواج تلقائياً"/>
+                <Item id="Auto-insert pairs:" name="الأزواج المُدرجة تلقائياً:"/>
+                <Item id="Autosave" name="حفظ تلقائي"/>
+                <Item id="Backdrop" name="الخلفية"/>
+                <Item id="Backdrop Blur" name="تمويه الخلفية"/>
+                <Item id="Backspace Unindents" name="Backspace يلغي الإزاحة"/>
+                <Item id="Backup directory:" name="مجلد النسخ الاحتياطي:"/>
+                <Item id="Black" name="أسود"/>
+                <Item id="Blank Page At Startup" name="صفحة فارغة عند البدء"/>
+                <Item id="Blink Rate" name="معدل الوميض"/>
+                <Item id="Blue" name="أزرق"/>
+                <Item id="Buffer Cross-Fade" name="تلاشٍ متبادل للمخزن المؤقت"/>
+                <Item id="Built-in browser" name="متصفح مدمج"/>
+                <Item id="CRT Scanlines" name="خطوط مسح CRT"/>
+                <Item id="Caret Glow" name="توهّج المؤشر"/>
+                <Item id="Caret Width" name="عرض المؤشر"/>
+                <Item id="Character code:" name="رمز الحرف:"/>
+                <Item id="Chrome Opacity" name="عتامة واجهة النافذة"/>
+                <Item id="Clear Marks" name="مسح العلامات"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="تم النسخ"/>
+                <Item id="Current Line Indicator" name="مؤشر السطر الحالي"/>
+                <Item id="Custom Date Time Format" name="تنسيق مخصص للتاريخ والوقت"/>
+                <Item id="Customized" name="مخصّص"/>
+                <Item id="Cyan" name="سماوي"/>
+                <Item id="Dark Mode Tone" name="درجة الوضع الداكن"/>
+                <Item id="Date time format:" name="تنسيق التاريخ والوقت:"/>
+                <Item id="Default Directory" name="المجلد الافتراضي"/>
+                <Item id="Delete macro number:" name="رقم الماكرو المراد حذفه:"/>
+                <Item id="Delete run command number:" name="رقم أمر التشغيل المراد حذفه:"/>
+                <Item id="Disabled" name="معطّل"/>
+                <Item id="Don't Save" name="دون حفظ"/>
+                <Item id="Edge Background" name="خلفية الحافة"/>
+                <Item id="Effects..." name="التأثيرات..."/>
+                <Item id="Enabled" name="مفعّل"/>
+                <Item id="Enter copies, Esc closes" name="Enter ينسخ و Esc يغلق"/>
+                <Item id="Export language to:" name="تصدير اللغة إلى:"/>
+                <Item id="Export theme to:" name="تصدير السمة إلى:"/>
+                <Item id="Export to:" name="تصدير إلى:"/>
+                <Item id="Extended" name="موسّع"/>
+                <Item id="File Dialog" name="مربع حوار الملفات"/>
+                <Item id="File Status Check" name="فحص حالة الملف"/>
+                <Item id="Find in files:" name="بحث في الملفات:"/>
+                <Item id="Find in projects:" name="بحث في المشاريع:"/>
+                <Item id="Find in these results:" name="بحث في هذه النتائج:"/>
+                <Item id="Find:" name="بحث:"/>
+                <Item id="Floating Search" name="بحث عائم"/>
+                <Item id="Folder:" name="المجلد:"/>
+                <Item id="Follow the display" name="اتّباع العرض"/>
+                <Item id="Font Size" name="حجم الخط"/>
+                <Item id="Frame Width" name="عرض الإطار"/>
+                <Item id="Go to line:" name="الانتقال إلى السطر:"/>
+                <Item id="Grain" name="الحبيبات"/>
+                <Item id="Green" name="أخضر"/>
+                <Item id="Hash file:" name="ملف التجزئة:"/>
+                <Item id="Hidden" name="مخفي"/>
+                <Item id="Hide Menu Bar" name="إخفاء شريط القوائم"/>
+                <Item id="Hide Status Bar" name="إخفاء شريط الحالة"/>
+                <Item id="IME Input" name="إدخال IME"/>
+                <Item id="Import from:" name="استيراد من:"/>
+                <Item id="Import language from:" name="استيراد اللغة من:"/>
+                <Item id="Import plugin from:" name="استيراد الإضافة من:"/>
+                <Item id="Import theme from:" name="استيراد السمة من:"/>
+                <Item id="Indent Using" name="الإزاحة باستخدام"/>
+                <Item id="Inertia" name="القصور الذاتي"/>
+                <Item id="Insert at column:" name="الإدراج عند العمود:"/>
+                <Item id="Insert numbers:" name="إدراج الأرقام:"/>
+                <Item id="Keep" name="إبقاء"/>
+                <Item id="Keystroke FX" name="تأثيرات ضغطات المفاتيح"/>
+                <Item id="LARGE" name="كبير"/>
+                <Item id="Language Extensions and Words" name="امتدادات اللغة وكلماتها"/>
+                <Item id="Language Indent Using" name="إزاحة اللغة باستخدام"/>
+                <Item id="Language Tab Width" name="عرض جدولة اللغة"/>
+                <Item id="Language extensions and words:" name="امتدادات اللغة وكلماتها:"/>
+                <Item id="Large File Restriction" name="تقييد الملفات الكبيرة"/>
+                <Item id="Large File Size" name="حجم الملف الكبير"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="تحميل الجلسة:"/>
+                <Item id="Menu Bar Buttons" name="أزرار شريط القوائم"/>
+                <Item id="Minimap" name="الخريطة المصغرة"/>
+                <Item id="Motion" name="الحركة"/>
+                <Item id="Multi-Instance" name="نسخ متعددة"/>
+                <Item id="Never" name="أبداً"/>
+                <Item id="New Document: EOL" name="مستند جديد: نهاية السطر"/>
+                <Item id="New Document: Encoding" name="مستند جديد: الترميز"/>
+                <Item id="New Document: Language" name="مستند جديد: اللغة"/>
+                <Item id="Off" name="إيقاف"/>
+                <Item id="Olive" name="زيتوني"/>
+                <Item id="On" name="تشغيل"/>
+                <Item id="Page Turn" name="تقليب الصفحات"/>
+                <Item id="Pane Focus Fade" name="تلاشي تركيز الجزء"/>
+                <Item id="Panel Shadows" name="ظلال اللوحات"/>
+                <Item id="Panel Slide" name="انزلاق اللوحات"/>
+                <Item id="Panel Transition" name="انتقال اللوحات"/>
+                <Item id="Play macro times (a number or `all`):" name="مرات تشغيل الماكرو (رقم أو `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="أي ماكرو يُشغَّل (0 = التسجيل):"/>
+                <Item id="Playground" name="ساحة التجربة"/>
+                <Item id="Playground After" name="ساحة التجربة بعد"/>
+                <Item id="Plugin Manager" name="مدير الإضافات"/>
+                <Item id="Purple" name="أرجواني"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="عدد الملفات الأخيرة"/>
+                <Item id="Recent Files in Submenu" name="الملفات الأخيرة في قائمة فرعية"/>
+                <Item id="Red" name="أحمر"/>
+                <Item id="Reload" name="إعادة التحميل"/>
+                <Item id="Remember Inaccessible Files" name="تذكّر الملفات المتعذّرة"/>
+                <Item id="Rename to:" name="إعادة التسمية إلى:"/>
+                <Item id="Replace in files:" name="استبدال في الملفات:"/>
+                <Item id="Replace:" name="استبدال:"/>
+                <Item id="Reverse Date Time Order" name="عكس ترتيب التاريخ والوقت"/>
+                <Item id="Run Multiple Macros" name="تشغيل عدة ماكرو"/>
+                <Item id="Run:" name="تشغيل:"/>
+                <Item id="Save Current Macro" name="حفظ الماكرو الحالي"/>
+                <Item id="Save a copy as:" name="حفظ نسخة باسم:"/>
+                <Item id="Save all open files?" name="حفظ كل الملفات المفتوحة؟"/>
+                <Item id="Save as:" name="حفظ باسم:"/>
+                <Item id="Save changes to %s?" name="حفظ التغييرات في %s؟"/>
+                <Item id="Save session as:" name="حفظ الجلسة باسم:"/>
+                <Item id="Save this new file?" name="حفظ هذا الملف الجديد؟"/>
+                <Item id="Scroll After Reload" name="التمرير بعد إعادة التحميل"/>
+                <Item id="Scroll Beyond Last Line" name="التمرير بعد آخر سطر"/>
+                <Item id="Scroll Motion Blur" name="تمويه حركة التمرير"/>
+                <Item id="Search Depth" name="عمق البحث"/>
+                <Item id="Search Hidden Folders" name="البحث في المجلدات المخفية"/>
+                <Item id="Search URL:" name="URL البحث:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="امتداد ملف الجلسة"/>
+                <Item id="Session file extension:" name="امتداد ملف الجلسة:"/>
+                <Item id="Shortcuts" name="الاختصارات"/>
+                <Item id="Shown" name="ظاهر"/>
+                <Item id="Simple" name="بسيط"/>
+                <Item id="Smart Follows Find Bar" name="التمييز الذكي يتبع شريط البحث"/>
+                <Item id="Smart Match Case" name="مطابقة الحالة الذكية"/>
+                <Item id="Smart Whole Word" name="الكلمة الكاملة الذكية"/>
+                <Item id="Smooth Menus" name="قوائم ناعمة"/>
+                <Item id="Smooth Scrolling" name="تمرير ناعم"/>
+                <Item id="Space enables or disables, Esc closes" name="Space يفعّل أو يعطّل و Esc يغلق"/>
+                <Item id="Space shows or hides, Esc closes" name="Space يُظهر أو يُخفي و Esc يغلق"/>
+                <Item id="Special Effects" name="تأثيرات خاصة"/>
+                <Item id="Split on:" name="التقسيم عند:"/>
+                <Item id="Sync Horizontal Scroll" name="مزامنة التمرير الأفقي"/>
+                <Item id="Sync Vertical Scroll" name="مزامنة التمرير الرأسي"/>
+                <Item id="System dialog" name="مربع حوار النظام"/>
+                <Item id="Tab Bar" name="شريط التبويبات"/>
+                <Item id="Tab Double Click Closes" name="النقر المزدوج على التبويب يغلقه"/>
+                <Item id="Tab Exit On Last" name="الخروج عند آخر تبويب"/>
+                <Item id="Tab Label Length" name="طول عنوان التبويب"/>
+                <Item id="Tab Width" name="عرض الجدولة"/>
+                <Item id="Theme Fade" name="تلاشي السمة"/>
+                <Item id="Tilted Panels" name="لوحات مائلة"/>
+                <Item id="Toolbar" name="شريط الأدوات"/>
+                <Item id="Toolbar Buttons" name="أزرار شريط الأدوات"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter فتح  Esc إغلاق"/>
+                <Item id="Verbose" name="مفصّل"/>
+                <Item id="Vertical Edges" name="الحواف الرأسية"/>
+                <Item id="Vertical edges:" name="الحواف الرأسية:"/>
+                <Item id="Virtual Space" name="مساحة افتراضية"/>
+                <Item id="Visual Effects" name="المؤثرات البصرية"/>
+                <Item id="Volatile Find" name="بحث متقلب"/>
+                <Item id="Window Opacity" name="عتامة النافذة"/>
+                <Item id="Window Scale" name="مقياس النافذة"/>
+                <Item id="Word Characters" name="أحرف الكلمات"/>
+                <Item id="Word Wrap: New Documents" name="التفاف الكلمات: المستندات الجديدة"/>
+                <Item id="Word characters:" name="أحرف الكلمات:"/>
+                <Item id="Workspace File Extension" name="امتداد ملف مساحة العمل"/>
+                <Item id="Workspace file extension:" name="امتداد ملف مساحة العمل:"/>
+                <Item id="Zoom In" name="تكبير"/>
+                <Item id="Zoom Out" name="تصغير"/>
+                <Item id="bad regex" name="تعبير نمطي غير صالح"/>
+                <Item id="length:" name="الطول:"/>
+                <Item id="lines:" name="الأسطر:"/>
+                <Item id="no match" name="لا تطابق"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="عرض برمجي، توقّع معدل إطارات أبطأ"/>
+                <Item id="the document" name="المستند"/>
             </Main>
         </Menu>
     </Native-Langue>

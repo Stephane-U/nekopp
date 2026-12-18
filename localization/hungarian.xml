@@ -456,6 +456,185 @@
                 <Item id="Recent Window" name="Legutóbbi ablak"/>
                 <Item id="Check for Updates..." name="Frissítések keresése..."/>
                 <Item id="About Neko++" name="A Neko++ névjegye"/>
+                <Item id="%s changed on disk. Reload it?" name="%s megváltozott a lemezen. Újra tölti?"/>
+                <Item id="A GPU-rendered text editor" name="GPU-val renderelt szövegszerkesztő"/>
+                <Item id="Allow Loading Symlinks" name="Szimbolikus hivatkozások betöltése"/>
+                <Item id="Animations" name="Animációk"/>
+                <Item id="Append Extension" name="Kiterjesztés hozzáfűzése"/>
+                <Item id="Ask Before Save All" name="Kérdezzen az összes mentése előtt"/>
+                <Item id="Auto-Close Tags" name="Címkék automatikus lezárása"/>
+                <Item id="Auto-Complete" name="Automatikus kiegészítés"/>
+                <Item id="Auto-Complete: Characters" name="Automatikus kiegészítés: karakterek"/>
+                <Item id="Auto-Complete: From API File" name="Automatikus kiegészítés: API-fájlból"/>
+                <Item id="Auto-Complete: Insert One" name="Automatikus kiegészítés: egy beszúrása"/>
+                <Item id="Auto-Complete: Inside Words" name="Automatikus kiegészítés: szavak belsejében"/>
+                <Item id="Auto-Complete: Learned Words" name="Automatikus kiegészítés: tanult szavak"/>
+                <Item id="Auto-Complete: List Offers" name="Automatikus kiegészítés: lista felajánlása"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Automatikus kiegészítés: számok kihagyása"/>
+                <Item id="Auto-Insert Pairs" name="Párok automatikus beszúrása"/>
+                <Item id="Auto-insert pairs:" name="Automatikusan beszúrt párok:"/>
+                <Item id="Autosave" name="Automatikus mentés"/>
+                <Item id="Backdrop" name="Háttér"/>
+                <Item id="Backdrop Blur" name="Háttér elmosása"/>
+                <Item id="Backspace Unindents" name="Backspace megszünteti a behúzást"/>
+                <Item id="Backup directory:" name="Biztonsági mentés mappája:"/>
+                <Item id="Blank Page At Startup" name="Üres oldal indításkor"/>
+                <Item id="Blink Rate" name="Villogás sebessége"/>
+                <Item id="Buffer Cross-Fade" name="Áttűnés dokumentumok között"/>
+                <Item id="Built-in browser" name="Beépített böngésző"/>
+                <Item id="CRT Scanlines" name="CRT pásztázóvonalak"/>
+                <Item id="Caret Glow" name="Kurzor ragyogása"/>
+                <Item id="Caret Width" name="Kurzor szélessége"/>
+                <Item id="Character code:" name="Karakterkód:"/>
+                <Item id="Chrome Opacity" name="Felület átlátszósága"/>
+                <Item id="Clear Marks" name="Jelölések törlése"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Másolva"/>
+                <Item id="Custom Date Time Format" name="Egyéni dátum-idő formátum"/>
+                <Item id="Dark Mode Tone" name="Sötét mód tónusa"/>
+                <Item id="Date time format:" name="Dátum-idő formátum:"/>
+                <Item id="Default Directory" name="Alapértelmezett könyvtár"/>
+                <Item id="Delete macro number:" name="Törlendő makró száma:"/>
+                <Item id="Delete run command number:" name="Törlendő parancs száma:"/>
+                <Item id="Disabled" name="Letiltva"/>
+                <Item id="Don't Save" name="Ne mentse"/>
+                <Item id="Edge Background" name="Szél háttere"/>
+                <Item id="Effects..." name="Effektek..."/>
+                <Item id="Enabled" name="Engedélyezve"/>
+                <Item id="Enter copies, Esc closes" name="Enter másol, Esc bezár"/>
+                <Item id="Export language to:" name="Nyelv exportálása ide:"/>
+                <Item id="Export theme to:" name="Téma exportálása ide:"/>
+                <Item id="Export to:" name="Exportálás ide:"/>
+                <Item id="Extended" name="Bővített"/>
+                <Item id="File Dialog" name="Fájlpárbeszédpanel"/>
+                <Item id="File Status Check" name="Fájlállapot ellenőrzése"/>
+                <Item id="Find in files:" name="Keresés fájlokban:"/>
+                <Item id="Find in projects:" name="Keresés projektekben:"/>
+                <Item id="Find in these results:" name="Keresés ezekben az eredményekben:"/>
+                <Item id="Floating Search" name="Lebegő keresés"/>
+                <Item id="Folder:" name="Mappa:"/>
+                <Item id="Follow the display" name="Kövesse a megjelenítést"/>
+                <Item id="Font Size" name="Betűméret"/>
+                <Item id="Frame Width" name="Keret szélessége"/>
+                <Item id="Go to line:" name="Ugrás sorra:"/>
+                <Item id="Grain" name="Szemcse"/>
+                <Item id="Hash file:" name="Hash-fájl:"/>
+                <Item id="Hidden" name="Rejtett"/>
+                <Item id="Hide Menu Bar" name="Menüsor elrejtése"/>
+                <Item id="Hide Status Bar" name="Állapotsor elrejtése"/>
+                <Item id="IME Input" name="IME-bevitel"/>
+                <Item id="Import from:" name="Importálás innen:"/>
+                <Item id="Import language from:" name="Nyelv importálása innen:"/>
+                <Item id="Import plugin from:" name="Bővítmény importálása innen:"/>
+                <Item id="Import theme from:" name="Téma importálása innen:"/>
+                <Item id="Indent Using" name="Behúzás ezzel:"/>
+                <Item id="Inertia" name="Tehetetlenség"/>
+                <Item id="Insert at column:" name="Beszúrás oszlopba:"/>
+                <Item id="Insert numbers:" name="Számok beszúrása:"/>
+                <Item id="Keep" name="Megtartás"/>
+                <Item id="Keystroke FX" name="Billentyűleütés-effektek"/>
+                <Item id="LARGE" name="NAGY"/>
+                <Item id="Language Extensions and Words" name="Nyelvi kiterjesztések és szavak"/>
+                <Item id="Language Indent Using" name="Nyelv behúzása ezzel:"/>
+                <Item id="Language Tab Width" name="Nyelvi tabulátorszélesség"/>
+                <Item id="Language extensions and words:" name="Nyelvi kiterjesztések és szavak:"/>
+                <Item id="Large File Size" name="Nagy fájl mérete"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Munkamenet betöltése:"/>
+                <Item id="Menu Bar Buttons" name="Menüsor gombjai"/>
+                <Item id="Minimap" name="Minatérkép"/>
+                <Item id="Motion" name="Mozgás"/>
+                <Item id="Multi-Instance" name="Több példány"/>
+                <Item id="Never" name="Soha"/>
+                <Item id="New Document: EOL" name="Új dokumentum: EOL"/>
+                <Item id="New Document: Encoding" name="Új dokumentum: kódolás"/>
+                <Item id="New Document: Language" name="Új dokumentum: nyelv"/>
+                <Item id="Off" name="Ki"/>
+                <Item id="On" name="Be"/>
+                <Item id="Page Turn" name="Lapozás"/>
+                <Item id="Pane Focus Fade" name="Ablaktábla fókuszának elhalványulása"/>
+                <Item id="Panel Shadows" name="Panelek árnyéka"/>
+                <Item id="Panel Slide" name="Panel csúszása"/>
+                <Item id="Panel Transition" name="Panel átmenete"/>
+                <Item id="Play macro times (a number or `all`):" name="Makró lejátszásainak száma (szám vagy `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Melyik makrót játssza le (0 = a felvétel):"/>
+                <Item id="Playground" name="Játszótér"/>
+                <Item id="Playground After" name="Játszótér után"/>
+                <Item id="Plugin Manager" name="Bővítménykezelő"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Legutóbbi fájlok száma"/>
+                <Item id="Recent Files in Submenu" name="Legutóbbi fájlok almenüben"/>
+                <Item id="Reload" name="Újratöltés"/>
+                <Item id="Remember Inaccessible Files" name="Elérhetetlen fájlok megjegyzése"/>
+                <Item id="Rename to:" name="Átnevezés erre:"/>
+                <Item id="Replace in files:" name="Csere fájlokban:"/>
+                <Item id="Replace:" name="Csere:"/>
+                <Item id="Reverse Date Time Order" name="Dátum-idő fordított sorrendje"/>
+                <Item id="Run Multiple Macros" name="Több makró futtatása"/>
+                <Item id="Run:" name="Futtatás:"/>
+                <Item id="Save Current Macro" name="Aktuális makró mentése"/>
+                <Item id="Save a copy as:" name="Másolat mentése másként:"/>
+                <Item id="Save all open files?" name="Minden nyitott fájl mentése?"/>
+                <Item id="Save as:" name="Mentés másként:"/>
+                <Item id="Save changes to %s?" name="Menti a módosításokat: %s?"/>
+                <Item id="Save session as:" name="Munkamenet mentése másként:"/>
+                <Item id="Save this new file?" name="Menti ezt az új fájlt?"/>
+                <Item id="Scroll After Reload" name="Görgetés újratöltés után"/>
+                <Item id="Scroll Beyond Last Line" name="Görgetés az utolsó soron túlra"/>
+                <Item id="Scroll Motion Blur" name="Elmosás görgetéskor"/>
+                <Item id="Search Depth" name="Keresési mélység"/>
+                <Item id="Search Hidden Folders" name="Keresés rejtett mappákban"/>
+                <Item id="Search URL:" name="Keresési URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Munkamenetfájl kiterjesztése"/>
+                <Item id="Session file extension:" name="Munkamenetfájl kiterjesztése:"/>
+                <Item id="Shortcuts" name="Gyorsbillentyűk"/>
+                <Item id="Shown" name="Megjelenítve"/>
+                <Item id="Smart Follows Find Bar" name="Intelligensen követi a keresősávot"/>
+                <Item id="Smart Match Case" name="Intelligens kis- és nagybetű"/>
+                <Item id="Smart Whole Word" name="Intelligens egész szó"/>
+                <Item id="Smooth Menus" name="Sima menük"/>
+                <Item id="Smooth Scrolling" name="Sima görgetés"/>
+                <Item id="Space enables or disables, Esc closes" name="Space be- vagy kikapcsol, Esc bezár"/>
+                <Item id="Space shows or hides, Esc closes" name="Space megjelenít vagy elrejt, Esc bezár"/>
+                <Item id="Special Effects" name="Különleges effektek"/>
+                <Item id="Split on:" name="Felosztás e szerint:"/>
+                <Item id="Sync Horizontal Scroll" name="Vízszintes görgetés szinkronizálása"/>
+                <Item id="Sync Vertical Scroll" name="Függőleges görgetés szinkronizálása"/>
+                <Item id="System dialog" name="Rendszerpárbeszéd"/>
+                <Item id="Tab Bar" name="Fülsáv"/>
+                <Item id="Tab Double Click Closes" name="Fül dupla kattintásra bezár"/>
+                <Item id="Tab Exit On Last" name="Kilépés az utolsó fülnél"/>
+                <Item id="Tab Label Length" name="Fülcímke hossza"/>
+                <Item id="Tab Width" name="Tabulátor szélessége"/>
+                <Item id="Theme Fade" name="Téma elhalványulása"/>
+                <Item id="Tilted Panels" name="Megdöntött panelek"/>
+                <Item id="Toolbar" name="Eszköztár"/>
+                <Item id="Toolbar Buttons" name="Eszköztár gombjai"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter megnyit  Esc bezár"/>
+                <Item id="Verbose" name="Részletes"/>
+                <Item id="Vertical Edges" name="Függőleges szélek"/>
+                <Item id="Vertical edges:" name="Függőleges szélek:"/>
+                <Item id="Virtual Space" name="Virtuális tér"/>
+                <Item id="Visual Effects" name="Vizuális effektek"/>
+                <Item id="Volatile Find" name="Illékony keresés"/>
+                <Item id="Window Opacity" name="Ablak átlátszósága"/>
+                <Item id="Window Scale" name="Ablak léptéke"/>
+                <Item id="Word Characters" name="Szókarakterek"/>
+                <Item id="Word Wrap: New Documents" name="Sorok tördelése: új dokumentumok"/>
+                <Item id="Word characters:" name="Szókarakterek:"/>
+                <Item id="Workspace File Extension" name="Munkaterület-fájl kiterjesztése"/>
+                <Item id="Workspace file extension:" name="Munkaterület-fájl kiterjesztése:"/>
+                <Item id="Zoom In" name="Nagyítás"/>
+                <Item id="Zoom Out" name="Kicsinyítés"/>
+                <Item id="bad regex" name="hibás reguláris kifejezés"/>
+                <Item id="length:" name="hossz:"/>
+                <Item id="lines:" name="sorok:"/>
+                <Item id="no match" name="nincs találat"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="szoftveres renderelés, lassabb képkockasebesség várható"/>
+                <Item id="the document" name="a dokumentum"/>
             </Main>
         </Menu>
     </Native-Langue>

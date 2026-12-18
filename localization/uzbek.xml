@@ -440,6 +440,196 @@
                 <Item id="Recent Window" name="Soʻnggi darcha"/>
                 <Item id="Check for Updates..." name="Yangilanishlarni tekshirish..."/>
                 <Item id="About Neko++" name="Neko++ haqida"/>
+                <Item id="%s changed on disk. Reload it?" name="%s diskda oʻzgardi. Qayta yuklansinmi?"/>
+                <Item id="A GPU-rendered text editor" name="GPU yordamida chizadigan matn muharriri"/>
+                <Item id="Allow Auto-completion" name="Avtotugallashga ruxsat berish"/>
+                <Item id="Allow Brace Match" name="Qavslar juftligini aniqlashga ruxsat berish"/>
+                <Item id="Allow Loading Symlinks" name="Belgili havolalarni yuklashga ruxsat berish"/>
+                <Item id="Allow Smart Highlighting" name="Aqlli belgilashga ruxsat berish"/>
+                <Item id="Always Yes" name="Doim ha"/>
+                <Item id="Animations" name="Animatsiyalar"/>
+                <Item id="Append Extension" name="Kengaytmani qoʻshish"/>
+                <Item id="Ask Before Save All" name="Barini saqlashdan oldin soʻrash"/>
+                <Item id="Auto-Close Tags" name="Teglarni avtoyopish"/>
+                <Item id="Auto-Complete" name="Avtotugallash"/>
+                <Item id="Auto-Complete: Characters" name="Avtotugallash: belgilar"/>
+                <Item id="Auto-Complete: From API File" name="Avtotugallash: API faylidan"/>
+                <Item id="Auto-Complete: Insert One" name="Avtotugallash: bittasini qoʻyish"/>
+                <Item id="Auto-Complete: Inside Words" name="Avtotugallash: soʻz ichida"/>
+                <Item id="Auto-Complete: Learned Words" name="Avtotugallash: oʻrganilgan soʻzlar"/>
+                <Item id="Auto-Complete: List Offers" name="Avtotugallash: takliflar roʻyxati"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Avtotugallash: raqamlarni oʻtkazib yuborish"/>
+                <Item id="Auto-Indent" name="Avtochekinish"/>
+                <Item id="Auto-Insert Pairs" name="Juftlarni avtoqoʻyish"/>
+                <Item id="Auto-insert pairs:" name="Juftlarni avtoqoʻyish:"/>
+                <Item id="Autosave" name="Avtosaqlash"/>
+                <Item id="Backdrop" name="Orqa fon"/>
+                <Item id="Backdrop Blur" name="Orqa fonni xiralashtirish"/>
+                <Item id="Backspace Unindents" name="Backspace chekinishni kamaytiradi"/>
+                <Item id="Backup directory:" name="Zaxira jildi:"/>
+                <Item id="Blank Page At Startup" name="Ishga tushganda boʻsh varaq"/>
+                <Item id="Blink Rate" name="Miltillash tezligi"/>
+                <Item id="Buffer Cross-Fade" name="Buferlar orasidagi soʻnish"/>
+                <Item id="Built-in browser" name="Oʻrnatilgan brauzer"/>
+                <Item id="CRT Scanlines" name="CRT chiziqlari"/>
+                <Item id="Caret Glow" name="Kursor yogʻdusi"/>
+                <Item id="Caret Width" name="Kursor kengligi"/>
+                <Item id="Character code:" name="Belgi kodi:"/>
+                <Item id="Chrome Opacity" name="Ramka shaffofligi"/>
+                <Item id="Clear Marks" name="Nishonlarni tozalash"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Nusxalandi"/>
+                <Item id="Current Line Indicator" name="Joriy satr koʻrsatkichi"/>
+                <Item id="Custom Date Time Format" name="Maxsus sana-vaqt formati"/>
+                <Item id="Dark Mode Tone" name="Tungi rejim ohangi"/>
+                <Item id="Date time format:" name="Sana-vaqt formati:"/>
+                <Item id="Default Directory" name="Odatiy jild"/>
+                <Item id="Delete macro number:" name="Makros raqamini oʻchirish:"/>
+                <Item id="Delete run command number:" name="Buyruq raqamini oʻchirish:"/>
+                <Item id="Disabled" name="Oʻchirilgan"/>
+                <Item id="Don't Save" name="Saqlanmasin"/>
+                <Item id="Edge Background" name="Chekka foni"/>
+                <Item id="Effects..." name="Effektlar..."/>
+                <Item id="Enabled" name="Yoqilgan"/>
+                <Item id="Enter copies, Esc closes" name="Enter nusxalaydi, Esc yopadi"/>
+                <Item id="Export language to:" name="Tilni quyidagiga eksport qilish:"/>
+                <Item id="Export theme to:" name="Mavzuni quyidagiga eksport qilish:"/>
+                <Item id="Export to:" name="Quyidagiga eksport qilish:"/>
+                <Item id="Extended" name="Kengaytirilgan"/>
+                <Item id="File Dialog" name="Fayl muloqot oynasi"/>
+                <Item id="File Status Check" name="Fayl holatini tekshirish"/>
+                <Item id="Find in files:" name="Fayllardan izlash:"/>
+                <Item id="Find in projects:" name="Loyihalardan izlash:"/>
+                <Item id="Find in these results:" name="Shu natijalardan izlash:"/>
+                <Item id="Find:" name="Izlash:"/>
+                <Item id="Floating Search" name="Suzuvchi qidiruv"/>
+                <Item id="Folder:" name="Jild:"/>
+                <Item id="Follow the display" name="Displeyga moslashish"/>
+                <Item id="Font Size" name="Shrift oʻlchami"/>
+                <Item id="Frame Width" name="Ramka kengligi"/>
+                <Item id="Go to line:" name="Satrga oʻtish:"/>
+                <Item id="Grain" name="Donadorlik"/>
+                <Item id="Hash file:" name="Fayl xeshi:"/>
+                <Item id="Hidden" name="Yashirin"/>
+                <Item id="Hide Menu Bar" name="Menyu satrini yashirish"/>
+                <Item id="Hide Status Bar" name="Holat satrini yashirish"/>
+                <Item id="IME Input" name="IME kiritish"/>
+                <Item id="Import from:" name="Quyidagidan import qilish:"/>
+                <Item id="Import language from:" name="Tilni quyidagidan import qilish:"/>
+                <Item id="Import plugin from:" name="Ilovani quyidagidan import qilish:"/>
+                <Item id="Import theme from:" name="Mavzuni quyidagidan import qilish:"/>
+                <Item id="Indent Using" name="Chekinish usuli"/>
+                <Item id="Inertia" name="Inersiya"/>
+                <Item id="Insert at column:" name="Ustunga qoʻyish:"/>
+                <Item id="Insert numbers:" name="Raqamlarni qoʻyish:"/>
+                <Item id="Keep" name="Saqlab qolish"/>
+                <Item id="Keystroke FX" name="Tugma effektlari"/>
+                <Item id="LARGE" name="KATTA"/>
+                <Item id="Language Extensions and Words" name="Til kengaytmalari va soʻzlar"/>
+                <Item id="Language Indent Using" name="Til uchun chekinish usuli"/>
+                <Item id="Language Tab Width" name="Til uchun Tab kengligi"/>
+                <Item id="Language extensions and words:" name="Til kengaytmalari va soʻzlar:"/>
+                <Item id="Large File Restriction" name="Katta fayl cheklovi"/>
+                <Item id="Large File Size" name="Katta fayl hajmi"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Sessiyani yuklash:"/>
+                <Item id="Menu Bar Buttons" name="Menyu satri tugmalari"/>
+                <Item id="Minimap" name="Mini xarita"/>
+                <Item id="Motion" name="Harakat"/>
+                <Item id="Multi-Instance" name="Koʻp nusxali rejim"/>
+                <Item id="Never" name="Hech qachon"/>
+                <Item id="New Document: EOL" name="Yangi hujjat: satr oxiri"/>
+                <Item id="New Document: Encoding" name="Yangi hujjat: kodlash"/>
+                <Item id="New Document: Language" name="Yangi hujjat: til"/>
+                <Item id="No" name="Yoʻq"/>
+                <Item id="Off" name="Oʻchiq"/>
+                <Item id="On" name="Yoqiq"/>
+                <Item id="Page Turn" name="Sahifa aylanishi"/>
+                <Item id="Pane Focus Fade" name="Panel fokusining soʻnishi"/>
+                <Item id="Panel Shadows" name="Panel soyalari"/>
+                <Item id="Panel Slide" name="Panel siljishi"/>
+                <Item id="Panel Transition" name="Panel oʻtishi"/>
+                <Item id="Play macro times (a number or `all`):" name="Makros necha marta ijro etilsin (son yoki `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Qaysi makros ijro etilsin (0 = yozuv):"/>
+                <Item id="Playground" name="Sinov maydoni"/>
+                <Item id="Playground After" name="Keyingi sinov maydoni"/>
+                <Item id="Plugin Manager" name="Ilovalar menejeri"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Soʻnggi fayllar soni"/>
+                <Item id="Recent Files in Submenu" name="Soʻnggi fayllar ichki menyuda"/>
+                <Item id="Reload" name="Qayta yuklash"/>
+                <Item id="Remember Inaccessible Files" name="Ochilmaydigan fayllarni eslab qolish"/>
+                <Item id="Rename to:" name="Yangi nom:"/>
+                <Item id="Replace in files:" name="Fayllarda almashtirish:"/>
+                <Item id="Replace:" name="Almashtirish:"/>
+                <Item id="Reverse Date Time Order" name="Sana-vaqt tartibini teskari qilish"/>
+                <Item id="Run Multiple Macros" name="Koʻp makrosni ishga tushirish"/>
+                <Item id="Run:" name="Ishga tushirish:"/>
+                <Item id="Save Current Macro" name="Joriy makrosni saqlash"/>
+                <Item id="Save a copy as:" name="Nusxani quyidagicha saqlash:"/>
+                <Item id="Save all open files?" name="Ochilgan barcha fayllar saqlansinmi?"/>
+                <Item id="Save as:" name="Quyidagicha saqlash:"/>
+                <Item id="Save changes to %s?" name="%s ga oʻzgarishlar saqlansinmi?"/>
+                <Item id="Save session as:" name="Sessiyani quyidagicha saqlash:"/>
+                <Item id="Save this new file?" name="Bu yangi fayl saqlansinmi?"/>
+                <Item id="Scroll After Reload" name="Qayta yuklashdan keyin surish"/>
+                <Item id="Scroll Beyond Last Line" name="Oxirgi satrdan nariga surish"/>
+                <Item id="Scroll Motion Blur" name="Surishda harakat xiralashishi"/>
+                <Item id="Search Depth" name="Qidiruv chuqurligi"/>
+                <Item id="Search Hidden Folders" name="Yashirin jildlarni qidirish"/>
+                <Item id="Search URL:" name="Qidiruv URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Sessiya fayli kengaytmasi"/>
+                <Item id="Session file extension:" name="Sessiya fayli kengaytmasi:"/>
+                <Item id="Shortcuts" name="Tezkor tugmalar"/>
+                <Item id="Shown" name="Koʻrsatilgan"/>
+                <Item id="Smart Follows Find Bar" name="Aqlli rejim qidiruv satriga ergashadi"/>
+                <Item id="Smart Match Case" name="Aqlli registr hisobi"/>
+                <Item id="Smart Whole Word" name="Aqlli butun soʻz"/>
+                <Item id="Smooth Menus" name="Silliq menyular"/>
+                <Item id="Smooth Scrolling" name="Silliq surish"/>
+                <Item id="Space enables or disables, Esc closes" name="Space yoqadi yoki oʻchiradi, Esc yopadi"/>
+                <Item id="Space shows or hides, Esc closes" name="Space koʻrsatadi yoki yashiradi, Esc yopadi"/>
+                <Item id="Special Effects" name="Maxsus effektlar"/>
+                <Item id="Split on:" name="Ajratish belgisi:"/>
+                <Item id="Sync Horizontal Scroll" name="Gorizontal surishni sinxronlash"/>
+                <Item id="Sync Vertical Scroll" name="Vertikal surishni sinxronlash"/>
+                <Item id="System dialog" name="Tizim muloqot oynasi"/>
+                <Item id="Tab Bar" name="Varaqlar paneli"/>
+                <Item id="Tab Double Click Closes" name="Varaqni ikki marta bosganda yopiladi"/>
+                <Item id="Tab Exit On Last" name="Oxirgi varaqda chiqiladi"/>
+                <Item id="Tab Label Length" name="Varaq nomi uzunligi"/>
+                <Item id="Tab Width" name="Tab kengligi"/>
+                <Item id="Theme Fade" name="Mavzu soʻnishi"/>
+                <Item id="Tilted Panels" name="Qiyshaygan panellar"/>
+                <Item id="Toolbar" name="Asboblar paneli"/>
+                <Item id="Toolbar Buttons" name="Asboblar paneli tugmalari"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter ochadi  Esc yopadi"/>
+                <Item id="Verbose" name="Batafsil"/>
+                <Item id="Vertical Edges" name="Vertikal chekkalar"/>
+                <Item id="Vertical edges:" name="Vertikal chekkalar:"/>
+                <Item id="Virtual Space" name="Virtual boʻshliq"/>
+                <Item id="Visual Effects" name="Vizual effektlar"/>
+                <Item id="Volatile Find" name="Vaqtinchalik izlash"/>
+                <Item id="Window Opacity" name="Darcha shaffofligi"/>
+                <Item id="Window Scale" name="Darcha masshtabi"/>
+                <Item id="Word Characters" name="Soʻz belgilari"/>
+                <Item id="Word Wrap: New Documents" name="Satrga koʻchirish: yangi hujjatlar"/>
+                <Item id="Word characters:" name="Soʻz belgilari:"/>
+                <Item id="Workspace File Extension" name="Ish maydoni fayli kengaytmasi"/>
+                <Item id="Workspace file extension:" name="Ish maydoni fayli kengaytmasi:"/>
+                <Item id="Yes" name="Ha"/>
+                <Item id="Yes to All" name="Bariga ha"/>
+                <Item id="Zoom In" name="Masshtabni kattalashtirish"/>
+                <Item id="Zoom Out" name="Masshtabni kichiklashtirish"/>
+                <Item id="bad regex" name="notoʻgʻri muntazam ifoda"/>
+                <Item id="length:" name="uzunlik:"/>
+                <Item id="lines:" name="satrlar:"/>
+                <Item id="no match" name="moslik yoʻq"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="dasturiy renderlash, kadr tezligi pastroq boʻladi"/>
+                <Item id="the document" name="hujjat"/>
             </Main>
         </Menu>
     </Native-Langue>

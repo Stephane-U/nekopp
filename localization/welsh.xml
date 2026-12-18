@@ -200,7 +200,7 @@
                 <Item id="Replace" name="Newid..."/>
                 <Item id="Replace All" name="Newid y Cwbl (A)"/>
                 <Item id="Find" name="Canfod..."/>
-                <Item id="Edit..." name="Golygu (E)"/>
+                <Item id="Edit..." name="Golygu (E)..."/>
                 <Item id="Preferences" name="Dewisiadau..."/>
                 <Item id="Count" name="Cyfrif"/>
                 <Item id="Find All in Current Document" name="Canfod y Cwbl yn y Ddogfen Presennol"/>
@@ -424,6 +424,210 @@
                 <Item id="Recent Window" name="Ffenestr Ddiweddar"/>
                 <Item id="Check for Updates..." name="Chwilio am Ddiweddariadau..."/>
                 <Item id="About Neko++" name="Ynghylch Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="Mae %s wedi newid ar y ddisg. Ail-lwytho?"/>
+                <Item id="A GPU-rendered text editor" name="Golygydd testun a dynnir gan GPU"/>
+                <Item id="Allow Auto-completion" name="Caniatáu awto-gwblhau"/>
+                <Item id="Allow Brace Match" name="Caniatáu paru cromfachau"/>
+                <Item id="Allow Loading Symlinks" name="Caniatáu llwytho dolenni symbolaidd"/>
+                <Item id="Allow Smart Highlighting" name="Caniatáu amlygu clyfar"/>
+                <Item id="Always Yes" name="Ie bob amser"/>
+                <Item id="Animations" name="Animeiddiadau"/>
+                <Item id="Append Extension" name="Atodi estyniad"/>
+                <Item id="Ask Before Save All" name="Gofyn cyn cadw popeth"/>
+                <Item id="Auto-Close Tags" name="Awto-gau tagiau"/>
+                <Item id="Auto-Complete" name="Awto-gwblhau"/>
+                <Item id="Auto-Complete: Characters" name="Awto-gwblhau: nodau"/>
+                <Item id="Auto-Complete: From API File" name="Awto-gwblhau: o ffeil API"/>
+                <Item id="Auto-Complete: Insert One" name="Awto-gwblhau: mewnosod un"/>
+                <Item id="Auto-Complete: Inside Words" name="Awto-gwblhau: o fewn geiriau"/>
+                <Item id="Auto-Complete: Learned Words" name="Awto-gwblhau: geiriau a ddysgwyd"/>
+                <Item id="Auto-Complete: List Offers" name="Awto-gwblhau: rhestr o gynigion"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Awto-gwblhau: hepgor rhifau"/>
+                <Item id="Auto-Indent" name="Awto-fewnoli"/>
+                <Item id="Auto-Insert Pairs" name="Awto-fewnosod parau"/>
+                <Item id="Auto-insert pairs:" name="Awto-fewnosod parau:"/>
+                <Item id="Autosave" name="Awto-gadw"/>
+                <Item id="Backdrop" name="Cefnlen"/>
+                <Item id="Backdrop Blur" name="Cefnlen aneglur"/>
+                <Item id="Backspace Unindents" name="Mae Backspace yn dad-fewnoli"/>
+                <Item id="Backup directory:" name="Ffolder wrth gefn:"/>
+                <Item id="Black" name="Du"/>
+                <Item id="Blank Page At Startup" name="Tudalen wag wrth gychwyn"/>
+                <Item id="Blink Rate" name="Cyfradd blincio"/>
+                <Item id="Blue" name="Glas"/>
+                <Item id="Buffer Cross-Fade" name="Traws-wywiad byffer"/>
+                <Item id="Built-in browser" name="Porwr adeiledig"/>
+                <Item id="CRT Scanlines" name="Sganlinellau CRT"/>
+                <Item id="Caret Glow" name="Llewyrch y cyrchwr"/>
+                <Item id="Caret Width" name="Lled y cyrchwr"/>
+                <Item id="Character code:" name="Côd nod:"/>
+                <Item id="Chrome Opacity" name="Afloywder y rhyngwyneb"/>
+                <Item id="Clear Marks" name="Clirio marciau"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Wedi copïo"/>
+                <Item id="Current Line Indicator" name="Dangosydd y llinell bresennol"/>
+                <Item id="Custom Date Time Format" name="Fformat dyddiad ac amser cyfaddas"/>
+                <Item id="Customized" name="Cyfaddas"/>
+                <Item id="Cyan" name="Gwyrddlas"/>
+                <Item id="Dark Mode Tone" name="Tôn modd tywyll"/>
+                <Item id="Date time format:" name="Fformat dyddiad ac amser:"/>
+                <Item id="Default Directory" name="Ffolder ragosodedig"/>
+                <Item id="Delete macro number:" name="Dileu rhif macro:"/>
+                <Item id="Delete run command number:" name="Dileu rhif gorchymyn rhedeg:"/>
+                <Item id="Direction" name="Cyfeiriad"/>
+                <Item id="Disabled" name="Wedi'i analluogi"/>
+                <Item id="Don't Save" name="Peidio â Chadw"/>
+                <Item id="Down" name="I lawr"/>
+                <Item id="Edge Background" name="Cefndir yr ymylon"/>
+                <Item id="Effects..." name="Effeithiau..."/>
+                <Item id="Enabled" name="Wedi'i alluogi"/>
+                <Item id="Enter copies, Esc closes" name="Mae Enter yn copïo, mae Esc yn cau"/>
+                <Item id="Export language to:" name="Allforio iaith i:"/>
+                <Item id="Export theme to:" name="Allforio thema i:"/>
+                <Item id="Export to:" name="Allforio i:"/>
+                <Item id="Extended" name="Estynedig"/>
+                <Item id="File Dialog" name="Deialog ffeil"/>
+                <Item id="File Status Check" name="Gwirio statws ffeil"/>
+                <Item id="Find in files:" name="Canfod mewn ffeiliau:"/>
+                <Item id="Find in projects:" name="Canfod mewn prosiectau:"/>
+                <Item id="Find in these results:" name="Canfod yn y canlyniadau hyn:"/>
+                <Item id="Find:" name="Canfod:"/>
+                <Item id="Floating Search" name="Chwilio arnofiol"/>
+                <Item id="Folder:" name="Ffolder:"/>
+                <Item id="Follow the display" name="Dilyn yr arddangosfa"/>
+                <Item id="Font Size" name="Maint y ffont"/>
+                <Item id="Frame Width" name="Lled y ffrâm"/>
+                <Item id="Go to line:" name="Mynd i linell:"/>
+                <Item id="Grain" name="Grawn"/>
+                <Item id="Green" name="Gwyrdd"/>
+                <Item id="Hash file:" name="Ffeil hash:"/>
+                <Item id="Hidden" name="Cudd"/>
+                <Item id="Hide Menu Bar" name="Cuddio'r bar dewislen"/>
+                <Item id="Hide Status Bar" name="Cuddio'r bar statws"/>
+                <Item id="IME Input" name="Mewnbwn IME"/>
+                <Item id="Import from:" name="Mewnforio o:"/>
+                <Item id="Import language from:" name="Mewnforio iaith o:"/>
+                <Item id="Import plugin from:" name="Mewnforio ategyn o:"/>
+                <Item id="Import theme from:" name="Mewnforio thema o:"/>
+                <Item id="Indent Using" name="Mewnoli gan ddefnyddio"/>
+                <Item id="Inertia" name="Syndod"/>
+                <Item id="Insert at column:" name="Mewnosod yn y golofn:"/>
+                <Item id="Insert numbers:" name="Mewnosod rhifau:"/>
+                <Item id="Keep" name="Cadw"/>
+                <Item id="Keystroke FX" name="Effeithiau gwasgiad bysell"/>
+                <Item id="LARGE" name="MAWR"/>
+                <Item id="Language Extensions and Words" name="Estyniadau a geiriau iaith"/>
+                <Item id="Language Indent Using" name="Mewnoli iaith gan ddefnyddio"/>
+                <Item id="Language Tab Width" name="Lled tab iaith"/>
+                <Item id="Language extensions and words:" name="Estyniadau a geiriau iaith:"/>
+                <Item id="Large File Restriction" name="Cyfyngiad ar ffeiliau mawr"/>
+                <Item id="Large File Size" name="Maint ffeil fawr"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Llwytho sesiwn:"/>
+                <Item id="Mark" name="Marcio"/>
+                <Item id="Menu Bar Buttons" name="Botymau'r bar dewislen"/>
+                <Item id="Minimap" name="Mân-fap"/>
+                <Item id="Motion" name="Symudiad"/>
+                <Item id="Multi-Instance" name="Achosion lluosog"/>
+                <Item id="Never" name="Byth"/>
+                <Item id="New Document: EOL" name="Dogfen newydd: diwedd llinell"/>
+                <Item id="New Document: Encoding" name="Dogfen newydd: amgodio"/>
+                <Item id="New Document: Language" name="Dogfen newydd: iaith"/>
+                <Item id="No" name="Na"/>
+                <Item id="Off" name="I ffwrdd"/>
+                <Item id="Olive" name="Olewydd"/>
+                <Item id="On" name="Ymlaen"/>
+                <Item id="Page Turn" name="Troi tudalen"/>
+                <Item id="Pane Focus Fade" name="Pylu ffocws paen"/>
+                <Item id="Panel Shadows" name="Cysgodion panel"/>
+                <Item id="Panel Slide" name="Llithro panel"/>
+                <Item id="Panel Transition" name="Trawsnewidiad panel"/>
+                <Item id="Play macro times (a number or `all`):" name="Chwarae'r macro sawl gwaith (rhif neu `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Pa facro i'w chwarae (0 = y recordiad):"/>
+                <Item id="Playground" name="Maes chwarae"/>
+                <Item id="Playground After" name="Maes chwarae ar ôl"/>
+                <Item id="Plugin Manager" name="Rheolwr ategion"/>
+                <Item id="Purple" name="Porffor"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Nifer y ffeiliau diweddar"/>
+                <Item id="Recent Files in Submenu" name="Ffeiliau diweddar yn yr is-ddewislen"/>
+                <Item id="Red" name="Coch"/>
+                <Item id="Reload" name="Ail-lwytho"/>
+                <Item id="Remember Inaccessible Files" name="Cofio ffeiliau anhygyrch"/>
+                <Item id="Rename to:" name="Ailenwi i:"/>
+                <Item id="Replace in files:" name="Newid mewn ffeiliau:"/>
+                <Item id="Replace:" name="Newid:"/>
+                <Item id="Reverse Date Time Order" name="Gwrthdroi trefn dyddiad ac amser"/>
+                <Item id="Run Multiple Macros" name="Rhedeg macros lluosog"/>
+                <Item id="Run:" name="Rhedeg:"/>
+                <Item id="Save Current Macro" name="Cadw'r macro presennol"/>
+                <Item id="Save a copy as:" name="Cadw copi fel:"/>
+                <Item id="Save all open files?" name="Cadw pob ffeil agored?"/>
+                <Item id="Save as:" name="Cadw fel:"/>
+                <Item id="Save changes to %s?" name="Cadw newidiadau i %s?"/>
+                <Item id="Save session as:" name="Cadw sesiwn fel:"/>
+                <Item id="Save this new file?" name="Cadw'r ffeil newydd hon?"/>
+                <Item id="Scroll After Reload" name="Sgrolio ar ôl ail-lwytho"/>
+                <Item id="Scroll Beyond Last Line" name="Sgrolio y tu hwnt i'r llinell olaf"/>
+                <Item id="Scroll Motion Blur" name="Aneglur symudiad sgrolio"/>
+                <Item id="Search Depth" name="Dyfnder chwilio"/>
+                <Item id="Search Hidden Folders" name="Chwilio ffolderi cudd"/>
+                <Item id="Search URL:" name="URL chwilio:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Estyniad ffeil sesiwn"/>
+                <Item id="Session file extension:" name="Estyniad ffeil sesiwn:"/>
+                <Item id="Shortcuts" name="Byrlwyon"/>
+                <Item id="Shown" name="Wedi'i ddangos"/>
+                <Item id="Simple" name="Syml"/>
+                <Item id="Smart Follows Find Bar" name="Clyfar yn dilyn y bar canfod"/>
+                <Item id="Smart Highlighting" name="Amlygu clyfar"/>
+                <Item id="Smart Match Case" name="Clyfar: maint llythrennau"/>
+                <Item id="Smart Whole Word" name="Clyfar: gair cyfan"/>
+                <Item id="Smooth Menus" name="Dewislenni llyfn"/>
+                <Item id="Smooth Scrolling" name="Sgrolio llyfn"/>
+                <Item id="Space enables or disables, Esc closes" name="Mae Space yn galluogi neu'n analluogi, mae Esc yn cau"/>
+                <Item id="Space shows or hides, Esc closes" name="Mae Space yn dangos neu'n cuddio, mae Esc yn cau"/>
+                <Item id="Special Effects" name="Effeithiau arbennig"/>
+                <Item id="Split on:" name="Hollti ar:"/>
+                <Item id="Sync Horizontal Scroll" name="Cydweddu sgrolio llorweddol"/>
+                <Item id="Sync Vertical Scroll" name="Cydweddu sgrolio fertigol"/>
+                <Item id="System dialog" name="Deialog system"/>
+                <Item id="Tab Bar" name="Bar tab"/>
+                <Item id="Tab Double Click Closes" name="Mae clic dwbl ar dab yn cau"/>
+                <Item id="Tab Exit On Last" name="Gadael ar y tab olaf"/>
+                <Item id="Tab Label Length" name="Hyd label tab"/>
+                <Item id="Tab Width" name="Lled tab"/>
+                <Item id="Theme Fade" name="Pylu thema"/>
+                <Item id="Tilted Panels" name="Panelau ar letraws"/>
+                <Item id="Toolbar" name="Bar offer"/>
+                <Item id="Toolbar Buttons" name="Botymau'r bar offer"/>
+                <Item id="Up" name="I fyny"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter agor  Esc cau"/>
+                <Item id="Verbose" name="Manwl"/>
+                <Item id="Vertical Edges" name="Ymylon fertigol"/>
+                <Item id="Vertical edges:" name="Ymylon fertigol:"/>
+                <Item id="Virtual Space" name="Gofod rhithwir"/>
+                <Item id="Visual Effects" name="Effeithiau gweledol"/>
+                <Item id="Volatile Find" name="Canfod anweddol"/>
+                <Item id="Window Opacity" name="Afloywder y ffenestr"/>
+                <Item id="Window Scale" name="Graddfa'r ffenestr"/>
+                <Item id="Word Characters" name="Nodau gair"/>
+                <Item id="Word Wrap: New Documents" name="Amlapio: dogfennau newydd"/>
+                <Item id="Word characters:" name="Nodau gair:"/>
+                <Item id="Workspace File Extension" name="Estyniad ffeil gweithle"/>
+                <Item id="Workspace file extension:" name="Estyniad ffeil gweithle:"/>
+                <Item id="Yes" name="Ie"/>
+                <Item id="Yes to All" name="Ie i bopeth"/>
+                <Item id="Zoom In" name="Chwyddo i mewn"/>
+                <Item id="Zoom Out" name="Chwyddo allan"/>
+                <Item id="bad regex" name="mynegiad rheolaidd annilys"/>
+                <Item id="length:" name="hyd:"/>
+                <Item id="lines:" name="llinellau:"/>
+                <Item id="no match" name="dim cyfatebiaeth"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="rendro meddalwedd, disgwyliwch gyfradd ffrâm arafach"/>
+                <Item id="the document" name="y ddogfen"/>
             </Main>
         </Menu>
     </Native-Langue>

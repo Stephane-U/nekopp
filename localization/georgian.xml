@@ -167,7 +167,7 @@
                 <Item id="Replace" name="ჩანაცვლება..."/>
                 <Item id="Replace All" name="ყველას ჩანაცვლება"/>
                 <Item id="Find" name="ძებნა..."/>
-                <Item id="Edit..." name="დამუშავება"/>
+                <Item id="Edit..." name="დამუშავება..."/>
                 <Item id="Preferences" name="პარამეტრები..."/>
                 <Item id="Count" name="რაოდენობა"/>
                 <Item id="Find All in Current Document" name="მიმდინარე დოკუმენტში ყველა დამთხვევის ძებნა"/>
@@ -422,6 +422,212 @@
                 <Item id="Command Line Arguments..." name="ბრძანების სტრიქონის არგუმენტები..."/>
                 <Item id="Check for Updates..." name="განახლებების შემოწმება..."/>
                 <Item id="About Neko++" name="Neko++-ის შესახებ"/>
+                <Item id="%s changed on disk. Reload it?" name="%s დისკზე შეიცვალა. გადავიტვირთოთ?"/>
+                <Item id=". matches newline" name=". ემთხვევა ახალ ხაზს"/>
+                <Item id="A GPU-rendered text editor" name="ტექსტის რედაქტორი, რომელიც GPU-ით იხატება"/>
+                <Item id="Allow Auto-completion" name="ავტოდასრულების დაშვება"/>
+                <Item id="Allow Brace Match" name="ფრჩხილების დამთხვევის დაშვება"/>
+                <Item id="Allow Loading Symlinks" name="სიმბოლური ბმულების ჩატვირთვის დაშვება"/>
+                <Item id="Allow Smart Highlighting" name="ჭკვიანი გამოკვეთის დაშვება"/>
+                <Item id="Always Yes" name="ყოველთვის დიახ"/>
+                <Item id="Animations" name="ანიმაციები"/>
+                <Item id="Append Extension" name="გაფართოების დამატება"/>
+                <Item id="Ask Before Save All" name="ყველას შენახვამდე კითხვა"/>
+                <Item id="Auto-Close Tags" name="ტეგების ავტოდახურვა"/>
+                <Item id="Auto-Complete" name="ავტოდასრულება"/>
+                <Item id="Auto-Complete: Characters" name="ავტოდასრულება: სიმბოლოები"/>
+                <Item id="Auto-Complete: From API File" name="ავტოდასრულება: API ფაილიდან"/>
+                <Item id="Auto-Complete: Insert One" name="ავტოდასრულება: ერთის ჩასმა"/>
+                <Item id="Auto-Complete: Inside Words" name="ავტოდასრულება: სიტყვის შიგნით"/>
+                <Item id="Auto-Complete: Learned Words" name="ავტოდასრულება: ნასწავლი სიტყვები"/>
+                <Item id="Auto-Complete: List Offers" name="ავტოდასრულება: შეთავაზებების რაოდენობა"/>
+                <Item id="Auto-Complete: Skip Numbers" name="ავტოდასრულება: რიცხვების გამოტოვება"/>
+                <Item id="Auto-Indent" name="ავტოაბზაცი"/>
+                <Item id="Auto-Insert Pairs" name="წყვილების ავტოჩასმა"/>
+                <Item id="Auto-insert pairs:" name="წყვილების ავტოჩასმა:"/>
+                <Item id="Autosave" name="ავტოშენახვა"/>
+                <Item id="Backdrop" name="ფონი"/>
+                <Item id="Backdrop Blur" name="ფონის დაბინდვა"/>
+                <Item id="Backspace Unindents" name="Backspace ამცირებს აბზაცს"/>
+                <Item id="Backup directory:" name="სარეზერვო საქაღალდე:"/>
+                <Item id="Black" name="შავი"/>
+                <Item id="Blank Page At Startup" name="ცარიელი გვერდი გაშვებისას"/>
+                <Item id="Blink Rate" name="ციმციმის სიხშირე"/>
+                <Item id="Blue" name="ლურჯი"/>
+                <Item id="Buffer Cross-Fade" name="ბუფერის გადაჯვარედინებული გაქრობა"/>
+                <Item id="Built-in browser" name="ჩაშენებული ბრაუზერი"/>
+                <Item id="CRT Scanlines" name="CRT სკანირების ხაზები"/>
+                <Item id="Caret Glow" name="კურსორის ნათება"/>
+                <Item id="Caret Width" name="კურსორის სისქე"/>
+                <Item id="Character code:" name="სიმბოლოს კოდი:"/>
+                <Item id="Chrome Opacity" name="ჩარჩოს გაუმჭვირვალობა"/>
+                <Item id="Clear Marks" name="ნიშნების გასუფთავება"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="დაკოპირდა"/>
+                <Item id="Current Line Indicator" name="მიმდინარე ხაზის მაჩვენებელი"/>
+                <Item id="Custom Date Time Format" name="თარიღისა და დროის საკუთარი ფორმატი"/>
+                <Item id="Customized" name="მორგებული"/>
+                <Item id="Cyan" name="ცისფერი"/>
+                <Item id="Dark Mode Tone" name="ბნელი რეჟიმის ტონი"/>
+                <Item id="Date time format:" name="თარიღისა და დროის ფორმატი:"/>
+                <Item id="Default Directory" name="ნაგულისხმევი საქაღალდე"/>
+                <Item id="Delete macro number:" name="მაკროს წაშლის ნომერი:"/>
+                <Item id="Delete run command number:" name="გაშვების ბრძანების წაშლის ნომერი:"/>
+                <Item id="Direction" name="მიმართულება"/>
+                <Item id="Disabled" name="გამორთული"/>
+                <Item id="Don't Save" name="არ შენახვა"/>
+                <Item id="Down" name="ქვემოთ"/>
+                <Item id="Edge Background" name="კიდის ფონი"/>
+                <Item id="Effects..." name="ეფექტები..."/>
+                <Item id="Enabled" name="ჩართული"/>
+                <Item id="Enter copies, Esc closes" name="Enter კოპირებს, Esc ხურავს"/>
+                <Item id="Export language to:" name="ენის ექსპორტი:"/>
+                <Item id="Export theme to:" name="თემის ექსპორტი:"/>
+                <Item id="Export to:" name="ექსპორტი:"/>
+                <Item id="Extended" name="გაფართოებული"/>
+                <Item id="File Dialog" name="ფაილის დიალოგი"/>
+                <Item id="File Status Check" name="ფაილის სტატუსის შემოწმება"/>
+                <Item id="Find in files:" name="ძებნა ფაილებში:"/>
+                <Item id="Find in projects:" name="ძებნა პროექტებში:"/>
+                <Item id="Find in these results:" name="ძებნა ამ შედეგებში:"/>
+                <Item id="Find:" name="ძებნა:"/>
+                <Item id="Floating Search" name="მოტივტივე ძებნა"/>
+                <Item id="Folder:" name="საქაღალდე:"/>
+                <Item id="Follow the display" name="ეკრანის მიყოლა"/>
+                <Item id="Font Size" name="შრიფტის ზომა"/>
+                <Item id="Frame Width" name="ჩარჩოს სისქე"/>
+                <Item id="Go to line:" name="გადასვლა ხაზზე:"/>
+                <Item id="Grain" name="მარცვალი"/>
+                <Item id="Green" name="მწვანე"/>
+                <Item id="Hash file:" name="ჰეშის ფაილი:"/>
+                <Item id="Hidden" name="დამალული"/>
+                <Item id="Hide Menu Bar" name="მენიუს ზოლის დამალვა"/>
+                <Item id="Hide Status Bar" name="სტატუსის ზოლის დამალვა"/>
+                <Item id="IME Input" name="IME შეყვანა"/>
+                <Item id="Import from:" name="იმპორტი:"/>
+                <Item id="Import language from:" name="ენის იმპორტი:"/>
+                <Item id="Import plugin from:" name="დანამატის იმპორტი:"/>
+                <Item id="Import theme from:" name="თემის იმპორტი:"/>
+                <Item id="Indent Using" name="აბზაცი გამოყენებით"/>
+                <Item id="Inertia" name="ინერცია"/>
+                <Item id="Insert at column:" name="ჩასმა სვეტში:"/>
+                <Item id="Insert numbers:" name="რიცხვების ჩასმა:"/>
+                <Item id="Keep" name="შენარჩუნება"/>
+                <Item id="Keystroke FX" name="კლავიშის დაჭერის ეფექტი"/>
+                <Item id="LARGE" name="დიდი"/>
+                <Item id="Language Extensions and Words" name="ენის გაფართოებები და სიტყვები"/>
+                <Item id="Language Indent Using" name="ენის აბზაცი"/>
+                <Item id="Language Tab Width" name="ენის Tab სისქე"/>
+                <Item id="Language extensions and words:" name="ენის გაფართოებები და სიტყვები:"/>
+                <Item id="Large File Restriction" name="დიდი ფაილის შეზღუდვა"/>
+                <Item id="Large File Size" name="დიდი ფაილის ზომა"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="სესიის ჩატვირთვა:"/>
+                <Item id="Mark" name="ნიშანდება"/>
+                <Item id="Menu Bar Buttons" name="მენიუს ზოლის ღილაკები"/>
+                <Item id="Minimap" name="მინი რუკა"/>
+                <Item id="Motion" name="მოძრაობა"/>
+                <Item id="Multi-Instance" name="მრავალი ინსტანცია"/>
+                <Item id="Never" name="არასდროს"/>
+                <Item id="New Document: EOL" name="ახალი დოკუმენტი: ხაზის დასასრული"/>
+                <Item id="New Document: Encoding" name="ახალი დოკუმენტი: კოდირება"/>
+                <Item id="New Document: Language" name="ახალი დოკუმენტი: ენა"/>
+                <Item id="No" name="არა"/>
+                <Item id="Off" name="გამორთულია"/>
+                <Item id="Olive" name="ზეთისხილისფერი"/>
+                <Item id="On" name="ჩართულია"/>
+                <Item id="Open:" name="გახსნა:"/>
+                <Item id="Page Turn" name="გვერდის გადაფურცვლა"/>
+                <Item id="Pane Focus Fade" name="პანელის ფოკუსის გაქრობა"/>
+                <Item id="Panel Shadows" name="პანელის ჩრდილები"/>
+                <Item id="Panel Slide" name="პანელის სრიალი"/>
+                <Item id="Panel Transition" name="პანელის გადასვლა"/>
+                <Item id="Play macro times (a number or `all`):" name="მაკროს გაშვება რამდენჯერ (რიცხვი ან `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="რომელი მაკრო გავუშვათ (0 = ახლახან ჩაწერილი):"/>
+                <Item id="Playground" name="საცდელი მოედანი"/>
+                <Item id="Playground After" name="საცდელი მოედანი შემდეგ"/>
+                <Item id="Plugin Manager" name="დანამატების მართვა"/>
+                <Item id="Purple" name="იისფერი"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="ბოლო ფაილების რაოდენობა"/>
+                <Item id="Recent Files in Submenu" name="ბოლო ფაილები ქვემენიუში"/>
+                <Item id="Red" name="წითელი"/>
+                <Item id="Reload" name="გადატვირთვა"/>
+                <Item id="Remember Inaccessible Files" name="მიუწვდომელი ფაილების დამახსოვრება"/>
+                <Item id="Rename to:" name="გადარქმევა:"/>
+                <Item id="Replace in files:" name="ჩანაცვლება ფაილებში:"/>
+                <Item id="Replace:" name="ჩანაცვლება:"/>
+                <Item id="Reverse Date Time Order" name="თარიღისა და დროის რიგის შებრუნება"/>
+                <Item id="Run Multiple Macros" name="რამდენიმე მაკროს გაშვება"/>
+                <Item id="Run:" name="გაშვება:"/>
+                <Item id="Save Current Macro" name="მიმდინარე მაკროს შენახვა"/>
+                <Item id="Save a copy as:" name="ასლის შენახვა როგორც:"/>
+                <Item id="Save all open files?" name="ყველა გახსნილი ფაილი შევინახოთ?"/>
+                <Item id="Save as:" name="შენახვა როგორც:"/>
+                <Item id="Save changes to %s?" name="შევინახოთ ცვლილებები %s-ში?"/>
+                <Item id="Save session as:" name="სესიის შენახვა როგორც:"/>
+                <Item id="Save this new file?" name="ეს ახალი ფაილი შევინახოთ?"/>
+                <Item id="Scroll After Reload" name="გადასქროლვა გადატვირთვის შემდეგ"/>
+                <Item id="Scroll Beyond Last Line" name="ბოლო ხაზის მიღმა სქროლვა"/>
+                <Item id="Scroll Motion Blur" name="სქროლვის მოძრაობის დაბინდვა"/>
+                <Item id="Search Depth" name="ძებნის სიღრმე"/>
+                <Item id="Search Hidden Folders" name="ძებნა დამალულ საქაღალდეებში"/>
+                <Item id="Search URL:" name="ძებნის URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="სესიის ფაილის გაფართოება"/>
+                <Item id="Session file extension:" name="სესიის ფაილის გაფართოება:"/>
+                <Item id="Shortcuts" name="მალსახმობები"/>
+                <Item id="Shown" name="ნაჩვენები"/>
+                <Item id="Simple" name="მარტივი"/>
+                <Item id="Smart Follows Find Bar" name="ჭკვიანი გამოკვეთა მიჰყვება ძებნის ზოლს"/>
+                <Item id="Smart Highlighting" name="ჭკვიანი გამოკვეთა"/>
+                <Item id="Smart Match Case" name="ჭკვიანი რეგისტრის დამთხვევა"/>
+                <Item id="Smart Whole Word" name="ჭკვიანი მთლიანი სიტყვა"/>
+                <Item id="Smooth Menus" name="გლუვი მენიუ"/>
+                <Item id="Smooth Scrolling" name="გლუვი სქროლვა"/>
+                <Item id="Space enables or disables, Esc closes" name="Space რთავს ან თიშავს, Esc ხურავს"/>
+                <Item id="Space shows or hides, Esc closes" name="Space აჩვენებს ან მალავს, Esc ხურავს"/>
+                <Item id="Special Effects" name="სპეციალური ეფექტები"/>
+                <Item id="Split on:" name="გაყოფა:"/>
+                <Item id="Sync Horizontal Scroll" name="ჰორიზონტალური სქროლვის სინქრონიზაცია"/>
+                <Item id="Sync Vertical Scroll" name="ვერტიკალური სქროლვის სინქრონიზაცია"/>
+                <Item id="System dialog" name="სისტემური დიალოგი"/>
+                <Item id="Tab Bar" name="ჩანართების ზოლი"/>
+                <Item id="Tab Double Click Closes" name="ჩანართზე ორმაგი დაწკაპუნება ხურავს"/>
+                <Item id="Tab Exit On Last" name="გასვლა ბოლო ჩანართის დახურვისას"/>
+                <Item id="Tab Label Length" name="ჩანართის წარწერის სიგრძე"/>
+                <Item id="Tab Width" name="Tab-ის სისქე"/>
+                <Item id="Theme Fade" name="თემის გაქრობა"/>
+                <Item id="Tilted Panels" name="დახრილი პანელები"/>
+                <Item id="Toolbar" name="ხელსაწყოთა ზოლი"/>
+                <Item id="Toolbar Buttons" name="ხელსაწყოთა ზოლის ღილაკები"/>
+                <Item id="Up" name="ზემოთ"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter გახსნა  Esc დახურვა"/>
+                <Item id="Verbose" name="ვრცელი"/>
+                <Item id="Vertical Edges" name="ვერტიკალური კიდეები"/>
+                <Item id="Vertical edges:" name="ვერტიკალური კიდეები:"/>
+                <Item id="Virtual Space" name="ვირტუალური სივრცე"/>
+                <Item id="Visual Effects" name="ვიზუალური ეფექტები"/>
+                <Item id="Volatile Find" name="ერთჯერადი ძებნა"/>
+                <Item id="Window Opacity" name="ფანჯრის გაუმჭვირვალობა"/>
+                <Item id="Window Scale" name="ფანჯრის მასშტაბი"/>
+                <Item id="Word Characters" name="სიტყვის სიმბოლოები"/>
+                <Item id="Word Wrap: New Documents" name="გადატანა: ახალი დოკუმენტები"/>
+                <Item id="Word characters:" name="სიტყვის სიმბოლოები:"/>
+                <Item id="Workspace File Extension" name="სამუშაო სივრცის ფაილის გაფართოება"/>
+                <Item id="Workspace file extension:" name="სამუშაო სივრცის ფაილის გაფართოება:"/>
+                <Item id="Yes" name="დიახ"/>
+                <Item id="Yes to All" name="დიახ ყველას"/>
+                <Item id="Zoom In" name="გადიდება"/>
+                <Item id="Zoom Out" name="შემცირება"/>
+                <Item id="bad regex" name="არასწორი რეგულარული გამოსახულება"/>
+                <Item id="length:" name="სიგრძე:"/>
+                <Item id="lines:" name="ხაზები:"/>
+                <Item id="no match" name="დამთხვევა არ არის"/>
+                <Item id="shortcuts.xml:" name="ფაილი shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="პროგრამული ხატვა, კადრების სიჩქარე დაბალი იქნება"/>
+                <Item id="the document" name="ეს დოკუმენტი"/>
             </Main>
         </Menu>
     </Native-Langue>

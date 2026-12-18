@@ -422,6 +422,212 @@
                 <Item id="Command Line Arguments..." name="بۇيرۇق قۇرى پارامېتىرلىرى..."/>
                 <Item id="Check for Updates..." name="يېڭىلانمىلارنى تەكشۈرۈش..."/>
                 <Item id="About Neko++" name="Neko++ ھەققىدە"/>
+                <Item id="%s changed on disk. Reload it?" name="%s دىسكىدا ئۆزگەردى. قايتا يۈكلەمسىز؟"/>
+                <Item id=". matches newline" name=". يېڭى قۇر بىلەن ماسلىشىدۇ"/>
+                <Item id="A GPU-rendered text editor" name="GPU دا كۆرسىتىلىدىغان تېكىست تەھرىرلىگۈچ"/>
+                <Item id="Allow Auto-completion" name="ئاپتوماتىك تولۇقلاشقا رۇخسەت"/>
+                <Item id="Allow Brace Match" name="قوش كەۋەر ماسلىشىشىغا رۇخسەت"/>
+                <Item id="Allow Loading Symlinks" name="بەلگە ئۇلانمىلىرىنى يۈكلەشكە رۇخسەت"/>
+                <Item id="Allow Smart Highlighting" name="ئەقىللىق تەكىتلەشكە رۇخسەت"/>
+                <Item id="Always Yes" name="ھەرۋاقىت ھەئە"/>
+                <Item id="Animations" name="ھەرىكەتلەر"/>
+                <Item id="Append Extension" name="كېڭەيتمە قوشۇش"/>
+                <Item id="Ask Before Save All" name="ھەممىنى ساقلاشتىن بۇرۇن سوراش"/>
+                <Item id="Auto-Close Tags" name="بەلگىلەرنى ئاپتوماتىك تاقاش"/>
+                <Item id="Auto-Complete" name="ئاپتوماتىك تولۇقلاش"/>
+                <Item id="Auto-Complete: Characters" name="ئاپتوماتىك تولۇقلاش: ھەرپلەر"/>
+                <Item id="Auto-Complete: From API File" name="ئاپتوماتىك تولۇقلاش: API ھۆججىتىدىن"/>
+                <Item id="Auto-Complete: Insert One" name="ئاپتوماتىك تولۇقلاش: بىرنى قىستۇرۇش"/>
+                <Item id="Auto-Complete: Inside Words" name="ئاپتوماتىك تولۇقلاش: سۆز ئىچىدە"/>
+                <Item id="Auto-Complete: Learned Words" name="ئاپتوماتىك تولۇقلاش: ئۆگەنگەن سۆزلەر"/>
+                <Item id="Auto-Complete: List Offers" name="ئاپتوماتىك تولۇقلاش: تىزىم تەكلىپلىرى"/>
+                <Item id="Auto-Complete: Skip Numbers" name="ئاپتوماتىك تولۇقلاش: سانلارنى ئاتلاش"/>
+                <Item id="Auto-Indent" name="ئاپتوماتىك ئابزاسبېشى"/>
+                <Item id="Auto-Insert Pairs" name="جۈپلەرنى ئاپتوماتىك قىستۇرۇش"/>
+                <Item id="Auto-insert pairs:" name="ئاپتوماتىك قىستۇرۇلغان جۈپلەر:"/>
+                <Item id="Autosave" name="ئاپتوماتىك ساقلاش"/>
+                <Item id="Backdrop" name="ئارقا كۆرۈنۈش"/>
+                <Item id="Backdrop Blur" name="ئارقا كۆرۈنۈش تۇتۇقلۇقى"/>
+                <Item id="Backspace Unindents" name="Backspace ئابزاسبېشىنى ئۆچۈرىدۇ"/>
+                <Item id="Backup directory:" name="زاپاس مۇندەرىجىسى:"/>
+                <Item id="Black" name="قارا"/>
+                <Item id="Blank Page At Startup" name="باشلانغاندا بوش بەت"/>
+                <Item id="Blink Rate" name="چاقناش سۈرئىتى"/>
+                <Item id="Blue" name="كۆك"/>
+                <Item id="Buffer Cross-Fade" name="بۇفېرلار ئارا ئۆز-ئارا سۇسلىشىش"/>
+                <Item id="Built-in browser" name="ئىچكى كۆرگۈچ"/>
+                <Item id="CRT Scanlines" name="CRT سىيرىلاش سىزىقلىرى"/>
+                <Item id="Caret Glow" name="كۇرسور جۇلالىنىشى"/>
+                <Item id="Caret Width" name="كۇرسور كەڭلىكى"/>
+                <Item id="Character code:" name="ھەرپ كودى:"/>
+                <Item id="Chrome Opacity" name="كۆزنەك رامكىسىنىڭ تۇتۇقلۇقى"/>
+                <Item id="Clear Marks" name="بەلگىلەرنى تازىلاش"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="كۆچۈرۈلدى"/>
+                <Item id="Current Line Indicator" name="نۆۋەتتىكى قۇر كۆرسەتكۈچى"/>
+                <Item id="Custom Date Time Format" name="ئۆزى بەلگىلىگەن چېسلا ۋاقىت شەكلى"/>
+                <Item id="Customized" name="ئۆزى بەلگىلىگەن"/>
+                <Item id="Cyan" name="كۆكۈچ"/>
+                <Item id="Dark Mode Tone" name="قاراڭغۇ شەكىل رەڭگى"/>
+                <Item id="Date time format:" name="چېسلا ۋاقىت شەكلى:"/>
+                <Item id="Default Directory" name="كۆڭۈلدىكى مۇندەرىجە"/>
+                <Item id="Delete macro number:" name="ئۆچۈرىدىغان ماكرو نومۇرى:"/>
+                <Item id="Delete run command number:" name="ئۆچۈرىدىغان ئىجرا بۇيرۇقى نومۇرى:"/>
+                <Item id="Direction" name="يۆنىلىش"/>
+                <Item id="Disabled" name="ئىناكتىپ"/>
+                <Item id="Don't Save" name="ساقلىماسلىق"/>
+                <Item id="Down" name="تۆۋەن"/>
+                <Item id="Edge Background" name="گىرۋەك ئارقا كۆرۈنۈشى"/>
+                <Item id="Effects..." name="ئۈنۈملەر..."/>
+                <Item id="Enabled" name="ئاكتىپ"/>
+                <Item id="Enter copies, Esc closes" name="Enter كۆچۈرىدۇ، Esc تاقايدۇ"/>
+                <Item id="Export language to:" name="تىلنى چىقىرىش ئورنى:"/>
+                <Item id="Export theme to:" name="تېمىنى چىقىرىش ئورنى:"/>
+                <Item id="Export to:" name="چىقىرىش ئورنى:"/>
+                <Item id="Extended" name="كېڭەيتىلگەن"/>
+                <Item id="File Dialog" name="ھۆججەت سۆھبىتى"/>
+                <Item id="File Status Check" name="ھۆججەت ھالىتىنى تەكشۈرۈش"/>
+                <Item id="Find in files:" name="ھۆججەتلەردىن ئىزدەش:"/>
+                <Item id="Find in projects:" name="تۈرلەردىن ئىزدەش:"/>
+                <Item id="Find in these results:" name="بۇ نەتىجىلەردىن ئىزدەش:"/>
+                <Item id="Find:" name="ئىزدەش:"/>
+                <Item id="Floating Search" name="لەۋلەيدىغان ئىزدەش"/>
+                <Item id="Folder:" name="مۇندەرىجە:"/>
+                <Item id="Follow the display" name="كۆرسىتىشكە ئەگىشىش"/>
+                <Item id="Font Size" name="شрифت چوڭلۇقى"/>
+                <Item id="Frame Width" name="رامكا كەڭلىكى"/>
+                <Item id="Go to line:" name="قۇرغا بېرىش:"/>
+                <Item id="Grain" name="دانچە"/>
+                <Item id="Green" name="يېشىل"/>
+                <Item id="Hash file:" name="چېكىدە ھۆججىتى:"/>
+                <Item id="Hidden" name="يوشۇرۇن"/>
+                <Item id="Hide Menu Bar" name="تىزىملىك بالدىقىنى يوشۇرۇش"/>
+                <Item id="Hide Status Bar" name="ھالەت بالدىقىنى يوشۇرۇش"/>
+                <Item id="IME Input" name="IME كىرگۈزۈش"/>
+                <Item id="Import from:" name="كىرگۈزۈش ئورنى:"/>
+                <Item id="Import language from:" name="تىلنى كىرگۈزۈش ئورنى:"/>
+                <Item id="Import plugin from:" name="قېتىلمىنى كىرگۈزۈش ئورنى:"/>
+                <Item id="Import theme from:" name="تېمىنى كىرگۈزۈش ئورنى:"/>
+                <Item id="Indent Using" name="ئابزاسبېشى ئارقىلىق"/>
+                <Item id="Inertia" name="ئىنېرتسىيە"/>
+                <Item id="Insert at column:" name="ئىستونغا قىستۇرۇش:"/>
+                <Item id="Insert numbers:" name="سانلارنى قىستۇرۇش:"/>
+                <Item id="Keep" name="قالدۇرۇش"/>
+                <Item id="Keystroke FX" name="كۇنۇپكا بېسىش ئۈنۈملىرى"/>
+                <Item id="LARGE" name="چوڭ"/>
+                <Item id="Language Extensions and Words" name="تىل كېڭەيتمىلىرى ۋە سۆزلىرى"/>
+                <Item id="Language Indent Using" name="تىل ئابزاسبېشى ئارقىلىق"/>
+                <Item id="Language Tab Width" name="تىل بەتكۈچ كەڭلىكى"/>
+                <Item id="Language extensions and words:" name="تىل كېڭەيتمىلىرى ۋە سۆزلىرى:"/>
+                <Item id="Large File Restriction" name="چوڭ ھۆججەت چەكلىمىسى"/>
+                <Item id="Large File Size" name="چوڭ ھۆججەت چوڭلۇقى"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="سۆھبەت يۈكلەش:"/>
+                <Item id="Mark" name="بەلگىلەش"/>
+                <Item id="Menu Bar Buttons" name="تىزىملىك بالدىقى كۇنۇپكىلىرى"/>
+                <Item id="Minimap" name="كىچىك خەرىتە"/>
+                <Item id="Motion" name="ھەرىكەت"/>
+                <Item id="Multi-Instance" name="كۆپ نۇسخا"/>
+                <Item id="Never" name="ھەرگىز"/>
+                <Item id="New Document: EOL" name="يېڭى ھۆججەت: قۇر ئاخىرى"/>
+                <Item id="New Document: Encoding" name="يېڭى ھۆججەت: كودلاش"/>
+                <Item id="New Document: Language" name="يېڭى ھۆججەت: تىل"/>
+                <Item id="No" name="ياق"/>
+                <Item id="Off" name="تاقاق"/>
+                <Item id="Olive" name="زەيتۇن رەڭ"/>
+                <Item id="On" name="ئوچۇق"/>
+                <Item id="Open:" name="ئېچىش:"/>
+                <Item id="Page Turn" name="بەت ئاغدۇرۇش"/>
+                <Item id="Pane Focus Fade" name="رامكا دىققىتىنىڭ سۇسلىشىشى"/>
+                <Item id="Panel Shadows" name="تاختا سايىلىرى"/>
+                <Item id="Panel Slide" name="تاختا سىيرىلىشى"/>
+                <Item id="Panel Transition" name="تاختا ئۆتۈشى"/>
+                <Item id="Play macro times (a number or `all`):" name="ماكرونى قانچە قېتىم ئىجرا قىلىش (سان ياكى `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="قايسى ماكرونى ئىجرا قىلىش (0 = خاتىرە):"/>
+                <Item id="Playground" name="سىناق مەيدانى"/>
+                <Item id="Playground After" name="سىناق مەيدانى كېيىن"/>
+                <Item id="Plugin Manager" name="قېتىلما باشقۇرغۇچ"/>
+                <Item id="Purple" name="سۆسۈن"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="يېقىنقى ھۆججەت سانى"/>
+                <Item id="Recent Files in Submenu" name="يېقىنقى ھۆججەتلەر تارماق تىزىملىكتە"/>
+                <Item id="Red" name="قىزىل"/>
+                <Item id="Reload" name="قايتا يۈكلەش"/>
+                <Item id="Remember Inaccessible Files" name="ئېرىشكىلى بولمايدىغان ھۆججەتلەرنى ئەسلىمەك"/>
+                <Item id="Rename to:" name="نامىنى ئۆزگەرتىش:"/>
+                <Item id="Replace in files:" name="ھۆججەتلەردە ئالماشتۇرۇش:"/>
+                <Item id="Replace:" name="ئالماشتۇرۇش:"/>
+                <Item id="Reverse Date Time Order" name="چېسلا ۋاقىت تەرتىپىنى ئەكسىچە قىلىش"/>
+                <Item id="Run Multiple Macros" name="كۆپ ماكرو ئىجرا قىلىش"/>
+                <Item id="Run:" name="ئىجرا:"/>
+                <Item id="Save Current Macro" name="نۆۋەتتىكى ماكرونى ساقلاش"/>
+                <Item id="Save a copy as:" name="نۇسخىسىنى ساقلاش:"/>
+                <Item id="Save all open files?" name="بارلىق ئېچىلغان ھۆججەتلەر ساقلانسۇن؟"/>
+                <Item id="Save as:" name="ساقلاش:"/>
+                <Item id="Save changes to %s?" name="%s دىكى ئۆزگەرتىشلەر ساقلانسۇن؟"/>
+                <Item id="Save session as:" name="سۆھبەتنى ساقلاش:"/>
+                <Item id="Save this new file?" name="بۇ يېڭى ھۆججەت ساقلانسۇن؟"/>
+                <Item id="Scroll After Reload" name="قايتا يۈكلەشتىن كېيىن دومىلىتىش"/>
+                <Item id="Scroll Beyond Last Line" name="ئاخىرقى قۇردىن ھالقىپ دومىلىتىش"/>
+                <Item id="Scroll Motion Blur" name="دومىلىتىش ھەرىكىتىنىڭ تۇتۇقلۇقى"/>
+                <Item id="Search Depth" name="ئىزدەش چوڭقۇرلۇقى"/>
+                <Item id="Search Hidden Folders" name="يوشۇرۇن مۇندەرىجىلەردىن ئىزدەش"/>
+                <Item id="Search URL:" name="ئىزدەش URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="سۆھبەت ھۆججىتى كېڭەيتمىسى"/>
+                <Item id="Session file extension:" name="سۆھبەت ھۆججىتى كېڭەيتمىسى:"/>
+                <Item id="Shortcuts" name="تېزكۆرگۈچلەر"/>
+                <Item id="Shown" name="كۆرسىتىلگەن"/>
+                <Item id="Simple" name="ئاددىي"/>
+                <Item id="Smart Follows Find Bar" name="ئەقىللىق تەكىتلەش ئىزدەش بالدىقىغا ئەگىشىدۇ"/>
+                <Item id="Smart Highlighting" name="ئەقىللىق تەكىتلەش"/>
+                <Item id="Smart Match Case" name="ئەقىللىق چوڭ-كىچىكلىك ماسلىشىشى"/>
+                <Item id="Smart Whole Word" name="ئەقىللىق پۈتۈن سۆز"/>
+                <Item id="Smooth Menus" name="سىلىق تىزىملىكلەر"/>
+                <Item id="Smooth Scrolling" name="سىلىق دومىلىتىش"/>
+                <Item id="Space enables or disables, Esc closes" name="Space ئاكتىپ ياكى ئىناكتىپ قىلىدۇ، Esc تاقايدۇ"/>
+                <Item id="Space shows or hides, Esc closes" name="Space كۆرسىتىدۇ ياكى يوشۇرىدۇ، Esc تاقايدۇ"/>
+                <Item id="Special Effects" name="ئالاھىدە ئۈنۈملەر"/>
+                <Item id="Split on:" name="بۆلۈش ئاساسى:"/>
+                <Item id="Sync Horizontal Scroll" name="توغرا دومىلىتىشنى ماسلاشتۇرۇش"/>
+                <Item id="Sync Vertical Scroll" name="تىك دومىلىتىشنى ماسلاشتۇرۇش"/>
+                <Item id="System dialog" name="سىستېما سۆھبىتى"/>
+                <Item id="Tab Bar" name="بەتكۈچ بالدىقى"/>
+                <Item id="Tab Double Click Closes" name="بەتكۈچنى قوش چېكىش تاقايدۇ"/>
+                <Item id="Tab Exit On Last" name="ئاخىرقى بەتكۈچتە چېكىنىش"/>
+                <Item id="Tab Label Length" name="بەتكۈچ ئاتىنىڭ ئۇزۇنلۇقى"/>
+                <Item id="Tab Width" name="بەتكۈچ كەڭلىكى"/>
+                <Item id="Theme Fade" name="تېما سۇسلىشىشى"/>
+                <Item id="Tilted Panels" name="مايىل تاختىلار"/>
+                <Item id="Toolbar" name="قورال بالداق"/>
+                <Item id="Toolbar Buttons" name="قورال بالداق كۇنۇپكىلىرى"/>
+                <Item id="Up" name="يۇقىرى"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter ئېچىش  Esc تاقاش"/>
+                <Item id="Verbose" name="تەپسىلىي"/>
+                <Item id="Vertical Edges" name="تىك گىرۋەكلەر"/>
+                <Item id="Vertical edges:" name="تىك گىرۋەكلەر:"/>
+                <Item id="Virtual Space" name="مەۋھۇم بوشلۇق"/>
+                <Item id="Visual Effects" name="كۆرۈش ئۈنۈملىرى"/>
+                <Item id="Volatile Find" name="ئۆزگەرمە ئىزدەش"/>
+                <Item id="Window Opacity" name="كۆزنەك تۇتۇقلۇقى"/>
+                <Item id="Window Scale" name="كۆزنەك نىسبىتى"/>
+                <Item id="Word Characters" name="سۆز ھەرپلىرى"/>
+                <Item id="Word Wrap: New Documents" name="قۇر ئالماشتۇرۇش: يېڭى ھۆججەتلەر"/>
+                <Item id="Word characters:" name="سۆز ھەرپلىرى:"/>
+                <Item id="Workspace File Extension" name="خىزمەت بوشلۇقى ھۆججىتى كېڭەيتمىسى"/>
+                <Item id="Workspace file extension:" name="خىزمەت بوشلۇقى ھۆججىتى كېڭەيتمىسى:"/>
+                <Item id="Yes" name="ھەئە"/>
+                <Item id="Yes to All" name="ھەممىسىگە ھەئە"/>
+                <Item id="Zoom In" name="چوڭايتىش"/>
+                <Item id="Zoom Out" name="كىچىكلىتىش"/>
+                <Item id="bad regex" name="خاتا تىپلىق ئىبارە"/>
+                <Item id="length:" name="ئۇزۇنلۇق:"/>
+                <Item id="lines:" name="قۇرلار:"/>
+                <Item id="no match" name="ماسلىشىش يوق"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="يۇمشاق دېتالدا كۆرسىتىش، كادر سۈرئىتى ئاستىراق"/>
+                <Item id="the document" name="ھۆججەت"/>
             </Main>
         </Menu>
     </Native-Langue>

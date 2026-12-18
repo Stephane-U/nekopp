@@ -425,6 +425,208 @@
                 <Item id="Recent Window" name="Dritarja e fundit"/>
                 <Item id="Check for Updates..." name="Kontrollo për përditësime..."/>
                 <Item id="About Neko++" name="Rreth Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s ndryshoi në disk. Të ringarkohet?"/>
+                <Item id="A GPU-rendered text editor" name="Një redaktor teksti i vizatuar me GPU"/>
+                <Item id="Allow Auto-completion" name="Lejo auto-plotësimin"/>
+                <Item id="Allow Brace Match" name="Lejo përputhjen e kllapave"/>
+                <Item id="Allow Loading Symlinks" name="Lejo ngarkimin e lidhjeve simbolike"/>
+                <Item id="Allow Smart Highlighting" name="Lejo theksimin e zgjuar"/>
+                <Item id="Always Yes" name="Gjithmonë Po"/>
+                <Item id="Animations" name="Animacione"/>
+                <Item id="Append Extension" name="Shto shtesën"/>
+                <Item id="Ask Before Save All" name="Pyet përpara ruajtjes së të gjithave"/>
+                <Item id="Auto-Close Tags" name="Mbyllje automatike e etiketave"/>
+                <Item id="Auto-Complete" name="Auto-plotësim"/>
+                <Item id="Auto-Complete: Characters" name="Auto-plotësim: karaktere"/>
+                <Item id="Auto-Complete: From API File" name="Auto-plotësim: nga skedari API"/>
+                <Item id="Auto-Complete: Insert One" name="Auto-plotësim: fut një"/>
+                <Item id="Auto-Complete: Inside Words" name="Auto-plotësim: brenda fjalëve"/>
+                <Item id="Auto-Complete: Learned Words" name="Auto-plotësim: fjalë të mësuara"/>
+                <Item id="Auto-Complete: List Offers" name="Auto-plotësim: listo ofertat"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Auto-plotësim: kapërce numrat"/>
+                <Item id="Auto-Indent" name="Kryeradhë automatike"/>
+                <Item id="Auto-Insert Pairs" name="Futje automatike e çifteve"/>
+                <Item id="Auto-insert pairs:" name="Futje automatike e çifteve:"/>
+                <Item id="Autosave" name="Ruajtje automatike"/>
+                <Item id="Backdrop" name="Sfond"/>
+                <Item id="Backdrop Blur" name="Mjegullim i sfondit"/>
+                <Item id="Backspace Unindents" name="Backspace ul kryeradhën"/>
+                <Item id="Backup directory:" name="Dosja e kopjeve rezervë:"/>
+                <Item id="Black" name="I zi"/>
+                <Item id="Blank Page At Startup" name="Faqe bosh në nisje"/>
+                <Item id="Blink Rate" name="Shpejtësia e pulsimit"/>
+                <Item id="Blue" name="Blu"/>
+                <Item id="Buffer Cross-Fade" name="Kalim i butë mes buferëve"/>
+                <Item id="Built-in browser" name="Shfletues i integruar"/>
+                <Item id="CRT Scanlines" name="Linjat e skanimit CRT"/>
+                <Item id="Caret Glow" name="Shkëlqim i kursorit"/>
+                <Item id="Caret Width" name="Gjerësia e kursorit"/>
+                <Item id="Character code:" name="Kodi i karakterit:"/>
+                <Item id="Chrome Opacity" name="Patejdukshmëria e kornizës"/>
+                <Item id="Clear Marks" name="Pastro shenjat"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="U kopjua"/>
+                <Item id="Current Line Indicator" name="Treguesi i rreshtit aktual"/>
+                <Item id="Custom Date Time Format" name="Format i personalizuar datë-orë"/>
+                <Item id="Customized" name="I personalizuar"/>
+                <Item id="Cyan" name="Cian"/>
+                <Item id="Dark Mode Tone" name="Toni i modalitetit të errët"/>
+                <Item id="Date time format:" name="Formati datë-orë:"/>
+                <Item id="Default Directory" name="Dosja standarde"/>
+                <Item id="Delete macro number:" name="Fshi numrin e makros:"/>
+                <Item id="Delete run command number:" name="Fshi numrin e komandës:"/>
+                <Item id="Disabled" name="I çaktivizuar"/>
+                <Item id="Don't Save" name="Mos ruaj"/>
+                <Item id="Edge Background" name="Sfondi i skajit"/>
+                <Item id="Effects..." name="Efektet..."/>
+                <Item id="Enabled" name="I aktivizuar"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopjon, Esc mbyll"/>
+                <Item id="Export language to:" name="Eksporto gjuhën në:"/>
+                <Item id="Export theme to:" name="Eksporto temën në:"/>
+                <Item id="Export to:" name="Eksporto në:"/>
+                <Item id="Extended" name="I zgjeruar"/>
+                <Item id="File Dialog" name="Dialogu i skedarit"/>
+                <Item id="File Status Check" name="Kontroll i statusit të skedarit"/>
+                <Item id="Find in files:" name="Gjej në skedarë:"/>
+                <Item id="Find in projects:" name="Gjej në projekte:"/>
+                <Item id="Find in these results:" name="Gjej në këto rezultate:"/>
+                <Item id="Find:" name="Gjej:"/>
+                <Item id="Floating Search" name="Kërkim lundrues"/>
+                <Item id="Folder:" name="Dosje:"/>
+                <Item id="Follow the display" name="Ndjek ekranin"/>
+                <Item id="Font Size" name="Madhësia e shkronjave"/>
+                <Item id="Frame Width" name="Gjerësia e kornizës"/>
+                <Item id="Go to line:" name="Shko te rreshti:"/>
+                <Item id="Grain" name="Kokrrizim"/>
+                <Item id="Green" name="I gjelbër"/>
+                <Item id="Hash file:" name="Hash i skedarit:"/>
+                <Item id="Hidden" name="I fshehur"/>
+                <Item id="Hide Menu Bar" name="Fshih shiritin e menusë"/>
+                <Item id="Hide Status Bar" name="Fshih shiritin e statusit"/>
+                <Item id="IME Input" name="Hyrje IME"/>
+                <Item id="Import from:" name="Importo nga:"/>
+                <Item id="Import language from:" name="Importo gjuhën nga:"/>
+                <Item id="Import plugin from:" name="Importo shtojcën nga:"/>
+                <Item id="Import theme from:" name="Importo temën nga:"/>
+                <Item id="Indent Using" name="Kryeradhë me"/>
+                <Item id="Inertia" name="Inerci"/>
+                <Item id="Insert at column:" name="Fut në kolonën:"/>
+                <Item id="Insert numbers:" name="Fut numrat:"/>
+                <Item id="Keep" name="Mbaj"/>
+                <Item id="Keystroke FX" name="Efekte të tastierës"/>
+                <Item id="LARGE" name="I MADH"/>
+                <Item id="Language Extensions and Words" name="Zgjatime dhe fjalë të gjuhës"/>
+                <Item id="Language Indent Using" name="Kryeradhë e gjuhës me"/>
+                <Item id="Language Tab Width" name="Gjerësia e tabelorit të gjuhës"/>
+                <Item id="Language extensions and words:" name="Zgjatime dhe fjalë të gjuhës:"/>
+                <Item id="Large File Restriction" name="Kufizim për skedarë të mëdhenj"/>
+                <Item id="Large File Size" name="Madhësia e skedarit të madh"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Ngarko sesionin:"/>
+                <Item id="Mark" name="Shëno"/>
+                <Item id="Menu Bar Buttons" name="Butonat e shiritit të menusë"/>
+                <Item id="Minimap" name="Harta mini"/>
+                <Item id="Motion" name="Lëvizje"/>
+                <Item id="Multi-Instance" name="Shumë instanca"/>
+                <Item id="Never" name="Kurrë"/>
+                <Item id="New Document: EOL" name="Dokument i ri: fundi i rreshtit"/>
+                <Item id="New Document: Encoding" name="Dokument i ri: kodimi"/>
+                <Item id="New Document: Language" name="Dokument i ri: gjuha"/>
+                <Item id="No" name="Jo"/>
+                <Item id="Normal" name="I zakonshëm"/>
+                <Item id="Off" name="Fikur"/>
+                <Item id="Olive" name="I ullishtë"/>
+                <Item id="On" name="Ndezur"/>
+                <Item id="Page Turn" name="Kthimi i faqes"/>
+                <Item id="Pane Focus Fade" name="Zbehja e fokusit të panelit"/>
+                <Item id="Panel Shadows" name="Hijet e paneleve"/>
+                <Item id="Panel Slide" name="Rrëshqitja e panelit"/>
+                <Item id="Panel Transition" name="Kalimi i panelit"/>
+                <Item id="Play macro times (a number or `all`):" name="Sa herë të luhet makroja (numër ose `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Cila makro të luhet (0 = regjistrimi):"/>
+                <Item id="Playground" name="Fushë prove"/>
+                <Item id="Playground After" name="Fusha tjetër e provës"/>
+                <Item id="Plugin Manager" name="Menaxheri i shtojcave"/>
+                <Item id="Purple" name="Vjollcë"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Numri i skedarëve të fundit"/>
+                <Item id="Recent Files in Submenu" name="Skedarët e fundit në nënmenu"/>
+                <Item id="Red" name="I kuq"/>
+                <Item id="Reload" name="Ringarko"/>
+                <Item id="Remember Inaccessible Files" name="Mbaj mend skedarët e paarritshëm"/>
+                <Item id="Rename to:" name="Emri i ri:"/>
+                <Item id="Replace in files:" name="Zëvendëso në skedarë:"/>
+                <Item id="Replace:" name="Zëvendëso:"/>
+                <Item id="Reverse Date Time Order" name="Kthe rendin datë-orë"/>
+                <Item id="Run Multiple Macros" name="Ekzekuto disa makro"/>
+                <Item id="Run:" name="Ekzekuto:"/>
+                <Item id="Save Current Macro" name="Ruaj makron aktuale"/>
+                <Item id="Save a copy as:" name="Ruaj një kopje si:"/>
+                <Item id="Save all open files?" name="Të ruhen të gjithë skedarët e hapur?"/>
+                <Item id="Save as:" name="Ruaj si:"/>
+                <Item id="Save changes to %s?" name="Të ruhen ndryshimet te %s?"/>
+                <Item id="Save session as:" name="Ruaj sesionin si:"/>
+                <Item id="Save this new file?" name="Të ruhet ky skedar i ri?"/>
+                <Item id="Scroll After Reload" name="Rrëshqit pas ringarkimit"/>
+                <Item id="Scroll Beyond Last Line" name="Rrëshqit përtej rreshtit të fundit"/>
+                <Item id="Scroll Motion Blur" name="Mjegullim lëvizjeje gjatë rrëshqitjes"/>
+                <Item id="Search Depth" name="Thellësia e kërkimit"/>
+                <Item id="Search Hidden Folders" name="Kërko në dosjet e fshehura"/>
+                <Item id="Search URL:" name="URL e kërkimit:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Zgjatja e skedarit të sesionit"/>
+                <Item id="Session file extension:" name="Zgjatja e skedarit të sesionit:"/>
+                <Item id="Shortcuts" name="Shkurtoret"/>
+                <Item id="Shown" name="I shfaqur"/>
+                <Item id="Simple" name="I thjeshtë"/>
+                <Item id="Smart Follows Find Bar" name="Modaliteti i zgjuar ndjek shiritin e kërkimit"/>
+                <Item id="Smart Highlighting" name="Theksim i zgjuar"/>
+                <Item id="Smart Match Case" name="Dallim i zgjuar i shkronjave"/>
+                <Item id="Smart Whole Word" name="Fjalë e plotë e zgjuar"/>
+                <Item id="Smooth Menus" name="Menu të buta"/>
+                <Item id="Smooth Scrolling" name="Rrëshqitje e butë"/>
+                <Item id="Space enables or disables, Esc closes" name="Space aktivizon ose çaktivizon, Esc mbyll"/>
+                <Item id="Space shows or hides, Esc closes" name="Space shfaq ose fsheh, Esc mbyll"/>
+                <Item id="Special Effects" name="Efekte të posaçme"/>
+                <Item id="Split on:" name="Ndaj në:"/>
+                <Item id="Sync Horizontal Scroll" name="Sinkronizo rrëshqitjen horizontale"/>
+                <Item id="Sync Vertical Scroll" name="Sinkronizo rrëshqitjen vertikale"/>
+                <Item id="System dialog" name="Dialogu i sistemit"/>
+                <Item id="Tab Bar" name="Shiriti i tabelorëve"/>
+                <Item id="Tab Double Click Closes" name="Dy klikime mbi tabelorin e mbyllin"/>
+                <Item id="Tab Exit On Last" name="Dil në tabelorin e fundit"/>
+                <Item id="Tab Label Length" name="Gjatësia e emrit të tabelorit"/>
+                <Item id="Tab Width" name="Gjerësia e tabelorit"/>
+                <Item id="Theme Fade" name="Zbehja e temës"/>
+                <Item id="Tilted Panels" name="Panele të anuar"/>
+                <Item id="Toolbar" name="Shiriti i mjeteve"/>
+                <Item id="Toolbar Buttons" name="Butonat e shiritit të mjeteve"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter hap  Esc mbyll"/>
+                <Item id="Verbose" name="I hollësishëm"/>
+                <Item id="Vertical Edges" name="Skaje vertikale"/>
+                <Item id="Vertical edges:" name="Skajet vertikale:"/>
+                <Item id="Virtual Space" name="Hapësirë virtuale"/>
+                <Item id="Visual Effects" name="Efekte vizuale"/>
+                <Item id="Volatile Find" name="Kërkim i përkohshëm"/>
+                <Item id="Window Opacity" name="Patejdukshmëria e dritares"/>
+                <Item id="Window Scale" name="Shkalla e dritares"/>
+                <Item id="Word Characters" name="Karaktere fjale"/>
+                <Item id="Word Wrap: New Documents" name="Mbledhja e rreshtave: dokumentet e reja"/>
+                <Item id="Word characters:" name="Karakteret e fjalës:"/>
+                <Item id="Workspace File Extension" name="Zgjatja e skedarit të hapësirës"/>
+                <Item id="Workspace file extension:" name="Zgjatja e skedarit të hapësirës:"/>
+                <Item id="Yes" name="Po"/>
+                <Item id="Yes to All" name="Po për të gjitha"/>
+                <Item id="Zoom In" name="Zmadho"/>
+                <Item id="Zoom Out" name="Zvogëlo"/>
+                <Item id="bad regex" name="shprehje e rregullt e gabuar"/>
+                <Item id="length:" name="gjatësia:"/>
+                <Item id="lines:" name="rreshta:"/>
+                <Item id="no match" name="asnjë përputhje"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="vizatim me softuer, pritet një shpejtësi më e ulët e kuadrove"/>
+                <Item id="the document" name="dokumenti"/>
             </Main>
         </Menu>
     </Native-Langue>

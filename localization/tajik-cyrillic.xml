@@ -428,6 +428,207 @@
                 <Item id="Recent Window" name="Панҷараи охирин"/>
                 <Item id="Check for Updates..." name="Санҷиши навсозиҳо..."/>
                 <Item id="About Neko++" name="Дар бораи Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s дар диск тағйир ёфт. Аз нав бор карда шавад?"/>
+                <Item id="A GPU-rendered text editor" name="Муҳаррири матн бо коркарди GPU"/>
+                <Item id="Allow Auto-completion" name="Иҷозати пуркунии худкор"/>
+                <Item id="Allow Brace Match" name="Иҷозати мувофиқати қавсҳо"/>
+                <Item id="Allow Loading Symlinks" name="Иҷозати бор кардани пайвандҳои рамзӣ"/>
+                <Item id="Allow Smart Highlighting" name="Иҷозати қайдкунии доно"/>
+                <Item id="Always Yes" name="Ҳамеша ҳа"/>
+                <Item id="Animations" name="Аниматсияҳо"/>
+                <Item id="Append Extension" name="Илова кардани пасванд"/>
+                <Item id="Ask Before Save All" name="Пурсидан пеш аз захираи ҳама"/>
+                <Item id="Auto-Close Tags" name="Бастани худкори тегҳо"/>
+                <Item id="Auto-Complete" name="Пуркунии худкор"/>
+                <Item id="Auto-Complete: Characters" name="Пуркунии худкор: аломатҳо"/>
+                <Item id="Auto-Complete: From API File" name="Пуркунии худкор: аз файли API"/>
+                <Item id="Auto-Complete: Insert One" name="Пуркунии худкор: даровардани якто"/>
+                <Item id="Auto-Complete: Inside Words" name="Пуркунии худкор: дар дохили калимаҳо"/>
+                <Item id="Auto-Complete: Learned Words" name="Пуркунии худкор: калимаҳои омӯхташуда"/>
+                <Item id="Auto-Complete: List Offers" name="Пуркунии худкор: нишон додани рӯйхат"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Пуркунии худкор: гузаштан аз рақамҳо"/>
+                <Item id="Auto-Indent" name="Фосилаи худкор"/>
+                <Item id="Auto-Insert Pairs" name="Даровардани худкори ҷуфтҳо"/>
+                <Item id="Auto-insert pairs:" name="Даровардани худкори ҷуфтҳо:"/>
+                <Item id="Autosave" name="Захираи худкор"/>
+                <Item id="Backdrop" name="Замина"/>
+                <Item id="Backdrop Blur" name="Тирагии замина"/>
+                <Item id="Backspace Unindents" name="Backspace фосиларо кам мекунад"/>
+                <Item id="Backup directory:" name="Ҷузвдони нусхаҳои эҳтиётӣ:"/>
+                <Item id="Black" name="Сиёҳ"/>
+                <Item id="Blank Page At Startup" name="Саҳифаи холӣ ҳангоми оғоз"/>
+                <Item id="Blink Rate" name="Суръати дурахш"/>
+                <Item id="Blue" name="Кабуд"/>
+                <Item id="Buffer Cross-Fade" name="Гузариши байни буферҳо"/>
+                <Item id="Built-in browser" name="Браузери дохилӣ"/>
+                <Item id="CRT Scanlines" name="Хатҳои сканкунии CRT"/>
+                <Item id="Caret Glow" name="Дурахшии курсор"/>
+                <Item id="Caret Width" name="Ғафсии курсор"/>
+                <Item id="Character code:" name="Рамзи аломат:"/>
+                <Item id="Chrome Opacity" name="Номушаффофии интерфейс"/>
+                <Item id="Clear Marks" name="Тоза кардани нишонаҳо"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Нусхабардорӣ шуд"/>
+                <Item id="Current Line Indicator" name="Нишондиҳандаи сатри ҷорӣ"/>
+                <Item id="Custom Date Time Format" name="Формати фармоишии сана ва вақт"/>
+                <Item id="Customized" name="Фармоишӣ"/>
+                <Item id="Cyan" name="Фирӯзагӣ"/>
+                <Item id="Dark Mode Tone" name="Оҳанги ҳолати торик"/>
+                <Item id="Date time format:" name="Формати сана ва вақт:"/>
+                <Item id="Default Directory" name="Ҷузвдони пешфарз"/>
+                <Item id="Delete macro number:" name="Рақами макрос барои ҳазф:"/>
+                <Item id="Delete run command number:" name="Рақами фармони иҷро барои ҳазф:"/>
+                <Item id="Disabled" name="Ғайрифаъол"/>
+                <Item id="Don't Save" name="Захира накун"/>
+                <Item id="Edge Background" name="Заминаи канор"/>
+                <Item id="Effects..." name="Эффектҳо..."/>
+                <Item id="Enabled" name="Фаъол"/>
+                <Item id="Enter copies, Esc closes" name="Enter нусха мебардорад, Esc мебандад"/>
+                <Item id="Export language to:" name="Содир кардани забон ба:"/>
+                <Item id="Export theme to:" name="Содир кардани мавзӯъ ба:"/>
+                <Item id="Export to:" name="Содир кардан ба:"/>
+                <Item id="Extended" name="Васеъ"/>
+                <Item id="File Dialog" name="Муколамаи файл"/>
+                <Item id="File Status Check" name="Санҷиши ҳолати файл"/>
+                <Item id="Find in files:" name="Ёфтан дар файлҳо:"/>
+                <Item id="Find in projects:" name="Ёфтан дар лоиҳаҳо:"/>
+                <Item id="Find in these results:" name="Ёфтан дар ин натиҷаҳо:"/>
+                <Item id="Find:" name="Ёфтан:"/>
+                <Item id="Floating Search" name="Ҷустуҷӯи шиновар"/>
+                <Item id="Folder:" name="Ҷузвдон:"/>
+                <Item id="Follow the display" name="Пайравӣ ба экран"/>
+                <Item id="Font Size" name="Андозаи ҳарф"/>
+                <Item id="Frame Width" name="Ғафсии чаҳорчӯба"/>
+                <Item id="Go to line:" name="Гузаштан ба сатр:"/>
+                <Item id="Grain" name="Донагӣ"/>
+                <Item id="Green" name="Сабз"/>
+                <Item id="Hash file:" name="Хэши файл:"/>
+                <Item id="Hidden" name="Пинҳон"/>
+                <Item id="Hide Menu Bar" name="Пинҳон кардани меню"/>
+                <Item id="Hide Status Bar" name="Пинҳон кардани навори ҳолат"/>
+                <Item id="IME Input" name="Воридот тавассути IME"/>
+                <Item id="Import from:" name="Ворид кардан аз:"/>
+                <Item id="Import language from:" name="Ворид кардани забон аз:"/>
+                <Item id="Import plugin from:" name="Ворид кардани афзуна аз:"/>
+                <Item id="Import theme from:" name="Ворид кардани мавзӯъ аз:"/>
+                <Item id="Indent Using" name="Фосила бо"/>
+                <Item id="Inertia" name="Инерсия"/>
+                <Item id="Insert at column:" name="Даровардан дар сутун:"/>
+                <Item id="Insert numbers:" name="Даровардани рақамҳо:"/>
+                <Item id="Keep" name="Нигоҳ доштан"/>
+                <Item id="Keystroke FX" name="Эффектҳои тугмаҳо"/>
+                <Item id="LARGE" name="Калон"/>
+                <Item id="Language Extensions and Words" name="Пасвандҳо ва калимаҳои забон"/>
+                <Item id="Language Indent Using" name="Фосилаи забон бо"/>
+                <Item id="Language Tab Width" name="Ғафсии ҷадвали забон"/>
+                <Item id="Language extensions and words:" name="Пасвандҳо ва калимаҳои забон:"/>
+                <Item id="Large File Restriction" name="Маҳдудияти файлҳои калон"/>
+                <Item id="Large File Size" name="Андозаи файли калон"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Бор кардани ҷаласа:"/>
+                <Item id="Mark" name="Нишонагузорӣ"/>
+                <Item id="Menu Bar Buttons" name="Тугмаҳои меню"/>
+                <Item id="Minimap" name="Харитаи хурд"/>
+                <Item id="Motion" name="Ҳаракат"/>
+                <Item id="Multi-Instance" name="Якчанд нусха"/>
+                <Item id="Never" name="Ҳеҷ гоҳ"/>
+                <Item id="New Document: EOL" name="Ҳуҷҷати нав: охири сатр"/>
+                <Item id="New Document: Encoding" name="Ҳуҷҷати нав: рамзгузорӣ"/>
+                <Item id="New Document: Language" name="Ҳуҷҷати нав: забон"/>
+                <Item id="No" name="Не"/>
+                <Item id="Off" name="Хомӯш"/>
+                <Item id="Olive" name="Зайтунӣ"/>
+                <Item id="On" name="Рӯшан"/>
+                <Item id="Page Turn" name="Варақгардонӣ"/>
+                <Item id="Pane Focus Fade" name="Камрангии фокуси лавҳа"/>
+                <Item id="Panel Shadows" name="Сояҳои лавҳаҳо"/>
+                <Item id="Panel Slide" name="Лағзиши лавҳаҳо"/>
+                <Item id="Panel Transition" name="Гузариши лавҳаҳо"/>
+                <Item id="Play macro times (a number or `all`):" name="Шумораи иҷрои макрос (рақам ё `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Кадом макрос иҷро шавад (0 = сабт):"/>
+                <Item id="Playground" name="Майдонча"/>
+                <Item id="Playground After" name="Майдонча баъд аз"/>
+                <Item id="Plugin Manager" name="Идоракунандаи афзунаҳо"/>
+                <Item id="Purple" name="Бунафш"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Шумораи файлҳои охирин"/>
+                <Item id="Recent Files in Submenu" name="Файлҳои охирин дар зерменю"/>
+                <Item id="Red" name="Сурх"/>
+                <Item id="Reload" name="Аз нав бор кардан"/>
+                <Item id="Remember Inaccessible Files" name="Дар хотир доштани файлҳои дастнорас"/>
+                <Item id="Rename to:" name="Номгузорӣ ба:"/>
+                <Item id="Replace in files:" name="Ҷойгузинӣ дар файлҳо:"/>
+                <Item id="Replace:" name="Ҷойгузинӣ:"/>
+                <Item id="Reverse Date Time Order" name="Тартиби баръакси сана ва вақт"/>
+                <Item id="Run Multiple Macros" name="Иҷрои якчанд макрос"/>
+                <Item id="Run:" name="Иҷро:"/>
+                <Item id="Save Current Macro" name="Захираи макроси ҷорӣ"/>
+                <Item id="Save a copy as:" name="Захираи нусха ба унвони:"/>
+                <Item id="Save all open files?" name="Ҳамаи файлҳои кушода захира шаванд?"/>
+                <Item id="Save as:" name="Захира ба унвони:"/>
+                <Item id="Save changes to %s?" name="Тағйирот дар %s захира шавад?"/>
+                <Item id="Save session as:" name="Захираи ҷаласа ба унвони:"/>
+                <Item id="Save this new file?" name="Ин файли нав захира шавад?"/>
+                <Item id="Scroll After Reload" name="Ҳаракат баъд аз боркунӣ"/>
+                <Item id="Scroll Beyond Last Line" name="Ҳаракат берун аз сатри охирин"/>
+                <Item id="Scroll Motion Blur" name="Тирагии ҳаракат"/>
+                <Item id="Search Depth" name="Чуқурии ҷустуҷӯ"/>
+                <Item id="Search Hidden Folders" name="Ҷустуҷӯ дар ҷузвдонҳои пинҳон"/>
+                <Item id="Search URL:" name="URL-и ҷустуҷӯ:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Пасванди файли ҷаласа"/>
+                <Item id="Session file extension:" name="Пасванди файли ҷаласа:"/>
+                <Item id="Shortcuts" name="Миёнбурҳо"/>
+                <Item id="Shown" name="Нишондодашуда"/>
+                <Item id="Simple" name="Оддӣ"/>
+                <Item id="Smart Follows Find Bar" name="Қайдкунии доно аз навори ҷустуҷӯ пайравӣ мекунад"/>
+                <Item id="Smart Highlighting" name="Қайдкунии доно"/>
+                <Item id="Smart Match Case" name="Мувофиқати донои ҳолати ҳуруф"/>
+                <Item id="Smart Whole Word" name="Калимаи пурраи доно"/>
+                <Item id="Smooth Menus" name="Менюҳои ҳамвор"/>
+                <Item id="Smooth Scrolling" name="Ҳаракати ҳамвор"/>
+                <Item id="Space enables or disables, Esc closes" name="Space фаъол ё ғайрифаъол мекунад, Esc мебандад"/>
+                <Item id="Space shows or hides, Esc closes" name="Space нишон медиҳад ё пинҳон мекунад, Esc мебандад"/>
+                <Item id="Special Effects" name="Эффектҳои махсус"/>
+                <Item id="Split on:" name="Тақсим аз рӯи:"/>
+                <Item id="Sync Horizontal Scroll" name="Ҳамоҳангсозии ҳаракати уфуқӣ"/>
+                <Item id="Sync Vertical Scroll" name="Ҳамоҳангсозии ҳаракати амудӣ"/>
+                <Item id="System dialog" name="Муколамаи система"/>
+                <Item id="Tab Bar" name="Навори гузоштаҳо"/>
+                <Item id="Tab Double Click Closes" name="Ду бор зер кардан гузоштаро мебандад"/>
+                <Item id="Tab Exit On Last" name="Баромад ҳангоми бастани гузоштаи охирин"/>
+                <Item id="Tab Label Length" name="Дарозии номи гузошта"/>
+                <Item id="Tab Width" name="Ғафсии ҷадвал"/>
+                <Item id="Theme Fade" name="Камрангии мавзӯъ"/>
+                <Item id="Tilted Panels" name="Лавҳаҳои моил"/>
+                <Item id="Toolbar" name="Лавҳаи абзорҳо"/>
+                <Item id="Toolbar Buttons" name="Тугмаҳои лавҳаи абзорҳо"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter мекушояд  Esc мебандад"/>
+                <Item id="Verbose" name="Муфассал"/>
+                <Item id="Vertical Edges" name="Канорҳои амудӣ"/>
+                <Item id="Vertical edges:" name="Канорҳои амудӣ:"/>
+                <Item id="Virtual Space" name="Фазои виртуалӣ"/>
+                <Item id="Visual Effects" name="Эффектҳои визуалӣ"/>
+                <Item id="Volatile Find" name="Ҷустуҷӯи ноустувор"/>
+                <Item id="Window Opacity" name="Номушаффофии тиреза"/>
+                <Item id="Window Scale" name="Миқёси тиреза"/>
+                <Item id="Word Characters" name="Аломатҳои калима"/>
+                <Item id="Word Wrap: New Documents" name="Гузариши калимаҳо: ҳуҷҷатҳои нав"/>
+                <Item id="Word characters:" name="Аломатҳои калима:"/>
+                <Item id="Workspace File Extension" name="Пасванди файли фазои корӣ"/>
+                <Item id="Workspace file extension:" name="Пасванди файли фазои корӣ:"/>
+                <Item id="Yes" name="Ҳа"/>
+                <Item id="Yes to All" name="Ҳа барои ҳама"/>
+                <Item id="Zoom In" name="Калон кардан"/>
+                <Item id="Zoom Out" name="Хурд кардан"/>
+                <Item id="bad regex" name="ифодаи нодурусти мунтазам"/>
+                <Item id="length:" name="дарозӣ:"/>
+                <Item id="lines:" name="сатрҳо:"/>
+                <Item id="no match" name="мувофиқат нест"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="коркарди нармафзорӣ, суръати ками кадрҳоро интизор шавед"/>
+                <Item id="the document" name="ҳуҷҷат"/>
             </Main>
         </Menu>
     </Native-Langue>

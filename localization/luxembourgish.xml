@@ -131,14 +131,14 @@
                 <Item id="Replace" name="Ersetzen ..."/>
                 <Item id="Replace All" name="Alles remplacéieren"/>
                 <Item id="Find" name="Sichen ..."/>
-                <Item id="Edit..." name="Beaarbechten"/>
+                <Item id="Edit..." name="Beaarbechten..."/>
                 <Item id="Preferences" name="Astellungen ..."/>
                 <Item id="Count" name="Zielen"/>
                 <Item id="Find All in All Opened Documents" name="Sichen an allen oppen Dateien"/>
                 <Item id="Replace All in All Opened Documents" name="Alles wat fonnd ginn ass, an allen oppenen Dateien ersetzen"/>
                 <Item id="Mark All" name="Alleguer sichen"/>
-                <Item id="Find what:" name="Sichen no"/>
-                <Item id="Replace with:" name="Remplacéieren duerch"/>
+                <Item id="Find what:" name="Sichen no:"/>
+                <Item id="Replace with:" name="Remplacéieren duerch:"/>
                 <Item id="Search Mode" name="Sichmodus"/>
                 <Item id="Transparency" name="Transparenz"/>
                 <Item id="On losing focus" name="Wann inaktiv"/>
@@ -420,6 +420,212 @@
                 <Item id="Command Line Arguments..." name="Argumenter vun der Kommandozeil..."/>
                 <Item id="Check for Updates..." name="No Aktualisatiounen sichen..."/>
                 <Item id="About Neko++" name="Iwwer Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s huet sech op der Disk geännert. Nei lueden?"/>
+                <Item id=". matches newline" name=". entsprécht enger neier Zeil"/>
+                <Item id="A GPU-rendered text editor" name="En Textediteur, deen iwwer d'GPU gezeechent gëtt"/>
+                <Item id="Allow Auto-completion" name="Automatesch Vervollstännegen erlaben"/>
+                <Item id="Allow Brace Match" name="Klammerpassung erlaben"/>
+                <Item id="Allow Loading Symlinks" name="Luede vu Symlinks erlaben"/>
+                <Item id="Allow Smart Highlighting" name="Smarhte Héichliicht erlaben"/>
+                <Item id="Always Yes" name="Ëmmer jo"/>
+                <Item id="Animations" name="Animatiounen"/>
+                <Item id="Append Extension" name="Erweiderung ufügen"/>
+                <Item id="Ask Before Save All" name="Froen, ier alles gespäichert gëtt"/>
+                <Item id="Auto-Close Tags" name="Tags automatesch zoumaachen"/>
+                <Item id="Auto-Complete" name="Automatesch Vervollstännegen"/>
+                <Item id="Auto-Complete: Characters" name="Auto-Vervollstännegen: Zeechen"/>
+                <Item id="Auto-Complete: From API File" name="Auto-Vervollstännegen: aus API-Datei"/>
+                <Item id="Auto-Complete: Insert One" name="Auto-Vervollstännegen: eent asetzen"/>
+                <Item id="Auto-Complete: Inside Words" name="Auto-Vervollstännegen: bannent Wierder"/>
+                <Item id="Auto-Complete: Learned Words" name="Auto-Vervollstännegen: geléiert Wierder"/>
+                <Item id="Auto-Complete: List Offers" name="Auto-Vervollstännegen: Lëscht vun de Virschléi"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Auto-Vervollstännegen: Zuelen iwwersprangen"/>
+                <Item id="Auto-Indent" name="Automateschen Anzich"/>
+                <Item id="Auto-Insert Pairs" name="Automatescht Asetze vu Pueren"/>
+                <Item id="Auto-insert pairs:" name="Pueren automatesch asetzen:"/>
+                <Item id="Autosave" name="Automatescht Späicheren"/>
+                <Item id="Backdrop" name="Kuliss"/>
+                <Item id="Backdrop Blur" name="Kuliss-Verwäschung"/>
+                <Item id="Backspace Unindents" name="Backspace hëlt den Anzich zeréck"/>
+                <Item id="Backup directory:" name="Sécherheetskopie-Dossier:"/>
+                <Item id="Black" name="Schwaarz"/>
+                <Item id="Blank Page At Startup" name="Eidel Säit beim Start"/>
+                <Item id="Blink Rate" name="Blénkfrequenz"/>
+                <Item id="Blue" name="Blo"/>
+                <Item id="Buffer Cross-Fade" name="Puffer-Kräizblend"/>
+                <Item id="Built-in browser" name="Integréierte Browser"/>
+                <Item id="CRT Scanlines" name="CRT-Scanlinnen"/>
+                <Item id="Caret Glow" name="Cursorglanz"/>
+                <Item id="Caret Width" name="Cursorbreet"/>
+                <Item id="Character code:" name="Zeechencode:"/>
+                <Item id="Chrome Opacity" name="Deckkraaft vun de Bedienelementer"/>
+                <Item id="Clear Marks" name="Markéierungen ewechhuelen"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Kopéiert"/>
+                <Item id="Current Line Indicator" name="Indicateur vun der aktueller Zeil"/>
+                <Item id="Custom Date Time Format" name="Eegent Datum-an-Auerzäit-Format"/>
+                <Item id="Customized" name="Ugepasst"/>
+                <Item id="Cyan" name="Turquoise"/>
+                <Item id="Dark Mode Tone" name="Toun vum donkle Modus"/>
+                <Item id="Date time format:" name="Datum-an-Auerzäit-Format:"/>
+                <Item id="Default Directory" name="Standarddossier"/>
+                <Item id="Delete macro number:" name="Nummer vum Makro läschen:"/>
+                <Item id="Delete run command number:" name="Nummer vum Ausféierungsbefehl läschen:"/>
+                <Item id="Direction" name="Richtung"/>
+                <Item id="Disabled" name="Ausgeschalt"/>
+                <Item id="Don't Save" name="Net späicheren"/>
+                <Item id="Down" name="Erof"/>
+                <Item id="Edge Background" name="Hannergrond vun de Ränner"/>
+                <Item id="Effects..." name="Effekter..."/>
+                <Item id="Enabled" name="Ageschalt"/>
+                <Item id="Enter copies, Esc closes" name="Enter kopéiert, Esc mécht zou"/>
+                <Item id="Export language to:" name="Sprooch exportéieren no:"/>
+                <Item id="Export theme to:" name="Thema exportéieren no:"/>
+                <Item id="Export to:" name="Exportéieren no:"/>
+                <Item id="Extended" name="Erweidert"/>
+                <Item id="File Dialog" name="Dateidialog"/>
+                <Item id="File Status Check" name="Dateistatus-Kontroll"/>
+                <Item id="Find in files:" name="An Dateien sichen:"/>
+                <Item id="Find in projects:" name="An de Projeten sichen:"/>
+                <Item id="Find in these results:" name="An dëse Resultater sichen:"/>
+                <Item id="Find:" name="Sichen:"/>
+                <Item id="Floating Search" name="Schwiewend Sich"/>
+                <Item id="Folder:" name="Dossier:"/>
+                <Item id="Follow the display" name="Folleg der Affichage"/>
+                <Item id="Font Size" name="Schrëftgréisst"/>
+                <Item id="Frame Width" name="Rummbreet"/>
+                <Item id="Go to line:" name="Gitt op d'Zeil:"/>
+                <Item id="Grain" name="Kärnung"/>
+                <Item id="Green" name="Gréng"/>
+                <Item id="Hash file:" name="Hash-Datei:"/>
+                <Item id="Hidden" name="Verstoppt"/>
+                <Item id="Hide Menu Bar" name="Menüleescht verstoppen"/>
+                <Item id="Hide Status Bar" name="Statusleescht verstoppen"/>
+                <Item id="IME Input" name="IME-Agave"/>
+                <Item id="Import from:" name="Importéieren aus:"/>
+                <Item id="Import language from:" name="Sprooch importéieren aus:"/>
+                <Item id="Import plugin from:" name="Erweiderung importéieren aus:"/>
+                <Item id="Import theme from:" name="Thema importéieren aus:"/>
+                <Item id="Indent Using" name="Anzich mat"/>
+                <Item id="Inertia" name="Trägheet"/>
+                <Item id="Insert at column:" name="Asetzen an der Kolonn:"/>
+                <Item id="Insert numbers:" name="Zuelen asetzen:"/>
+                <Item id="Keep" name="Behalen"/>
+                <Item id="Keystroke FX" name="Tastendrock-Effekter"/>
+                <Item id="LARGE" name="GROUSS"/>
+                <Item id="Language Extensions and Words" name="Sproocherweiderungen a Wierder"/>
+                <Item id="Language Indent Using" name="Sprooch-Anzich mat"/>
+                <Item id="Language Tab Width" name="Sprooch-Tab-Breet"/>
+                <Item id="Language extensions and words:" name="Sproocherweiderungen a Wierder:"/>
+                <Item id="Large File Restriction" name="Limite fir grouss Dateien"/>
+                <Item id="Large File Size" name="Gréisst vun enger grousser Datei"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Sëtzung lueden:"/>
+                <Item id="Mark" name="Markéieren"/>
+                <Item id="Menu Bar Buttons" name="Knäpp vun der Menüleescht"/>
+                <Item id="Minimap" name="Miniaturkaart"/>
+                <Item id="Motion" name="Bewegung"/>
+                <Item id="Multi-Instance" name="Méi Instanzen"/>
+                <Item id="Never" name="Niemools"/>
+                <Item id="New Document: EOL" name="Neit Dokument: Zeilenenn"/>
+                <Item id="New Document: Encoding" name="Neit Dokument: Encodage"/>
+                <Item id="New Document: Language" name="Neit Dokument: Sprooch"/>
+                <Item id="No" name="Nee"/>
+                <Item id="Off" name="Aus"/>
+                <Item id="Olive" name="Oliv"/>
+                <Item id="On" name="Un"/>
+                <Item id="Open:" name="Opmaachen:"/>
+                <Item id="Page Turn" name="Säitëmbléckeren"/>
+                <Item id="Pane Focus Fade" name="Fokus-Iwwergang vun de Paneelen"/>
+                <Item id="Panel Shadows" name="Schiedercher vun de Panelen"/>
+                <Item id="Panel Slide" name="Paneel-Glidderen"/>
+                <Item id="Panel Transition" name="Paneel-Iwwergang"/>
+                <Item id="Play macro times (a number or `all`):" name="Makro wéi oft spillen (eng Zuel oder `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Weie Makro spillen (0 = d'Opnam):"/>
+                <Item id="Playground" name="Spillplaz"/>
+                <Item id="Playground After" name="Spillplaz duerno"/>
+                <Item id="Plugin Manager" name="Erweiderungsverwalter"/>
+                <Item id="Purple" name="Mof"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Zuel vun de rezenten Dateien"/>
+                <Item id="Recent Files in Submenu" name="Rezent Dateien am Ënnermenü"/>
+                <Item id="Red" name="Rout"/>
+                <Item id="Reload" name="Nei lueden"/>
+                <Item id="Remember Inaccessible Files" name="Net zougänglech Dateie behalen"/>
+                <Item id="Rename to:" name="Ëmbenennen op:"/>
+                <Item id="Replace in files:" name="An Dateien ersetzen:"/>
+                <Item id="Replace:" name="Ersetzen:"/>
+                <Item id="Reverse Date Time Order" name="Datum-an-Auerzäit-Reiefolleg ëmdréien"/>
+                <Item id="Run Multiple Macros" name="Méi Makroe spillen"/>
+                <Item id="Run:" name="Ausféieren:"/>
+                <Item id="Save Current Macro" name="Aktuelle Makro späicheren"/>
+                <Item id="Save a copy as:" name="Eng Kopie späicheren als:"/>
+                <Item id="Save all open files?" name="All oppe Dateien späicheren?"/>
+                <Item id="Save as:" name="Späicheren als:"/>
+                <Item id="Save changes to %s?" name="Ännerungen u %s späicheren?"/>
+                <Item id="Save session as:" name="Sëtzung späicheren als:"/>
+                <Item id="Save this new file?" name="Dës nei Datei späicheren?"/>
+                <Item id="Scroll After Reload" name="Scrollen nom Nei-Lueden"/>
+                <Item id="Scroll Beyond Last Line" name="Iwwer déi lescht Zeil scrollen"/>
+                <Item id="Scroll Motion Blur" name="Bewegungsverwäschung beim Scrollen"/>
+                <Item id="Search Depth" name="Sichdéift"/>
+                <Item id="Search Hidden Folders" name="Verstoppt Dossieren duerchsichen"/>
+                <Item id="Search URL:" name="Sich-URL:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Erweiderung vun der Sëtzungsdatei"/>
+                <Item id="Session file extension:" name="Erweiderung vun der Sëtzungsdatei:"/>
+                <Item id="Shortcuts" name="Tastaturbelequngen"/>
+                <Item id="Shown" name="Gewisen"/>
+                <Item id="Simple" name="Einfach"/>
+                <Item id="Smart Follows Find Bar" name="Smarter follegt der Sichleescht"/>
+                <Item id="Smart Highlighting" name="Smarhte Héichliicht"/>
+                <Item id="Smart Match Case" name="Smarter: Buschtawegréisst"/>
+                <Item id="Smart Whole Word" name="Smarter: ganzt Wuert"/>
+                <Item id="Smooth Menus" name="Fluesseg Menüen"/>
+                <Item id="Smooth Scrolling" name="Fluessegt Scrollen"/>
+                <Item id="Space enables or disables, Esc closes" name="Space schalt an oder aus, Esc mécht zou"/>
+                <Item id="Space shows or hides, Esc closes" name="Space weist oder verstoppt, Esc mécht zou"/>
+                <Item id="Special Effects" name="Spezialeffekter"/>
+                <Item id="Split on:" name="Deelen op:"/>
+                <Item id="Sync Horizontal Scroll" name="Horizontal Scrollen synchroniséieren"/>
+                <Item id="Sync Vertical Scroll" name="Vertikal Scrollen synchroniséieren"/>
+                <Item id="System dialog" name="Systemdialog"/>
+                <Item id="Tab Bar" name="Tab-Leescht"/>
+                <Item id="Tab Double Click Closes" name="Duebelklick op Tab mécht en zou"/>
+                <Item id="Tab Exit On Last" name="Beim leschten Tab ophalen"/>
+                <Item id="Tab Label Length" name="Längt vum Tab-Etikett"/>
+                <Item id="Tab Width" name="Tab-Breet"/>
+                <Item id="Theme Fade" name="Thema-Iwwergang"/>
+                <Item id="Tilted Panels" name="Schif Panelen"/>
+                <Item id="Toolbar" name="Symbolleescht"/>
+                <Item id="Toolbar Buttons" name="Knäpp vun der Symbolleescht"/>
+                <Item id="Up" name="Erop"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter opmaachen  Esc zoumaachen"/>
+                <Item id="Verbose" name="Ausféierlech"/>
+                <Item id="Vertical Edges" name="Vertikal Ränner"/>
+                <Item id="Vertical edges:" name="Vertikal Ränner:"/>
+                <Item id="Virtual Space" name="Virtuelle Raum"/>
+                <Item id="Visual Effects" name="Visuell Effekter"/>
+                <Item id="Volatile Find" name="Volatil Sich"/>
+                <Item id="Window Opacity" name="Deckkraaft vum Fënster"/>
+                <Item id="Window Scale" name="Fënsterskala"/>
+                <Item id="Word Characters" name="Wuertzeechen"/>
+                <Item id="Word Wrap: New Documents" name="Zeilenëmbroch: nei Dokumenter"/>
+                <Item id="Word characters:" name="Wuertzeechen:"/>
+                <Item id="Workspace File Extension" name="Erweiderung vun der Aarbechtsberäichsdatei"/>
+                <Item id="Workspace file extension:" name="Erweiderung vun der Aarbechtsberäichsdatei:"/>
+                <Item id="Yes" name="Jo"/>
+                <Item id="Yes to All" name="Jo fir alles"/>
+                <Item id="Zoom In" name="Vergréisseren"/>
+                <Item id="Zoom Out" name="Verklengeren"/>
+                <Item id="bad regex" name="falschen regulären Ausdrock"/>
+                <Item id="length:" name="Längt:"/>
+                <Item id="lines:" name="Zeilen:"/>
+                <Item id="no match" name="näischt fonnt"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="Software-Rendering, erwaart eng méi lues Billerrate"/>
+                <Item id="the document" name="d'Dokument"/>
             </Main>
         </Menu>
     </Native-Langue>

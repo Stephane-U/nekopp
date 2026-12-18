@@ -430,6 +430,206 @@
                 <Item id="Recent Window" name="Fenèstra recenta"/>
                 <Item id="Check for Updates..." name="Verificar las mesas a jorn..."/>
                 <Item id="About Neko++" name="A perpaus de Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s a cambiat sul disc. O tornar cargar?"/>
+                <Item id="A GPU-rendered text editor" name="Un editor de tèxte fach amb la GPU"/>
+                <Item id="Allow Auto-completion" name="Permetre la completacion automatica"/>
+                <Item id="Allow Brace Match" name="Permetre la correspondéncia de parentèsis"/>
+                <Item id="Allow Loading Symlinks" name="Permetre de cargar de ligams simbolics"/>
+                <Item id="Allow Smart Highlighting" name="Permetre la mesa en evidéncia intelligenta"/>
+                <Item id="Always Yes" name="Totjorn Òc"/>
+                <Item id="Animations" name="Animacions"/>
+                <Item id="Append Extension" name="Apondre l'extension"/>
+                <Item id="Ask Before Save All" name="Demandar abans de salvar tot"/>
+                <Item id="Auto-Close Tags" name="Tampar las etiquetas solas"/>
+                <Item id="Auto-Complete" name="Completacion automatica"/>
+                <Item id="Auto-Complete: Characters" name="Completacion: caractèrs"/>
+                <Item id="Auto-Complete: From API File" name="Completacion: dempuèi fichièr API"/>
+                <Item id="Auto-Complete: Insert One" name="Completacion: inserir un"/>
+                <Item id="Auto-Complete: Inside Words" name="Completacion: dedins los mots"/>
+                <Item id="Auto-Complete: Learned Words" name="Completacion: mots apreses"/>
+                <Item id="Auto-Complete: List Offers" name="Completacion: mostrar la lista"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Completacion: passar los nombres"/>
+                <Item id="Auto-Indent" name="Indentacion automatica"/>
+                <Item id="Auto-Insert Pairs" name="Inserir los parelhs sols"/>
+                <Item id="Auto-insert pairs:" name="Parelhs de caractèrs d'inserir sols:"/>
+                <Item id="Autosave" name="Salvagarda automatica"/>
+                <Item id="Backdrop" name="Fons"/>
+                <Item id="Backdrop Blur" name="Fons neblós"/>
+                <Item id="Backspace Unindents" name="Backspace tira l'indentacion"/>
+                <Item id="Backup directory:" name="Dorsièr de còpia de seguretat:"/>
+                <Item id="Black" name="Negre"/>
+                <Item id="Blank Page At Startup" name="Pagina blanca a la dobertura"/>
+                <Item id="Blink Rate" name="Ritme del lambre"/>
+                <Item id="Blue" name="Blau"/>
+                <Item id="Buffer Cross-Fade" name="Neblada entre tampons"/>
+                <Item id="Built-in browser" name="Navegador integrat"/>
+                <Item id="CRT Scanlines" name="Linhas d'escanejat CRT"/>
+                <Item id="Caret Glow" name="Lutz del cursor"/>
+                <Item id="Caret Width" name="Largor del cursor"/>
+                <Item id="Character code:" name="Còde del caractèr:"/>
+                <Item id="Chrome Opacity" name="Opacitat del quadre"/>
+                <Item id="Clear Marks" name="Escafar las marcas"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Copiat"/>
+                <Item id="Current Line Indicator" name="Indicador de la linha activa"/>
+                <Item id="Custom Date Time Format" name="Format personalizat de data e ora"/>
+                <Item id="Customized" name="Personalizat"/>
+                <Item id="Cyan" name="Cian"/>
+                <Item id="Dark Mode Tone" name="Tòn del mòde fosc"/>
+                <Item id="Date time format:" name="Format de data e ora:"/>
+                <Item id="Default Directory" name="Dorsièr per defaut"/>
+                <Item id="Delete macro number:" name="Numèro de la macro de suprimir:"/>
+                <Item id="Delete run command number:" name="Numèro de la comanda de suprimir:"/>
+                <Item id="Disabled" name="Desactivat"/>
+                <Item id="Don't Save" name="No salvar"/>
+                <Item id="Edge Background" name="Fons de la bòrda"/>
+                <Item id="Effects..." name="Efèctes..."/>
+                <Item id="Enabled" name="Activat"/>
+                <Item id="Enter copies, Esc closes" name="Enter copia, Esc tampar"/>
+                <Item id="Export language to:" name="Exportar la lenga cap a:"/>
+                <Item id="Export theme to:" name="Exportar lo tèma cap a:"/>
+                <Item id="Export to:" name="Exportar cap a:"/>
+                <Item id="Extended" name="Estendut"/>
+                <Item id="File Dialog" name="Fenèstra de fichièrs"/>
+                <Item id="File Status Check" name="Verificacion de l'estat del fichièr"/>
+                <Item id="Find in files:" name="Recercar dins los fichièrs:"/>
+                <Item id="Find in projects:" name="Recercar dins los projèctes:"/>
+                <Item id="Find in these results:" name="Recercar dins aquestes resultats:"/>
+                <Item id="Find:" name="Recercar:"/>
+                <Item id="Floating Search" name="Recèrca flotanta"/>
+                <Item id="Folder:" name="Dorsièr:"/>
+                <Item id="Follow the display" name="Seguir l'ecran"/>
+                <Item id="Font Size" name="Talha de la letra"/>
+                <Item id="Frame Width" name="Largor del quadre"/>
+                <Item id="Go to line:" name="Anar a la linha:"/>
+                <Item id="Grain" name="Granelat"/>
+                <Item id="Green" name="Verd"/>
+                <Item id="Hash file:" name="Hash del fichièr:"/>
+                <Item id="Hidden" name="Amagat"/>
+                <Item id="Hide Menu Bar" name="Amagar la barra de menuts"/>
+                <Item id="Hide Status Bar" name="Amagar la barra d'estat"/>
+                <Item id="IME Input" name="Entrada IME"/>
+                <Item id="Import from:" name="Importar dempuèi:"/>
+                <Item id="Import language from:" name="Importar la lenga dempuèi:"/>
+                <Item id="Import plugin from:" name="Importar l'ajuston dempuèi:"/>
+                <Item id="Import theme from:" name="Importar lo tèma dempuèi:"/>
+                <Item id="Indent Using" name="Indentar amb"/>
+                <Item id="Inertia" name="Inèrcia"/>
+                <Item id="Insert at column:" name="Inserir a la colomna:"/>
+                <Item id="Insert numbers:" name="Inserir de nombres:"/>
+                <Item id="Keep" name="Conservar"/>
+                <Item id="Keystroke FX" name="Efèctes de las tòcas"/>
+                <Item id="LARGE" name="GRAND"/>
+                <Item id="Language Extensions and Words" name="Extensions e mots de la lenga"/>
+                <Item id="Language Indent Using" name="Indentacion de la lenga amb"/>
+                <Item id="Language Tab Width" name="Largor del tab de la lenga"/>
+                <Item id="Language extensions and words:" name="Extensions e mots de la lenga:"/>
+                <Item id="Large File Restriction" name="Restriccion pels fichièrs grands"/>
+                <Item id="Large File Size" name="Talha dels fichièrs grands"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Cargar la sesilha:"/>
+                <Item id="Menu Bar Buttons" name="Botons de la barra de menuts"/>
+                <Item id="Minimap" name="Minimapa"/>
+                <Item id="Motion" name="Movement"/>
+                <Item id="Multi-Instance" name="Instàncias multiplas"/>
+                <Item id="Never" name="Jamai"/>
+                <Item id="New Document: EOL" name="Document novèl: fin de linha"/>
+                <Item id="New Document: Encoding" name="Document novèl: codificacion"/>
+                <Item id="New Document: Language" name="Document novèl: lenga"/>
+                <Item id="No" name="Non, mercés"/>
+                <Item id="Normal" name="Mòde normal"/>
+                <Item id="Off" name="Desactivat"/>
+                <Item id="Olive" name="Verd oliva"/>
+                <Item id="On" name="Activat"/>
+                <Item id="Page Turn" name="Virar pagina"/>
+                <Item id="Pane Focus Fade" name="Neblada del panèl actiu"/>
+                <Item id="Panel Shadows" name="Ombras dels panèls"/>
+                <Item id="Panel Slide" name="Lisament dels panèls"/>
+                <Item id="Panel Transition" name="Transicion dels panèls"/>
+                <Item id="Play macro times (a number or `all`):" name="Numèro de còps de la macro (un numèro o `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Quina macro executar (0 = l'enregistrament):"/>
+                <Item id="Playground" name="Airòl d'ensages"/>
+                <Item id="Playground After" name="Airòl d'ensages aprèp"/>
+                <Item id="Plugin Manager" name="Gestion dels ajustons"/>
+                <Item id="Purple" name="Porpra"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Quantitat de fichièrs recents"/>
+                <Item id="Recent Files in Submenu" name="Fichièrs recents dins lo sosmenut"/>
+                <Item id="Red" name="Roge"/>
+                <Item id="Reload" name="Tornar cargar"/>
+                <Item id="Remember Inaccessible Files" name="Remembrar los fichièrs inaccessibles"/>
+                <Item id="Rename to:" name="Renombrar en:"/>
+                <Item id="Replace in files:" name="Remplaçar dins los fichièrs:"/>
+                <Item id="Replace:" name="Remplaçar:"/>
+                <Item id="Reverse Date Time Order" name="Invertir l'òrdre de data e ora"/>
+                <Item id="Run Multiple Macros" name="Executar mai d'una macros"/>
+                <Item id="Run:" name="Executar:"/>
+                <Item id="Save Current Macro" name="Salvar la macro actuala"/>
+                <Item id="Save a copy as:" name="Salvar una còpia coma:"/>
+                <Item id="Save all open files?" name="Salvar totes los fichièrs dobèrts?"/>
+                <Item id="Save as:" name="Salvar coma:"/>
+                <Item id="Save changes to %s?" name="Salvar los cambiaments dins %s?"/>
+                <Item id="Save session as:" name="Salvar la sesilha coma:"/>
+                <Item id="Save this new file?" name="Salvar aqueste fichièr novèl?"/>
+                <Item id="Scroll After Reload" name="Lisar aprèp la recarga"/>
+                <Item id="Scroll Beyond Last Line" name="Lisar en delà de la darrièra linha"/>
+                <Item id="Scroll Motion Blur" name="Neblament del movement de lisament"/>
+                <Item id="Search Depth" name="Profondor de la recèrca"/>
+                <Item id="Search Hidden Folders" name="Recercar dins los dorsièrs amagats"/>
+                <Item id="Search URL:" name="URL de la recèrca:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Extension dels fichièrs de sesilha"/>
+                <Item id="Session file extension:" name="Extension dels fichièrs de sesilha:"/>
+                <Item id="Shortcuts" name="Acorchis"/>
+                <Item id="Shown" name="Mostrat"/>
+                <Item id="Simple" name="Mòde simple"/>
+                <Item id="Smart Follows Find Bar" name="La recèrca intelligenta seguís la barra Recercar"/>
+                <Item id="Smart Match Case" name="Distingir las majusculas (intelligenta)"/>
+                <Item id="Smart Whole Word" name="Mots entièrs (intelligenta)"/>
+                <Item id="Smooth Menus" name="Menuts suaus"/>
+                <Item id="Smooth Scrolling" name="Lisament suau"/>
+                <Item id="Space enables or disables, Esc closes" name="Space activa o desactiva, Esc tampar"/>
+                <Item id="Space shows or hides, Esc closes" name="Space mòstra o amaga, Esc tampar"/>
+                <Item id="Special Effects" name="Efèctes especials"/>
+                <Item id="Split on:" name="Partir sus:"/>
+                <Item id="Sync Horizontal Scroll" name="Sincronizar lo lisament orizontal"/>
+                <Item id="Sync Vertical Scroll" name="Sincronizar lo lisament vertical"/>
+                <Item id="System dialog" name="Fenèstra del sistèma"/>
+                <Item id="Tab Bar" name="Barra d'onglets"/>
+                <Item id="Tab Double Click Closes" name="Doble clic sus l'onglet tampar"/>
+                <Item id="Tab Exit On Last" name="Tampar amb lo darrièr onglet"/>
+                <Item id="Tab Label Length" name="Longor de l'etiqueta d'onglets"/>
+                <Item id="Tab Width" name="Largor del tab"/>
+                <Item id="Theme Fade" name="Neblada del tèma"/>
+                <Item id="Tilted Panels" name="Panèls clinats"/>
+                <Item id="Toolbar" name="Barra d'aisinas"/>
+                <Item id="Toolbar Buttons" name="Botons de la barra d'aisinas"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter dobrir  Esc tampar"/>
+                <Item id="Verbose" name="Detalhat"/>
+                <Item id="Vertical Edges" name="Bòrdas verticalas"/>
+                <Item id="Vertical edges:" name="Bòrdas verticalas:"/>
+                <Item id="Virtual Space" name="Espaci virtual"/>
+                <Item id="Visual Effects" name="Efèctes visuals"/>
+                <Item id="Volatile Find" name="Recèrca volatila"/>
+                <Item id="Window Opacity" name="Opacitat de la fenèstra"/>
+                <Item id="Window Scale" name="Escala de la fenèstra"/>
+                <Item id="Word Characters" name="Caractèrs de mot"/>
+                <Item id="Word Wrap: New Documents" name="Plegament de linha: documents novèls"/>
+                <Item id="Word characters:" name="Caractèrs de mot:"/>
+                <Item id="Workspace File Extension" name="Extension dels fichièrs d'espaci de trabalh"/>
+                <Item id="Workspace file extension:" name="Extension dels fichièrs d'espaci de trabalh:"/>
+                <Item id="Yes" name="Òc"/>
+                <Item id="Yes to All" name="Òc a tot"/>
+                <Item id="Zoom In" name="Ampliar"/>
+                <Item id="Zoom Out" name="Reduire"/>
+                <Item id="bad regex" name="expression regulara incorrècta"/>
+                <Item id="length:" name="longor:"/>
+                <Item id="lines:" name="linhas:"/>
+                <Item id="no match" name="cap de correspondéncia"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="rendering per logicial, comptatz amb un frame rate mai lent"/>
+                <Item id="the document" name="lo document"/>
             </Main>
         </Menu>
     </Native-Langue>

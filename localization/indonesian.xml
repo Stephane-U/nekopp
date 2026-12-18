@@ -262,9 +262,9 @@
                 <Item id="Replace" name="Ganti..."/>
                 <Item id="Replace All" name="Ganti Semua"/>
                 <Item id="Find" name="Temukan..."/>
-                <Item id="Find:" name="Temukan"/>
+                <Item id="Find:" name="Temukan:"/>
                 <Item id="Simple" name="Sederhana"/>
-                <Item id="Edit..." name="Edit"/>
+                <Item id="Edit..." name="Sunting..."/>
                 <Item id="Preferences" name="Preferensi..."/>
                 <Item id="Count" name="Hitung"/>
                 <Item id="Find All in Current Document" name="Temukan Semua dalam Dokumen Ini"/>
@@ -445,6 +445,186 @@
                 <Item id="Recent Window" name="Jendela Terakhir"/>
                 <Item id="Check for Updates..." name="Periksa Pembaruan..."/>
                 <Item id="About Neko++" name="Tentang Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s berubah di disk. Muat ulang?"/>
+                <Item id="A GPU-rendered text editor" name="Editor teks yang digambar dengan GPU"/>
+                <Item id="Allow Loading Symlinks" name="Izinkan Memuat Tautan Simbolik"/>
+                <Item id="Animations" name="Animasi"/>
+                <Item id="Append Extension" name="Tambahkan Ekstensi"/>
+                <Item id="Ask Before Save All" name="Tanya Sebelum Simpan Semua"/>
+                <Item id="Auto-Close Tags" name="Tutup Tag Otomatis"/>
+                <Item id="Auto-Complete" name="Pelengkapan Otomatis"/>
+                <Item id="Auto-Complete: Characters" name="Pelengkapan Otomatis: Karakter"/>
+                <Item id="Auto-Complete: From API File" name="Pelengkapan Otomatis: Dari Berkas API"/>
+                <Item id="Auto-Complete: Insert One" name="Pelengkapan Otomatis: Sisipkan Satu"/>
+                <Item id="Auto-Complete: Inside Words" name="Pelengkapan Otomatis: Di Dalam Kata"/>
+                <Item id="Auto-Complete: Learned Words" name="Pelengkapan Otomatis: Kata yang Dipelajari"/>
+                <Item id="Auto-Complete: List Offers" name="Pelengkapan Otomatis: Jumlah Tawaran"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Pelengkapan Otomatis: Lewati Angka"/>
+                <Item id="Auto-Indent" name="Indentasi Otomatis"/>
+                <Item id="Auto-Insert Pairs" name="Sisipkan Pasangan Otomatis"/>
+                <Item id="Auto-insert pairs:" name="Sisipkan pasangan otomatis:"/>
+                <Item id="Autosave" name="Simpan Otomatis"/>
+                <Item id="Backdrop" name="Latar Belakang"/>
+                <Item id="Backdrop Blur" name="Buram Latar Belakang"/>
+                <Item id="Backspace Unindents" name="Backspace Kurangi Indentasi"/>
+                <Item id="Backup directory:" name="Direktori cadangan:"/>
+                <Item id="Blank Page At Startup" name="Halaman Kosong Saat Mulai"/>
+                <Item id="Blink Rate" name="Kecepatan Kedip"/>
+                <Item id="Buffer Cross-Fade" name="Pudar Silang Buffer"/>
+                <Item id="Built-in browser" name="Peramban bawaan"/>
+                <Item id="CRT Scanlines" name="Garis Pindai CRT"/>
+                <Item id="Caret Glow" name="Cahaya Kursor"/>
+                <Item id="Caret Width" name="Lebar Kursor"/>
+                <Item id="Character code:" name="Kode karakter:"/>
+                <Item id="Chrome Opacity" name="Opasitas Bingkai"/>
+                <Item id="Clear Marks" name="Hapus Tanda"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Tersalin"/>
+                <Item id="Custom Date Time Format" name="Format Tanggal dan Waktu Sendiri"/>
+                <Item id="Dark Mode Tone" name="Nada Mode Gelap"/>
+                <Item id="Date time format:" name="Format tanggal dan waktu:"/>
+                <Item id="Default Directory" name="Direktori Bawaan"/>
+                <Item id="Delete macro number:" name="Hapus makro nomor:"/>
+                <Item id="Delete run command number:" name="Hapus perintah jalan nomor:"/>
+                <Item id="Disabled" name="Dimatikan"/>
+                <Item id="Don't Save" name="Jangan Simpan"/>
+                <Item id="Edge Background" name="Latar Tepi"/>
+                <Item id="Effects..." name="Efek..."/>
+                <Item id="Enabled" name="Diaktifkan"/>
+                <Item id="Enter copies, Esc closes" name="Enter menyalin, Esc menutup"/>
+                <Item id="Export language to:" name="Ekspor bahasa ke:"/>
+                <Item id="Export theme to:" name="Ekspor tema ke:"/>
+                <Item id="Export to:" name="Ekspor ke:"/>
+                <Item id="Extended" name="Diperluas"/>
+                <Item id="File Dialog" name="Dialog Berkas"/>
+                <Item id="File Status Check" name="Periksa Status Berkas"/>
+                <Item id="Find in files:" name="Temukan dalam berkas:"/>
+                <Item id="Find in projects:" name="Temukan dalam proyek:"/>
+                <Item id="Find in these results:" name="Temukan dalam hasil ini:"/>
+                <Item id="Floating Search" name="Pencarian Mengapung"/>
+                <Item id="Folder:" name="Map:"/>
+                <Item id="Follow the display" name="Ikuti layar"/>
+                <Item id="Font Size" name="Ukuran Huruf"/>
+                <Item id="Frame Width" name="Lebar Bingkai"/>
+                <Item id="Go to line:" name="Ke baris:"/>
+                <Item id="Grain" name="Butiran"/>
+                <Item id="Hash file:" name="Berkas hash:"/>
+                <Item id="Hidden" name="Tersembunyi"/>
+                <Item id="Hide Menu Bar" name="Sembunyikan Bilah Menu"/>
+                <Item id="Hide Status Bar" name="Sembunyikan Bilah Status"/>
+                <Item id="IME Input" name="Masukan IME"/>
+                <Item id="Import from:" name="Impor dari:"/>
+                <Item id="Import language from:" name="Impor bahasa dari:"/>
+                <Item id="Import plugin from:" name="Impor plugin dari:"/>
+                <Item id="Import theme from:" name="Impor tema dari:"/>
+                <Item id="Indent Using" name="Indentasi Memakai"/>
+                <Item id="Inertia" name="Kelembaman"/>
+                <Item id="Insert at column:" name="Sisipkan di kolom:"/>
+                <Item id="Insert numbers:" name="Sisipkan angka:"/>
+                <Item id="Keep" name="Pertahankan"/>
+                <Item id="Keystroke FX" name="Efek Ketukan Tombol"/>
+                <Item id="LARGE" name="BESAR"/>
+                <Item id="Language Extensions and Words" name="Ekstensi dan Kata Bahasa"/>
+                <Item id="Language Indent Using" name="Indentasi Bahasa"/>
+                <Item id="Language Tab Width" name="Lebar Tab Bahasa"/>
+                <Item id="Language extensions and words:" name="Ekstensi dan kata bahasa:"/>
+                <Item id="Large File Size" name="Ukuran Berkas Besar"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Muat sesi:"/>
+                <Item id="Menu Bar Buttons" name="Tombol Bilah Menu"/>
+                <Item id="Minimap" name="Peta Mini"/>
+                <Item id="Motion" name="Gerak"/>
+                <Item id="Multi-Instance" name="Multi-Instans"/>
+                <Item id="Never" name="Tidak Pernah"/>
+                <Item id="New Document: EOL" name="Dokumen Baru: Akhir Baris"/>
+                <Item id="New Document: Encoding" name="Dokumen Baru: Pengodean"/>
+                <Item id="New Document: Language" name="Dokumen Baru: Bahasa"/>
+                <Item id="Off" name="Mati"/>
+                <Item id="On" name="Hidup"/>
+                <Item id="Page Turn" name="Balik Halaman"/>
+                <Item id="Pane Focus Fade" name="Pudar Fokus Panel"/>
+                <Item id="Panel Shadows" name="Bayangan Panel"/>
+                <Item id="Panel Slide" name="Geser Panel"/>
+                <Item id="Panel Transition" name="Transisi Panel"/>
+                <Item id="Play macro times (a number or `all`):" name="Putar makro berapa kali (angka atau `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Putar makro mana (0 = yang baru direkam):"/>
+                <Item id="Playground" name="Arena Uji"/>
+                <Item id="Playground After" name="Arena Uji Sesudahnya"/>
+                <Item id="Plugin Manager" name="Pengelola Plugin"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Jumlah Berkas Terakhir"/>
+                <Item id="Recent Files in Submenu" name="Berkas Terakhir di Submenu"/>
+                <Item id="Reload" name="Muat Ulang"/>
+                <Item id="Remember Inaccessible Files" name="Ingat Berkas Tak Terjangkau"/>
+                <Item id="Rename to:" name="Ganti nama menjadi:"/>
+                <Item id="Replace in files:" name="Ganti dalam berkas:"/>
+                <Item id="Replace:" name="Ganti:"/>
+                <Item id="Reverse Date Time Order" name="Balik Urutan Tanggal dan Waktu"/>
+                <Item id="Run Multiple Macros" name="Jalankan Beberapa Makro"/>
+                <Item id="Run:" name="Jalankan:"/>
+                <Item id="Save Current Macro" name="Simpan Makro Sekarang"/>
+                <Item id="Save a copy as:" name="Simpan salinan sebagai:"/>
+                <Item id="Save all open files?" name="Simpan semua berkas yang terbuka?"/>
+                <Item id="Save as:" name="Simpan sebagai:"/>
+                <Item id="Save changes to %s?" name="Simpan perubahan pada %s?"/>
+                <Item id="Save session as:" name="Simpan sesi sebagai:"/>
+                <Item id="Save this new file?" name="Simpan berkas baru ini?"/>
+                <Item id="Scroll After Reload" name="Gulir Setelah Muat Ulang"/>
+                <Item id="Scroll Beyond Last Line" name="Gulir Melewati Baris Terakhir"/>
+                <Item id="Scroll Motion Blur" name="Buram Gerak Gulir"/>
+                <Item id="Search Depth" name="Kedalaman Pencarian"/>
+                <Item id="Search Hidden Folders" name="Cari di Folder Tersembunyi"/>
+                <Item id="Search URL:" name="URL pencarian:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Ekstensi Berkas Sesi"/>
+                <Item id="Session file extension:" name="Ekstensi berkas sesi:"/>
+                <Item id="Shortcuts" name="Pintasan"/>
+                <Item id="Shown" name="Ditampilkan"/>
+                <Item id="Smart Follows Find Bar" name="Cerdas Mengikuti Bilah Temukan"/>
+                <Item id="Smart Match Case" name="Cocok Besar Kecil Cerdas"/>
+                <Item id="Smart Whole Word" name="Kata Utuh Cerdas"/>
+                <Item id="Smooth Menus" name="Menu Mulus"/>
+                <Item id="Smooth Scrolling" name="Gulir Mulus"/>
+                <Item id="Space enables or disables, Esc closes" name="Space menyalakan atau mematikan, Esc menutup"/>
+                <Item id="Space shows or hides, Esc closes" name="Space menampilkan atau menyembunyikan, Esc menutup"/>
+                <Item id="Special Effects" name="Efek Khusus"/>
+                <Item id="Split on:" name="Pisah pada:"/>
+                <Item id="Sync Horizontal Scroll" name="Sinkronkan Gulir Horizontal"/>
+                <Item id="Sync Vertical Scroll" name="Sinkronkan Gulir Vertikal"/>
+                <Item id="System dialog" name="Dialog sistem"/>
+                <Item id="Tab Bar" name="Bilah Tab"/>
+                <Item id="Tab Double Click Closes" name="Klik Ganda Tab Menutup"/>
+                <Item id="Tab Exit On Last" name="Keluar Saat Tab Terakhir Ditutup"/>
+                <Item id="Tab Label Length" name="Panjang Label Tab"/>
+                <Item id="Tab Width" name="Lebar Tab"/>
+                <Item id="Theme Fade" name="Pemudaran Tema"/>
+                <Item id="Tilted Panels" name="Panel Miring"/>
+                <Item id="Toolbar" name="Bilah Alat"/>
+                <Item id="Toolbar Buttons" name="Tombol Bilah Alat"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter buka  Esc tutup"/>
+                <Item id="Verbose" name="Terperinci"/>
+                <Item id="Vertical Edges" name="Tepi Vertikal"/>
+                <Item id="Vertical edges:" name="Tepi vertikal:"/>
+                <Item id="Virtual Space" name="Ruang Virtual"/>
+                <Item id="Visual Effects" name="Efek Visual"/>
+                <Item id="Volatile Find" name="Temukan Sekali Pakai"/>
+                <Item id="Window Opacity" name="Opasitas Jendela"/>
+                <Item id="Window Scale" name="Skala Jendela"/>
+                <Item id="Word Characters" name="Karakter Kata"/>
+                <Item id="Word Wrap: New Documents" name="Kemas kata: Dokumen baru"/>
+                <Item id="Word characters:" name="Karakter kata:"/>
+                <Item id="Workspace File Extension" name="Ekstensi Berkas Ruang Kerja"/>
+                <Item id="Workspace file extension:" name="Ekstensi berkas ruang kerja:"/>
+                <Item id="Zoom In" name="Perbesar"/>
+                <Item id="Zoom Out" name="Perkecil"/>
+                <Item id="bad regex" name="ekspresi reguler salah"/>
+                <Item id="length:" name="panjang:"/>
+                <Item id="lines:" name="baris:"/>
+                <Item id="no match" name="tidak ada yang cocok"/>
+                <Item id="shortcuts.xml:" name="Berkas shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="render perangkat lunak, laju bingkai lebih lambat"/>
+                <Item id="the document" name="dokumen ini"/>
             </Main>
         </Menu>
     </Native-Langue>

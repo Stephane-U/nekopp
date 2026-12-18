@@ -446,6 +446,185 @@
                 <Item id="Recent Window" name="Cửa sổ gần đây"/>
                 <Item id="Check for Updates..." name="Kiểm tra cập nhật..."/>
                 <Item id="About Neko++" name="Giới thiệu Neko++"/>
+                <Item id="%s changed on disk. Reload it?" name="%s đã thay đổi trên đĩa. Tải lại?"/>
+                <Item id="A GPU-rendered text editor" name="Trình soạn thảo văn bản kết xuất bằng GPU"/>
+                <Item id="Allow Loading Symlinks" name="Cho phép tải liên kết tượng trưng"/>
+                <Item id="Animations" name="Hiệu ứng động"/>
+                <Item id="Append Extension" name="Nối thêm phần mở rộng"/>
+                <Item id="Ask Before Save All" name="Hỏi trước khi lưu tất cả"/>
+                <Item id="Auto-Close Tags" name="Tự đóng thẻ"/>
+                <Item id="Auto-Complete" name="Tự động hoàn thành"/>
+                <Item id="Auto-Complete: Characters" name="Tự động hoàn thành: ký tự"/>
+                <Item id="Auto-Complete: From API File" name="Tự động hoàn thành: từ tệp API"/>
+                <Item id="Auto-Complete: Insert One" name="Tự động hoàn thành: chèn một"/>
+                <Item id="Auto-Complete: Inside Words" name="Tự động hoàn thành: bên trong từ"/>
+                <Item id="Auto-Complete: Learned Words" name="Tự động hoàn thành: từ đã học"/>
+                <Item id="Auto-Complete: List Offers" name="Tự động hoàn thành: gợi ý danh sách"/>
+                <Item id="Auto-Complete: Skip Numbers" name="Tự động hoàn thành: bỏ qua số"/>
+                <Item id="Auto-Insert Pairs" name="Tự chèn cặp ký tự"/>
+                <Item id="Auto-insert pairs:" name="Cặp ký tự tự chèn:"/>
+                <Item id="Autosave" name="Tự động lưu"/>
+                <Item id="Backdrop" name="Nền"/>
+                <Item id="Backdrop Blur" name="Làm mờ nền"/>
+                <Item id="Backspace Unindents" name="Backspace bỏ thụt lề"/>
+                <Item id="Backup directory:" name="Thư mục sao lưu:"/>
+                <Item id="Blank Page At Startup" name="Trang trắng khi khởi động"/>
+                <Item id="Blink Rate" name="Tốc độ nhấp nháy"/>
+                <Item id="Buffer Cross-Fade" name="Chuyển mờ giữa các tài liệu"/>
+                <Item id="Built-in browser" name="Trình duyệt tích hợp"/>
+                <Item id="CRT Scanlines" name="Dòng quét CRT"/>
+                <Item id="Caret Glow" name="Phát sáng con trỏ"/>
+                <Item id="Caret Width" name="Độ rộng con trỏ"/>
+                <Item id="Character code:" name="Mã ký tự:"/>
+                <Item id="Chrome Opacity" name="Độ mờ giao diện"/>
+                <Item id="Clear Marks" name="Xóa dấu"/>
+                <Item id="Col:" name="Col:"/>
+                <Item id="Copied" name="Đã sao chép"/>
+                <Item id="Custom Date Time Format" name="Định dạng ngày giờ tùy chỉnh"/>
+                <Item id="Dark Mode Tone" name="Tông chế độ tối"/>
+                <Item id="Date time format:" name="Định dạng ngày giờ:"/>
+                <Item id="Default Directory" name="Thư mục mặc định"/>
+                <Item id="Delete macro number:" name="Số vĩ lệnh cần xóa:"/>
+                <Item id="Delete run command number:" name="Số lệnh cần xóa:"/>
+                <Item id="Disabled" name="Vô hiệu hoá"/>
+                <Item id="Don't Save" name="Không lưu"/>
+                <Item id="Edge Background" name="Nền viền"/>
+                <Item id="Effects..." name="Hiệu ứng..."/>
+                <Item id="Enabled" name="Kích hoạt"/>
+                <Item id="Enter copies, Esc closes" name="Enter sao chép, Esc đóng"/>
+                <Item id="Export language to:" name="Xuất ngôn ngữ tới:"/>
+                <Item id="Export theme to:" name="Xuất giao diện tới:"/>
+                <Item id="Export to:" name="Xuất tới:"/>
+                <Item id="Extended" name="Mở rộng"/>
+                <Item id="File Dialog" name="Hộp thoại tệp"/>
+                <Item id="File Status Check" name="Kiểm tra trạng thái tệp"/>
+                <Item id="Find in files:" name="Tìm trong tệp:"/>
+                <Item id="Find in projects:" name="Tìm trong dự án:"/>
+                <Item id="Find in these results:" name="Tìm trong các kết quả này:"/>
+                <Item id="Floating Search" name="Tìm kiếm nổi"/>
+                <Item id="Folder:" name="Thư mục:"/>
+                <Item id="Follow the display" name="Bám theo màn hình"/>
+                <Item id="Font Size" name="Cỡ chữ"/>
+                <Item id="Frame Width" name="Độ rộng khung"/>
+                <Item id="Go to line:" name="Đến dòng:"/>
+                <Item id="Grain" name="Hạt"/>
+                <Item id="Hash file:" name="Tệp băm:"/>
+                <Item id="Hidden" name="Ẩn"/>
+                <Item id="Hide Menu Bar" name="Ẩn thanh trình đơn"/>
+                <Item id="Hide Status Bar" name="Ẩn thanh trạng thái"/>
+                <Item id="IME Input" name="Nhập IME"/>
+                <Item id="Import from:" name="Nhập từ:"/>
+                <Item id="Import language from:" name="Nhập ngôn ngữ từ:"/>
+                <Item id="Import plugin from:" name="Nhập tiện ích từ:"/>
+                <Item id="Import theme from:" name="Nhập giao diện từ:"/>
+                <Item id="Indent Using" name="Thụt lề bằng"/>
+                <Item id="Inertia" name="Quán tính"/>
+                <Item id="Insert at column:" name="Chèn tại cột:"/>
+                <Item id="Insert numbers:" name="Chèn số:"/>
+                <Item id="Keep" name="Giữ"/>
+                <Item id="Keystroke FX" name="Hiệu ứng gõ phím"/>
+                <Item id="LARGE" name="LỚN"/>
+                <Item id="Language Extensions and Words" name="Phần mở rộng và từ của ngôn ngữ"/>
+                <Item id="Language Indent Using" name="Thụt lề ngôn ngữ bằng"/>
+                <Item id="Language Tab Width" name="Độ rộng tab ngôn ngữ"/>
+                <Item id="Language extensions and words:" name="Phần mở rộng và từ của ngôn ngữ:"/>
+                <Item id="Large File Size" name="Kích thước tệp lớn"/>
+                <Item id="Ln:" name="Ln:"/>
+                <Item id="Load session:" name="Tải phiên:"/>
+                <Item id="Menu Bar Buttons" name="Nút trên thanh trình đơn"/>
+                <Item id="Minimap" name="Bản đồ nhỏ"/>
+                <Item id="Motion" name="Chuyển động"/>
+                <Item id="Multi-Instance" name="Nhiều thực thể"/>
+                <Item id="Never" name="Không bao giờ"/>
+                <Item id="New Document: EOL" name="Tài liệu mới: EOL"/>
+                <Item id="New Document: Encoding" name="Tài liệu mới: bảng mã"/>
+                <Item id="New Document: Language" name="Tài liệu mới: ngôn ngữ"/>
+                <Item id="Off" name="Tắt"/>
+                <Item id="On" name="Bật"/>
+                <Item id="Page Turn" name="Lật trang"/>
+                <Item id="Pane Focus Fade" name="Mờ dần tiêu điểm khung"/>
+                <Item id="Panel Shadows" name="Bóng đổ bảng"/>
+                <Item id="Panel Slide" name="Trượt bảng"/>
+                <Item id="Panel Transition" name="Chuyển tiếp bảng"/>
+                <Item id="Play macro times (a number or `all`):" name="Số lần chạy vĩ lệnh (một số hoặc `all`):"/>
+                <Item id="Play which macro (0 = the recording):" name="Chạy vĩ lệnh nào (0 = bản ghi):"/>
+                <Item id="Playground" name="Sân chơi"/>
+                <Item id="Playground After" name="Sân chơi sau"/>
+                <Item id="Plugin Manager" name="Trình quản lý tiện ích"/>
+                <Item id="REC" name="REC"/>
+                <Item id="Recent Files Count" name="Số tệp gần đây"/>
+                <Item id="Recent Files in Submenu" name="Tệp gần đây trong trình đơn con"/>
+                <Item id="Reload" name="Tải lại"/>
+                <Item id="Remember Inaccessible Files" name="Ghi nhớ tệp không truy cập được"/>
+                <Item id="Rename to:" name="Đổi tên thành:"/>
+                <Item id="Replace in files:" name="Thay thế trong tệp:"/>
+                <Item id="Replace:" name="Thay thế:"/>
+                <Item id="Reverse Date Time Order" name="Đảo thứ tự ngày giờ"/>
+                <Item id="Run Multiple Macros" name="Chạy nhiều vĩ lệnh"/>
+                <Item id="Run:" name="Chạy:"/>
+                <Item id="Save Current Macro" name="Lưu vĩ lệnh hiện tại"/>
+                <Item id="Save a copy as:" name="Lưu bản sao thành:"/>
+                <Item id="Save all open files?" name="Lưu tất cả tệp đang mở?"/>
+                <Item id="Save as:" name="Lưu thành:"/>
+                <Item id="Save changes to %s?" name="Lưu thay đổi vào %s?"/>
+                <Item id="Save session as:" name="Lưu phiên thành:"/>
+                <Item id="Save this new file?" name="Lưu tệp mới này?"/>
+                <Item id="Scroll After Reload" name="Cuộn sau khi tải lại"/>
+                <Item id="Scroll Beyond Last Line" name="Cuộn quá dòng cuối"/>
+                <Item id="Scroll Motion Blur" name="Làm mờ khi cuộn"/>
+                <Item id="Search Depth" name="Độ sâu tìm kiếm"/>
+                <Item id="Search Hidden Folders" name="Tìm trong thư mục ẩn"/>
+                <Item id="Search URL:" name="URL tìm kiếm:"/>
+                <Item id="Sel:" name="Sel:"/>
+                <Item id="Session File Extension" name="Phần mở rộng của tệp phiên"/>
+                <Item id="Session file extension:" name="Phần mở rộng của tệp phiên:"/>
+                <Item id="Shortcuts" name="Phím tắt"/>
+                <Item id="Shown" name="Đang hiện"/>
+                <Item id="Smart Follows Find Bar" name="Bám theo thanh tìm kiếm thông minh"/>
+                <Item id="Smart Match Case" name="Phân biệt hoa thường thông minh"/>
+                <Item id="Smart Whole Word" name="Nguyên cả từ thông minh"/>
+                <Item id="Smooth Menus" name="Trình đơn mượt"/>
+                <Item id="Smooth Scrolling" name="Cuộn mượt"/>
+                <Item id="Space enables or disables, Esc closes" name="Space bật hoặc tắt, Esc đóng"/>
+                <Item id="Space shows or hides, Esc closes" name="Space hiện hoặc ẩn, Esc đóng"/>
+                <Item id="Special Effects" name="Hiệu ứng đặc biệt"/>
+                <Item id="Split on:" name="Tách theo:"/>
+                <Item id="Sync Horizontal Scroll" name="Đồng bộ cuộn ngang"/>
+                <Item id="Sync Vertical Scroll" name="Đồng bộ cuộn dọc"/>
+                <Item id="System dialog" name="Hộp thoại hệ thống"/>
+                <Item id="Tab Bar" name="Thanh thẻ"/>
+                <Item id="Tab Double Click Closes" name="Nháy đúp vào thẻ để đóng"/>
+                <Item id="Tab Exit On Last" name="Thoát ở thẻ cuối"/>
+                <Item id="Tab Label Length" name="Độ dài nhãn thẻ"/>
+                <Item id="Tab Width" name="Độ rộng tab"/>
+                <Item id="Theme Fade" name="Mờ dần giao diện"/>
+                <Item id="Tilted Panels" name="Bảng nghiêng"/>
+                <Item id="Toolbar" name="Thanh công cụ"/>
+                <Item id="Toolbar Buttons" name="Nút trên thanh công cụ"/>
+                <Item id="Up/Down  Left/Right  Enter  Esc" name="Up/Down  Left/Right  Enter  Esc"/>
+                <Item id="Up/Down  Left/Right  Enter open  Esc close" name="Up/Down  Left/Right  Enter mở  Esc đóng"/>
+                <Item id="Verbose" name="Chi tiết"/>
+                <Item id="Vertical Edges" name="Viền dọc"/>
+                <Item id="Vertical edges:" name="Viền dọc:"/>
+                <Item id="Virtual Space" name="Không gian ảo"/>
+                <Item id="Visual Effects" name="Hiệu ứng hình ảnh"/>
+                <Item id="Volatile Find" name="Tìm kiếm tạm thời"/>
+                <Item id="Window Opacity" name="Độ mờ cửa sổ"/>
+                <Item id="Window Scale" name="Tỉ lệ cửa sổ"/>
+                <Item id="Word Characters" name="Ký tự của từ"/>
+                <Item id="Word Wrap: New Documents" name="Tự ngắt chữ: tài liệu mới"/>
+                <Item id="Word characters:" name="Ký tự của từ:"/>
+                <Item id="Workspace File Extension" name="Phần mở rộng của tệp không gian làm việc"/>
+                <Item id="Workspace file extension:" name="Phần mở rộng của tệp không gian làm việc:"/>
+                <Item id="Zoom In" name="Phóng to"/>
+                <Item id="Zoom Out" name="Thu nhỏ"/>
+                <Item id="bad regex" name="biểu thức chính quy sai"/>
+                <Item id="length:" name="độ dài:"/>
+                <Item id="lines:" name="dòng:"/>
+                <Item id="no match" name="không khớp"/>
+                <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
+                <Item id="software rendering, expect a slower frame rate" name="kết xuất bằng phần mềm, tốc độ khung hình sẽ chậm hơn"/>
+                <Item id="the document" name="tài liệu"/>
             </Main>
         </Menu>
     </Native-Langue>
