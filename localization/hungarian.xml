@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Hungarian (Magyar), imported from Notepad++'s
      hungarian.xml by packaging/import-npp-localization.py.
-     346 of 668 labels are translated; the rest read
+     375 of 420 labels are translated; the rest read
      English, which is what a catalog does with a key it does not hold. -->
 <NotepadPlus>
     <Native-Langue name="Magyar" english="Hungarian" filename="hungarian.xml">
@@ -353,6 +353,112 @@
                 <Item id="Cyan" name="Cián"/>
                 <Item id="Olive" name="Olajzöld"/>
                 <Item id="Customized" name="Egyedi"/>
+                <Item id="Help" name="Súgó"/>
+                <Item id="Open Containing Folder" name="A tartalmazó mappa megnyitása"/>
+                <Item id="Close Multiple Documents" name="Több dokumentum bezárása"/>
+                <Item id="Close All but Active Document" name="Mind bezárása az aktív dokumentum kivételével"/>
+                <Item id="Insert" name="Beszúrás"/>
+                <Item id="Date Time" name="Dátum és idő"/>
+                <Item id="Copy Current Full File path" name="Az aktuális fájl teljes útvonalának másolása"/>
+                <Item id="Convert Case to" name="Kis- és nagybetű átalakítása"/>
+                <Item id="Line Operations" name="Sorműveletek"/>
+                <Item id="Remove Current Line" name="Aktuális sor törlése"/>
+                <Item id="Comment/Uncomment" name="Megjegyzés/megjegyzés törlése"/>
+                <Item id="Function Completion from File" name="Függvénykiegészítés fájlból"/>
+                <Item id="Document Completion" name="Dokumentumkiegészítés"/>
+                <Item id="EOL Conversion" name="Soremelés átalakítása"/>
+                <Item id="Blank Operations" name="Szóköz műveletek"/>
+                <Item id="Paste Special" name="Különleges beillesztés"/>
+                <Item id="On Selection" name="A kijelölésen"/>
+                <Item id="Redact Selection" name="Kijelölés kitakarása"/>
+                <Item id="Multi-select All" name="Összes kijelölése többessel"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Kis/nagybetű és egész szó figyelmen kívül hagyása"/>
+                <Item id="Match Case &amp; Whole Word" name="Kis/nagybetű és egész szó egyezése"/>
+                <Item id="Multi-select Next" name="Következő többes kijelölés"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Kis/nagybetű és egész szó figyelmen kívül hagyása"/>
+                <Item id="Match Case &amp; Whole Word" name="Kis/nagybetű és egész szó egyezése"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Az aktuális kihagyása és a következő többes kijelölésre ugrás"/>
+                <Item id="Column Editor: Insert Number..." name="Oszlopszerkesztő: számok beszúrása..."/>
+                <Item id="Read-Only in Neko++" name="Írásvédett a Neko++-ban"/>
+                <Item id="Motions" name="Mozgások"/>
+                <Item id="Paragraph Up" name="Bekezdés fel"/>
+                <Item id="Paragraph Down" name="Bekezdés le"/>
+                <Item id="Word Part Left" name="Szórész balra"/>
+                <Item id="Word Part Right" name="Szórész jobbra"/>
+                <Item id="Transpose Lines" name="Sorok felcserélése"/>
+                <Item id="Insert Form Feed" name="Lapdobás beszúrása"/>
+                <Item id="Scroll Line Up" name="Görgetés egy sorral fel"/>
+                <Item id="Scroll Line Down" name="Görgetés egy sorral le"/>
+                <Item id="Scroll Page Up" name="Görgetés egy oldallal fel"/>
+                <Item id="Scroll Page Down" name="Görgetés egy oldallal le"/>
+                <Item id="Centre the Caret's Line" name="A kurzor sorának középre állítása"/>
+                <Item id="Find in Projects..." name="Keresés a projektekben..."/>
+                <Item id="Copy Result Row" name="Eredménysor másolása"/>
+                <Item id="Copy All Results" name="Minden eredmény másolása"/>
+                <Item id="Find in These Results" name="Keresés ezekben az eredményekben"/>
+                <Item id="Replace in This Result" name="Csere ebben az eredményben"/>
+                <Item id="Style One Token" name="Egy token stílusa"/>
+                <Item id="Clear Style" name="Stílus törlése"/>
+                <Item id="Jump Up" name="Ugrás fel"/>
+                <Item id="Jump Down" name="Ugrás le"/>
+                <Item id="Copy Styled Text" name="Formázott szöveg másolása"/>
+                <Item id="Bookmark" name="Könyvjelző"/>
+                <Item id="Show Toolbar" name="Eszköztár megjelenítése"/>
+                <Item id="View Current File in" name="Az aktuális fájl megnyitása ebben"/>
+                <Item id="Show Symbol" name="Szimbólumok megjelenítése"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Vezérlőkarakterek és Unicode soremelés megjelenítése"/>
+                <Item id="Zoom" name="Nagyítás"/>
+                <Item id="Move/Clone Current Document" name="Az aktuális dokumentum áthelyezése/másolása"/>
+                <Item id="Next Tab Layout" name="Következő füleltrendezés"/>
+                <Item id="Split Vertically" name="Függőleges felosztás"/>
+                <Item id="Split Horizontally" name="Vízszintes felosztás"/>
+                <Item id="Remove the Split" name="A felosztás megszüntetése"/>
+                <Item id="Rotate Split" name="A felosztás forgatása"/>
+                <Item id="Toggle Current Fold" name="Az aktuális összecsukás váltása"/>
+                <Item id="Fold Level" name="Összecsukási szint"/>
+                <Item id="Unfold Level" name="Kinyitási szint"/>
+                <Item id="Dock Panels" name="Panelek dokkolása"/>
+                <Item id="Find Results" name="Keresési eredmények"/>
+                <Item id="Synchronize Vertical Scrolling" name="A függőleges görgetés szinkronizálása"/>
+                <Item id="Synchronize Horizontal Scrolling" name="A vízszintes görgetés szinkronizálása"/>
+                <Item id="Character sets" name="Karakterkészletek"/>
+                <Item id="Arabic" name="Arab"/>
+                <Item id="Baltic" name="Balti"/>
+                <Item id="Celtic" name="Kelta"/>
+                <Item id="Cyrillic" name="Cirill"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Közép-európai"/>
+                <Item id="Eastern European" name="Kelet-európai"/>
+                <Item id="Greek" name="Görög"/>
+                <Item id="Hebrew" name="Héber"/>
+                <Item id="North European" name="Észak-európai"/>
+                <Item id="Thai" name="Thai"/>
+                <Item id="Turkish" name="Török"/>
+                <Item id="Western European" name="Nyugat-európai"/>
+                <Item id="Vietnamese" name="Vietnámi"/>
+                <Item id="User Defined Language" name="Felhasználói nyelv"/>
+                <Item id="Open Function List folder..." name="A függvénylista mappájának megnyitása..."/>
+                <Item id="Import a Language File..." name="Nyelvi fájl importálása..."/>
+                <Item id="Export the Language in Front..." name="Az előtérben lévő nyelv exportálása..."/>
+                <Item id="(none installed)" name="(nincs telepítve)"/>
+                <Item id="Theme" name="Téma"/>
+                <Item id="Light" name="Világos"/>
+                <Item id="Dark" name="Sötét"/>
+                <Item id="Open Shortcut Mapper..." name="A gyorsbillentyű-hozzárendelő megnyitása..."/>
+                <Item id="Import Notepad++ Config..." name="Notepad++ beállítások importálása..."/>
+                <Item id="Export Shortcuts..." name="A gyorsbillentyűk exportálása..."/>
+                <Item id="Export style theme..." name="Stílustéma exportálása..."/>
+                <Item id="Forget Learned Words" name="A tanult szavak elfelejtése"/>
+                <Item id="Save Current Recorded Macro..." name="A felvett makró mentése..."/>
+                <Item id="Delete Macro..." name="Makró törlése..."/>
+                <Item id="Delete Run Command..." name="Futtatási parancs törlése..."/>
+                <Item id="Manage Plugins..." name="Bővítmények kezelése..."/>
+                <Item id="Reload Plugins" name="Bővítmények újratöltése"/>
+                <Item id="No Plugins Installed" name="Nincs telepített bővítmény"/>
+                <Item id="Sort By" name="Rendezés"/>
+                <Item id="Recent Window" name="Legutóbbi ablak"/>
+                <Item id="Check for Updates..." name="Frissítések keresése..."/>
+                <Item id="About Neko++" name="A Neko++ névjegye"/>
             </Main>
         </Menu>
     </Native-Langue>

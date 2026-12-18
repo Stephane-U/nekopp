@@ -158,8 +158,11 @@ pub struct Language {
 /// usable at all: a file that parses and translates a few dozen labels.
 pub const COMPLETE: &[&str] = &[
     "chinese-simplified.xml",
+    "croatian.xml",
     "chinese-traditional.xml",
     "czech.xml",
+    "galician.xml",
+    "hungarian.xml",
     "danish.xml",
     "dutch.xml",
     "finnish.xml",
@@ -176,6 +179,7 @@ pub const COMPLETE: &[&str] = &[
     "portuguese-portugal.xml",
     "romanian.xml",
     "russian.xml",
+    "slovak.xml",
     "spanish.xml",
     "swedish.xml",
     "turkish.xml",

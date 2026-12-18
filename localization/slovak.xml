@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Slovak (Slovenčina), imported from Notepad++'s
      slovak.xml by packaging/import-npp-localization.py.
-     339 of 668 labels are translated; the rest read
+     375 of 420 labels are translated; the rest read
      English, which is what a catalog does with a key it does not hold. -->
 <NotepadPlus>
     <Native-Langue name="Slovenčina" english="Slovak" filename="slovak.xml">
@@ -346,6 +346,115 @@
                 <Item id="Cyan" name="Azúrová"/>
                 <Item id="Olive" name="Olivová"/>
                 <Item id="Customized" name="Vlastná"/>
+                <Item id="Help" name="Pomocník"/>
+                <Item id="Open Containing Folder" name="Otvoriť priečinok, ktorý ho obsahuje"/>
+                <Item id="Close Multiple Documents" name="Zavrieť viac dokumentov"/>
+                <Item id="Close All but Active Document" name="Zavrieť všetko okrem aktívneho dokumentu"/>
+                <Item id="Insert" name="Vložiť"/>
+                <Item id="Date Time" name="Dátum a čas"/>
+                <Item id="Copy Current Full File path" name="Kopírovať úplnú cestu k aktuálnemu súboru"/>
+                <Item id="Convert Case to" name="Zmeniť veľkosť písmen"/>
+                <Item id="Line Operations" name="Operácie s riadkami"/>
+                <Item id="Remove Current Line" name="Odstrániť aktuálny riadok"/>
+                <Item id="Comment/Uncomment" name="Komentár/odkomentovať"/>
+                <Item id="Function Completion from File" name="Dopĺňanie funkcií zo súboru"/>
+                <Item id="Document Completion" name="Dopĺňanie dokumentu"/>
+                <Item id="EOL Conversion" name="Konverzia konca riadka"/>
+                <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
+                <Item id="Unix (LF)" name="Unix (LF)"/>
+                <Item id="Macintosh (CR)" name="Macintosh (CR)"/>
+                <Item id="Blank Operations" name="Operácie s medzerami"/>
+                <Item id="Paste Special" name="Špeciálne vloženie"/>
+                <Item id="On Selection" name="Na výbere"/>
+                <Item id="Redact Selection" name="Zneprehľadniť výber"/>
+                <Item id="Multi-select All" name="Viacnásobný výber všetkého"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Ignorovať veľkosť písmen a celé slovo"/>
+                <Item id="Match Case &amp; Whole Word" name="Rozlišovať veľkosť písmen a celé slovo"/>
+                <Item id="Multi-select Next" name="Ďalší viacnásobný výber"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Ignorovať veľkosť písmen a celé slovo"/>
+                <Item id="Match Case &amp; Whole Word" name="Rozlišovať veľkosť písmen a celé slovo"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Preskočiť aktuálny a prejsť na ďalší viacnásobný výber"/>
+                <Item id="Column Editor: Insert Number..." name="Editor stĺpca: vložiť čísla..."/>
+                <Item id="Read-Only in Neko++" name="Iba na čítanie v Neko++"/>
+                <Item id="Motions" name="Pohyby"/>
+                <Item id="Paragraph Up" name="Odsek nahor"/>
+                <Item id="Paragraph Down" name="Odsek nadol"/>
+                <Item id="Word Part Left" name="Časť slova vľavo"/>
+                <Item id="Word Part Right" name="Časť slova vpravo"/>
+                <Item id="Transpose Lines" name="Prehodiť riadky"/>
+                <Item id="Insert Form Feed" name="Vložiť zlom stránky"/>
+                <Item id="Scroll Line Up" name="Posunúť o riadok nahor"/>
+                <Item id="Scroll Line Down" name="Posunúť o riadok nadol"/>
+                <Item id="Scroll Page Up" name="Posunúť o stránku nahor"/>
+                <Item id="Scroll Page Down" name="Posunúť o stránku nadol"/>
+                <Item id="Centre the Caret's Line" name="Vycentrovať riadok so kurzorom"/>
+                <Item id="Find in Projects..." name="Hľadať v projektoch..."/>
+                <Item id="Copy Result Row" name="Kopírovať riadok výsledku"/>
+                <Item id="Copy All Results" name="Kopírovať všetky výsledky"/>
+                <Item id="Find in These Results" name="Hľadať v týchto výsledkoch"/>
+                <Item id="Replace in This Result" name="Nahradiť v tomto výsledku"/>
+                <Item id="Style One Token" name="Štýl jedného tokenu"/>
+                <Item id="Clear Style" name="Odstrániť štýl"/>
+                <Item id="Jump Up" name="Skočiť nahor"/>
+                <Item id="Jump Down" name="Skočiť nadol"/>
+                <Item id="Copy Styled Text" name="Kopírovať text so štýlom"/>
+                <Item id="Bookmark" name="Záložka"/>
+                <Item id="Show Toolbar" name="Zobraziť panel nástrojov"/>
+                <Item id="View Current File in" name="Zobraziť aktuálny súbor v"/>
+                <Item id="Show Symbol" name="Zobraziť symboly"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Zobraziť riadiace znaky a Unicode koniec riadka"/>
+                <Item id="Zoom" name="Priblíženie"/>
+                <Item id="Move/Clone Current Document" name="Presunúť/klonovať aktuálny dokument"/>
+                <Item id="Next Tab Layout" name="Ďalšie rozloženie kariet"/>
+                <Item id="Split Vertically" name="Rozdeliť zvisle"/>
+                <Item id="Split Horizontally" name="Rozdeliť vodorovne"/>
+                <Item id="Remove the Split" name="Odstrániť rozdelenie"/>
+                <Item id="Rotate Split" name="Otočiť rozdelenie"/>
+                <Item id="Toggle Current Fold" name="Prepnúť aktuálne zbalenie"/>
+                <Item id="Fold Level" name="Úroveň zbalenia"/>
+                <Item id="Unfold Level" name="Úroveň rozbalenia"/>
+                <Item id="Dock Panels" name="Ukotviť panely"/>
+                <Item id="Find Results" name="Výsledky hľadania"/>
+                <Item id="Synchronize Vertical Scrolling" name="Synchronizovať zvislé posúvanie"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Synchronizovať vodorovné posúvanie"/>
+                <Item id="Character sets" name="Znakové sady"/>
+                <Item id="Arabic" name="Arabčina"/>
+                <Item id="Baltic" name="Baltické"/>
+                <Item id="Celtic" name="Keltské"/>
+                <Item id="Cyrillic" name="Cyrilika"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Stredoeurópske"/>
+                <Item id="Eastern European" name="Východoeurópske"/>
+                <Item id="Greek" name="Gréčtina"/>
+                <Item id="Hebrew" name="Hebrejčina"/>
+                <Item id="North European" name="Severoeurópske"/>
+                <Item id="Thai" name="Thajčina"/>
+                <Item id="Turkish" name="Turečtina"/>
+                <Item id="Western European" name="Západoeurópske"/>
+                <Item id="Vietnamese" name="Vietnamčina"/>
+                <Item id="User Defined Language" name="Používateľom definovaný jazyk"/>
+                <Item id="Open Function List folder..." name="Otvoriť priečinok zoznamu funkcií..."/>
+                <Item id="Import a Language File..." name="Importovať jazykový súbor..."/>
+                <Item id="Export the Language in Front..." name="Exportovať jazyk v popredí..."/>
+                <Item id="(none installed)" name="(žiadne nainštalované)"/>
+                <Item id="Theme" name="Téma"/>
+                <Item id="Light" name="Svetlá"/>
+                <Item id="Dark" name="Tmavá"/>
+                <Item id="Open Shortcut Mapper..." name="Otvoriť priraďovanie skratiek..."/>
+                <Item id="Import Notepad++ Config..." name="Importovať konfiguráciu Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Exportovať skratky..."/>
+                <Item id="Export style theme..." name="Exportovať tému štýlov..."/>
+                <Item id="Forget Learned Words" name="Zabudnúť naučené slová"/>
+                <Item id="Save Current Recorded Macro..." name="Uložiť aktuálne nahraté makro..."/>
+                <Item id="Delete Macro..." name="Odstrániť makro..."/>
+                <Item id="Delete Run Command..." name="Odstrániť príkaz na spustenie..."/>
+                <Item id="Manage Plugins..." name="Spravovať doplnky..."/>
+                <Item id="Reload Plugins" name="Znovu načítať doplnky"/>
+                <Item id="No Plugins Installed" name="Nie sú nainštalované žiadne doplnky"/>
+                <Item id="Sort By" name="Zoradiť podľa"/>
+                <Item id="Recent Window" name="Nedávne okno"/>
+                <Item id="Check for Updates..." name="Skontrolovať aktualizácie..."/>
+                <Item id="About Neko++" name="O programe Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

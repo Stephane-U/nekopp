@@ -3202,6 +3202,28 @@ mod tests {
         if crate::themes::CATALOGUE.iter().any(|p| p.name == label) {
             return true;
         }
+        // An encoding is a name, not a phrase: `UTF-8` is `UTF-8` in every
+        // language, and a catalog that spelled it otherwise would be wrong. The
+        // same goes for the hash names, the browsers the View menu offers, and
+        // this program's own name in its Help rows.
+        const NAMES: [&str; 30] = [
+            "ANSI", "UTF-8", "UTF-8-BOM", "UTF-16 BE BOM", "UTF-16 LE BOM", "KOI8-R", "KOI8-U",
+            "TIS-620", "OEM-US : CP437", "MD5", "SHA-1", "SHA-256", "SHA-512", "IE", "Firefox",
+            "Chrome", "Explorer", "System", "Playground", "Post-It",
+            "Neko++ Home", "Neko++ Issues", "Neko++ License (GPLv3)",
+            "Neko++ Community (LinkedIn)", "Neko++ Online User Manual",
+            "Notepad++ User Defined Languages Collection", "Debug Info...",
+            // The three line endings every catalog writes the same way, because
+            // they name a platform's convention rather than a thing to word.
+            "Windows (CR LF)", "Unix (LF)", "Macintosh (CR)",
+        ];
+        if NAMES.contains(&label) {
+            return true;
+        }
+        let named = ["ISO 8859-", "OEM ", "Windows-125", "Neko++ "];
+        if named.iter().any(|prefix| label.starts_with(prefix)) {
+            return true;
+        }
         nn_core::LANGS.iter().any(|lang| lang.name == label)
     }
 
