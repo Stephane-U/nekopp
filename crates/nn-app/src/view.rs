@@ -1003,32 +1003,12 @@ impl EditorView {
         self.metrics.line_height
     }
 
-    /// Steps the font size by `steps` notches, or restores the default when
-    /// `steps` is 0.
-    ///
-    /// Every cached shape is thrown away: the metrics changed, so a cached
-    /// buffer would draw at the wrong size.
-    pub fn zoom(&mut self, font_system: &mut FontSystem, steps: i32) {
-        const BASE: f32 = 15.0;
-        const STEP: f32 = 1.0;
-        let size = if steps == 0 {
-            BASE
-        } else {
-            (self.metrics.font_size + steps as f32 * STEP).clamp(8.0, 40.0)
-        };
-        if (size - self.metrics.font_size).abs() < f32::EPSILON {
-            return;
-        }
-        self.metrics = Metrics::new(size, (size * 4.0 / 3.0).round());
-        self.char_width = measure_char_width(font_system, self.metrics, self.family);
-        self.cache = LineCache::new(self.metrics, self.family, self.tab_width);
-        self.numbers.clear();
-    }
-
     /// Sets the font size in pixels, clamped to what the dialog offers.
     ///
-    /// Unlike `zoom`, this is absolute: the preferences dialog shows a number,
-    /// and a number has to mean the same thing every time it is applied.
+    /// Absolute, because the number in Preferences is what the wheel writes too:
+    /// a zoom that stepped a size of its own would be a second number beside the
+    /// one the dialog shows, and the two would drift. The step and its ends live
+    /// with the setting, in `nn_shared::settings`.
     pub fn set_font_size(&mut self, font_system: &mut FontSystem, size: f32) {
         let size = size.clamp(crate::settings::MIN_FONT_SIZE, crate::settings::MAX_FONT_SIZE);
         if (size - self.metrics.font_size).abs() < f32::EPSILON {

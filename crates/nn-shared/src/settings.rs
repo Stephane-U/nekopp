@@ -124,6 +124,13 @@ impl TabLayout {
     }
 }
 
+/// The size the document is drawn at when nothing says otherwise.
+///
+/// Named rather than repeated: the Preferences row, the default and
+/// `Restore Default Zoom` all mean this number, and three fifteens in three
+/// files are how they end up disagreeing.
+pub const DEFAULT_FONT_SIZE: f32 = 15.0;
+
 /// The smallest and largest font size the preferences dialog offers.
 pub const MIN_FONT_SIZE: f32 = 8.0;
 pub const MAX_FONT_SIZE: f32 = 40.0;
@@ -1651,7 +1658,7 @@ impl Default for Settings {
             doc_list_columns: vec![Column::Name],
             doc_list_sort: Sort::default(),
             tone: Tone::Black,
-            font_size: 15.0,
+            font_size: DEFAULT_FONT_SIZE,
             ui_scale: 0.0,
             tab_width: 4,
             indent_using: IndentUsing::Space,

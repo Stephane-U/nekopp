@@ -15064,19 +15064,34 @@ impl State {
     }
 
     /// Steps the font size by `steps` notches, or resets it when `steps` is 0.
+    ///
+    /// The row in Preferences and the wheel write the same number: the size the
+    /// dialog shows is the size the document keeps, and a zoom survives the
+    /// restart that a setting survives. The number is pixels at scale 1, which
+    /// is what the row says, so a display that asks for 2 draws it twice as big
+    /// without the file recording 30 where the reader typed 15.
+    ///
+    /// "Synchronize Across Views" keeps its meaning: with it on the other pane
+    /// is set to the same size, with it off it keeps the size it had.
     fn zoom(&mut self, steps: i32) {
+        let before = self.settings.font_size;
+        let next = zoomed(before, steps);
+        let scale = ui_scale(&self.settings, self.window.scale_factor());
+        let drawn = (next * scale).round();
         let font_system = self.renderer.font_system();
-        self.view.zoom(font_system, steps);
-        // "Synchronize Across Views" is about the two panes showing the same
-        // thing at the same size, so the other one takes the same step rather
-        // than being set to the same absolute size: the two may have started
-        // apart, and a step keeps whatever relationship they had.
+        let moved = (next - before).abs() > f32::EPSILON;
+        self.settings.font_size = next;
+        self.view.set_font_size(font_system, drawn);
         if self.settings.zoom_sync {
             if let Some(other) = &mut self.other {
-                other.view.zoom(font_system, steps);
+                other.view.set_font_size(font_system, drawn);
             }
         }
+        if moved {
+            self.settings.save();
+        }
         self.resize_view();
+        self.window.request_redraw();
     }
 
     /// Copies the focused pane's scroll to the other one, when the user asked
@@ -17635,6 +17650,22 @@ fn ui_scale(settings: &Settings, display: f64) -> f32 {
     }
 }
 
+/// The font size a zoom step from `size` lands on, in pixels at scale 1.
+///
+/// The same arithmetic the `Font Size` row does, because it is the same number:
+/// a wheel and a row that rounded differently would drift apart by a pixel a
+/// click. `steps` of zero is `Restore Default Zoom`, which is the default the
+/// settings start from rather than a fifteen written here.
+fn zoomed(size: f32, steps: i32) -> f32 {
+    if steps == 0 {
+        return nn_shared::settings::DEFAULT_FONT_SIZE;
+    }
+    (size + steps as f32).clamp(
+        nn_shared::settings::MIN_FONT_SIZE,
+        nn_shared::settings::MAX_FONT_SIZE,
+    )
+}
+
 /// Scans the fonts and measures the editor font.
 fn load_fonts() -> LoadedFonts {
     let mut font_system = nn_app::fonts::font_system();
@@ -17872,6 +17903,30 @@ fn tab_tip(doc: &nn_core::Document) -> Option<String> {
 #[cfg(test)]
 mod pages {
     use super::*;
+
+    /// The wheel and the row are one number: a step is a pixel, the ends are
+    /// the row's ends, and `Restore Default Zoom` is the default the settings
+    /// start from rather than a number typed twice.
+    #[test]
+    fn a_zoom_step_is_one_pixel_between_the_row_s_ends() {
+        assert_eq!(zoomed(15.0, 1), 16.0);
+        assert_eq!(zoomed(15.0, -1), 14.0);
+        assert_eq!(zoomed(15.0, 5), 20.0);
+        assert_eq!(
+            zoomed(nn_shared::settings::MAX_FONT_SIZE, 1),
+            nn_shared::settings::MAX_FONT_SIZE
+        );
+        assert_eq!(
+            zoomed(nn_shared::settings::MIN_FONT_SIZE, -1),
+            nn_shared::settings::MIN_FONT_SIZE
+        );
+        assert_eq!(zoomed(22.0, 0), nn_shared::settings::DEFAULT_FONT_SIZE);
+        assert_eq!(
+            zoomed(nn_shared::settings::DEFAULT_FONT_SIZE, 0),
+            Settings::default().font_size,
+            "a reset lands somewhere other than the size a fresh install draws at"
+        );
+    }
 
     /// A file long enough that colouring it whole is the thing being avoided.
     fn source(lines: usize) -> String {
