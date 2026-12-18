@@ -1,3 +1,16 @@
+npp (0.14.5-1) unstable; urgency=medium
+
+  * A sweep of the rows that still read English: 123 of them across 44 files,
+    of which thirty-two were leftovers and are translated now -- the whole
+    Kurdish search dialog, UPPERCASE and lowercase in Irish and Zulu, Wrap
+    around in Friulian, Playback in Occitan, Baltic in Vietnamese, Project
+    Panels in Lao, Folder: in Polish and Serbian, Zoom Out in Azerbaijani,
+    Regular expression in Arabic, and Up and Down in six Indian scripts. The
+    rest were the language's own word and stayed.
+  * Two rows the sweep made identical to their twin, both Zoom, are collapsed.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Fri, 18 Dec 2026 03:10:00 +0100
+
 npp (0.14.4-1) unstable; urgency=medium
 
   * Every bundled language now translates the whole window, not only the menu
