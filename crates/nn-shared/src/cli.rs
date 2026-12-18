@@ -59,6 +59,11 @@ pub struct Args {
     pub version: bool,
     /// Skip the hardware adapter and use the software rasterizer.
     pub software: bool,
+    /// Print which scripts this machine can draw and exit.
+    ///
+    /// The answer to "why is my Hindi a row of boxes" without a screenshot: one
+    /// line per script, and the package that would fix a missing one.
+    pub check_fonts: bool,
     /// One API call to send to the running editor and print the answer of.
     ///
     /// A call is not a launch: a process that carries one hands it to the window
@@ -244,6 +249,7 @@ const SWITCHES: &[(char, &str, &str)] = &[
     ('\0', "udl", "highlight with this user-defined language"),
     ('\0', "full-read-only", "open every document this run opens read-only"),
     ('\0', "quick-print", "print the document in front and exit"),
+    ('\0', "check-fonts", "print which scripts this machine can draw and exit"),
     ('\0', "no-plugin", "read no plugin for this run"),
     (
         '\0',
@@ -456,6 +462,7 @@ where
                 "help" => out.help = true,
                 "version" => out.version = true,
                 "software" => out.software = true,
+                "check-fonts" => out.check_fonts = true,
                 "call" => out.call = Some(text(name, inline, &mut rest)?),
                 "rest" => {
                     out.rest = true;
@@ -855,6 +862,14 @@ mod tests {
         // Off by default: the hardware path is the one that should be taken
         // without being asked for.
         assert!(!args(&[]).software);
+    }
+
+    #[test]
+    fn check_fonts_is_a_switch_that_opens_no_window() {
+        let a = args(&["--check-fonts"]);
+        assert!(a.check_fonts);
+        assert!(a.files.is_empty(), "--check-fonts is not a file");
+        assert!(!a.check_fonts || !args(&[]).check_fonts);
     }
 
     #[test]

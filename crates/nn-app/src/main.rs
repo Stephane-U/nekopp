@@ -13949,8 +13949,17 @@ impl State {
             [first, .., last] => format!("{first} and {last} among others"),
             [] => return,
         };
+        // The package rather than a guess at one: `fonts-noto-cjk` answers Han
+        // and Kana, `fonts-noto-core` answers the rest, and a reader who is told
+        // one name can act on it.
+        let packages = nn_app::fonts::missing_packages(self.renderer.font_system());
+        let aim = match packages.as_slice() {
+            [] => String::new(),
+            [one] => format!(" -- install {one}"),
+            many => format!(" -- install {}", many.join(" ")),
+        };
         self.status.set_message(Some(format!(
-            "{names}: no font on this machine draws it -- install the Noto CJK fonts"
+            "{names}: no font on this machine draws it{aim}"
         )));
     }
 
@@ -17438,6 +17447,13 @@ fn main() {
     }
     if args.version {
         println!("{}", nn_app::version::label());
+        return;
+    }
+    // Before the GPU is opened, because the question is about fonts and a
+    // machine whose drivers are the problem still gets its answer.
+    if args.check_fonts {
+        let mut font_system = nn_app::fonts::font_system();
+        print!("{}", nn_app::fonts::report(&mut font_system));
         return;
     }
     // A call is not a launch. It needs the window that is already running, it

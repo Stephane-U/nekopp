@@ -116,6 +116,14 @@ fn main() {
         }
         return;
     }
+    if args.check_fonts {
+        // The terminal draws with its own font and this program cannot see it,
+        // let alone measure it: the honest answer is the one line below rather
+        // than the graphics build's table, which would be about faces nothing
+        // here draws with.
+        println!("npp-tui draws with the terminal's font; --check-fonts is about the window");
+        return;
+    }
 
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {

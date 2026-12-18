@@ -47,16 +47,59 @@ use cosmic_text::{fontdb, Attrs, Buffer, Family, FontSystem, Metrics};
 /// Hangul, as described above.
 const HANGUL: &[u8] = include_bytes!("../assets/NekoHangul-Regular.ttf");
 
+/// One script the program draws, a word of it, and what would fix a machine
+/// that cannot.
+///
+/// The names are scripts rather than languages, because a missing face is about
+/// a script: Devanagari answers for Hindi, Marathi and Nepali at once, and the
+/// reader who gets the message is looking for a package, not a language list.
+pub struct Sample {
+    pub script: &'static str,
+    pub text: &'static str,
+    /// The Debian package that carries a face for it, or `None` when the
+    /// program brings one with it.
+    pub package: Option<&'static str>,
+}
+
 /// The scripts this program translates into, each with a sample of itself.
 ///
-/// The order is the one the status bar names them in. A script here and not in
-/// the fonts is a page of boxes, so the two lists are the promise and the
-/// answer; [`missing_scripts`] is what compares them.
-pub const SAMPLES: &[(&str, &str)] = &[
-    ("Chinese", "你好"),
-    ("Japanese", "こんにちは"),
-    ("Korean", "한글"),
+/// A script here and not in the fonts is a page of boxes, so the two lists are
+/// the promise and the answer; [`missing_scripts`] is what compares them. Every
+/// one of the ninety-four catalogues is covered by this list: Latin for the
+/// thirty-odd that share it, Cyrillic for the twelve that write in it, and one
+/// entry per script for the rest.
+///
+/// Traditional Mongolian is deliberately absent: the one catalogue that is
+/// Mongolian is written in Cyrillic, so a machine without a Mongolian face can
+/// still draw every word the program ships.
+pub const SAMPLES: &[Sample] = &[
+    Sample { script: "Latin", text: "Aa", package: None },
+    Sample { script: "Greek", text: "Ελληνικά", package: Some(NOTO) },
+    Sample { script: "Cyrillic", text: "Кириллица", package: Some(NOTO) },
+    Sample { script: "Hebrew", text: "עברית", package: Some(NOTO) },
+    Sample { script: "Arabic", text: "العربية", package: Some(NOTO) },
+    Sample { script: "Devanagari", text: "देवनागरी", package: Some(NOTO) },
+    Sample { script: "Bengali", text: "বাংলা", package: Some(NOTO) },
+    Sample { script: "Gurmukhi", text: "ਪੰਜਾਬੀ", package: Some(NOTO) },
+    Sample { script: "Gujarati", text: "ગુજરાતી", package: Some(NOTO) },
+    Sample { script: "Tamil", text: "தமிழ்", package: Some(NOTO) },
+    Sample { script: "Telugu", text: "తెలుగు", package: Some(NOTO) },
+    Sample { script: "Kannada", text: "ಕನ್ನಡ", package: Some(NOTO) },
+    Sample { script: "Malayalam", text: "മലയാളം", package: Some(NOTO) },
+    Sample { script: "Sinhala", text: "සිංහල", package: Some(NOTO) },
+    Sample { script: "Thai", text: "ไทย", package: Some(NOTO) },
+    Sample { script: "Lao", text: "ລາວ", package: Some(NOTO) },
+    Sample { script: "Georgian", text: "ქართული", package: Some(NOTO) },
+    Sample { script: "Han", text: "你好", package: Some(NOTO_CJK) },
+    Sample { script: "Kana", text: "こんにちは", package: Some(NOTO_CJK) },
+    Sample { script: "Hangul", text: "한글", package: None },
 ];
+
+/// The package that carries most of the scripts: Noto's own set.
+const NOTO: &str = "fonts-noto-core";
+
+/// The package that carries Han and Kana.
+const NOTO_CJK: &str = "fonts-noto-cjk";
 
 /// Creates a font system that knows the fonts this program brings.
 ///
@@ -97,17 +140,65 @@ pub fn draws(font_system: &mut FontSystem, text: &str) -> bool {
 
 /// The scripts in [`SAMPLES`] that no face on this machine can draw.
 ///
-/// Chinese and Japanese have the exposure Korean had before the bundled face:
-/// they come from whatever Noto CJK the distribution installed, and a machine
-/// without it draws a page of boxes that reads as a broken file. A program may
-/// not install a package, so it says what is missing instead -- the window
-/// answers a name with a sentence, and the status bar carries it at startup.
+/// A script here has the exposure Korean had before the bundled face: Han and
+/// Kana come from whatever Noto CJK the distribution installed, Devanagari and
+/// its neighbours from Noto's own set, and a machine without them draws a page
+/// of boxes that reads as a broken file. A program may not install a package, so
+/// it says what is missing instead -- the window answers a name with a sentence,
+/// the status bar carries it at startup, and `--check-fonts` prints the table.
 pub fn missing_scripts(font_system: &mut FontSystem) -> Vec<&'static str> {
     SAMPLES
         .iter()
-        .filter(|(_, sample)| !draws(font_system, sample))
-        .map(|(name, _)| *name)
+        .filter(|sample| !draws(font_system, sample.text))
+        .map(|sample| sample.script)
         .collect()
+}
+
+/// The packages that would answer what is missing, without repeats.
+///
+/// The order is the one the scripts appear in, so the message reads down the
+/// list rather than alphabetically across it. A script the program brings a face
+/// for -- Hangul, Latin -- never appears here, because no package would help.
+pub fn missing_packages(font_system: &mut FontSystem) -> Vec<&'static str> {
+    let mut packages: Vec<&'static str> = Vec::new();
+    for sample in SAMPLES {
+        if draws(font_system, sample.text) {
+            continue;
+        }
+        if let Some(package) = sample.package {
+            if !packages.contains(&package) {
+                packages.push(package);
+            }
+        }
+    }
+    packages
+}
+
+/// The table `--check-fonts` prints: one line per script, drawn or not.
+///
+/// Written for a support question rather than for a reader of the manual: the
+/// answer to "why is my Hindi a row of boxes" is one command, and the line that
+/// says `missing` carries the package that fixes it.
+pub fn report(font_system: &mut FontSystem) -> String {
+    let mut out = String::new();
+    out.push_str("script       state\n");
+    for sample in SAMPLES {
+        let drawn = draws(font_system, sample.text);
+        let state = match (drawn, sample.package) {
+            (true, _) => "drawn".to_string(),
+            (false, Some(package)) => format!("missing -- install {package}"),
+            (false, None) => "missing -- the bundled face did not load".to_string(),
+        };
+        out.push_str(&format!("{:<11}  {state}\n", sample.script));
+    }
+    let missing = missing_packages(font_system);
+    if missing.is_empty() {
+        out.push_str(&format!("\nall {} scripts drawn\n", SAMPLES.len()));
+    } else {
+        out.push_str(&format!("\ninstall {}", missing.join(" ")));
+        out.push('\n');
+    }
+    out
 }
 
 /// Every family this machine has at least one face for, sorted, without repeats.
@@ -239,27 +330,84 @@ mod tests {
     fn every_claimed_script_is_reported_only_when_it_has_no_face() {
         let mut font_system = font_system();
         let missing = missing_scripts(&mut font_system);
-        for (name, sample) in SAMPLES {
+        for sample in SAMPLES {
             assert_eq!(
-                missing.contains(name),
-                !draws(&mut font_system, sample),
-                "{name} and the shaping disagree about whether it can be drawn"
+                missing.contains(&sample.script),
+                !draws(&mut font_system, sample.text),
+                "{} and the shaping disagree about whether it can be drawn",
+                sample.script
             );
         }
         assert!(
-            !missing.contains(&"Korean"),
+            !missing.contains(&"Hangul"),
             "the bundled Hangul face was not found: a Korean file is boxes here"
+        );
+        assert!(
+            !missing.contains(&"Latin"),
+            "no face on this machine draws Latin"
+        );
+    }
+
+    #[test]
+    fn the_table_names_a_package_for_every_script_it_can_fix() {
+        // Every script the program ships a translation in is either drawn by a
+        // face the program brings, or answered by a package name. A script with
+        // neither is a page of boxes and no advice.
+        for sample in SAMPLES {
+            if sample.package.is_none() {
+                assert!(
+                    matches!(sample.script, "Latin" | "Hangul"),
+                    "{} has no package and no bundled face",
+                    sample.script
+                );
+            }
+        }
+        let missing = missing_packages(&mut bundled_only());
+        assert!(
+            missing.contains(&NOTO_CJK) || missing.contains(&NOTO),
+            "a machine with one face has nothing to install"
+        );
+    }
+
+    #[test]
+    fn the_report_lists_every_script_and_what_to_install() {
+        let mut font_system = bundled_only();
+        let report = report(&mut font_system);
+        for sample in SAMPLES {
+            assert!(
+                report.contains(sample.script),
+                "the table does not mention {}",
+                sample.script
+            );
+        }
+        assert!(report.contains("drawn"), "the table has no drawn line");
+        assert!(
+            report.contains("fonts-noto-cjk"),
+            "the table does not say what would fix Han"
+        );
+        assert!(
+            report.contains(&format!("missing -- install {NOTO}")),
+            "the table does not name the package for the scripts it can fix"
         );
     }
 
     #[test]
     fn a_machine_with_one_face_has_the_other_scripts_named() {
-        // Nothing but the bundled face: Korean is drawn, and the two scripts
-        // that come from an installed Noto CJK are not.
+        // Nothing but the bundled face: Hangul and Latin are drawn, and the
+        // scripts that come from an installed Noto are not.
         let mut font_system = bundled_only();
         let missing = missing_scripts(&mut font_system);
-        assert_eq!(missing, vec!["Chinese", "Japanese"]);
-        assert!(draws(&mut font_system, SAMPLES[2].1));
+        assert!(!missing.contains(&"Hangul"));
+        assert!(!missing.contains(&"Latin"));
+        assert!(
+            missing.contains(&"Kana"),
+            "a machine with one face draws Japanese"
+        );
+        let hangul = SAMPLES
+            .iter()
+            .find(|sample| sample.script == "Hangul")
+            .expect("a Hangul sample");
+        assert!(draws(&mut font_system, hangul.text));
     }
 
     #[test]
