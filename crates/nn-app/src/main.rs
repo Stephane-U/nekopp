@@ -10451,6 +10451,23 @@ impl State {
         if (y as f32) < self.strip_band().1 {
             return;
         }
+        // The workspace tree is a file list, and a file list answers a right
+        // click with its own menu: the row under the pointer is selected first,
+        // so the reader sees what the menu is about, and the rows are the three
+        // things a left click cannot do there. Everything else in the panel keeps
+        // its left-click behaviour and offers nothing here.
+        if let Some(area) = self.panel_content(Panel::Folder) {
+            if area.contains(x as f32, y as f32) {
+                let line_height = self.view.line_height();
+                if let Some(row) = self.folder.row_at(y as f32, area, line_height) {
+                    self.folder.select(row);
+                }
+                let entries = context::folder_entries();
+                self.context.show(x as f32, y as f32, entries);
+                self.window.request_redraw();
+                return;
+            }
+        }
         // Only the text area has an editing menu. The gutter, the minimap and
         // the panels keep their left-click behaviour and offer nothing here.
         if (x as f32) < self.view.text_left() || (x as f32) >= self.view.text_right() {
@@ -13385,9 +13402,24 @@ impl State {
         self.window.request_redraw();
     }
 
-    /// Adds the active document's directory to the active project.
+    /// Adds a root to the active project.
+    ///
+    /// The folder the workspace tree is looking at when that panel is up -- the
+    /// row that says which folder is on show -- and the document's own directory
+    /// when it is not, which is the answer `Folder as Workspace` opens with. The
+    /// tree's row is the one the reader pointed at, so it is the one the menu
+    /// under the pointer means.
     fn add_project_root(&mut self) {
-        let root = self.workspace_root();
+        let root = match self.folder.is_open() {
+            true => self
+                .folder
+                .tree()
+                .rows()
+                .first()
+                .map(|entry| entry.path.clone())
+                .unwrap_or_else(|| self.workspace_root()),
+            false => self.workspace_root(),
+        };
         if self.projects.projects.is_empty() {
             self.projects.add("Project 1");
         }

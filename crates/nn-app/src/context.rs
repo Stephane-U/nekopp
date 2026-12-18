@@ -192,6 +192,24 @@ pub fn divider_entries(split: Split) -> Vec<Entry> {
     }
 }
 
+/// The rows a right-click in the workspace tree offers.
+///
+/// The tree had no menu at all, which left two of its own commands with no way
+/// in: adding the tree's root to a project, and rescanning the folder after
+/// something outside the window changed it. Both were reachable from no menu, no
+/// chord and no button -- the chordless half of the audit in Pass 493.
+///
+/// The rows are the three things a file list asks for that a left click cannot
+/// do: search inside it, add it to a project, and look at it again. Opening a
+/// file and opening a folder stay left clicks, which is where they belong.
+pub fn folder_entries() -> Vec<Entry> {
+    vec![
+        Entry::item("Find in Projects...", Action::FindInProjects, true),
+        Entry::item("Add Project Root", Action::AddProjectRoot, true),
+        Entry::item("Refresh", Action::RefreshFolder, true),
+    ]
+}
+
 /// A floating list of commands, opened at the pointer.
 pub struct ContextMenu {
     entries: Vec<Entry>,
@@ -692,6 +710,24 @@ mod tests {
         // is a fact about the carets and not about the selection.
         assert_eq!(enabled(&entries, "Remove Caret Above"), Some(true));
         assert_eq!(enabled(&entries, "Remove Caret Below"), Some(true));
+    }
+
+    #[test]
+    fn the_workspace_tree_offers_the_three_rows_a_click_cannot() {
+        let entries = folder_entries();
+        let actions: Vec<Action> = entries
+            .iter()
+            .filter_map(|entry| match entry {
+                Entry::Item { action, enabled, .. } => Some(*action).filter(|_| *enabled),
+                Entry::Separator => None,
+            })
+            .collect();
+        // The two commands that had no way in at all, and the search that belongs
+        // to the tree it is looking in.
+        assert_eq!(
+            actions,
+            [Action::FindInProjects, Action::AddProjectRoot, Action::RefreshFolder]
+        );
     }
 
     #[test]
