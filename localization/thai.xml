@@ -628,6 +628,9 @@
                 <Item id="shortcuts.xml:" name="ไฟล์ shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="กำลังวาดด้วยซอฟต์แวร์ เฟรมเรตจะช้าลง"/>
                 <Item id="the document" name="เอกสารนี้"/>
+                <Item id="Font Family" name="ตระกูลตัวอักษร"/>
+                <Item id="Interface Font Size" name="ขนาดตัวอักษรของอินเทอร์เฟซ"/>
+                <Item id="Ligatures" name="อักษรเชื่อม"/>
             </Main>
         </Menu>
     </Native-Langue>

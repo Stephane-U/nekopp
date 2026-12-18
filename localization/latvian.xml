@@ -629,6 +629,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="programmatūras attēlošana, gaidiet zemāku kadru ātrumu"/>
                 <Item id="the document" name="dokuments"/>
+                <Item id="Font Family" name="Fonta saime"/>
+                <Item id="Interface Font Size" name="Saskarnes fonta lielums"/>
+                <Item id="Ligatures" name="Ligatūras"/>
             </Main>
         </Menu>
     </Native-Langue>

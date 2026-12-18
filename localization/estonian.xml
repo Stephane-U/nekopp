@@ -630,6 +630,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="tarkvaraline joonistamine, oodata aeglasemat kaadrisagedust"/>
                 <Item id="the document" name="dokument"/>
+                <Item id="Font Family" name="Kirjatüüp"/>
+                <Item id="Interface Font Size" name="Kasutajaliidese kirja suurus"/>
+                <Item id="Ligatures" name="Ligatuurid"/>
             </Main>
         </Menu>
     </Native-Langue>

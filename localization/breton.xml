@@ -627,6 +627,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="tresadur meziantel, gortoz ur feur framoù gorrekaet"/>
                 <Item id="the document" name="an teuliad"/>
+                <Item id="Font Family" name="Familh an nodrezh"/>
+                <Item id="Interface Font Size" name="Ment an nodrezh en etrewezh"/>
+                <Item id="Ligatures" name="Lizherennoù stag"/>
             </Main>
         </Menu>
     </Native-Langue>

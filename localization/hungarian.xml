@@ -635,6 +635,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="szoftveres renderelés, lassabb képkockasebesség várható"/>
                 <Item id="the document" name="a dokumentum"/>
+                <Item id="Font Family" name="Betűcsalád"/>
+                <Item id="Interface Font Size" name="Felület betűmérete"/>
+                <Item id="Ligatures" name="Ligatúrák"/>
             </Main>
         </Menu>
     </Native-Langue>

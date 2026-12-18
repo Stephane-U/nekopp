@@ -629,6 +629,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="ಸಾಫ್ಟ್‌ವೇರ್ ರೆಂಡರಿಂಗ್, ಫ್ರೇಮ್ ದರ ನಿಧಾನವಾಗಿರುತ್ತದೆ"/>
                 <Item id="the document" name="ದಾಖಲೆ"/>
+                <Item id="Font Family" name="ಫಾಂಟ್ ಕುಟುಂಬ"/>
+                <Item id="Interface Font Size" name="ಇಂಟರ್ಫೇಸ್ ಫಾಂಟ್ ಗಾತ್ರ"/>
+                <Item id="Ligatures" name="ಸಂಯುಕ್ತಾಕ್ಷರಗಳು"/>
             </Main>
         </Menu>
     </Native-Langue>

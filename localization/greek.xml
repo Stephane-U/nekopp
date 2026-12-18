@@ -722,6 +722,9 @@
                 <Item id="Cyan" name="Κυανό"/>
                 <Item id="Olive" name="Ελιά"/>
                 <Item id="Customized" name="Προσαρμοσμένο"/>
+                <Item id="Font Family" name="Οικογένεια γραμματοσειράς"/>
+                <Item id="Interface Font Size" name="Μέγεθος γραμματοσειράς διεπαφής"/>
+                <Item id="Ligatures" name="Λιγάτουρες"/>
             </Main>
         </Menu>
     </Native-Langue>

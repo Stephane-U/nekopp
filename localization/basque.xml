@@ -628,6 +628,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="software bidezko marrazketa, koadro-maiztasun motelagoa espero"/>
                 <Item id="the document" name="dokumentua"/>
+                <Item id="Font Family" name="Letra-familia"/>
+                <Item id="Interface Font Size" name="Interfazearen letra-tamaina"/>
+                <Item id="Ligatures" name="Ligadurak"/>
             </Main>
         </Menu>
     </Native-Langue>

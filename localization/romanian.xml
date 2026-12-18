@@ -721,6 +721,9 @@
                 <Item id="Cyan" name="Cian"/>
                 <Item id="Olive" name="Oliv"/>
                 <Item id="Customized" name="Personalizat"/>
+                <Item id="Font Family" name="Familia de fonturi"/>
+                <Item id="Interface Font Size" name="Mărimea caracterelor interfeței"/>
+                <Item id="Ligatures" name="Ligaturi"/>
             </Main>
         </Menu>
     </Native-Langue>

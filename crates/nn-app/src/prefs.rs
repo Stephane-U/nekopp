@@ -231,6 +231,14 @@ pub struct Preferences {
     /// pairs. The first entry is always English, spelled `("", "English")`, so
     /// the row has a value even when nothing is installed.
     languages: Vec<(String, String)>,
+    /// The families the `Font Family` row walks: `Monospace` first, then the
+    /// monospaced faces this machine has.
+    ///
+    /// Read from the font database when the dialog is first prepared, because
+    /// the list is a fact about the machine rather than a value in the settings,
+    /// and the dialog is built before a font system is in hand. Empty until
+    /// then; the row shows `Monospace` on its own if it is never filled.
+    faces: Vec<String>,
     /// The language of the document in front, which the two per-language rows
     /// are about. `None` when that document has no named language.
     language: Option<String>,
@@ -300,6 +308,7 @@ impl Preferences {
             search: String::new(),
             settings: Settings::default(),
             languages: vec![(String::new(), "English".to_string())],
+            faces: vec![nn_shared::settings::MONOSPACE.to_string()],
             language: None,
             picker: None,
             catalog: None,
@@ -507,6 +516,31 @@ impl Preferences {
             Row::Language => {
                 let entries = self.language_entries();
                 (entries, 0)
+            }
+            // The faces this machine has, `Monospace` first: the index into
+            // `faces` is what `set_choice` writes, so the list and the setting
+            // address the same entries.
+            Row::FontFamily => {
+                let entries: Vec<Entry> = self
+                    .faces
+                    .iter()
+                    .enumerate()
+                    .map(|(index, label)| Entry::Choice {
+                        label: label.clone(),
+                        index,
+                    })
+                    .collect();
+                let chosen = self
+                    .settings
+                    .font_family
+                    .as_deref()
+                    .unwrap_or(nn_shared::settings::MONOSPACE);
+                let at = self
+                    .faces
+                    .iter()
+                    .position(|face| face.eq_ignore_ascii_case(chosen))
+                    .unwrap_or(0);
+                (entries, at)
             }
             // The three New Document rows are one plain list each, in the order
             // the shared module answers for: the label comes from there, so the
@@ -761,6 +795,16 @@ impl Preferences {
                         Some(file.clone())
                     };
                 }
+                None => return false,
+            },
+            Row::FontFamily => match self.faces.get(index) {
+                // The alias is the absence of a choice, not a family with that
+                // name: writing `Monospace` into the file would ask a second
+                // machine for a face it may well not have.
+                Some(name) if name == nn_shared::settings::MONOSPACE => {
+                    self.settings.font_family = None;
+                }
+                Some(name) => self.settings.font_family = Some(name.clone()),
                 None => return false,
             },
             Row::NewEol | Row::NewEncoding | Row::NewLanguage => {
@@ -1518,6 +1562,12 @@ impl Preferences {
         if !self.open {
             return;
         }
+        // Once, on the first frame the dialog is up: scanning the database is
+        // cheap but not free, and a machine's fonts do not change under a dialog
+        // that is open. A list of one means it has not been read yet.
+        if self.faces.len() == 1 {
+            self.faces = crate::fonts::monospaced(font_system);
+        }
         // The list a letter took away is shaped here, because this is the first
         // place with a font system in hand, and here is where its clock starts.
         if self.fade_pending {
@@ -2149,14 +2199,23 @@ mod tests {
         assert_eq!(rows, ROWS - 11);
 
         assert!(prefs.search_type("font"));
-        assert_eq!(prefs.rows_on_offer(), &[Row::FontSize]);
+        assert_eq!(
+            prefs.rows_on_offer(),
+            &[Row::FontSize, Row::FontFamily, Row::UiFontSize],
+            "the three font rows, in the order the list holds them"
+        );
         assert_eq!(prefs.selected(), Row::FontSize);
         assert_eq!(prefs.search(), Some("font"));
 
         // A name with a space in it needs the space, which is why the dialog
         // stops treating Space as Enter once a letter has been typed.
         prefs.search_type(" size");
-        assert_eq!(prefs.rows_on_offer(), &[Row::FontSize]);
+        // Two say `font size`, and the window's is one of them: the search is
+        // a substring of the label, not a word.
+        assert_eq!(
+            prefs.rows_on_offer(),
+            &[Row::FontSize, Row::UiFontSize]
+        );
         // Letters taken back put rows back: `fo` is in `From API File` too.
         for _ in 0..7 {
             assert!(prefs.search_backspace());
@@ -2362,7 +2421,9 @@ mod tests {
         prefs.search_type("font");
         let line = prefs.hint_line();
         let all = prefs.offered();
-        assert_eq!(line.trim_end(), format!("font  1/{all}"));
+        // Three rows spell `font`: the document's size and face, and the
+        // window's size.
+        assert_eq!(line.trim_end(), format!("font  3/{all}"));
         assert_eq!(line.chars().count(), prefs.hint().chars().count());
 
         // Nothing matched still says so, and the box keeps its line.
@@ -2602,6 +2663,69 @@ mod tests {
         assert!(prefs.adjust(1));
         assert!(!prefs.settings().volatile_find);
         assert_eq!(prefs.value(Row::VolatileFind), "Off");
+    }
+
+    #[test]
+    fn the_interface_size_row_steps_the_window_and_leaves_the_document_alone() {
+        let mut prefs = dialog();
+        open_full(&mut prefs);
+        let index = Row::ALL.iter().position(|r| *r == Row::UiFontSize).unwrap();
+        prefs.set_selected(index);
+        assert_eq!(prefs.value(Row::UiFontSize), "15");
+        assert!(prefs.adjust(1));
+        assert_eq!(prefs.settings().ui_font_size, 16.0);
+        assert_eq!(
+            prefs.settings().font_size,
+            nn_shared::settings::DEFAULT_FONT_SIZE,
+            "the window grew and the document did not"
+        );
+        // The ends hold, and they are the row's own: ten to twenty-four.
+        for _ in 0..20 {
+            prefs.adjust(1);
+        }
+        assert_eq!(
+            prefs.settings().ui_font_size,
+            nn_shared::settings::MAX_UI_FONT_SIZE
+        );
+        for _ in 0..40 {
+            prefs.adjust(-1);
+        }
+        assert_eq!(
+            prefs.settings().ui_font_size,
+            nn_shared::settings::MIN_UI_FONT_SIZE
+        );
+    }
+
+    #[test]
+    fn the_font_family_row_lists_the_faces_and_the_alias_is_no_choice() {
+        let mut prefs = dialog();
+        open_full(&mut prefs);
+        // The list is read when the dialog is first prepared, so a dialog that
+        // has not drawn yet offers only the alias.
+        assert_eq!(prefs.faces, vec![nn_shared::settings::MONOSPACE.to_string()]);
+        let index = Row::ALL.iter().position(|r| *r == Row::FontFamily).unwrap();
+        prefs.set_selected(index);
+        assert_eq!(prefs.value(Row::FontFamily), nn_shared::settings::MONOSPACE);
+        assert!(prefs.open_picker(), "the family row opens no list");
+        // Choosing the alias writes no family at all: it is the absence of a
+        // choice, not a face called `Monospace`.
+        prefs.picker_choose();
+        assert_eq!(prefs.settings().font_family, None);
+        // And a name from the list is written as it stands, the highlight
+        // previewing it before the Return that keeps it.
+        prefs.faces = vec![
+            nn_shared::settings::MONOSPACE.to_string(),
+            "DejaVu Sans Mono".to_string(),
+        ];
+        assert!(prefs.open_picker());
+        assert!(prefs.picker_move(1));
+        assert_eq!(
+            prefs.settings().font_family.as_deref(),
+            Some("DejaVu Sans Mono"),
+            "the highlight is a preview of the face"
+        );
+        prefs.picker_choose();
+        assert_eq!(prefs.value(Row::FontFamily), "DejaVu Sans Mono");
     }
 
     #[test]
@@ -3781,7 +3905,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_theme_the_language_and_the_new_document_rows_open_lists() {
+    fn only_the_theme_the_language_the_faces_and_the_new_document_rows_open_lists() {
         for row in Row::ALL {
             assert_eq!(
                 row.opens_picker(),
@@ -3789,6 +3913,7 @@ mod tests {
                     row,
                     Row::Theme
                         | Row::Language
+                        | Row::FontFamily
                         | Row::NewEol
                         | Row::NewEncoding
                         | Row::NewLanguage

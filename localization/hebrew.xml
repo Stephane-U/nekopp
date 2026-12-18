@@ -725,6 +725,9 @@
                 <Item id="Cyan" name="ציאן"/>
                 <Item id="Olive" name="זית"/>
                 <Item id="Customized" name="מותאם אישית"/>
+                <Item id="Font Family" name="משפחת גופן"/>
+                <Item id="Interface Font Size" name="גודל גופן ממשק"/>
+                <Item id="Ligatures" name="ליגטורות"/>
             </Main>
         </Menu>
     </Native-Langue>

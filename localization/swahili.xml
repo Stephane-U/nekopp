@@ -653,6 +653,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="uchoraji wa programu, tarajia kasi ndogo ya fremu"/>
                 <Item id="the document" name="hati"/>
+                <Item id="Font Family" name="Familia ya Fonti"/>
+                <Item id="Interface Font Size" name="Ukubwa wa Fonti ya Kiolesura"/>
+                <Item id="Ligatures" name="Ligatura"/>
             </Main>
         </Menu>
     </Native-Langue>

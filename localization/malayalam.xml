@@ -635,6 +635,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="സോഫ്റ്റ്വെയർ റെൻഡറിംഗ്, കുറഞ്ഞ ഫ്രെയിം നിരക്ക് പ്രതീക്ഷിക്കുക"/>
                 <Item id="the document" name="ഡോക്യുമെന്റ്"/>
+                <Item id="Font Family" name="ഫോണ്ട് കുടുംബം"/>
+                <Item id="Interface Font Size" name="ഇന്റർഫേസ് ഫോണ്ട് വലുപ്പം"/>
+                <Item id="Ligatures" name="ലിഗച്ചറുകൾ"/>
             </Main>
         </Menu>
     </Native-Langue>

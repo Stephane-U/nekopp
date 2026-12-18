@@ -631,6 +631,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="softvérové vykresľovanie, očakávajte nižšiu snímkovú frekvenciu"/>
                 <Item id="the document" name="dokument"/>
+                <Item id="Font Family" name="Rodina písma"/>
+                <Item id="Interface Font Size" name="Veľkosť písma rozhrania"/>
+                <Item id="Ligatures" name="Ligatúry"/>
             </Main>
         </Menu>
     </Native-Langue>

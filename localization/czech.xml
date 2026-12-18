@@ -721,6 +721,9 @@
                 <Item id="Cyan" name="Tyrkysová"/>
                 <Item id="Olive" name="Olivová"/>
                 <Item id="Customized" name="Vlastní"/>
+                <Item id="Font Family" name="Rodina písma"/>
+                <Item id="Interface Font Size" name="Velikost písma rozhraní"/>
+                <Item id="Ligatures" name="Ligatury"/>
             </Main>
         </Menu>
     </Native-Langue>

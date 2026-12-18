@@ -62,7 +62,8 @@ use std::collections::HashMap;
 use std::ops::Range;
 
 use cosmic_text::{
-    Attrs, Buffer, Family, FontSystem, Metrics, Shaping, Style as Face, Weight,
+    Attrs, Buffer, Family, FeatureTag, FontFeatures, FontSystem, Metrics, Shaping,
+    Style as Face, Weight,
 };
 use glyphon::{TextArea, TextBounds};
 use nn_core::{Document, Editor, Style};
@@ -288,6 +289,24 @@ fn style_runs(styles: &[Style]) -> Vec<(usize, Style)> {
     runs
 }
 
+/// The font features a document is shaped with.
+///
+/// Off, an empty set: the shaper draws what the face draws by default, which is
+/// what an editor that does not offer the row looks like. On, the three features
+/// a programming face uses for its ligatures -- `liga`, `clig` and `calt` -- and
+/// nothing else: `dlig` and the stylistic sets are a typeface's party trick, and
+/// a `<->` that became one glyph is the kind of surprise a coding font has to be
+/// asked for twice.
+fn features(ligatures: bool) -> FontFeatures {
+    let mut set = FontFeatures::new();
+    if ligatures {
+        set.enable(FeatureTag::STANDARD_LIGATURES);
+        set.enable(FeatureTag::CONTEXTUAL_LIGATURES);
+        set.enable(FeatureTag::CONTEXTUAL_ALTERNATES);
+    }
+    set
+}
+
 /// Cuts `text` into one slice per run, each carrying its own colour and face.
 ///
 /// The face is the two attributes a shaper can be asked for -- bold and italic --
@@ -310,7 +329,12 @@ fn spans<'a>(
     runs: &[(usize, Style)],
     palette: &Palette,
     family: Family<'static>,
+    ligatures: bool,
 ) -> Vec<(&'a str, Attrs<'static>)> {
+    // One set of features for every run, built once: a face that has no ligature
+    // draws exactly as it did, and a face that has them draws them where the
+    // table asked for none in particular.
+    let features = features(ligatures);
     let mut out = Vec::with_capacity(runs.len());
     let mut chars = text.char_indices().peekable();
     let mut char_idx = 0usize;
@@ -333,7 +357,8 @@ fn spans<'a>(
             let face_family = palette.family(style).unwrap_or(family);
             let mut attrs = Attrs::new()
                 .family(face_family)
-                .color(palette.color(style).to_cosmic());
+                .color(palette.color(style).to_cosmic())
+                .font_features(features.clone());
             if attributes.bold {
                 attrs = attrs.weight(Weight::BOLD);
             }
@@ -432,6 +457,12 @@ struct LineCache {
     family: Family<'static>,
     /// How many columns a tab occupies.
     tab_width: u16,
+    /// Whether the document is shaped with its face's ligatures.
+    ///
+    /// Part of the key by construction: the cache is rebuilt when the row moves,
+    /// because a `->` shaped as two glyphs and the same text shaped as one are
+    /// the same line and different pictures.
+    ligatures: bool,
     /// The document revision the cache was last reconciled against.
     revision: u64,
     /// The document the cache was last reconciled against.
@@ -445,6 +476,7 @@ impl LineCache {
             metrics,
             family,
             tab_width,
+            ligatures: false,
             revision: u64::MAX,
             id: u64::MAX,
         }
@@ -502,7 +534,7 @@ impl LineCache {
             .family(self.family)
             .color(palette.theme.foreground.to_cosmic());
         buffer.set_rich_text(
-            spans(&text, &runs, palette, self.family),
+            spans(&text, &runs, palette, self.family, self.ligatures),
             &default,
             shaping_for(&text),
             None,
@@ -607,6 +639,9 @@ pub struct EditorView {
     numbers: HashMap<u32, Buffer>,
     metrics: Metrics,
     family: Family<'static>,
+    /// Whether the document is shaped with its face's ligatures. Off is what the
+    /// editor drew before the row existed.
+    ligatures: bool,
     theme: Theme,
     /// The colours the text is drawn in, which the theme alone cannot say.
     palette: Palette,
@@ -815,6 +850,7 @@ impl EditorView {
             numbers: HashMap::new(),
             metrics,
             family,
+            ligatures: false,
             theme,
             palette: Palette::new(theme),
             width: 800.0,
@@ -1003,6 +1039,66 @@ impl EditorView {
         self.metrics.line_height
     }
 
+    /// Draws the document in `name` from now on, or in the fontconfig alias
+    /// when it is `None`.
+    ///
+    /// Answers whether the name was found. A name nothing on this machine has is
+    /// not an error to refuse: the file that carried it may have come from
+    /// another machine, and a document drawn in the alias is worth more than one
+    /// that will not draw at all. The caller says so in the status bar.
+    ///
+    /// The character width is measured again, because it is what places the
+    /// caret and what a click is divided by: a view that kept the old width
+    /// would put the caret a fraction of a character away from the glyph.
+    pub fn set_family(&mut self, font_system: &mut FontSystem, name: Option<&str>) -> bool {
+        let (family, found) = match name {
+            None => (Family::Monospace, true),
+            Some(name) => match crate::fonts::family(font_system, name) {
+                Some(family) => (family, true),
+                None => (Family::Monospace, false),
+            },
+        };
+        if family != self.family {
+            self.family = family;
+            self.char_width = measure_char_width(font_system, self.metrics, self.family);
+            self.drop_shapes(self.tab_width);
+            self.numbers.clear();
+        }
+        found
+    }
+
+    /// The family the document is drawn in, for a status line that has to name
+    /// it.
+    pub fn family(&self) -> Family<'static> {
+        self.family
+    }
+
+    /// Drops every cached shape, at the metrics, family and tab width in hand.
+    ///
+    /// One place rather than five, so a row that changes how a line is shaped
+    /// cannot be added to four of them and forgotten in the fifth. The ligature
+    /// flag rides along for the same reason: it is part of what a cached shape
+    /// was shaped with, and a cache rebuilt without it would draw the old
+    /// features until the next scroll.
+    fn drop_shapes(&mut self, tab_width: u16) {
+        self.cache = LineCache::new(self.metrics, self.family, tab_width);
+        self.cache.ligatures = self.ligatures;
+        self.numbers.clear();
+    }
+
+    /// Whether the document is drawn with its face's ligatures.
+    ///
+    /// Off by default, and off is exactly what the editor drew before the row
+    /// existed. On is `liga`, `clig` and `calt`, so `->` in a programming face
+    /// becomes the arrow it was drawn to be.
+    pub fn set_ligatures(&mut self, ligatures: bool) {
+        if ligatures == self.ligatures {
+            return;
+        }
+        self.ligatures = ligatures;
+        self.drop_shapes(self.tab_width);
+    }
+
     /// Sets the font size in pixels, clamped to what the dialog offers.
     ///
     /// Absolute, because the number in Preferences is what the wheel writes too:
@@ -1016,7 +1112,7 @@ impl EditorView {
         }
         self.metrics = Metrics::new(size, (size * 4.0 / 3.0).round());
         self.char_width = measure_char_width(font_system, self.metrics, self.family);
-        self.cache = LineCache::new(self.metrics, self.family, self.tab_width);
+        self.drop_shapes(self.tab_width);
         self.numbers.clear();
     }
 
@@ -1043,7 +1139,7 @@ impl EditorView {
             return;
         }
         self.tab_width = width;
-        self.cache = LineCache::new(self.metrics, self.family, width);
+        self.drop_shapes(width);
         self.numbers.clear();
     }
 
@@ -1518,7 +1614,7 @@ impl EditorView {
         }
         self.theme = theme;
         self.palette = Palette::new(theme);
-        self.cache = LineCache::new(self.metrics, self.family, self.tab_width);
+        self.drop_shapes(self.tab_width);
         self.numbers.clear();
         self.minimap_mut().invalidate();
     }
@@ -1534,7 +1630,7 @@ impl EditorView {
             return;
         }
         self.palette = palette;
-        self.cache = LineCache::new(self.metrics, self.family, self.tab_width);
+        self.drop_shapes(self.tab_width);
         self.numbers.clear();
         self.minimap_mut().invalidate();
     }
@@ -2918,6 +3014,62 @@ mod tests {
     use crate::theme::Theme;
     use nn_core::style;
 
+    /// The ligature row is a shaping option, and the cache is what it changes.
+    ///
+    /// The face that would ligate `->` is not guaranteed on a test machine, so
+    /// this holds the contract rather than the picture: off is an empty feature
+    /// set (the shaper's own default, which is what the editor drew before the
+    /// row existed), on is the three a programming face keys its ligatures off,
+    /// and moving the row drops every cached shape so the next frame reshapes.
+    #[test]
+    fn the_ligature_row_asks_for_the_three_features_and_drops_the_shapes() {
+        let editor = Editor::new(Document::from_text("fn main() { a -> b; }\n"));
+        let mut view = EditorView::with_char_width(Theme::default(), 8.0);
+        assert!(!view.ligatures, "the row starts off");
+        // A line shaped and cached: the cache is what the row has to drop.
+        let mut fonts = crate::fonts::font_system();
+        let palette = Palette::new(Theme::default());
+        let end = editor.doc.len_chars();
+        view.cache.ensure(
+            &editor.doc,
+            0,
+            0,
+            (0, end),
+            0,
+            &mut fonts,
+            &palette,
+            true,
+        );
+        assert_eq!(view.cache.lines.len(), 1, "nothing was cached to drop");
+        view.set_ligatures(true);
+        assert!(view.ligatures);
+        assert!(
+            view.cache.lines.is_empty(),
+            "the cache survived a change of shaping"
+        );
+        assert!(view.cache.ligatures, "the rebuilt cache lost the row");
+        // Setting it to what it already is changes nothing, and drops nothing.
+        view.set_ligatures(true);
+        assert!(view.ligatures);
+        view.set_ligatures(false);
+        assert!(!view.ligatures);
+        assert!(!view.cache.ligatures);
+    }
+
+    #[test]
+    fn the_three_ligature_features_are_what_the_row_turns_on() {
+        // `FontFeatures` keeps its list private, so the count is the observable:
+        // nothing is asked for when the row is off, and three things when it is
+        // on, which is what `liga`, `clig` and `calt` are.
+        let off = format!("{:?}", features(false));
+        assert_eq!(off, format!("{:?}", FontFeatures::new()));
+        let on = format!("{:?}", features(true));
+        assert_ne!(on, off);
+        // One `tag:` per feature asked for: `liga`, `clig` and `calt`.
+        assert_eq!(on.matches("tag:").count(), 3);
+        assert_eq!(off.matches("tag:").count(), 0);
+    }
+
     /// A document of `lines` lines, each roughly `width` characters wide.
     ///
     /// The numbers are part of the text so a line can be recognised in a
@@ -3794,7 +3946,7 @@ mod tests {
         // the same face rather than another font.
         let palette = palette_with(style::KEYWORD, 3);
         let runs = vec![(0, style::KEYWORD), (3, style::DEFAULT)];
-        let cut = spans("fn main", &runs, &palette, Family::Monospace);
+        let cut = spans("fn main", &runs, &palette, Family::Monospace, false);
         assert_eq!(cut.len(), 2);
         assert_eq!(cut[0].0, "fn ");
         assert_eq!(cut[0].1.weight, Weight::BOLD);
@@ -3825,7 +3977,7 @@ mod tests {
         // the line in the document's own.
         let palette = palette_in(style::KEYWORD, "Neko Hangul");
         let runs = vec![(0, style::KEYWORD), (3, style::DEFAULT)];
-        let cut = spans("fn main", &runs, &palette, Family::Monospace);
+        let cut = spans("fn main", &runs, &palette, Family::Monospace, false);
         assert_eq!(cut.len(), 2);
         assert_eq!(cut[0].1.family, Family::Name("Neko Hangul"));
         assert_eq!(cut[1].1.family, Family::Monospace);
@@ -3838,7 +3990,7 @@ mod tests {
         // pick on its own, which is what the palette resolves the name away.
         let palette = palette_in(style::COMMENT, "Some Face Nobody Has");
         let runs = vec![(0, style::COMMENT)];
-        let cut = spans("# x", &runs, &palette, Family::Monospace);
+        let cut = spans("# x", &runs, &palette, Family::Monospace, false);
         assert_eq!(cut[0].1.family, Family::Monospace);
     }
 
@@ -3846,7 +3998,7 @@ mod tests {
     fn a_plain_palette_asks_the_shaper_for_nothing() {
         let palette = Palette::new(Theme::default());
         let runs = vec![(0, style::KEYWORD)];
-        let cut = spans("fn", &runs, &palette, Family::Monospace);
+        let cut = spans("fn", &runs, &palette, Family::Monospace, false);
         assert_eq!(cut.len(), 1);
         assert_eq!(cut[0].1.weight, Weight::NORMAL);
         assert_eq!(cut[0].1.style, Face::Normal);

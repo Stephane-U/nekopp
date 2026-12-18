@@ -44,6 +44,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use cosmic_text::{fontdb, Attrs, Buffer, Family, FontSystem, Metrics};
 
+pub use nn_shared::settings::MONOSPACE;
+
 /// Hangul, as described above.
 const HANGUL: &[u8] = include_bytes!("../assets/NekoHangul-Regular.ttf");
 
@@ -117,11 +119,19 @@ pub fn font_system() -> FontSystem {
 /// fallback face is consulted before that happens, so a script that comes out
 /// whole here is one the machine can actually draw.
 pub fn draws(font_system: &mut FontSystem, text: &str) -> bool {
+    draws_in(font_system, text, Family::Monospace)
+}
+
+/// Whether `text` can be drawn in `family` in particular.
+///
+/// The same question as [`draws`] with the face named instead of aliased: what
+/// the `Font Family` row asks of a name before it offers it.
+pub fn draws_in(font_system: &mut FontSystem, text: &str, family: Family<'static>) -> bool {
     let mut buffer = Buffer::new_empty(Metrics::new(14.0, 18.0));
     buffer.set_size(None, None);
     buffer.set_text(
         text,
-        &Attrs::new().family(Family::Monospace),
+        &Attrs::new().family(family),
         crate::text::shaping_for(text),
         None,
     );
@@ -219,6 +229,44 @@ pub fn installed(font_system: &FontSystem) -> Vec<String> {
     names
 }
 
+/// The families whose faces call themselves monospaced, sorted, without repeats,
+/// with `Monospace` first.
+///
+/// The list the `Font Family` row walks. `Monospace` is first because it is the
+/// answer the row starts on and the one fontconfig keeps up to date: a machine
+/// with no monospaced face reported -- which happens inside containers -- still
+/// offers a sensible entry, and `Family::Monospace` is what the editor draws in
+/// when nothing is chosen.
+pub fn monospaced(font_system: &mut FontSystem) -> Vec<String> {
+    let mut names: Vec<String> = vec![MONOSPACE.to_string()];
+    for face in font_system.db().faces() {
+        if !face.monospaced {
+            continue;
+        }
+        for (family, _) in &face.families {
+            if !names.iter().any(|name| name == family) {
+                names.push(family.clone());
+            }
+        }
+    }
+    // A face that calls itself monospaced and has no letters of its own is not a
+    // document's font: every emoji face is flagged monospaced that way, and
+    // choosing one would draw the whole file in the fallback while the row said
+    // `Noto Color Emoji`. What separates the two is which face the letters came
+    // from, not whether they were drawn -- the shaper finds a face for `Ag0` in
+    // either case.
+    names.retain(|name| {
+        if name == MONOSPACE {
+            return true;
+        }
+        owns_letters(font_system, name)
+    });
+    // Sorted from the second entry on: `Monospace` is a heading, not a name a
+    // reader looks for in alphabetical order.
+    names[1..].sort_unstable();
+    names
+}
+
 /// The face `name` names, when this machine has it, spelled the way the font
 /// database spells it.
 ///
@@ -239,6 +287,45 @@ pub fn family(font_system: &FontSystem, name: &str) -> Option<Family<'static>> {
         .into_iter()
         .find(|family| family.eq_ignore_ascii_case(wanted))
         .map(|family| Family::Name(remember(&family)))
+}
+
+/// Whether the face called `name` draws `Ag0` itself, rather than handing it to
+/// the fallback.
+///
+/// The question a `Font Family` row has to ask before it offers a name: a face
+/// with no letters -- the emoji ones, which the database marks monospaced -- is
+/// a name that would leave every word in the document drawn by another face.
+fn owns_letters(font_system: &mut FontSystem, name: &str) -> bool {
+    let mut buffer = Buffer::new_empty(Metrics::new(14.0, 18.0));
+    buffer.set_size(None, None);
+    buffer.set_text(
+        "Ag0",
+        &Attrs::new().family(Family::Name(remember(name))),
+        crate::text::shaping_for("Ag0"),
+        None,
+    );
+    buffer.shape_until_scroll(font_system, false);
+    let mut seen = false;
+    for run in buffer.layout_runs() {
+        for glyph in run.glyphs {
+            seen = true;
+            if glyph.glyph_id == 0 {
+                return false;
+            }
+            let drawn_by_the_name = font_system
+                .db()
+                .face(glyph.font_id)
+                .is_some_and(|face| {
+                    face.families
+                        .iter()
+                        .any(|(family, _)| family.eq_ignore_ascii_case(name))
+                });
+            if !drawn_by_the_name {
+                return false;
+            }
+        }
+    }
+    seen
 }
 
 /// A copy of `name` that lives as long as the process, so a [`Family`] can name
@@ -427,6 +514,38 @@ mod tests {
         // own face rather than asking for a font that is not there.
         assert_eq!(family(&font_system, "No Such Face At All"), None);
         assert_eq!(family(&font_system, "   "), None);
+    }
+
+    #[test]
+    fn the_family_list_starts_on_the_alias_and_holds_only_monospaced_faces() {
+        let mut font_system = font_system();
+        let faces = monospaced(&mut font_system);
+        assert_eq!(faces.first().map(String::as_str), Some(MONOSPACE));
+        // Sorted from the second entry on, so a reader can find a name.
+        let mut rest = faces[1..].to_vec();
+        rest.sort_unstable();
+        assert_eq!(faces[1..], rest[..], "the face list is out of order");
+        // Every name is one the shaper can answer for: a family in the list
+        // that `family()` cannot resolve would be a row that changes nothing.
+        for name in &faces[1..] {
+            assert!(
+                family(&font_system, name).is_some(),
+                "{name} is offered but cannot be drawn"
+            );
+        }
+        // And a proportional face is not offered: this list is for a document
+        // whose columns have to line up.
+        assert!(
+            !faces.iter().any(|name| name == "DejaVu Sans"),
+            "a proportional face is offered as a document font"
+        );
+        // Nor is a face with no letters: the emoji fonts call themselves
+        // monospaced, and offering one would draw the file in the fallback while
+        // the row named it.
+        assert!(
+            !faces.iter().any(|name| name.to_lowercase().contains("emoji")),
+            "{faces:?} offers an emoji face as a document font"
+        );
     }
 
     #[test]

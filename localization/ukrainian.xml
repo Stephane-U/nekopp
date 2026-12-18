@@ -722,6 +722,9 @@
                 <Item id="Cyan" name="Блакитний"/>
                 <Item id="Olive" name="Оливковий"/>
                 <Item id="Customized" name="Настроюваний"/>
+                <Item id="Font Family" name="Родина шрифту"/>
+                <Item id="Interface Font Size" name="Розмір шрифту інтерфейсу"/>
+                <Item id="Ligatures" name="Лігатури"/>
             </Main>
         </Menu>
     </Native-Langue>

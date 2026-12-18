@@ -722,6 +722,9 @@
                 <Item id="Cyan" name="Голубой"/>
                 <Item id="Olive" name="Оливковый"/>
                 <Item id="Customized" name="Настраиваемый"/>
+                <Item id="Font Family" name="Семейство шрифта"/>
+                <Item id="Interface Font Size" name="Размер шрифта интерфейса"/>
+                <Item id="Ligatures" name="Лигатуры"/>
             </Main>
         </Menu>
     </Native-Langue>

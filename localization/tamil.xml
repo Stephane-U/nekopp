@@ -632,6 +632,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="மென்பொருள் வரைதல், மெதுவான இயக்க வீதம் எதிர்பார்க்கலாம்"/>
                 <Item id="the document" name="ஆவணம்"/>
+                <Item id="Font Family" name="எழுத்துரு குடும்பம்"/>
+                <Item id="Interface Font Size" name="இடைமுக எழுத்துரு அளவு"/>
+                <Item id="Ligatures" name="லிகேச்சர்கள்"/>
             </Main>
         </Menu>
     </Native-Langue>

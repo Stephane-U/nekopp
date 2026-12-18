@@ -634,6 +634,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="renderizado por software, agárdese unha taxa de fotogramas máis lenta"/>
                 <Item id="the document" name="o documento"/>
+                <Item id="Font Family" name="Familia da fonte"/>
+                <Item id="Interface Font Size" name="Tamaño da fonte da interface"/>
+                <Item id="Ligatures" name="Ligaduras"/>
             </Main>
         </Menu>
     </Native-Langue>

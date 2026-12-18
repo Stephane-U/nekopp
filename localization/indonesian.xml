@@ -625,6 +625,9 @@
                 <Item id="shortcuts.xml:" name="Berkas shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="render perangkat lunak, laju bingkai lebih lambat"/>
                 <Item id="the document" name="dokumen ini"/>
+                <Item id="Font Family" name="Keluarga Huruf"/>
+                <Item id="Interface Font Size" name="Ukuran Huruf Antarmuka"/>
+                <Item id="Ligatures" name="Ligatur"/>
             </Main>
         </Menu>
     </Native-Langue>

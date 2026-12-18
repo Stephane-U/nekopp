@@ -628,6 +628,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="ديبوخو پور سوفتواري, سي إسپيران مينوس فوتوگراماس"/>
                 <Item id="the document" name="إل دوكومينتو"/>
+                <Item id="Font Family" name="فاميليا دي لا ليترا"/>
+                <Item id="Interface Font Size" name="تامانيو دي لا ليترا دي لا إنتيرفاث"/>
+                <Item id="Ligatures" name="ليغادوراس"/>
             </Main>
         </Menu>
     </Native-Langue>

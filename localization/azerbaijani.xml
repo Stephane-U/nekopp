@@ -624,6 +624,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="proqram təminatı ilə çəkilir, daha yavaş kadr sürəti gözlənilir"/>
                 <Item id="the document" name="sənəd"/>
+                <Item id="Font Family" name="Şrift ailəsi"/>
+                <Item id="Interface Font Size" name="İnterfeysin şrift ölçüsü"/>
+                <Item id="Ligatures" name="Liqaturalar"/>
             </Main>
         </Menu>
     </Native-Langue>

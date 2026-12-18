@@ -721,6 +721,9 @@
                 <Item id="Cyan" name="Camgöbeği"/>
                 <Item id="Olive" name="Zeytin"/>
                 <Item id="Customized" name="Özelleştirilmiş"/>
+                <Item id="Font Family" name="Yazı tipi ailesi"/>
+                <Item id="Interface Font Size" name="Arayüz yazı tipi boyutu"/>
+                <Item id="Ligatures" name="Bitişik harfler"/>
             </Main>
         </Menu>
     </Native-Langue>

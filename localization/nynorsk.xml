@@ -627,6 +627,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="programvarerendring, vent ein lågare biletfrekvens"/>
                 <Item id="the document" name="dokumentet"/>
+                <Item id="Font Family" name="Skriftfamilie"/>
+                <Item id="Interface Font Size" name="Skriftstorleik i grensesnittet"/>
+                <Item id="Ligatures" name="Ligaturar"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -721,6 +721,9 @@
                 <Item id="Cyan" name="青色"/>
                 <Item id="Olive" name="橄榄色"/>
                 <Item id="Customized" name="自定义"/>
+                <Item id="Font Family" name="字体族"/>
+                <Item id="Interface Font Size" name="界面字体大小"/>
+                <Item id="Ligatures" name="连字"/>
             </Main>
         </Menu>
     </Native-Langue>

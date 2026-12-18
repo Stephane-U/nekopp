@@ -626,6 +626,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="софтверско исцртавање, очекујте мању брзину кадрова"/>
                 <Item id="the document" name="документ"/>
+                <Item id="Font Family" name="Породица фонта"/>
+                <Item id="Interface Font Size" name="Величина фонта интерфејса"/>
+                <Item id="Ligatures" name="Лигатуре"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -628,6 +628,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="මෘදුකාංග අඳින ආකාරය, රාමු වේගය මන්දගාමී වේ"/>
                 <Item id="the document" name="ලේඛනය"/>
+                <Item id="Font Family" name="අකුරු පවුල"/>
+                <Item id="Interface Font Size" name="අතුරුමුහුණත් අකුරු ප්‍රමාණය"/>
+                <Item id="Ligatures" name="සන්ධි අක්ෂර"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -722,6 +722,9 @@
                 <Item id="Cyan" name="Ciano"/>
                 <Item id="Olive" name="Oliva"/>
                 <Item id="Customized" name="Personalizado"/>
+                <Item id="Font Family" name="Família do tipo de letra"/>
+                <Item id="Interface Font Size" name="Tamanho do tipo de letra da interface"/>
+                <Item id="Ligatures" name="Ligaturas"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -628,6 +628,9 @@
                 <Item id="shortcuts.xml:" name="ფაილი shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="პროგრამული ხატვა, კადრების სიჩქარე დაბალი იქნება"/>
                 <Item id="the document" name="ეს დოკუმენტი"/>
+                <Item id="Font Family" name="შრიფტის ოჯახი"/>
+                <Item id="Interface Font Size" name="ინტერფეისის შრიფტის ზომა"/>
+                <Item id="Ligatures" name="ლიგატურები"/>
             </Main>
         </Menu>
     </Native-Langue>

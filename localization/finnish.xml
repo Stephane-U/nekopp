@@ -721,6 +721,9 @@
                 <Item id="Cyan" name="Syaani"/>
                 <Item id="Olive" name="Oliivi"/>
                 <Item id="Customized" name="Mukautettu"/>
+                <Item id="Font Family" name="Kirjasinperhe"/>
+                <Item id="Interface Font Size" name="Käyttöliittymän kirjasinkoko"/>
+                <Item id="Ligatures" name="Ligatuurit"/>
             </Main>
         </Menu>
     </Native-Langue>

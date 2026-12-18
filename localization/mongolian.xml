@@ -628,6 +628,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml файл:"/>
                 <Item id="software rendering, expect a slower frame rate" name="программ зурлага, кадрын хурд удаан байна"/>
                 <Item id="the document" name="энэ баримт"/>
+                <Item id="Font Family" name="Фонтын гэр бүл"/>
+                <Item id="Interface Font Size" name="Интерфейсийн фонтын хэмжээ"/>
+                <Item id="Ligatures" name="Лигатур"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -628,6 +628,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="rendro meddalwedd, disgwyliwch gyfradd ffrâm arafach"/>
                 <Item id="the document" name="y ddogfen"/>
+                <Item id="Font Family" name="Teulu'r ffont"/>
+                <Item id="Interface Font Size" name="Maint ffont y rhyngwyneb"/>
+                <Item id="Ligatures" name="Clymiadau"/>
             </Main>
         </Menu>
     </Native-Langue>

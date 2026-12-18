@@ -27,7 +27,7 @@
 //! learned from the terminal.
 
 /// How many rows the dialog has.
-pub const ROWS: usize = 108;
+pub const ROWS: usize = 111;
 
 /// The settings the dialog edits, in row order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +38,14 @@ pub enum Row {
     /// and Black is a tone, not the absence of one.
     Tone,
     FontSize,
+    /// The face the document is drawn in. A list rather than a number, and a
+    /// name rather than an index: a font is called something.
+    FontFamily,
+    /// Whether the shaper draws a face's ligatures.
+    Ligatures,
+    /// The size the window furniture is drawn at: the menu bar, the toolbar, the
+    /// tab strip, the status bar and the panels.
+    UiFontSize,
     UiScale,
     TabWidth,
     /// What the Tab key types: spaces up to the next stop, or a tab.
@@ -267,6 +275,9 @@ impl Row {
         Row::Theme,
         Row::Tone,
         Row::FontSize,
+        Row::FontFamily,
+        Row::Ligatures,
+        Row::UiFontSize,
         Row::UiScale,
         Row::TabWidth,
         Row::IndentUsing,
@@ -383,6 +394,14 @@ impl Row {
             // belongs to Dark Mode says so in its label.
             Row::Tone => "Dark Mode Tone",
             Row::FontSize => "Font Size",
+            // Beside the size, because the two are one question -- how the text
+            // is set -- and the row below says which of them it is.
+            Row::FontFamily => "Font Family",
+            // Prefixed like the two that name a document, because the list has
+            // no headings: a reader who read only `Font Size` would take this
+            // one for a second spelling of it.
+            Row::Ligatures => "Ligatures",
+            Row::UiFontSize => "Interface Font Size",
             Row::UiScale => "Window Scale",
             Row::TabWidth => "Tab Width",
             // The manual's three rows, in the order its Indentation page lists
@@ -678,7 +697,8 @@ impl Row {
     pub fn is_switch(self) -> bool {
         matches!(
             self,
-            Row::BackspaceUnindents
+            Row::Ligatures
+                | Row::BackspaceUnindents
                 | Row::Wrap
                 | Row::UpdateSilently
                 | Row::ScrollAfterReload
@@ -772,7 +792,12 @@ impl Row {
     pub fn opens_picker(self) -> bool {
         matches!(
             self,
-            Row::Theme | Row::Language | Row::NewEol | Row::NewEncoding | Row::NewLanguage
+            Row::Theme
+                | Row::Language
+                | Row::FontFamily
+                | Row::NewEol
+                | Row::NewEncoding
+                | Row::NewLanguage
         )
     }
 }
@@ -824,6 +849,14 @@ pub fn value_of_for(
         // token in a file.
         Row::Tone => tr(settings.tone.label()).to_string(),
         Row::FontSize => format!("{}", settings.font_size),
+        // The family's own name, never translated: `Monospace` is the alias
+        // fontconfig answers to, and a face is called what it is called.
+        Row::FontFamily => settings
+            .font_family
+            .clone()
+            .unwrap_or_else(|| crate::settings::MONOSPACE.to_string()),
+        Row::Ligatures => on_off(settings.ligatures),
+        Row::UiFontSize => format!("{}", settings.ui_font_size),
         Row::UiScale => {
             if settings.ui_scale <= 0.0 {
                 tr("Follow the display")
@@ -1127,6 +1160,11 @@ pub fn adjust_for(
             let size = settings.font_size + delta as f32;
             settings.font_size = size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
         }
+        Row::UiFontSize => {
+            let size = settings.ui_font_size + delta as f32;
+            settings.ui_font_size = size.clamp(MIN_UI_FONT_SIZE, MAX_UI_FONT_SIZE);
+        }
+        Row::Ligatures => settings.ligatures = !settings.ligatures,
         Row::UiScale => {
             // A short list of choices rather than a number: "follow the
             // display" has no numeric form, and the point of the row is to
@@ -1509,7 +1547,7 @@ pub fn adjust_for(
             settings.language = if file.is_empty() { None } else { Some(file) };
         }
         // Nothing to step through: the row opens a list or a dialog instead.
-        Row::NewEol | Row::NewEncoding | Row::NewLanguage => {}
+        Row::NewEol | Row::NewEncoding | Row::NewLanguage | Row::FontFamily => {}
         // The three that open something -- a list, a window, a dialog -- hold no
         // value of their own, so stepping them changes nothing.
         Row::Shortcuts | Row::ToolbarButtons | Row::SfxOptions => {}
@@ -1778,9 +1816,10 @@ use nn_core::{Document, Encoding, EolMode};
 
 use crate::settings::{FileDialog, Settings, UiScale, BLINK_STEP_MS, MAX_AUTOSAVE,
     MAX_AUTO_COMPLETE, MAX_BLINK_MS, MAX_FONT_SIZE, MAX_FRAME_WIDTH, MAX_LARGE_MB,
-    MAX_PLAYGROUND_MINUTES, MAX_SEARCH_DEPTH, MAX_TAB_LABEL, MAX_TAB_WIDTH, MIN_AUTOSAVE,
-    MIN_AUTO_COMPLETE, MIN_BLINK_MS, MIN_FONT_SIZE, MIN_FRAME_WIDTH, MIN_LARGE_MB,
-    MIN_PLAYGROUND_MINUTES, MIN_SEARCH_DEPTH, MIN_TAB_WIDTH};
+    MAX_PLAYGROUND_MINUTES, MAX_SEARCH_DEPTH, MAX_TAB_LABEL, MAX_TAB_WIDTH,
+    MAX_UI_FONT_SIZE, MIN_AUTOSAVE, MIN_AUTO_COMPLETE, MIN_BLINK_MS, MIN_FONT_SIZE,
+    MIN_FRAME_WIDTH, MIN_LARGE_MB,
+    MIN_PLAYGROUND_MINUTES, MIN_SEARCH_DEPTH, MIN_TAB_WIDTH, MIN_UI_FONT_SIZE};
 
 #[cfg(test)]
 mod tests {

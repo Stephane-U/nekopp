@@ -1824,6 +1824,10 @@ impl State {
         // always was, a size in pixels at scale 1, so the number a user typed is
         // the number the dialog still shows.
         view.set_font_size(font_system, (settings.font_size * scale).round());
+        // The face the settings name, or the alias. A name this machine has not
+        // got is answered with the alias and a sentence, not a refusal.
+        view.set_family(font_system, settings.font_family.as_deref());
+        view.set_ligatures(settings.ligatures);
         view.set_tab_width(settings.tab_width);
         view.set_wrap_default(settings.wrap);
         view.set_current_line(settings.current_line);
@@ -2504,7 +2508,11 @@ impl State {
         // labels at construction. A display that reports a density of two -- a 4K
         // panel with the desktop's scaling on, which is what "everything is tiny"
         // looks like from inside the program -- gets furniture twice the size.
-        let ui = UiMetrics::at(window.scale_factor() as f32);
+        // The settings are read here rather than after the tabs, because the
+        // interface size they name is needed before any widget is built; whether
+        // a session entry whose file is gone comes back is decided below.
+        let startup_settings = Settings::load();
+        let ui = UiMetrics::at_size(window.scale_factor() as f32, startup_settings.ui_font_size);
 
         // The scan was started beside the graphics device; joining it here is
         // normally free, and a thread that panicked falls back to doing the work
@@ -2549,10 +2557,8 @@ impl State {
         // documents and reopening it from a file manager used to leave one tab
         // standing and every other one gone.
         let mut tabs: Vec<Tab> = Vec::new();
-        // The settings are read here rather than after the tabs: whether a
-        // session entry whose file is gone comes back is the first decision made
-        // about the session, and the blank tab below wants the same read.
-        let startup_settings = Settings::load();
+        // The settings were read at the top: the blank tab below wants them, and
+        // so did the furniture.
         for saved in &session.tabs {
             let doc = match Document::from_file(&saved.path) {
                 Ok(doc) => doc,
@@ -2681,97 +2687,101 @@ impl State {
                 active = tabs.len() - 1;
             }
         }
+        // One cell of the chrome's own font, measured once: the widgets below
+        // count their right-aligned runs in these cells, and the document's cell
+        // is a different width whenever Interface Font Size is not Font Size.
+        let cell = nn_app::renderer::cell_width(renderer.font_system(), ui.metrics());
         let find = FindBar::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let find_dialog = FindDialog::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let tab_bar = TabBar::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let menu = MenuBar::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
             Keymap::default(),
         );
         let toolbar = Toolbar::new();
         let prompt = PromptBar::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let status = StatusBar::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let results = ResultsPanel::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let docs = DocumentPanel::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let history = ChangeHistory::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let charset = CharPanel::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let functions = FunctionList::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let folder = FolderPanel::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let plugin_panels = PluginPanels::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let complete = CompletionPopup::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let param_hint = ParamHint::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let tooltip = Tooltip::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let peeker = DocumentPeeker::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let mut about = AboutBox::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         // Said in the box as well as on the console: a window at five frames a
         // second makes every animation in the program look broken, and the box
@@ -2782,57 +2792,57 @@ impl State {
         let confirm = Confirm::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let context = ContextMenu::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let prefs = Preferences::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let plugin_list = PluginList::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let toolbar_list = ToolbarList::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let hash_dialog = HashDialog::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let print = PrintPreview::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let styles = StyleConfigurator::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let udl = UdlDialog::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let shortcuts = Shortcuts::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         let browser = Browser::new(
             ui.metrics(),
             cosmic_text::Family::Monospace,
-            view.char_width(),
+            cell,
         );
         view.resize(
             &mut tabs[active].editor,
@@ -3430,7 +3440,7 @@ impl State {
                 scale,
             );
         }
-        self.set_ui_scale(scale);
+        self.set_ui_scale(scale, settings.ui_font_size);
         self.toolbar.set_enabled(settings.toolbar);
         // The two bars the preferences can hide on their own. Distraction-free
         // mode is untouched by them: it hides more, and F10 is the way back
@@ -7319,7 +7329,7 @@ impl State {
                 scale,
             );
         }
-        self.set_ui_scale(scale);
+        self.set_ui_scale(scale, self.settings.ui_font_size);
     }
 
     /// Draws the window furniture at `scale` from now on.
@@ -7332,8 +7342,8 @@ impl State {
     ///
     /// The document text is not here: it follows the display through
     /// `apply_view_settings`, which the caller has already run by this point.
-    fn set_ui_scale(&mut self, scale: f32) {
-        let ui = UiMetrics::at(scale);
+    fn set_ui_scale(&mut self, scale: f32, ui_font_size: f32) {
+        let ui = UiMetrics::at_size(scale, ui_font_size);
         if ui == self.ui {
             return;
         }
@@ -13981,9 +13991,45 @@ impl State {
         if !self.reports_pending {
             return;
         }
+        // A file still arriving owns the status line, and the frame after it
+        // finishes clears that line before this one could be read: said now,
+        // the warning would be wiped by a `loading` message that is itself
+        // about to go, which is how the two reports below came to be written
+        // and never seen. Waiting costs nothing -- the flag stays set and the
+        // next painted frame asks again.
+        if !self.loading.is_empty() {
+            return;
+        }
         self.reports_pending = false;
         self.report_language_problems();
         self.report_missing_scripts();
+        self.report_missing_family();
+        // Written after the frame that would show them, so the window is asked
+        // for one more. Without this the sentence sat in the bar's state and
+        // never reached a pixel: the frame the reader was looking at had been
+        // drawn before the words existed, and the next keystroke cleared them.
+        if self.status.message().is_some() {
+            self.window.request_redraw();
+        }
+    }
+
+    /// Says in the status bar when the face the settings name is not here.
+    ///
+    /// A settings file carried from another machine may name a face this one has
+    /// never had. The document is drawn in `Monospace` -- an editor that refused
+    /// to open over a font name would be worse than one in the wrong face -- and
+    /// the line says which name was not found, because the reader is the only one
+    /// who can install it or choose another.
+    fn report_missing_family(&mut self) {
+        let Some(name) = self.settings.font_family.clone() else {
+            return;
+        };
+        if nn_app::fonts::family(self.renderer.font_system(), &name).is_some() {
+            return;
+        }
+        self.status.set_message(Some(format!(
+            "{name}: no font on this machine has it -- drawn in Monospace instead"
+        )));
     }
 
     fn report_language_problems(&mut self) {

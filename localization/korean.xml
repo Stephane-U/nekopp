@@ -722,6 +722,9 @@
                 <Item id="Cyan" name="청록"/>
                 <Item id="Olive" name="올리브"/>
                 <Item id="Customized" name="사용자 지정"/>
+                <Item id="Font Family" name="글꼴 모음"/>
+                <Item id="Interface Font Size" name="인터페이스 글꼴 크기"/>
+                <Item id="Ligatures" name="합자"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -630,6 +630,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="نمایش نرم‌افزاری، نرخ تصویر کندتر"/>
                 <Item id="the document" name="سند"/>
+                <Item id="Font Family" name="خانواده قلم"/>
+                <Item id="Interface Font Size" name="اندازه قلم رابط کاربری"/>
+                <Item id="Ligatures" name="لیگاتورها"/>
             </Main>
         </Menu>
     </Native-Langue>

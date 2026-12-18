@@ -627,6 +627,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="عرض برمجي، توقّع معدل إطارات أبطأ"/>
                 <Item id="the document" name="المستند"/>
+                <Item id="Font Family" name="عائلة الخط"/>
+                <Item id="Interface Font Size" name="حجم خط الواجهة"/>
+                <Item id="Ligatures" name="ترابط الحروف"/>
             </Main>
         </Menu>
     </Native-Langue>

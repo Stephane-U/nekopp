@@ -626,6 +626,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="سافٹ ویئر رینڈرنگ، فریم ریٹ سست ہوگا"/>
                 <Item id="the document" name="دستاویز"/>
+                <Item id="Font Family" name="فونٹ فیملی"/>
+                <Item id="Interface Font Size" name="انٹرفیس فونٹ کا سائز"/>
+                <Item id="Ligatures" name="لیگیچرز"/>
             </Main>
         </Menu>
     </Native-Langue>

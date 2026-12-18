@@ -629,6 +629,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="ukudweba ngesoftware, lindela izinga lefremu elihamba kancane"/>
                 <Item id="the document" name="idokhumenti"/>
+                <Item id="Font Family" name="Umndeni wefonti"/>
+                <Item id="Interface Font Size" name="Usayizi wefonti wohlelo"/>
+                <Item id="Ligatures" name="Amaligeshini"/>
             </Main>
         </Menu>
     </Native-Langue>

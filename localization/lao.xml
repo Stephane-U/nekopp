@@ -627,6 +627,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="ການວາດດ້ວຍຊອບແວ, ຄາດວ່າເຟຣມເຣດຈະຊ້າລົງ"/>
                 <Item id="the document" name="ເອກະສານ"/>
+                <Item id="Font Family" name="ຄອບຄົວຕົວອັກສອນ"/>
+                <Item id="Interface Font Size" name="ຂະໜາດຕົວອັກສອນຂອງໜ້າຈໍ"/>
+                <Item id="Ligatures" name="ຕົວອັກສອນຕິດກັນ"/>
             </Main>
         </Menu>
     </Native-Langue>

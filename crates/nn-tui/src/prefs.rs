@@ -52,6 +52,12 @@ const PICKER_ROWS: usize = 12;
 fn unhonoured(row: Row) -> Option<&'static str> {
     match row {
         Row::FontSize => Some("the terminal's font"),
+        // A cell is a character, and which face draws it is the terminal
+        // emulator's business: the same reason there is no size to set.
+        Row::FontFamily => Some("the terminal's font"),
+        Row::UiFontSize => Some("the terminal's font"),
+        // The terminal's own shaper decides, and most of them do not ligate.
+        Row::Ligatures => Some("the terminal's font"),
         Row::UiScale => Some("follows the display"),
         // The caret here is the terminal's own cursor: its shape, its width and
         // whether it blinks are the cursor of the terminal emulator, which this
@@ -870,7 +876,7 @@ mod tests {
         // What the catalogue does not cover stays English rather than blank.
         // A row near the top, because the box shows as many rows as the screen
         // holds and the ones below the fold are not drawn at all.
-        assert!(text.contains("Minimap"), "{text}");
+        assert!(text.contains("Indent Using"), "{text}");
     }
 
     #[test]
@@ -971,10 +977,16 @@ mod tests {
             prefs.handle(Key::Char(letter), &mut settings);
         }
         assert_eq!(prefs.search(), Some("font"));
-        assert_eq!(prefs.rows_on_offer(), &[Row::FontSize]);
+        // Three rows spell `font`: the document's size and face, and the
+        // window's size. The terminal cannot honour the two that are about a
+        // face, and the list still says so rather than hiding them.
+        assert_eq!(
+            prefs.rows_on_offer(),
+            &[Row::FontSize, Row::FontFamily, Row::UiFontSize]
+        );
         let drawn = screen(&prefs, &settings);
         assert!(drawn.contains("Font Size"), "{drawn}");
-        assert!(drawn.contains(&format!("font  1/{ROWS}")), "{drawn}");
+        assert!(drawn.contains(&format!("font  3/{ROWS}")), "{drawn}");
         assert!(!drawn.contains("Tab Width"), "the rows left out are not drawn");
 
         // Escape takes the letters first and closes the dialog second.

@@ -624,6 +624,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="pruogramėnis atvaizdavėms, laukitės mažesnė kadru dažnė"/>
                 <Item id="the document" name="dokuments"/>
+                <Item id="Font Family" name="Šrėfta šeima"/>
+                <Item id="Interface Font Size" name="Sāsajas šrėfta dėdoms"/>
+                <Item id="Ligatures" name="Ligatūras"/>
             </Main>
         </Menu>
     </Native-Langue>

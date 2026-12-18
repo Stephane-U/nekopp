@@ -627,6 +627,9 @@
                 <Item id="shortcuts.xml:" name="Афаил shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="программтәи арҵара, акадрқәа рышәара ахьынӡа"/>
                 <Item id="the document" name="адокумент абри"/>
+                <Item id="Font Family" name="Ашрифт аҭаацәара"/>
+                <Item id="Interface Font Size" name="Аинтерфейс ашрифт ашәара"/>
+                <Item id="Ligatures" name="Алигатурақәа"/>
             </Main>
         </Menu>
     </Native-Langue>

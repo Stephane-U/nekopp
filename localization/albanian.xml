@@ -627,6 +627,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="vizatim me softuer, pritet një shpejtësi më e ulët e kuadrove"/>
                 <Item id="the document" name="dokumenti"/>
+                <Item id="Font Family" name="Familja e shkronjave"/>
+                <Item id="Interface Font Size" name="Madhësia e shkronjave të ndërfaqes"/>
+                <Item id="Ligatures" name="Ligaturat"/>
             </Main>
         </Menu>
     </Native-Langue>

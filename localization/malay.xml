@@ -626,6 +626,9 @@
                 <Item id="shortcuts.xml:" name="Fail shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="paparan perisian, kadar bingkai lebih perlahan"/>
                 <Item id="the document" name="dokumen ini"/>
+                <Item id="Font Family" name="Keluarga Huruf"/>
+                <Item id="Interface Font Size" name="Saiz Huruf Antara Muka"/>
+                <Item id="Ligatures" name="Ligatur"/>
             </Main>
         </Menu>
     </Native-Langue>

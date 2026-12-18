@@ -628,6 +628,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml："/>
                 <Item id="software rendering, expect a slower frame rate" name="用軟件繪圖，畫面會慢啲"/>
                 <Item id="the document" name="呢份文件"/>
+                <Item id="Font Family" name="字體家族"/>
+                <Item id="Interface Font Size" name="介面字體大細"/>
+                <Item id="Ligatures" name="連字"/>
             </Main>
         </Menu>
     </Native-Langue>

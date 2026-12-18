@@ -103,16 +103,36 @@ pub struct UiMetrics {
 }
 
 impl UiMetrics {
-    /// The furniture metrics a display of `scale` density asks for.
+    /// The furniture metrics a display of `scale` density asks for, at the size
+    /// the constants name.
     pub fn at(scale: f32) -> Self {
+        Self::at_size(scale, UI_FONT_SIZE)
+    }
+
+    /// The furniture metrics for a display of `scale` density and an interface
+    /// size of `size` pixels at scale 1.
+    ///
+    /// The line height follows the size by the same four-thirds the document
+    /// uses, so one number describes the whole window and a reader who raises it
+    /// gets rows that hold their labels rather than labels that overlap. At the
+    /// default it is fifteen and twenty -- `UI_FONT_SIZE` and `UI_LINE_HEIGHT`
+    /// exactly -- which is why the row can be said to change nothing until it is
+    /// moved.
+    pub fn at_size(scale: f32, size: f32) -> Self {
         let scale = if scale.is_finite() && scale > 0.0 {
             scale
         } else {
             1.0
         };
+        let size = if size.is_finite() && size > 0.0 {
+            size
+        } else {
+            UI_FONT_SIZE
+        };
+        let font_size = (size * scale).round();
         Self {
-            font_size: (UI_FONT_SIZE * scale).round(),
-            line_height: (UI_LINE_HEIGHT * scale).round(),
+            font_size,
+            line_height: (font_size * 4.0 / 3.0).round(),
         }
     }
 
@@ -149,6 +169,39 @@ pub fn scale_of(metrics: cosmic_text::Metrics) -> f32 {
 impl Default for UiMetrics {
     fn default() -> Self {
         Self::at(1.0)
+    }
+}
+
+/// The advance width of one character of the window furniture, at `metrics`.
+///
+/// The chrome widgets lay their right-aligned runs out in cells -- the status
+/// bar's encoding, its end-of-line and its insert/overwrite label sit at the
+/// window's edge by counting characters -- so a cell that is not the width the
+/// font actually advances puts the last of them past that edge, where the frame
+/// clips them. The document's cell is a different number whenever the interface
+/// size is not the text size, which is why this measures its own rather than
+/// borrowing the editor's.
+pub fn cell_width(font_system: &mut FontSystem, metrics: cosmic_text::Metrics) -> f32 {
+    const SAMPLE: &str = "0123456789";
+    let mut buffer = cosmic_text::Buffer::new_empty(metrics);
+    buffer.set_size(None, None);
+    buffer.set_text(
+        SAMPLE,
+        &cosmic_text::Attrs::new().family(cosmic_text::Family::Monospace),
+        cosmic_text::Shaping::Basic,
+        None,
+    );
+    buffer.shape_until_scroll(font_system, false);
+    let width = buffer
+        .layout_runs()
+        .next()
+        .map(|run| run.line_w)
+        .unwrap_or(0.0);
+    if width > 0.0 {
+        width / SAMPLE.len() as f32
+    } else {
+        // Nothing shaped: a rough monospace cell is still better than one pixel.
+        metrics.font_size * 0.6
     }
 }
 
@@ -2410,6 +2463,48 @@ mod tests {
         // would be honoured by the shaper and come out with smeared stems.
         let quarter = UiMetrics::at(1.25);
         assert_eq!((quarter.font_size, quarter.line_height), (19.0, 25.0));
+    }
+
+    #[test]
+    fn the_interface_size_sets_both_numbers_and_starts_at_the_constants() {
+        // The default is the pair the constants name, to the pixel: the row
+        // changes nothing until it is moved.
+        assert_eq!(UiMetrics::at(1.0), UiMetrics::at_size(1.0, UI_FONT_SIZE));
+        assert_eq!(
+            UiMetrics::at_size(1.0, UI_FONT_SIZE).line_height,
+            UI_LINE_HEIGHT
+        );
+        // A larger interface is larger in both numbers, by the document's own
+        // four-thirds, and a density still multiplies it.
+        let larger = UiMetrics::at_size(1.0, 20.0);
+        assert_eq!((larger.font_size, larger.line_height), (20.0, 27.0));
+        assert_eq!(UiMetrics::at_size(2.0, 20.0).font_size, 40.0);
+        // `scale()` reads back off the line height, so the icons follow.
+        assert_eq!(larger.scale(), 1.35);
+        // And a nonsense size is the default rather than a window of nothing.
+        assert_eq!(UiMetrics::at_size(1.0, 0.0), UiMetrics::at(1.0));
+        assert_eq!(UiMetrics::at_size(1.0, f32::NAN), UiMetrics::at(1.0));
+    }
+
+    #[test]
+    fn a_ui_cell_is_measured_at_the_ui_size() {
+        // The bar's right-hand labels are laid out in these cells, so the run
+        // has to be the width the font advances at the size the labels are
+        // drawn at. Borrowing the document's cell is what put `INS` and a
+        // missing-font sentence past the window's edge, where they were
+        // clipped: the two numbers differ by the interface size over the text
+        // size, and nothing said so.
+        let mut font_system = cosmic_text::FontSystem::new();
+        let small = cell_width(&mut font_system, UiMetrics::at(1.0).metrics());
+        let large = cell_width(&mut font_system, UiMetrics::at_size(1.0, 21.0).metrics());
+        assert!(small > 1.0, "{small}");
+        assert!(large > small * 1.2, "{large} against {small}");
+        // Measured, not guessed: a monospace cell of a real face is not exactly
+        // six tenths of the pixel size, and a bar that assumed it would drift.
+        assert!(
+            (large - 21.0 * 0.6).abs() < 2.0,
+            "a cell of {large} at 21px is not a monospace cell"
+        );
     }
 
     #[test]

@@ -629,6 +629,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="programara desegnado, atendu pli malrapidan kadran rapidon"/>
                 <Item id="the document" name="la dokumento"/>
+                <Item id="Font Family" name="Tipara familio"/>
+                <Item id="Interface Font Size" name="Grando de la interfaca tiparo"/>
+                <Item id="Ligatures" name="Ligaturoj"/>
             </Main>
         </Menu>
     </Native-Langue>

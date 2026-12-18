@@ -80,6 +80,11 @@ pub struct Import {
     pub light: Option<bool>,
     /// The default font size, already converted from points to pixels.
     pub font_size: Option<f32>,
+    /// The default face, as `fontName` spells it.
+    ///
+    /// Kept as the file spells it: whether this machine has that face is a
+    /// question for the font database, which the import does not have.
+    pub font_name: Option<String>,
     /// The global tab width.
     pub tab_width: Option<u16>,
     /// The shortcuts the user had changed, in file order.
@@ -159,6 +164,15 @@ impl Import {
             {
                 self.font_size = Some(points_to_pixels(points));
             }
+            // `fontName` is the same row's other half: a reader who set their
+            // editor to Consolas in Notepad++ gets Consolas here, or the
+            // status bar's sentence about a face this machine has not got.
+            if let Some(name) = attribute(&element, "fontName") {
+                let name = name.trim();
+                if !name.is_empty() {
+                    self.font_name = Some(name.to_string());
+                }
+            }
         }
     }
 
@@ -200,6 +214,15 @@ impl Import {
         if let Some(size) = self.font_size {
             if honoured.font && settings.font_size != size {
                 settings.font_size = size;
+                changed += 1;
+            }
+        }
+        if let Some(name) = &self.font_name {
+            // Notepad++ calls the fontconfig alias nothing in particular; a
+            // file that says `Courier New` on a machine without it is answered
+            // by the view, which falls back and says so.
+            if honoured.font && settings.font_family.as_deref() != Some(name.as_str()) {
+                settings.font_family = Some(name.clone());
                 changed += 1;
             }
         }
@@ -263,7 +286,7 @@ impl Import {
         if self.light.is_some() {
             parts.push("theme".into());
         }
-        if self.font_size.is_some() && honoured.font {
+        if (self.font_size.is_some() || self.font_name.is_some()) && honoured.font {
             parts.push("font".into());
         }
         if self.tab_width.is_some() {
@@ -286,7 +309,7 @@ impl Import {
             notes.push(format!("{} skipped", self.skipped));
         }
         let mut left: Vec<String> = Vec::new();
-        if self.font_size.is_some() && !honoured.font {
+        if (self.font_size.is_some() || self.font_name.is_some()) && !honoured.font {
             left.push("font".into());
         }
         if !self.langs.is_empty() && !honoured.languages {
@@ -583,12 +606,18 @@ mod tests {
         import.read_shortcuts(SHORTCUTS);
         let mut settings = Settings::default();
         let changed = import.apply(&mut settings, Honoured::EVERYTHING);
-        // Four, not five: two of the three shortcuts already held the chord the
+        // Five, not seven: two of the three shortcuts already held the chord the
         // file names. The theme counts because the default follows the desktop
-        // and the file names a palette.
-        assert_eq!(changed, 4);
+        // and the file names a palette, and the face counts because the file
+        // names one and nothing had been chosen.
+        assert_eq!(changed, 5);
         assert_eq!(settings.theme, ThemeChoice::Dark);
         assert_eq!(settings.font_size, 16.0);
+        assert_eq!(
+            settings.font_family.as_deref(),
+            Some("Courier New"),
+            "the Default Style's fontName is the editor's face"
+        );
         assert_eq!(settings.tab_width, 8);
         assert_eq!(settings.keymap.lookup(&chord("Ctrl+S")), Some(Action::Save));
         assert_eq!(

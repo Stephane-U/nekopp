@@ -627,6 +627,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="бағдарламалық бейнелеу, кадр жиілігі төменірек болады"/>
                 <Item id="the document" name="құжат"/>
+                <Item id="Font Family" name="Қаріп тұқымдасы"/>
+                <Item id="Interface Font Size" name="Интерфейс қаріпінің өлшемі"/>
+                <Item id="Ligatures" name="Лигатуралар"/>
             </Main>
         </Menu>
     </Native-Langue>

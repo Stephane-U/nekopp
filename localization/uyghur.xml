@@ -628,6 +628,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="يۇمشاق دېتالدا كۆرسىتىش، كادر سۈرئىتى ئاستىراق"/>
                 <Item id="the document" name="ھۆججەت"/>
+                <Item id="Font Family" name="شريفت ئائىلىسى"/>
+                <Item id="Interface Font Size" name="ئىنتېرفېيس شريفت چوڭلۇقى"/>
+                <Item id="Ligatures" name="بىرلەشمە ھەرپلەر"/>
             </Main>
         </Menu>
     </Native-Langue>

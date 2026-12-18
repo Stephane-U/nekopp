@@ -627,6 +627,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="дастурий рендерлаш, кадр тезлиги пастроқ бўлади"/>
                 <Item id="the document" name="ҳужжат"/>
+                <Item id="Font Family" name="Шрифт оиласи"/>
+                <Item id="Interface Font Size" name="Интерфейс шрифти ўлчови"/>
+                <Item id="Ligatures" name="Лигатуралар"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -629,6 +629,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="коркарди нармафзорӣ, суръати ками кадрҳоро интизор шавед"/>
                 <Item id="the document" name="ҳуҷҷат"/>
+                <Item id="Font Family" name="Хонаводаи ҳарф"/>
+                <Item id="Interface Font Size" name="Андозаи ҳарфи интерфейс"/>
+                <Item id="Ligatures" name="Лигатураҳо"/>
             </Main>
         </Menu>
     </Native-Langue>

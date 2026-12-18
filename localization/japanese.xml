@@ -721,6 +721,9 @@
                 <Item id="Cyan" name="シアン"/>
                 <Item id="Olive" name="オリーブ"/>
                 <Item id="Customized" name="カスタム"/>
+                <Item id="Font Family" name="フォントファミリー"/>
+                <Item id="Interface Font Size" name="インターフェースのフォントサイズ"/>
+                <Item id="Ligatures" name="合字"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -626,6 +626,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="پیشاندانی نەرمەوەری، خێرایی وێنە کەمترە"/>
                 <Item id="the document" name="بەڵگەنامەکە"/>
+                <Item id="Font Family" name="خێزانی فۆنت"/>
+                <Item id="Interface Font Size" name="قەبارەی فۆنتی ڕووکار"/>
+                <Item id="Ligatures" name="لیگاتورەکان"/>
             </Main>
         </Menu>
     </Native-Langue>

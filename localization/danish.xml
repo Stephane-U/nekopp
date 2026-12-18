@@ -721,6 +721,9 @@
                 <Item id="Cyan" name="Cyan"/>
                 <Item id="Olive" name="Oliven"/>
                 <Item id="Customized" name="Tilpasset"/>
+                <Item id="Font Family" name="Skriftfamilie"/>
+                <Item id="Interface Font Size" name="Skriftstørrelse i grænsefladen"/>
+                <Item id="Ligatures" name="Ligaturer"/>
             </Main>
         </Menu>
     </Native-Langue>

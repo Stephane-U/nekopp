@@ -627,6 +627,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="rendering software, spietâsi un frame rate plui bas"/>
                 <Item id="the document" name="il document"/>
+                <Item id="Font Family" name="Famèe dal caratar"/>
+                <Item id="Interface Font Size" name="Dimension dal caratar de interfacie"/>
+                <Item id="Ligatures" name="Letaris unidis"/>
             </Main>
         </Menu>
     </Native-Langue>

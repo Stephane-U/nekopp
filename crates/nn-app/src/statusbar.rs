@@ -156,6 +156,15 @@ impl StatusBar {
         self.message = message;
     }
 
+    /// The message the bar is showing, if it is showing one.
+    ///
+    /// Read after the reports that write it: a sentence written after the frame
+    /// that would show it needs one more frame, and this is how the caller knows
+    /// to ask for one.
+    pub fn message(&self) -> Option<&str> {
+        self.message.as_deref()
+    }
+
     /// Sets or clears the plugin's field.
     ///
     /// `None` is a bar with no plugin in it, and `Some("")` is the same thing:
@@ -445,6 +454,19 @@ mod tests {
         bar.set_message(Some("saved".to_string()));
         bar.update(&editor());
         assert_eq!(bar.field_at(left, width, padding), None);
+    }
+
+    #[test]
+    fn a_message_can_be_read_back_and_cleared() {
+        // The application asks after the reports whether anything was said: a
+        // sentence written after the frame that would show it needs one more
+        // frame, and this is the question that asks for it.
+        let mut bar = bar();
+        assert_eq!(bar.message(), None);
+        bar.set_message(Some("saved".to_string()));
+        assert_eq!(bar.message(), Some("saved"));
+        bar.set_message(None);
+        assert_eq!(bar.message(), None);
     }
 
     #[test]

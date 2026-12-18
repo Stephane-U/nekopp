@@ -721,6 +721,9 @@
                 <Item id="Cyan" name="Cyjan"/>
                 <Item id="Olive" name="Oliwkowy"/>
                 <Item id="Customized" name="Własny"/>
+                <Item id="Font Family" name="Rodzina czcionek"/>
+                <Item id="Interface Font Size" name="Rozmiar czcionki interfejsu"/>
+                <Item id="Ligatures" name="Ligatury"/>
             </Main>
         </Menu>
     </Native-Langue>

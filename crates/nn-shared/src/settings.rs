@@ -131,9 +131,29 @@ impl TabLayout {
 /// files are how they end up disagreeing.
 pub const DEFAULT_FONT_SIZE: f32 = 15.0;
 
+/// The fontconfig alias: the family the document is drawn in when the settings
+/// name none.
+///
+/// Spelled the same in every language, because it is not a word -- it is the
+/// name fontconfig answers to, and a translated one would ask for a font that
+/// does not exist.
+pub const MONOSPACE: &str = "Monospace";
+
 /// The smallest and largest font size the preferences dialog offers.
 pub const MIN_FONT_SIZE: f32 = 8.0;
 pub const MAX_FONT_SIZE: f32 = 40.0;
+
+/// The smallest and largest interface size the dialog offers.
+///
+/// Ten is where a menu still fits its longest label in the seventy centiwide
+/// pixels a hundred-line window has; twenty-four is the largest that leaves the
+/// document a third of the screen on a 1366-pixel laptop.
+pub const MIN_UI_FONT_SIZE: f32 = 10.0;
+
+pub const MAX_UI_FONT_SIZE: f32 = 24.0;
+
+/// The interface size the window is drawn at when nothing says otherwise.
+pub const DEFAULT_UI_FONT_SIZE: f32 = 15.0;
 /// The window scales the preferences dialog steps through.
 ///
 /// Zero is not a scale: it means "follow the display", which is the default and
@@ -820,6 +840,29 @@ pub struct Settings {
     pub style_set: String,
     /// The editor font size in pixels.
     pub font_size: f32,
+    /// The family the document is drawn in, when it is not `Monospace`.
+    ///
+    /// A name as fontconfig spells it, kept from the `Font Family` row. `None`
+    /// is the fontconfig alias, which is what the editor used before the row
+    /// existed; a name this machine does not have is kept in the file and drawn
+    /// as `Monospace` for the session, so a settings file carried between two
+    /// machines is not rewritten by the one that has fewer fonts.
+    pub font_family: Option<String>,
+    /// Whether the document is shaped with its face's ligatures.
+    ///
+    /// Off, which is what the editor drew before the row existed: `->` is two
+    /// characters and two glyphs. On, the shaper is asked for `liga`, `clig` and
+    /// `calt`, and a programming face draws the arrow it was drawn to draw. A
+    /// face with no ligatures is unaffected either way.
+    pub ligatures: bool,
+    /// How big the window furniture is drawn, in pixels at scale 1.
+    ///
+    /// The menu bar, the toolbar, the tab strip, the status bar and the panels
+    /// are shaped at this size, and the line height follows it by the document's
+    /// four-thirds. Separate from `font_size` because the two are separate
+    /// questions: a reader who wants 22-pixel text on a laptop may still want a
+    /// menu bar that leaves the page room.
+    pub ui_font_size: f32,
     /// How big the window furniture is drawn: the menu bar, the toolbar, the tab
     /// strip, the status bar and the panels.
     ///
@@ -1659,6 +1702,9 @@ impl Default for Settings {
             doc_list_sort: Sort::default(),
             tone: Tone::Black,
             font_size: DEFAULT_FONT_SIZE,
+            font_family: None,
+            ligatures: false,
+            ui_font_size: DEFAULT_UI_FONT_SIZE,
             ui_scale: 0.0,
             tab_width: 4,
             indent_using: IndentUsing::Space,
@@ -1866,6 +1912,19 @@ impl Settings {
                 "font_size" => {
                     if let Ok(size) = value.parse::<f32>() {
                         settings.font_size = size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
+                    }
+                }
+                "font_family" => {
+                    settings.font_family = if value == "-" {
+                        None
+                    } else {
+                        Some(value.to_string())
+                    }
+                }
+                "ligatures" => settings.ligatures = value == "on",
+                "ui_font_size" => {
+                    if let Ok(size) = value.parse::<f32>() {
+                        settings.ui_font_size = size.clamp(MIN_UI_FONT_SIZE, MAX_UI_FONT_SIZE);
                     }
                 }
                 "ui_scale" => {
@@ -2207,6 +2266,12 @@ impl Settings {
         out.push_str(&format!("doc_list_columns {}\n", columns.join(" ")));
         out.push_str(&format!("doc_list_sort {}\n", self.doc_list_sort.key()));
         out.push_str(&format!("font_size {}\n", self.font_size));
+        out.push_str(&format!(
+            "font_family {}\n",
+            self.font_family.as_deref().unwrap_or("-")
+        ));
+        out.push_str(&format!("ui_font_size {}\n", self.ui_font_size));
+        out.push_str(&format!("ligatures {}\n", on_off(self.ligatures)));
         out.push_str(&format!("ui_scale {}\n", self.ui_scale));
         out.push_str(&format!("tab_width {}\n", self.tab_width));
         out.push_str(&format!("indent_using {}\n", self.indent_using.key()));
@@ -3966,6 +4031,41 @@ mod tests {
     #[test]
     fn a_fractional_font_size_survives() {
         assert_eq!(Settings::parse("font_size 15.5").font_size, 15.5);
+    }
+
+    #[test]
+    fn the_interface_size_round_trips_and_is_clamped_to_the_row_s_ends() {
+        assert_eq!(
+            Settings::parse("ui_font_size 20").ui_font_size,
+            20.0,
+            "the interface size is not read"
+        );
+        assert_eq!(Settings::parse("ui_font_size 400").ui_font_size, MAX_UI_FONT_SIZE);
+        assert_eq!(Settings::parse("ui_font_size 1").ui_font_size, MIN_UI_FONT_SIZE);
+        assert_eq!(Settings::default().ui_font_size, DEFAULT_UI_FONT_SIZE);
+        assert!(Settings::default().render().contains("ui_font_size 15\n"));
+        // And it is a number of its own: the document's size moves without it.
+        let mut settings = Settings::default();
+        settings.font_size = 22.0;
+        assert_eq!(settings.ui_font_size, DEFAULT_UI_FONT_SIZE);
+    }
+
+    #[test]
+    fn a_font_family_round_trips_and_a_dash_is_no_family() {
+        let named = Settings::parse("font_family DejaVu Sans Mono");
+        assert_eq!(named.font_family.as_deref(), Some("DejaVu Sans Mono"));
+        let text = named.render();
+        assert!(
+            text.contains("font_family DejaVu Sans Mono\n"),
+            "the family is not written: {text}"
+        );
+        // A name with a space survives the trip, which a line split on spaces
+        // would not have done.
+        assert_eq!(Settings::parse(&text).font_family, named.font_family);
+        // The alias is the absence of a name, and `-` is how a file spells it.
+        assert_eq!(Settings::parse("font_family -").font_family, None);
+        assert_eq!(Settings::default().font_family, None);
+        assert!(Settings::default().render().contains("font_family -\n"));
     }
 }
 

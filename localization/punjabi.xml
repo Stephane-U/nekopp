@@ -629,6 +629,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="ਸਾਫ਼ਟਵੇਅਰ ਰੈਂਡਰਿੰਗ, ਫਰੇਮ ਦਰ ਹੌਲੀ ਰਹੇਗੀ"/>
                 <Item id="the document" name="ਦਸਤਾਵੇਜ਼"/>
+                <Item id="Font Family" name="ਫ਼ੌਂਟ ਪਰਿਵਾਰ"/>
+                <Item id="Interface Font Size" name="ਇੰਟਰਫ਼ੇਸ ਫ਼ੌਂਟ ਆਕਾਰ"/>
+                <Item id="Ligatures" name="ਲਿਗੇਚਰ"/>
             </Main>
         </Menu>
     </Native-Langue>

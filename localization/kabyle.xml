@@ -627,6 +627,9 @@
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="software rendering, expect a slower frame rate" name="uskan s useɣẓan, rǧu azal n ufremu meẓẓiyen"/>
                 <Item id="the document" name="zzmam"/>
+                <Item id="Font Family" name="Tawacult n ugemmay"/>
+                <Item id="Interface Font Size" name="Tiddi n ugemmay n wudem"/>
+                <Item id="Ligatures" name="Ligaturin"/>
             </Main>
         </Menu>
     </Native-Langue>
