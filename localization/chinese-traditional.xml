@@ -547,7 +547,6 @@
                 <Item id="Panel Transition" name="面板轉場"/>
                 <Item id="Fade" name="淡入"/>
                 <Item id="Slide" name="滑入"/>
-                <Item id="Zoom" name="縮放"/>
                 <Item id="Visual Effects" name="視覺效果"/>
                 <Item id="Window Opacity" name="視窗不透明度"/>
                 <Item id="Panel Shadows" name="面板陰影"/>

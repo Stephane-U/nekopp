@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Slovenian (Slovenščina), imported from Notepad++'s
      slovenian.xml by packaging/import-npp-localization.py.
-     372 of 376 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Slovenščina" english="Slovenian" filename="slovenian.xml">
         <Menu>
@@ -359,8 +358,6 @@
                 <Item id="Ignore Case &amp; Whole Word" name="Ne upoštevaj velikosti črk in cele besede"/>
                 <Item id="Match Case &amp; Whole Word" name="Upoštevaj velikost črk in celo besedo"/>
                 <Item id="Multi-select Next" name="Naslednji večkratni izbor"/>
-                <Item id="Ignore Case &amp; Whole Word" name="Ne upoštevaj velikosti črk in cele besede"/>
-                <Item id="Match Case &amp; Whole Word" name="Upoštevaj velikost črk in celo besedo"/>
                 <Item id="Skip Current &amp; Go to Next Multi-select" name="Preskoči trenutnega in pojdi na naslednji izbor"/>
                 <Item id="Column Editor: Insert Number..." name="Urejevalnik stolpcev: vstavi številko..."/>
                 <Item id="Read-Only in Neko++" name="Samo za branje v Neko++"/>

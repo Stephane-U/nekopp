@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Malayalam (Malayalam), imported from Notepad++'s
      malayalam.xml by packaging/import-npp-localization.py.
-     375 of 420 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Malayalam" english="Malayalam" filename="malayalam.xml">
         <Menu>
@@ -375,8 +374,6 @@
                 <Item id="Ignore Case &amp; Whole Word" name="അക്ഷരവലിപ്പവും മുഴുവൻ വാക്കും അവഗണിക്കുക"/>
                 <Item id="Match Case &amp; Whole Word" name="അക്ഷരവലിപ്പവും മുഴുവൻ വാക്കും പൊരുത്തപ്പെടുത്തുക"/>
                 <Item id="Multi-select Next" name="അടുത്തത് ഒന്നിലധികം തിരഞ്ഞെടുക്കുക"/>
-                <Item id="Ignore Case &amp; Whole Word" name="അക്ഷരവലിപ്പവും മുഴുവൻ വാക്കും അവഗണിക്കുക"/>
-                <Item id="Match Case &amp; Whole Word" name="അക്ഷരവലിപ്പവും മുഴുവൻ വാക്കും പൊരുത്തപ്പെടുത്തുക"/>
                 <Item id="Skip Current &amp; Go to Next Multi-select" name="നിലവിലെത് ഒഴിവാക്കി അടുത്തതിലേക്ക് പോകുക"/>
                 <Item id="Column Editor: Insert Number..." name="കോളം എഡിറ്റർ: സംഖ്യകൾ ചേർക്കുക..."/>
                 <Item id="Read-Only in Neko++" name="Neko++-ൽ വായിക്കാൻ മാത്രം"/>

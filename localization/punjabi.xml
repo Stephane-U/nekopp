@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Punjabi (ਪੰਜਾਬੀ ਦੇ), imported from Notepad++'s
      punjabi.xml by packaging/import-npp-localization.py.
-     239 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="ਪੰਜਾਬੀ ਦੇ" english="Punjabi" filename="punjabi.xml">
         <Menu>
@@ -246,6 +245,190 @@
                 <Item id="Paste Binary Content" name="ਬਾਇਨਰੀ ਸਮੱਗਰੀ ਚੇਪੋ"/>
                 <Item id="Text Direction RTL" name="ਪਾਠ ਦੀ ਦਿਸ਼ਾ RTL"/>
                 <Item id="Text Direction LTR" name="ਪਾਠ ਦੀ ਦਿਸ਼ਾ LTR"/>
+                <Item id="Tools" name="ਔਜ਼ਾਰ"/>
+                <Item id="Help" name="ਸਹਾਇਤਾ"/>
+                <Item id="Open Containing Folder" name="ਫਾਇਲ ਵਾਲਾ ਫੋਲਡਰ ਖੋਲ੍ਹੋ"/>
+                <Item id="Folder as Workspace" name="ਫੋਲਡਰ ਨੂੰ ਕਾਰਜਖੇਤਰ ਵਜੋਂ"/>
+                <Item id="Open in Default Viewer" name="ਡਿਫਾਲਟ ਦਰਸ਼ਕ ਵਿੱਚ ਖੋਲ੍ਹੋ"/>
+                <Item id="Open Folder as Workspace..." name="ਫੋਲਡਰ ਨੂੰ ਕਾਰਜਖੇਤਰ ਵਜੋਂ ਖੋਲ੍ਹੋ..."/>
+                <Item id="Close Multiple Documents" name="ਕਈ ਦਸਤਾਵੇਜ਼ ਬੰਦ ਕਰੋ"/>
+                <Item id="Close All but Active Document" name="ਸਰਗਰਮ ਦਸਤਾਵੇਜ਼ ਤੋਂ ਬਿਨਾਂ ਸਾਰੇ ਬੰਦ ਕਰੋ"/>
+                <Item id="Close All but Pinned Documents" name="ਪਿੰਨ ਕੀਤੇ ਦਸਤਾਵੇਜ਼ਾਂ ਤੋਂ ਬਿਨਾਂ ਸਾਰੇ ਬੰਦ ਕਰੋ"/>
+                <Item id="Close All Unchanged" name="ਬਿਨਾਂ ਤਬਦੀਲੀ ਵਾਲੇ ਸਾਰੇ ਬੰਦ ਕਰੋ"/>
+                <Item id="Begin/End Select in Column Mode" name="ਕਾਲਮ ਮੋਡ ਵਿੱਚ ਚੋਣ ਸ਼ੁਰੂ/ਅੰਤ ਕਰੋ"/>
+                <Item id="Insert" name="ਸ਼ਾਮਲ ਕਰੋ"/>
+                <Item id="Date Time" name="ਮਿਤੀ ਸਮਾਂ"/>
+                <Item id="Date Time (short)" name="ਮਿਤੀ ਸਮਾਂ (ਛੋਟਾ)"/>
+                <Item id="Date Time (long)" name="ਮਿਤੀ ਸਮਾਂ (ਲੰਮਾ)"/>
+                <Item id="Date Time (customized)" name="ਮਿਤੀ ਸਮਾਂ (ਅਨੁਕੂਲਿਤ)"/>
+                <Item id="Copy to Clipboard" name="ਕਲਿੱਪਬੋਰਡ ਵਿੱਚ ਨਕਲ ਕਰੋ"/>
+                <Item id="Copy Current Full File path" name="ਮੌਜੂਦਾ ਫਾਇਲ ਦਾ ਪੂਰਾ ਪਥ ਨਕਲ ਕਰੋ"/>
+                <Item id="Copy All Filenames" name="ਸਾਰੇ ਫਾਇਲ ਨਾਮ ਨਕਲ ਕਰੋ"/>
+                <Item id="Copy All File Paths" name="ਸਾਰੇ ਫਾਇਲ ਪਥ ਨਕਲ ਕਰੋ"/>
+                <Item id="Convert Case to" name="ਅੱਖਰਾਂ ਦਾ ਰੂਪ ਬਦਲੋ"/>
+                <Item id="Proper Case" name="ਸਿਰਲੇਖ ਰੂਪ"/>
+                <Item id="Proper Case (blend)" name="ਸਿਰਲੇਖ ਰੂਪ (ਮਿਲਵਾਂ)"/>
+                <Item id="Sentence case" name="ਵਾਕ ਰੂਪ"/>
+                <Item id="Sentence case (blend)" name="ਵਾਕ ਰੂਪ (ਮਿਲਵਾਂ)"/>
+                <Item id="Line Operations" name="ਸਤਰ ਕਿਰਿਆਵਾਂ"/>
+                <Item id="Remove Current Line" name="ਮੌਜੂਦਾ ਸਤਰ ਹਟਾਓ"/>
+                <Item id="Remove Duplicate Lines" name="ਦੁਹਰੀਆਂ ਸਤਰਾਂ ਹਟਾਓ"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="ਲਗਾਤਾਰ ਦੁਹਰੀਆਂ ਸਤਰਾਂ ਹਟਾਓ"/>
+                <Item id="Reverse Line Order" name="ਸਤਰਾਂ ਦਾ ਕ੍ਰਮ ਉਲਟਾਓ"/>
+                <Item id="Randomize Line Order" name="ਸਤਰਾਂ ਦਾ ਕ੍ਰਮ ਬੇਤਰਤੀਬ ਕਰੋ"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="ਸਤਰਾਂ ਅੱਖਰਕ੍ਰਮ ਵਿੱਚ ਵਧਦੀਆਂ, ਵੱਡੇ-ਛੋਟੇ ਅੱਖਰ ਅਣਡਿੱਠੇ"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="ਸਤਰਾਂ ਸਥਾਨਕ ਕ੍ਰਮ ਵਿੱਚ ਵਧਦੀਆਂ"/>
+                <Item id="Sort Lines By Length Ascending" name="ਸਤਰਾਂ ਲੰਬਾਈ ਅਨੁਸਾਰ ਵਧਦੀਆਂ"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="ਸਤਰਾਂ ਅੱਖਰਕ੍ਰਮ ਵਿੱਚ ਘਟਦੀਆਂ, ਵੱਡੇ-ਛੋਟੇ ਅੱਖਰ ਅਣਡਿੱਠੇ"/>
+                <Item id="Sort Lines In Locale Order Descending" name="ਸਤਰਾਂ ਸਥਾਨਕ ਕ੍ਰਮ ਵਿੱਚ ਘਟਦੀਆਂ"/>
+                <Item id="Sort Lines By Length Descending" name="ਸਤਰਾਂ ਲੰਬਾਈ ਅਨੁਸਾਰ ਘਟਦੀਆਂ"/>
+                <Item id="Comment/Uncomment" name="ਟਿੱਪਣੀ ਲਾਓ/ਹਟਾਓ"/>
+                <Item id="Function Completion from File" name="ਫਾਇਲ ਤੋਂ ਫੰਕਸ਼ਨ ਪੂਰਤੀ"/>
+                <Item id="Document Completion" name="ਦਸਤਾਵੇਜ਼ ਪੂਰਤੀ"/>
+                <Item id="Function Parameters Previous Hint" name="ਫੰਕਸ਼ਨ ਪੈਰਾਮੀਟਰ ਪਿਛਲਾ ਸੰਕੇਤ"/>
+                <Item id="Function Parameters Next Hint" name="ਫੰਕਸ਼ਨ ਪੈਰਾਮੀਟਰ ਅਗਲਾ ਸੰਕੇਤ"/>
+                <Item id="EOL Conversion" name="ਸਤਰ-ਅੰਤ ਬਦਲਾਅ"/>
+                <Item id="Blank Operations" name="ਖਾਲੀ ਥਾਂ ਕਿਰਿਆਵਾਂ"/>
+                <Item id="Paste Special" name="ਖਾਸ ਚਿਪਕਾਓ"/>
+                <Item id="On Selection" name="ਚੋਣ 'ਤੇ"/>
+                <Item id="Open File" name="ਫਾਇਲ ਖੋਲ੍ਹੋ"/>
+                <Item id="Open Containing Folder in Explorer" name="ਫਾਇਲ ਵਾਲਾ ਫੋਲਡਰ ਐਕਸਪਲੋਰਰ ਵਿੱਚ ਖੋਲ੍ਹੋ"/>
+                <Item id="Redact Selection" name="ਚੋਣ ਲੁਕਾਓ"/>
+                <Item id="Search on Internet" name="ਇੰਟਰਨੈੱਟ 'ਤੇ ਖੋਜੋ"/>
+                <Item id="Change Search Engine..." name="ਖੋਜ ਇੰਜਣ ਬਦਲੋ..."/>
+                <Item id="Multi-select All" name="ਸਭ ਦੀ ਬਹੁ-ਚੋਣ"/>
+                <Item id="Ignore Case &amp; Whole Word" name="ਵੱਡੇ-ਛੋਟੇ ਅੱਖਰ ਤੇ ਪੂਰਾ ਸ਼ਬਦ ਅਣਡਿੱਠਾ"/>
+                <Item id="Match Case Only" name="ਕੇਵਲ ਵੱਡੇ-ਛੋਟੇ ਅੱਖਰ ਮਿਲਾਓ"/>
+                <Item id="Match Case &amp; Whole Word" name="ਵੱਡੇ-ਛੋਟੇ ਅੱਖਰ ਤੇ ਪੂਰਾ ਸ਼ਬਦ ਮਿਲਾਓ"/>
+                <Item id="Multi-select Next" name="ਅਗਲੀ ਬਹੁ-ਚੋਣ"/>
+                <Item id="Undo the Latest Added Multi-Select" name="ਹਾਲ ਹੀ ਜੋੜੀ ਬਹੁ-ਚੋਣ ਵਾਪਸ ਲਵੋ"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="ਮੌਜੂਦਾ ਛੱਡੋ ਤੇ ਅਗਲੀ ਬਹੁ-ਚੋਣ 'ਤੇ ਜਾਓ"/>
+                <Item id="Column Editor: Insert Number..." name="ਕਾਲਮ ਸੰਪਾਦਕ: ਨੰਬਰ ਸ਼ਾਮਲ ਕਰੋ..."/>
+                <Item id="Read-Only in Neko++" name="Neko++ ਵਿੱਚ ਸਿਰਫ਼-ਪੜ੍ਹਨਯੋਗ"/>
+                <Item id="Read-Only for All Documents" name="ਸਾਰੇ ਦਸਤਾਵੇਜ਼ਾਂ ਲਈ ਸਿਰਫ਼-ਪੜ੍ਹਨਯੋਗ"/>
+                <Item id="Clear Read-Only for All Documents" name="ਸਾਰੇ ਦਸਤਾਵੇਜ਼ਾਂ ਦੀ ਸਿਰਫ਼-ਪੜ੍ਹਨਯੋਗਤਾ ਹਟਾਓ"/>
+                <Item id="Motions" name="ਚਾਲਾਂ"/>
+                <Item id="Paragraph Up" name="ਪੈਰਾ ਉੱਪਰ"/>
+                <Item id="Paragraph Down" name="ਪੈਰਾ ਹੇਠਾਂ"/>
+                <Item id="Word Part Left" name="ਸ਼ਬਦ ਦਾ ਖੱਬਾ ਹਿੱਸਾ"/>
+                <Item id="Word Part Right" name="ਸ਼ਬਦ ਦਾ ਸੱਜਾ ਹਿੱਸਾ"/>
+                <Item id="Transpose Lines" name="ਸਤਰਾਂ ਅਦਲ-ਬਦਲ ਕਰੋ"/>
+                <Item id="Insert Form Feed" name="ਫਾਰਮ ਫੀਡ ਸ਼ਾਮਲ ਕਰੋ"/>
+                <Item id="Scroll Line Up" name="ਇੱਕ ਸਤਰ ਉੱਪਰ ਖਿਸਕਾਓ"/>
+                <Item id="Scroll Line Down" name="ਇੱਕ ਸਤਰ ਹੇਠਾਂ ਖਿਸਕਾਓ"/>
+                <Item id="Scroll Page Up" name="ਇੱਕ ਸਫ਼ਾ ਉੱਪਰ ਖਿਸਕਾਓ"/>
+                <Item id="Scroll Page Down" name="ਇੱਕ ਸਫ਼ਾ ਹੇਠਾਂ ਖਿਸਕਾਓ"/>
+                <Item id="Centre the Caret's Line" name="ਕਰਸਰ ਵਾਲੀ ਸਤਰ ਵਿਚਕਾਰ ਲਿਆਓ"/>
+                <Item id="Find in Projects..." name="ਪ੍ਰੋਜੈਕਟਾਂ ਵਿੱਚ ਖੋਜੋ..."/>
+                <Item id="Copy Result Row" name="ਨਤੀਜਾ ਸਤਰ ਨਕਲ ਕਰੋ"/>
+                <Item id="Copy All Results" name="ਸਾਰੇ ਨਤੀਜੇ ਨਕਲ ਕਰੋ"/>
+                <Item id="Find in These Results" name="ਇਹਨਾਂ ਨਤੀਜਿਆਂ ਵਿੱਚ ਖੋਜੋ"/>
+                <Item id="Replace in This Result" name="ਇਸ ਨਤੀਜੇ ਵਿੱਚ ਬਦਲੋ"/>
+                <Item id="Change History" name="ਤਬਦੀਲੀ ਅਤੀਤ"/>
+                <Item id="Go to Next Change" name="ਅਗਲੀ ਤਬਦੀਲੀ 'ਤੇ ਜਾਓ"/>
+                <Item id="Go to Previous Change" name="ਪਿਛਲੀ ਤਬਦੀਲੀ 'ਤੇ ਜਾਓ"/>
+                <Item id="Clear Change History" name="ਤਬਦੀਲੀ ਅਤੀਤ ਸਾਫ਼ ਕਰੋ"/>
+                <Item id="Style All Occurrences of Token" name="ਟੋਕਨ ਦੀਆਂ ਸਾਰੀਆਂ ਘਟਨਾਵਾਂ ਨੂੰ ਸ਼ੈਲੀ ਦਿਓ"/>
+                <Item id="Style One Token" name="ਇੱਕ ਟੋਕਨ ਨੂੰ ਸ਼ੈਲੀ ਦਿਓ"/>
+                <Item id="Clear Style" name="ਸ਼ੈਲੀ ਹਟਾਓ"/>
+                <Item id="Jump Up" name="ਉੱਪਰ ਛਾਲ ਮਾਰੋ"/>
+                <Item id="Jump Down" name="ਹੇਠਾਂ ਛਾਲ ਮਾਰੋ"/>
+                <Item id="Copy Styled Text" name="ਸਜਿਆ ਪਾਠ ਨਕਲ ਕਰੋ"/>
+                <Item id="All Styles" name="ਸਾਰੀਆਂ ਸ਼ੈਲੀਆਂ"/>
+                <Item id="Bookmark" name="ਬੁੱਕਮਾਰਕ"/>
+                <Item id="Show Toolbar" name="ਔਜ਼ਾਰ ਪੱਟੀ ਵਿਖਾਓ"/>
+                <Item id="Distraction Free Mode" name="ਰੁਕਾਵਟ-ਰਹਿਤ ਮੋਡ"/>
+                <Item id="View Current File in" name="ਮੌਜੂਦਾ ਫਾਇਲ ਇਸ ਵਿੱਚ ਵੇਖੋ"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="ਚਿੰਨ੍ਹ ਵਿਖਾਓ"/>
+                <Item id="Show Non-Printing Characters" name="ਛਪਣਯੋਗ ਨਾ ਹੋਣ ਵਾਲੇ ਅੱਖਰ ਵਿਖਾਓ"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="ਕੰਟਰੋਲ ਅੱਖਰ ਤੇ Unicode ਸਤਰ-ਅੰਤ ਵਿਖਾਓ"/>
+                <Item id="Zoom" name="ਜ਼ੂਮ"/>
+                <Item id="Synchronize Across Views" name="ਸਾਰੇ ਦ੍ਰਿਸ਼ਾਂ ਵਿੱਚ ਤਾਲਮੇਲ"/>
+                <Item id="Move/Clone Current Document" name="ਮੌਜੂਦਾ ਦਸਤਾਵੇਜ਼ ਲਿਜਾਓ/ਨਕਲ ਕਰੋ"/>
+                <Item id="Tab" name="ਟੈਬ"/>
+                <Item id="First Tab" name="ਪਹਿਲੀ ਟੈਬ"/>
+                <Item id="Last Tab" name="ਆਖਰੀ ਟੈਬ"/>
+                <Item id="Move to Start" name="ਸ਼ੁਰੂ 'ਤੇ ਲਿਜਾਓ"/>
+                <Item id="Move to End" name="ਅੰਤ 'ਤੇ ਲਿਜਾਓ"/>
+                <Item id="Move Tab Forward" name="ਟੈਬ ਅੱਗੇ ਲਿਜਾਓ"/>
+                <Item id="Move Tab Backward" name="ਟੈਬ ਪਿੱਛੇ ਲਿਜਾਓ"/>
+                <Item id="Next Tab Layout" name="ਅਗਲਾ ਟੈਬ ਖਾਕਾ"/>
+                <Item id="Apply Color 1" name="ਰੰਗ 1 ਲਾਓ"/>
+                <Item id="Apply Color 2" name="ਰੰਗ 2 ਲਾਓ"/>
+                <Item id="Apply Color 3" name="ਰੰਗ 3 ਲਾਓ"/>
+                <Item id="Apply Color 4" name="ਰੰਗ 4 ਲਾਓ"/>
+                <Item id="Apply Color 5" name="ਰੰਗ 5 ਲਾਓ"/>
+                <Item id="Remove Color" name="ਰੰਗ ਹਟਾਓ"/>
+                <Item id="Split Vertically" name="ਖੜ੍ਹਵਾਂ ਵੰਡੋ"/>
+                <Item id="Split Horizontally" name="ਲੇਟਵਾਂ ਵੰਡੋ"/>
+                <Item id="Remove the Split" name="ਵੰਡ ਹਟਾਓ"/>
+                <Item id="Rotate Split" name="ਵੰਡ ਘੁਮਾਓ"/>
+                <Item id="Toggle Current Fold" name="ਮੌਜੂਦਾ ਫੋਲਡ ਟੋਗਲ ਕਰੋ"/>
+                <Item id="Fold Level" name="ਫੋਲਡ ਪੱਧਰ"/>
+                <Item id="Unfold Level" name="ਪੱਧਰ ਖੋਲ੍ਹੋ"/>
+                <Item id="Project Panels" name="ਪ੍ਰੋਜੈਕਟ ਪੈਨਲ"/>
+                <Item id="Document List" name="ਦਸਤਾਵੇਜ਼ ਸੂਚੀ"/>
+                <Item id="Dock Panels" name="ਪੈਨਲ ਟਿਕਾਓ"/>
+                <Item id="Find Results" name="ਖੋਜ ਨਤੀਜੇ"/>
+                <Item id="Synchronize Vertical Scrolling" name="ਖੜ੍ਹਵੇਂ ਸਕ੍ਰੋਲ ਦਾ ਤਾਲਮੇਲ"/>
+                <Item id="Synchronize Horizontal Scrolling" name="ਲੇਟਵੇਂ ਸਕ੍ਰੋਲ ਦਾ ਤਾਲਮੇਲ"/>
+                <Item id="Monitoring (tail -f)" name="ਨਿਗਰਾਨੀ (tail -f)"/>
+                <Item id="Character sets" name="ਅੱਖਰ ਸਮੂਹ"/>
+                <Item id="Arabic" name="ਅਰਬੀ"/>
+                <Item id="Baltic" name="ਬਾਲਟਿਕ"/>
+                <Item id="Celtic" name="ਸੈਲਟਿਕ"/>
+                <Item id="Cyrillic" name="ਸਿਰਿਲਿਕ"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="ਮੱਧ ਯੂਰਪੀ"/>
+                <Item id="Eastern European" name="ਪੂਰਬੀ ਯੂਰਪੀ"/>
+                <Item id="Greek" name="ਯੂਨਾਨੀ"/>
+                <Item id="Hebrew" name="ਹਿਬਰੂ"/>
+                <Item id="North European" name="ਉੱਤਰੀ ਯੂਰਪੀ"/>
+                <Item id="Thai" name="ਥਾਈ"/>
+                <Item id="Turkish" name="ਤੁਰਕੀ"/>
+                <Item id="Western European" name="ਪੱਛਮੀ ਯੂਰਪੀ"/>
+                <Item id="Vietnamese" name="ਵੀਅਤਨਾਮੀ"/>
+                <Item id="User Defined Language" name="ਵਰਤੋਂਕਾਰ ਪਰਿਭਾਸ਼ਿਤ ਭਾਸ਼ਾ"/>
+                <Item id="Open User Defined Language folder..." name="ਵਰਤੋਂਕਾਰ ਪਰਿਭਾਸ਼ਿਤ ਭਾਸ਼ਾ ਫੋਲਡਰ ਖੋਲ੍ਹੋ..."/>
+                <Item id="Open Function List folder..." name="ਫੰਕਸ਼ਨ ਸੂਚੀ ਫੋਲਡਰ ਖੋਲ੍ਹੋ..."/>
+                <Item id="Import a Language File..." name="ਭਾਸ਼ਾ ਫਾਇਲ ਦਰਾਮਦ ਕਰੋ..."/>
+                <Item id="Export the Language in Front..." name="ਸਾਹਮਣੇ ਵਾਲੀ ਭਾਸ਼ਾ ਨਿਰਯਾਤ ਕਰੋ..."/>
+                <Item id="(none installed)" name="(ਕੋਈ ਵੀ ਨਹੀਂ ਲੱਗਿਆ)"/>
+                <Item id="Theme" name="ਥੀਮ"/>
+                <Item id="Light" name="ਹਲਕਾ"/>
+                <Item id="Dark" name="ਗੂੜ੍ਹਾ"/>
+                <Item id="Open Shortcut Mapper..." name="ਸ਼ਾਰਟਕਟ ਮੈਪਰ ਖੋਲ੍ਹੋ..."/>
+                <Item id="Import Notepad++ Config..." name="Notepad++ ਸੰਰਚਨਾ ਦਰਾਮਦ ਕਰੋ..."/>
+                <Item id="Export Shortcuts..." name="ਸ਼ਾਰਟਕਟ ਨਿਰਯਾਤ ਕਰੋ..."/>
+                <Item id="Export style theme..." name="ਸ਼ੈਲੀ ਥੀਮ ਨਿਰਯਾਤ ਕਰੋ..."/>
+                <Item id="Forget Learned Words" name="ਸਿੱਖੇ ਸ਼ਬਦ ਭੁੱਲਾਓ"/>
+                <Item id="Generate..." name="ਬਣਾਓ..."/>
+                <Item id="Generate from files..." name="ਫਾਇਲਾਂ ਤੋਂ ਬਣਾਓ..."/>
+                <Item id="Generate from selection into clipboard" name="ਚੋਣ ਤੋਂ ਕਲਿੱਪਬੋਰਡ ਵਿੱਚ ਬਣਾਓ"/>
+                <Item id="Save Current Recorded Macro..." name="ਮੌਜੂਦਾ ਰਿਕਾਰਡ ਕੀਤਾ ਮੈਕਰੋ ਸੰਭਾਲੋ..."/>
+                <Item id="Delete Macro..." name="ਮੈਕਰੋ ਮਿਟਾਓ..."/>
+                <Item id="Delete Run Command..." name="ਰਨ ਕਮਾਂਡ ਮਿਟਾਓ..."/>
+                <Item id="Validate shortcuts.xml" name="shortcuts.xml ਜਾਂਚੋ"/>
+                <Item id="Manage Plugins..." name="ਪਲੱਗਇਨ ਸੰਭਾਲੋ..."/>
+                <Item id="Open Plugins Folder..." name="ਪਲੱਗਇਨ ਫੋਲਡਰ ਖੋਲ੍ਹੋ..."/>
+                <Item id="Reload Plugins" name="ਪਲੱਗਇਨ ਮੁੜ ਲੋਡ ਕਰੋ"/>
+                <Item id="No Plugins Installed" name="ਕੋਈ ਪਲੱਗਇਨ ਨਹੀਂ ਲੱਗਿਆ"/>
+                <Item id="Sort By" name="ਇਸ ਅਨੁਸਾਰ ਛਾਂਟੋ"/>
+                <Item id="Name A to Z" name="ਨਾਮ ੳ ਤੋਂ ੜ"/>
+                <Item id="Name Z to A" name="ਨਾਮ ੜ ਤੋਂ ੳ"/>
+                <Item id="Path A to Z" name="ਪਥ ੳ ਤੋਂ ੜ"/>
+                <Item id="Path Z to A" name="ਪਥ ੜ ਤੋਂ ੳ"/>
+                <Item id="Type A to Z" name="ਕਿਸਮ ੳ ਤੋਂ ੜ"/>
+                <Item id="Type Z to A" name="ਕਿਸਮ ੜ ਤੋਂ ੳ"/>
+                <Item id="Content Length Ascending" name="ਸਮੱਗਰੀ ਲੰਬਾਈ ਵਧਦੀ"/>
+                <Item id="Content Length Descending" name="ਸਮੱਗਰੀ ਲੰਬਾਈ ਘਟਦੀ"/>
+                <Item id="Modified Time Ascending" name="ਸੋਧਿਆ ਸਮਾਂ ਵਧਦਾ"/>
+                <Item id="Modified Time Descending" name="ਸੋਧਿਆ ਸਮਾਂ ਘਟਦਾ"/>
+                <Item id="Windows..." name="ਝਰੋਖੇ..."/>
+                <Item id="Recent Window" name="ਹਾਲੀਆ ਝਰੋਖਾ"/>
+                <Item id="Check for Updates..." name="ਅੱਪਡੇਟ ਜਾਂਚੋ..."/>
+                <Item id="About Neko++" name="Neko++ ਬਾਰੇ"/>
             </Main>
         </Menu>
     </Native-Langue>

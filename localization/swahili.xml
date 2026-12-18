@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Swahili (Kiswahili).
-     A first draft, written for Said: the menus and the preferences panel are
-     translated, and the rows this file does not hold read English, which is
-     what a catalog does with a key it has no entry for. A speaker who reads
-     this file finds the words that want theirs beside the ones that do not
-     need them; correcting one is editing one line. -->
+     Written for Said: the menus and the preferences panel are translated, and
+     the rows this file does not hold read English, which is what a catalog
+     does with a key it has no entry for. A speaker who reads this file finds
+     the words that want theirs beside the ones that do not need them;
+     correcting one is editing one line.
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Kiswahili" english="Swahili" filename="swahili.xml">
         <Menu>
@@ -152,7 +153,6 @@
                 <Item id="Rename..." name="Badilisha Jina..."/>
                 <Item id="Save Current Recorded Macro..." name="Hifadhi Makro Iliyorekodiwa..."/>
                 <Item id="Shortcut Mapper" name="Mchoraji wa Njia za Mkato"/>
-                <Item id="Skip Current &amp;amp; Go to Next Multi-select" name="Ruka la Sasa na Nenda kwa Ifuatayo"/>
                 <Item id="Synchronize Horizontal Scrolling" name="Oanisha Kusogeza Mlalo"/>
                 <Item id="Synchronize Vertical Scrolling" name="Oanisha Kusogeza Wima"/>
                 <Item id="System" name="Mfumo"/>
@@ -396,6 +396,214 @@
                 <Item id="Olive" name="Zaituni"/>
                 <Item id="Customized" name="Iliyobinafsishwa"/>
                 <Item id="Languages" name="Lugha"/>
+                <Item id="Open Containing Folder" name="Fungua Folda Inayoshikilia Faili"/>
+                <Item id="Open Folder as Workspace..." name="Fungua Folda kama Eneo la Kazi..."/>
+                <Item id="Save a Copy As..." name="Hifadhi Nakala Kama..."/>
+                <Item id="Close Multiple Documents" name="Funga Nyaraka Nyingi"/>
+                <Item id="Close All but Active Document" name="Funga Zote Isipokuwa Hati Inayotumika"/>
+                <Item id="Close All but Pinned Documents" name="Funga Zote Isipokuwa Nyaraka Zilizobandikwa"/>
+                <Item id="Close All Unchanged" name="Funga Zote Zisizobadilika"/>
+                <Item id="Begin/End Select" name="Anza/Maliza Uchaguzi"/>
+                <Item id="Begin/End Select in Column Mode" name="Anza/Maliza Uchaguzi katika Hali ya Safu"/>
+                <Item id="Insert" name="Weka"/>
+                <Item id="Date Time" name="Tarehe na Saa"/>
+                <Item id="Copy to Clipboard" name="Nakili kwenye Ubao wa Kunakili"/>
+                <Item id="Copy Current Full File path" name="Nakili Njia Kamili ya Faili ya Sasa"/>
+                <Item id="Copy Current Filename" name="Nakili Jina la Faili la Sasa"/>
+                <Item id="Copy Current Dir. Path" name="Nakili Njia ya Folda ya Sasa"/>
+                <Item id="Copy All Filenames" name="Nakili Majina Yote ya Faili"/>
+                <Item id="Copy All File Paths" name="Nakili Njia Zote za Faili"/>
+                <Item id="Indent" name="Nafasi ya Kuanzia"/>
+                <Item id="Convert Case to" name="Badilisha Herufi kuwa"/>
+                <Item id="Proper Case (blend)" name="Herufi Kubwa Mwanzoni (mchanganyiko)"/>
+                <Item id="Sentence case (blend)" name="Sentensi kwa Herufi Kubwa (mchanganyiko)"/>
+                <Item id="Line Operations" name="Shughuli za Mistari"/>
+                <Item id="Remove Current Line" name="Ondoa Mstari wa Sasa"/>
+                <Item id="Remove Duplicate Lines" name="Ondoa Mistari Rudufu"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Ondoa Mistari Rudufu Mfululizo"/>
+                <Item id="Remove Empty Lines" name="Ondoa Mistari Tupu"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Ondoa Mistari Tupu (Iliyo na Herufi za Nafasi)"/>
+                <Item id="Reverse Line Order" name="Geuza Mpangilio wa Mistari"/>
+                <Item id="Randomize Line Order" name="Changanya Mpangilio wa Mistari"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Panga Mistari kwa Herufi Kupanda"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Panga Mistari kwa Herufi Kupanda Bila Kubainisha Herufi Kubwa"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Panga Mistari kwa Mpangilio wa Lugha Kupanda"/>
+                <Item id="Sort Lines As Integers Ascending" name="Panga Mistari kama Namba Kamili Kupanda"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Panga Mistari kama Desimali (Koma) Kupanda"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Panga Mistari kama Desimali (Nukta) Kupanda"/>
+                <Item id="Sort Lines By Length Ascending" name="Panga Mistari kwa Urefu Kupanda"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Panga Mistari kwa Herufi Kushuka"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Panga Mistari kwa Herufi Kushuka Bila Kubainisha Herufi Kubwa"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Panga Mistari kwa Mpangilio wa Lugha Kushuka"/>
+                <Item id="Sort Lines As Integers Descending" name="Panga Mistari kama Namba Kamili Kushuka"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Panga Mistari kama Desimali (Koma) Kushuka"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Panga Mistari kama Desimali (Nukta) Kushuka"/>
+                <Item id="Sort Lines By Length Descending" name="Panga Mistari kwa Urefu Kushuka"/>
+                <Item id="Comment/Uncomment" name="Toa Maoni/Ondoa Maoni"/>
+                <Item id="Single Line Uncomment" name="Ondoa Maoni ya Mstari Mmoja"/>
+                <Item id="Block Uncomment" name="Ondoa Maoni ya Kundi"/>
+                <Item id="Auto-Completion" name="Ukamilishaji Otomatiki"/>
+                <Item id="Function Completion" name="Ukamilishaji wa Kazi"/>
+                <Item id="Word Completion" name="Ukamilishaji wa Neno"/>
+                <Item id="Document Completion" name="Ukamilishaji wa Hati"/>
+                <Item id="Function Parameters Hint" name="Kidokezo cha Vigezo vya Kazi"/>
+                <Item id="Function Parameters Previous Hint" name="Kidokezo Kilichotangulia cha Vigezo vya Kazi"/>
+                <Item id="Function Parameters Next Hint" name="Kidokezo Kifuatacho cha Vigezo vya Kazi"/>
+                <Item id="Path Completion" name="Ukamilishaji wa Njia"/>
+                <Item id="EOL Conversion" name="Ubadilishaji wa Mwisho wa Mstari"/>
+                <Item id="Blank Operations" name="Shughuli za Nafasi"/>
+                <Item id="Trim Trailing Space" name="Ondoa Nafasi za Mwisho"/>
+                <Item id="Trim Leading Space" name="Ondoa Nafasi za Mwanzo"/>
+                <Item id="Trim Leading and Trailing Space" name="Ondoa Nafasi za Mwanzo na Mwisho"/>
+                <Item id="EOL to Space" name="Mwisho wa Mstari kuwa Nafasi"/>
+                <Item id="Trim both and EOL to Space" name="Ondoa Zote na Mwisho wa Mstari kuwa Nafasi"/>
+                <Item id="TAB to Space" name="TAB kuwa Nafasi"/>
+                <Item id="Space to TAB (All)" name="Nafasi kuwa TAB (Zote)"/>
+                <Item id="Space to TAB (Leading)" name="Nafasi kuwa TAB (Mwanzo)"/>
+                <Item id="On Selection" name="Kwenye Uchaguzi"/>
+                <Item id="Open File" name="Fungua Faili"/>
+                <Item id="Open Containing Folder in Explorer" name="Fungua Folda katika Kichunguzi"/>
+                <Item id="Redact Selection" name="Ficha Uchaguzi"/>
+                <Item id="Change Search Engine..." name="Badilisha Injini ya Utafutaji..."/>
+                <Item id="Ignore Case &amp; Whole Word" name="Puuza Herufi Kubwa na Neno Zima"/>
+                <Item id="Match Case &amp; Whole Word" name="Oanisha Herufi na Neno Zima"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Ruka la Sasa na Nenda kwa Uchaguzi wa Wingi Unaofuata"/>
+                <Item id="Column Mode..." name="Hali ya Safu..."/>
+                <Item id="Column Editor..." name="Kihariri cha Safu..."/>
+                <Item id="Column Editor: Insert Number..." name="Kihariri cha Safu: Weka Namba..."/>
+                <Item id="Character Panel" name="Paneli ya Herufi"/>
+                <Item id="Clipboard History" name="Historia ya Ubao wa Kunakili"/>
+                <Item id="Read-Only in Neko++" name="Soma Pekee katika Neko++"/>
+                <Item id="Read-Only on Current Document" name="Soma Pekee kwa Hati ya Sasa"/>
+                <Item id="Read-Only for All Documents" name="Soma Pekee kwa Nyaraka Zote"/>
+                <Item id="Clear Read-Only for All Documents" name="Ondoa Soma Pekee kwa Nyaraka Zote"/>
+                <Item id="Find in Projects..." name="Tafuta katika Miradi..."/>
+                <Item id="Find (Volatile) Next" name="Tafuta (Inayobadilika) Ifuatayo"/>
+                <Item id="Find (Volatile) Previous" name="Tafuta (Inayobadilika) Iliyotangulia"/>
+                <Item id="Next Search Result" name="Tokeo Lifuatalo la Utafutaji"/>
+                <Item id="Previous Search Result" name="Tokeo Lililotangulia la Utafutaji"/>
+                <Item id="Copy Result Row" name="Nakili Mstari wa Tokeo"/>
+                <Item id="Copy All Results" name="Nakili Matokeo Yote"/>
+                <Item id="Find in These Results" name="Tafuta katika Matokeo Haya"/>
+                <Item id="Replace in This Result" name="Badilisha katika Tokeo Hili"/>
+                <Item id="Go to Matching Brace" name="Nenda kwa Mabano Yanayooana"/>
+                <Item id="Select All In-between {} [] or ()" name="Chagua Zote Kati ya {} [] au ()"/>
+                <Item id="Change History" name="Historia ya Mabadiliko"/>
+                <Item id="Go to Next Change" name="Nenda kwa Badiliko Lifuatalo"/>
+                <Item id="Go to Previous Change" name="Nenda kwa Badiliko Lililotangulia"/>
+                <Item id="Clear Change History" name="Futa Historia ya Mabadiliko"/>
+                <Item id="Style All Occurrences of Token" name="Pamba Matukio Yote ya Tokeni"/>
+                <Item id="1st Style" name="Mtindo wa 1"/>
+                <Item id="2nd Style" name="Mtindo wa 2"/>
+                <Item id="3rd Style" name="Mtindo wa 3"/>
+                <Item id="4th Style" name="Mtindo wa 4"/>
+                <Item id="5th Style" name="Mtindo wa 5"/>
+                <Item id="Style One Token" name="Pamba Tokeni Moja"/>
+                <Item id="Clear Style" name="Futa Mtindo"/>
+                <Item id="Clear 1st Style" name="Futa Mtindo wa 1"/>
+                <Item id="Clear 2nd Style" name="Futa Mtindo wa 2"/>
+                <Item id="Clear 3rd Style" name="Futa Mtindo wa 3"/>
+                <Item id="Clear 4th Style" name="Futa Mtindo wa 4"/>
+                <Item id="Clear 5th Style" name="Futa Mtindo wa 5"/>
+                <Item id="Clear all Styles" name="Futa Mitindo Yote"/>
+                <Item id="Jump Up" name="Rukia Juu"/>
+                <Item id="Find Mark Style" name="Tafuta Mtindo wa Alama"/>
+                <Item id="Jump Down" name="Rukia Chini"/>
+                <Item id="Copy Styled Text" name="Nakili Maandishi Yaliyopambwa"/>
+                <Item id="All Styles" name="Mitindo Yote"/>
+                <Item id="Bookmark" name="Alama"/>
+                <Item id="Cut Bookmarked Lines" name="Kata Mistari Yenye Alama"/>
+                <Item id="Copy Bookmarked Lines" name="Nakili Mistari Yenye Alama"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Bandika kwenye (Badilisha) Mistari Yenye Alama"/>
+                <Item id="Remove Bookmarked Lines" name="Ondoa Mistari Yenye Alama"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Ondoa Mistari Isiyo na Alama"/>
+                <Item id="Inverse Bookmarks" name="Geuza Alama"/>
+                <Item id="Find characters in range..." name="Tafuta herufi katika masafa..."/>
+                <Item id="Show Toolbar" name="Onyesha Upau wa Zana"/>
+                <Item id="View Current File in" name="Tazama Faili ya Sasa katika"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="Onyesha Alama"/>
+                <Item id="Show Space and Tab" name="Onyesha Nafasi na TAB"/>
+                <Item id="Show Non-Printing Characters" name="Onyesha Herufi Zisizochapishika"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Onyesha Herufi za Udhibiti na Mwisho wa Mstari wa Unicode"/>
+                <Item id="Synchronize Across Views" name="Oanisha katika Mwonekano Wote"/>
+                <Item id="Move/Clone Current Document" name="Hamisha au Nakili Hati ya Sasa"/>
+                <Item id="1st Tab" name="Kichupo cha 1"/>
+                <Item id="2nd Tab" name="Kichupo cha 2"/>
+                <Item id="3rd Tab" name="Kichupo cha 3"/>
+                <Item id="4th Tab" name="Kichupo cha 4"/>
+                <Item id="5th Tab" name="Kichupo cha 5"/>
+                <Item id="6th Tab" name="Kichupo cha 6"/>
+                <Item id="7th Tab" name="Kichupo cha 7"/>
+                <Item id="8th Tab" name="Kichupo cha 8"/>
+                <Item id="9th Tab" name="Kichupo cha 9"/>
+                <Item id="Next Tab Layout" name="Mpangilio wa Kichupo Kifuatacho"/>
+                <Item id="Apply Color 1" name="Tumia Rangi 1"/>
+                <Item id="Apply Color 2" name="Tumia Rangi 2"/>
+                <Item id="Apply Color 3" name="Tumia Rangi 3"/>
+                <Item id="Apply Color 4" name="Tumia Rangi 4"/>
+                <Item id="Apply Color 5" name="Tumia Rangi 5"/>
+                <Item id="Remove Color" name="Ondoa Rangi"/>
+                <Item id="Focus on Another View" name="Zingatia Mwonekano Mwingine"/>
+                <Item id="Split Vertically" name="Gawanya kwa Wima"/>
+                <Item id="Split Horizontally" name="Gawanya kwa Mlalo"/>
+                <Item id="Remove the Split" name="Ondoa Mgawanyiko"/>
+                <Item id="Rotate Split" name="Zungusha Mgawanyiko"/>
+                <Item id="Hide Lines" name="Ficha Mistari"/>
+                <Item id="Toggle Current Fold" name="Washa/Zima Mkunjo wa Sasa"/>
+                <Item id="Fold All" name="Kunja Zote"/>
+                <Item id="Unfold All" name="Fungua Mikunjo Yote"/>
+                <Item id="Fold Current Level" name="Kunja Kiwango cha Sasa"/>
+                <Item id="Unfold Current Level" name="Fungua Kiwango cha Sasa"/>
+                <Item id="Fold Level" name="Kiwango cha Kukunja"/>
+                <Item id="Unfold Level" name="Kiwango cha Kufungua"/>
+                <Item id="Project Panels" name="Paneli za Miradi"/>
+                <Item id="Project Panel 1" name="Paneli ya Mradi 1"/>
+                <Item id="Project Panel 2" name="Paneli ya Mradi 2"/>
+                <Item id="Project Panel 3" name="Paneli ya Mradi 3"/>
+                <Item id="Document Map" name="Ramani ya Hati"/>
+                <Item id="Character sets" name="Seti za Herufi"/>
+                <Item id="Arabic" name="Kiarabu"/>
+                <Item id="Baltic" name="Kibaliti"/>
+                <Item id="Celtic" name="Kikelti"/>
+                <Item id="Cyrillic" name="Kisiriliki"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Ulaya ya Kati"/>
+                <Item id="Eastern European" name="Ulaya ya Mashariki"/>
+                <Item id="Greek" name="Kigiriki"/>
+                <Item id="Hebrew" name="Kiebrania"/>
+                <Item id="North European" name="Ulaya ya Kaskazini"/>
+                <Item id="Thai" name="Kithai"/>
+                <Item id="Turkish" name="Kituruki"/>
+                <Item id="Western European" name="Ulaya ya Magharibi"/>
+                <Item id="Vietnamese" name="Kivietinamu"/>
+                <Item id="Convert to ANSI" name="Badilisha kuwa ANSI"/>
+                <Item id="Convert to UTF-8" name="Badilisha kuwa UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Badilisha kuwa UTF-8-BOM"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Badilisha kuwa UTF-16 BE BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Badilisha kuwa UTF-16 LE BOM"/>
+                <Item id="(none installed)" name="(hakuna iliyowekwa)"/>
+                <Item id="Open Shortcut Mapper..." name="Fungua Mchoraji wa Njia za Mkato..."/>
+                <Item id="Generate..." name="Zalisha..."/>
+                <Item id="Generate from files..." name="Zalisha kutoka kwa faili..."/>
+                <Item id="Generate from selection into clipboard" name="Zalisha kutoka kwa uchaguzi hadi kwenye ubao wa kunakili"/>
+                <Item id="Delete Run Command..." name="Futa Amri ya Kuendesha..."/>
+                <Item id="Validate shortcuts.xml" name="Thibitisha shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Dhibiti Programu-jalizi..."/>
+                <Item id="Open Plugins Folder..." name="Fungua Folda ya Programu-jalizi..."/>
+                <Item id="Reload Plugins" name="Pakia Upya Programu-jalizi"/>
+                <Item id="Sort By" name="Panga kwa"/>
+                <Item id="Name A to Z" name="Jina A hadi Z"/>
+                <Item id="Name Z to A" name="Jina Z hadi A"/>
+                <Item id="Path A to Z" name="Njia A hadi Z"/>
+                <Item id="Path Z to A" name="Njia Z hadi A"/>
+                <Item id="Type A to Z" name="Aina A hadi Z"/>
+                <Item id="Type Z to A" name="Aina Z hadi A"/>
+                <Item id="Content Length Ascending" name="Urefu wa Maudhui Kupanda"/>
+                <Item id="Content Length Descending" name="Urefu wa Maudhui Kushuka"/>
+                <Item id="Modified Time Ascending" name="Muda wa Mabadiliko Kupanda"/>
+                <Item id="Modified Time Descending" name="Muda wa Mabadiliko Kushuka"/>
+                <Item id="Recent Window" name="Dirisha la Hivi Karibuni"/>
             </Main>
         </Menu>
     </Native-Langue>

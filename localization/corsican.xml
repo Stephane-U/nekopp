@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Corsican (Corsu), imported from Notepad++'s
      corsican.xml by packaging/import-npp-localization.py.
-     372 of 376 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Corsu" english="Corsican" filename="corsican.xml">
         <Menu>
@@ -370,8 +369,6 @@
                 <Item id="Ignore Case &amp; Whole Word" name="Ignurà maiuscule è parolla sana"/>
                 <Item id="Match Case &amp; Whole Word" name="Distingue maiuscule è parolla sana"/>
                 <Item id="Multi-select Next" name="Selezzione multipla siguente"/>
-                <Item id="Ignore Case &amp; Whole Word" name="Ignurà maiuscule è parolla sana"/>
-                <Item id="Match Case &amp; Whole Word" name="Distingue maiuscule è parolla sana"/>
                 <Item id="Skip Current &amp; Go to Next Multi-select" name="Saltà l'attuale è andà à a siguente"/>
                 <Item id="Column Editor: Insert Number..." name="Editore di colonne: insirisce numeri..."/>
                 <Item id="Read-Only in Neko++" name="Solu lettura in Neko++"/>

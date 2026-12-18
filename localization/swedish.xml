@@ -514,7 +514,6 @@
                 <Item id="Panel Transition" name="Panelövergång"/>
                 <Item id="Fade" name="Tona"/>
                 <Item id="Slide" name="Glidning"/>
-                <Item id="Zoom" name="Zoom"/>
                 <Item id="Visual Effects" name="Visuella effekter"/>
                 <Item id="Window Opacity" name="Fönstrets opacitet"/>
                 <Item id="Panel Shadows" name="Panelskuggor"/>

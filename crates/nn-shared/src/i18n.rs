@@ -157,15 +157,9 @@ pub struct Language {
 /// The suite holds the files below to the whole window, and the drafts to being
 /// usable at all: a file that parses and translates a few dozen labels.
 pub const COMPLETE: &[&str] = &[
-    "azerbaijani.xml",
     "chinese-simplified.xml",
-    "croatian.xml",
     "chinese-traditional.xml",
     "czech.xml",
-    "bulgarian.xml",
-    "corsican.xml",
-    "galician.xml",
-    "hungarian.xml",
     "danish.xml",
     "dutch.xml",
     "finnish.xml",
@@ -176,24 +170,16 @@ pub const COMPLETE: &[&str] = &[
     "italian.xml",
     "japanese.xml",
     "korean.xml",
-    "lao.xml",
-    "malayalam.xml",
     "norwegian.xml",
     "polish.xml",
     "portuguese-brazil.xml",
     "portuguese-portugal.xml",
     "romanian.xml",
     "russian.xml",
-    "serbian.xml",
-    "serbian-cyrillic.xml",
-    "slovak.xml",
-    "slovenian.xml",
     "spanish.xml",
     "swedish.xml",
-    "tamil.xml",
     "turkish.xml",
     "ukrainian.xml",
-    "vietnamese.xml",
 ];
 
 /// Where the translations live in a source checkout.

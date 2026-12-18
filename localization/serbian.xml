@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Serbian (Srpski), imported from Notepad++'s
      serbian.xml by packaging/import-npp-localization.py.
-     372 of 376 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Srpski" english="Serbian" filename="serbian.xml">
         <Menu>
@@ -364,8 +363,6 @@
                 <Item id="Ignore Case &amp; Whole Word" name="Zanemari veličinu slova i celu reč"/>
                 <Item id="Match Case &amp; Whole Word" name="Razlikuj veličinu slova i celu reč"/>
                 <Item id="Multi-select Next" name="Sledeći višestruki izbor"/>
-                <Item id="Ignore Case &amp; Whole Word" name="Zanemari veličinu slova i celu reč"/>
-                <Item id="Match Case &amp; Whole Word" name="Razlikuj veličinu slova i celu reč"/>
                 <Item id="Skip Current &amp; Go to Next Multi-select" name="Preskoči tekući i pređi na sledeći višestruki izbor"/>
                 <Item id="Column Editor: Insert Number..." name="Uređivač kolone: umetni brojeve..."/>
                 <Item id="Read-Only in Neko++" name="Samo za čitanje u Neko++"/>

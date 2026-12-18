@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Arabic (Arabic), imported from Notepad++'s
      arabic.xml by packaging/import-npp-localization.py.
-     262 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Arabic" english="Arabic" filename="arabic.xml">
         <Menu>
@@ -269,6 +268,169 @@
                 <Item id="Paste Binary Content" name="لصق محتوى Binary"/>
                 <Item id="Text Direction RTL" name="اتجاه النص من اليمين إلى اليسار"/>
                 <Item id="Text Direction LTR" name="اتجاه النص من اليسار إلى اليمين "/>
+                <Item id="Help" name="مساعدة"/>
+                <Item id="Open Containing Folder" name="فتح المجلد الحاوي"/>
+                <Item id="Close Multiple Documents" name="إغلاق عدة مستندات"/>
+                <Item id="Close All but Active Document" name="إغلاق الكل عدا المستند النشط"/>
+                <Item id="Close All but Pinned Documents" name="إغلاق الكل عدا المستندات المثبّتة"/>
+                <Item id="Begin/End Select in Column Mode" name="بدء/إنهاء التحديد في وضع الأعمدة"/>
+                <Item id="Insert" name="إدراج"/>
+                <Item id="Date Time" name="التاريخ والوقت"/>
+                <Item id="Date Time (short)" name="التاريخ والوقت (قصير)"/>
+                <Item id="Date Time (long)" name="التاريخ والوقت (مطوّل)"/>
+                <Item id="Date Time (customized)" name="التاريخ والوقت (مخصّص)"/>
+                <Item id="Copy Current Full File path" name="نسخ مسار الملف الحالي كاملاً"/>
+                <Item id="Copy All Filenames" name="نسخ جميع أسماء الملفات"/>
+                <Item id="Copy All File Paths" name="نسخ جميع مسارات الملفات"/>
+                <Item id="Convert Case to" name="تحويل حالة الأحرف إلى"/>
+                <Item id="Line Operations" name="عمليات الأسطر"/>
+                <Item id="Remove Current Line" name="إزالة السطر الحالي"/>
+                <Item id="Remove Duplicate Lines" name="إزالة الأسطر المكررة"/>
+                <Item id="Reverse Line Order" name="عكس ترتيب الأسطر"/>
+                <Item id="Randomize Line Order" name="خلط ترتيب الأسطر"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="ترتيب الأسطر معجمياً تصاعدياً بتجاهل حالة الأحرف"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="ترتيب الأسطر حسب ترتيب اللغة تصاعدياً"/>
+                <Item id="Sort Lines By Length Ascending" name="ترتيب الأسطر حسب الطول تصاعدياً"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="ترتيب الأسطر معجمياً تنازلياً بتجاهل حالة الأحرف"/>
+                <Item id="Sort Lines In Locale Order Descending" name="ترتيب الأسطر حسب ترتيب اللغة تنازلياً"/>
+                <Item id="Sort Lines By Length Descending" name="ترتيب الأسطر حسب الطول تنازلياً"/>
+                <Item id="Comment/Uncomment" name="تعليق/إلغاء التعليق"/>
+                <Item id="Function Completion from File" name="إكمال الدوال من ملف"/>
+                <Item id="Document Completion" name="إكمال المستند"/>
+                <Item id="Function Parameters Previous Hint" name="تلميح وسائط الدالة السابق"/>
+                <Item id="Function Parameters Next Hint" name="تلميح وسائط الدالة التالي"/>
+                <Item id="EOL Conversion" name="تحويل نهاية السطر"/>
+                <Item id="Blank Operations" name="عمليات المسافات الفارغة"/>
+                <Item id="Paste Special" name="لصق خاص"/>
+                <Item id="On Selection" name="على المحدد"/>
+                <Item id="Redact Selection" name="حجب المحدد"/>
+                <Item id="Multi-select All" name="تحديد متعدد للكل"/>
+                <Item id="Ignore Case &amp; Whole Word" name="تجاهل الحالة والكلمة الكاملة"/>
+                <Item id="Match Case Only" name="مطابقة الحالة فقط"/>
+                <Item id="Match Case &amp; Whole Word" name="مطابقة الحالة والكلمة الكاملة"/>
+                <Item id="Multi-select Next" name="التحديد المتعدد التالي"/>
+                <Item id="Undo the Latest Added Multi-Select" name="التراجع عن آخر تحديد متعدد أُضيف"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="تجاوز الحالي والانتقال إلى التحديد المتعدد التالي"/>
+                <Item id="Column Editor: Insert Number..." name="محرر الأعمدة: إدراج رقم..."/>
+                <Item id="Read-Only in Neko++" name="للقراءة فقط في Neko++"/>
+                <Item id="Read-Only for All Documents" name="للقراءة فقط لجميع المستندات"/>
+                <Item id="Clear Read-Only for All Documents" name="إلغاء القراءة فقط لجميع المستندات"/>
+                <Item id="Motions" name="الحركات"/>
+                <Item id="Paragraph Up" name="فقرة لأعلى"/>
+                <Item id="Paragraph Down" name="فقرة لأسفل"/>
+                <Item id="Word Part Left" name="جزء الكلمة لليسار"/>
+                <Item id="Word Part Right" name="جزء الكلمة لليمين"/>
+                <Item id="Transpose Lines" name="تبديل مواضع الأسطر"/>
+                <Item id="Insert Form Feed" name="إدراج تغذية صفحة"/>
+                <Item id="Scroll Line Up" name="تمرير سطر لأعلى"/>
+                <Item id="Scroll Line Down" name="تمرير سطر لأسفل"/>
+                <Item id="Scroll Page Up" name="تمرير صفحة لأعلى"/>
+                <Item id="Scroll Page Down" name="تمرير صفحة لأسفل"/>
+                <Item id="Centre the Caret's Line" name="توسيط سطر المؤشر"/>
+                <Item id="Find in Projects..." name="بحث في المشاريع..."/>
+                <Item id="Copy Result Row" name="نسخ صف النتيجة"/>
+                <Item id="Copy All Results" name="نسخ كل النتائج"/>
+                <Item id="Find in These Results" name="بحث في هذه النتائج"/>
+                <Item id="Replace in This Result" name="استبدال في هذه النتيجة"/>
+                <Item id="Change History" name="سجل التغييرات"/>
+                <Item id="Go to Next Change" name="الانتقال إلى التغيير التالي"/>
+                <Item id="Go to Previous Change" name="الانتقال إلى التغيير السابق"/>
+                <Item id="Clear Change History" name="مسح سجل التغييرات"/>
+                <Item id="Style All Occurrences of Token" name="تنسيق كل مواضع الرمز"/>
+                <Item id="Style One Token" name="تنسيق رمز واحد"/>
+                <Item id="Clear Style" name="مسح التنسيق"/>
+                <Item id="Jump Up" name="قفز لأعلى"/>
+                <Item id="Jump Down" name="قفز لأسفل"/>
+                <Item id="Copy Styled Text" name="نسخ النص المنسّق"/>
+                <Item id="All Styles" name="كل الأنماط"/>
+                <Item id="Bookmark" name="إشارة مرجعية"/>
+                <Item id="Show Toolbar" name="إظهار شريط الأدوات"/>
+                <Item id="Distraction Free Mode" name="وضع التحرير بلا مشتتات"/>
+                <Item id="View Current File in" name="عرض الملف الحالي في"/>
+                <Item id="Edge" name="إيدج"/>
+                <Item id="Show Symbol" name="إظهار الرمز"/>
+                <Item id="Show Non-Printing Characters" name="إظهار الأحرف غير القابلة للطباعة"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="إظهار أحرف التحكم ونهاية أسطر Unicode"/>
+                <Item id="Zoom" name="تكبير"/>
+                <Item id="Synchronize Across Views" name="مزامنة بين العروض"/>
+                <Item id="Move/Clone Current Document" name="نقل/استنساخ المستند الحالي"/>
+                <Item id="Tab" name="علامة تبويب"/>
+                <Item id="First Tab" name="علامة التبويب الأولى"/>
+                <Item id="Last Tab" name="علامة التبويب الأخيرة"/>
+                <Item id="Move to Start" name="نقل إلى البداية"/>
+                <Item id="Move to End" name="نقل إلى النهاية"/>
+                <Item id="Next Tab Layout" name="تخطيط التبويب التالي"/>
+                <Item id="Apply Color 1" name="تطبيق اللون 1"/>
+                <Item id="Apply Color 2" name="تطبيق اللون 2"/>
+                <Item id="Apply Color 3" name="تطبيق اللون 3"/>
+                <Item id="Apply Color 4" name="تطبيق اللون 4"/>
+                <Item id="Apply Color 5" name="تطبيق اللون 5"/>
+                <Item id="Remove Color" name="إزالة اللون"/>
+                <Item id="Split Vertically" name="تقسيم رأسي"/>
+                <Item id="Split Horizontally" name="تقسيم أفقي"/>
+                <Item id="Remove the Split" name="إزالة التقسيم"/>
+                <Item id="Rotate Split" name="تدوير التقسيم"/>
+                <Item id="Toggle Current Fold" name="طي المستوى الحالي أو فتحه"/>
+                <Item id="Fold Level" name="مستوى الطي"/>
+                <Item id="Unfold Level" name="مستوى فتح الطي"/>
+                <Item id="Project Panels" name="لوحات المشروع"/>
+                <Item id="Document List" name="قائمة المستندات"/>
+                <Item id="Dock Panels" name="لوحات الإرساء"/>
+                <Item id="Find Results" name="نتائج البحث"/>
+                <Item id="Synchronize Vertical Scrolling" name="مزامنة التمرير الرأسي"/>
+                <Item id="Synchronize Horizontal Scrolling" name="مزامنة التمرير الأفقي"/>
+                <Item id="Character sets" name="مجموعات المحارف"/>
+                <Item id="Arabic" name="العربية"/>
+                <Item id="Baltic" name="البلطيقية"/>
+                <Item id="Celtic" name="الكلتية"/>
+                <Item id="Cyrillic" name="السيريلية"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="أوروبا الوسطى"/>
+                <Item id="Eastern European" name="أوروبا الشرقية"/>
+                <Item id="Greek" name="اليونانية"/>
+                <Item id="Hebrew" name="العبرية"/>
+                <Item id="North European" name="شمال أوروبا"/>
+                <Item id="Thai" name="التايلاندية"/>
+                <Item id="Turkish" name="التركية"/>
+                <Item id="Western European" name="أوروبا الغربية"/>
+                <Item id="Vietnamese" name="الفيتنامية"/>
+                <Item id="None (Normal Text)" name="بلا (نص عادي)"/>
+                <Item id="User Defined Language" name="لغة معرّفة من المستخدم"/>
+                <Item id="Open User Defined Language folder..." name="فتح مجلد اللغات المعرّفة من المستخدم..."/>
+                <Item id="Open Function List folder..." name="فتح مجلد قائمة الدوال..."/>
+                <Item id="Import a Language File..." name="استيراد ملف لغة..."/>
+                <Item id="Export the Language in Front..." name="تصدير اللغة المعروضة..."/>
+                <Item id="(none installed)" name="(لا شيء مثبّت)"/>
+                <Item id="Theme" name="السمة"/>
+                <Item id="Light" name="فاتحة"/>
+                <Item id="Dark" name="داكنة"/>
+                <Item id="Open Shortcut Mapper..." name="فتح مخطط الاختصارات..."/>
+                <Item id="Import Notepad++ Config..." name="استيراد إعدادات Notepad++..."/>
+                <Item id="Export Shortcuts..." name="تصدير الاختصارات..."/>
+                <Item id="Export style theme..." name="تصدير سمة الأنماط..."/>
+                <Item id="Forget Learned Words" name="نسيان الكلمات المتعلَّمة"/>
+                <Item id="Save Current Recorded Macro..." name="حفظ الماكرو المسجّل الحالي..."/>
+                <Item id="Delete Macro..." name="حذف الماكرو..."/>
+                <Item id="Delete Run Command..." name="حذف أمر التشغيل..."/>
+                <Item id="Validate shortcuts.xml" name="التحقق من shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="إدارة الإضافات..."/>
+                <Item id="Reload Plugins" name="إعادة تحميل الإضافات"/>
+                <Item id="No Plugins Installed" name="لا توجد إضافات مثبّتة"/>
+                <Item id="Sort By" name="ترتيب حسب"/>
+                <Item id="Name A to Z" name="الاسم من أ إلى ي"/>
+                <Item id="Name Z to A" name="الاسم من ي إلى أ"/>
+                <Item id="Path A to Z" name="المسار من أ إلى ي"/>
+                <Item id="Path Z to A" name="المسار من ي إلى أ"/>
+                <Item id="Type A to Z" name="النوع من أ إلى ي"/>
+                <Item id="Type Z to A" name="النوع من ي إلى أ"/>
+                <Item id="Content Length Ascending" name="طول المحتوى تصاعدياً"/>
+                <Item id="Content Length Descending" name="طول المحتوى تنازلياً"/>
+                <Item id="Modified Time Ascending" name="وقت التعديل تصاعدياً"/>
+                <Item id="Modified Time Descending" name="وقت التعديل تنازلياً"/>
+                <Item id="Windows..." name="النوافذ..."/>
+                <Item id="Recent Window" name="النافذة الأخيرة"/>
+                <Item id="Check for Updates..." name="التحقق من التحديثات..."/>
+                <Item id="About Neko++" name="حول Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

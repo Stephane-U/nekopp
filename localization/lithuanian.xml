@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Lithuanian (Lithuanian), imported from Notepad++'s
      lithuanian.xml by packaging/import-npp-localization.py.
-     259 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Lithuanian" english="Lithuanian" filename="lithuanian.xml">
         <Menu>
@@ -266,6 +265,172 @@
                 <Item id="Paste Binary Content" name="Įklijuoti dvejetainį turinį"/>
                 <Item id="Text Direction RTL" name="Teksto kryptis iš dešinės į kairę"/>
                 <Item id="Text Direction LTR" name="Teksto kryptis iš kairės į dešinę"/>
+                <Item id="Help" name="Pagalba"/>
+                <Item id="Open Containing Folder" name="Atidaryti failo aplanką"/>
+                <Item id="Close Multiple Documents" name="Uždaryti kelis dokumentus"/>
+                <Item id="Close All but Active Document" name="Uždaryti visus, išskyrus aktyvų dokumentą"/>
+                <Item id="Close All but Pinned Documents" name="Uždaryti visus, išskyrus prisegtus dokumentus"/>
+                <Item id="Close All Unchanged" name="Uždaryti visus nepakeistus"/>
+                <Item id="Begin/End Select in Column Mode" name="Pradėti/Baigti žymėjimą stulpelių režimu"/>
+                <Item id="Insert" name="Įterpti"/>
+                <Item id="Date Time" name="Data ir laikas"/>
+                <Item id="Date Time (short)" name="Data ir laikas (trumpas)"/>
+                <Item id="Date Time (long)" name="Data ir laikas (ilgas)"/>
+                <Item id="Date Time (customized)" name="Data ir laikas (pasirinktinis)"/>
+                <Item id="Copy Current Full File path" name="Kopijuoti visą failo kelią"/>
+                <Item id="Copy All Filenames" name="Kopijuoti visus failų pavadinimus"/>
+                <Item id="Copy All File Paths" name="Kopijuoti visus failų kelius"/>
+                <Item id="Convert Case to" name="Keisti raidžių dydį į"/>
+                <Item id="Line Operations" name="Eilučių operacijos"/>
+                <Item id="Remove Current Line" name="Šalinti dabartinę eilutę"/>
+                <Item id="Remove Duplicate Lines" name="Šalinti pasikartojančias eilutes"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Šalinti iš eilės einančias pasikartojančias eilutes"/>
+                <Item id="Reverse Line Order" name="Apgręžti eilučių tvarką"/>
+                <Item id="Randomize Line Order" name="Sumaišyti eilučių tvarką"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Rūšiuoti eilutes leksikografiškai didėjančiai, nekreipiant dėmesio į raidžių dydį"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Rūšiuoti eilutes pagal lokalės tvarką didėjančiai"/>
+                <Item id="Sort Lines By Length Ascending" name="Rūšiuoti eilutes pagal ilgį didėjančiai"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Rūšiuoti eilutes leksikografiškai mažėjančiai, nekreipiant dėmesio į raidžių dydį"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Rūšiuoti eilutes pagal lokalės tvarką mažėjančiai"/>
+                <Item id="Sort Lines By Length Descending" name="Rūšiuoti eilutes pagal ilgį mažėjančiai"/>
+                <Item id="Comment/Uncomment" name="Komentuoti arba nekomentuoti"/>
+                <Item id="Function Completion from File" name="Funkcijų užbaigimas iš failo"/>
+                <Item id="Document Completion" name="Dokumento užbaigimas"/>
+                <Item id="Function Parameters Previous Hint" name="Ankstesnė funkcijos parametrų užuomina"/>
+                <Item id="Function Parameters Next Hint" name="Kita funkcijos parametrų užuomina"/>
+                <Item id="EOL Conversion" name="Eilučių pabaigos keitimas"/>
+                <Item id="Blank Operations" name="Tuščių eilučių operacijos"/>
+                <Item id="Paste Special" name="Specialus įklijavimas"/>
+                <Item id="On Selection" name="Su žymėjimu"/>
+                <Item id="Redact Selection" name="Užgožti pažymėtą tekstą"/>
+                <Item id="Multi-select All" name="Pažymėti visus atitikmenis"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Nekreipti dėmesio į raidžių dydį ir pilnus žodžius"/>
+                <Item id="Match Case Only" name="Tikslus raidžių dydis"/>
+                <Item id="Match Case &amp; Whole Word" name="Tikslus raidžių dydis ir pilni žodžiai"/>
+                <Item id="Multi-select Next" name="Kitas atitikmuo"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Atšaukti paskutinį pridėtą atitikmenį"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Praleisti dabartinį ir pereiti prie kito"/>
+                <Item id="Column Editor: Insert Number..." name="Stulpelių redaktorius: įterpti numerius..."/>
+                <Item id="Read-Only in Neko++" name="Tik skaityti Neko++"/>
+                <Item id="Read-Only for All Documents" name="Tik skaityti visiems dokumentams"/>
+                <Item id="Clear Read-Only for All Documents" name="Leisti redaguoti visus dokumentus"/>
+                <Item id="Motions" name="Judėjimai"/>
+                <Item id="Paragraph Up" name="Pastraipa aukštyn"/>
+                <Item id="Paragraph Down" name="Pastraipa žemyn"/>
+                <Item id="Word Part Left" name="Žodžio dalis kairėn"/>
+                <Item id="Word Part Right" name="Žodžio dalis dešinėn"/>
+                <Item id="Transpose Lines" name="Sukeisti eilutes vietomis"/>
+                <Item id="Insert Form Feed" name="Įterpti puslapio lūžį"/>
+                <Item id="Scroll Line Up" name="Slinkti eilute aukštyn"/>
+                <Item id="Scroll Line Down" name="Slinkti eilute žemyn"/>
+                <Item id="Scroll Page Up" name="Slinkti puslapiu aukštyn"/>
+                <Item id="Scroll Page Down" name="Slinkti puslapiu žemyn"/>
+                <Item id="Centre the Caret's Line" name="Centruoti žymeklio eilutę"/>
+                <Item id="Find in Projects..." name="Rasti projektuose..."/>
+                <Item id="Copy Result Row" name="Kopijuoti rezultato eilutę"/>
+                <Item id="Copy All Results" name="Kopijuoti visus rezultatus"/>
+                <Item id="Find in These Results" name="Rasti šiuose rezultatuose"/>
+                <Item id="Replace in This Result" name="Keisti šiame rezultate"/>
+                <Item id="Change History" name="Pakeitimų istorija"/>
+                <Item id="Go to Next Change" name="Pereiti prie kito pakeitimo"/>
+                <Item id="Go to Previous Change" name="Pereiti prie ankstesnio pakeitimo"/>
+                <Item id="Clear Change History" name="Išvalyti pakeitimų istoriją"/>
+                <Item id="Style All Occurrences of Token" name="Stilizuoti visus ženklo pasitaikymus"/>
+                <Item id="Style One Token" name="Stilizuoti vieną ženklą"/>
+                <Item id="Clear Style" name="Išvalyti stilių"/>
+                <Item id="Jump Up" name="Šokti aukštyn"/>
+                <Item id="Jump Down" name="Šokti žemyn"/>
+                <Item id="Copy Styled Text" name="Kopijuoti stilizuotą tekstą"/>
+                <Item id="All Styles" name="Visi stiliai"/>
+                <Item id="Bookmark" name="Žymelė"/>
+                <Item id="Show Toolbar" name="Rodyti įrankių juostą"/>
+                <Item id="Distraction Free Mode" name="Režimas be trukdžių"/>
+                <Item id="View Current File in" name="Peržiūrėti dabartinį failą"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="Rodyti simbolį"/>
+                <Item id="Show Non-Printing Characters" name="Rodyti nespausdinamus simbolius"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Rodyti valdymo simbolius ir Unicode eilučių pabaigą"/>
+                <Item id="Zoom" name="Mastelis"/>
+                <Item id="Synchronize Across Views" name="Sinchronizuoti tarp vaizdų"/>
+                <Item id="Move/Clone Current Document" name="Perkelti arba klonuoti dabartinį dokumentą"/>
+                <Item id="Tab" name="Kortelė"/>
+                <Item id="First Tab" name="Pirmoji kortelė"/>
+                <Item id="Last Tab" name="Paskutinė kortelė"/>
+                <Item id="Move to Start" name="Perkelti į pradžią"/>
+                <Item id="Move to End" name="Perkelti į pabaigą"/>
+                <Item id="Next Tab Layout" name="Kitas kortelių išdėstymas"/>
+                <Item id="Apply Color 1" name="Taikyti 1 spalvą"/>
+                <Item id="Apply Color 2" name="Taikyti 2 spalvą"/>
+                <Item id="Apply Color 3" name="Taikyti 3 spalvą"/>
+                <Item id="Apply Color 4" name="Taikyti 4 spalvą"/>
+                <Item id="Apply Color 5" name="Taikyti 5 spalvą"/>
+                <Item id="Remove Color" name="Pašalinti spalvą"/>
+                <Item id="Split Vertically" name="Skaidyti vertikaliai"/>
+                <Item id="Split Horizontally" name="Skaidyti horizontaliai"/>
+                <Item id="Remove the Split" name="Pašalinti skaidymą"/>
+                <Item id="Rotate Split" name="Sukti skaidymą"/>
+                <Item id="Toggle Current Fold" name="Suskleisti arba išskleisti dabartinį bloką"/>
+                <Item id="Fold Level" name="Suskleidimo lygis"/>
+                <Item id="Unfold Level" name="Išskleidimo lygis"/>
+                <Item id="Project Panels" name="Projekto skydeliai"/>
+                <Item id="Document List" name="Dokumentų sąrašas"/>
+                <Item id="Dock Panels" name="Prisegti skydeliai"/>
+                <Item id="Find Results" name="Paieškos rezultatai"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sinchronizuoti vertikalų slinkimą"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sinchronizuoti horizontalų slinkimą"/>
+                <Item id="Character sets" name="Ženklų rinkiniai"/>
+                <Item id="Arabic" name="Arabų"/>
+                <Item id="Baltic" name="Baltijos"/>
+                <Item id="Celtic" name="Keltų"/>
+                <Item id="Cyrillic" name="Kirilica"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Vidurio Europos"/>
+                <Item id="Eastern European" name="Rytų Europos"/>
+                <Item id="Greek" name="Graikų"/>
+                <Item id="Hebrew" name="Hebrajų"/>
+                <Item id="North European" name="Šiaurės Europos"/>
+                <Item id="Thai" name="Tajų"/>
+                <Item id="Turkish" name="Turkų"/>
+                <Item id="Western European" name="Vakarų Europos"/>
+                <Item id="Vietnamese" name="Vietnamiečių"/>
+                <Item id="None (Normal Text)" name="Nėra (įprastas tekstas)"/>
+                <Item id="User Defined Language" name="Vartotojo apibrėžta kalba"/>
+                <Item id="Open User Defined Language folder..." name="Atidaryti vartotojo kalbų aplanką..."/>
+                <Item id="Open Function List folder..." name="Atidaryti funkcijų sąrašo aplanką..."/>
+                <Item id="Import a Language File..." name="Importuoti kalbos failą..."/>
+                <Item id="Export the Language in Front..." name="Eksportuoti dabartinę kalbą..."/>
+                <Item id="(none installed)" name="(neįdiegta)"/>
+                <Item id="Theme" name="Tema"/>
+                <Item id="Light" name="Šviesi"/>
+                <Item id="Dark" name="Tamsi"/>
+                <Item id="Open Shortcut Mapper..." name="Atidaryti sparčiųjų klavišų tvarkyklę..."/>
+                <Item id="Import Notepad++ Config..." name="Importuoti Notepad++ nuostatas..."/>
+                <Item id="Export Shortcuts..." name="Eksportuoti spartiuosius klavišus..."/>
+                <Item id="Export style theme..." name="Eksportuoti stilių temą..."/>
+                <Item id="Forget Learned Words" name="Pamiršti išmoktus žodžius"/>
+                <Item id="Save Current Recorded Macro..." name="Išsaugoti dabartinį įrašytą makro..."/>
+                <Item id="Delete Macro..." name="Šalinti makro..."/>
+                <Item id="Delete Run Command..." name="Šalinti paleidimo komandą..."/>
+                <Item id="Validate shortcuts.xml" name="Patikrinti shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Tvarkyti papildinius..."/>
+                <Item id="Open Plugins Folder..." name="Atidaryti papildinių aplanką..."/>
+                <Item id="Reload Plugins" name="Įkelti papildinius iš naujo"/>
+                <Item id="No Plugins Installed" name="Papildiniai neįdiegti"/>
+                <Item id="Sort By" name="Rikiuoti pagal"/>
+                <Item id="Name A to Z" name="Pavadinimas nuo A iki Z"/>
+                <Item id="Name Z to A" name="Pavadinimas nuo Z iki A"/>
+                <Item id="Path A to Z" name="Kelias nuo A iki Z"/>
+                <Item id="Path Z to A" name="Kelias nuo Z iki A"/>
+                <Item id="Type A to Z" name="Tipas nuo A iki Z"/>
+                <Item id="Type Z to A" name="Tipas nuo Z iki A"/>
+                <Item id="Content Length Ascending" name="Turinio ilgis didėjančiai"/>
+                <Item id="Content Length Descending" name="Turinio ilgis mažėjančiai"/>
+                <Item id="Modified Time Ascending" name="Keitimo laikas didėjančiai"/>
+                <Item id="Modified Time Descending" name="Keitimo laikas mažėjančiai"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Paskutinis langas"/>
+                <Item id="Check for Updates..." name="Tikrinti, ar yra naujinimų..."/>
+                <Item id="About Neko++" name="Apie Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

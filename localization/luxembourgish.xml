@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Luxembourgish (Lëtzebuergesch), imported from Notepad++'s
      luxembourgish.xml by packaging/import-npp-localization.py.
-     150 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Lëtzebuergesch" english="Luxembourgish" filename="luxembourgish.xml">
         <Menu>
@@ -19,7 +18,7 @@
                 <Item id="Plugins" name="Erweiderungen"/>
                 <Item id="Window" name="Fënster"/>
                 <Item id="New" name="Nei"/>
-                <Item id="Open..." name="Opmaachen"/>
+                <Item id="Open..." name="Opmaachen..."/>
                 <Item id="Save" name="Späicheren"/>
                 <Item id="Save As..." name="Späicheren ënnert ..."/>
                 <Item id="Save All" name="Alles späicheren"/>
@@ -55,7 +54,7 @@
                 <Item id="Find Next" name="Weidersichen"/>
                 <Item id="Find Previous" name="Hannertzeg sichen"/>
                 <Item id="Replace..." name="Ersetzen ..."/>
-                <Item id="Find in Files..." name="An Dateien sichen"/>
+                <Item id="Find in Files..." name="An Dateien sichen..."/>
                 <Item id="Incremental Search" name="Inkrementel Sich"/>
                 <Item id="Go to..." name="Goen bei ..."/>
                 <Item id="Toggle Bookmark" name="Lieszeechen setzen/läschen"/>
@@ -86,7 +85,7 @@
                 <Item id="Stop Recording" name="Opzeechnung stoppen"/>
                 <Item id="Playback" name="Makro ausféieren"/>
                 <Item id="Run a Macro Multiple Times..." name="Makro puer mol ausféieren ..."/>
-                <Item id="Run..." name="Ausféieren"/>
+                <Item id="Run..." name="Ausféieren..."/>
                 <Item id="ANSI" name="ANSI"/>
                 <Item id="Column Editor..." name="Block-Editor ..."/>
                 <Item id="Convert to ANSI" name="Zu ANSI Konvertéieren"/>
@@ -157,6 +156,270 @@
                 <Item id="Custom Backup Directory" name="Repertoire uginn fir d'Sécherheetskopien"/>
                 <Item id="Text Direction RTL" name="Schreifrichtung R-&gt;L"/>
                 <Item id="Text Direction LTR" name="Schreifrichtung L-&gt;R"/>
+                <Item id="Tools" name="Geschier"/>
+                <Item id="Help" name="Hëllef"/>
+                <Item id="Open Containing Folder" name="Dossie vun der Datei opmaachen"/>
+                <Item id="Folder as Workspace" name="Dossie als Aarbechtsberäich"/>
+                <Item id="Open in Default Viewer" name="Am Standardprogramm opmaachen"/>
+                <Item id="Open Folder as Workspace..." name="Dossie als Aarbechtsberäich opmaachen..."/>
+                <Item id="Close Multiple Documents" name="Méi Dokumenter zoumaachen"/>
+                <Item id="Close All but Active Document" name="Alles ausser dem aktiven Dokument zoumaachen"/>
+                <Item id="Close All but Pinned Documents" name="Alles ausser fixéierten Dokumenter zoumaachen"/>
+                <Item id="Close All to the Left" name="Alles lénks zoumaachen"/>
+                <Item id="Close All to the Right" name="Alles riets zoumaachen"/>
+                <Item id="Close All Unchanged" name="All onverännert Dokumenter zoumaachen"/>
+                <Item id="Begin/End Select" name="Auswiel ufänken/ophalen"/>
+                <Item id="Begin/End Select in Column Mode" name="Auswiel am Kolonne-Modus ufänken/ophalen"/>
+                <Item id="Insert" name="Asetzen"/>
+                <Item id="Date Time" name="Datum an Auerzäit"/>
+                <Item id="Date Time (short)" name="Datum an Auerzäit (kuerz)"/>
+                <Item id="Date Time (long)" name="Datum an Auerzäit (laang)"/>
+                <Item id="Date Time (customized)" name="Datum an Auerzäit (ugepasst)"/>
+                <Item id="Copy to Clipboard" name="An den Tëschespäicher kopéieren"/>
+                <Item id="Copy Current Full File path" name="De ganzen Pad vun der aktueller Datei kopéieren"/>
+                <Item id="Copy All Filenames" name="All Dateinimm kopéieren"/>
+                <Item id="Copy All File Paths" name="All Dateipied kopéieren"/>
+                <Item id="Indent" name="Anzich"/>
+                <Item id="Convert Case to" name="Buschtawegréisst ëmwandelen an"/>
+                <Item id="Proper Case" name="Ufanksbuschtaf vun all Wuert grouss"/>
+                <Item id="Proper Case (blend)" name="Ufanksbuschtaf vun all Wuert grouss (gemëscht)"/>
+                <Item id="Sentence case" name="Ufanksbuschtaf vum Saz grouss"/>
+                <Item id="Sentence case (blend)" name="Ufanksbuschtaf vum Saz grouss (gemëscht)"/>
+                <Item id="Line Operations" name="Zeiloperatiounen"/>
+                <Item id="Remove Current Line" name="Aktuell Zeil läschen"/>
+                <Item id="Remove Duplicate Lines" name="Duebel Zeilen ewechhuelen"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Duebel Zeilen hannereneen ewechhuelen"/>
+                <Item id="Remove Empty Lines" name="Eidel Zeilen ewechhuelen"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Eidel Zeilen ewechhuelen (mat Leerzeichen)"/>
+                <Item id="Insert Blank Line Above Current" name="Eidel Zeil iwwer der aktueller asetzen"/>
+                <Item id="Insert Blank Line Below Current" name="Eidel Zeil ënner der aktueller asetzen"/>
+                <Item id="Reverse Line Order" name="Reiefolleg vun den Zeilen ëmdréien"/>
+                <Item id="Randomize Line Order" name="Reiefolleg vun den Zeilen zoufälleg mëschen"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Zeilen lexikografesch opsteigend sortéieren"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Zeilen lexikografesch opsteigend sortéieren, ouni Buschtawegréisst"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Zeilen an der Sproochuerdnung opsteigend sortéieren"/>
+                <Item id="Sort Lines As Integers Ascending" name="Zeilen als ganz Zuelen opsteigend sortéieren"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Zeilen als Dezimalzuelen (Komma) opsteigend sortéieren"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Zeilen als Dezimalzuelen (Punkt) opsteigend sortéieren"/>
+                <Item id="Sort Lines By Length Ascending" name="Zeilen no der Längt opsteigend sortéieren"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Zeilen lexikografesch ofsteigend sortéieren"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Zeilen lexikografesch ofsteigend sortéieren, ouni Buschtawegréisst"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Zeilen an der Sproochuerdnung ofsteigend sortéieren"/>
+                <Item id="Sort Lines As Integers Descending" name="Zeilen als ganz Zuelen ofsteigend sortéieren"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Zeilen als Dezimalzuelen (Komma) ofsteigend sortéieren"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Zeilen als Dezimalzuelen (Punkt) ofsteigend sortéieren"/>
+                <Item id="Sort Lines By Length Descending" name="Zeilen no der Längt ofsteigend sortéieren"/>
+                <Item id="Comment/Uncomment" name="Auskommentéieren/Ankommentéieren"/>
+                <Item id="Block Uncomment" name="Block ankommentéieren"/>
+                <Item id="Auto-Completion" name="Automatesch Vervollstännegung"/>
+                <Item id="Function Completion from File" name="Funktiounsvervollstännegung aus der Datei"/>
+                <Item id="Document Completion" name="Dokumentvervollstännegung"/>
+                <Item id="Function Parameters Previous Hint" name="Viregt Hëllef zu de Funktiounsparameteren"/>
+                <Item id="Function Parameters Next Hint" name="Nächst Hëllef zu de Funktiounsparameteren"/>
+                <Item id="Path Completion" name="Padvervollstännegung"/>
+                <Item id="EOL Conversion" name="Ëmwandlung vum Zeilenenn"/>
+                <Item id="Blank Operations" name="Operatiounen iwwer Leerzeechen"/>
+                <Item id="Trim Leading Space" name="Leerzeechen um Ufank läschen"/>
+                <Item id="Trim Leading and Trailing Space" name="Leerzeechen um Ufank an um Enn läschen"/>
+                <Item id="EOL to Space" name="Zeilenenn duerch Leerzeechen ersetzen"/>
+                <Item id="Trim both and EOL to Space" name="Ufank an Enn botzen an Zeilenenn duerch Leerzeechen"/>
+                <Item id="TAB to Space" name="Tab duerch Leerzeechen ersetzen"/>
+                <Item id="Space to TAB (All)" name="Leerzeechen duerch Tab ersetzen (all)"/>
+                <Item id="Space to TAB (Leading)" name="Leerzeechen duerch Tab ersetzen (Ufank)"/>
+                <Item id="Paste Special" name="Speziell afügen"/>
+                <Item id="Paste HTML Content" name="HTML-Inhalt afügen"/>
+                <Item id="Copy Binary Content" name="Binären Inhalt kopéieren"/>
+                <Item id="Cut Binary Content" name="Binären Inhalt ausschneiden"/>
+                <Item id="Paste Binary Content" name="Binären Inhalt afügen"/>
+                <Item id="On Selection" name="Op der Auswiel"/>
+                <Item id="Open File" name="Datei opmaachen"/>
+                <Item id="Open Containing Folder in Explorer" name="Dossie vun der Datei am Explorer opmaachen"/>
+                <Item id="Redact Selection" name="Auswiel ausblenden"/>
+                <Item id="Search on Internet" name="Am Internet sichen"/>
+                <Item id="Change Search Engine..." name="Sichmaschinn wiesselen..."/>
+                <Item id="Multi-select All" name="Alles a Méifachauswiel huelen"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Buschtawegréisst a ganzt Wuert ignoréieren"/>
+                <Item id="Match Case Only" name="Nëmmen d'Buschtawegréisst"/>
+                <Item id="Match Case &amp; Whole Word" name="Buschtawegréisst a ganzt Wuert"/>
+                <Item id="Multi-select Next" name="Nächst an d'Méifachauswiel"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Déi lescht Méifachauswiel réckgängeg maachen"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Aktuell iwwersprangen an op déi nächst Méifachauswiel goen"/>
+                <Item id="Column Mode..." name="Kolonne-Modus..."/>
+                <Item id="Column Editor: Insert Number..." name="Kolonne-Editeur: Zuel asetzen..."/>
+                <Item id="Character Panel" name="Zeechenpanel"/>
+                <Item id="Clipboard History" name="Tëschespäicher-Chronik"/>
+                <Item id="Read-Only in Neko++" name="Nëmme liesen an Neko++"/>
+                <Item id="Read-Only for All Documents" name="Nëmme liesen fir all Dokumenter"/>
+                <Item id="Clear Read-Only for All Documents" name="Nëmme liesen fir all Dokumenter ophiewen"/>
+                <Item id="Motions" name="Bewegungen"/>
+                <Item id="Paragraph Up" name="Absaz erop"/>
+                <Item id="Paragraph Down" name="Absaz erof"/>
+                <Item id="Word Part Left" name="Wuertdeel lénks"/>
+                <Item id="Word Part Right" name="Wuertdeel riets"/>
+                <Item id="Transpose Lines" name="Zeilen tauschen"/>
+                <Item id="Insert Form Feed" name="Säitenëmbroch asetzen"/>
+                <Item id="Scroll Line Up" name="Eng Zeil erop scrollen"/>
+                <Item id="Scroll Line Down" name="Eng Zeil erof scrollen"/>
+                <Item id="Scroll Page Up" name="Eng Säit erop scrollen"/>
+                <Item id="Scroll Page Down" name="Eng Säit erof scrollen"/>
+                <Item id="Centre the Caret's Line" name="D'Zeil vum Cursor zentréieren"/>
+                <Item id="Find in Projects..." name="An de Projeten sichen..."/>
+                <Item id="Replace in Files..." name="An den Dateien ersetzen..."/>
+                <Item id="Find All in Current Document" name="Alles am aktuellen Dokument sichen"/>
+                <Item id="Select and Find Next" name="Auswielen a weidersichen"/>
+                <Item id="Select and Find Previous" name="Auswielen a hannertzeg sichen"/>
+                <Item id="Search Results Window" name="Fënster mat de Sichresultater"/>
+                <Item id="Next Search Result" name="Nächst Sichresultat"/>
+                <Item id="Previous Search Result" name="Viregt Sichresultat"/>
+                <Item id="Copy Result Row" name="Resultatszeil kopéieren"/>
+                <Item id="Copy All Results" name="All Resultater kopéieren"/>
+                <Item id="Find in These Results" name="An dëse Resultater sichen"/>
+                <Item id="Replace in This Result" name="An dësem Resultat ersetzen"/>
+                <Item id="Select All In-between {} [] or ()" name="Alles tëschent {} [] oder () auswielen"/>
+                <Item id="Mark..." name="Markéieren..."/>
+                <Item id="Change History" name="Verlaf vun den Ännerungen"/>
+                <Item id="Go to Next Change" name="Op déi nächst Ännerung goen"/>
+                <Item id="Go to Previous Change" name="Op déi vireg Ännerung goen"/>
+                <Item id="Clear Change History" name="Verlaf vun den Ännerungen läschen"/>
+                <Item id="Style All Occurrences of Token" name="All Optriede vum Zeechen stiliséieren"/>
+                <Item id="1st Style" name="1. Stil"/>
+                <Item id="2nd Style" name="2. Stil"/>
+                <Item id="3rd Style" name="3. Stil"/>
+                <Item id="4th Style" name="4. Stil"/>
+                <Item id="5th Style" name="5. Stil"/>
+                <Item id="Style One Token" name="Ee Zeechen stiliséieren"/>
+                <Item id="Clear Style" name="Stil läschen"/>
+                <Item id="Clear 1st Style" name="1. Stil läschen"/>
+                <Item id="Clear 2nd Style" name="2. Stil läschen"/>
+                <Item id="Clear 3rd Style" name="3. Stil läschen"/>
+                <Item id="Clear 4th Style" name="4. Stil läschen"/>
+                <Item id="Clear 5th Style" name="5. Stil läschen"/>
+                <Item id="Clear all Styles" name="All Stiler läschen"/>
+                <Item id="Jump Up" name="Erop sprangen"/>
+                <Item id="Find Mark Style" name="Markéierungsstil fannen"/>
+                <Item id="Jump Down" name="Erof sprangen"/>
+                <Item id="Copy Styled Text" name="Stiliséierten Text kopéieren"/>
+                <Item id="All Styles" name="All Stiler"/>
+                <Item id="Bookmark" name="Lieszeechen"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Zeilen ouni Lieszeechen ewechhuelen"/>
+                <Item id="Inverse Bookmarks" name="Lieszeechen ëmdréien"/>
+                <Item id="Find characters in range..." name="Zeechen an engem Beräich fannen..."/>
+                <Item id="Show Toolbar" name="Symbolleescht uweisen"/>
+                <Item id="View Current File in" name="Aktuell Datei uweisen an"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="Symbol uweisen"/>
+                <Item id="Show Non-Printing Characters" name="Net-drockbar Zeechen uweisen"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Steierzeechen an Unicode-Zeilenenn uweisen"/>
+                <Item id="Zoom" name="Vergréisserung"/>
+                <Item id="Synchronize Across Views" name="Iwwer d'Usiichten synchroniséieren"/>
+                <Item id="Move/Clone Current Document" name="Aktuellt Dokument réckelen oder kopéieren"/>
+                <Item id="Tab" name="Tab"/>
+                <Item id="1st Tab" name="1. Tab"/>
+                <Item id="2nd Tab" name="2. Tab"/>
+                <Item id="3rd Tab" name="3. Tab"/>
+                <Item id="4th Tab" name="4. Tab"/>
+                <Item id="5th Tab" name="5. Tab"/>
+                <Item id="6th Tab" name="6. Tab"/>
+                <Item id="7th Tab" name="7. Tab"/>
+                <Item id="8th Tab" name="8. Tab"/>
+                <Item id="9th Tab" name="9. Tab"/>
+                <Item id="First Tab" name="Éischten Tab"/>
+                <Item id="Last Tab" name="Leschten Tab"/>
+                <Item id="Next Tab" name="Nächsten Tab"/>
+                <Item id="Previous Tab" name="Viregten Tab"/>
+                <Item id="Move to Start" name="Op den Ufank réckelen"/>
+                <Item id="Move to End" name="Op d'Enn réckelen"/>
+                <Item id="Move Tab Forward" name="Tab no vir réckelen"/>
+                <Item id="Move Tab Backward" name="Tab no hannert réckelen"/>
+                <Item id="Next Tab Layout" name="Nächsten Tab-Layout"/>
+                <Item id="Apply Color 1" name="Faarf 1 uwenden"/>
+                <Item id="Apply Color 2" name="Faarf 2 uwenden"/>
+                <Item id="Apply Color 3" name="Faarf 3 uwenden"/>
+                <Item id="Apply Color 4" name="Faarf 4 uwenden"/>
+                <Item id="Apply Color 5" name="Faarf 5 uwenden"/>
+                <Item id="Remove Color" name="Faarf ewechhuelen"/>
+                <Item id="Focus on Another View" name="Op eng aner Usiicht fokusséieren"/>
+                <Item id="Split Vertically" name="Vertikal deelen"/>
+                <Item id="Split Horizontally" name="Horizontal deelen"/>
+                <Item id="Remove the Split" name="D'Deelung ophiewen"/>
+                <Item id="Rotate Split" name="D'Deelung dréien"/>
+                <Item id="Toggle Current Fold" name="Aktuellen Textblock op- oder zoumaachen"/>
+                <Item id="Fold Level" name="Niveau vum Textblock"/>
+                <Item id="Unfold Level" name="Niveau vum Textblock opmaachen"/>
+                <Item id="Summary..." name="Zesummefaassung..."/>
+                <Item id="Project Panels" name="Projetspaneelen"/>
+                <Item id="Project Panel 1" name="Projetspaneel 1"/>
+                <Item id="Project Panel 2" name="Projetspaneel 2"/>
+                <Item id="Project Panel 3" name="Projetspaneel 3"/>
+                <Item id="Document Map" name="Dokumentkaart"/>
+                <Item id="Function List" name="Funktiounslëscht"/>
+                <Item id="Dock Panels" name="Paneelen ukoppelen"/>
+                <Item id="Find Results" name="Sichresultater"/>
+                <Item id="Synchronize Vertical Scrolling" name="Vertikalt Scrollen synchroniséieren"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Horizontalt Scrollen synchroniséieren"/>
+                <Item id="Monitoring (tail -f)" name="Iwwerwaachung (tail -f)"/>
+                <Item id="Character sets" name="Zeechensätz"/>
+                <Item id="Arabic" name="Arabesch"/>
+                <Item id="Baltic" name="Baltesch"/>
+                <Item id="Celtic" name="Keltesch"/>
+                <Item id="Cyrillic" name="Kyrillesch"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Mëtteleuropa"/>
+                <Item id="Eastern European" name="Osteuropa"/>
+                <Item id="Greek" name="Griichesch"/>
+                <Item id="Hebrew" name="Hebräesch"/>
+                <Item id="North European" name="Nordeuropa"/>
+                <Item id="Thai" name="Thailännesch"/>
+                <Item id="Turkish" name="Tierkesch"/>
+                <Item id="Western European" name="Westeuropa"/>
+                <Item id="Vietnamese" name="Vietnamesesch"/>
+                <Item id="None (Normal Text)" name="Keen (normalen Text)"/>
+                <Item id="User Defined Language" name="Benotzerdefinéiert Sprooch"/>
+                <Item id="Define your language..." name="Seng eege Sprooch definéieren..."/>
+                <Item id="Open User Defined Language folder..." name="Dossie vun de benotzerdefinéierte Sproochen opmaachen..."/>
+                <Item id="Open Function List folder..." name="Dossie vun der Funktiounslëscht opmaachen..."/>
+                <Item id="Import a Language File..." name="Eng Sproochdatei importéieren..."/>
+                <Item id="Export the Language in Front..." name="D'Sprooch am Virdergrond exportéieren..."/>
+                <Item id="(none installed)" name="(keen installéiert)"/>
+                <Item id="Theme" name="Thema"/>
+                <Item id="Light" name="Hell"/>
+                <Item id="Dark" name="Däischter"/>
+                <Item id="Open Shortcut Mapper..." name="Tastaturbelequng opmaachen..."/>
+                <Item id="Import Notepad++ Config..." name="Notepad++-Konfiguratioun importéieren..."/>
+                <Item id="Export Shortcuts..." name="Tastaturbelequngen exportéieren..."/>
+                <Item id="Import" name="Importéieren"/>
+                <Item id="Import plugin(s)..." name="Erweiderungen importéieren..."/>
+                <Item id="Import style theme(s)..." name="Stilthemaen importéieren..."/>
+                <Item id="Export style theme..." name="Stilthema exportéieren..."/>
+                <Item id="Forget Learned Words" name="Geléiert Wierder vergiessen"/>
+                <Item id="Edit Popup ContextMenu" name="Kontextmenü beaarbechten"/>
+                <Item id="Generate..." name="Generéieren..."/>
+                <Item id="Generate from files..." name="Aus Dateie generéieren..."/>
+                <Item id="Generate from selection into clipboard" name="Aus der Auswiel an den Tëschespäicher generéieren"/>
+                <Item id="Save Current Recorded Macro..." name="Aktuellen opgehollene Makro späicheren..."/>
+                <Item id="Delete Macro..." name="Makro läschen..."/>
+                <Item id="Delete Run Command..." name="Ausféierungsbefehl läschen..."/>
+                <Item id="Validate shortcuts.xml" name="shortcuts.xml validéieren"/>
+                <Item id="Manage Plugins..." name="Erweiderungen verwalten..."/>
+                <Item id="Open Plugins Folder..." name="Dossie vun den Erweiderungen opmaachen..."/>
+                <Item id="Reload Plugins" name="Erweiderungen nei lueden"/>
+                <Item id="No Plugins Installed" name="Keng Erweiderungen installéiert"/>
+                <Item id="Sort By" name="Sortéieren no"/>
+                <Item id="Name A to Z" name="Numm A bis Z"/>
+                <Item id="Name Z to A" name="Numm Z bis A"/>
+                <Item id="Path A to Z" name="Pad A bis Z"/>
+                <Item id="Path Z to A" name="Pad Z bis A"/>
+                <Item id="Type A to Z" name="Typ A bis Z"/>
+                <Item id="Type Z to A" name="Typ Z bis A"/>
+                <Item id="Content Length Ascending" name="Inhaltslängt opsteigend"/>
+                <Item id="Content Length Descending" name="Inhaltslängt ofsteigend"/>
+                <Item id="Modified Time Ascending" name="Ännerungszäit opsteigend"/>
+                <Item id="Modified Time Descending" name="Ännerungszäit ofsteigend"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Rezent Fënster"/>
+                <Item id="Command Line Arguments..." name="Argumenter vun der Kommandozeil..."/>
+                <Item id="Check for Updates..." name="No Aktualisatiounen sichen..."/>
+                <Item id="About Neko++" name="Iwwer Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

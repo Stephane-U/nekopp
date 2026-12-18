@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Welsh (Cymraeg), imported from Notepad++'s
      welsh.xml by packaging/import-npp-localization.py.
-     225 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Cymraeg" english="Welsh" filename="welsh.xml">
         <Menu>
@@ -18,7 +17,7 @@
                 <Item id="Plugins" name="Ategolion"/>
                 <Item id="Window" name="Ffenestr"/>
                 <Item id="New" name="Newydd"/>
-                <Item id="Open..." name="Agor"/>
+                <Item id="Open..." name="Agor..."/>
                 <Item id="Save" name="Cadw (S)"/>
                 <Item id="Save As..." name="Cadw Fel..."/>
                 <Item id="Save All" name="Cadw'r Cwbl (E)"/>
@@ -58,8 +57,8 @@
                 <Item id="Find Next" name="Canfod Nesaf"/>
                 <Item id="Find Previous" name="Canfod Blaenorol"/>
                 <Item id="Replace..." name="Newid..."/>
-                <Item id="Find in Files..." name="Canfod mewn Ffeilau"/>
-                <Item id="Replace in Files..." name="Newid mewn Ffeilau"/>
+                <Item id="Find in Files..." name="Canfod mewn Ffeilau..."/>
+                <Item id="Replace in Files..." name="Newid mewn Ffeilau..."/>
                 <Item id="Incremental Search" name="Chwilio Cynyddol"/>
                 <Item id="Go to..." name="Mynd i..."/>
                 <Item id="Select and Find Next" name="Dewis a Chanfod Nesaf"/>
@@ -95,7 +94,7 @@
                 <Item id="Stop Recording" name="Stopio Recordio"/>
                 <Item id="Playback" name="Chwarae"/>
                 <Item id="Run a Macro Multiple Times..." name="Rhedeg Macro Nifer o Droeon..."/>
-                <Item id="Run..." name="Rhedeg"/>
+                <Item id="Run..." name="Rhedeg..."/>
                 <Item id="Next Tab" name="Tab Nesaf"/>
                 <Item id="Previous Tab" name="Tab Blaenorol"/>
                 <Item id="Command Line Arguments..." name="Argiau Llinell Gorchymyn..."/>
@@ -232,6 +231,199 @@
                 <Item id="Paste Binary Content" name="Gludo Cynnwys Deuaidd"/>
                 <Item id="Text Direction RTL" name="Cyfeiriad Testun DiCh"/>
                 <Item id="Text Direction LTR" name="Cyfeiriad Testun ChiDd"/>
+                <Item id="Tools" name="Offer"/>
+                <Item id="Macro" name="Macro"/>
+                <Item id="Help" name="Cymorth"/>
+                <Item id="Open Containing Folder" name="Agor y Ffolder sy'n Cynnwys y Ffeil"/>
+                <Item id="Folder as Workspace" name="Ffolder fel Gweithle"/>
+                <Item id="Open in Default Viewer" name="Agor yn y Gwyliwr Diofyn"/>
+                <Item id="Open Folder as Workspace..." name="Agor Ffolder fel Gweithle..."/>
+                <Item id="Close Multiple Documents" name="Cau Sawl Dogfen"/>
+                <Item id="Close All but Active Document" name="Cau'r Cwbl ond y Ddogfen Weithredol"/>
+                <Item id="Close All but Pinned Documents" name="Cau'r Cwbl ond Dogfennau sydd wedi'u Pinio"/>
+                <Item id="Close All Unchanged" name="Cau'r Cwbl heb Newid"/>
+                <Item id="Begin/End Select in Column Mode" name="Dechrau/Diwedd Dewis yn y Modd Colofn"/>
+                <Item id="Insert" name="Mewnosod"/>
+                <Item id="Date Time" name="Dyddiad ac Amser"/>
+                <Item id="Date Time (short)" name="Dyddiad ac Amser (byr)"/>
+                <Item id="Date Time (long)" name="Dyddiad ac Amser (hir)"/>
+                <Item id="Date Time (customized)" name="Dyddiad ac Amser (wedi'i deilwra)"/>
+                <Item id="Copy to Clipboard" name="Copïo i'r Clipfwrdd"/>
+                <Item id="Copy Current Full File path" name="Copïo Llwybr Llawn y Ffeil Bresennol"/>
+                <Item id="Copy All Filenames" name="Copïo Pob Enw Ffeil"/>
+                <Item id="Copy All File Paths" name="Copïo Pob Llwybr Ffeil"/>
+                <Item id="Convert Case to" name="Trawsnewid Maint Llythrennau i"/>
+                <Item id="Proper Case" name="Prif Lythyren i Bob Gair"/>
+                <Item id="Proper Case (blend)" name="Prif Lythyren i Bob Gair (cymysg)"/>
+                <Item id="Sentence case" name="Prif Lythyren i Ddechrau Brawddeg"/>
+                <Item id="Sentence case (blend)" name="Prif Lythyren i Ddechrau Brawddeg (cymysg)"/>
+                <Item id="Line Operations" name="Gweithrediadau Llinell"/>
+                <Item id="Remove Current Line" name="Tynnu'r Llinell Bresennol"/>
+                <Item id="Remove Duplicate Lines" name="Tynnu Llinellau Dyblyg"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Tynnu Llinellau Dyblyg Olynol"/>
+                <Item id="Reverse Line Order" name="Gwrthdroi Trefn y Llinellau"/>
+                <Item id="Randomize Line Order" name="Cymysgu Trefn y Llinellau"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Trefnu Llinellau yn Eirfaol i Fyny heb Sylw i Faint Llythrennau"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Trefnu Llinellau yn Nhrefn y Lleoliad i Fyny"/>
+                <Item id="Sort Lines As Integers Ascending" name="Trefnu Llinellau fel Cyfanrifau i Fyny"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Trefnu Llinellau fel Degolion (Coma) i Fyny"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Trefnu Llinellau fel Degolion (Pwynt) i Fyny"/>
+                <Item id="Sort Lines By Length Ascending" name="Trefnu Llinellau yn ôl Hyd i Fyny"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Trefnu Llinellau yn Eirfaol i Lawr heb Sylw i Faint Llythrennau"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Trefnu Llinellau yn Nhrefn y Lleoliad i Lawr"/>
+                <Item id="Sort Lines As Integers Descending" name="Trefnu Llinellau fel Cyfanrifau i Lawr"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Trefnu Llinellau fel Degolion (Coma) i Lawr"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Trefnu Llinellau fel Degolion (Pwynt) i Lawr"/>
+                <Item id="Sort Lines By Length Descending" name="Trefnu Llinellau yn ôl Hyd i Lawr"/>
+                <Item id="Comment/Uncomment" name="Sylw/Dad-sylw"/>
+                <Item id="Function Completion from File" name="Cwblhau Swyddogaeth o Ffeil"/>
+                <Item id="Document Completion" name="Cwblhau Dogfen"/>
+                <Item id="Function Parameters Previous Hint" name="Awgrym Blaenorol ar Baramedrau Swyddogaeth"/>
+                <Item id="Function Parameters Next Hint" name="Awgrym Nesaf ar Baramedrau Swyddogaeth"/>
+                <Item id="EOL Conversion" name="Trawsnewid Diwedd Llinell"/>
+                <Item id="Blank Operations" name="Gweithrediadau Bylchau"/>
+                <Item id="Paste Special" name="Gludo Arbennig"/>
+                <Item id="On Selection" name="Ar y Detholiad"/>
+                <Item id="Open File" name="Agor Ffeil"/>
+                <Item id="Open Containing Folder in Explorer" name="Agor y Ffolder yn y Porydd"/>
+                <Item id="Redact Selection" name="Cuddio'r Detholiad"/>
+                <Item id="Search on Internet" name="Chwilio ar y Rhyngrwyd"/>
+                <Item id="Change Search Engine..." name="Newid Peiriant Chwilio..."/>
+                <Item id="Multi-select All" name="Aml-ddewis y Cwbl"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Anwybyddu Maint Llythrennau a Gair Cyfan"/>
+                <Item id="Match Case Only" name="Maint Llythrennau yn Unig"/>
+                <Item id="Match Case &amp; Whole Word" name="Maint Llythrennau a Gair Cyfan"/>
+                <Item id="Multi-select Next" name="Aml-ddewis Nesaf"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Dadwneud yr Aml-ddewis Diweddaraf"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Hepgor y Presennol a Mynd i'r Aml-ddewis Nesaf"/>
+                <Item id="Column Editor: Insert Number..." name="Golygydd Colofnau: Mewnosod Rhif..."/>
+                <Item id="Read-Only in Neko++" name="Darllen yn Unig yn Neko++"/>
+                <Item id="Read-Only for All Documents" name="Darllen yn Unig ar gyfer Pob Dogfen"/>
+                <Item id="Clear Read-Only for All Documents" name="Clirio Darllen yn Unig ar gyfer Pob Dogfen"/>
+                <Item id="Motions" name="Symudiadau"/>
+                <Item id="Paragraph Up" name="Paragraff i Fyny"/>
+                <Item id="Paragraph Down" name="Paragraff i Lawr"/>
+                <Item id="Word Part Left" name="Rhan o Air i'r Chwith"/>
+                <Item id="Word Part Right" name="Rhan o Air i'r Dde"/>
+                <Item id="Transpose Lines" name="Trawsosod Llinellau"/>
+                <Item id="Insert Form Feed" name="Mewnosod Porthiant Ffurflen"/>
+                <Item id="Scroll Line Up" name="Sgrolio Llinell i Fyny"/>
+                <Item id="Scroll Line Down" name="Sgrolio Llinell i Lawr"/>
+                <Item id="Scroll Page Up" name="Sgrolio Tudalen i Fyny"/>
+                <Item id="Scroll Page Down" name="Sgrolio Tudalen i Lawr"/>
+                <Item id="Centre the Caret's Line" name="Canoli Llinell y Cyrchwr"/>
+                <Item id="Find in Projects..." name="Canfod mewn Prosiectau..."/>
+                <Item id="Copy Result Row" name="Copïo Rhes y Canlyniad"/>
+                <Item id="Copy All Results" name="Copïo Pob Canlyniad"/>
+                <Item id="Find in These Results" name="Canfod yn y Canlyniadau Hyn"/>
+                <Item id="Replace in This Result" name="Newid yn y Canlyniad Hwn"/>
+                <Item id="Mark..." name="Marcio..."/>
+                <Item id="Change History" name="Hanes Newidiadau"/>
+                <Item id="Go to Next Change" name="Mynd i'r Newid Nesaf"/>
+                <Item id="Go to Previous Change" name="Mynd i'r Newid Blaenorol"/>
+                <Item id="Clear Change History" name="Clirio Hanes Newidiadau"/>
+                <Item id="Style All Occurrences of Token" name="Arddullio Pob Achlysur o'r Tocyn"/>
+                <Item id="Style One Token" name="Arddullio Un Tocyn"/>
+                <Item id="Clear Style" name="Clirio Arddull"/>
+                <Item id="Jump Up" name="Neidio i Fyny"/>
+                <Item id="Jump Down" name="Neidio i Lawr"/>
+                <Item id="Copy Styled Text" name="Copïo Testun wedi'i Arddullio"/>
+                <Item id="All Styles" name="Pob Arddull"/>
+                <Item id="Bookmark" name="Llyfrnod"/>
+                <Item id="Show Toolbar" name="Dangos y Bar Offer"/>
+                <Item id="Distraction Free Mode" name="Modd Heb Dynnu Sylw"/>
+                <Item id="View Current File in" name="Gweld y Ffeil Bresennol yn"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="Dangos Symbol"/>
+                <Item id="Show Non-Printing Characters" name="Dangos Nodau Diargraff"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Dangos Nodau Rheoli a Diwedd Llinell Unicode"/>
+                <Item id="Zoom" name="Chwyddiant"/>
+                <Item id="Synchronize Across Views" name="Cydweddu ar Draws Golygfeydd"/>
+                <Item id="Move/Clone Current Document" name="Symud neu Glonio'r Ddogfen Bresennol"/>
+                <Item id="Tab" name="Tab"/>
+                <Item id="First Tab" name="Tab Cyntaf"/>
+                <Item id="Last Tab" name="Tab Olaf"/>
+                <Item id="Move to Start" name="Symud i'r Dechrau"/>
+                <Item id="Move to End" name="Symud i'r Diwedd"/>
+                <Item id="Move Tab Forward" name="Symud y Tab Ymlaen"/>
+                <Item id="Move Tab Backward" name="Symud y Tab yn Ôl"/>
+                <Item id="Next Tab Layout" name="Cynllun Tab Nesaf"/>
+                <Item id="Apply Color 1" name="Cymhwyso Lliw 1"/>
+                <Item id="Apply Color 2" name="Cymhwyso Lliw 2"/>
+                <Item id="Apply Color 3" name="Cymhwyso Lliw 3"/>
+                <Item id="Apply Color 4" name="Cymhwyso Lliw 4"/>
+                <Item id="Apply Color 5" name="Cymhwyso Lliw 5"/>
+                <Item id="Remove Color" name="Tynnu Lliw"/>
+                <Item id="Split Vertically" name="Hollti'n Fertigol"/>
+                <Item id="Split Horizontally" name="Hollti'n Llorweddol"/>
+                <Item id="Remove the Split" name="Tynnu'r Holltiad"/>
+                <Item id="Rotate Split" name="Cylchdroi'r Holltiad"/>
+                <Item id="Toggle Current Fold" name="Toglo'r Plygiad Presennol"/>
+                <Item id="Fold Level" name="Lefel Plygu"/>
+                <Item id="Unfold Level" name="Datblygu Lefel"/>
+                <Item id="Project Panels" name="Panelau Prosiect"/>
+                <Item id="Document List" name="Rhestr Dogfennau"/>
+                <Item id="Dock Panels" name="Docio Panelau"/>
+                <Item id="Find Results" name="Canlyniadau Canfod"/>
+                <Item id="Synchronize Vertical Scrolling" name="Cydweddu Sgrolio Fertigol"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Cydweddu Sgrolio Llorweddol"/>
+                <Item id="Monitoring (tail -f)" name="Monitro (tail -f)"/>
+                <Item id="Character sets" name="Setiau Nodau"/>
+                <Item id="Arabic" name="Arabeg"/>
+                <Item id="Baltic" name="Baltaidd"/>
+                <Item id="Celtic" name="Celtaidd"/>
+                <Item id="Cyrillic" name="Cyrilig"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Canol Ewrop"/>
+                <Item id="Eastern European" name="Dwyrain Ewrop"/>
+                <Item id="Greek" name="Groeg"/>
+                <Item id="Hebrew" name="Hebraeg"/>
+                <Item id="North European" name="Gogledd Ewrop"/>
+                <Item id="Thai" name="Thai"/>
+                <Item id="Turkish" name="Twrceg"/>
+                <Item id="Western European" name="Gorllewin Ewrop"/>
+                <Item id="Vietnamese" name="Fietnameg"/>
+                <Item id="None (Normal Text)" name="Dim (Testun Arferol)"/>
+                <Item id="User Defined Language" name="Iaith a Ddiffiniwyd gan y Defnyddiwr"/>
+                <Item id="Open User Defined Language folder..." name="Agor Ffolder Ieithoedd y Defnyddiwr..."/>
+                <Item id="Open Function List folder..." name="Agor Ffolder Rhestr Swyddogaethau..."/>
+                <Item id="Import a Language File..." name="Mewnforio Ffeil Iaith..."/>
+                <Item id="Export the Language in Front..." name="Allforio'r Iaith yn y Blaen..."/>
+                <Item id="(none installed)" name="(dim un wedi'i osod)"/>
+                <Item id="Theme" name="Thema"/>
+                <Item id="Light" name="Golau"/>
+                <Item id="Dark" name="Tywyll"/>
+                <Item id="Open Shortcut Mapper..." name="Agor Mapydd Byrlwyon..."/>
+                <Item id="Import Notepad++ Config..." name="Mewnforio Cyfluniad Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Allforio Byrlwyon..."/>
+                <Item id="Export style theme..." name="Allforio Thema Arddull..."/>
+                <Item id="Forget Learned Words" name="Anghofio Geiriau a Ddysgwyd"/>
+                <Item id="Generate..." name="Cynhyrchu..."/>
+                <Item id="Generate from files..." name="Cynhyrchu o Ffeiliau..."/>
+                <Item id="Generate from selection into clipboard" name="Cynhyrchu o'r Detholiad i'r Clipfwrdd"/>
+                <Item id="Save Current Recorded Macro..." name="Cadw'r Macro a Recordiwyd..."/>
+                <Item id="Delete Macro..." name="Dileu Macro..."/>
+                <Item id="Delete Run Command..." name="Dileu Gorchymyn Rhedeg..."/>
+                <Item id="Validate shortcuts.xml" name="Dilysu shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Rheoli Ategolion..."/>
+                <Item id="Open Plugins Folder..." name="Agor Ffolder Ategolion..."/>
+                <Item id="Reload Plugins" name="Ail-lwytho Ategolion"/>
+                <Item id="No Plugins Installed" name="Dim Ategolion wedi'u Gosod"/>
+                <Item id="Sort By" name="Trefnu yn ôl"/>
+                <Item id="Name A to Z" name="Enw A i Z"/>
+                <Item id="Name Z to A" name="Enw Z i A"/>
+                <Item id="Path A to Z" name="Llwybr A i Z"/>
+                <Item id="Path Z to A" name="Llwybr Z i A"/>
+                <Item id="Type A to Z" name="Math A i Z"/>
+                <Item id="Type Z to A" name="Math Z i A"/>
+                <Item id="Content Length Ascending" name="Hyd Cynnwys i Fyny"/>
+                <Item id="Content Length Descending" name="Hyd Cynnwys i Lawr"/>
+                <Item id="Modified Time Ascending" name="Amser Newid i Fyny"/>
+                <Item id="Modified Time Descending" name="Amser Newid i Lawr"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Ffenestr Ddiweddar"/>
+                <Item id="Check for Updates..." name="Chwilio am Ddiweddariadau..."/>
+                <Item id="About Neko++" name="Ynghylch Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

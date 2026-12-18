@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Abkhazian (Аԥсуа), imported from Notepad++'s
      abkhazian.xml by packaging/import-npp-localization.py.
-     291 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Аԥсуа" english="Abkhazian" filename="abkhazian.xml">
         <Menu>
@@ -230,7 +229,7 @@
                 <Item id="Space to TAB (Leading)" name="Абжьажь Атабулиациа ахь (ацәаҳәа алагамҭаҿ)"/>
                 <Item id="Style All Occurrences of Token" name="Иазеәаҭатәуп зегьы"/>
                 <Item id="TAB to Space" name="Атабулиациа Абжьажь ахь"/>
-                <Item id="Tab" name="TAB"/>
+                <Item id="Tab" name="Атабулиациа"/>
                 <Item id="Trim Leading Space" name="Иқәгатәуп Аԥхьатәи Абжьажьқәа"/>
                 <Item id="Trim Leading and Trailing Space" name="Иқәгатәуп Аԥхьатәии Аҵыхәтәантәии Абжьажьқәа"/>
                 <Item id="Trim Trailing Space" name="Иқәгатәуп Аҵыхәтәантәи Абжьажьқәа"/>
@@ -298,6 +297,151 @@
                 <Item id="Cyan" name="Атема Жәҩангәыԥштәы"/>
                 <Item id="Olive" name="Атема Олива"/>
                 <Item id="Customized" name="Ирхиахоу атема"/>
+                <Item id="Help" name="Ацхыраара"/>
+                <Item id="Open Containing Folder" name="Иаарттәуп афаил зыҟоу акаталог"/>
+                <Item id="Close Multiple Documents" name="Иарктәуп адокументқәа хәыҷык"/>
+                <Item id="Close All but Active Document" name="Иарктәуп зегьы, активтәу адокумент аасҭа"/>
+                <Item id="Close All but Pinned Documents" name="Иарктәуп зегьы, иаанкылаз адокументқәа аасҭа"/>
+                <Item id="Begin/End Select in Column Mode" name="Алкаара: алагамҭа/анҵәамҭа, аколонкақәа ррежим"/>
+                <Item id="Insert" name="Иҭаргылатәуп"/>
+                <Item id="Date Time" name="Арыцхәи Аамҭеи"/>
+                <Item id="Copy Current Full File path" name="Икопиатәуп афаил абри амҩа зегьы"/>
+                <Item id="Convert Case to" name="Арегистр аԥсахра"/>
+                <Item id="Line Operations" name="Ацәаҳәақәа роперациақәа"/>
+                <Item id="Remove Current Line" name="Ианыхтәуп ари ацәаҳәа"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Еиҭаргытәуп ацәаҳәақәа абызшәа аԥҟарала, аҩада"/>
+                <Item id="Sort Lines By Length Ascending" name="Еиҭаргытәуп ацәаҳәақәа рҿакрала, аҩада"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Еиҭаргытәуп ацәаҳәақәа абызшәа аԥҟарала, алада"/>
+                <Item id="Sort Lines By Length Descending" name="Еиҭаргытәуп ацәаҳәақәа рҿакрала, алада"/>
+                <Item id="Comment/Uncomment" name="Акомментари аҿак./Аҿых."/>
+                <Item id="Function Completion from File" name="Афункциақәа рхыркәшара афаил аҟынтәи"/>
+                <Item id="Document Completion" name="Адокумент ажәақәа рхыркәшара"/>
+                <Item id="Function Parameters Previous Hint" name="Афункциа апараметрқәа рԥхьатәи аҵаҳәара"/>
+                <Item id="Function Parameters Next Hint" name="Афункциа апараметрқәа рнаҩстәи аҵаҳәара"/>
+                <Item id="EOL Conversion" name="Ацәаҳәа анҵәамҭа аконвертациа"/>
+                <Item id="Blank Operations" name="Абжьажьқәа роперациақәа"/>
+                <Item id="Paste Special" name="Аспециалтә ҭаргылара"/>
+                <Item id="On Selection" name="Иалкаау аҿы"/>
+                <Item id="Redact Selection" name="Иҵәахтәуп иалкаау"/>
+                <Item id="Multi-select All" name="Амультиселект зегьы"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Арегистр иазхьаԥштәӡам, ажәа зегьы"/>
+                <Item id="Match Case Only" name="Арегистр мацара еиԥштәуп"/>
+                <Item id="Match Case &amp; Whole Word" name="Арегистргьи ажәа зегьи еиԥштәуп"/>
+                <Item id="Multi-select Next" name="Амультиселект анаҩс"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Ибҵатәуп амультиселект аҵыхәтәантәи"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Ибԥастәуп ари, амультиселект анаҩс ахь ииастәуп"/>
+                <Item id="Column Editor: Insert Number..." name="Аколонкақәа рредактор: ахыԥхьаӡара ҭаргылара..."/>
+                <Item id="Read-Only in Neko++" name="Аԥхьара мацара Neko++ аҟны"/>
+                <Item id="Read-Only for All Documents" name="Аԥхьара мацара адокументқәа зегьы рзы"/>
+                <Item id="Clear Read-Only for All Documents" name="Иқәгатәуп аԥхьара мацара адокументқәа зегьы рзы"/>
+                <Item id="Motions" name="Аиагарақәа"/>
+                <Item id="Paragraph Up" name="Абзац аҩада"/>
+                <Item id="Paragraph Down" name="Абзац алада"/>
+                <Item id="Word Part Left" name="Ажәа ахәҭа Арымарахь"/>
+                <Item id="Word Part Right" name="Ажәа ахәҭа Арыӷьарахь"/>
+                <Item id="Transpose Lines" name="Еиҭарстәуп ацәаҳәақәа рҭыԥқәа"/>
+                <Item id="Insert Form Feed" name="Иҭаргылатәуп аформа аԥсахра адырга"/>
+                <Item id="Scroll Line Up" name="Ииагатәуп ацәаҳәа аҩада"/>
+                <Item id="Scroll Line Down" name="Ииагатәуп ацәаҳәа алада"/>
+                <Item id="Scroll Page Up" name="Ииагатәуп адаҟьа аҩада"/>
+                <Item id="Scroll Page Down" name="Ииагатәуп адаҟьа алада"/>
+                <Item id="Centre the Caret's Line" name="Иаҭгатәуп акурсор зыҟоу ацәаҳәа абгьаҿы"/>
+                <Item id="Find in Projects..." name="Иԥшаатәуп апроектқәа рҟны..."/>
+                <Item id="Copy Result Row" name="Икопиатәуп алҵшәа ацәаҳәа"/>
+                <Item id="Copy All Results" name="Икопиатәуп алҵшәақәа зегьы"/>
+                <Item id="Find in These Results" name="Иԥшаатәуп абарҭ алҵшәақәа рҟны"/>
+                <Item id="Replace in This Result" name="Иалаԥсахтәуп ари алҵшәа аҟны"/>
+                <Item id="Change History" name="Аԥсахрақәа рҭоурых"/>
+                <Item id="Go to Next Change" name="Ииастәуп анаҩстәи аԥсахра ахь"/>
+                <Item id="Go to Previous Change" name="Ииастәуп аԥхьатәи аԥсахра ахь"/>
+                <Item id="Clear Change History" name="Иқәгатәуп аԥсахрақәа рҭоурых"/>
+                <Item id="Style One Token" name="Иаарԥшлатәуп ажәак астильла"/>
+                <Item id="Clear Style" name="Иқәгатәуп астиль"/>
+                <Item id="Jump Up" name="Аҩада аԥырра"/>
+                <Item id="Jump Down" name="Алада аԥырра"/>
+                <Item id="Copy Styled Text" name="Икопиатәуп астиль змоу атекст"/>
+                <Item id="Bookmark" name="Агәылаҵа"/>
+                <Item id="Show Toolbar" name="Иаарԥшлатәуп амаругақәа рцәаҳәа"/>
+                <Item id="View Current File in" name="Иахәаԥштәуп афаил абри абраузер аҟны"/>
+                <Item id="Show Symbol" name="Иаарԥшлатәуп адырга"/>
+                <Item id="Show Non-Printing Characters" name="Иаарԥшлатәуп икьыԥхьуӡом асимволқәа"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Иаарԥшлатәуп аконтрольтә символқәеи Unicode ацәаҳәа анҵәамҭеи"/>
+                <Item id="Zoom" name="Амасштаб"/>
+                <Item id="Synchronize Across Views" name="Еидҵатәуп аԥшрақәа зегьы"/>
+                <Item id="Move/Clone Current Document" name="Ииагатәуп/Адубликат адокумент абри"/>
+                <Item id="First Tab" name="Алагамҭатәи агәылаҵа"/>
+                <Item id="Last Tab" name="Аҵыхәтәантәи агәылаҵа"/>
+                <Item id="Move to Start" name="Ииагатәуп алагамҭа ахь"/>
+                <Item id="Move to End" name="Ииагатәуп аҵыхәтәа ахь"/>
+                <Item id="Next Tab Layout" name="Агәылаҵақәа рҭыԥ анаҩс"/>
+                <Item id="Apply Color 1" name="Аԥштәы 1 ахархәара"/>
+                <Item id="Apply Color 2" name="Аԥштәы 2 ахархәара"/>
+                <Item id="Apply Color 3" name="Аԥштәы 3 ахархәара"/>
+                <Item id="Apply Color 4" name="Аԥштәы 4 ахархәара"/>
+                <Item id="Apply Color 5" name="Аԥштәы 5 ахархәара"/>
+                <Item id="Remove Color" name="Ианыхтәуп аԥштәы"/>
+                <Item id="Split Vertically" name="Еихшатәуп (ахыркәа-аҵыхәа)"/>
+                <Item id="Split Horizontally" name="Еихшатәуп (арымарахь-арыӷьарахь)"/>
+                <Item id="Remove the Split" name="Ианыхтәуп аихшара"/>
+                <Item id="Rotate Split" name="Еиҭарстәуп аихшара ахырхарҭа"/>
+                <Item id="Toggle Current Fold" name="Еикәарҳәтәуп/Иарԥшлатәуп абри аблок"/>
+                <Item id="Fold Level" name="Еикәарҳәтәуп аҩаӡарала"/>
+                <Item id="Unfold Level" name="Иарԥшлатәуп аҩаӡарала"/>
+                <Item id="Project Panels" name="Апроект апанельқәа"/>
+                <Item id="Dock Panels" name="Иаанкылатәуп апанельқәа"/>
+                <Item id="Find Results" name="Аԥшаара алҵшәақәа"/>
+                <Item id="Synchronize Vertical Scrolling" name="Еидҵатәуп аҩада-алада аиагара"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Еидҵатәуп арымарахь-арыӷьарахь аиагара"/>
+                <Item id="Character sets" name="Асимволқәа реизгақәа"/>
+                <Item id="Arabic" name="Арабтә"/>
+                <Item id="Baltic" name="Балтиатә"/>
+                <Item id="Celtic" name="Кельттә"/>
+                <Item id="Cyrillic" name="Акириллица"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Агәбҭатәи Европа"/>
+                <Item id="Eastern European" name="Амратәылатәи Европа"/>
+                <Item id="Greek" name="Абырзентә"/>
+                <Item id="Hebrew" name="Ауриатә"/>
+                <Item id="North European" name="Аҩадатәи Европа"/>
+                <Item id="Thai" name="Таиландтә"/>
+                <Item id="Turkish" name="Аҭырқәтә"/>
+                <Item id="Western European" name="Амраҭашәаратәи Европа"/>
+                <Item id="Vietnamese" name="Вьетнамтә"/>
+                <Item id="User Defined Language" name="Ахархәаҩ иаԥиҵаз абызшәа"/>
+                <Item id="Open Function List folder..." name="Иаарттәуп афункциақәа рсиа ркаталог..."/>
+                <Item id="Import a Language File..." name="Абызшәа афаил аимпорт..."/>
+                <Item id="Export the Language in Front..." name="Аԥхьаҟатәи афаил абызшәа аэкспорт..."/>
+                <Item id="(none installed)" name="(акгьы иҭаргылаӡам)"/>
+                <Item id="Theme" name="Атема"/>
+                <Item id="Light" name="Алашара"/>
+                <Item id="Dark" name="Алашьа"/>
+                <Item id="Open Shortcut Mapper..." name="Иаарттәуп ашорткатқәа рхсаала..."/>
+                <Item id="Import Notepad++ Config..." name="Notepad++ аконфигурациа аимпорт..."/>
+                <Item id="Export Shortcuts..." name="Ашорткатқәа рэкспорт..."/>
+                <Item id="Export style theme..." name="Астиль атема аэкспорт..."/>
+                <Item id="Forget Learned Words" name="Иԥхастәуп иҵаз ажәақәа"/>
+                <Item id="Save Current Recorded Macro..." name="Еиқәырхатәуп акыр аҭаҩыз амакрос..."/>
+                <Item id="Delete Macro..." name="Ианыхтәуп амакрос..."/>
+                <Item id="Delete Run Command..." name="Ианыхтәуп адәықәҵара акоманда..."/>
+                <Item id="Validate shortcuts.xml" name="Игәаҭатәуп shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Аплагинқәа разалхра..."/>
+                <Item id="Reload Plugins" name="Ирҿыцтәуп аплагинқәа"/>
+                <Item id="No Plugins Installed" name="Аплагинқәа иҭаргылаӡам"/>
+                <Item id="Sort By" name="Аиҭаргара"/>
+                <Item id="Name A to Z" name="Ахьӡ A аҟынтә Z ахь"/>
+                <Item id="Name Z to A" name="Ахьӡ Z аҟынтә A ахь"/>
+                <Item id="Path A to Z" name="Амҩа A аҟынтә Z ахь"/>
+                <Item id="Path Z to A" name="Амҩа Z аҟынтә A ахь"/>
+                <Item id="Type A to Z" name="Атип A аҟынтә Z ахь"/>
+                <Item id="Type Z to A" name="Атип Z аҟынтә A ахь"/>
+                <Item id="Content Length Ascending" name="Аҵакы аҿакра аҩада"/>
+                <Item id="Content Length Descending" name="Аҵакы аҿакра алада"/>
+                <Item id="Modified Time Ascending" name="Аԥсахра аамҭа аҩада"/>
+                <Item id="Modified Time Descending" name="Аԥсахра аамҭа алада"/>
+                <Item id="Windows..." name="Агәылаҵақәа..."/>
+                <Item id="Recent Window" name="Аҵыхәтәантәи агәылаҵа"/>
+                <Item id="Check for Updates..." name="Игәаҭатәуп арҿыцрақәа..."/>
+                <Item id="About Neko++" name="Neko++ иазку"/>
             </Main>
         </Menu>
     </Native-Langue>

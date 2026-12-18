@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Bulgarian (Български), imported from Notepad++'s
      bulgarian.xml by packaging/import-npp-localization.py.
-     372 of 376 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Български" english="Bulgarian" filename="bulgarian.xml">
         <Menu>
@@ -367,8 +366,6 @@
                 <Item id="Ignore Case &amp; Whole Word" name="Без значение на регистъра и цяла дума"/>
                 <Item id="Match Case &amp; Whole Word" name="Със значение на регистъра и цяла дума"/>
                 <Item id="Multi-select Next" name="Следващ множествен избор"/>
-                <Item id="Ignore Case &amp; Whole Word" name="Без значение на регистъра и цяла дума"/>
-                <Item id="Match Case &amp; Whole Word" name="Със значение на регистъра и цяла дума"/>
                 <Item id="Skip Current &amp; Go to Next Multi-select" name="Пропускане на текущия и преминаване към следващия"/>
                 <Item id="Column Editor: Insert Number..." name="Редактор на колони: вмъкване на числа..."/>
                 <Item id="Read-Only in Neko++" name="Само за четене в Neko++"/>

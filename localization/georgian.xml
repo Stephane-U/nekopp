@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Georgian (ქართული), imported from Notepad++'s
      georgian.xml by packaging/import-npp-localization.py.
-     187 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="ქართული" english="Georgian" filename="georgian.xml">
         <Menu>
@@ -194,6 +193,235 @@
                 <Item id="Custom Backup Directory" name="რეზერვის საქაღალდე"/>
                 <Item id="Text Direction RTL" name="ტექსტის მიმართულება: მარჯვნიდან მარცხნივ"/>
                 <Item id="Text Direction LTR" name="ტექსტის მიმართულება: მარცხნიდან მარჯვნივ"/>
+                <Item id="Tools" name="ინსტრუმენტები"/>
+                <Item id="Help" name="დახმარება"/>
+                <Item id="Open Containing Folder" name="შემცველი საქაღალდის გახსნა"/>
+                <Item id="Folder as Workspace" name="საქაღალდე როგორც სამუშაო სივრცე"/>
+                <Item id="Open in Default Viewer" name="ნაგულისხმევი დამთვალიერებლით გახსნა"/>
+                <Item id="Open Folder as Workspace..." name="საქაღალდის სამუშაო სივრცედ გახსნა..."/>
+                <Item id="Close Multiple Documents" name="რამდენიმე დოკუმენტის დახურვა"/>
+                <Item id="Close All but Active Document" name="ყველას დახურვა აქტიურის გარდა"/>
+                <Item id="Close All but Pinned Documents" name="ყველას დახურვა მიმაგრებულების გარდა"/>
+                <Item id="Close All to the Left" name="ყველას დახურვა მარცხნივ"/>
+                <Item id="Close All to the Right" name="ყველას დახურვა მარჯვნივ"/>
+                <Item id="Close All Unchanged" name="ყველა უცვლელი დოკუმენტის დახურვა"/>
+                <Item id="Begin/End Select" name="მონიშვნის დაწყება/დასრულება"/>
+                <Item id="Begin/End Select in Column Mode" name="მონიშვნის დაწყება/დასრულება სვეტების რეჟიმში"/>
+                <Item id="Insert" name="ჩასმა"/>
+                <Item id="Date Time" name="თარიღი და დრო"/>
+                <Item id="Date Time (short)" name="თარიღი და დრო (მოკლე)"/>
+                <Item id="Date Time (long)" name="თარიღი და დრო (გრძელი)"/>
+                <Item id="Date Time (customized)" name="თარიღი და დრო (მორგებული)"/>
+                <Item id="Copy to Clipboard" name="ბუფერში კოპირება"/>
+                <Item id="Copy Current Full File path" name="მიმდინარე ფაილის სრული ბილიკის კოპირება"/>
+                <Item id="Copy All Filenames" name="ყველა ფაილის სახელის კოპირება"/>
+                <Item id="Copy All File Paths" name="ყველა ფაილის ბილიკის კოპირება"/>
+                <Item id="Convert Case to" name="ასოთა რეგისტრის შეცვლა"/>
+                <Item id="Proper Case" name="ყოველი სიტყვის დიდი ასოთი"/>
+                <Item id="Proper Case (blend)" name="ყოველი სიტყვის დიდი ასოთი (შერეული)"/>
+                <Item id="Sentence case" name="წინადადების დასაწყისის დიდი ასოთი"/>
+                <Item id="Sentence case (blend)" name="წინადადების დასაწყისის დიდი ასოთი (შერეული)"/>
+                <Item id="Line Operations" name="ოპერაციები ხაზებზე"/>
+                <Item id="Remove Current Line" name="მიმდინარე ხაზის წაშლა"/>
+                <Item id="Remove Duplicate Lines" name="დუბლირებული ხაზების წაშლა"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="მომიჯნავე დუბლირებული ხაზების წაშლა"/>
+                <Item id="Remove Empty Lines" name="ცარიელი ხაზების წაშლა"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="ცარიელი ხაზების წაშლა (მხოლოდ გამოტოვებების შემცველი)"/>
+                <Item id="Insert Blank Line Above Current" name="ცარიელი ხაზის ჩასმა მიმდინარეს ზემოთ"/>
+                <Item id="Insert Blank Line Below Current" name="ცარიელი ხაზის ჩასმა მიმდინარეს ქვემოთ"/>
+                <Item id="Reverse Line Order" name="ხაზების რიგის შებრუნება"/>
+                <Item id="Randomize Line Order" name="ხაზების რიგის შერევა"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="ხაზების დალაგება ანბანურად ზრდადობით"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="დალაგება ანბანურად ზრდადობით (რეგისტრის იგნორირებით)"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="ხაზების დალაგება ენის რიგით ზრდადობით"/>
+                <Item id="Sort Lines As Integers Ascending" name="ხაზების დალაგება მთელ რიცხვებად ზრდადობით"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="დალაგება ათწილადებად (მძიმით) ზრდადობით"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="დალაგება ათწილადებად (წერტილით) ზრდადობით"/>
+                <Item id="Sort Lines By Length Ascending" name="ხაზების დალაგება სიგრძით ზრდადობით"/>
+                <Item id="Sort Lines Lexicographically Descending" name="ხაზების დალაგება ანბანურად კლებადობით"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="დალაგება ანბანურად კლებადობით (რეგისტრის იგნორირებით)"/>
+                <Item id="Sort Lines In Locale Order Descending" name="ხაზების დალაგება ენის რიგით კლებადობით"/>
+                <Item id="Sort Lines As Integers Descending" name="ხაზების დალაგება მთელ რიცხვებად კლებადობით"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="დალაგება ათწილადებად (მძიმით) კლებადობით"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="დალაგება ათწილადებად (წერტილით) კლებადობით"/>
+                <Item id="Sort Lines By Length Descending" name="ხაზების დალაგება სიგრძით კლებადობით"/>
+                <Item id="Comment/Uncomment" name="კომენტირება/კომენტარის მოხსნა"/>
+                <Item id="Auto-Completion" name="ავტოდასრულება"/>
+                <Item id="Function Completion from File" name="ფუნქციათა დასრულება ფაილიდან"/>
+                <Item id="Document Completion" name="სიტყვათა დასრულება დოკუმენტიდან"/>
+                <Item id="Function Parameters Previous Hint" name="ფუნქციის პარამეტრების წინა მინიშნება"/>
+                <Item id="Function Parameters Next Hint" name="ფუნქციის პარამეტრების შემდეგი მინიშნება"/>
+                <Item id="Path Completion" name="ბილიკის ავტოდასრულება"/>
+                <Item id="EOL Conversion" name="ხაზის დასასრულის გარდაქმნა"/>
+                <Item id="Blank Operations" name="ოპერაციები გამოტოვებებზე"/>
+                <Item id="Space to TAB (All)" name="გამოტოვების TAB-ად (ყველა)"/>
+                <Item id="Space to TAB (Leading)" name="გამოტოვების TAB-ად (დასაწყისში)"/>
+                <Item id="Paste Special" name="სპეციალური ჩასმა"/>
+                <Item id="Paste HTML Content" name="HTML შიგთავსის ჩასმა"/>
+                <Item id="Copy Binary Content" name="ბინარული შიგთავსის კოპირება"/>
+                <Item id="Cut Binary Content" name="ბინარული შიგთავსის ამოჭრა"/>
+                <Item id="Paste Binary Content" name="ბინარული შიგთავსის ჩასმა"/>
+                <Item id="On Selection" name="მონიშნულზე"/>
+                <Item id="Open File" name="ფაილის გახსნა"/>
+                <Item id="Open Containing Folder in Explorer" name="შემცველი საქაღალდის ფაილების მენეჯერში გახსნა"/>
+                <Item id="Redact Selection" name="მონიშნულის დაფარვა"/>
+                <Item id="Search on Internet" name="ძებნა ინტერნეტში"/>
+                <Item id="Change Search Engine..." name="საძიებო სისტემის შეცვლა..."/>
+                <Item id="Multi-select All" name="ყველას მრავლობითი მონიშვნა"/>
+                <Item id="Ignore Case &amp; Whole Word" name="რეგისტრის იგნორირება, მთლიანი სიტყვა"/>
+                <Item id="Match Case Only" name="მხოლოდ რეგისტრის დამთხვევა"/>
+                <Item id="Match Case &amp; Whole Word" name="რეგისტრისა და მთლიანი სიტყვის დამთხვევა"/>
+                <Item id="Multi-select Next" name="შემდეგის მრავლობითი მონიშვნა"/>
+                <Item id="Undo the Latest Added Multi-Select" name="ბოლოს დამატებული მრავლობითი მონიშვნის გაუქმება"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="ამის გამოტოვება და შემდეგზე გადასვლა"/>
+                <Item id="Column Mode..." name="სვეტების რეჟიმი..."/>
+                <Item id="Column Editor: Insert Number..." name="სვეტის რედაქტორი: რიცხვის ჩასმა..."/>
+                <Item id="Character Panel" name="სიმბოლოთა პანელი"/>
+                <Item id="Clipboard History" name="ბუფერის ისტორია"/>
+                <Item id="Read-Only in Neko++" name="მხოლოდ კითხვის რეჟიმი Neko++-ში"/>
+                <Item id="Read-Only for All Documents" name="მხოლოდ კითხვა ყველა დოკუმენტისთვის"/>
+                <Item id="Clear Read-Only for All Documents" name="მხოლოდ კითხვის მოხსნა ყველა დოკუმენტს"/>
+                <Item id="Motions" name="მოძრაობები"/>
+                <Item id="Paragraph Up" name="აბზაცით ზემოთ"/>
+                <Item id="Paragraph Down" name="აბზაცით ქვემოთ"/>
+                <Item id="Word Part Left" name="სიტყვის ნაწილით მარცხნივ"/>
+                <Item id="Word Part Right" name="სიტყვის ნაწილით მარჯვნივ"/>
+                <Item id="Transpose Lines" name="ხაზების ადგილების შეცვლა"/>
+                <Item id="Insert Form Feed" name="გვერდის გადასვლის ნიშნის ჩასმა"/>
+                <Item id="Scroll Line Up" name="ერთი ხაზით ზემოთ"/>
+                <Item id="Scroll Line Down" name="ერთი ხაზით ქვემოთ"/>
+                <Item id="Scroll Page Up" name="ერთი გვერდით ზემოთ"/>
+                <Item id="Scroll Page Down" name="ერთი გვერდით ქვემოთ"/>
+                <Item id="Centre the Caret's Line" name="კურსორის ხაზის ცენტრში გასწორება"/>
+                <Item id="Find in Projects..." name="პროექტებში ძებნა..."/>
+                <Item id="Copy Result Row" name="შედეგის სტრიქონის კოპირება"/>
+                <Item id="Copy All Results" name="ყველა შედეგის კოპირება"/>
+                <Item id="Find in These Results" name="ამ შედეგებში ძებნა"/>
+                <Item id="Replace in This Result" name="ამ შედეგში ჩანაცვლება"/>
+                <Item id="Select All In-between {} [] or ()" name="ყველას მონიშვნა {} [] ან () შიგნით"/>
+                <Item id="Mark..." name="ნიშანდება..."/>
+                <Item id="Change History" name="ცვლილებათა ისტორია"/>
+                <Item id="Go to Next Change" name="შემდეგ ცვლილებაზე გადასვლა"/>
+                <Item id="Go to Previous Change" name="წინა ცვლილებაზე გადასვლა"/>
+                <Item id="Clear Change History" name="ცვლილებათა ისტორიის გასუფთავება"/>
+                <Item id="Style All Occurrences of Token" name="სიტყვის ყველა შემთხვევის გამოკვეთა"/>
+                <Item id="Style One Token" name="ერთი სიტყვის გამოკვეთა"/>
+                <Item id="Clear Style" name="გამოკვეთის მოხსნა"/>
+                <Item id="Jump Up" name="ზემოთ ნახტომი"/>
+                <Item id="Jump Down" name="ქვემოთ ნახტომი"/>
+                <Item id="Copy Styled Text" name="გამოკვეთილი ტექსტის კოპირება"/>
+                <Item id="All Styles" name="ყველა გამოკვეთა"/>
+                <Item id="Bookmark" name="სანიშნე"/>
+                <Item id="Remove Non-Bookmarked Lines" name="სანიშნეს გარეშე ხაზების წაშლა"/>
+                <Item id="Find characters in range..." name="სიმბოლოთა ძებნა დიაპაზონში..."/>
+                <Item id="Show Toolbar" name="ხელსაწყოთა ზოლის ჩვენება"/>
+                <Item id="View Current File in" name="მიმდინარე ფაილის ნახვა"/>
+                <Item id="Edge" name="კიდე"/>
+                <Item id="Show Symbol" name="სიმბოლოს ჩვენება"/>
+                <Item id="Show Non-Printing Characters" name="არასაბეჭდი სიმბოლოების ჩვენება"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="მართვის სიმბოლოებისა და Unicode ხაზის დასასრულის ჩვენება"/>
+                <Item id="Zoom" name="მასშტაბი"/>
+                <Item id="Synchronize Across Views" name="ხედების სინქრონიზაცია"/>
+                <Item id="Move/Clone Current Document" name="მიმდინარე დოკუმენტის გადატანა/ასლვა"/>
+                <Item id="Tab" name="ჩანართები"/>
+                <Item id="1st Tab" name="1-ლი ჩანართი"/>
+                <Item id="2nd Tab" name="მე-2 ჩანართი"/>
+                <Item id="3rd Tab" name="მე-3 ჩანართი"/>
+                <Item id="4th Tab" name="მე-4 ჩანართი"/>
+                <Item id="5th Tab" name="მე-5 ჩანართი"/>
+                <Item id="6th Tab" name="მე-6 ჩანართი"/>
+                <Item id="7th Tab" name="მე-7 ჩანართი"/>
+                <Item id="8th Tab" name="მე-8 ჩანართი"/>
+                <Item id="9th Tab" name="მე-9 ჩანართი"/>
+                <Item id="First Tab" name="პირველი ჩანართი"/>
+                <Item id="Last Tab" name="ბოლო ჩანართი"/>
+                <Item id="Next Tab" name="შემდეგი ჩანართი"/>
+                <Item id="Previous Tab" name="წინა ჩანართი"/>
+                <Item id="Move to Start" name="დასაწყისში გადატანა"/>
+                <Item id="Move to End" name="ბოლოში გადატანა"/>
+                <Item id="Move Tab Forward" name="ჩანართის წინ გადატანა"/>
+                <Item id="Move Tab Backward" name="ჩანართის უკან გადატანა"/>
+                <Item id="Next Tab Layout" name="ჩანართების შემდეგი განლაგება"/>
+                <Item id="Apply Color 1" name="ფერი 1-ის გამოყენება"/>
+                <Item id="Apply Color 2" name="ფერი 2-ის გამოყენება"/>
+                <Item id="Apply Color 3" name="ფერი 3-ის გამოყენება"/>
+                <Item id="Apply Color 4" name="ფერი 4-ის გამოყენება"/>
+                <Item id="Apply Color 5" name="ფერი 5-ის გამოყენება"/>
+                <Item id="Remove Color" name="ფერის მოხსნა"/>
+                <Item id="Split Vertically" name="ვერტიკალურად გაყოფა"/>
+                <Item id="Split Horizontally" name="ჰორიზონტალურად გაყოფა"/>
+                <Item id="Remove the Split" name="გაყოფის მოხსნა"/>
+                <Item id="Rotate Split" name="გაყოფის მიმართულების შეცვლა"/>
+                <Item id="Toggle Current Fold" name="მიმდინარე ჩაკეცვის გახსნა/დაკეცვა"/>
+                <Item id="Fold Level" name="დონის ჩაკეცვა"/>
+                <Item id="Unfold Level" name="დონის გაშლა"/>
+                <Item id="Project Panels" name="პროექტის პანელები"/>
+                <Item id="Document Map" name="დოკუმენტის რუკა"/>
+                <Item id="Document List" name="დოკუმენტების სია"/>
+                <Item id="Function List" name="ფუნქციათა სია"/>
+                <Item id="Dock Panels" name="პანელების მიმაგრება"/>
+                <Item id="Find Results" name="ძებნის შედეგები"/>
+                <Item id="Synchronize Vertical Scrolling" name="ვერტიკალური გადაადგილების სინქრონიზაცია"/>
+                <Item id="Synchronize Horizontal Scrolling" name="ჰორიზონტალური გადაადგილების სინქრონიზაცია"/>
+                <Item id="Monitoring (tail -f)" name="მონიტორინგი (tail -f)"/>
+                <Item id="Character sets" name="სიმბოლოთა ნაკრებები"/>
+                <Item id="Arabic" name="არაბული"/>
+                <Item id="Baltic" name="ბალტიური"/>
+                <Item id="Celtic" name="კელტური"/>
+                <Item id="Cyrillic" name="კირილიცა"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="ცენტრალურევროპული"/>
+                <Item id="Eastern European" name="აღმოსავლეთევროპული"/>
+                <Item id="Greek" name="ბერძნული"/>
+                <Item id="Hebrew" name="ებრაული"/>
+                <Item id="North European" name="ჩრდილოევროპული"/>
+                <Item id="Thai" name="ტაილანდური"/>
+                <Item id="Turkish" name="თურქული"/>
+                <Item id="Western European" name="დასავლეთევროპული"/>
+                <Item id="Vietnamese" name="ვიეტნამური"/>
+                <Item id="None (Normal Text)" name="არცერთი (ჩვეულებრივი ტექსტი)"/>
+                <Item id="User Defined Language" name="მომხმარებლის მიერ განსაზღვრული ენა"/>
+                <Item id="Define your language..." name="საკუთარი ენის განსაზღვრა..."/>
+                <Item id="Open User Defined Language folder..." name="მომხმარებლის ენების საქაღალდის გახსნა..."/>
+                <Item id="Open Function List folder..." name="ფუნქციათა სიის საქაღალდის გახსნა..."/>
+                <Item id="Import a Language File..." name="ენის ფაილის იმპორტი..."/>
+                <Item id="Export the Language in Front..." name="წინა ფაილის ენის ექსპორტი..."/>
+                <Item id="(none installed)" name="(არცერთი არ არის დაყენებული)"/>
+                <Item id="Theme" name="თემა"/>
+                <Item id="Light" name="ნათელი"/>
+                <Item id="Dark" name="ბნელი"/>
+                <Item id="Open Shortcut Mapper..." name="მალსახმობების რუკის გახსნა..."/>
+                <Item id="Import Notepad++ Config..." name="Notepad++ კონფიგურაციის იმპორტი..."/>
+                <Item id="Export Shortcuts..." name="მალსახმობების ექსპორტი..."/>
+                <Item id="Export style theme..." name="სტილის თემის ექსპორტი..."/>
+                <Item id="Forget Learned Words" name="ნასწავლი სიტყვების დავიწყება"/>
+                <Item id="Generate..." name="წარმოქმნა..."/>
+                <Item id="Generate from files..." name="ფაილებიდან წარმოქმნა..."/>
+                <Item id="Generate from selection into clipboard" name="მონიშნულიდან ბუფერში წარმოქმნა"/>
+                <Item id="Save Current Recorded Macro..." name="ახლახან ჩაწერილი მაკროს შენახვა..."/>
+                <Item id="Delete Macro..." name="მაკროს წაშლა..."/>
+                <Item id="Delete Run Command..." name="გაშვების ბრძანების წაშლა..."/>
+                <Item id="Validate shortcuts.xml" name="shortcuts.xml-ის შემოწმება"/>
+                <Item id="Manage Plugins..." name="დანამატების მართვა..."/>
+                <Item id="Open Plugins Folder..." name="დანამატების საქაღალდის გახსნა..."/>
+                <Item id="Reload Plugins" name="დანამატების გადატვირთვა"/>
+                <Item id="No Plugins Installed" name="დანამატები არ არის დაყენებული"/>
+                <Item id="Sort By" name="დალაგება"/>
+                <Item id="Name A to Z" name="სახელი A-დან Z-მდე"/>
+                <Item id="Name Z to A" name="სახელი Z-დან A-მდე"/>
+                <Item id="Path A to Z" name="ბილიკი A-დან Z-მდე"/>
+                <Item id="Path Z to A" name="ბილიკი Z-დან A-მდე"/>
+                <Item id="Type A to Z" name="ტიპი A-დან Z-მდე"/>
+                <Item id="Type Z to A" name="ტიპი Z-დან A-მდე"/>
+                <Item id="Content Length Ascending" name="შიგთავსის სიგრძე ზრდადობით"/>
+                <Item id="Content Length Descending" name="შიგთავსის სიგრძე კლებადობით"/>
+                <Item id="Modified Time Ascending" name="შეცვლის დრო ძველიდან ახლისკენ"/>
+                <Item id="Modified Time Descending" name="შეცვლის დრო ახლიდან ძველისკენ"/>
+                <Item id="Windows..." name="ფანჯრები..."/>
+                <Item id="Recent Window" name="ბოლო ფანჯარა"/>
+                <Item id="Command Line Arguments..." name="ბრძანების სტრიქონის არგუმენტები..."/>
+                <Item id="Check for Updates..." name="განახლებების შემოწმება..."/>
+                <Item id="About Neko++" name="Neko++-ის შესახებ"/>
             </Main>
         </Menu>
     </Native-Langue>

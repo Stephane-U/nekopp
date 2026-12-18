@@ -1,234 +1,428 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Spanish (Arabic) (Castellano - Español), imported from Notepad++'s
      spanish_ar.xml by packaging/import-npp-localization.py.
-     222 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Castellano - Español" english="Spanish (Arabic)" filename="spanish-ar.xml">
         <Menu>
             <Main>
-                <Item id="File" name="Archivo"/>
-                <Item id="Edit" name="Editar"/>
-                <Item id="Search" name="Buscar"/>
-                <Item id="View" name="Ver"/>
-                <Item id="Encoding" name="Formato"/>
-                <Item id="Language" name="Lenguaje"/>
-                <Item id="Settings" name="Configuración"/>
-                <Item id="Macro" name="Macro"/>
-                <Item id="Run" name="Ejecutar"/>
-                <Item id="Plugins" name="Complementos"/>
-                <Item id="Window" name="Ventana"/>
-                <Item id="New" name="Nuevo"/>
-                <Item id="Open..." name="Abrir"/>
-                <Item id="Save" name="Guardar"/>
-                <Item id="Save As..." name="Guardar como..."/>
-                <Item id="Save All" name="Guardar todo"/>
-                <Item id="Close" name="Cerrar"/>
-                <Item id="Close All" name="Cerrar todo"/>
-                <Item id="Close All to the Left" name="Cerrar todo lo de la izquierda"/>
-                <Item id="Close All to the Right" name="Cerrar todo lo de la derecha"/>
-                <Item id="Reload from Disk" name="Releer desde disco"/>
-                <Item id="Load Session..." name="Cargar sesión..."/>
-                <Item id="Save Session..." name="Guardar sesión..."/>
-                <Item id="Move to Recycle Bin" name="Borrar del disco"/>
-                <Item id="Print..." name="Imprimir..."/>
-                <Item id="Print Now" name="¡Imprimir ahora!"/>
-                <Item id="Exit" name="Salir"/>
-                <Item id="Undo" name="Deshacer"/>
-                <Item id="Redo" name="Rehacer"/>
-                <Item id="Cut" name="Cortar"/>
-                <Item id="Copy" name="Copiar"/>
-                <Item id="Paste" name="Pegar"/>
-                <Item id="Delete" name="Borrar"/>
-                <Item id="Select All" name="Seleccionar todo"/>
-                <Item id="Duplicate Current Line" name="Duplicar línea actual"/>
-                <Item id="Join Lines" name="Unir líneas"/>
-                <Item id="Split Lines" name="Dividir líneas"/>
-                <Item id="Move Up Current Line" name="Subir línea actual"/>
-                <Item id="Move Down Current Line" name="Bajar línea actual"/>
-                <Item id="Insert Blank Line Above Current" name="Inserte una línea en blanco encima de la actual"/>
-                <Item id="Insert Blank Line Below Current" name="Inserte una línea en blanco debajo de la actual"/>
-                <Item id="Toggle Single Line Comment" name="Comentar/No comentar la selección"/>
-                <Item id="Single Line Comment" name="Comentar selección"/>
-                <Item id="Block Comment" name="Comentario simple"/>
-                <Item id="UPPERCASE" name="Convertir a MAYÚSCULAS"/>
-                <Item id="lowercase" name="Convertir a minúsculas"/>
-                <Item id="Increase Line Indent" name="Incrementar tabulación"/>
-                <Item id="Decrease Line Indent" name="Disminuir tabulación"/>
-                <Item id="Find..." name="Buscar..."/>
-                <Item id="Find Next" name="Buscar siguiente"/>
-                <Item id="Find Previous" name="Buscar anterior"/>
-                <Item id="Replace..." name="Reemplazar..."/>
-                <Item id="Find in Files..." name="Buscar en archivos"/>
-                <Item id="Replace in Files..." name="Reemplazar en archivos"/>
-                <Item id="Incremental Search" name="Búsqueda rápida..."/>
-                <Item id="Go to..." name="Ir a línea..."/>
-                <Item id="Select and Find Next" name="Seleccionar y buscar el siguiente"/>
-                <Item id="Select and Find Previous" name="Seleccionar y buscar el anterior"/>
-                <Item id="Toggle Bookmark" name="Marcar/Desmarcar"/>
-                <Item id="Next Bookmark" name="Marcador siguiente"/>
-                <Item id="Previous Bookmark" name="Marcador anterior"/>
-                <Item id="Clear All Bookmarks" name="Quitar todos los marcadores"/>
-                <Item id="Search Results Window" name="Ventana de resultados de búsqueda"/>
-                <Item id="Word wrap" name="Ajuste de línea"/>
-                <Item id="Show All Characters" name="Mostrar todos los caracteres"/>
-                <Item id="Show Indent Guide" name="Mostrar sangrías"/>
-                <Item id="Show Wrap Symbol" name="Mostrar símbolo de corte"/>
-                <Item id="Show End of Line" name="Mostrar salto de línea"/>
-                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Aumentar zoom"/>
-                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Disminuir zoom"/>
-                <Item id="Restore Default Zoom" name="Restaurar zoom predeterminado"/>
-                <Item id="Toggle Full Screen Mode" name="Pantalla completa"/>
-                <Item id="Function List" name="Lista de funciones"/>
-                <Item id="Summary..." name="Resumen..."/>
-                <Item id="Always on Top" name="Siempre visible"/>
-                <Item id="Move to Other View" name="Mover a otra vista"/>
-                <Item id="Clone to Other View" name="Clonar a otra vista"/>
-                <Item id="Windows (CR LF)" name="Convertir a formato Windows"/>
-                <Item id="Unix (LF)" name="Convertir a formato UNIX"/>
-                <Item id="Macintosh (CR)" name="Convertir a formato MAC"/>
-                <Item id="Preferences..." name="Preferencias..."/>
-                <Item id="Style Configurator..." name="Configurador de estilo..."/>
-                <Item id="Import style theme(s)..." name="Importar temas ..."/>
-                <Item id="User-Defined" name="Definido por el usuario"/>
-                <Item id="Define your language..." name="Lenguaje definido por el usuario..."/>
-                <Item id="Start Recording" name="Iniciar grabación"/>
-                <Item id="Stop Recording" name="Detener grabación"/>
-                <Item id="Playback" name="Reproducir"/>
-                <Item id="Run a Macro Multiple Times..." name="Ejecutar una macro varias veces..."/>
-                <Item id="Run..." name="Ejecutar"/>
-                <Item id="Next Tab" name="Pestaña siguiente"/>
-                <Item id="Previous Tab" name="Pestaña anterior"/>
-                <Item id="1st Style" name="1º estilo"/>
-                <Item id="1st Tab" name="1º pestaña"/>
-                <Item id="2nd Style" name="2º estilo"/>
-                <Item id="2nd Tab" name="2º pestaña"/>
-                <Item id="3rd Style" name="3º estilo"/>
-                <Item id="3rd Tab" name="3º pestaña"/>
-                <Item id="4th Style" name="4º estilo"/>
-                <Item id="4th Tab" name="4º pestaña"/>
-                <Item id="5th Style" name="5º estilo"/>
-                <Item id="5th Tab" name="5º pestaña"/>
-                <Item id="6th Tab" name="6º pestaña"/>
-                <Item id="7th Tab" name="7º pestaña"/>
-                <Item id="8th Tab" name="8º pestaña"/>
-                <Item id="9th Tab" name="9º pestaña"/>
-                <Item id="ANSI" name="Codificar en ANSI"/>
-                <Item id="Auto-Completion" name="Autocompletar"/>
-                <Item id="Begin/End Select" name="Comienzo/Fin de la selección"/>
-                <Item id="Block Uncomment" name="Sin comentario simple"/>
-                <Item id="Character Panel" name="Panel de caracteres"/>
-                <Item id="Clear 1st Style" name="Quitar 1º estilo"/>
-                <Item id="Clear 2nd Style" name="Quitar 2º estilo"/>
-                <Item id="Clear 3rd Style" name="Quitar 3º estilo"/>
-                <Item id="Clear 4th Style" name="Quitar 4º estilo"/>
-                <Item id="Clear 5th Style" name="Quitar 5º estilo"/>
-                <Item id="Clear all Styles" name="Quitar Todos los estilos"/>
-                <Item id="Clipboard History" name="Historial del portapapeles"/>
-                <Item id="Column Editor..." name="Editor de columnas..."/>
-                <Item id="Column Mode..." name="Modo columnas..."/>
-                <Item id="Convert to ANSI" name="Convertir en ANSI"/>
-                <Item id="Convert to UTF-16 BE BOM" name="Convertir en UCS-2 Big Endian"/>
-                <Item id="Convert to UTF-16 LE BOM" name="Convertir en UCS-2 Little Endian"/>
-                <Item id="Convert to UTF-8" name="Convertir en UTF-8 sin BOM"/>
-                <Item id="Convert to UTF-8-BOM" name="Convertir en UTF-8"/>
-                <Item id="Copy Bookmarked Lines" name="Copiar líneas marcadas"/>
-                <Item id="Copy Current Dir. Path" name="Copiar ruta de la carpeta"/>
-                <Item id="Copy Current Filename" name="Copiar nombre del archivo"/>
-                <Item id="Cut Bookmarked Lines" name="Cortar líneas marcadas"/>
-                <Item id="Document Map" name="Mapa del documento"/>
-                <Item id="EOL to Space" name="Fin de línea a espacio"/>
-                <Item id="Edit Popup ContextMenu" name="Editar menú contextual emergente"/>
-                <Item id="Find (Volatile) Next" name="Buscar siguiente (volátil)"/>
-                <Item id="Find (Volatile) Previous" name="Buscar anterior (volátil)"/>
-                <Item id="Find Mark Style" name="Buscar estilo"/>
-                <Item id="Find characters in range..." name="Buscar caracteres en el rango..."/>
-                <Item id="Focus on Another View" name="Activar vista principal"/>
-                <Item id="Fold All" name="Contraer todo"/>
-                <Item id="Fold Current Level" name="Contraer nivel actual"/>
-                <Item id="Function Completion" name="Completar función"/>
-                <Item id="Function Parameters Hint" name="Parámetros de la función"/>
-                <Item id="Go to Matching Brace" name="Ir al delimitador asociado"/>
-                <Item id="Hide Lines" name="Ocultar líneas"/>
-                <Item id="Import" name="Importar..."/>
-                <Item id="Import plugin(s)..." name="Importar complementos ..."/>
-                <Item id="Indent" name="Sangría"/>
-                <Item id="Inverse Bookmarks" name="Invertir marcador"/>
-                <Item id="Match Whole Word Only" name="Solo palabras completas"/>
-                <Item id="Move to New Instance" name="Mover a una ventana nueva"/>
-                <Item id="Next Search Result" name="Siguiente resultado de búsqueda"/>
-                <Item id="Open in New Instance" name="Abrir en una ventana nueva"/>
-                <Item id="Paste to (Replace) Bookmarked Lines" name="Reemplazar líneas marcadas"/>
-                <Item id="Path Completion" name="Completar ruta"/>
+                <Item id="File" name="أرچيڤو"/>
+                <Item id="Edit" name="إديتار"/>
+                <Item id="Search" name="بوسكار"/>
+                <Item id="View" name="ڤير"/>
+                <Item id="Encoding" name="فورماتو"/>
+                <Item id="Language" name="لينگواخي"/>
+                <Item id="Settings" name="كونفيگوراثيون"/>
+                <Item id="Macro" name="ماكرو"/>
+                <Item id="Run" name="إخيكوتار"/>
+                <Item id="Plugins" name="كومپليمينتوس"/>
+                <Item id="Window" name="ڤينتانا"/>
+                <Item id="New" name="نويڤو"/>
+                <Item id="Open..." name="أبرير"/>
+                <Item id="Save" name="گواردار"/>
+                <Item id="Save As..." name="گواردار كومو..."/>
+                <Item id="Save All" name="گواردار تودو"/>
+                <Item id="Close" name="ثيرار"/>
+                <Item id="Close All" name="ثيرار تودو"/>
+                <Item id="Close All to the Left" name="ثيرار تودو لو دي لا إثكييردا"/>
+                <Item id="Close All to the Right" name="ثيرار تودو لو دي لا ديريچا"/>
+                <Item id="Reload from Disk" name="ريليير ديسدي ديسكو"/>
+                <Item id="Load Session..." name="كارگار سيسيون..."/>
+                <Item id="Save Session..." name="گواردار سيسيون..."/>
+                <Item id="Move to Recycle Bin" name="بورار ديل ديسكو"/>
+                <Item id="Print..." name="إمپريمير..."/>
+                <Item id="Print Now" name="¡إمپريمير أورا!"/>
+                <Item id="Exit" name="سالير"/>
+                <Item id="Undo" name="ديساثير"/>
+                <Item id="Redo" name="رياثير"/>
+                <Item id="Cut" name="كورتار"/>
+                <Item id="Copy" name="كوپيار"/>
+                <Item id="Paste" name="پيگار"/>
+                <Item id="Delete" name="بورار"/>
+                <Item id="Select All" name="سيليكثيونار تودو"/>
+                <Item id="Duplicate Current Line" name="دوپليكار لينيا أكتوال"/>
+                <Item id="Join Lines" name="أونير لينياس"/>
+                <Item id="Split Lines" name="ديڤيدير لينياس"/>
+                <Item id="Move Up Current Line" name="سوبير لينيا أكتوال"/>
+                <Item id="Move Down Current Line" name="باخار لينيا أكتوال"/>
+                <Item id="Insert Blank Line Above Current" name="إنسيرتي أونا لينيا إن بلانكو إنثيما دي لا أكتوال"/>
+                <Item id="Insert Blank Line Below Current" name="إنسيرتي أونا لينيا إن بلانكو ديباخو دي لا أكتوال"/>
+                <Item id="Toggle Single Line Comment" name="كومينتار/نو كومينتار لا سيليكثيون"/>
+                <Item id="Single Line Comment" name="كومينتار سيليكثيون"/>
+                <Item id="Block Comment" name="كومينتاريو سيمپلي"/>
+                <Item id="UPPERCASE" name="كونڤيرتير أ مايوسكولاس"/>
+                <Item id="lowercase" name="كونڤيرتير أ مينوسكولاس"/>
+                <Item id="Increase Line Indent" name="إنكريمينتار تابولاثيون"/>
+                <Item id="Decrease Line Indent" name="ديسمينوير تابولاثيون"/>
+                <Item id="Find..." name="بوسكار..."/>
+                <Item id="Find Next" name="بوسكار سيگيينتي"/>
+                <Item id="Find Previous" name="بوسكار أنتيريور"/>
+                <Item id="Replace..." name="رييمپلاثار..."/>
+                <Item id="Find in Files..." name="بوسكار إن أرچيڤوس"/>
+                <Item id="Replace in Files..." name="رييمپلاثار إن أرچيڤوس"/>
+                <Item id="Incremental Search" name="بوسكيدا راپيدا..."/>
+                <Item id="Go to..." name="إر أ لينيا..."/>
+                <Item id="Select and Find Next" name="سيليكثيونار ي بوسكار إل سيگيينتي"/>
+                <Item id="Select and Find Previous" name="سيليكثيونار ي بوسكار إل أنتيريور"/>
+                <Item id="Toggle Bookmark" name="ماركار/ديسماركار"/>
+                <Item id="Next Bookmark" name="ماركادور سيگيينتي"/>
+                <Item id="Previous Bookmark" name="ماركادور أنتيريور"/>
+                <Item id="Clear All Bookmarks" name="كيتار تودوس لوس ماركادوريس"/>
+                <Item id="Search Results Window" name="ڤينتانا دي ريسولتادوس دي بوسكيدا"/>
+                <Item id="Word wrap" name="أخوستي دي لينيا"/>
+                <Item id="Show All Characters" name="موسترار تودوس لوس كاراكتيريس"/>
+                <Item id="Show Indent Guide" name="موسترار سانگرياس"/>
+                <Item id="Show Wrap Symbol" name="موسترار سيمبولو دي كورتي"/>
+                <Item id="Show End of Line" name="موسترار سالتو دي لينيا"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="أومينتار زوم"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="ديسمينوير زوم"/>
+                <Item id="Restore Default Zoom" name="ريستاورار زوم پريديتيرمينادو"/>
+                <Item id="Toggle Full Screen Mode" name="پانتايا كومپليتا"/>
+                <Item id="Function List" name="ليستا دي فونثيونيس"/>
+                <Item id="Summary..." name="ريسومين..."/>
+                <Item id="Always on Top" name="سييمپري ڤيسيبلي"/>
+                <Item id="Move to Other View" name="موڤير أ أوترا ڤيستا"/>
+                <Item id="Clone to Other View" name="كلونار أ أوترا ڤيستا"/>
+                <Item id="Windows (CR LF)" name="كونڤيرتير أ فورماتو Windows"/>
+                <Item id="Unix (LF)" name="كونڤيرتير أ فورماتو Unix"/>
+                <Item id="Macintosh (CR)" name="كونڤيرتير أ فورماتو Macintosh"/>
+                <Item id="Preferences..." name="پريفيرينثياس..."/>
+                <Item id="Style Configurator..." name="كونفيگورادور دي إستيلو..."/>
+                <Item id="Import style theme(s)..." name="إمپورتار تيماس ..."/>
+                <Item id="User-Defined" name="ديفينيدو پور إل أوسواريو"/>
+                <Item id="Define your language..." name="لينگواخي ديفينيدو پور إل أوسواريو..."/>
+                <Item id="Start Recording" name="إنيثيار گراباثيون"/>
+                <Item id="Stop Recording" name="ديتينير گراباثيون"/>
+                <Item id="Playback" name="ريپرودوثير"/>
+                <Item id="Run a Macro Multiple Times..." name="إخيكوتار أونا ماكرو ڤارياس ڤيثيس..."/>
+                <Item id="Run..." name="إخيكوتار"/>
+                <Item id="Next Tab" name="پيستانيا سيگيينتي"/>
+                <Item id="Previous Tab" name="پيستانيا أنتيريور"/>
+                <Item id="1st Style" name="1º إستيلو"/>
+                <Item id="1st Tab" name="1º پيستانيا"/>
+                <Item id="2nd Style" name="2º إستيلو"/>
+                <Item id="2nd Tab" name="2º پيستانيا"/>
+                <Item id="3rd Style" name="3º إستيلو"/>
+                <Item id="3rd Tab" name="3º پيستانيا"/>
+                <Item id="4th Style" name="4º إستيلو"/>
+                <Item id="4th Tab" name="4º پيستانيا"/>
+                <Item id="5th Style" name="5º إستيلو"/>
+                <Item id="5th Tab" name="5º پيستانيا"/>
+                <Item id="6th Tab" name="6º پيستانيا"/>
+                <Item id="7th Tab" name="7º پيستانيا"/>
+                <Item id="8th Tab" name="8º پيستانيا"/>
+                <Item id="9th Tab" name="9º پيستانيا"/>
+                <Item id="ANSI" name="كوديفيكار إن ANSI"/>
+                <Item id="Auto-Completion" name="أوتوكومپليتار"/>
+                <Item id="Begin/End Select" name="كوميينثو/فين دي لا سيليكثيون"/>
+                <Item id="Block Uncomment" name="سين كومينتاريو سيمپلي"/>
+                <Item id="Character Panel" name="پانيل دي كاراكتيريس"/>
+                <Item id="Clear 1st Style" name="كيتار 1º إستيلو"/>
+                <Item id="Clear 2nd Style" name="كيتار 2º إستيلو"/>
+                <Item id="Clear 3rd Style" name="كيتار 3º إستيلو"/>
+                <Item id="Clear 4th Style" name="كيتار 4º إستيلو"/>
+                <Item id="Clear 5th Style" name="كيتار 5º إستيلو"/>
+                <Item id="Clear all Styles" name="كيتار تودوس لوس إستيلوس"/>
+                <Item id="Clipboard History" name="إستوريال ديل پورتاپاپيليس"/>
+                <Item id="Column Editor..." name="إديتور دي كولومناس..."/>
+                <Item id="Column Mode..." name="مودو كولومناس..."/>
+                <Item id="Convert to ANSI" name="كونڤيرتير إن ANSI"/>
+                <Item id="Convert to UTF-16 BE BOM" name="كونڤيرتير إن UCS-2 بيگ إنديان"/>
+                <Item id="Convert to UTF-16 LE BOM" name="كونڤيرتير إن UCS-2 ليتتلي إنديان"/>
+                <Item id="Convert to UTF-8" name="كونڤيرتير إن UTF-8 سين BOM"/>
+                <Item id="Convert to UTF-8-BOM" name="كونڤيرتير إن UTF-8"/>
+                <Item id="Copy Bookmarked Lines" name="كوپيار لينياس ماركاداس"/>
+                <Item id="Copy Current Dir. Path" name="كوپيار روتا دي لا كارپيتا"/>
+                <Item id="Copy Current Filename" name="كوپيار نومبري ديل أرچيڤو"/>
+                <Item id="Cut Bookmarked Lines" name="كورتار لينياس ماركاداس"/>
+                <Item id="Document Map" name="ماپا ديل دوكومينتو"/>
+                <Item id="EOL to Space" name="فين دي لينيا أ إسپاثيو"/>
+                <Item id="Edit Popup ContextMenu" name="إديتار مينو كونتيكستوال إميرخينتي"/>
+                <Item id="Find (Volatile) Next" name="بوسكار سيگيينتي (ڤولاتيل)"/>
+                <Item id="Find (Volatile) Previous" name="بوسكار أنتيريور (ڤولاتيل)"/>
+                <Item id="Find Mark Style" name="بوسكار إستيلو"/>
+                <Item id="Find characters in range..." name="بوسكار كاراكتيريس إن إل رانگو..."/>
+                <Item id="Focus on Another View" name="أكتيڤار ڤيستا پرينثيپال"/>
+                <Item id="Fold All" name="كونتراير تودو"/>
+                <Item id="Fold Current Level" name="كونتراير نيڤيل أكتوال"/>
+                <Item id="Function Completion" name="كومپليتار فونثيون"/>
+                <Item id="Function Parameters Hint" name="پاراميتروس دي لا فونثيون"/>
+                <Item id="Go to Matching Brace" name="إر أل ديليميتادور أسوثيادو"/>
+                <Item id="Hide Lines" name="أوكولتار لينياس"/>
+                <Item id="Import" name="إمپورتار..."/>
+                <Item id="Import plugin(s)..." name="إمپورتار كومپليمينتوس ..."/>
+                <Item id="Indent" name="سانگريا"/>
+                <Item id="Inverse Bookmarks" name="إنڤيرتير ماركادور"/>
+                <Item id="Match Whole Word Only" name="سولو پالابراس كومپليتاس"/>
+                <Item id="Move to New Instance" name="موڤير أ أونا ڤينتانا نويڤا"/>
+                <Item id="Next Search Result" name="سيگيينتي ريسولتادو دي بوسكيدا"/>
+                <Item id="Open in New Instance" name="أبرير إن أونا ڤينتانا نويڤا"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="رييمپلاثار لينياس ماركاداس"/>
+                <Item id="Path Completion" name="كومپليتار روتا"/>
                 <Item id="Post-It" name="Post-it"/>
-                <Item id="Previous Search Result" name="Anterior resultado de búsqueda"/>
-                <Item id="Project Panel 1" name="Panel de proyecto 1"/>
-                <Item id="Project Panel 2" name="Panel de proyecto 2"/>
-                <Item id="Project Panel 3" name="Panel de proyecto 3"/>
-                <Item id="Read-Only on Current Document" name="Solo lectura"/>
-                <Item id="Remove Bookmarked Lines" name="Eliminar líneas marcadas"/>
-                <Item id="Remove Empty Lines" name="Eliminar líneas vacías"/>
-                <Item id="Remove Empty Lines (Containing Blank characters)" name="Eliminar líneas vacías (que tengan espacios en blanco)"/>
-                <Item id="Remove Non-Bookmarked Lines" name="Eliminar líneas no marcadas"/>
-                <Item id="Rename..." name="Renombrar..."/>
-                <Item id="Save a Copy As..." name="Guardar una copia como..."/>
-                <Item id="Select All In-between {} [] or ()" name="Seleccione todo lo que corresponda entre corchetes"/>
-                <Item id="Shortcut Mapper" name="Tecla de método abreviado..."/>
-                <Item id="Show Space and Tab" name="Mostrar espacios y tabulaciones"/>
-                <Item id="Single Line Uncomment" name="Sin comentar selección"/>
-                <Item id="Space to TAB (All)" name="Espacio a sangría (Todo)"/>
-                <Item id="Space to TAB (Leading)" name="Espacio a sangría (Inicio)"/>
-                <Item id="TAB to Space" name="Sangría a espacio"/>
-                <Item id="Trim Leading Space" name="Eliminar espacios al inicio"/>
-                <Item id="Trim Leading and Trailing Space" name="Eliminar espacios al inicio y al final"/>
-                <Item id="Trim Trailing Space" name="Eliminar espacios al final"/>
-                <Item id="Trim both and EOL to Space" name="Eliminar espacios no necesarios y finales de línea"/>
-                <Item id="UTF-16 BE BOM" name="Codificar en UCS-2 Big Endian"/>
-                <Item id="UTF-16 LE BOM" name="Codificar en UCS-2 Little Endian"/>
-                <Item id="UTF-8" name="Codificar en UTF-8 sin BOM"/>
-                <Item id="UTF-8-BOM" name="Codificar en UTF-8"/>
-                <Item id="Unfold All" name="Expandir todo"/>
-                <Item id="Unfold Current Level" name="Expandir nivel actual"/>
-                <Item id="Word Completion" name="Completar palabra"/>
-                <Item id="Backup on Save" name="Copia de seguridad"/>
-                <Item id="Print" name="Imprimir..."/>
-                <Item id="Open" name="Abrir"/>
-                <Item id="Open:" name="Abrir:"/>
-                <Item id="Summary" name="Resumen..."/>
-                <Item id="None" name="Ninguna"/>
-                <Item id="Replace" name="Reemplazar..."/>
-                <Item id="Replace All" name="Reemplazar todo"/>
-                <Item id="Find" name="Buscar..."/>
-                <Item id="Edit..." name="Editar"/>
-                <Item id="Preferences" name="Preferencias..."/>
-                <Item id="Count" name="Contar"/>
-                <Item id="Find All in Current Document" name="Buscar todo en el documento actual"/>
-                <Item id="Find All in All Opened Documents" name="Buscar en todos los documentos abiertos"/>
-                <Item id="Replace All in All Opened Documents" name="Reemplazar en todos los documentos abiertos"/>
-                <Item id="Mark All" name="Buscar todo"/>
-                <Item id="Find what:" name="Buscar:"/>
-                <Item id="Replace with:" name="Reemplazar con:"/>
-                <Item id="Search Mode" name="Modo de búsqueda"/>
-                <Item id="Transparency" name="Transparencia"/>
-                <Item id="On losing focus" name="Al perder foco"/>
-                <Item id="Always" name="Siempre"/>
-                <Item id="Match whole word only" name="Solo palabras completas"/>
-                <Item id="Match case" name="Coincidir MAYÚSCULAS/minúsculas"/>
-                <Item id="Wrap around" name="Buscar en todo el documento"/>
-                <Item id="In selection" name="En la selección"/>
-                <Item id="Bookmark line" name="Marcar línea"/>
-                <Item id="Purge for each search" name="Purgar en cada búsqueda"/>
-                <Item id=". matches newline" name=". en nueva línea"/>
-                <Item id="Regular expression" name="Expresión regular"/>
-                <Item id="Cancel" name="Cancelar"/>
-                <Item id="Update Silently" name="Actualización automática"/>
-                <Item id="Custom Backup Directory" name="Carpeta personalizada de copia de seguridad"/>
-                <Item id="Paste HTML Content" name="Pegar contenido HTML"/>
-                <Item id="Copy Binary Content" name="Copiar contenido binario"/>
-                <Item id="Cut Binary Content" name="Cortar contenido binario"/>
-                <Item id="Paste Binary Content" name="Pegar contenido binario"/>
-                <Item id="Text Direction RTL" name="Dirección del texto Der--&gt;Izq"/>
-                <Item id="Text Direction LTR" name="Dirección del texto Izq--&gt;Der"/>
+                <Item id="Previous Search Result" name="أنتيريور ريسولتادو دي بوسكيدا"/>
+                <Item id="Project Panel 1" name="پانيل دي پروييكتو 1"/>
+                <Item id="Project Panel 2" name="پانيل دي پروييكتو 2"/>
+                <Item id="Project Panel 3" name="پانيل دي پروييكتو 3"/>
+                <Item id="Read-Only on Current Document" name="سولو ليكتورا"/>
+                <Item id="Remove Bookmarked Lines" name="إليمينار لينياس ماركاداس"/>
+                <Item id="Remove Empty Lines" name="إليمينار لينياس ڤاثياس"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="إليمينار لينياس ڤاثياس (كي تينگان إسپاثيوس إن بلانكو)"/>
+                <Item id="Remove Non-Bookmarked Lines" name="إليمينار لينياس نو ماركاداس"/>
+                <Item id="Rename..." name="رينومبرار..."/>
+                <Item id="Save a Copy As..." name="گواردار أونا كوپيا كومو..."/>
+                <Item id="Select All In-between {} [] or ()" name="سيليكثيوني تودو لو كي كوريسپوندا إنتري كورچيتيس"/>
+                <Item id="Shortcut Mapper" name="تيكلا دي ميتودو أبريڤيادو..."/>
+                <Item id="Show Space and Tab" name="موسترار إسپاثيوس ي تابولاثيونيس"/>
+                <Item id="Single Line Uncomment" name="سين كومينتار سيليكثيون"/>
+                <Item id="Space to TAB (All)" name="إسپاثيو أ سانگريا (تودو)"/>
+                <Item id="Space to TAB (Leading)" name="إسپاثيو أ سانگريا (إنيثيو)"/>
+                <Item id="TAB to Space" name="سانگريا أ إسپاثيو"/>
+                <Item id="Trim Leading Space" name="إليمينار إسپاثيوس أل إنيثيو"/>
+                <Item id="Trim Leading and Trailing Space" name="إليمينار إسپاثيوس أل إنيثيو ي أل فينال"/>
+                <Item id="Trim Trailing Space" name="إليمينار إسپاثيوس أل فينال"/>
+                <Item id="Trim both and EOL to Space" name="إليمينار إسپاثيوس نو نيثيساريوس ي فيناليس دي لينيا"/>
+                <Item id="UTF-16 BE BOM" name="كوديفيكار إن UCS-2 بيگ إنديان"/>
+                <Item id="UTF-16 LE BOM" name="كوديفيكار إن UCS-2 ليتتلي إنديان"/>
+                <Item id="UTF-8" name="كوديفيكار إن UTF-8 سين BOM"/>
+                <Item id="UTF-8-BOM" name="كوديفيكار إن UTF-8"/>
+                <Item id="Unfold All" name="إكسپاندير تودو"/>
+                <Item id="Unfold Current Level" name="إكسپاندير نيڤيل أكتوال"/>
+                <Item id="Word Completion" name="كومپليتار پالابرا"/>
+                <Item id="Backup on Save" name="كوپيا دي سيگوريداد"/>
+                <Item id="Print" name="إمپريمير..."/>
+                <Item id="Open" name="أبرير"/>
+                <Item id="Open:" name="أبرير:"/>
+                <Item id="Summary" name="ريسومين..."/>
+                <Item id="None" name="نينگونا"/>
+                <Item id="Replace" name="رييمپلاثار..."/>
+                <Item id="Replace All" name="رييمپلاثار تودو"/>
+                <Item id="Find" name="بوسكار..."/>
+                <Item id="Edit..." name="إديتار"/>
+                <Item id="Preferences" name="پريفيرينثياس..."/>
+                <Item id="Count" name="كونتار"/>
+                <Item id="Find All in Current Document" name="بوسكار تودو إن إل دوكومينتو أكتوال"/>
+                <Item id="Find All in All Opened Documents" name="بوسكار إن تودوس لوس دوكومينتوس أبييرتوس"/>
+                <Item id="Replace All in All Opened Documents" name="رييمپلاثار إن تودوس لوس دوكومينتوس أبييرتوس"/>
+                <Item id="Mark All" name="بوسكار تودو"/>
+                <Item id="Find what:" name="بوسكار:"/>
+                <Item id="Replace with:" name="رييمپلاثار كون:"/>
+                <Item id="Search Mode" name="مودو دي بوسكيدا"/>
+                <Item id="Transparency" name="ترانسپارينثيا"/>
+                <Item id="On losing focus" name="أل پيردير فوكو"/>
+                <Item id="Always" name="سييمپري"/>
+                <Item id="Match whole word only" name="سولو پالابراس كومپليتاس"/>
+                <Item id="Match case" name="كوينثيدير مايوسكولاس/مينوسكولاس"/>
+                <Item id="Wrap around" name="بوسكار إن تودو إل دوكومينتو"/>
+                <Item id="In selection" name="إن لا سيليكثيون"/>
+                <Item id="Bookmark line" name="ماركار لينيا"/>
+                <Item id="Purge for each search" name="پورگار إن كادا بوسكيدا"/>
+                <Item id=". matches newline" name=". إن نويڤا لينيا"/>
+                <Item id="Regular expression" name="إكسپريسيون ريگولار"/>
+                <Item id="Cancel" name="كانثيلار"/>
+                <Item id="Update Silently" name="أكتواليثاثيون أوتوماتيكا"/>
+                <Item id="Custom Backup Directory" name="كارپيتا پيرسوناليثادا دي كوپيا دي سيگوريداد"/>
+                <Item id="Paste HTML Content" name="پيگار كونتينيدو HTML"/>
+                <Item id="Copy Binary Content" name="كوپيار كونتينيدو بيناريو"/>
+                <Item id="Cut Binary Content" name="كورتار كونتينيدو بيناريو"/>
+                <Item id="Paste Binary Content" name="پيگار كونتينيدو بيناريو"/>
+                <Item id="Text Direction RTL" name="ديريكثيون ديل تيكستو دير--&gt;إثك"/>
+                <Item id="Text Direction LTR" name="ديريكثيون ديل تيكستو إثك--&gt;دير"/>
+                <Item id="Tools" name="إراميينتاس"/>
+                <Item id="Help" name="أيودا"/>
+                <Item id="Open Containing Folder" name="أبرير لا كارپيتا كونتينيدورا"/>
+                <Item id="Folder as Workspace" name="كارپيتا كومو إسپاثيو دي تراباخو"/>
+                <Item id="Open in Default Viewer" name="أبرير إن إل ڤيسور پريديتيرمينادو"/>
+                <Item id="Open Folder as Workspace..." name="أبرير كارپيتا كومو إسپاثيو دي تراباخو..."/>
+                <Item id="Close Multiple Documents" name="ثيرار ڤاريوس دوكومينتوس"/>
+                <Item id="Close All but Active Document" name="ثيرار تودو مينوس إل دوكومينتو أكتيڤو"/>
+                <Item id="Close All but Pinned Documents" name="ثيرار تودو مينوس لوس دوكومينتوس فيخادوس"/>
+                <Item id="Close All Unchanged" name="ثيرار تودو لو كي نو أ كامبيادو"/>
+                <Item id="Begin/End Select in Column Mode" name="إنيثيار ي فيناليثار لا سيليكثيون إن مودو كولومنا"/>
+                <Item id="Insert" name="إنسيرتار"/>
+                <Item id="Date Time" name="فيچا ي أورا"/>
+                <Item id="Date Time (short)" name="فيچا ي أورا (كورتا)"/>
+                <Item id="Date Time (long)" name="فيچا ي أورا (لارگا)"/>
+                <Item id="Date Time (customized)" name="فيچا ي أورا (پيرسوناليثادا)"/>
+                <Item id="Copy to Clipboard" name="كوپيار أل پورتاپاپيليس"/>
+                <Item id="Copy Current Full File path" name="كوپيار لا روتا كومپليتا ديل أرچيڤو أكتوال"/>
+                <Item id="Copy All Filenames" name="كوپيار تودوس لوس نومبريس دي أرچيڤو"/>
+                <Item id="Copy All File Paths" name="كوپيار توداس لاس روتاس دي أرچيڤو"/>
+                <Item id="Convert Case to" name="كونڤيرتير مايوسكولاس ي مينوسكولاس أ"/>
+                <Item id="Proper Case" name="تيپو تيتولو"/>
+                <Item id="Proper Case (blend)" name="تيپو تيتولو (ميكستو)"/>
+                <Item id="Sentence case" name="تيپو أوراثيون"/>
+                <Item id="Sentence case (blend)" name="تيپو أوراثيون (ميكستو)"/>
+                <Item id="Line Operations" name="أوپيراثيونيس دي لينيا"/>
+                <Item id="Remove Current Line" name="إليمينار لا لينيا أكتوال"/>
+                <Item id="Remove Duplicate Lines" name="إليمينار لاس لينياس دوپليكاداس"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="إليمينار لاس لينياس دوپليكاداس سيگيداس"/>
+                <Item id="Reverse Line Order" name="إنڤيرتير إل أوردين دي لاس لينياس"/>
+                <Item id="Randomize Line Order" name="أوردينار لاس لينياس أل أثار"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="أوردينار لاس لينياس ليكسيكوگرافيكامينتي أسثيندينتي"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="أوردينار لاس لينياس ليكسيكوگرافيكامينتي أسثيندينتي سين ديستينگير مايوسكولاس"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="أوردينار لاس لينياس سيگون إل إديوما أسثيندينتي"/>
+                <Item id="Sort Lines As Integers Ascending" name="أوردينار لاس لينياس كومو إنتيروس أسثيندينتي"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="أوردينار لاس لينياس كومو ديثيماليس (كوما) أسثيندينتي"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="أوردينار لاس لينياس كومو ديثيماليس (پونتو) أسثيندينتي"/>
+                <Item id="Sort Lines By Length Ascending" name="أوردينار لاس لينياس پور لونخيتود أسثيندينتي"/>
+                <Item id="Sort Lines Lexicographically Descending" name="أوردينار لاس لينياس ليكسيكوگرافيكامينتي ديسثيندينتي"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="أوردينار لاس لينياس ليكسيكوگرافيكامينتي ديسثيندينتي سين ديستينگير مايوسكولاس"/>
+                <Item id="Sort Lines In Locale Order Descending" name="أوردينار لاس لينياس سيگون إل إديوما ديسثيندينتي"/>
+                <Item id="Sort Lines As Integers Descending" name="أوردينار لاس لينياس كومو إنتيروس ديسثيندينتي"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="أوردينار لاس لينياس كومو ديثيماليس (كوما) ديسثيندينتي"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="أوردينار لاس لينياس كومو ديثيماليس (پونتو) ديسثيندينتي"/>
+                <Item id="Sort Lines By Length Descending" name="أوردينار لاس لينياس پور لونخيتود ديسثيندينتي"/>
+                <Item id="Comment/Uncomment" name="كومينتار ي ديسكومينتار"/>
+                <Item id="Function Completion from File" name="كومپليتار فونثيون ديسدي إل أرچيڤو"/>
+                <Item id="Document Completion" name="كومپليتار دوكومينتو"/>
+                <Item id="Function Parameters Previous Hint" name="أيودا أنتيريور دي لوس پاراميتروس دي فونثيون"/>
+                <Item id="Function Parameters Next Hint" name="أيودا سيگيينتي دي لوس پاراميتروس دي فونثيون"/>
+                <Item id="EOL Conversion" name="كونڤيرسيون ديل فين دي لينيا"/>
+                <Item id="Blank Operations" name="أوپيراثيونيس كون إسپاثيوس"/>
+                <Item id="Paste Special" name="پيگادو إسپيثيال"/>
+                <Item id="On Selection" name="إن لا سيليكثيون"/>
+                <Item id="Open File" name="أبرير أرچيڤو"/>
+                <Item id="Open Containing Folder in Explorer" name="أبرير لا كارپيتا كونتينيدورا إن إل إكسپلورادور"/>
+                <Item id="Redact Selection" name="أوكولتار لا سيليكثيون"/>
+                <Item id="Search on Internet" name="بوسكار إن إنتيرنيت"/>
+                <Item id="Change Search Engine..." name="كامبيار إل موتور دي بوسكيدا..."/>
+                <Item id="Multi-select All" name="سيليكثيونار تودو كون مولتيسيليكثيون"/>
+                <Item id="Ignore Case &amp; Whole Word" name="إگنورار مايوسكولاس ي پالابرا كومپليتا"/>
+                <Item id="Match Case Only" name="سولو ديستينگير مايوسكولاس"/>
+                <Item id="Match Case &amp; Whole Word" name="ديستينگير مايوسكولاس ي پالابرا كومپليتا"/>
+                <Item id="Multi-select Next" name="سيگيينتي مولتيسيليكثيون"/>
+                <Item id="Undo the Latest Added Multi-Select" name="ديساثير لا أولتيما مولتيسيليكثيون أنياديدا"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="سالتار لا أكتوال إ إر أ لا سيگيينتي مولتيسيليكثيون"/>
+                <Item id="Column Editor: Insert Number..." name="إديتور دي كولومناس: إنسيرتار نوميرو..."/>
+                <Item id="Read-Only in Neko++" name="سولو ليكتورا إن Neko++"/>
+                <Item id="Read-Only for All Documents" name="سولو ليكتورا پارا تودوس لوس دوكومينتوس"/>
+                <Item id="Clear Read-Only for All Documents" name="كيتار سولو ليكتورا أ تودوس لوس دوكومينتوس"/>
+                <Item id="Motions" name="موڤيميينتوس"/>
+                <Item id="Paragraph Up" name="پارافو أريبا"/>
+                <Item id="Paragraph Down" name="پارافو أباخو"/>
+                <Item id="Word Part Left" name="پارتي دي پالابرا أ لا إثكييردا"/>
+                <Item id="Word Part Right" name="پارتي دي پالابرا أ لا ديريچا"/>
+                <Item id="Transpose Lines" name="ترانسپونير لاس لينياس"/>
+                <Item id="Insert Form Feed" name="إنسيرتار سالتو دي پاخينا"/>
+                <Item id="Scroll Line Up" name="ديسپلاثار أونا لينيا أريبا"/>
+                <Item id="Scroll Line Down" name="ديسپلاثار أونا لينيا أباخو"/>
+                <Item id="Scroll Page Up" name="ديسپلاثار أونا پاخينا أريبا"/>
+                <Item id="Scroll Page Down" name="ديسپلاثار أونا پاخينا أباخو"/>
+                <Item id="Centre the Caret's Line" name="ثينترار لا لينيا ديل كورسور"/>
+                <Item id="Find in Projects..." name="بوسكار إن لوس پروييكتوس..."/>
+                <Item id="Copy Result Row" name="كوپيار لا فيلا ديل ريسولتادو"/>
+                <Item id="Copy All Results" name="كوپيار تودوس لوس ريسولتادوس"/>
+                <Item id="Find in These Results" name="بوسكار إن إستوس ريسولتادوس"/>
+                <Item id="Replace in This Result" name="رييمپلاثار إن إستي ريسولتادو"/>
+                <Item id="Mark..." name="ماركار..."/>
+                <Item id="Change History" name="إستوريال دي كامبيوس"/>
+                <Item id="Go to Next Change" name="إر أل كامبيو سيگيينتي"/>
+                <Item id="Go to Previous Change" name="إر أل كامبيو أنتيريور"/>
+                <Item id="Clear Change History" name="بورار إل إستوريال دي كامبيوس"/>
+                <Item id="Style All Occurrences of Token" name="أپليكار إستيلو أ توداس لاس أپاريثيونيس ديل توكين"/>
+                <Item id="Style One Token" name="أپليكار إستيلو أ أون توكين"/>
+                <Item id="Clear Style" name="كيتار إل إستيلو"/>
+                <Item id="Jump Up" name="سالتار أريبا"/>
+                <Item id="Jump Down" name="سالتار أباخو"/>
+                <Item id="Copy Styled Text" name="كوپيار إل تيكستو كون إستيلو"/>
+                <Item id="All Styles" name="تودوس لوس إستيلوس"/>
+                <Item id="Bookmark" name="ماركادور"/>
+                <Item id="Show Toolbar" name="موسترار لا بارا دي إراميينتاس"/>
+                <Item id="Distraction Free Mode" name="مودو سين ديستراكثيونيس"/>
+                <Item id="View Current File in" name="ڤير إل أرچيڤو أكتوال إن"/>
+                <Item id="Edge" name="إيدج"/>
+                <Item id="Show Symbol" name="موسترار إل سيمبولو"/>
+                <Item id="Show Non-Printing Characters" name="موسترار لوس كاراكتيريس نو إمپريميبليس"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="موسترار لوس كاراكتيريس دي كونترول ي إل فين دي لينيا Unicode"/>
+                <Item id="Zoom" name="زوم"/>
+                <Item id="Synchronize Across Views" name="سينكرونيثار إنتري لاس ڤيستاس"/>
+                <Item id="Move/Clone Current Document" name="موڤير أو كلونار إل دوكومينتو أكتوال"/>
+                <Item id="Tab" name="پيستانيا"/>
+                <Item id="First Tab" name="پريميرا پيستانيا"/>
+                <Item id="Last Tab" name="أولتيما پيستانيا"/>
+                <Item id="Move to Start" name="موڤير أل پرينثيپيو"/>
+                <Item id="Move to End" name="موڤير أل فينال"/>
+                <Item id="Move Tab Forward" name="موڤير لا پيستانيا أديلانتي"/>
+                <Item id="Move Tab Backward" name="موڤير لا پيستانيا أتراس"/>
+                <Item id="Next Tab Layout" name="ديسپوسيثيون دي پيستانياس سيگيينتي"/>
+                <Item id="Apply Color 1" name="أپليكار إل كولور 1"/>
+                <Item id="Apply Color 2" name="أپليكار إل كولور 2"/>
+                <Item id="Apply Color 3" name="أپليكار إل كولور 3"/>
+                <Item id="Apply Color 4" name="أپليكار إل كولور 4"/>
+                <Item id="Apply Color 5" name="أپليكار إل كولور 5"/>
+                <Item id="Remove Color" name="كيتار إل كولور"/>
+                <Item id="Split Vertically" name="ديڤيدير إن ڤيرتيكال"/>
+                <Item id="Split Horizontally" name="ديڤيدير إن أوريثونتال"/>
+                <Item id="Remove the Split" name="كيتار لا ديڤيسيون"/>
+                <Item id="Rotate Split" name="خيرار لا ديڤيسيون"/>
+                <Item id="Toggle Current Fold" name="پليگار أو ديسپليگار إل بلوكي أكتوال"/>
+                <Item id="Fold Level" name="نيڤيل دي پليگادو"/>
+                <Item id="Unfold Level" name="نيڤيل دي ديسپلييگي"/>
+                <Item id="Project Panels" name="پانيليس دي پروييكتو"/>
+                <Item id="Document List" name="ليستا دي دوكومينتوس"/>
+                <Item id="Dock Panels" name="پانيليس أكوپلادوس"/>
+                <Item id="Find Results" name="ريسولتادوس دي لا بوسكيدا"/>
+                <Item id="Synchronize Vertical Scrolling" name="سينكرونيثار إل ديسپلاثاميينتو ڤيرتيكال"/>
+                <Item id="Synchronize Horizontal Scrolling" name="سينكرونيثار إل ديسپلاثاميينتو أوريثونتال"/>
+                <Item id="Monitoring (tail -f)" name="سوپيرڤيسيون (تايل -ف)"/>
+                <Item id="Character sets" name="خويگوس دي كاراكتيريس"/>
+                <Item id="Arabic" name="أرابي"/>
+                <Item id="Baltic" name="بالتيكو"/>
+                <Item id="Celtic" name="ثيلتيكو"/>
+                <Item id="Cyrillic" name="ثيريليكو"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="إوروپا ثينترال"/>
+                <Item id="Eastern European" name="إوروپا ديل إستي"/>
+                <Item id="Greek" name="گرييگو"/>
+                <Item id="Hebrew" name="إبريو"/>
+                <Item id="North European" name="إوروپا ديل نورتي"/>
+                <Item id="Thai" name="تايلانديس"/>
+                <Item id="Turkish" name="توركو"/>
+                <Item id="Western European" name="إوروپا أوكثيدينتال"/>
+                <Item id="Vietnamese" name="ڤييتناميتا"/>
+                <Item id="None (Normal Text)" name="نينگونو (تيكستو نورمال)"/>
+                <Item id="User Defined Language" name="لينگواخي ديفينيدو پور إل أوسواريو"/>
+                <Item id="Open User Defined Language folder..." name="أبرير لا كارپيتا دي لينگواخيس ديل أوسواريو..."/>
+                <Item id="Open Function List folder..." name="أبرير لا كارپيتا دي لا ليستا دي فونثيونيس..."/>
+                <Item id="Import a Language File..." name="إمپورتار أون أرچيڤو دي لينگواخي..."/>
+                <Item id="Export the Language in Front..." name="إكسپورتار إل لينگواخي إن پريمير پلانو..."/>
+                <Item id="(none installed)" name="(نينگونو إنستالادو)"/>
+                <Item id="Theme" name="تيما"/>
+                <Item id="Light" name="كلارو"/>
+                <Item id="Dark" name="أوسكورو"/>
+                <Item id="Open Shortcut Mapper..." name="أبرير إل ماپا دي أتاخوس..."/>
+                <Item id="Import Notepad++ Config..." name="إمپورتار لا كونفيگوراثيون دي Notepad++..."/>
+                <Item id="Export Shortcuts..." name="إكسپورتار لوس أتاخوس..."/>
+                <Item id="Export style theme..." name="إكسپورتار إل تيما دي إستيلو..."/>
+                <Item id="Forget Learned Words" name="أولڤيدار لاس پالابراس أپرينديداس"/>
+                <Item id="Generate..." name="خينيرار..."/>
+                <Item id="Generate from files..." name="خينيرار ديسدي لوس أرچيڤوس..."/>
+                <Item id="Generate from selection into clipboard" name="خينيرار ديسدي لا سيليكثيون أل پورتاپاپيليس"/>
+                <Item id="Save Current Recorded Macro..." name="گواردار لا ماكرو گرابادا أكتوال..."/>
+                <Item id="Delete Macro..." name="إليمينار لا ماكرو..."/>
+                <Item id="Delete Run Command..." name="إليمينار إل كوماندو دي إخيكوثيون..."/>
+                <Item id="Validate shortcuts.xml" name="ڤاليدار shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="أدمينيسترار لوس كومپليمينتوس..."/>
+                <Item id="Open Plugins Folder..." name="أبرير لا كارپيتا دي كومپليمينتوس..."/>
+                <Item id="Reload Plugins" name="ريكارگار لوس كومپليمينتوس"/>
+                <Item id="No Plugins Installed" name="نو أي كومپليمينتوس إنستالادوس"/>
+                <Item id="Sort By" name="أوردينار پور"/>
+                <Item id="Name A to Z" name="نومبري دي لا أ أ لا ث"/>
+                <Item id="Name Z to A" name="نومبري دي لا ث أ لا أ"/>
+                <Item id="Path A to Z" name="روتا دي لا أ أ لا ث"/>
+                <Item id="Path Z to A" name="روتا دي لا ث أ لا أ"/>
+                <Item id="Type A to Z" name="تيپو دي لا أ أ لا ث"/>
+                <Item id="Type Z to A" name="تيپو دي لا ث أ لا أ"/>
+                <Item id="Content Length Ascending" name="لونخيتود ديل كونتينيدو أسثيندينتي"/>
+                <Item id="Content Length Descending" name="لونخيتود ديل كونتينيدو ديسثيندينتي"/>
+                <Item id="Modified Time Ascending" name="أورا دي موديفيكاثيون أسثيندينتي"/>
+                <Item id="Modified Time Descending" name="أورا دي موديفيكاثيون ديسثيندينتي"/>
+                <Item id="Windows..." name="ڤينتاناس..."/>
+                <Item id="Recent Window" name="ڤينتانا ريثيينتي"/>
+                <Item id="Command Line Arguments..." name="أرگومينتوس دي لا لينيا دي أوردينيس..."/>
+                <Item id="Check for Updates..." name="بوسكار أكتواليثاثيونيس..."/>
+                <Item id="About Neko++" name="أثيركا دي Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

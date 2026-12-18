@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Belarusian (Беларуская), imported from Notepad++'s
      belarusian.xml by packaging/import-npp-localization.py.
-     309 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Беларуская" english="Belarusian" filename="belarusian.xml">
         <Menu>
@@ -316,6 +315,136 @@
                 <Item id="Cyan" name="Блакiтны"/>
                 <Item id="Olive" name="Аліўкавы"/>
                 <Item id="Customized" name="Дапасавана"/>
+                <Item id="Help" name="Даведка"/>
+                <Item id="Open Containing Folder" name="Адкрыць каталог файла"/>
+                <Item id="Close Multiple Documents" name="Закрыць некалькі дакументаў"/>
+                <Item id="Close All but Active Document" name="Закрыць усе, акрамя актыўнага"/>
+                <Item id="Close All but Pinned Documents" name="Закрыць усе, акрамя замацаваных"/>
+                <Item id="Begin/End Select in Column Mode" name="Пачаць/скончыць вылучэнне ў рэжыме слупка"/>
+                <Item id="Insert" name="Уставіць"/>
+                <Item id="Date Time" name="Дата і час"/>
+                <Item id="Copy Current Full File path" name="Капіяваць поўны шлях да файла"/>
+                <Item id="Convert Case to" name="Змяніць рэгістр на"/>
+                <Item id="Line Operations" name="Аперацыі з радкамі"/>
+                <Item id="Remove Current Line" name="Выдаліць бягучы радок"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Сартаваць радкі па ўзрастанні моўных правілаў"/>
+                <Item id="Sort Lines By Length Ascending" name="Сартаваць радкі па ўзрастанні даўжыні"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Сартаваць радкі па спаданні моўных правілаў"/>
+                <Item id="Sort Lines By Length Descending" name="Сартаваць радкі па спаданні даўжыні"/>
+                <Item id="Comment/Uncomment" name="Каментаваць/раскаментаваць"/>
+                <Item id="Function Completion from File" name="Завяршэнне функцый з файла"/>
+                <Item id="Document Completion" name="Завяршэнне па дакуменце"/>
+                <Item id="EOL Conversion" name="Пераўтварэнне канцоў радкоў"/>
+                <Item id="Blank Operations" name="Аперацыі з пустымі радкамі"/>
+                <Item id="Paste Special" name="Спецыяльная ўстаўка"/>
+                <Item id="On Selection" name="Для вылучэння"/>
+                <Item id="Redact Selection" name="Зафарбаваць вылучэнне"/>
+                <Item id="Multi-select All" name="Вылучыць усе супадзенні"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Ігнараваць рэгістр і цэлыя словы"/>
+                <Item id="Match Case Only" name="Улічваць толькі рэгістр"/>
+                <Item id="Match Case &amp; Whole Word" name="Улічваць рэгістр і цэлыя словы"/>
+                <Item id="Multi-select Next" name="Наступнае супадзенне"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Скасаваць апошняе дададзенае вылучэнне"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Прапусціць бягучае і перайсці да наступнага"/>
+                <Item id="Column Editor: Insert Number..." name="Рэдактар слупка: уставіць нумары..."/>
+                <Item id="Read-Only in Neko++" name="Толькі чытанне ў Neko++"/>
+                <Item id="Read-Only for All Documents" name="Толькі чытанне для ўсіх дакументаў"/>
+                <Item id="Clear Read-Only for All Documents" name="Зняць рэжым чытання для ўсіх дакументаў"/>
+                <Item id="Motions" name="Рухі"/>
+                <Item id="Paragraph Up" name="Абзац уверх"/>
+                <Item id="Paragraph Down" name="Абзац уніз"/>
+                <Item id="Word Part Left" name="Частка слова ўлева"/>
+                <Item id="Word Part Right" name="Частка слова ўправа"/>
+                <Item id="Transpose Lines" name="Пераставіць радкі"/>
+                <Item id="Insert Form Feed" name="Уставіць разрыў старонкі"/>
+                <Item id="Scroll Line Up" name="Прагарнуць радок уверх"/>
+                <Item id="Scroll Line Down" name="Прагарнуць радок уніз"/>
+                <Item id="Scroll Page Up" name="Прагарнуць старонку ўверх"/>
+                <Item id="Scroll Page Down" name="Прагарнуць старонку ўніз"/>
+                <Item id="Centre the Caret's Line" name="Выраўнаваць радок курсора па цэнтры"/>
+                <Item id="Find in Projects..." name="Знайсці ў праектах..."/>
+                <Item id="Copy Result Row" name="Капіяваць радок выніку"/>
+                <Item id="Copy All Results" name="Капіяваць усе вынікі"/>
+                <Item id="Find in These Results" name="Знайсці ў гэтых выніках"/>
+                <Item id="Replace in This Result" name="Замяніць у гэтым выніку"/>
+                <Item id="Change History" name="Гісторыя змен"/>
+                <Item id="Go to Next Change" name="Перайсці да наступнай змены"/>
+                <Item id="Go to Previous Change" name="Перайсці да папярэдняй змены"/>
+                <Item id="Clear Change History" name="Ачысціць гісторыю змен"/>
+                <Item id="Style One Token" name="Стылізаваць адзін токен"/>
+                <Item id="Clear Style" name="Ачысціць стыль"/>
+                <Item id="Jump Up" name="Пераскочыць уверх"/>
+                <Item id="Jump Down" name="Пераскочыць уніз"/>
+                <Item id="Copy Styled Text" name="Капіяваць стылізаваны тэкст"/>
+                <Item id="Bookmark" name="Закладка"/>
+                <Item id="Show Toolbar" name="Паказаць панэль інструментаў"/>
+                <Item id="View Current File in" name="Паказаць бягучы файл у"/>
+                <Item id="Show Symbol" name="Паказаць сімвал"/>
+                <Item id="Show Non-Printing Characters" name="Паказаць недрукаваныя сімвалы"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Паказаць кіравальныя сімвалы і канцы радкоў Unicode"/>
+                <Item id="Zoom" name="Маштаб"/>
+                <Item id="Synchronize Across Views" name="Сінхранізаваць паміж прадстаўленнямі"/>
+                <Item id="Move/Clone Current Document" name="Перамясціць/капіяваць бягучы дакумент"/>
+                <Item id="First Tab" name="Першая ўкладка"/>
+                <Item id="Last Tab" name="Апошняя ўкладка"/>
+                <Item id="Move to Start" name="Перамясціць у пачатак"/>
+                <Item id="Move to End" name="Перамясціць у канец"/>
+                <Item id="Next Tab Layout" name="Наступнае размяшчэнне ўкладак"/>
+                <Item id="Split Vertically" name="Падзяліць вертыкальна"/>
+                <Item id="Split Horizontally" name="Падзяліць гарызантальна"/>
+                <Item id="Remove the Split" name="Прыбраць падзел"/>
+                <Item id="Rotate Split" name="Павярнуць падзел"/>
+                <Item id="Toggle Current Fold" name="Згарнуць або разгарнуць бягучы блок"/>
+                <Item id="Fold Level" name="Узровень згортвання"/>
+                <Item id="Unfold Level" name="Узровень разгортвання"/>
+                <Item id="Project Panels" name="Панэлі праекта"/>
+                <Item id="Dock Panels" name="Прымацаваныя панэлі"/>
+                <Item id="Find Results" name="Вынікі пошуку"/>
+                <Item id="Synchronize Vertical Scrolling" name="Сінхранізаваць вертыкальную пракрутку"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Сінхранізаваць гарызантальную пракрутку"/>
+                <Item id="Character sets" name="Наборы знакаў"/>
+                <Item id="Arabic" name="Арабская"/>
+                <Item id="Baltic" name="Балтыйская"/>
+                <Item id="Celtic" name="Кельцкая"/>
+                <Item id="Cyrillic" name="Кірылічная"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Цэнтральнаеўрапейская"/>
+                <Item id="Eastern European" name="Усходнееўрапейская"/>
+                <Item id="Greek" name="Грэчаская"/>
+                <Item id="Hebrew" name="Яўрэйская"/>
+                <Item id="North European" name="Паўночнаеўрапейская"/>
+                <Item id="Thai" name="Тайская"/>
+                <Item id="Turkish" name="Турэцкая"/>
+                <Item id="Western European" name="Заходнееўрапейская"/>
+                <Item id="Vietnamese" name="В'етнамская"/>
+                <Item id="None (Normal Text)" name="Няма (звычайны тэкст)"/>
+                <Item id="User Defined Language" name="Мова, вызначаная карыстальнікам"/>
+                <Item id="Open Function List folder..." name="Адкрыць каталог спісу функцый..."/>
+                <Item id="Import a Language File..." name="Імпартаваць файл мовы..."/>
+                <Item id="Export the Language in Front..." name="Экспартаваць бягучую мову..."/>
+                <Item id="(none installed)" name="(нічога не ўсталявана)"/>
+                <Item id="Theme" name="Тэма"/>
+                <Item id="Light" name="Светлая"/>
+                <Item id="Dark" name="Цёмная"/>
+                <Item id="Open Shortcut Mapper..." name="Адкрыць прызначэнне спалучэнняў..."/>
+                <Item id="Import Notepad++ Config..." name="Імпартаваць налады Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Экспартаваць спалучэнні..."/>
+                <Item id="Export style theme..." name="Экспартаваць тэму стыляў..."/>
+                <Item id="Forget Learned Words" name="Забыць вывучаныя словы"/>
+                <Item id="Save Current Recorded Macro..." name="Захаваць бягучы запісаны макрас..."/>
+                <Item id="Delete Macro..." name="Выдаліць макрас..."/>
+                <Item id="Delete Run Command..." name="Выдаліць каманду запуску..."/>
+                <Item id="Validate shortcuts.xml" name="Праверыць shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Кіраванне ўбудовамі..."/>
+                <Item id="Reload Plugins" name="Перазагрузіць убудовы"/>
+                <Item id="No Plugins Installed" name="Убудовы не ўсталяваны"/>
+                <Item id="Sort By" name="Сартаваць па"/>
+                <Item id="Modified Time Ascending" name="Час змянення па ўзрастанні"/>
+                <Item id="Modified Time Descending" name="Час змянення па спаданні"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Апошняе акно"/>
+                <Item id="Check for Updates..." name="Праверыць абнаўленні..."/>
+                <Item id="About Neko++" name="Пра Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

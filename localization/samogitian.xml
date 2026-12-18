@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Samogitian (Samogitian), imported from Notepad++'s
      samogitian.xml by packaging/import-npp-localization.py.
-     71 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Samogitian" english="Samogitian" filename="samogitian.xml">
         <Menu>
@@ -78,6 +77,335 @@
                 <Item id="Purge for each search" name="Po paieshkuos eashseavaliitea"/>
                 <Item id="Regular expression" name="Reishkeanee"/>
                 <Item id="Cancel" name="atshaukt'"/>
+                <Item id="Tools" name="Īrankē"/>
+                <Item id="Macro" name="Makros"/>
+                <Item id="Plugins" name="Priedā"/>
+                <Item id="Window" name="Luongs"/>
+                <Item id="Help" name="Pagelba"/>
+                <Item id="Open Containing Folder" name="Atdarītė faila mapė"/>
+                <Item id="Folder as Workspace" name="Mapė kāp darba vėita"/>
+                <Item id="Open in Default Viewer" name="Atdarītė numatītuo peržiūruo"/>
+                <Item id="Open Folder as Workspace..." name="Atdarītė mapė kāp darba vėita..."/>
+                <Item id="Reload from Disk" name="Ėš nauja ėškelėtė ėš diska"/>
+                <Item id="Save a Copy As..." name="Ėšsauguotė kuopėjė kāp..."/>
+                <Item id="Close Multiple Documents" name="Oždarītė kelis dokumentus"/>
+                <Item id="Close All but Active Document" name="Oždarītė vėsus, ėšskīros aktyvu dokumenta"/>
+                <Item id="Close All but Pinned Documents" name="Oždarītė vėsus, ėšskīros prėtvertus dokumentus"/>
+                <Item id="Close All to the Left" name="Oždarītė vėsus ėš kairės"/>
+                <Item id="Close All to the Right" name="Oždarītė vėsus ėš dešėnės"/>
+                <Item id="Close All Unchanged" name="Oždarītė vėsus nepakeistus"/>
+                <Item id="Move to Recycle Bin" name="Ėštrintė ėš diska"/>
+                <Item id="Load Session..." name="Ėškelėtė sesėjė..."/>
+                <Item id="Save Session..." name="Ėšsauguotė sesėjė..."/>
+                <Item id="Print Now" name="Spausdintė daba"/>
+                <Item id="Begin/End Select" name="Pradietė/Baigtė žīmiejėma"/>
+                <Item id="Begin/End Select in Column Mode" name="Pradietė/Baigtė žīmiejėma stuolpeliu rėžėmė"/>
+                <Item id="Insert" name="Ėterptė"/>
+                <Item id="Date Time" name="Data ė čiesos"/>
+                <Item id="Date Time (short)" name="Data ė čiesos (trumps)"/>
+                <Item id="Date Time (long)" name="Data ė čiesos (ėlgas)"/>
+                <Item id="Date Time (customized)" name="Data ė čiesos (pritaikīts)"/>
+                <Item id="Copy to Clipboard" name="Kuopėjuotė i ėškarpīnė"/>
+                <Item id="Copy Current Full File path" name="Kuopėjuotė tėisa faila kelė"/>
+                <Item id="Copy Current Filename" name="Kuopėjuotė faila pavadėnėma"/>
+                <Item id="Copy Current Dir. Path" name="Kuopėjuotė mapės kelė"/>
+                <Item id="Copy All Filenames" name="Kuopėjuotė vėsus failu pavadėnėmus"/>
+                <Item id="Copy All File Paths" name="Kuopėjuotė vėsus failu kelius"/>
+                <Item id="Indent" name="Ėtrauka"/>
+                <Item id="Increase Line Indent" name="Dėdintė eilutės ėtrauka"/>
+                <Item id="Decrease Line Indent" name="Mažintė eilutės ėtrauka"/>
+                <Item id="Convert Case to" name="Keistė raidies dėdoma i"/>
+                <Item id="Proper Case" name="Kėkvīns žuodis ėš dėdluosės"/>
+                <Item id="Proper Case (blend)" name="Kėkvīns žuodis ėš dėdluosės, kėtu nekeistont"/>
+                <Item id="Sentence case" name="Sakėnīs ėš dėdluosės"/>
+                <Item id="Sentence case (blend)" name="Sakėnīs ėš dėdluosės, kėtu nekeistont"/>
+                <Item id="Line Operations" name="Vēksmā so eilutėms"/>
+                <Item id="Remove Current Line" name="Pašalintė dabartėnė eilutė"/>
+                <Item id="Duplicate Current Line" name="Doblētė dabartėnė eilutė"/>
+                <Item id="Remove Duplicate Lines" name="Pašalintė pasėkartuojėmes eilutės"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Pašalintė ėš eilės vainikuojėmes eilutės"/>
+                <Item id="Split Lines" name="Padalintė eilutės"/>
+                <Item id="Join Lines" name="Sodurtė eilutės"/>
+                <Item id="Move Up Current Line" name="Dabartėnė eilutė pakeltė aukštīn"/>
+                <Item id="Move Down Current Line" name="Dabartėnė eilutė nuleistė žemīn"/>
+                <Item id="Remove Empty Lines" name="Pašalintė tuščės eilutės"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Pašalintė tuščės eilutės, katrūs īr tarpā"/>
+                <Item id="Insert Blank Line Above Current" name="Ėterptė tuščė eilutė vėršom dabartėnės"/>
+                <Item id="Insert Blank Line Below Current" name="Ėterptė tuščė eilutė puo dabartėnė"/>
+                <Item id="Reverse Line Order" name="Apgrēstė eilutiu tvarka"/>
+                <Item id="Randomize Line Order" name="Somaišītė eilutiu tvarka"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Rikiuotė eilutės leksikuograpėškā dėdiejont"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Rikiuotė eilutės leksikuograpėškā dėdiejont, nekreipont diemisuo i raidies dėdoma"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Rikiuotė eilutės palē vėitėne tvarka dėdiejont"/>
+                <Item id="Sort Lines As Integers Ascending" name="Rikiuotė eilutės kā sveikus skaitlius dėdiejont"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Rikiuotė eilutės kā dešimtainius skaitlius so kablelio dėdiejont"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Rikiuotė eilutės kā dešimtainius skaitlius so taško dėdiejont"/>
+                <Item id="Sort Lines By Length Ascending" name="Rikiuotė eilutės palē ėlgoma dėdiejont"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Rikiuotė eilutės leksikuograpėškā mažiejont"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Rikiuotė eilutės leksikuograpėškā mažiejont, nekreipont diemisuo i raidies dėdoma"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Rikiuotė eilutės palē vėitėne tvarka mažiejont"/>
+                <Item id="Sort Lines As Integers Descending" name="Rikiuotė eilutės kā sveikus skaitlius mažiejont"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Rikiuotė eilutės kā dešimtainius skaitlius so kablelio mažiejont"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Rikiuotė eilutės kā dešimtainius skaitlius so taško mažiejont"/>
+                <Item id="Sort Lines By Length Descending" name="Rikiuotė eilutės palē ėlgoma mažiejont"/>
+                <Item id="Comment/Uncomment" name="Kuomentoutė/atšauktė kuomentara"/>
+                <Item id="Toggle Single Line Comment" name="Ėjongtė/ėšjongtė eilutės kuomentara"/>
+                <Item id="Single Line Comment" name="Kuomentoutė eilutė"/>
+                <Item id="Single Line Uncomment" name="Atšauktė eilutės kuomentara"/>
+                <Item id="Block Comment" name="Kuomentara bluoks"/>
+                <Item id="Block Uncomment" name="Atšauktė bluoka kuomentara"/>
+                <Item id="Auto-Completion" name="Automatėšks pabengėms"/>
+                <Item id="Function Completion" name="Funkcėju pabengėms"/>
+                <Item id="Function Completion from File" name="Funkcėju pabengėms ėš faila"/>
+                <Item id="Word Completion" name="Žuodiu pabengėms"/>
+                <Item id="Document Completion" name="Dokumenta pabengėms"/>
+                <Item id="Function Parameters Hint" name="Funkcėju parametru ožoumena"/>
+                <Item id="Function Parameters Previous Hint" name="Ankstesnė funkcėju parametru ožoumena"/>
+                <Item id="Function Parameters Next Hint" name="Kėta funkcėju parametru ožoumena"/>
+                <Item id="Path Completion" name="Kelė pabengėms"/>
+                <Item id="EOL Conversion" name="Eilutės pabonguos keitėms"/>
+                <Item id="Blank Operations" name="Vēksmā so tarpās"/>
+                <Item id="Trim Trailing Space" name="Nuimtė tarpus gale"/>
+                <Item id="Trim Leading Space" name="Nuimtė tarpus pradiuo"/>
+                <Item id="Trim Leading and Trailing Space" name="Nuimtė tarpus pradiuo ė gale"/>
+                <Item id="EOL to Space" name="Eilutės pabonga i tarpa"/>
+                <Item id="Trim both and EOL to Space" name="Nuimtė tarpus ė eilutės pabonga paverstė i tarpa"/>
+                <Item id="TAB to Space" name="Tabuliavėma i tarpa"/>
+                <Item id="Space to TAB (All)" name="Tarpa i tabuliavėma (vėsus)"/>
+                <Item id="Space to TAB (Leading)" name="Tarpa i tabuliavėma (pradiuo)"/>
+                <Item id="Paste Special" name="Ėklijuotė specēlē"/>
+                <Item id="Paste HTML Content" name="Ėklijuotė HTML torėni"/>
+                <Item id="Copy Binary Content" name="Kuopėjuotė binarėni torėni"/>
+                <Item id="Cut Binary Content" name="Ėškirptė binarėni torėni"/>
+                <Item id="Paste Binary Content" name="Ėklijuotė binarėni torėni"/>
+                <Item id="On Selection" name="Ont pažīmietuojė"/>
+                <Item id="Open File" name="Atdarītė fails"/>
+                <Item id="Open Containing Folder in Explorer" name="Atdarītė mapė failu naršīklie"/>
+                <Item id="Redact Selection" name="Ožtamsintė pažīmietuojė"/>
+                <Item id="Search on Internet" name="Ėiškuotė internėtė"/>
+                <Item id="Change Search Engine..." name="Keistė paėiškuos varėklė..."/>
+                <Item id="Multi-select All" name="Pažīmietė vėsus atėtėkėmus"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Nekreiptė diemisuo i raidies dėdoma ė vėsus žuodius"/>
+                <Item id="Match Case Only" name="Tėktās tuokė pat raidies dėdoma"/>
+                <Item id="Match Case &amp; Whole Word" name="Tuokė pat raidies dėdoma ė vėsė žuodē"/>
+                <Item id="Multi-select Next" name="Kėts atėtėkėms"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Atšauktė paskotėni prėdieta atėtėkėma"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Pralēstė dabartėni ė ė̄tė i kėta"/>
+                <Item id="Column Mode..." name="Stuolpeliu rėžėms..."/>
+                <Item id="Column Editor..." name="Stuolpeliu redaktuorios..."/>
+                <Item id="Column Editor: Insert Number..." name="Stuolpeliu redaktuorios: ėterptė numerius..."/>
+                <Item id="Character Panel" name="Simboliu panielis"/>
+                <Item id="Clipboard History" name="Ėškarpīnės istuorėjė"/>
+                <Item id="Text Direction RTL" name="Teksta krīptės ėš dešėnės i kairė"/>
+                <Item id="Text Direction LTR" name="Teksta krīptės ėš kairės i dešėnė"/>
+                <Item id="Read-Only in Neko++" name="Tėktās skaitītė Neko++"/>
+                <Item id="Read-Only on Current Document" name="Tėktās skaitītė dabartėni dokumenta"/>
+                <Item id="Read-Only for All Documents" name="Tėktās skaitītė vėsiem dokumentams"/>
+                <Item id="Clear Read-Only for All Documents" name="Nuimtė tėktās skaitītė nuo vėsu dokumentu"/>
+                <Item id="Motions" name="Jodiejėmā"/>
+                <Item id="Paragraph Up" name="Pastraipa aukštīn"/>
+                <Item id="Paragraph Down" name="Pastraipa žemīn"/>
+                <Item id="Word Part Left" name="Žuodė dalės i kairė"/>
+                <Item id="Word Part Right" name="Žuodė dalės i dešėnė"/>
+                <Item id="Transpose Lines" name="Somainītė eilutės vėitoms"/>
+                <Item id="Insert Form Feed" name="Ėterptė poslapė lūžė"/>
+                <Item id="Scroll Line Up" name="Slėnktė eilutė aukštīn"/>
+                <Item id="Scroll Line Down" name="Slėnktė eilutė žemīn"/>
+                <Item id="Scroll Page Up" name="Slėnktė poslapė aukštīn"/>
+                <Item id="Scroll Page Down" name="Slėnktė poslapė žemīn"/>
+                <Item id="Centre the Caret's Line" name="Centroutė žīmėklė eilutė"/>
+                <Item id="Find in Files..." name="Ėiškuotė failūs..."/>
+                <Item id="Find in Projects..." name="Ėiškuotė pruojektūs..."/>
+                <Item id="Replace in Files..." name="Keistė failūs..."/>
+                <Item id="Find Previous" name="Ėiškuotė ankstesni"/>
+                <Item id="Find All in Current Document" name="Ėiškuotė vėsus dabartėniem dokumente"/>
+                <Item id="Find All in All Opened Documents" name="Ėiškuotė vėsus vėsiūs atėdarītūs dokumentūs"/>
+                <Item id="Select and Find Next" name="Pažīmietė ė ėiškuotė kėta"/>
+                <Item id="Select and Find Previous" name="Pažīmietė ė ėiškuotė ankstesni"/>
+                <Item id="Find (Volatile) Next" name="Ėiškuotė (laikėna) kėta"/>
+                <Item id="Find (Volatile) Previous" name="Ėiškuotė (laikėna) ankstesni"/>
+                <Item id="Incremental Search" name="Ėiškuotė rašont"/>
+                <Item id="Search Results Window" name="Ėiškuos rezultatu luongs"/>
+                <Item id="Next Search Result" name="Kėts ėiškuos rezultats"/>
+                <Item id="Previous Search Result" name="Ankstesnis ėiškuos rezultats"/>
+                <Item id="Copy Result Row" name="Kuopėjuotė rezultata eilutė"/>
+                <Item id="Copy All Results" name="Kuopėjuotė vėsus rezultatus"/>
+                <Item id="Find in These Results" name="Ėiškuotė šėtūs rezultatūs"/>
+                <Item id="Replace in This Result" name="Keistė šėtam rezultate"/>
+                <Item id="Go to Matching Brace" name="Ė̄tė i atėtėnkonti sklēsta"/>
+                <Item id="Select All In-between {} [] or ()" name="Pažīmietė vėska tarp {} [] aba ()"/>
+                <Item id="Mark..." name="Pažīmietė..."/>
+                <Item id="Change History" name="Pakeitėmu istuorėjė"/>
+                <Item id="Go to Next Change" name="Ė̄tė i kėta pakeitėma"/>
+                <Item id="Go to Previous Change" name="Ė̄tė i ankstesni pakeitėma"/>
+                <Item id="Clear Change History" name="Ėšvalītė pakeitėmu istuorėjė"/>
+                <Item id="Style All Occurrences of Token" name="Stėlioutė vėsus ženkla pasėtaikīmus"/>
+                <Item id="1st Style" name="1-uojė stėlios"/>
+                <Item id="2nd Style" name="2-uojė stėlios"/>
+                <Item id="3rd Style" name="3-uojė stėlios"/>
+                <Item id="4th Style" name="4-uojė stėlios"/>
+                <Item id="5th Style" name="5-uojė stėlios"/>
+                <Item id="Style One Token" name="Stėlioutė vīna ženkla"/>
+                <Item id="Clear Style" name="Ėšvalītė stėliu"/>
+                <Item id="Clear 1st Style" name="Ėšvalītė 1-uojė stėliu"/>
+                <Item id="Clear 2nd Style" name="Ėšvalītė 2-uojė stėliu"/>
+                <Item id="Clear 3rd Style" name="Ėšvalītė 3-uojė stėliu"/>
+                <Item id="Clear 4th Style" name="Ėšvalītė 4-uojė stėliu"/>
+                <Item id="Clear 5th Style" name="Ėšvalītė 5-uojė stėliu"/>
+                <Item id="Clear all Styles" name="Ėšvalītė vėsus stėlius"/>
+                <Item id="Jump Up" name="Šuoktė aukštīn"/>
+                <Item id="Find Mark Style" name="Rastė pažīmietuojė stėliu"/>
+                <Item id="Jump Down" name="Šuoktė žemīn"/>
+                <Item id="Copy Styled Text" name="Kuopėjuotė stėlioutu teksta"/>
+                <Item id="All Styles" name="Vėsė stėlē"/>
+                <Item id="Bookmark" name="Žīmė"/>
+                <Item id="Cut Bookmarked Lines" name="Ėškirptė eilutės so žīmėms"/>
+                <Item id="Copy Bookmarked Lines" name="Kuopėjuotė eilutės so žīmėms"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Ėklijuotė i (pakeistė) eilutės so žīmėms"/>
+                <Item id="Remove Bookmarked Lines" name="Pašalintė eilutės so žīmėms"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Pašalintė eilutės bā žīmiu"/>
+                <Item id="Inverse Bookmarks" name="Apgrēstė žīmės"/>
+                <Item id="Find characters in range..." name="Ėiškuotė simbolius intervale..."/>
+                <Item id="Show Toolbar" name="Ruodītė īrankiu juosta"/>
+                <Item id="Always on Top" name="Vėsada vėršou"/>
+                <Item id="Toggle Full Screen Mode" name="Ėjongtė vėsa ekrana rėžėma"/>
+                <Item id="View Current File in" name="Ruodītė dabartėni faila"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="Ruodītė simbuoli"/>
+                <Item id="Show Non-Printing Characters" name="Ruodītė nespausdėnamus simbuolius"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Ruodītė valdīma simbuolius ė Unicode eilutės pabonga"/>
+                <Item id="Show Wrap Symbol" name="Ruodītė eilutės līnėjėma simbuoli"/>
+                <Item id="Zoom" name="Mastelis"/>
+                <Item id="Restore Default Zoom" name="Grōžintė numatīta masti"/>
+                <Item id="Synchronize Across Views" name="Sinchronėzoutė tarp vaizdu"/>
+                <Item id="Move/Clone Current Document" name="Perkeltė aba klonuotė dabartėni dokumenta"/>
+                <Item id="Move to New Instance" name="Perkeltė i nauja egzėmpliuoriu"/>
+                <Item id="Open in New Instance" name="Atdarītė naujam egzėmpliuoriuo"/>
+                <Item id="Tab" name="Kortelė"/>
+                <Item id="1st Tab" name="1-uojė kortelė"/>
+                <Item id="2nd Tab" name="2-uojė kortelė"/>
+                <Item id="3rd Tab" name="3-uojė kortelė"/>
+                <Item id="4th Tab" name="4-uojė kortelė"/>
+                <Item id="5th Tab" name="5-uojė kortelė"/>
+                <Item id="6th Tab" name="6-uojė kortelė"/>
+                <Item id="7th Tab" name="7-uojė kortelė"/>
+                <Item id="8th Tab" name="8-uojė kortelė"/>
+                <Item id="9th Tab" name="9-uojė kortelė"/>
+                <Item id="First Tab" name="Pėrmuojė kortelė"/>
+                <Item id="Last Tab" name="Paskotėnė kortelė"/>
+                <Item id="Next Tab" name="Kėta kortelė"/>
+                <Item id="Previous Tab" name="Ankstesnė kortelė"/>
+                <Item id="Move to Start" name="Perkeltė i pradė"/>
+                <Item id="Move to End" name="Perkeltė i pabonga"/>
+                <Item id="Move Tab Forward" name="Perkeltė kortelė i prėiki"/>
+                <Item id="Move Tab Backward" name="Perkeltė kortelė atgal"/>
+                <Item id="Next Tab Layout" name="Kėts korteliu išdėstīms"/>
+                <Item id="Apply Color 1" name="Pritaikītė 1 spalva"/>
+                <Item id="Apply Color 2" name="Pritaikītė 2 spalva"/>
+                <Item id="Apply Color 3" name="Pritaikītė 3 spalva"/>
+                <Item id="Apply Color 4" name="Pritaikītė 4 spalva"/>
+                <Item id="Apply Color 5" name="Pritaikītė 5 spalva"/>
+                <Item id="Remove Color" name="Pašalintė spalva"/>
+                <Item id="Focus on Another View" name="Parētė i kėta vaizda"/>
+                <Item id="Split Vertically" name="Padalintė statmenā"/>
+                <Item id="Split Horizontally" name="Padalintė gulsčā"/>
+                <Item id="Remove the Split" name="Pašalintė padalėnėma"/>
+                <Item id="Rotate Split" name="Pasuktė padalėnėma"/>
+                <Item id="Hide Lines" name="Slēptė eilutės"/>
+                <Item id="Toggle Current Fold" name="Soskleistė aba ėšskleistė dabartėni bluoka"/>
+                <Item id="Fold All" name="Soskleistė vėska"/>
+                <Item id="Unfold All" name="Ėšskleistė vėska"/>
+                <Item id="Fold Current Level" name="Soskleistė dabartėni līgi"/>
+                <Item id="Unfold Current Level" name="Ėšskleistė dabartėni līgi"/>
+                <Item id="Fold Level" name="Soskleidėma līgis"/>
+                <Item id="Unfold Level" name="Ėšskleidėma līgis"/>
+                <Item id="Summary..." name="Apžvalga..."/>
+                <Item id="Project Panels" name="Pruojekta panielē"/>
+                <Item id="Project Panel 1" name="Pruojekta panielis 1"/>
+                <Item id="Project Panel 2" name="Pruojekta panielis 2"/>
+                <Item id="Project Panel 3" name="Pruojekta panielis 3"/>
+                <Item id="Document Map" name="Dokumenta žemielapis"/>
+                <Item id="Document List" name="Dokumentu sārašs"/>
+                <Item id="Function List" name="Funkcėju sārašs"/>
+                <Item id="Dock Panels" name="Prėtvertė panielē"/>
+                <Item id="Find Results" name="Ėiškuos rezultatā"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sinchronėzoutė statmėni slėnkėma"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sinchronėzoutė gulsčė slėnkėma"/>
+                <Item id="Monitoring (tail -f)" name="Stebiejėms (tail -f)"/>
+                <Item id="Character sets" name="Simbuoliu rinkėnē"/>
+                <Item id="Arabic" name="Arabu"/>
+                <Item id="Baltic" name="Baltėjės"/>
+                <Item id="Celtic" name="Keltu"/>
+                <Item id="Cyrillic" name="Kėrėlėca"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Vėdorėnės Euruopas"/>
+                <Item id="Eastern European" name="Rītu Euruopas"/>
+                <Item id="Greek" name="Graiku"/>
+                <Item id="Hebrew" name="Hebraju"/>
+                <Item id="North European" name="Šiaurės Euruopas"/>
+                <Item id="Thai" name="Tailanda"/>
+                <Item id="Turkish" name="Turku"/>
+                <Item id="Western European" name="Vakaru Euruopas"/>
+                <Item id="Vietnamese" name="Vėitnama"/>
+                <Item id="Convert to ANSI" name="Konvertoutė i ANSI"/>
+                <Item id="Convert to UTF-8" name="Konvertoutė i UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Konvertoutė i UTF-8-BOM"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Konvertoutė i UTF-16 BE BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Konvertoutė i UTF-16 LE BOM"/>
+                <Item id="None (Normal Text)" name="Nie (ėprasts teksts)"/>
+                <Item id="User Defined Language" name="Kruovėje apėbriežta kalba"/>
+                <Item id="Define your language..." name="Apėbriežtė sava kalba..."/>
+                <Item id="Open User Defined Language folder..." name="Atdarītė kruovėje apėbriežtu kalbu mapė..."/>
+                <Item id="Open Function List folder..." name="Atdarītė funkcėju sāraša mapė..."/>
+                <Item id="Import a Language File..." name="Ėmportoutė kalbuos faila..."/>
+                <Item id="Export the Language in Front..." name="Ėšportoutė dabartėnė kalba..."/>
+                <Item id="User-Defined" name="Kruovėje apėbriežta"/>
+                <Item id="(none installed)" name="(niekas neėnstaliouta)"/>
+                <Item id="Preferences..." name="Nustatīmā..."/>
+                <Item id="Theme" name="Tema"/>
+                <Item id="Light" name="Švėisi"/>
+                <Item id="Dark" name="Tomsi"/>
+                <Item id="Shortcut Mapper" name="Spartīūju klavėšu tvarkīklė"/>
+                <Item id="Open Shortcut Mapper..." name="Atdarītė spartīūju klavėšu tvarkīklė..."/>
+                <Item id="Import Notepad++ Config..." name="Ėmportoutė Notepad++ nustatīmus..."/>
+                <Item id="Export Shortcuts..." name="Ėšportoutė spartīūsius klavėšus..."/>
+                <Item id="Import" name="Ėmportoutė"/>
+                <Item id="Import plugin(s)..." name="Ėmportoutė priedus..."/>
+                <Item id="Import style theme(s)..." name="Ėmportoutė stėliu temas..."/>
+                <Item id="Export style theme..." name="Ėšportoutė stėliu tema..."/>
+                <Item id="Forget Learned Words" name="Ožmėrštė ėšmuoktus žuodius"/>
+                <Item id="Edit Popup ContextMenu" name="Redaguotė puokātinė meniu"/>
+                <Item id="Generate..." name="Generoutė..."/>
+                <Item id="Generate from files..." name="Generoutė ėš failu..."/>
+                <Item id="Generate from selection into clipboard" name="Generoutė ėš pažīmietuojė i ėškarpīnė"/>
+                <Item id="Start Recording" name="Pradietė ėrašīma"/>
+                <Item id="Stop Recording" name="Pabengtė ėrašīma"/>
+                <Item id="Playback" name="Atkartoutė ėraša"/>
+                <Item id="Save Current Recorded Macro..." name="Ėšsauguotė dabartėni ėrašīta makra..."/>
+                <Item id="Run a Macro Multiple Times..." name="Vīkdītė makra kelis kartus..."/>
+                <Item id="Delete Macro..." name="Ėštrintė makra..."/>
+                <Item id="Delete Run Command..." name="Ėštrintė vīkdīma komanda..."/>
+                <Item id="Validate shortcuts.xml" name="Patėkrītė shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Tvarkītė priedus..."/>
+                <Item id="Open Plugins Folder..." name="Atdarītė priedu mapė..."/>
+                <Item id="Reload Plugins" name="Ėš nauja ėškelėtė priedus"/>
+                <Item id="No Plugins Installed" name="Priedā neėnstalioutė"/>
+                <Item id="Sort By" name="Rikiuotė palē"/>
+                <Item id="Name A to Z" name="Pavadėnėms nu A līg Ž"/>
+                <Item id="Name Z to A" name="Pavadėnėms nu Ž līg A"/>
+                <Item id="Path A to Z" name="Kelės nu A līg Ž"/>
+                <Item id="Path Z to A" name="Kelės nu Ž līg A"/>
+                <Item id="Type A to Z" name="Tips nu A līg Ž"/>
+                <Item id="Type Z to A" name="Tips nu Ž līg A"/>
+                <Item id="Content Length Ascending" name="Torėnė ėlgoms dėdiejont"/>
+                <Item id="Content Length Descending" name="Torėnė ėlgoms mažiejont"/>
+                <Item id="Modified Time Ascending" name="Keitėma čiesos dėdiejont"/>
+                <Item id="Modified Time Descending" name="Keitėma čiesos mažiejont"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Paskotėnis luongs"/>
+                <Item id="Command Line Arguments..." name="Komandu eilutės argumentā..."/>
+                <Item id="Check for Updates..." name="Tėkrītė atnaujėnėmus..."/>
+                <Item id="About Neko++" name="Aple Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

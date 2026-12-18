@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Sardinian (Sardu), imported from Notepad++'s
      sardinian.xml by packaging/import-npp-localization.py.
-     198 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Sardu" english="Sardinian" filename="sardinian.xml">
         <Menu>
@@ -205,6 +204,227 @@
                 <Item id="Paste Binary Content" name="Apìtziga càbidu binàriu"/>
                 <Item id="Text Direction RTL" name="Diretzione de su testu RTL"/>
                 <Item id="Text Direction LTR" name="Diretzione de su testu LTR"/>
+                <Item id="Tools" name="Ainas"/>
+                <Item id="Macro" name="Macro"/>
+                <Item id="Plugins" name="Agiuntas"/>
+                <Item id="Help" name="Agiudu"/>
+                <Item id="Open Containing Folder" name="Aberi sa cartella ue s'agatat"/>
+                <Item id="Folder as Workspace" name="Cartella comente logu de traballu"/>
+                <Item id="Open in Default Viewer" name="Aberi cun su visualizadore predefinidu"/>
+                <Item id="Open Folder as Workspace..." name="Aberi cartella comente logu de traballu..."/>
+                <Item id="Close Multiple Documents" name="Serra prus documentos"/>
+                <Item id="Close All but Active Document" name="Serra totus foras su documentu ativu"/>
+                <Item id="Close All but Pinned Documents" name="Serra totus foras is documentos fissados"/>
+                <Item id="Close All to the Left" name="Serra totus is chi sunt a manca"/>
+                <Item id="Close All to the Right" name="Serra totus is chi sunt a dereta"/>
+                <Item id="Close All Unchanged" name="Serra totus is chi no sunt istados modificados"/>
+                <Item id="Begin/End Select" name="Incumintzu/Fine seletzione"/>
+                <Item id="Begin/End Select in Column Mode" name="Incumintzu/Fine seletzione in modalidade colunna"/>
+                <Item id="Insert" name="Inseri"/>
+                <Item id="Date Time" name="Data e ora"/>
+                <Item id="Date Time (short)" name="Data e ora (curta)"/>
+                <Item id="Date Time (long)" name="Data e ora (longa)"/>
+                <Item id="Date Time (customized)" name="Data e ora (personalizada)"/>
+                <Item id="Copy to Clipboard" name="Còpia in is notas"/>
+                <Item id="Copy Current Full File path" name="Còpia su percursu intreu de su file ativu"/>
+                <Item id="Copy All Filenames" name="Còpia totus is nòmenes de is files"/>
+                <Item id="Copy All File Paths" name="Còpia totus is percursos de is files"/>
+                <Item id="Convert Case to" name="Cunverte is caràteres in"/>
+                <Item id="Proper Case" name="Initziales Majùsculas"/>
+                <Item id="Proper Case (blend)" name="Initziales Majùsculas (mestura)"/>
+                <Item id="Sentence case" name="Frasu cun initziale majùscula"/>
+                <Item id="Sentence case (blend)" name="Frasu cun initziale majùscula (mestura)"/>
+                <Item id="Line Operations" name="Operatziones in is rigas"/>
+                <Item id="Remove Current Line" name="Burra sa riga ativa"/>
+                <Item id="Remove Duplicate Lines" name="Burra is rigas dòpias"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Burra is rigas dòpias a sighire"/>
+                <Item id="Remove Empty Lines" name="Burra is rigas bòidas"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Burra is rigas bòidas (cun caràteres biancos)"/>
+                <Item id="Insert Blank Line Above Current" name="Inserta riga bòida a subra de sa chi est ativa"/>
+                <Item id="Insert Blank Line Below Current" name="Inserta riga bòida a suta de sa chi est ativa"/>
+                <Item id="Reverse Line Order" name="Iscontzerta s'òrdine de is rigas"/>
+                <Item id="Randomize Line Order" name="Mescura s'òrdine de is rigas"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Ponni in òrdine is rigas alfabeticamente, crèschende"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Ponni in òrdine is rigas alfabeticamente, crèschende, sena castiai majùsculas e minùsculas"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Ponni in òrdine is rigas segundu sa limba locale, crèschende"/>
+                <Item id="Sort Lines As Integers Ascending" name="Ponni in òrdine is rigas comente nùmeros intreos, crèschende"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Ponni in òrdine is rigas comente decimales (vìrgula), crèschende"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Ponni in òrdine is rigas comente decimales (puntu), crèschende"/>
+                <Item id="Sort Lines By Length Ascending" name="Ponni in òrdine is rigas pro longària, crèschende"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Ponni in òrdine is rigas alfabeticamente, calànde"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Ponni in òrdine is rigas alfabeticamente, calànde, sena castiai majùsculas e minùsculas"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Ponni in òrdine is rigas segundu sa limba locale, calànde"/>
+                <Item id="Sort Lines As Integers Descending" name="Ponni in òrdine is rigas comente nùmeros intreos, calànde"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Ponni in òrdine is rigas comente decimales (vìrgula), calànde"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Ponni in òrdine is rigas comente decimales (puntu), calànde"/>
+                <Item id="Sort Lines By Length Descending" name="Ponni in òrdine is rigas pro longària, calànde"/>
+                <Item id="Comment/Uncomment" name="Cummenta/Iscummenta"/>
+                <Item id="Auto-Completion" name="Cumpletamentu automàticu"/>
+                <Item id="Function Completion from File" name="Cumpletamentu de is funtziones dae su file"/>
+                <Item id="Document Completion" name="Cumpletamentu de su documentu"/>
+                <Item id="Function Parameters Previous Hint" name="Paràmetros de funtzione (de in antis)"/>
+                <Item id="Function Parameters Next Hint" name="Paràmetros de funtzione (chi sighit)"/>
+                <Item id="Path Completion" name="Cumpletamentu de su percursu"/>
+                <Item id="EOL Conversion" name="Cunversione de s'acabu de riga"/>
+                <Item id="Blank Operations" name="Operatziones in su bòidu"/>
+                <Item id="Space to TAB (All)" name="Ispàtzios in TAB (totus)"/>
+                <Item id="Space to TAB (Leading)" name="Ispàtzios in TAB (de incumintzu)"/>
+                <Item id="Paste Special" name="Apìtziga ispetziale"/>
+                <Item id="On Selection" name="In sa seletzione"/>
+                <Item id="Open File" name="Aberi file"/>
+                <Item id="Open Containing Folder in Explorer" name="Aberi sa cartella in s'esploradore"/>
+                <Item id="Redact Selection" name="Iscurigia sa seletzione"/>
+                <Item id="Search on Internet" name="Chirca in Internet"/>
+                <Item id="Change Search Engine..." name="Muda su motore de chirca..."/>
+                <Item id="Multi-select All" name="Seletziona totu in modalidade mùltipla"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Sena castiai majùsculas e paraulas intreiras"/>
+                <Item id="Match Case Only" name="Castia isceti majùsculas"/>
+                <Item id="Match Case &amp; Whole Word" name="Castia majùsculas e paraulas intreiras"/>
+                <Item id="Multi-select Next" name="Seletzione mùltipla chi sighit"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Annudda s'ùrtima seletzione mùltipla posta"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Sarta sa chi est ativa e bae a sa seletzione mùltipla chi sighit"/>
+                <Item id="Column Editor: Insert Number..." name="Editor a culunnas: inserta nùmeros..."/>
+                <Item id="Read-Only in Neko++" name="Isceti letura in Neko++"/>
+                <Item id="Read-Only for All Documents" name="Isceti letura pro totus is documentos"/>
+                <Item id="Clear Read-Only for All Documents" name="Boga s'isceti letura dae totus is documentos"/>
+                <Item id="Motions" name="Movimentos"/>
+                <Item id="Paragraph Up" name="Paràgrafu a susu"/>
+                <Item id="Paragraph Down" name="Paràgrafu a giosso"/>
+                <Item id="Word Part Left" name="Troc de paraula a manca"/>
+                <Item id="Word Part Right" name="Troc de paraula a dereta"/>
+                <Item id="Transpose Lines" name="Iscontzerta is rigas"/>
+                <Item id="Insert Form Feed" name="Inserta iscartu de pàgina"/>
+                <Item id="Scroll Line Up" name="Faghe iscorrere sa riga a susu"/>
+                <Item id="Scroll Line Down" name="Faghe iscorrere sa riga a giosso"/>
+                <Item id="Scroll Page Up" name="Faghe iscorrere sa pàgina a susu"/>
+                <Item id="Scroll Page Down" name="Faghe iscorrere sa pàgina a giosso"/>
+                <Item id="Centre the Caret's Line" name="Porta a su tzentru sa riga de su cursore"/>
+                <Item id="Find in Projects..." name="Agata in is progetos..."/>
+                <Item id="Copy Result Row" name="Còpia sa riga de su resurtadu"/>
+                <Item id="Copy All Results" name="Còpia totus is resurtados"/>
+                <Item id="Find in These Results" name="Agata in custos resurtados"/>
+                <Item id="Replace in This Result" name="Muda in custu resurtadu"/>
+                <Item id="Select All In-between {} [] or ()" name="Seletziona totu intro {} [] o ()"/>
+                <Item id="Mark..." name="Marchia..."/>
+                <Item id="Change History" name="Istòria de is modìficas"/>
+                <Item id="Go to Next Change" name="Bae a sa modìfica chi sighit"/>
+                <Item id="Go to Previous Change" name="Bae a sa modìfica de in antis"/>
+                <Item id="Clear Change History" name="Iscantzella s'istòria de is modìficas"/>
+                <Item id="Style All Occurrences of Token" name="Istila totus is ocuntzias de su token"/>
+                <Item id="Style One Token" name="Istila unu token"/>
+                <Item id="Clear Style" name="Iscantzella s'istile"/>
+                <Item id="Jump Up" name="Sarta a susu"/>
+                <Item id="Jump Down" name="Sarta a giosso"/>
+                <Item id="Copy Styled Text" name="Còpia su testu istiladu"/>
+                <Item id="All Styles" name="Totus is istiles"/>
+                <Item id="Bookmark" name="Sinnalibru"/>
+                <Item id="Show Toolbar" name="Ammustra sa bara de is ainas"/>
+                <Item id="View Current File in" name="Castia su file ativu in"/>
+                <Item id="Edge" name="Oro"/>
+                <Item id="Show Symbol" name="Ammustra sìmbulu"/>
+                <Item id="Show Non-Printing Characters" name="Ammustra is caràteres chi no s'imprentant"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Ammustra is caràteres de controllu e is acabus de riga Unicode"/>
+                <Item id="Zoom" name="Ismànniu"/>
+                <Item id="Synchronize Across Views" name="Sincroniza intro is bistas"/>
+                <Item id="Move/Clone Current Document" name="Move/Còpia su documentu ativu"/>
+                <Item id="Tab" name="Ischeda"/>
+                <Item id="1st Tab" name="1ª ischeda"/>
+                <Item id="2nd Tab" name="2ª ischeda"/>
+                <Item id="3rd Tab" name="3ª ischeda"/>
+                <Item id="4th Tab" name="4ª ischeda"/>
+                <Item id="5th Tab" name="5ª ischeda"/>
+                <Item id="6th Tab" name="6ª ischeda"/>
+                <Item id="7th Tab" name="7ª ischeda"/>
+                <Item id="8th Tab" name="8ª ischeda"/>
+                <Item id="9th Tab" name="9ª ischeda"/>
+                <Item id="First Tab" name="Prima ischeda"/>
+                <Item id="Last Tab" name="Ùrtima ischeda"/>
+                <Item id="Next Tab" name="Ischeda chi sighit"/>
+                <Item id="Previous Tab" name="Ischeda de in antis"/>
+                <Item id="Move to Start" name="Move a s'incumintzu"/>
+                <Item id="Move to End" name="Move a s'acabu"/>
+                <Item id="Move Tab Forward" name="Move s'ischeda a in antis"/>
+                <Item id="Move Tab Backward" name="Move s'ischeda a segus"/>
+                <Item id="Next Tab Layout" name="Dispositzione de is ischedas chi sighit"/>
+                <Item id="Apply Color 1" name="Àplica su colore 1"/>
+                <Item id="Apply Color 2" name="Àplica su colore 2"/>
+                <Item id="Apply Color 3" name="Àplica su colore 3"/>
+                <Item id="Apply Color 4" name="Àplica su colore 4"/>
+                <Item id="Apply Color 5" name="Àplica su colore 5"/>
+                <Item id="Remove Color" name="Boga su colore"/>
+                <Item id="Split Vertically" name="Partzi in verticale"/>
+                <Item id="Split Horizontally" name="Partzi in orizontale"/>
+                <Item id="Remove the Split" name="Boga sa partzidura"/>
+                <Item id="Rotate Split" name="Gira sa partzidura"/>
+                <Item id="Toggle Current Fold" name="Aberi o serra su blocu ativu"/>
+                <Item id="Fold Level" name="Livellu de su blocu"/>
+                <Item id="Unfold Level" name="Aberi su livellu"/>
+                <Item id="Project Panels" name="Pannellos de is progetos"/>
+                <Item id="Document Map" name="Mapa de su documentu"/>
+                <Item id="Document List" name="Lista de is documentos"/>
+                <Item id="Function List" name="Lista de is funtziones"/>
+                <Item id="Dock Panels" name="Ancora is pannellos"/>
+                <Item id="Find Results" name="Resurtados de chirca"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sincroniza s'iscorrida verticale"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sincroniza s'iscorrida orizontale"/>
+                <Item id="Monitoring (tail -f)" name="Controllu in direta (tail -f)"/>
+                <Item id="Character sets" name="Insetos de caràteres"/>
+                <Item id="Arabic" name="Àrabu"/>
+                <Item id="Baltic" name="Bàlticu"/>
+                <Item id="Celtic" name="Cèlticu"/>
+                <Item id="Cyrillic" name="Cirìllicu"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Europa tzentrale"/>
+                <Item id="Eastern European" name="Europa orientale"/>
+                <Item id="Greek" name="Gregu"/>
+                <Item id="Hebrew" name="Ebràicu"/>
+                <Item id="North European" name="Europa setentrionale"/>
+                <Item id="Thai" name="Tailandesu"/>
+                <Item id="Turkish" name="Turcu"/>
+                <Item id="Western European" name="Europa otzidentale"/>
+                <Item id="Vietnamese" name="Vietnamita"/>
+                <Item id="User Defined Language" name="Limbàgiu definidu dae s'impitadore"/>
+                <Item id="Define your language..." name="Defini su limbàgiu tuo..."/>
+                <Item id="Open User Defined Language folder..." name="Aberi sa cartella de is limbàgios definidos dae s'impitadore..."/>
+                <Item id="Open Function List folder..." name="Aberi sa cartella de sa lista de is funtziones..."/>
+                <Item id="Import a Language File..." name="Importa unu file de limbàgiu..."/>
+                <Item id="Export the Language in Front..." name="Esporta su limbàgiu in primu pranu..."/>
+                <Item id="(none installed)" name="(nisciunu installadu)"/>
+                <Item id="Theme" name="Tema"/>
+                <Item id="Light" name="Craru"/>
+                <Item id="Dark" name="Iscuru"/>
+                <Item id="Open Shortcut Mapper..." name="Aberi sa mapa de is biascurtaduras..."/>
+                <Item id="Import Notepad++ Config..." name="Importa sa configuratzione de Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Esporta is biascurtaduras..."/>
+                <Item id="Export style theme..." name="Esporta su tema de istile..."/>
+                <Item id="Forget Learned Words" name="Iscordia is paraulas imparadas"/>
+                <Item id="Generate..." name="Genera..."/>
+                <Item id="Generate from files..." name="Genera dae is files..."/>
+                <Item id="Generate from selection into clipboard" name="Genera dae sa seletzione in is notas"/>
+                <Item id="Save Current Recorded Macro..." name="Sarba sa macro registrada..."/>
+                <Item id="Delete Macro..." name="Burra sa macro..."/>
+                <Item id="Delete Run Command..." name="Burra su cumandu de esecutzione..."/>
+                <Item id="Validate shortcuts.xml" name="Valida shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Gesti is agiuntas..."/>
+                <Item id="Open Plugins Folder..." name="Aberi sa cartella de is agiuntas..."/>
+                <Item id="Reload Plugins" name="Càrriga torra is agiuntas"/>
+                <Item id="No Plugins Installed" name="Nissuna agiunta installada"/>
+                <Item id="Sort By" name="Ponni in òrdine pro"/>
+                <Item id="Name A to Z" name="Nòmine da A a Z"/>
+                <Item id="Name Z to A" name="Nòmine da Z a A"/>
+                <Item id="Path A to Z" name="Percursu da A a Z"/>
+                <Item id="Path Z to A" name="Percursu da Z a A"/>
+                <Item id="Type A to Z" name="Tipu da A a Z"/>
+                <Item id="Type Z to A" name="Tipu da Z a A"/>
+                <Item id="Content Length Ascending" name="Longària de su cuntènnidu crèschende"/>
+                <Item id="Content Length Descending" name="Longària de su cuntènnidu calànde"/>
+                <Item id="Modified Time Ascending" name="Ora de modìfica crèschende"/>
+                <Item id="Modified Time Descending" name="Ora de modìfica calànde"/>
+                <Item id="Windows..." name="Ventanas..."/>
+                <Item id="Recent Window" name="Ventana reghente"/>
+                <Item id="Command Line Arguments..." name="Argumentos de sa riga de cumandu..."/>
+                <Item id="Check for Updates..." name="Controlla si b'at agiornamentos..."/>
+                <Item id="About Neko++" name="Informatziones subra Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

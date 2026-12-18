@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Occitan (Occitan), imported from Notepad++'s
      occitan.xml by packaging/import-npp-localization.py.
-     258 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Occitan" english="Occitan" filename="occitan.xml">
         <Menu>
@@ -265,6 +264,172 @@
                 <Item id="Paste Binary Content" name="Pegar de contengut binari"/>
                 <Item id="Text Direction RTL" name="Tèxt de drecha a esquèrra"/>
                 <Item id="Text Direction LTR" name="Tèxt d'esquèrra a drecha"/>
+                <Item id="Help" name="Ajuda"/>
+                <Item id="Open Containing Folder" name="Dobrir lo dorsièr que lo conten"/>
+                <Item id="Close Multiple Documents" name="Tampar fòrça documents"/>
+                <Item id="Close All but Active Document" name="Tampar totes levat lo document actiu"/>
+                <Item id="Close All but Pinned Documents" name="Tampar totes levat los documents fixats"/>
+                <Item id="Close All Unchanged" name="Tampar totes aqueles que son pas estats modificats"/>
+                <Item id="Begin/End Select in Column Mode" name="Començament/Fin de seleccion en mòde colomna"/>
+                <Item id="Insert" name="Inserir"/>
+                <Item id="Date Time" name="Data e ora"/>
+                <Item id="Date Time (short)" name="Data e ora (corta)"/>
+                <Item id="Date Time (long)" name="Data e ora (longa)"/>
+                <Item id="Date Time (customized)" name="Data e ora (personalizada)"/>
+                <Item id="Copy Current Full File path" name="Copiar lo camin complet del fichièr actiu"/>
+                <Item id="Copy All Filenames" name="Copiar totes los noms de fichièrs"/>
+                <Item id="Copy All File Paths" name="Copiar totes los camins de fichièrs"/>
+                <Item id="Convert Case to" name="Convertir los caractèrs en"/>
+                <Item id="Line Operations" name="Operacions sus las linhas"/>
+                <Item id="Remove Current Line" name="Levar la linha activa"/>
+                <Item id="Remove Duplicate Lines" name="Levar las linhas doblas"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Levar las linhas doblas seguèas"/>
+                <Item id="Reverse Line Order" name="Invertir l'òrdre de las linhas"/>
+                <Item id="Randomize Line Order" name="Mesclar l'òrdre de las linhas"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Triar las linhas alfabeticament, montant, sens comptar las majusculas"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Triar las linhas seguent la lenga locala, montant"/>
+                <Item id="Sort Lines By Length Ascending" name="Triar las linhas per longor, montant"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Triar las linhas alfabeticament, davalant, sens comptar las majusculas"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Triar las linhas seguent la lenga locala, davalant"/>
+                <Item id="Sort Lines By Length Descending" name="Triar las linhas per longor, davalant"/>
+                <Item id="Comment/Uncomment" name="Comentar/Descomentar"/>
+                <Item id="Function Completion from File" name="Complèta las fonccions dempuèi lo fichièr"/>
+                <Item id="Document Completion" name="Complèta lo document"/>
+                <Item id="Function Parameters Previous Hint" name="Paramètres de la fonccion (precedent)"/>
+                <Item id="Function Parameters Next Hint" name="Paramètres de la fonccion (seguent)"/>
+                <Item id="EOL Conversion" name="Conversion de la fin de linha"/>
+                <Item id="Blank Operations" name="Operacions amb lo vueit"/>
+                <Item id="Paste Special" name="Pegar especial"/>
+                <Item id="On Selection" name="Sus la seleccion"/>
+                <Item id="Redact Selection" name="Escurir la seleccion"/>
+                <Item id="Multi-select All" name="Seleccionar tot en mòde multiple"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Ignorar las majusculas e los mots entièrs"/>
+                <Item id="Match Case Only" name="Comptar sonque las majusculas"/>
+                <Item id="Match Case &amp; Whole Word" name="Comptar las majusculas e los mots entièrs"/>
+                <Item id="Multi-select Next" name="Seleccion multipla seguenta"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Anullar la darrièra seleccion multipla aponduda"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Passar l'activa e anar a la seleccion multipla seguenta"/>
+                <Item id="Column Editor: Insert Number..." name="Editor de colomnas: inserir de nombres..."/>
+                <Item id="Read-Only in Neko++" name="Sola lectura dins Neko++"/>
+                <Item id="Read-Only for All Documents" name="Sola lectura per totes los documents"/>
+                <Item id="Clear Read-Only for All Documents" name="Levar la sola lectura de totes los documents"/>
+                <Item id="Motions" name="Movements"/>
+                <Item id="Paragraph Up" name="Paragraf montant"/>
+                <Item id="Paragraph Down" name="Paragraf davalant"/>
+                <Item id="Word Part Left" name="Tròç de mot a esquèrra"/>
+                <Item id="Word Part Right" name="Tròç de mot a drecha"/>
+                <Item id="Transpose Lines" name="Invertir las linhas"/>
+                <Item id="Insert Form Feed" name="Inserir un salt de pagina"/>
+                <Item id="Scroll Line Up" name="Lisar la linha cap amont"/>
+                <Item id="Scroll Line Down" name="Lisar la linha cap aval"/>
+                <Item id="Scroll Page Up" name="Lisar la pagina cap amont"/>
+                <Item id="Scroll Page Down" name="Lisar la pagina cap aval"/>
+                <Item id="Centre the Caret's Line" name="Centrar la linha del cursor"/>
+                <Item id="Find in Projects..." name="Recercar dins los projèctes..."/>
+                <Item id="Copy Result Row" name="Copiar la linha del resultat"/>
+                <Item id="Copy All Results" name="Copiar totes los resultats"/>
+                <Item id="Find in These Results" name="Recercar dins aquestes resultats"/>
+                <Item id="Replace in This Result" name="Remplaçar dins aqueste resultat"/>
+                <Item id="Change History" name="Istòria de las modificacions"/>
+                <Item id="Go to Next Change" name="Anar a la modificacion seguenta"/>
+                <Item id="Go to Previous Change" name="Anar a la modificacion precedenta"/>
+                <Item id="Clear Change History" name="Escafar l'istòria de las modificacions"/>
+                <Item id="Style All Occurrences of Token" name="Aplicar l'estil a totas las ocorréncias del geton"/>
+                <Item id="Style One Token" name="Aplicar l'estil a un geton"/>
+                <Item id="Clear Style" name="Levar l'estil"/>
+                <Item id="Jump Up" name="Sautar amont"/>
+                <Item id="Jump Down" name="Sautar aval"/>
+                <Item id="Copy Styled Text" name="Copiar lo tèxte estilizat"/>
+                <Item id="All Styles" name="Totes los estils"/>
+                <Item id="Bookmark" name="Marca-paginas"/>
+                <Item id="Show Toolbar" name="Mostrar la barra d'aisinas"/>
+                <Item id="Distraction Free Mode" name="Mòde sens distraccion"/>
+                <Item id="View Current File in" name="Veire lo fichièr actiu dins"/>
+                <Item id="Edge" name="Bòrd"/>
+                <Item id="Show Symbol" name="Mostrar lo simbòl"/>
+                <Item id="Show Non-Printing Characters" name="Mostrar los caractèrs que s'estampan pas"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Mostrar los caractèrs de contraròtle e las fins de linha Unicode"/>
+                <Item id="Zoom" name="Ampliacion"/>
+                <Item id="Synchronize Across Views" name="Sincronizar entre las vistas"/>
+                <Item id="Move/Clone Current Document" name="Desplaçar/Duplificar lo document actiu"/>
+                <Item id="Tab" name="Onglet"/>
+                <Item id="First Tab" name="Primièr onglet"/>
+                <Item id="Last Tab" name="Darrièr onglet"/>
+                <Item id="Move to Start" name="Desplaçar al començament"/>
+                <Item id="Move to End" name="Desplaçar a la fin"/>
+                <Item id="Next Tab Layout" name="Disposicion d'onglets seguenta"/>
+                <Item id="Apply Color 1" name="Aplicar la color 1"/>
+                <Item id="Apply Color 2" name="Aplicar la color 2"/>
+                <Item id="Apply Color 3" name="Aplicar la color 3"/>
+                <Item id="Apply Color 4" name="Aplicar la color 4"/>
+                <Item id="Apply Color 5" name="Aplicar la color 5"/>
+                <Item id="Remove Color" name="Levar la color"/>
+                <Item id="Split Vertically" name="Devesir en vertical"/>
+                <Item id="Split Horizontally" name="Devesir en orizontal"/>
+                <Item id="Remove the Split" name="Levar la division"/>
+                <Item id="Rotate Split" name="Girar la division"/>
+                <Item id="Toggle Current Fold" name="Dobrir o tampar lo blòc actiu"/>
+                <Item id="Fold Level" name="Nivèl del blòc"/>
+                <Item id="Unfold Level" name="Dobrir lo nivèl"/>
+                <Item id="Project Panels" name="Panèls de projèctes"/>
+                <Item id="Document List" name="Tièra de documents"/>
+                <Item id="Dock Panels" name="Ancorar los panèls"/>
+                <Item id="Find Results" name="Resultats de recèrca"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sincronizar lo desfilament vertical"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sincronizar lo desfilament orizontal"/>
+                <Item id="Character sets" name="Jòcs de caractèrs"/>
+                <Item id="Arabic" name="Arabi"/>
+                <Item id="Baltic" name="Bàltic"/>
+                <Item id="Celtic" name="Cèltic"/>
+                <Item id="Cyrillic" name="Cirillic"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Euròpa centrala"/>
+                <Item id="Eastern European" name="Euròpa orientala"/>
+                <Item id="Greek" name="Grèc"/>
+                <Item id="Hebrew" name="Ebriu"/>
+                <Item id="North European" name="Euròpa septentrionala"/>
+                <Item id="Thai" name="Tailandés"/>
+                <Item id="Turkish" name="Turc"/>
+                <Item id="Western European" name="Euròpa occidentala"/>
+                <Item id="Vietnamese" name="Vietnamian"/>
+                <Item id="None (Normal Text)" name="Degun (tèxte normal)"/>
+                <Item id="User Defined Language" name="Lengatge definit per l'utilizaire"/>
+                <Item id="Open User Defined Language folder..." name="Dobrir lo dorsièr dels lengatges definits..."/>
+                <Item id="Open Function List folder..." name="Dobrir lo dorsièr de la tièra de fonccions..."/>
+                <Item id="Import a Language File..." name="Importar un fichièr de lengatge..."/>
+                <Item id="Export the Language in Front..." name="Exportar lo lengatge al primièr plan..."/>
+                <Item id="(none installed)" name="(deguna installada)"/>
+                <Item id="Theme" name="Tèma"/>
+                <Item id="Light" name="Clar"/>
+                <Item id="Dark" name="Fosc"/>
+                <Item id="Open Shortcut Mapper..." name="Dobrir la mapa d'acorchis..."/>
+                <Item id="Import Notepad++ Config..." name="Importar la configuracion de Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Exportar los acorchis..."/>
+                <Item id="Export style theme..." name="Exportar lo tèma d'estil..."/>
+                <Item id="Forget Learned Words" name="Oblidar los mots aprenduts"/>
+                <Item id="Save Current Recorded Macro..." name="Salvar la macro enregistrada..."/>
+                <Item id="Delete Macro..." name="Suprimir la macro..."/>
+                <Item id="Delete Run Command..." name="Suprimir la comanda d'execucion..."/>
+                <Item id="Validate shortcuts.xml" name="Validar shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Gerir los ajustons..."/>
+                <Item id="Open Plugins Folder..." name="Dobrir lo dorsièr dels ajustons..."/>
+                <Item id="Reload Plugins" name="Tornar cargar los ajustons"/>
+                <Item id="No Plugins Installed" name="Cap d'ajuston installat"/>
+                <Item id="Sort By" name="Triar per"/>
+                <Item id="Name A to Z" name="Nom de A a Z"/>
+                <Item id="Name Z to A" name="Nom de Z a A"/>
+                <Item id="Path A to Z" name="Camin de A a Z"/>
+                <Item id="Path Z to A" name="Camin de Z a A"/>
+                <Item id="Type A to Z" name="Tipe de A a Z"/>
+                <Item id="Type Z to A" name="Tipe de Z a A"/>
+                <Item id="Content Length Ascending" name="Longor del contengut montanta"/>
+                <Item id="Content Length Descending" name="Longor del contengut davalanta"/>
+                <Item id="Modified Time Ascending" name="Ora de modificacion montanta"/>
+                <Item id="Modified Time Descending" name="Ora de modificacion davalanta"/>
+                <Item id="Windows..." name="Fenèstras..."/>
+                <Item id="Recent Window" name="Fenèstra recenta"/>
+                <Item id="Check for Updates..." name="Verificar las mesas a jorn..."/>
+                <Item id="About Neko++" name="A perpaus de Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

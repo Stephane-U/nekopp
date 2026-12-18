@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Tamil (தமிழ்), imported from Notepad++'s
      tamil.xml by packaging/import-npp-localization.py.
-     372 of 376 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="தமிழ்" english="Tamil" filename="tamil.xml">
         <Menu>
@@ -363,8 +362,6 @@
                 <Item id="Ignore Case &amp; Whole Word" name="எழுத்து வடிவமும் முழுச் சொல்லும் தவிர்"/>
                 <Item id="Match Case &amp; Whole Word" name="எழுத்து வடிவமும் முழுச் சொல்லும் பொருந்த வேண்டும்"/>
                 <Item id="Multi-select Next" name="அடுத்த பல தேர்வு"/>
-                <Item id="Ignore Case &amp; Whole Word" name="எழுத்து வடிவமும் முழுச் சொல்லும் தவிர்"/>
-                <Item id="Match Case &amp; Whole Word" name="எழுத்து வடிவமும் முழுச் சொல்லும் பொருந்த வேண்டும்"/>
                 <Item id="Skip Current &amp; Go to Next Multi-select" name="தற்போதையதைத் தவிர்த்து அடுத்ததற்குச் செல்"/>
                 <Item id="Column Editor: Insert Number..." name="நிரல் திருத்தி: எண்களைச் செருகு..."/>
                 <Item id="Read-Only in Neko++" name="Neko++ இல் படிக்க மட்டும்"/>

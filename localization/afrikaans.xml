@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Afrikaans (Afrikaans), imported from Notepad++'s
      afrikaans.xml by packaging/import-npp-localization.py.
-     158 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Afrikaans" english="Afrikaans" filename="afrikaans.xml">
         <Menu>
@@ -19,7 +18,7 @@
                 <Item id="Plugins" name="Inkoppeling"/>
                 <Item id="Window" name="Venster"/>
                 <Item id="New" name="Nuwe"/>
-                <Item id="Open..." name="Maak Oop"/>
+                <Item id="Open..." name="Maak Oop..."/>
                 <Item id="Save" name="Berg"/>
                 <Item id="Save As..." name="Berg As.."/>
                 <Item id="Save All" name="Berg Als"/>
@@ -55,8 +54,8 @@
                 <Item id="Find Next" name="Vind Volgende"/>
                 <Item id="Find Previous" name="Vind Vorige"/>
                 <Item id="Replace..." name="Vervang..."/>
-                <Item id="Find in Files..." name="Vind Binne Leêrs"/>
-                <Item id="Replace in Files..." name="Vervang in leêrs"/>
+                <Item id="Find in Files..." name="Vind Binne Leêrs..."/>
+                <Item id="Replace in Files..." name="Vervang in leêrs..."/>
                 <Item id="Incremental Search" name="Vergrootte Soek..."/>
                 <Item id="Go to..." name="Gaan na lyn..."/>
                 <Item id="Toggle Bookmark" name="Maak/Verwyder Boekmerk"/>
@@ -85,7 +84,7 @@
                 <Item id="Stop Recording" name="Eindig Opneem"/>
                 <Item id="Playback" name="Terugspeel"/>
                 <Item id="Run a Macro Multiple Times..." name="Loop 'n makro baie kere..."/>
-                <Item id="Run..." name="Loop"/>
+                <Item id="Run..." name="Loop..."/>
                 <Item id="ANSI" name="Enkodeer in ANSI"/>
                 <Item id="Clear 1st Style" name="Wis 1st styl"/>
                 <Item id="Clear 2nd Style" name="Wis 2nd styl"/>
@@ -165,6 +164,263 @@
                 <Item id="Custom Backup Directory" name="Gebruikers eie Rugsteen lokasie"/>
                 <Item id="Text Direction RTL" name="Teksrigting RNL"/>
                 <Item id="Text Direction LTR" name="Teksigting LNR"/>
+                <Item id="Tools" name="Gereedskap"/>
+                <Item id="Help" name="Hulp"/>
+                <Item id="Open Containing Folder" name="Maak inhoudgids oop"/>
+                <Item id="Folder as Workspace" name="Gids as werkruimte"/>
+                <Item id="Open in Default Viewer" name="Maak oop in verstekkyker"/>
+                <Item id="Open Folder as Workspace..." name="Maak gids as werkruimte oop..."/>
+                <Item id="Close Multiple Documents" name="Maak verskeie dokumente toe"/>
+                <Item id="Close All but Active Document" name="Maak alles toe behalwe die aktiewe dokument"/>
+                <Item id="Close All but Pinned Documents" name="Maak alles toe behalwe vasgepen dokumente"/>
+                <Item id="Close All to the Left" name="Maak alles links toe"/>
+                <Item id="Close All to the Right" name="Maak alles regs toe"/>
+                <Item id="Close All Unchanged" name="Maak alle onveranderdes toe"/>
+                <Item id="Begin/End Select" name="Begin/eindig seleksie"/>
+                <Item id="Begin/End Select in Column Mode" name="Begin/eindig seleksie in kolommodus"/>
+                <Item id="Insert" name="Voeg in"/>
+                <Item id="Date Time" name="Datum en tyd"/>
+                <Item id="Date Time (short)" name="Datum en tyd (kort)"/>
+                <Item id="Date Time (long)" name="Datum en tyd (lank)"/>
+                <Item id="Date Time (customized)" name="Datum en tyd (eie formaat)"/>
+                <Item id="Copy to Clipboard" name="Kopieer na knipbord"/>
+                <Item id="Copy Current Full File path" name="Kopieer volle pad van huidige leêr"/>
+                <Item id="Copy All Filenames" name="Kopieer alle leêrname"/>
+                <Item id="Copy All File Paths" name="Kopieer alle leêrpaaie"/>
+                <Item id="Indent" name="Inspring"/>
+                <Item id="Convert Case to" name="Verander lettersaak na"/>
+                <Item id="Proper Case" name="Elke woord met hoofletter"/>
+                <Item id="Proper Case (blend)" name="Elke woord met hoofletter (gemeng)"/>
+                <Item id="Sentence case" name="Eerste letter van sin hoofletter"/>
+                <Item id="Sentence case (blend)" name="Eerste letter van sin hoofletter (gemeng)"/>
+                <Item id="Line Operations" name="Lynbewerkings"/>
+                <Item id="Remove Current Line" name="Verwyder huidige lyn"/>
+                <Item id="Remove Duplicate Lines" name="Verwyder duplikaatlyne"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Verwyder opeenvolgende duplikaatlyne"/>
+                <Item id="Remove Empty Lines" name="Verwyder leë lyne"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Verwyder leë lyne (met spasiekarakters)"/>
+                <Item id="Insert Blank Line Above Current" name="Voeg leë lyn bo die huidige in"/>
+                <Item id="Insert Blank Line Below Current" name="Voeg leë lyn onder die huidige in"/>
+                <Item id="Reverse Line Order" name="Keer lynorde om"/>
+                <Item id="Randomize Line Order" name="Rangskik lyne lukraak"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Sorteer lyne leksikografies stygend"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Sorteer lyne leksikografies stygend, ignoreer lettersaak"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Sorteer lyne in taalgebiedorde stygend"/>
+                <Item id="Sort Lines As Integers Ascending" name="Sorteer lyne as heelgetalle stygend"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Sorteer lyne as desimale (komma) stygend"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Sorteer lyne as desimale (punt) stygend"/>
+                <Item id="Sort Lines By Length Ascending" name="Sorteer lyne volgens lengte stygend"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Sorteer lyne leksikografies dalend"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Sorteer lyne leksikografies dalend, ignoreer lettersaak"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Sorteer lyne in taalgebiedorde dalend"/>
+                <Item id="Sort Lines As Integers Descending" name="Sorteer lyne as heelgetalle dalend"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Sorteer lyne as desimale (komma) dalend"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Sorteer lyne as desimale (punt) dalend"/>
+                <Item id="Sort Lines By Length Descending" name="Sorteer lyne volgens lengte dalend"/>
+                <Item id="Comment/Uncomment" name="Kommentarieer/ontkommentarieer"/>
+                <Item id="Block Uncomment" name="Ontkommentarieer blok"/>
+                <Item id="Auto-Completion" name="Outovoltooiing"/>
+                <Item id="Function Completion from File" name="Funksievoltooiing uit leêr"/>
+                <Item id="Document Completion" name="Dokumentvoltooiing"/>
+                <Item id="Function Parameters Previous Hint" name="Vorige leidraad vir funksieparameters"/>
+                <Item id="Function Parameters Next Hint" name="Volgende leidraad vir funksieparameters"/>
+                <Item id="Path Completion" name="Padvoltooiing"/>
+                <Item id="EOL Conversion" name="Omskakeling van lynending"/>
+                <Item id="Blank Operations" name="Spasiebewerkings"/>
+                <Item id="Trim Leading Space" name="Verwyder voorste spasies"/>
+                <Item id="Trim Leading and Trailing Space" name="Verwyder voorste en agterste spasies"/>
+                <Item id="EOL to Space" name="Lynending na spasie"/>
+                <Item id="Trim both and EOL to Space" name="Verwyder beide en lynending na spasie"/>
+                <Item id="TAB to Space" name="TAB na spasie"/>
+                <Item id="Space to TAB (All)" name="Spasie na TAB (alles)"/>
+                <Item id="Space to TAB (Leading)" name="Spasie na TAB (voorste)"/>
+                <Item id="Paste Special" name="Plak spesiaal"/>
+                <Item id="Paste HTML Content" name="Plak HTML-inhoud"/>
+                <Item id="Copy Binary Content" name="Kopieer binariese inhoud"/>
+                <Item id="Cut Binary Content" name="Sny binariese inhoud"/>
+                <Item id="Paste Binary Content" name="Plak binariese inhoud"/>
+                <Item id="On Selection" name="Op seleksie"/>
+                <Item id="Open File" name="Maak leêr oop"/>
+                <Item id="Open Containing Folder in Explorer" name="Maak inhoudgids in Verkenner oop"/>
+                <Item id="Redact Selection" name="Verberg seleksie"/>
+                <Item id="Search on Internet" name="Soek op die internet"/>
+                <Item id="Change Search Engine..." name="Verander soekenjin..."/>
+                <Item id="Multi-select All" name="Kies alles met veelkeuse"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Ignoreer lettersaak en hele woord"/>
+                <Item id="Match Case Only" name="Slegs lettersaak"/>
+                <Item id="Match Case &amp; Whole Word" name="Lettersaak en hele woord"/>
+                <Item id="Multi-select Next" name="Volgende met veelkeuse"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Ontdoen die jongste veelkeuse"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Slaan huidige oor en gaan na volgende veelkeuse"/>
+                <Item id="Column Mode..." name="Kolommodus..."/>
+                <Item id="Column Editor: Insert Number..." name="Kolomredigeerder: voeg nommer in..."/>
+                <Item id="Character Panel" name="Karakterpaneel"/>
+                <Item id="Clipboard History" name="Knipbordgeskiedenis"/>
+                <Item id="Read-Only in Neko++" name="Leesalleen in Neko++"/>
+                <Item id="Read-Only for All Documents" name="Leesalleen vir alle dokumente"/>
+                <Item id="Clear Read-Only for All Documents" name="Verwyder leesalleen vir alle dokumente"/>
+                <Item id="Motions" name="Bewegings"/>
+                <Item id="Paragraph Up" name="Paragraaf op"/>
+                <Item id="Paragraph Down" name="Paragraaf af"/>
+                <Item id="Word Part Left" name="Woorddeel links"/>
+                <Item id="Word Part Right" name="Woorddeel regs"/>
+                <Item id="Transpose Lines" name="Verwissel lyne"/>
+                <Item id="Insert Form Feed" name="Voeg bladsyvoeding in"/>
+                <Item id="Scroll Line Up" name="Rol een lyn op"/>
+                <Item id="Scroll Line Down" name="Rol een lyn af"/>
+                <Item id="Scroll Page Up" name="Rol een bladsy op"/>
+                <Item id="Scroll Page Down" name="Rol een bladsy af"/>
+                <Item id="Centre the Caret's Line" name="Sentreer die kursor se lyn"/>
+                <Item id="Find in Projects..." name="Vind in projekte..."/>
+                <Item id="Select and Find Next" name="Kies en vind volgende"/>
+                <Item id="Select and Find Previous" name="Kies en vind vorige"/>
+                <Item id="Search Results Window" name="Soekresultatevenster"/>
+                <Item id="Next Search Result" name="Volgende soekresultaat"/>
+                <Item id="Previous Search Result" name="Vorige soekresultaat"/>
+                <Item id="Copy Result Row" name="Kopieer resultaatry"/>
+                <Item id="Copy All Results" name="Kopieer alle resultate"/>
+                <Item id="Find in These Results" name="Vind in hierdie resultate"/>
+                <Item id="Replace in This Result" name="Vervang in hierdie resultaat"/>
+                <Item id="Select All In-between {} [] or ()" name="Kies alles tussen {} [] of ()"/>
+                <Item id="Mark..." name="Merk..."/>
+                <Item id="Change History" name="Wysigingsgeskiedenis"/>
+                <Item id="Go to Next Change" name="Gaan na volgende wysiging"/>
+                <Item id="Go to Previous Change" name="Gaan na vorige wysiging"/>
+                <Item id="Clear Change History" name="Vee wysigingsgeskiedenis uit"/>
+                <Item id="Style All Occurrences of Token" name="Stileer alle voorkomste van die teken"/>
+                <Item id="1st Style" name="1ste styl"/>
+                <Item id="2nd Style" name="2de styl"/>
+                <Item id="3rd Style" name="3de styl"/>
+                <Item id="4th Style" name="4de styl"/>
+                <Item id="5th Style" name="5de styl"/>
+                <Item id="Style One Token" name="Stileer een teken"/>
+                <Item id="Clear Style" name="Wis styl"/>
+                <Item id="Jump Up" name="Spring op"/>
+                <Item id="Find Mark Style" name="Vind merkstyl"/>
+                <Item id="Jump Down" name="Spring af"/>
+                <Item id="Copy Styled Text" name="Kopieer gestileerde teks"/>
+                <Item id="All Styles" name="Alle style"/>
+                <Item id="Bookmark" name="Boekmerk"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Verwyder lyne sonder boekmerk"/>
+                <Item id="Inverse Bookmarks" name="Keer boekmerke om"/>
+                <Item id="Find characters in range..." name="Vind karakters in reeks..."/>
+                <Item id="Show Toolbar" name="Wys nutsbalk"/>
+                <Item id="View Current File in" name="Bekyk huidige leêr in"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="Wys simbool"/>
+                <Item id="Show Non-Printing Characters" name="Wys nie-drukbare karakters"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Wys beheertekens en Unicode-lynending"/>
+                <Item id="Zoom" name="Zoem"/>
+                <Item id="Synchronize Across Views" name="Sinchroniseer oor sigte"/>
+                <Item id="Move/Clone Current Document" name="Skuif/kloon huidige dokument"/>
+                <Item id="Tab" name="Oortjie"/>
+                <Item id="1st Tab" name="1ste oortjie"/>
+                <Item id="2nd Tab" name="2de oortjie"/>
+                <Item id="3rd Tab" name="3de oortjie"/>
+                <Item id="4th Tab" name="4de oortjie"/>
+                <Item id="5th Tab" name="5de oortjie"/>
+                <Item id="6th Tab" name="6de oortjie"/>
+                <Item id="7th Tab" name="7de oortjie"/>
+                <Item id="8th Tab" name="8ste oortjie"/>
+                <Item id="9th Tab" name="9de oortjie"/>
+                <Item id="First Tab" name="Eerste oortjie"/>
+                <Item id="Last Tab" name="Laaste oortjie"/>
+                <Item id="Next Tab" name="Volgende oortjie"/>
+                <Item id="Previous Tab" name="Vorige oortjie"/>
+                <Item id="Move to Start" name="Skuif na begin"/>
+                <Item id="Move to End" name="Skuif na einde"/>
+                <Item id="Move Tab Forward" name="Skuif oortjie vorentoe"/>
+                <Item id="Move Tab Backward" name="Skuif oortjie agtertoe"/>
+                <Item id="Next Tab Layout" name="Volgende oortjie-uitleg"/>
+                <Item id="Apply Color 1" name="Pas kleur 1 toe"/>
+                <Item id="Apply Color 2" name="Pas kleur 2 toe"/>
+                <Item id="Apply Color 3" name="Pas kleur 3 toe"/>
+                <Item id="Apply Color 4" name="Pas kleur 4 toe"/>
+                <Item id="Apply Color 5" name="Pas kleur 5 toe"/>
+                <Item id="Remove Color" name="Verwyder kleur"/>
+                <Item id="Split Vertically" name="Verdeel vertikaal"/>
+                <Item id="Split Horizontally" name="Verdeel horisontaal"/>
+                <Item id="Remove the Split" name="Verwyder die verdeling"/>
+                <Item id="Rotate Split" name="Roteer verdeling"/>
+                <Item id="Toggle Current Fold" name="Wissel huidige vou"/>
+                <Item id="Fold Level" name="Vouvlak"/>
+                <Item id="Unfold Level" name="Ontvouvlak"/>
+                <Item id="Summary..." name="Opsomming..."/>
+                <Item id="Project Panels" name="Projekpanele"/>
+                <Item id="Project Panel 1" name="Projekpaneel 1"/>
+                <Item id="Project Panel 2" name="Projekpaneel 2"/>
+                <Item id="Project Panel 3" name="Projekpaneel 3"/>
+                <Item id="Document Map" name="Dokumentkaart"/>
+                <Item id="Document List" name="Dokumentlys"/>
+                <Item id="Function List" name="Funksielys"/>
+                <Item id="Dock Panels" name="Vasmeer panele"/>
+                <Item id="Find Results" name="Soekresultate"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sinchroniseer vertikale rol"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sinchroniseer horisontale rol"/>
+                <Item id="Monitoring (tail -f)" name="Monitering (tail -f)"/>
+                <Item id="Character sets" name="Karakterstelle"/>
+                <Item id="Arabic" name="Arabies"/>
+                <Item id="Baltic" name="Balties"/>
+                <Item id="Celtic" name="Kelties"/>
+                <Item id="Cyrillic" name="Cyrillies"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Sentraal-Europies"/>
+                <Item id="Eastern European" name="Oos-Europies"/>
+                <Item id="Greek" name="Grieks"/>
+                <Item id="Hebrew" name="Hebreeus"/>
+                <Item id="North European" name="Noord-Europies"/>
+                <Item id="Thai" name="Thai"/>
+                <Item id="Turkish" name="Turks"/>
+                <Item id="Western European" name="Wes-Europies"/>
+                <Item id="Vietnamese" name="Viëtnamees"/>
+                <Item id="None (Normal Text)" name="Geen (normale teks)"/>
+                <Item id="User Defined Language" name="Gebruiker-gedefinieerde taal"/>
+                <Item id="Define your language..." name="Definieer jou taal..."/>
+                <Item id="Open User Defined Language folder..." name="Maak gids vir gebruiker-gedefinieerde taal oop..."/>
+                <Item id="Open Function List folder..." name="Maak gids vir funksielys oop..."/>
+                <Item id="Import a Language File..." name="Voer 'n taalêer in..."/>
+                <Item id="Export the Language in Front..." name="Voer die taal vooraan uit..."/>
+                <Item id="User-Defined" name="Gebruiker-gedefinieerd"/>
+                <Item id="(none installed)" name="(geen geïnstalleer nie)"/>
+                <Item id="Theme" name="Tema"/>
+                <Item id="Light" name="Lig"/>
+                <Item id="Dark" name="Donker"/>
+                <Item id="Open Shortcut Mapper..." name="Maak kortpadtoewyser oop..."/>
+                <Item id="Import Notepad++ Config..." name="Voer Notepad++-konfigurasie in..."/>
+                <Item id="Export Shortcuts..." name="Voer kortpaaie uit..."/>
+                <Item id="Import" name="Voer in"/>
+                <Item id="Import plugin(s)..." name="Voer inprop(pe) in..."/>
+                <Item id="Import style theme(s)..." name="Voer styltemas in..."/>
+                <Item id="Export style theme..." name="Voer stiltema uit..."/>
+                <Item id="Forget Learned Words" name="Vergeet aangeleerde woorde"/>
+                <Item id="Edit Popup ContextMenu" name="Wysig opspring-kontekskieslys"/>
+                <Item id="Generate..." name="Genereer..."/>
+                <Item id="Generate from files..." name="Genereer uit leêrs..."/>
+                <Item id="Generate from selection into clipboard" name="Genereer uit seleksie na knipbord"/>
+                <Item id="Save Current Recorded Macro..." name="Berg huidige opgeneemde makro..."/>
+                <Item id="Delete Macro..." name="Verwyder makro..."/>
+                <Item id="Delete Run Command..." name="Verwyder loopopdrag..."/>
+                <Item id="Validate shortcuts.xml" name="Valideer shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Bestuur inproppe..."/>
+                <Item id="Open Plugins Folder..." name="Maak inpropmap oop..."/>
+                <Item id="Reload Plugins" name="Herlaai inproppe"/>
+                <Item id="No Plugins Installed" name="Geen inproppe geïnstalleer nie"/>
+                <Item id="Sort By" name="Sorteer volgens"/>
+                <Item id="Name A to Z" name="Naam A tot Z"/>
+                <Item id="Name Z to A" name="Naam Z tot A"/>
+                <Item id="Path A to Z" name="Pad A tot Z"/>
+                <Item id="Path Z to A" name="Pad Z tot A"/>
+                <Item id="Type A to Z" name="Tipe A tot Z"/>
+                <Item id="Type Z to A" name="Tipe Z tot A"/>
+                <Item id="Content Length Ascending" name="Inhoudlengte stygend"/>
+                <Item id="Content Length Descending" name="Inhoudlengte dalend"/>
+                <Item id="Modified Time Ascending" name="Wysigingstyd stygend"/>
+                <Item id="Modified Time Descending" name="Wysigingstyd dalend"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Onlangse venster"/>
+                <Item id="Command Line Arguments..." name="Opdragreël-argumente..."/>
+                <Item id="Check for Updates..." name="Kyk vir opdaterings..."/>
+                <Item id="About Neko++" name="Aangaande Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

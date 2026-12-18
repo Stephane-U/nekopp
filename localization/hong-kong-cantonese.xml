@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Hong Kong Cantonese (香港廣東話), imported from Notepad++'s
      hongKongCantonese.xml by packaging/import-npp-localization.py.
-     331 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="香港廣東話" english="Hong Kong Cantonese" filename="hong-kong-cantonese.xml">
         <Menu>
@@ -15,13 +14,13 @@
                 <Item id="Language" name="語言(L)"/>
                 <Item id="Settings" name="設定(T)"/>
                 <Item id="Tools" name="架撐(O)"/>
-                <Item id="Macro" name="Macro"/>
+                <Item id="Macro" name="巨集"/>
                 <Item id="Run" name="執行(R)"/>
                 <Item id="Plugins" name="外掛(P)"/>
                 <Item id="Window" name="視窗(W)"/>
                 <Item id="New" name="開新(N)"/>
                 <Item id="Open..." name="打開舊檔(O)..."/>
-                <Item id="Save" name="Save"/>
+                <Item id="Save" name="儲存"/>
                 <Item id="Save As..." name="Save 做新檔案..."/>
                 <Item id="Save All" name="Save 晒所有檔案"/>
                 <Item id="Close" name="閂埋呢個檔案(C)"/>
@@ -113,19 +112,19 @@
                 <Item id="Debug Info..." name="除錯資訊 (debug info)..."/>
                 <Item id="Command Line Arguments..." name="Command line 參數..."/>
                 <Item id="1st Style" name="風格標記 1"/>
-                <Item id="1st Tab" name="1st"/>
+                <Item id="1st Tab" name="第 1 個分頁"/>
                 <Item id="2nd Style" name="風格標記 2"/>
-                <Item id="2nd Tab" name="2nd"/>
+                <Item id="2nd Tab" name="第 2 個分頁"/>
                 <Item id="3rd Style" name="風格標記 3"/>
-                <Item id="3rd Tab" name="3rd"/>
+                <Item id="3rd Tab" name="第 3 個分頁"/>
                 <Item id="4th Style" name="風格標記 4"/>
-                <Item id="4th Tab" name="4th"/>
+                <Item id="4th Tab" name="第 4 個分頁"/>
                 <Item id="5th Style" name="風格標記 5"/>
-                <Item id="5th Tab" name="5th"/>
-                <Item id="6th Tab" name="6th"/>
-                <Item id="7th Tab" name="7th"/>
-                <Item id="8th Tab" name="8th"/>
-                <Item id="9th Tab" name="9th"/>
+                <Item id="5th Tab" name="第 5 個分頁"/>
+                <Item id="6th Tab" name="第 6 個分頁"/>
+                <Item id="7th Tab" name="第 7 個分頁"/>
+                <Item id="8th Tab" name="第 8 個分頁"/>
+                <Item id="9th Tab" name="第 9 個分頁"/>
                 <Item id="All Styles" name="所有風格標記"/>
                 <Item id="Apply Color 1" name="加顏色 1"/>
                 <Item id="Apply Color 2" name="加顏色 2"/>
@@ -338,6 +337,118 @@
                 <Item id="Cyan" name="青藍色"/>
                 <Item id="Olive" name="橄欖綠"/>
                 <Item id="Customized" name="自訂"/>
+                <Item id="Help" name="幫手"/>
+                <Item id="Open Containing Folder" name="打開所屬資料夾"/>
+                <Item id="Close Multiple Documents" name="一次過閂多個文件"/>
+                <Item id="Close All but Active Document" name="除咗使用中嗰份，閂晒其它文件"/>
+                <Item id="Insert" name="插入"/>
+                <Item id="Date Time" name="日期時間"/>
+                <Item id="Copy Current Full File path" name="抄低目前檔案嘅完整路徑"/>
+                <Item id="Convert Case to" name="轉做大細楷"/>
+                <Item id="Line Operations" name="整行操作"/>
+                <Item id="Remove Current Line" name="剷走呢行"/>
+                <Item id="Sort Lines By Length Ascending" name="按長短排（由短至長）"/>
+                <Item id="Sort Lines By Length Descending" name="按長短排（由長至短）"/>
+                <Item id="Comment/Uncomment" name="加註解/取消註解"/>
+                <Item id="Function Completion from File" name="由檔案自動完成函數"/>
+                <Item id="Document Completion" name="自動完成文件入面嘅字詞"/>
+                <Item id="EOL Conversion" name="換行符號轉換"/>
+                <Item id="Blank Operations" name="空白字元處理"/>
+                <Item id="Paste Special" name="特別貼上"/>
+                <Item id="On Selection" name="喺揀選範圍內"/>
+                <Item id="Redact Selection" name="遮蔽揀咗嘅內容"/>
+                <Item id="Multi-select All" name="多重選取全部"/>
+                <Item id="Ignore Case &amp; Whole Word" name="唔分大細楷、要完整單字"/>
+                <Item id="Match Case &amp; Whole Word" name="分大細楷、要完整單字"/>
+                <Item id="Multi-select Next" name="多重選取下一個"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="略過呢個，跳去下個多重選取"/>
+                <Item id="Column Editor: Insert Number..." name="欄位編輯器：插入數字..."/>
+                <Item id="Read-Only in Neko++" name="喺 Neko++ 度設為唯讀"/>
+                <Item id="Motions" name="移動指令"/>
+                <Item id="Paragraph Up" name="移去上一個段落"/>
+                <Item id="Paragraph Down" name="移去下一個段落"/>
+                <Item id="Word Part Left" name="左移一個詞節"/>
+                <Item id="Word Part Right" name="右移一個詞節"/>
+                <Item id="Transpose Lines" name="兩行對調"/>
+                <Item id="Insert Form Feed" name="插入換頁符"/>
+                <Item id="Scroll Line Up" name="向上一行捲動"/>
+                <Item id="Scroll Line Down" name="向下一行捲動"/>
+                <Item id="Scroll Page Up" name="向上一頁捲動"/>
+                <Item id="Scroll Page Down" name="向下一頁捲動"/>
+                <Item id="Centre the Caret's Line" name="將游標所在行擺喺中間"/>
+                <Item id="Find in Projects..." name="喺專案入面搵..."/>
+                <Item id="Copy Result Row" name="抄低呢行結果"/>
+                <Item id="Copy All Results" name="抄晒全部結果"/>
+                <Item id="Find in These Results" name="喺呢啲結果入面搵"/>
+                <Item id="Replace in This Result" name="喺呢個結果入面取代"/>
+                <Item id="Style One Token" name="標記單一個字詞"/>
+                <Item id="Clear Style" name="清除標記樣式"/>
+                <Item id="Jump Up" name="向上跳"/>
+                <Item id="Jump Down" name="向下跳"/>
+                <Item id="Copy Styled Text" name="抄低已標記嘅文字"/>
+                <Item id="Bookmark" name="書籤"/>
+                <Item id="Show Toolbar" name="顯示工具列"/>
+                <Item id="View Current File in" name="用邊個程式睇目前檔案"/>
+                <Item id="Show Symbol" name="顯示符號"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="顯示控制字元同 Unicode 換行符"/>
+                <Item id="Zoom" name="縮放"/>
+                <Item id="Synchronize Across Views" name="跨視窗同步"/>
+                <Item id="Move/Clone Current Document" name="搬/複製目前文件"/>
+                <Item id="Next Tab Layout" name="下一個分頁版面"/>
+                <Item id="Split Vertically" name="左右分割視窗"/>
+                <Item id="Split Horizontally" name="上下分割視窗"/>
+                <Item id="Remove the Split" name="取消分割視窗"/>
+                <Item id="Rotate Split" name="調轉分割方向"/>
+                <Item id="Toggle Current Fold" name="摺埋/展開目前層級"/>
+                <Item id="Fold Level" name="摺埋指定層級"/>
+                <Item id="Unfold Level" name="展開指定層級"/>
+                <Item id="Project Panels" name="專案面板"/>
+                <Item id="Project Panel 1" name="專案面板 1"/>
+                <Item id="Project Panel 2" name="專案面板 2"/>
+                <Item id="Project Panel 3" name="專案面板 3"/>
+                <Item id="Dock Panels" name="面板停靠"/>
+                <Item id="Find Results" name="搵嘢結果"/>
+                <Item id="Synchronize Vertical Scrolling" name="垂直捲動同步"/>
+                <Item id="Synchronize Horizontal Scrolling" name="水平捲動同步"/>
+                <Item id="Character sets" name="字元集"/>
+                <Item id="Arabic" name="阿拉伯文"/>
+                <Item id="Baltic" name="波羅的海文"/>
+                <Item id="Celtic" name="凱爾特文"/>
+                <Item id="Cyrillic" name="西里爾文"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="中歐語系"/>
+                <Item id="Eastern European" name="東歐語系"/>
+                <Item id="Greek" name="希臘文"/>
+                <Item id="Hebrew" name="希伯來文"/>
+                <Item id="North European" name="北歐語系"/>
+                <Item id="Thai" name="泰文"/>
+                <Item id="Turkish" name="土耳其文"/>
+                <Item id="Western European" name="西歐語系"/>
+                <Item id="Vietnamese" name="越南文"/>
+                <Item id="User Defined Language" name="自訂程式語言"/>
+                <Item id="Open Function List folder..." name="打開函數清單資料夾..."/>
+                <Item id="Import a Language File..." name="匯入程式語言檔案..."/>
+                <Item id="Export the Language in Front..." name="匯出目前嘅程式語言..."/>
+                <Item id="(none installed)" name="（一個都未裝）"/>
+                <Item id="Theme" name="主題"/>
+                <Item id="Light" name="淺色"/>
+                <Item id="Dark" name="深色"/>
+                <Item id="Open Shortcut Mapper..." name="打開快捷鍵一覽..."/>
+                <Item id="Import Notepad++ Config..." name="匯入 Notepad++ 設定..."/>
+                <Item id="Export Shortcuts..." name="匯出快捷鍵..."/>
+                <Item id="Export style theme..." name="匯出外觀主題..."/>
+                <Item id="Forget Learned Words" name="清除學過嘅字詞"/>
+                <Item id="Save Current Recorded Macro..." name="Save 低啱啱錄製嘅巨集..."/>
+                <Item id="Delete Macro..." name="刪除巨集..."/>
+                <Item id="Delete Run Command..." name="刪除執行指令..."/>
+                <Item id="Validate shortcuts.xml" name="檢查 shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="管理外掛..."/>
+                <Item id="Reload Plugins" name="重新載入外掛"/>
+                <Item id="No Plugins Installed" name="未裝任何外掛"/>
+                <Item id="Sort By" name="排序方式"/>
+                <Item id="Recent Window" name="最近開過嘅視窗"/>
+                <Item id="Check for Updates..." name="檢查有冇更新..."/>
+                <Item id="About Neko++" name="關於 Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

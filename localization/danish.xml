@@ -523,7 +523,6 @@
                 <Item id="Panel Transition" name="Panelovergang"/>
                 <Item id="Fade" name="Udtone"/>
                 <Item id="Slide" name="Glidning"/>
-                <Item id="Zoom" name="Zoom"/>
                 <Item id="Visual Effects" name="Visuelle effekter"/>
                 <Item id="Window Opacity" name="Vinduesgennemsigtighed"/>
                 <Item id="Panel Shadows" name="Panelskygger"/>

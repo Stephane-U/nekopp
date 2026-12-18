@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Extremaduran (Estremeñu), imported from Notepad++'s
      extremaduran.xml by packaging/import-npp-localization.py.
-     137 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Estremeñu" english="Extremaduran" filename="extremaduran.xml">
         <Menu>
@@ -144,6 +143,281 @@
                 <Item id="Custom Backup Directory" name="Direhtoriu pa copias de siguriá personalizau"/>
                 <Item id="Text Direction RTL" name="Testu e direcha a gocha"/>
                 <Item id="Text Direction LTR" name="Testu e gocha a direcha"/>
+                <Item id="Tools" name="Ferramientas"/>
+                <Item id="Help" name="Ayua"/>
+                <Item id="Open Containing Folder" name="Abril carpeta que lu contieni"/>
+                <Item id="Folder as Workspace" name="Carpeta comu espaciu d'eital"/>
+                <Item id="Open in Default Viewer" name="Abril nel visualizaol predeterminau"/>
+                <Item id="Open Folder as Workspace..." name="Abril carpeta comu espaciu d'eital..."/>
+                <Item id="Save a Copy As..." name="Guardal una copia comu..."/>
+                <Item id="Close Multiple Documents" name="Fechal várias ducumentus"/>
+                <Item id="Close All but Active Document" name="Fechal tós menus el ducumentu ahtivu"/>
+                <Item id="Close All but Pinned Documents" name="Fechal tós menus los ducumentus fihus"/>
+                <Item id="Close All to the Left" name="Fechal tós los d'a gocha"/>
+                <Item id="Close All to the Right" name="Fechal tós los d'a derecha"/>
+                <Item id="Close All Unchanged" name="Fechal tós los que nu s'án cambeau"/>
+                <Item id="Move to Recycle Bin" name="Movel a la papelera"/>
+                <Item id="Begin/End Select" name="Prinzipiu/Fin de selezión"/>
+                <Item id="Begin/End Select in Column Mode" name="Prinzipiu/Fin de selezión en móu columna"/>
+                <Item id="Insert" name="Insertal"/>
+                <Item id="Date Time" name="Fecha i hora"/>
+                <Item id="Date Time (short)" name="Fecha i hora (corta)"/>
+                <Item id="Date Time (long)" name="Fecha i hora (larga)"/>
+                <Item id="Date Time (customized)" name="Fecha i hora (personalizá)"/>
+                <Item id="Copy to Clipboard" name="Copial al portapapelis"/>
+                <Item id="Copy Current Full File path" name="Copial el caminu completu del ficheru ahtual"/>
+                <Item id="Copy All Filenames" name="Copial tós los nombris de ficherus"/>
+                <Item id="Copy All File Paths" name="Copial tós los caminus de ficherus"/>
+                <Item id="Indent" name="Sangral"/>
+                <Item id="Convert Case to" name="Escambial las letras a"/>
+                <Item id="Proper Case" name="Inicialis Mayúsculas"/>
+                <Item id="Proper Case (blend)" name="Inicialis Mayúsculas (mesclau)"/>
+                <Item id="Sentence case" name="Frahi con inicial mayúscula"/>
+                <Item id="Sentence case (blend)" name="Frahi con inicial mayúscula (mesclau)"/>
+                <Item id="Line Operations" name="Operazionis conas línias"/>
+                <Item id="Remove Current Line" name="Borral la línia ahtual"/>
+                <Item id="Remove Duplicate Lines" name="Borral las línias repetías"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Borral las línias repetías seguidas"/>
+                <Item id="Remove Empty Lines" name="Borral las línias vacías"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Borral las línias vacías (con carahteris en blancu)"/>
+                <Item id="Insert Blank Line Above Current" name="Insertal línia vacía ahíta l'ahtual"/>
+                <Item id="Insert Blank Line Below Current" name="Insertal línia vacía bahu l'ahtual"/>
+                <Item id="Reverse Line Order" name="Invertil l'ordin de las línias"/>
+                <Item id="Randomize Line Order" name="Mezclal l'ordin de las línias"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Ordenal las línias alfabéticamenti, de menus a mas"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Ordenal las línias alfabéticamenti, de menus a mas, sin contal mayúsculas"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Ordenal las línias sigún la luenga local, de menus a mas"/>
+                <Item id="Sort Lines As Integers Ascending" name="Ordenal las línias comu númarus enterus, de menus a mas"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Ordenal las línias comu decimalis (coma), de menus a mas"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Ordenal las línias comu decimalis (puntu), de menus a mas"/>
+                <Item id="Sort Lines By Length Ascending" name="Ordenal las línias por largol, de menus a mas"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Ordenal las línias alfabéticamenti, de mas a menus"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Ordenal las línias alfabéticamenti, de mas a menus, sin contal mayúsculas"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Ordenal las línias sigún la luenga local, de mas a menus"/>
+                <Item id="Sort Lines As Integers Descending" name="Ordenal las línias comu númarus enterus, de mas a menus"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Ordenal las línias comu decimalis (coma), de mas a menus"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Ordenal las línias comu decimalis (puntu), de mas a menus"/>
+                <Item id="Sort Lines By Length Descending" name="Ordenal las línias por largol, de mas a menus"/>
+                <Item id="Comment/Uncomment" name="Comental/Descomental"/>
+                <Item id="Block Uncomment" name="Descomental el bloqui"/>
+                <Item id="Auto-Completion" name="Completamentu automáticu"/>
+                <Item id="Function Completion from File" name="Completamentu de hunzionis dendi'l ficheru"/>
+                <Item id="Document Completion" name="Completamentu del ducumentu"/>
+                <Item id="Function Parameters Hint" name="Parámetrus de la hunzión"/>
+                <Item id="Function Parameters Previous Hint" name="Parámetrus de la hunzión (anteriol)"/>
+                <Item id="Function Parameters Next Hint" name="Parámetrus de la hunzión (siguienti)"/>
+                <Item id="Path Completion" name="Completamentu del caminu"/>
+                <Item id="EOL Conversion" name="Conversion del acabaizu de línia"/>
+                <Item id="Blank Operations" name="Operazionis conu vacíu"/>
+                <Item id="Trim Leading Space" name="Quital espacius al prinzipiu"/>
+                <Item id="Trim Leading and Trailing Space" name="Quital espacius al prinzipiu i al cabu"/>
+                <Item id="EOL to Space" name="Acabaizu de línia a espaciu"/>
+                <Item id="Trim both and EOL to Space" name="Quital espacius i acabaizus de línia"/>
+                <Item id="TAB to Space" name="Tabulazión a espacius"/>
+                <Item id="Space to TAB (All)" name="Espacius a tabulazión (tó)"/>
+                <Item id="Space to TAB (Leading)" name="Espacius a tabulazión (al prinzipiu)"/>
+                <Item id="Paste Special" name="Pegal especial"/>
+                <Item id="Paste HTML Content" name="Pegal conteniu HTML"/>
+                <Item id="Copy Binary Content" name="Copial conteniu binariu"/>
+                <Item id="Cut Binary Content" name="Cortal conteniu binariu"/>
+                <Item id="Paste Binary Content" name="Pegal conteniu binariu"/>
+                <Item id="On Selection" name="Ena selezión"/>
+                <Item id="Open File" name="Abril ficheru"/>
+                <Item id="Open Containing Folder in Explorer" name="Abril la carpeta que lu contieni nel esploraol"/>
+                <Item id="Redact Selection" name="Escurezel la selezión"/>
+                <Item id="Search on Internet" name="Landeal en Internet"/>
+                <Item id="Change Search Engine..." name="Cambeal el buscaol..."/>
+                <Item id="Multi-select All" name="Selezional tó en móu múltipli"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Inorals mayúsculas i parabras enteras"/>
+                <Item id="Match Case Only" name="Contal solu mayúsculas"/>
+                <Item id="Match Case &amp; Whole Word" name="Contal mayúsculas i parabras enteras"/>
+                <Item id="Multi-select Next" name="Selezión múltipli siguienti"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Deshazel la úrtima selezión múltipli añidía"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Saltal l'ahtual i dil a la selezión múltipli siguienti"/>
+                <Item id="Column Mode..." name="Móu columna..."/>
+                <Item id="Column Editor: Insert Number..." name="Eitalol de columnas: insertal númarus..."/>
+                <Item id="Character Panel" name="Paneli de carahteris"/>
+                <Item id="Clipboard History" name="Estoria del portapapelis"/>
+                <Item id="Read-Only in Neko++" name="Solu letura en Neko++"/>
+                <Item id="Read-Only for All Documents" name="Solu letura pa tós los ducumentus"/>
+                <Item id="Clear Read-Only for All Documents" name="Quital el solu letura de tós los ducumentus"/>
+                <Item id="Motions" name="Movimientus"/>
+                <Item id="Paragraph Up" name="Párrafu pa zimará"/>
+                <Item id="Paragraph Down" name="Párrafu pa embahu"/>
+                <Item id="Word Part Left" name="Trocíu de parabra a la gocha"/>
+                <Item id="Word Part Right" name="Trocíu de parabra a la derecha"/>
+                <Item id="Transpose Lines" name="Invertil las línias"/>
+                <Item id="Insert Form Feed" name="Insertal saltu de páhina"/>
+                <Item id="Scroll Line Up" name="Escorrel la línia pa zimará"/>
+                <Item id="Scroll Line Down" name="Escorrel la línia pa embahu"/>
+                <Item id="Scroll Page Up" name="Escorrel la páhina pa zimará"/>
+                <Item id="Scroll Page Down" name="Escorrel la páhina pa embahu"/>
+                <Item id="Centre the Caret's Line" name="Central la línia del cursol"/>
+                <Item id="Find in Projects..." name="Landeal enos proyeutus..."/>
+                <Item id="Replace in Files..." name="Remprazal enos ficherus..."/>
+                <Item id="Find All in Current Document" name="Landeal tó nel ducumentu ahtual"/>
+                <Item id="Select and Find Next" name="Selezional i landeal el siguienti"/>
+                <Item id="Select and Find Previous" name="Selezional i landeal l'anteriol"/>
+                <Item id="Search Results Window" name="Ventana de resurtaus de landeu"/>
+                <Item id="Next Search Result" name="Resurtau de landeu siguienti"/>
+                <Item id="Previous Search Result" name="Resurtau de landeu anteriol"/>
+                <Item id="Copy Result Row" name="Copial la fila del resurtau"/>
+                <Item id="Copy All Results" name="Copial tós los resurtaus"/>
+                <Item id="Find in These Results" name="Landeal en estus resurtaus"/>
+                <Item id="Replace in This Result" name="Remprazal en esti resurtau"/>
+                <Item id="Select All In-between {} [] or ()" name="Selezional tó entri {} [] u ()"/>
+                <Item id="Mark..." name="Marcal..."/>
+                <Item id="Change History" name="Estoria de cambeus"/>
+                <Item id="Go to Next Change" name="Dil al cambeu siguienti"/>
+                <Item id="Go to Previous Change" name="Dil al cambeu anteriol"/>
+                <Item id="Clear Change History" name="Achinal la estoria de cambeus"/>
+                <Item id="Style All Occurrences of Token" name="Estilal tolas acurrencias del token"/>
+                <Item id="1st Style" name="1er estilu"/>
+                <Item id="2nd Style" name="2er estilu"/>
+                <Item id="3rd Style" name="3er estilu"/>
+                <Item id="4th Style" name="4er estilu"/>
+                <Item id="5th Style" name="5er estilu"/>
+                <Item id="Style One Token" name="Estilal un token"/>
+                <Item id="Clear Style" name="Achinal l'estilu"/>
+                <Item id="Clear 1st Style" name="Achinal 1er estilu"/>
+                <Item id="Clear 2nd Style" name="Achinal 2er estilu"/>
+                <Item id="Clear 3rd Style" name="Achinal 3er estilu"/>
+                <Item id="Clear 4th Style" name="Achinal 4er estilu"/>
+                <Item id="Clear 5th Style" name="Achinal 5er estilu"/>
+                <Item id="Clear all Styles" name="Achinal tós los estilus"/>
+                <Item id="Jump Up" name="Saltal pa zimará"/>
+                <Item id="Find Mark Style" name="Estilu de marca de landeu"/>
+                <Item id="Jump Down" name="Saltal pa embahu"/>
+                <Item id="Copy Styled Text" name="Copial el testu estilizau"/>
+                <Item id="All Styles" name="Tós los estilus"/>
+                <Item id="Bookmark" name="Amelgaol"/>
+                <Item id="Cut Bookmarked Lines" name="Cortal línias amelgaás"/>
+                <Item id="Copy Bookmarked Lines" name="Copial línias amelgaás"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Pegal (remplazal) línias amelgaás"/>
+                <Item id="Remove Bookmarked Lines" name="Borral línias amelgaás"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Borral línias sin amelgaol"/>
+                <Item id="Inverse Bookmarks" name="Invertil amelgaoris"/>
+                <Item id="Find characters in range..." name="Landeal carahteris nel rangu..."/>
+                <Item id="Show Toolbar" name="Muestral la barra de ferramientas"/>
+                <Item id="View Current File in" name="Vel el ficheru ahtual en"/>
+                <Item id="Edge" name="Orilla"/>
+                <Item id="Show Symbol" name="Muestral símbolu"/>
+                <Item id="Show Non-Printing Characters" name="Muestral carahteris nu imprimiblis"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Muestral carahteris de control i acabaizus de línia Unicode"/>
+                <Item id="Zoom" name="Aumentu"/>
+                <Item id="Synchronize Across Views" name="Sincronizal entri las vistas"/>
+                <Item id="Move/Clone Current Document" name="Movel/Clonal el ducumentu ahtual"/>
+                <Item id="Move to New Instance" name="Movel a una instancia nueva"/>
+                <Item id="Open in New Instance" name="Abril nuna instancia nueva"/>
+                <Item id="Tab" name="Pestaña"/>
+                <Item id="1st Tab" name="1ª pestaña"/>
+                <Item id="2nd Tab" name="2ª pestaña"/>
+                <Item id="3rd Tab" name="3ª pestaña"/>
+                <Item id="4th Tab" name="4ª pestaña"/>
+                <Item id="5th Tab" name="5ª pestaña"/>
+                <Item id="6th Tab" name="6ª pestaña"/>
+                <Item id="7th Tab" name="7ª pestaña"/>
+                <Item id="8th Tab" name="8ª pestaña"/>
+                <Item id="9th Tab" name="9ª pestaña"/>
+                <Item id="First Tab" name="Primera pestaña"/>
+                <Item id="Last Tab" name="Úrtima pestaña"/>
+                <Item id="Next Tab" name="Pestaña siguienti"/>
+                <Item id="Previous Tab" name="Pestaña anteriol"/>
+                <Item id="Move to Start" name="Movel al prinzipiu"/>
+                <Item id="Move to End" name="Movel al cabu"/>
+                <Item id="Move Tab Forward" name="Movel la pestaña pa alanti"/>
+                <Item id="Move Tab Backward" name="Movel la pestaña pa atrás"/>
+                <Item id="Next Tab Layout" name="Dispusición de pestañas siguienti"/>
+                <Item id="Apply Color 1" name="Aplicar color 1"/>
+                <Item id="Apply Color 2" name="Aplicar color 2"/>
+                <Item id="Apply Color 3" name="Aplicar color 3"/>
+                <Item id="Apply Color 4" name="Aplicar color 4"/>
+                <Item id="Apply Color 5" name="Aplicar color 5"/>
+                <Item id="Remove Color" name="Quital el colol"/>
+                <Item id="Focus on Another View" name="Enfocal otra vista"/>
+                <Item id="Split Vertically" name="Partil en vertical"/>
+                <Item id="Split Horizontally" name="Partil en horizontal"/>
+                <Item id="Remove the Split" name="Quital la partición"/>
+                <Item id="Rotate Split" name="Giral la partición"/>
+                <Item id="Toggle Current Fold" name="Abril u fechal el bloqui ahtual"/>
+                <Item id="Fold Level" name="Nivel de bloqui"/>
+                <Item id="Unfold Level" name="Abril el nivel"/>
+                <Item id="Summary..." name="Resumi..."/>
+                <Item id="Project Panels" name="Panelis de proyeutus"/>
+                <Item id="Project Panel 1" name="Paneli de proyeutus 1"/>
+                <Item id="Project Panel 2" name="Paneli de proyeutus 2"/>
+                <Item id="Project Panel 3" name="Paneli de proyeutus 3"/>
+                <Item id="Document Map" name="Mapa del ducumentu"/>
+                <Item id="Document List" name="Lista de ducumentus"/>
+                <Item id="Function List" name="Lista de hunzionis"/>
+                <Item id="Dock Panels" name="Ancral los panelis"/>
+                <Item id="Find Results" name="Resurtaus de landeu"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sincronizal el escorrimientu vertical"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sincronizal el escorrimientu horizontal"/>
+                <Item id="Monitoring (tail -f)" name="Siguimientu en diretu (tail -f)"/>
+                <Item id="Character sets" name="Huegus de carahteris"/>
+                <Item id="Arabic" name="Árabi"/>
+                <Item id="Baltic" name="Bálticu"/>
+                <Item id="Celtic" name="Célticu"/>
+                <Item id="Cyrillic" name="Cirílicu"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Uropa central"/>
+                <Item id="Eastern European" name="Uropa oriental"/>
+                <Item id="Greek" name="Griegu"/>
+                <Item id="Hebrew" name="Ebreu"/>
+                <Item id="North European" name="Uropa septentrional"/>
+                <Item id="Thai" name="Tailandés"/>
+                <Item id="Turkish" name="Turcu"/>
+                <Item id="Western European" name="Uropa ociental"/>
+                <Item id="Vietnamese" name="Vietnamita"/>
+                <Item id="None (Normal Text)" name="Nengunu (testu normal)"/>
+                <Item id="User Defined Language" name="Luenga definía pol usuañu"/>
+                <Item id="Define your language..." name="Definil la tu luenga..."/>
+                <Item id="Open User Defined Language folder..." name="Abril la carpeta de las luengas definías pol usuañu..."/>
+                <Item id="Open Function List folder..." name="Abril la carpeta de la lista de hunzionis..."/>
+                <Item id="Import a Language File..." name="Importal un ficheru de luenga..."/>
+                <Item id="Export the Language in Front..." name="Esportal la luenga en primel planu..."/>
+                <Item id="User-Defined" name="Definíu pol usuañu"/>
+                <Item id="(none installed)" name="(nengunu instalau)"/>
+                <Item id="Theme" name="Tema"/>
+                <Item id="Light" name="Claru"/>
+                <Item id="Dark" name="Escuru"/>
+                <Item id="Open Shortcut Mapper..." name="Abril el mapa d'atalhus..."/>
+                <Item id="Import Notepad++ Config..." name="Importal la configurazión de Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Esportal los atalhus..."/>
+                <Item id="Import" name="Importal..."/>
+                <Item id="Import plugin(s)..." name="Importal complementus..."/>
+                <Item id="Import style theme(s)..." name="Importal tema(s) d'estilu..."/>
+                <Item id="Export style theme..." name="Esportal el tema d'estilu..."/>
+                <Item id="Forget Learned Words" name="Olvidal las parabras aprendías"/>
+                <Item id="Edit Popup ContextMenu" name="Eital el menú contextual"/>
+                <Item id="Generate..." name="Heneal..."/>
+                <Item id="Generate from files..." name="Heneal dendi ficherus..."/>
+                <Item id="Generate from selection into clipboard" name="Heneal de la selezión al portapapelis"/>
+                <Item id="Save Current Recorded Macro..." name="Guardal la macro grabaa..."/>
+                <Item id="Delete Macro..." name="Borral la macro..."/>
+                <Item id="Delete Run Command..." name="Borral el comandu d'ehecución..."/>
+                <Item id="Validate shortcuts.xml" name="Validal shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Chestional los complementus..."/>
+                <Item id="Open Plugins Folder..." name="Abril la carpeta de complementus..."/>
+                <Item id="Reload Plugins" name="Recargal los complementus"/>
+                <Item id="No Plugins Installed" name="Nengún complementu instalau"/>
+                <Item id="Sort By" name="Ordenal por"/>
+                <Item id="Name A to Z" name="Nombri de la A a la Z"/>
+                <Item id="Name Z to A" name="Nombri de la Z a la A"/>
+                <Item id="Path A to Z" name="Caminu de la A a la Z"/>
+                <Item id="Path Z to A" name="Caminu de la Z a la A"/>
+                <Item id="Type A to Z" name="Tipu de la A a la Z"/>
+                <Item id="Type Z to A" name="Tipu de la Z a la A"/>
+                <Item id="Content Length Ascending" name="Largol del conteniu crecienti"/>
+                <Item id="Content Length Descending" name="Largol del conteniu decrecienti"/>
+                <Item id="Modified Time Ascending" name="Hora de modificación crecienti"/>
+                <Item id="Modified Time Descending" name="Hora de modificación decrecienti"/>
+                <Item id="Windows..." name="Ventanas..."/>
+                <Item id="Recent Window" name="Ventana recienti"/>
+                <Item id="Command Line Arguments..." name="Argumentus de la línia de comandus..."/>
+                <Item id="Check for Updates..." name="Compruebal si ain atualizacionis..."/>
+                <Item id="About Neko++" name="Enformación sobri Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

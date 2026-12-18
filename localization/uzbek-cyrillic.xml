@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Uzbek Cyrillic (Ўзбекча), imported from Notepad++'s
      uzbekCyrillic.xml by packaging/import-npp-localization.py.
-     160 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Ўзбекча" english="Uzbek Cyrillic" filename="uzbek-cyrillic.xml">
         <Menu>
@@ -167,6 +166,261 @@
                 <Item id="Custom Backup Directory" name="Сақлаш учун фойдаланувчи папкаси"/>
                 <Item id="Text Direction RTL" name="Матн ўнгдан чапга"/>
                 <Item id="Text Direction LTR" name="Матн чапдан ўнгга"/>
+                <Item id="Tools" name="Асбоблар"/>
+                <Item id="Help" name="Ёрдам"/>
+                <Item id="Open Containing Folder" name="Жойлашган жилдни очиш"/>
+                <Item id="Folder as Workspace" name="Иш майдони сифатида жилд"/>
+                <Item id="Open in Default Viewer" name="Стандарт кўрувчида очиш"/>
+                <Item id="Open Folder as Workspace..." name="Жилдни иш майдони сифатида очиш..."/>
+                <Item id="Close Multiple Documents" name="Бир нечта ҳужжатни ёпиш"/>
+                <Item id="Close All but Active Document" name="Фаол ҳужжатдан ташқари барчасини ёпиш"/>
+                <Item id="Close All but Pinned Documents" name="Қадалган ҳужжатлардан ташқари барчасини ёпиш"/>
+                <Item id="Close All to the Left" name="Чапдагиларни барчасини ёпиш"/>
+                <Item id="Close All to the Right" name="Ўнгдагиларни барчасини ёпиш"/>
+                <Item id="Close All Unchanged" name="Ўзгармаганларни барчасини ёпиш"/>
+                <Item id="Begin/End Select" name="Белгилашни бошлаш/тугатиш"/>
+                <Item id="Begin/End Select in Column Mode" name="Устун режимида белгилашни бошлаш/тугатиш"/>
+                <Item id="Insert" name="Киритиш"/>
+                <Item id="Date Time" name="Сана ва вақт"/>
+                <Item id="Date Time (short)" name="Сана ва вақт (қисқа)"/>
+                <Item id="Date Time (long)" name="Сана ва вақт (узун)"/>
+                <Item id="Date Time (customized)" name="Сана ва вақт (мослаштирилган)"/>
+                <Item id="Copy to Clipboard" name="Буферга нусха олиш"/>
+                <Item id="Copy Current Full File path" name="Жорий файлнинг тўлиқ йўлидан нусха олиш"/>
+                <Item id="Copy All Filenames" name="Барча файл номларидан нусха олиш"/>
+                <Item id="Copy All File Paths" name="Барча файл йўлларидан нусха олиш"/>
+                <Item id="Indent" name="Чекиниш"/>
+                <Item id="Convert Case to" name="Ҳарф регистрини ўзгартириш"/>
+                <Item id="Proper Case" name="Бош ҳарф билан"/>
+                <Item id="Proper Case (blend)" name="Бош ҳарф билан (аралаш)"/>
+                <Item id="Sentence case" name="Гап тарзида"/>
+                <Item id="Sentence case (blend)" name="Гап тарзида (аралаш)"/>
+                <Item id="Line Operations" name="Сатр амаллари"/>
+                <Item id="Remove Current Line" name="Жорий сатрни ўчириш"/>
+                <Item id="Remove Duplicate Lines" name="Такрорланувчи сатрларни ўчириш"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Кетма-кет такрорланувчи сатрларни ўчириш"/>
+                <Item id="Remove Empty Lines" name="Бўш сатрларни ўчириш"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Бўш сатрларни ўчириш (бўш белгилар билан)"/>
+                <Item id="Insert Blank Line Above Current" name="Жорийдан юқорига бўш сатр қўйиш"/>
+                <Item id="Insert Blank Line Below Current" name="Жорийдан пастга бўш сатр қўйиш"/>
+                <Item id="Reverse Line Order" name="Сатрлар тартибини тескари қилиш"/>
+                <Item id="Randomize Line Order" name="Сатрлар тартибини тасодифий қилиш"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Сатрларни луғавий ўсиш бўйича саралаш"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Сатрларни луғавий ўсиш бўйича саралаш (регистрсиз)"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Сатрларни маҳаллий тартибда ўсиш бўйича саралаш"/>
+                <Item id="Sort Lines As Integers Ascending" name="Сатрларни бутун сонлар сифатида ўсиш бўйича саралаш"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Сатрларни ўнлик сонлар сифатида ўсиш бўйича саралаш (вергул)"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Сатрларни ўнлик сонлар сифатида ўсиш бўйича саралаш (нуқта)"/>
+                <Item id="Sort Lines By Length Ascending" name="Сатрларни узунлиги бўйича ўсиш тартибида саралаш"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Сатрларни луғавий камайиш бўйича саралаш"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Сатрларни луғавий камайиш бўйича саралаш (регистрсиз)"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Сатрларни маҳаллий тартибда камайиш бўйича саралаш"/>
+                <Item id="Sort Lines As Integers Descending" name="Сатрларни бутун сонлар сифатида камайиш бўйича саралаш"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Сатрларни ўнлик сонлар сифатида камайиш бўйича саралаш (вергул)"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Сатрларни ўнлик сонлар сифатида камайиш бўйича саралаш (нуқта)"/>
+                <Item id="Sort Lines By Length Descending" name="Сатрларни узунлиги бўйича камайиш тартибида саралаш"/>
+                <Item id="Comment/Uncomment" name="Изоҳлаш/изоҳни олиб ташлаш"/>
+                <Item id="Block Uncomment" name="Блок изоҳини олиб ташлаш"/>
+                <Item id="Auto-Completion" name="Автотўлдириш"/>
+                <Item id="Function Completion from File" name="Функцияларни файлдан тўлдириш"/>
+                <Item id="Document Completion" name="Ҳужжат бўйича тўлдириш"/>
+                <Item id="Function Parameters Previous Hint" name="Функция параметрларининг олдинги кўрсатмаси"/>
+                <Item id="Function Parameters Next Hint" name="Функция параметрларининг кейинги кўрсатмаси"/>
+                <Item id="Path Completion" name="Йўлларни тўлдириш"/>
+                <Item id="EOL Conversion" name="Сатр охири форматини ўзгартириш"/>
+                <Item id="Blank Operations" name="Бўш жой амаллари"/>
+                <Item id="Trim Leading Space" name="Бошдаги бўш жойни кесиш"/>
+                <Item id="Trim Leading and Trailing Space" name="Бошдаги ва охирдаги бўш жойни кесиш"/>
+                <Item id="EOL to Space" name="Сатр охирини бўш жойга айлантириш"/>
+                <Item id="Trim both and EOL to Space" name="Иккала томонни кесиш ва сатр охирини бўш жойга айлантириш"/>
+                <Item id="TAB to Space" name="TAB ни бўш жойга айлантириш"/>
+                <Item id="Space to TAB (All)" name="Бўш жойни TAB га айлантириш (ҳаммаси)"/>
+                <Item id="Space to TAB (Leading)" name="Бўш жойни TAB га айлантириш (сатр бошида)"/>
+                <Item id="Paste Special" name="Махсус қўйиш"/>
+                <Item id="Paste HTML Content" name="HTML тарзида қўйиш"/>
+                <Item id="Copy Binary Content" name="Иккилик кодда нусха олиш"/>
+                <Item id="Cut Binary Content" name="Иккилик кодда кесиб олиш"/>
+                <Item id="Paste Binary Content" name="Иккилик код тарзида қўйиш"/>
+                <Item id="On Selection" name="Белгиланган қисм бўйича"/>
+                <Item id="Open File" name="Файлни очиш"/>
+                <Item id="Open Containing Folder in Explorer" name="Жойлашган жилдни очиш"/>
+                <Item id="Redact Selection" name="Белгиланган қисмни беркитиш"/>
+                <Item id="Search on Internet" name="Интернетдан қидириш"/>
+                <Item id="Change Search Engine..." name="Қидирув тизимини алмаштириш..."/>
+                <Item id="Multi-select All" name="Барча мос жойларни белгилаш"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Регистр ва бутун сўзга эътибор бермаслик"/>
+                <Item id="Match Case Only" name="Фақат регистрни ҳисобга олиш"/>
+                <Item id="Match Case &amp; Whole Word" name="Регистрни ҳам, бутун сўзни ҳам ҳисобга олиш"/>
+                <Item id="Multi-select Next" name="Кейинги мос жойни белгилаш"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Охирги қўшилган белгилашни бекор қилиш"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Жорийни ўтказиб юбориб, кейинги белгилашга ўтиш"/>
+                <Item id="Column Mode..." name="Устун режими..."/>
+                <Item id="Column Editor: Insert Number..." name="Устун муҳаррири: рақам киритиш..."/>
+                <Item id="Character Panel" name="Белгилар жадвали"/>
+                <Item id="Clipboard History" name="Буфер тарихи"/>
+                <Item id="Read-Only in Neko++" name="Neko++ да фақат ўқиш учун"/>
+                <Item id="Read-Only for All Documents" name="Барча ҳужжатлар учун фақат ўқиш"/>
+                <Item id="Clear Read-Only for All Documents" name="Барча ҳужжатларда фақат ўқишни бекор қилиш"/>
+                <Item id="Motions" name="Ҳаракатлар"/>
+                <Item id="Paragraph Up" name="Параграф юқорига"/>
+                <Item id="Paragraph Down" name="Параграф пастга"/>
+                <Item id="Word Part Left" name="Сўз бўлаги чапга"/>
+                <Item id="Word Part Right" name="Сўз бўлаги ўнгга"/>
+                <Item id="Transpose Lines" name="Сатрлар ўрнини алмаштириш"/>
+                <Item id="Insert Form Feed" name="Саҳифа узилишини киритиш"/>
+                <Item id="Scroll Line Up" name="Бир сатр юқорига суриш"/>
+                <Item id="Scroll Line Down" name="Бир сатр пастга суриш"/>
+                <Item id="Scroll Page Up" name="Бир саҳифа юқорига суриш"/>
+                <Item id="Scroll Page Down" name="Бир саҳифа пастга суриш"/>
+                <Item id="Centre the Caret's Line" name="Курсор сатрини марказга келтириш"/>
+                <Item id="Find in Projects..." name="Лойиҳалардан қидириш..."/>
+                <Item id="Select and Find Next" name="Белгилаб, кейингисини қидириш"/>
+                <Item id="Select and Find Previous" name="Белгилаб, олдингисини қидириш"/>
+                <Item id="Search Results Window" name="Қидирув натижалари ойнаси"/>
+                <Item id="Next Search Result" name="Кейинги қидирув натижаси"/>
+                <Item id="Previous Search Result" name="Олдинги қидирув натижаси"/>
+                <Item id="Copy Result Row" name="Натижа сатридан нусха олиш"/>
+                <Item id="Copy All Results" name="Барча натижалардан нусха олиш"/>
+                <Item id="Find in These Results" name="Шу натижалардан қидириш"/>
+                <Item id="Replace in This Result" name="Шу натижада алмаштириш"/>
+                <Item id="Select All In-between {} [] or ()" name="{} [] ёки () орасини белгилаш"/>
+                <Item id="Mark..." name="Белгилаш..."/>
+                <Item id="Change History" name="Ўзгаришлар тарихи"/>
+                <Item id="Go to Next Change" name="Кейинги ўзгаришга ўтиш"/>
+                <Item id="Go to Previous Change" name="Олдинги ўзгаришга ўтиш"/>
+                <Item id="Clear Change History" name="Ўзгаришлар тарихини тозалаш"/>
+                <Item id="Style All Occurrences of Token" name="Токеннинг барча учрашларини услублаш"/>
+                <Item id="1st Style" name="1-услуб"/>
+                <Item id="2nd Style" name="2-услуб"/>
+                <Item id="3rd Style" name="3-услуб"/>
+                <Item id="4th Style" name="4-услуб"/>
+                <Item id="5th Style" name="5-услуб"/>
+                <Item id="Style One Token" name="Битта токенни услублаш"/>
+                <Item id="Clear Style" name="Услубни тозалаш"/>
+                <Item id="Jump Up" name="Юқорига сакраш"/>
+                <Item id="Find Mark Style" name="Услуб белгисини қидириш"/>
+                <Item id="Jump Down" name="Пастга сакраш"/>
+                <Item id="Copy Styled Text" name="Услубланган матндан нусха олиш"/>
+                <Item id="All Styles" name="Барча услублар"/>
+                <Item id="Bookmark" name="Хатчўп"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Хатчўпсиз сатрларни ўчириш"/>
+                <Item id="Inverse Bookmarks" name="Хатчўпларни тескари қилиш"/>
+                <Item id="Find characters in range..." name="Оралиқдаги белгиларни қидириш..."/>
+                <Item id="Show Toolbar" name="Асбоблар панелини кўрсатиш"/>
+                <Item id="View Current File in" name="Жорий файлни қуйидагида кўриш"/>
+                <Item id="Edge" name="Edge браузерида"/>
+                <Item id="Show Symbol" name="Белгини кўрсатиш"/>
+                <Item id="Show Non-Printing Characters" name="Чоп этилмайдиган белгиларни кўрсатиш"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Бошқарув белгилари ва Unicode сатр охирини кўрсатиш"/>
+                <Item id="Zoom" name="Масштаб"/>
+                <Item id="Synchronize Across Views" name="Кўринишлар орасида синхронлаш"/>
+                <Item id="Move/Clone Current Document" name="Жорий ҳужжатни кўчириш/нусхалаш"/>
+                <Item id="Tab" name="Вараж"/>
+                <Item id="1st Tab" name="1-вараж"/>
+                <Item id="2nd Tab" name="2-вараж"/>
+                <Item id="3rd Tab" name="3-вараж"/>
+                <Item id="4th Tab" name="4-вараж"/>
+                <Item id="5th Tab" name="5-вараж"/>
+                <Item id="6th Tab" name="6-вараж"/>
+                <Item id="7th Tab" name="7-вараж"/>
+                <Item id="8th Tab" name="8-вараж"/>
+                <Item id="9th Tab" name="9-вараж"/>
+                <Item id="First Tab" name="Биринчи вараж"/>
+                <Item id="Last Tab" name="Охирги вараж"/>
+                <Item id="Next Tab" name="Кейинги вараж"/>
+                <Item id="Previous Tab" name="Олдинги вараж"/>
+                <Item id="Move to Start" name="Бошига кўчириш"/>
+                <Item id="Move to End" name="Охирига кўчириш"/>
+                <Item id="Move Tab Forward" name="Варажни олдинга кўчириш"/>
+                <Item id="Move Tab Backward" name="Варажни орқага кўчириш"/>
+                <Item id="Next Tab Layout" name="Кейинги вараж жойлашуви"/>
+                <Item id="Apply Color 1" name="1-рангни қўллаш"/>
+                <Item id="Apply Color 2" name="2-рангни қўллаш"/>
+                <Item id="Apply Color 3" name="3-рангни қўллаш"/>
+                <Item id="Apply Color 4" name="4-рангни қўллаш"/>
+                <Item id="Apply Color 5" name="5-рангни қўллаш"/>
+                <Item id="Remove Color" name="Рангни олиб ташлаш"/>
+                <Item id="Split Vertically" name="Вертикал бўлиш"/>
+                <Item id="Split Horizontally" name="Горизонтал бўлиш"/>
+                <Item id="Remove the Split" name="Бўлинишни олиб ташлаш"/>
+                <Item id="Rotate Split" name="Бўлинишни айлантириш"/>
+                <Item id="Toggle Current Fold" name="Жорий блокни тахлаш/ёйиш"/>
+                <Item id="Fold Level" name="Даража бўйича тахлаш"/>
+                <Item id="Unfold Level" name="Даража бўйича ёйиш"/>
+                <Item id="Summary..." name="Файл ҳақида маълумот..."/>
+                <Item id="Project Panels" name="Лойиҳа панеллари"/>
+                <Item id="Project Panel 1" name="1-лойиҳа панели"/>
+                <Item id="Project Panel 2" name="2-лойиҳа панели"/>
+                <Item id="Project Panel 3" name="3-лойиҳа панели"/>
+                <Item id="Document Map" name="Ҳужжат харитаси"/>
+                <Item id="Document List" name="Ҳужжатлар рўйхати"/>
+                <Item id="Function List" name="Функциялар рўйхати"/>
+                <Item id="Dock Panels" name="Панелларни маҳкамлаш"/>
+                <Item id="Find Results" name="Қидирув натижалари"/>
+                <Item id="Synchronize Vertical Scrolling" name="Вертикал суришни синхронлаш"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Горизонтал суришни синхронлаш"/>
+                <Item id="Monitoring (tail -f)" name="Кузатиш (tail -f)"/>
+                <Item id="Character sets" name="Белгилар тўпламлари"/>
+                <Item id="Arabic" name="Араб ёзуви"/>
+                <Item id="Baltic" name="Балтика"/>
+                <Item id="Celtic" name="Келт"/>
+                <Item id="Cyrillic" name="Кирилл"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Марказий Европа"/>
+                <Item id="Eastern European" name="Шарқий Европа"/>
+                <Item id="Greek" name="Юнон"/>
+                <Item id="Hebrew" name="Иброний"/>
+                <Item id="North European" name="Шимолий Европа"/>
+                <Item id="Thai" name="Тай"/>
+                <Item id="Turkish" name="Турк"/>
+                <Item id="Western European" name="Ғарбий Европа"/>
+                <Item id="Vietnamese" name="Вьетнам"/>
+                <Item id="User Defined Language" name="Фойдаланувчи аниқлаган тил"/>
+                <Item id="Define your language..." name="Ўз тилингизни аниқлаш..."/>
+                <Item id="Open User Defined Language folder..." name="Фойдаланувчи тиллари жилдини очиш..."/>
+                <Item id="Open Function List folder..." name="Функциялар рўйхати жилдини очиш..."/>
+                <Item id="Import a Language File..." name="Тил файлини импорт қилиш..."/>
+                <Item id="Export the Language in Front..." name="Жорий тилни экспорт қилиш..."/>
+                <Item id="(none installed)" name="(ҳеч нарса ўрнатилмаган)"/>
+                <Item id="Theme" name="Мавзу"/>
+                <Item id="Light" name="Ёруғ"/>
+                <Item id="Dark" name="Қоронғи"/>
+                <Item id="Open Shortcut Mapper..." name="Тезкор тугмалар мосламасини очиш..."/>
+                <Item id="Import Notepad++ Config..." name="Notepad++ созламаларини импорт қилиш..."/>
+                <Item id="Export Shortcuts..." name="Тезкор тугмаларни экспорт қилиш..."/>
+                <Item id="Import" name="Импорт"/>
+                <Item id="Import plugin(s)..." name="Илова(лар)ни импорт қилиш..."/>
+                <Item id="Import style theme(s)..." name="Услуб мавзу(лар)ини импорт қилиш..."/>
+                <Item id="Export style theme..." name="Услуб мавзусини экспорт қилиш..."/>
+                <Item id="Forget Learned Words" name="Ўрганилган сўзларни унутиш"/>
+                <Item id="Edit Popup ContextMenu" name="Контекст менюни таҳрирлаш"/>
+                <Item id="Generate..." name="Яратиш..."/>
+                <Item id="Generate from files..." name="Файллардан яратиш..."/>
+                <Item id="Generate from selection into clipboard" name="Белгилангандан буферга яратиш"/>
+                <Item id="Save Current Recorded Macro..." name="Жорий ёзилган макросни сақлаш..."/>
+                <Item id="Delete Macro..." name="Макросни ўчириш..."/>
+                <Item id="Delete Run Command..." name="Ишга тушириш буйруғини ўчириш..."/>
+                <Item id="Validate shortcuts.xml" name="shortcuts.xml ни текшириш"/>
+                <Item id="Manage Plugins..." name="Иловаларни бошқариш..."/>
+                <Item id="Open Plugins Folder..." name="Иловалар жилдини очиш..."/>
+                <Item id="Reload Plugins" name="Иловаларни қайта юклаш"/>
+                <Item id="No Plugins Installed" name="Ҳеч қандай илова ўрнатилмаган"/>
+                <Item id="Sort By" name="Саралаш мезони"/>
+                <Item id="Name A to Z" name="Номи: A дан Z гача"/>
+                <Item id="Name Z to A" name="Номи: Z дан A гача"/>
+                <Item id="Path A to Z" name="Йўли: A дан Z гача"/>
+                <Item id="Path Z to A" name="Йўли: Z дан A гача"/>
+                <Item id="Type A to Z" name="Тури: A дан Z гача"/>
+                <Item id="Type Z to A" name="Тури: Z дан A гача"/>
+                <Item id="Content Length Ascending" name="Ҳажми ўсиш тартибида"/>
+                <Item id="Content Length Descending" name="Ҳажми камайиш тартибида"/>
+                <Item id="Modified Time Ascending" name="Ўзгартирилган вақт ўсиш тартибида"/>
+                <Item id="Modified Time Descending" name="Ўзгартирилган вақт камайиш тартибида"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Сўнгги ойна"/>
+                <Item id="Command Line Arguments..." name="Буйруқ сатри параметрлари..."/>
+                <Item id="Check for Updates..." name="Янгиланишларни текшириш..."/>
+                <Item id="About Neko++" name="Neko++ ҳақида"/>
             </Main>
         </Menu>
     </Native-Langue>

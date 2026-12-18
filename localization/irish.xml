@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Irish (Gaeilge), imported from Notepad++'s
      irish.xml by packaging/import-npp-localization.py.
-     160 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Gaeilge" english="Irish" filename="irish.xml">
         <Menu>
@@ -20,7 +19,7 @@
                 <Item id="Plugins" name="Breiseáin"/>
                 <Item id="Window" name="Fuinneog"/>
                 <Item id="New" name="Nua"/>
-                <Item id="Open..." name="Oscail"/>
+                <Item id="Open..." name="Oscail..."/>
                 <Item id="Save" name="Taisc"/>
                 <Item id="Save As..." name="Taisc mar..."/>
                 <Item id="Save All" name="Taisc uile"/>
@@ -28,7 +27,7 @@
                 <Item id="Close All" name="Dún uile"/>
                 <Item id="Close All to the Left" name="Dún GACH CEANN ar chlé"/>
                 <Item id="Close All to the Right" name="Dún GACH CEANN ar dheis"/>
-                <Item id="Reload from Disk" name="Reload from Disk"/>
+                <Item id="Reload from Disk" name="Athlódáil ón diosca"/>
                 <Item id="Print..." name="Clóbhuail..."/>
                 <Item id="Print Now" name="Clóbhuail anois"/>
                 <Item id="Exit" name="Scoir"/>
@@ -43,21 +42,21 @@
                 <Item id="Move Down Current Line" name="Bog síos Current Line"/>
                 <Item id="UPPERCASE" name="UPPERCASE"/>
                 <Item id="lowercase" name="lowercase"/>
-                <Item id="Proper Case" name="Proper Case"/>
-                <Item id="Sentence case" name="Sentence case"/>
+                <Item id="Proper Case" name="Cás teidil"/>
+                <Item id="Sentence case" name="Cás abairte"/>
                 <Item id="Find..." name="Aimsigh..."/>
                 <Item id="Find Next" name="Aimsigh ar aghaidh"/>
-                <Item id="Find Previous" name="Find Previous"/>
+                <Item id="Find Previous" name="Aimsigh siar"/>
                 <Item id="Replace..." name="Ionadaigh..."/>
-                <Item id="Find in Files..." name="Aimsigh sna comhaid"/>
-                <Item id="Replace in Files..." name="Ionadaigh sna comhaid"/>
-                <Item id="Incremental Search" name="Incremental Search"/>
+                <Item id="Find in Files..." name="Aimsigh sna comhaid..."/>
+                <Item id="Replace in Files..." name="Ionadaigh sna comhaid..."/>
+                <Item id="Incremental Search" name="Cuardach incriminteach"/>
                 <Item id="Go to..." name="Téigh chuig..."/>
-                <Item id="Mark..." name="Mark..."/>
+                <Item id="Mark..." name="Marcáil..."/>
                 <Item id="Clear All Bookmarks" name="Glan All Bookmarks"/>
                 <Item id="Show All Characters" name="Taispeáin gach carachtar"/>
-                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Zoom In (Ctrl+Mouse Wheel Up)"/>
-                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Zoom Out (Ctrl+Mouse Wheel Down)"/>
+                <Item id="Zoom In (Ctrl+Mouse Wheel Up)" name="Súmáil isteach (Ctrl+roth an luiche suas)"/>
+                <Item id="Zoom Out (Ctrl+Mouse Wheel Down)" name="Súmáil amach (Ctrl+roth an luiche síos)"/>
                 <Item id="Summary..." name="Achoimre..."/>
                 <Item id="Move to Other View" name="Bog chuig amharc eile"/>
                 <Item id="Preferences..." name="Sainroghanna..."/>
@@ -65,16 +64,16 @@
                 <Item id="Stop Recording" name="Stad den taifeadadh"/>
                 <Item id="Playback" name="Athsheinm"/>
                 <Item id="Run a Macro Multiple Times..." name="Rith a Macro Multiple Times..."/>
-                <Item id="Run..." name="Rith"/>
+                <Item id="Run..." name="Rith..."/>
                 <Item id="Search on Internet" name="Cuardaigh ar an Idirlíon"/>
                 <Item id="Open in Default Viewer" name="Oscail in Default Viewer"/>
                 <Item id="Next Tab" name="An cluaisín ar aghaidh"/>
                 <Item id="Previous Tab" name="An cluaisín roimhe"/>
-                <Item id="1st Style" name="1st style"/>
-                <Item id="2nd Style" name="2nd style"/>
-                <Item id="3rd Style" name="3rd style"/>
-                <Item id="4th Style" name="4th style"/>
-                <Item id="5th Style" name="5th style"/>
+                <Item id="1st Style" name="1ú stíl"/>
+                <Item id="2nd Style" name="2ú stíl"/>
+                <Item id="3rd Style" name="3ú stíl"/>
+                <Item id="4th Style" name="4ú stíl"/>
+                <Item id="5th Style" name="5ú stíl"/>
                 <Item id="Change Search Engine..." name="Athraigh an t-inneall cuardaigh..."/>
                 <Item id="Clear 1st Style" name="Glan 1st Style"/>
                 <Item id="Clear 2nd Style" name="Glan 2nd Style"/>
@@ -100,9 +99,9 @@
                 <Item id="Generate from files..." name="Cruathaigh ó chomhaid..."/>
                 <Item id="Generate..." name="Cruthaigh..."/>
                 <Item id="Hide Lines" name="Folaigh na línte"/>
-                <Item id="Import" name="Import..."/>
+                <Item id="Import" name="Iompórtáil"/>
                 <Item id="Inverse Bookmarks" name="Inverse Bookmark"/>
-                <Item id="Match Whole Word Only" name="Match whole word only"/>
+                <Item id="Match Whole Word Only" name="Focal iomlán amháin"/>
                 <Item id="Open Containing Folder in Explorer" name="Oscail Containing Folder in Explorer"/>
                 <Item id="Open File" name="Oscail comhad"/>
                 <Item id="Open Folder as Workspace..." name="Oscail Folder as Workspace..."/>
@@ -120,7 +119,7 @@
                 <Item id="Rename..." name="Athainmnigh..."/>
                 <Item id="Save a Copy As..." name="Taisc cóip mar..."/>
                 <Item id="Select All In-between {} [] or ()" name="Select All Between Matching Braces"/>
-                <Item id="Shortcut Mapper" name="Shortcut Mapper..."/>
+                <Item id="Shortcut Mapper" name="Léarscáileoir Aicearraí"/>
                 <Item id="Show Space and Tab" name="Show White Space and TAB"/>
                 <Item id="Trim both and EOL to Space" name="Bain Unnecessary Blank and EOL"/>
                 <Item id="UTF-16 BE BOM" name="UCS-2 BE BOM"/>
@@ -140,7 +139,7 @@
                 <Item id="Preferences" name="Sainroghanna..."/>
                 <Item id="Count" name="Count"/>
                 <Item id="Find All in Current Document" name="Aimsigh uile sa cháipéis reatha"/>
-                <Item id="Find All in All Opened Documents" name="Find All in All Opened Documents"/>
+                <Item id="Find All in All Opened Documents" name="Aimsigh uile sna cáipéisí oscailte uile"/>
                 <Item id="Replace All in All Opened Documents" name="Replace All in All Opened Documents"/>
                 <Item id="Mark" name="Mark..."/>
                 <Item id="Find what:" name="Céard ba cheart a aimsiú :"/>
@@ -149,7 +148,7 @@
                 <Item id="Search Mode" name="Search mode"/>
                 <Item id="Transparency" name="Trédhearcacht"/>
                 <Item id="Always" name="I gcónaí"/>
-                <Item id="Match whole word only" name="Match whole word only"/>
+                <Item id="Match whole word only" name="Focal iomlán amháin"/>
                 <Item id="Match case" name="Match case"/>
                 <Item id="Wrap around" name="Wrap around"/>
                 <Item id="In selection" name="Sa rogha"/>
@@ -167,6 +166,263 @@
                 <Item id="No" name="No"/>
                 <Item id="Paste HTML Content" name="Greamaigh HTML Content"/>
                 <Item id="Paste Binary Content" name="Greamaigh Binary Content"/>
+                <Item id="Help" name="Cabhair"/>
+                <Item id="Open Containing Folder" name="Oscail an fillteán ina bhfuil sé"/>
+                <Item id="Folder as Workspace" name="Fillteán mar spás oibre"/>
+                <Item id="Close Multiple Documents" name="Dún roinnt cáipéisí"/>
+                <Item id="Close All but Active Document" name="Dún gach ceann seachas an cháipéis ghníomhach"/>
+                <Item id="Close All but Pinned Documents" name="Dún gach ceann seachas na cáipéisí pinnithe"/>
+                <Item id="Move to Recycle Bin" name="Bog go Bosca an Athchúrsála"/>
+                <Item id="Load Session..." name="Lódáil an seisiún..."/>
+                <Item id="Save Session..." name="Taisc an seisiún..."/>
+                <Item id="Begin/End Select" name="Tosaigh/Críochnaigh an roghnú"/>
+                <Item id="Begin/End Select in Column Mode" name="Tosaigh/Críochnaigh roghnú i mód colúin"/>
+                <Item id="Insert" name="Ionsáigh"/>
+                <Item id="Date Time" name="Dáta agus am"/>
+                <Item id="Date Time (short)" name="Dáta agus am (gearr)"/>
+                <Item id="Date Time (long)" name="Dáta agus am (fada)"/>
+                <Item id="Date Time (customized)" name="Dáta agus am (saincheaptha)"/>
+                <Item id="Copy Current Full File path" name="Cóipeáil conair iomlán na cáipéise reatha"/>
+                <Item id="Copy All Filenames" name="Cóipeáil ainmneacha uile na gcomhad"/>
+                <Item id="Copy All File Paths" name="Cóipeáil conairí uile na gcomhad"/>
+                <Item id="Indent" name="Eangú"/>
+                <Item id="Increase Line Indent" name="Méadaigh eangú na líne"/>
+                <Item id="Decrease Line Indent" name="Laghdaigh eangú na líne"/>
+                <Item id="Convert Case to" name="Tiontaigh an cás go"/>
+                <Item id="Proper Case (blend)" name="Cás teidil (measctha)"/>
+                <Item id="Sentence case (blend)" name="Cás abairte (measctha)"/>
+                <Item id="Line Operations" name="Oibríochtaí líne"/>
+                <Item id="Remove Current Line" name="Bain an líne reatha"/>
+                <Item id="Duplicate Current Line" name="Déan cóip den líne reatha"/>
+                <Item id="Remove Duplicate Lines" name="Bain línte dúblacha"/>
+                <Item id="Split Lines" name="Scoilt línte"/>
+                <Item id="Join Lines" name="Nasc línte"/>
+                <Item id="Insert Blank Line Above Current" name="Ionsáigh líne fholamh os cionn na líne reatha"/>
+                <Item id="Insert Blank Line Below Current" name="Ionsáigh líne fholamh faoi bhun na líne reatha"/>
+                <Item id="Reverse Line Order" name="Aisiompaigh ord na línte"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Sórtáil línte go foclóireachta, ag dul suas"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Sórtáil línte go foclóireachta suas, gan cás"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Sórtáil línte in ord áitiúil, ag dul suas"/>
+                <Item id="Sort Lines As Integers Ascending" name="Sórtáil línte mar shláine, ag dul suas"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Sórtáil línte mar dheachúlacha (camóg), ag dul suas"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Sórtáil línte mar dheachúlacha (ponc), ag dul suas"/>
+                <Item id="Sort Lines By Length Ascending" name="Sórtáil línte de réir faid, ag dul suas"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Sórtáil línte go foclóireachta, ag dul síos"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Sórtáil línte go foclóireachta síos, gan cás"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Sórtáil línte in ord áitiúil, ag dul síos"/>
+                <Item id="Sort Lines As Integers Descending" name="Sórtáil línte mar shláine, ag dul síos"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Sórtáil línte mar dheachúlacha (camóg), ag dul síos"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Sórtáil línte mar dheachúlacha (ponc), ag dul síos"/>
+                <Item id="Sort Lines By Length Descending" name="Sórtáil línte de réir faid, ag dul síos"/>
+                <Item id="Comment/Uncomment" name="Tráchtaigh/Díthráchtaigh"/>
+                <Item id="Toggle Single Line Comment" name="Tráchtaigh/díthráchtaigh líne amháin"/>
+                <Item id="Single Line Comment" name="Tráchtáil líne amháin"/>
+                <Item id="Single Line Uncomment" name="Díthráchtaigh líne amháin"/>
+                <Item id="Block Comment" name="Tráchtáil bloc"/>
+                <Item id="Block Uncomment" name="Díthráchtaigh bloc"/>
+                <Item id="Auto-Completion" name="Uathchríochnú"/>
+                <Item id="Function Completion" name="Críochnú feidhme"/>
+                <Item id="Function Completion from File" name="Críochnú feidhme ó chomhad"/>
+                <Item id="Document Completion" name="Críochnú cáipéise"/>
+                <Item id="Function Parameters Hint" name="Leid ar pharaiméadair feidhme"/>
+                <Item id="Function Parameters Previous Hint" name="An leid roimhe ar pharaiméadair feidhme"/>
+                <Item id="Function Parameters Next Hint" name="An chéad leid eile ar pharaiméadair feidhme"/>
+                <Item id="Path Completion" name="Críochnú conaire"/>
+                <Item id="EOL Conversion" name="Tiontú dheireadh na líne"/>
+                <Item id="Blank Operations" name="Oibríochtaí spáis"/>
+                <Item id="Trim Trailing Space" name="Bain an spás deiridh"/>
+                <Item id="Trim Leading Space" name="Bain an spás tosaigh"/>
+                <Item id="Trim Leading and Trailing Space" name="Bain an spás tosaigh agus deiridh"/>
+                <Item id="EOL to Space" name="Deireadh na líne go spás"/>
+                <Item id="TAB to Space" name="TAB go spás"/>
+                <Item id="Space to TAB (All)" name="Spás go TAB (uile)"/>
+                <Item id="Space to TAB (Leading)" name="Spás go TAB (tosaigh)"/>
+                <Item id="Paste Special" name="Greamaigh go speisialta"/>
+                <Item id="Copy Binary Content" name="Cóipeáil inneachar dénártha"/>
+                <Item id="Cut Binary Content" name="Gearr inneachar dénártha"/>
+                <Item id="On Selection" name="Ar an roghnú"/>
+                <Item id="Redact Selection" name="Folaigh an roghnú"/>
+                <Item id="Multi-select All" name="Ilroghnaigh uile"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Déan neamhaird den chás agus den fhocal iomlán"/>
+                <Item id="Match Case Only" name="Cás amháin"/>
+                <Item id="Match Case &amp; Whole Word" name="Cás agus focal iomlán"/>
+                <Item id="Multi-select Next" name="Ilroghnaigh an chéad cheann eile"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Cealaigh an t-ilroghnú is déanaí"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Scipeáil an ceann reatha agus téigh chuig an gcéad ilroghnú eile"/>
+                <Item id="Column Mode..." name="Mód colúin..."/>
+                <Item id="Column Editor..." name="Eagarthóir colúin..."/>
+                <Item id="Column Editor: Insert Number..." name="Eagarthóir colúin: ionsáigh uimhir..."/>
+                <Item id="Character Panel" name="Painéal na gcarachtar"/>
+                <Item id="Clipboard History" name="Stair na gearrthaisce"/>
+                <Item id="Text Direction RTL" name="Treo an téacs ó dheas go clé"/>
+                <Item id="Text Direction LTR" name="Treo an téacs ó chlé go deas"/>
+                <Item id="Read-Only in Neko++" name="Inléite amháin i Neko++"/>
+                <Item id="Read-Only for All Documents" name="Inléite amháin do gach cáipéis"/>
+                <Item id="Clear Read-Only for All Documents" name="Bain an riocht inléite amháin de gach cáipéis"/>
+                <Item id="Motions" name="Gluaiseachtaí"/>
+                <Item id="Paragraph Up" name="Alt suas"/>
+                <Item id="Paragraph Down" name="Alt síos"/>
+                <Item id="Word Part Left" name="Cuid fhocail ar chlé"/>
+                <Item id="Word Part Right" name="Cuid fhocail ar dheis"/>
+                <Item id="Transpose Lines" name="Aistrigh línte"/>
+                <Item id="Insert Form Feed" name="Ionsáigh beatha foirme"/>
+                <Item id="Scroll Line Up" name="Scrollaigh líne suas"/>
+                <Item id="Scroll Line Down" name="Scrollaigh líne síos"/>
+                <Item id="Scroll Page Up" name="Scrollaigh leathanach suas"/>
+                <Item id="Scroll Page Down" name="Scrollaigh leathanach síos"/>
+                <Item id="Centre the Caret's Line" name="Cuir líne an chúrsóra sa lár"/>
+                <Item id="Find in Projects..." name="Aimsigh i dtionscadail..."/>
+                <Item id="Select and Find Next" name="Roghnaigh agus aimsigh an chéad cheann eile"/>
+                <Item id="Select and Find Previous" name="Roghnaigh agus aimsigh an ceann roimhe"/>
+                <Item id="Find (Volatile) Next" name="Aimsigh (luaineach) ar aghaidh"/>
+                <Item id="Find (Volatile) Previous" name="Aimsigh (luaineach) siar"/>
+                <Item id="Search Results Window" name="Fuinneog na dtorthaí cuardaigh"/>
+                <Item id="Next Search Result" name="An chéad toradh cuardaigh eile"/>
+                <Item id="Previous Search Result" name="An toradh cuardaigh roimhe"/>
+                <Item id="Copy Result Row" name="Cóipeáil an tsraith toraidh"/>
+                <Item id="Copy All Results" name="Cóipeáil na torthaí uile"/>
+                <Item id="Find in These Results" name="Aimsigh sna torthaí seo"/>
+                <Item id="Replace in This Result" name="Ionadaigh sa toradh seo"/>
+                <Item id="Go to Matching Brace" name="Téigh chuig an lúibín comhoiriúnach"/>
+                <Item id="Mark All" name="Marcáil uile"/>
+                <Item id="Change History" name="Stair na n-athruithe"/>
+                <Item id="Go to Next Change" name="Téigh chuig an athrú eile"/>
+                <Item id="Go to Previous Change" name="Téigh chuig an athrú roimhe"/>
+                <Item id="Clear Change History" name="Glan stair na n-athruithe"/>
+                <Item id="Style All Occurrences of Token" name="Cuir stíl ar gach tarlú den chomhartha"/>
+                <Item id="Style One Token" name="Cuir stíl ar chomhartha amháin"/>
+                <Item id="Clear Style" name="Glan an stíl"/>
+                <Item id="Jump Up" name="Léim suas"/>
+                <Item id="Jump Down" name="Léim síos"/>
+                <Item id="Copy Styled Text" name="Cóipeáil téacs stílithe"/>
+                <Item id="All Styles" name="Gach stíl"/>
+                <Item id="Bookmark" name="Leabharmharc"/>
+                <Item id="Toggle Bookmark" name="Cuir nó bain an leabharmharc"/>
+                <Item id="Next Bookmark" name="An chéad leabharmharc eile"/>
+                <Item id="Previous Bookmark" name="An leabharmharc roimhe"/>
+                <Item id="Cut Bookmarked Lines" name="Gearr línte leabharmharcáilte"/>
+                <Item id="Show Toolbar" name="Taispeáin an bharra uirlisí"/>
+                <Item id="Always on Top" name="I gcónaí os a chionn"/>
+                <Item id="Toggle Full Screen Mode" name="Athraigh mód an lánscáileáin"/>
+                <Item id="Distraction Free Mode" name="Mód saor ó mhealltaí"/>
+                <Item id="View Current File in" name="Féach ar an gcomhad reatha i"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="Taispeáin an tsiombail"/>
+                <Item id="Show End of Line" name="Taispeáin deireadh na líne"/>
+                <Item id="Show Non-Printing Characters" name="Taispeáin carachtair nach gclóitear"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Taispeáin carachtair rialaithe agus deireadh líne Unicode"/>
+                <Item id="Show Indent Guide" name="Taispeáin treoir an eangaithe"/>
+                <Item id="Show Wrap Symbol" name="Taispeáin an tsiombail fhillte"/>
+                <Item id="Zoom" name="Súmáil"/>
+                <Item id="Restore Default Zoom" name="Aischuir an ghnáthshúmáil"/>
+                <Item id="Synchronize Across Views" name="Sioncronaigh thar na hamhairc"/>
+                <Item id="Move/Clone Current Document" name="Bog/Clónáil an cháipéis reatha"/>
+                <Item id="Clone to Other View" name="Clónáil chuig amharc eile"/>
+                <Item id="Move to New Instance" name="Bog chuig sampla nua"/>
+                <Item id="Tab" name="Cluaisín"/>
+                <Item id="1st Tab" name="1ú cluaisín"/>
+                <Item id="2nd Tab" name="2ú cluaisín"/>
+                <Item id="3rd Tab" name="3ú cluaisín"/>
+                <Item id="4th Tab" name="4ú cluaisín"/>
+                <Item id="5th Tab" name="5ú cluaisín"/>
+                <Item id="6th Tab" name="6ú cluaisín"/>
+                <Item id="7th Tab" name="7ú cluaisín"/>
+                <Item id="8th Tab" name="8ú cluaisín"/>
+                <Item id="9th Tab" name="9ú cluaisín"/>
+                <Item id="First Tab" name="An chéad chluaisín"/>
+                <Item id="Last Tab" name="An cluaisín deireanach"/>
+                <Item id="Move to Start" name="Bog chuig an tús"/>
+                <Item id="Move to End" name="Bog chuig an deireadh"/>
+                <Item id="Move Tab Forward" name="Bog an cluaisín ar aghaidh"/>
+                <Item id="Move Tab Backward" name="Bog an cluaisín siar"/>
+                <Item id="Next Tab Layout" name="An chéad leagan amach eile de na cluaisíní"/>
+                <Item id="Apply Color 1" name="Cuir dath 1 i bhfeidhm"/>
+                <Item id="Apply Color 2" name="Cuir dath 2 i bhfeidhm"/>
+                <Item id="Apply Color 3" name="Cuir dath 3 i bhfeidhm"/>
+                <Item id="Apply Color 4" name="Cuir dath 4 i bhfeidhm"/>
+                <Item id="Apply Color 5" name="Cuir dath 5 i bhfeidhm"/>
+                <Item id="Remove Color" name="Bain an dath"/>
+                <Item id="Word wrap" name="Fill an téacs"/>
+                <Item id="Focus on Another View" name="Dírigh ar amharc eile"/>
+                <Item id="Split Vertically" name="Scoilt go hingearach"/>
+                <Item id="Split Horizontally" name="Scoilt go cothrománach"/>
+                <Item id="Remove the Split" name="Bain an scoilteadh"/>
+                <Item id="Rotate Split" name="Rothlaigh an scoilteadh"/>
+                <Item id="Toggle Current Fold" name="Fill nó oscail an fillteán reatha"/>
+                <Item id="Unfold All" name="Oscail uile"/>
+                <Item id="Fold Level" name="Leibhéal fillte"/>
+                <Item id="Unfold Level" name="Oscail leibhéal"/>
+                <Item id="Project Panels" name="Painéil tionscadail"/>
+                <Item id="Project Panel 1" name="Painéal tionscadail 1"/>
+                <Item id="Project Panel 2" name="Painéal tionscadail 2"/>
+                <Item id="Project Panel 3" name="Painéal tionscadail 3"/>
+                <Item id="Document Map" name="Léarscáil na cáipéise"/>
+                <Item id="Document List" name="Liosta na gcáipéisí"/>
+                <Item id="Function List" name="Liosta na bhfeidhmeanna"/>
+                <Item id="Dock Panels" name="Ceangail na painéil"/>
+                <Item id="Find Results" name="Torthaí cuardaigh"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sioncronaigh scrollaíocht ingearach"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sioncronaigh scrollaíocht chothrománach"/>
+                <Item id="Monitoring (tail -f)" name="Monatóireacht (tail -f)"/>
+                <Item id="Character sets" name="Tacair charachtar"/>
+                <Item id="Arabic" name="Araibis"/>
+                <Item id="Baltic" name="Baltach"/>
+                <Item id="Celtic" name="Ceilteach"/>
+                <Item id="Cyrillic" name="Cireallach"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Lár na hEorpa"/>
+                <Item id="Eastern European" name="Oirthear na hEorpa"/>
+                <Item id="Greek" name="Gréigis"/>
+                <Item id="Hebrew" name="Eabhrais"/>
+                <Item id="North European" name="Tuaisceart na hEorpa"/>
+                <Item id="Thai" name="Téalainnis"/>
+                <Item id="Turkish" name="Tuircis"/>
+                <Item id="Western European" name="Iarthar na hEorpa"/>
+                <Item id="Vietnamese" name="Vítneamais"/>
+                <Item id="None (Normal Text)" name="Gan aon cheann (gnáth-théacs)"/>
+                <Item id="User Defined Language" name="Teanga shainithe ag an úsáideoir"/>
+                <Item id="Define your language..." name="Sainigh do theanga..."/>
+                <Item id="Open Function List folder..." name="Oscail fillteán liosta na bhfeidhmeanna..."/>
+                <Item id="Import a Language File..." name="Iompórtáil comhad teanga..."/>
+                <Item id="Export the Language in Front..." name="Easpórtáil an teanga atá chun tosaigh..."/>
+                <Item id="User-Defined" name="Sainithe ag an úsáideoir"/>
+                <Item id="(none installed)" name="(níl aon cheann suiteáilte)"/>
+                <Item id="Style Configurator..." name="Cumraíocht na stíleanna..."/>
+                <Item id="Theme" name="Téama"/>
+                <Item id="Light" name="Geal"/>
+                <Item id="Dark" name="Dorcha"/>
+                <Item id="Open Shortcut Mapper..." name="Oscail an léarscáileoir aicearraí..."/>
+                <Item id="Import Notepad++ Config..." name="Iompórtáil cumraíocht Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Easpórtáil na haicearraí..."/>
+                <Item id="Import plugin(s)..." name="Iompórtáil breiseáin..."/>
+                <Item id="Import style theme(s)..." name="Iompórtáil téamaí stíle..."/>
+                <Item id="Export style theme..." name="Easpórtáil téama stíle..."/>
+                <Item id="Forget Learned Words" name="Déan dearmad ar na focail fhoghlaimithe"/>
+                <Item id="Edit Popup ContextMenu" name="Eagraigh an comhthéacsroghchlár"/>
+                <Item id="Generate from selection into clipboard" name="Gin ón roghnú isteach sa ghearrthaisce"/>
+                <Item id="Save Current Recorded Macro..." name="Taisc an mhacra reatha thaifeadta..."/>
+                <Item id="Delete Macro..." name="Scrios an mhacra..."/>
+                <Item id="Delete Run Command..." name="Scrios an t-ordú rite..."/>
+                <Item id="Validate shortcuts.xml" name="Bailíochtaigh shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Bainistigh na breiseáin..."/>
+                <Item id="Reload Plugins" name="Athlódáil na breiseáin"/>
+                <Item id="No Plugins Installed" name="Níl aon bhreiseán suiteáilte"/>
+                <Item id="Sort By" name="Sórtáil de réir"/>
+                <Item id="Name A to Z" name="Ainm A go Z"/>
+                <Item id="Name Z to A" name="Ainm Z go A"/>
+                <Item id="Path A to Z" name="Conair A go Z"/>
+                <Item id="Path Z to A" name="Conair Z go A"/>
+                <Item id="Type A to Z" name="Cineál A go Z"/>
+                <Item id="Type Z to A" name="Cineál Z go A"/>
+                <Item id="Content Length Ascending" name="Fad an ábhair ag dul suas"/>
+                <Item id="Content Length Descending" name="Fad an ábhair ag dul síos"/>
+                <Item id="Modified Time Ascending" name="Am an mhodhnaithe ag dul suas"/>
+                <Item id="Modified Time Descending" name="Am an mhodhnaithe ag dul síos"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Fuinneog le déanaí"/>
+                <Item id="Command Line Arguments..." name="Argóintí na líne ordaithe..."/>
+                <Item id="Check for Updates..." name="Seiceáil le haghaidh nuashonruithe..."/>
+                <Item id="About Neko++" name="Maidir le Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

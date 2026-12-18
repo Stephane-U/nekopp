@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Zulu (zulu), imported from Notepad++'s
      zulu.xml by packaging/import-npp-localization.py.
-     258 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="zulu" english="Zulu" filename="zulu.xml">
         <Menu>
@@ -15,17 +14,17 @@
                 <Item id="Language" name="ulimi"/>
                 <Item id="Settings" name="Seizilungiselelo"/>
                 <Item id="Tools" name="Toamathuluzi"/>
-                <Item id="Macro" name="Macro"/>
-                <Item id="Run" name="Run"/>
+                <Item id="Macro" name="Imakro"/>
+                <Item id="Run" name="Gijima"/>
                 <Item id="Plugins" name="Ama-plugin"/>
                 <Item id="Window" name="Iwindi"/>
                 <Item id="New" name="Okusha"/>
-                <Item id="Open..." name="Vula"/>
+                <Item id="Open..." name="Vula..."/>
                 <Item id="Save" name="Londoloza"/>
-                <Item id="Save As..." name="Save Njengoba..."/>
-                <Item id="Save All" name="Save Konke"/>
+                <Item id="Save As..." name="Londoloza njengoba..."/>
+                <Item id="Save All" name="Londoloza konke"/>
                 <Item id="Close" name="Vala"/>
-                <Item id="Close All" name="Close Konke"/>
+                <Item id="Close All" name="Vala konke"/>
                 <Item id="Close All to the Left" name="Vala konke kuya kwesobunxele"/>
                 <Item id="Close All to the Right" name="Vala konke kuya kwesokudla"/>
                 <Item id="Reload from Disk" name="Reukulayisha kusuka kuDisk"/>
@@ -37,11 +36,11 @@
                 <Item id="Exit" name="EPhuma"/>
                 <Item id="Undo" name="Hlehlisa"/>
                 <Item id="Redo" name="Buyisela"/>
-                <Item id="Cut" name="Cut"/>
+                <Item id="Cut" name="Sika"/>
                 <Item id="Copy" name="Kopisha"/>
                 <Item id="Paste" name="Namathisela"/>
                 <Item id="Delete" name="Susa"/>
-                <Item id="Select All" name="Select All"/>
+                <Item id="Select All" name="Khetha konke"/>
                 <Item id="Duplicate Current Line" name="Ukuphindaphindiwe Kwamanje"/>
                 <Item id="Join Lines" name="Joyina imigqa"/>
                 <Item id="Split Lines" name="I-Split Lines"/>
@@ -62,13 +61,13 @@
                 <Item id="Find Next" name="Thola Olandelayo"/>
                 <Item id="Find Previous" name="Thola Ngaphambilini"/>
                 <Item id="Replace..." name="Faka esikhundleni..."/>
-                <Item id="Find in Files..." name="Thola kumafayela"/>
-                <Item id="Replace in Files..." name="Faka esikhundleni kumafayela"/>
+                <Item id="Find in Files..." name="Thola kumafayela..."/>
+                <Item id="Replace in Files..." name="Faka esikhundleni kumafayela..."/>
                 <Item id="Incremental Search" name="Ukusesha okungeziwe"/>
                 <Item id="Go to..." name="Iya ku..."/>
                 <Item id="Select and Find Next" name="Khetha bese Thola Okulandelayo"/>
                 <Item id="Select and Find Previous" name="Khetha bese Thola ngaphambilini"/>
-                <Item id="Mark..." name="Mark..."/>
+                <Item id="Mark..." name="Maka..."/>
                 <Item id="Toggle Bookmark" name="Guqula ibhukumaka"/>
                 <Item id="Next Bookmark" name="Ibhukhimakhi elilandelayo"/>
                 <Item id="Previous Bookmark" name="Ibhukhimakhi langaphambilini"/>
@@ -101,7 +100,7 @@
                 <Item id="Stop Recording" name="Stop Ukurekhoda"/>
                 <Item id="Playback" name="Ukudlala"/>
                 <Item id="Run a Macro Multiple Times..." name="Qalisa izikhathi eziningi ze-Macro..."/>
-                <Item id="Run..." name="Run"/>
+                <Item id="Run..." name="Gijima..."/>
                 <Item id="Search on Internet" name="Sesha ku-intanethi"/>
                 <Item id="Open in Default Viewer" name="Vula ku-Viewer Okuzenzakalelayo"/>
                 <Item id="Next Tab" name="Ithebhu elandelayo"/>
@@ -265,6 +264,172 @@
                 <Item id="Paste Binary Content" name="Namathisela okuqukethwe okubhaliwe"/>
                 <Item id="Text Direction RTL" name="I-Text Direction RTL"/>
                 <Item id="Text Direction LTR" name="I-Text Direction LTR"/>
+                <Item id="Help" name="Usizo"/>
+                <Item id="Open Containing Folder" name="Vula ifolda equkethe ifayela"/>
+                <Item id="Close Multiple Documents" name="Vala amadokhumenti amaningi"/>
+                <Item id="Close All but Active Document" name="Vala konke ngaphandle kwedokhumenti esebenzayo"/>
+                <Item id="Close All but Pinned Documents" name="Vala konke ngaphandle kwamadokhumenti aboshiwe"/>
+                <Item id="Close All Unchanged" name="Vala konke okungashintshwanga"/>
+                <Item id="Begin/End Select in Column Mode" name="Qala/Qeda ukukhetha kumodi yekholomu"/>
+                <Item id="Insert" name="Faka"/>
+                <Item id="Date Time" name="Usuku nesikhathi"/>
+                <Item id="Date Time (short)" name="Usuku nesikhathi (kufushane)"/>
+                <Item id="Date Time (long)" name="Usuku nesikhathi (isikhathi eside)"/>
+                <Item id="Date Time (customized)" name="Usuku nesikhathi (ngokwezifiso)"/>
+                <Item id="Copy Current Full File path" name="Kopisha indlela egcwele yefayela lamanje"/>
+                <Item id="Copy All Filenames" name="Kopisha wonke amagama amafayela"/>
+                <Item id="Copy All File Paths" name="Kopisha zonke izindlela zamafayela"/>
+                <Item id="Convert Case to" name="Guqula usayizi wezinhlamvu ube"/>
+                <Item id="Line Operations" name="Imisebenzi yemigqa"/>
+                <Item id="Remove Current Line" name="Susa umugqa wamanje"/>
+                <Item id="Remove Duplicate Lines" name="Susa imigqa ephindiwe"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Susa imigqa ephindiwe elandelanayo"/>
+                <Item id="Reverse Line Order" name="Hlehlisa ukulandelana kwemigqa"/>
+                <Item id="Randomize Line Order" name="Shintsha ukulandelana kwemigqa ngokungahleliwe"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Hlela imigqa ngokwezinhlamvu ngokukhuphuka ngaphandle kokubheka usayizi wezinhlamvu"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Hlela imigqa ngokulandelana kolimi ngokukhuphuka"/>
+                <Item id="Sort Lines By Length Ascending" name="Hlela imigqa ngobude ngokukhuphuka"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Hlela imigqa ngokwezinhlamvu ngokwehla ngaphandle kokubheka usayizi wezinhlamvu"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Hlela imigqa ngokulandelana kolimi ngokwehla"/>
+                <Item id="Sort Lines By Length Descending" name="Hlela imigqa ngobude ngokwehla"/>
+                <Item id="Comment/Uncomment" name="Bhala amazwana/Susa amazwana"/>
+                <Item id="Function Completion from File" name="Ukuqedela umsebenzi kusuka efayeleni"/>
+                <Item id="Document Completion" name="Ukuqedela idokhumenti"/>
+                <Item id="Function Parameters Previous Hint" name="Isiphakamiso sangaphambilini samapharamitha omsebenzi"/>
+                <Item id="Function Parameters Next Hint" name="Isiphakamiso esilandelayo samapharamitha omsebenzi"/>
+                <Item id="EOL Conversion" name="Ukuguqulwa kokuphela komugqa"/>
+                <Item id="Blank Operations" name="Imisebenzi yezezikhala"/>
+                <Item id="Paste Special" name="Namathisela ngokukhethekile"/>
+                <Item id="On Selection" name="Kokukhethiwe"/>
+                <Item id="Redact Selection" name="Fihla okukhethiwe"/>
+                <Item id="Multi-select All" name="Khetha konke ngobuningi"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Shaya indiva usayizi wezinhlamvu negama eliphelele"/>
+                <Item id="Match Case Only" name="Usayizi wezinhlamvu kuphela"/>
+                <Item id="Match Case &amp; Whole Word" name="Usayizi wezinhlamvu negama eliphelele"/>
+                <Item id="Multi-select Next" name="Okulandelayo ngobuningi"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Hlehlisa ukukhetha kobuningi kokugcina"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Yeqa lokhu kwamanje bese uya kokunye ukukhetha kobuningi"/>
+                <Item id="Column Editor: Insert Number..." name="Umhleli wekholomu: faka inombolo..."/>
+                <Item id="Read-Only in Neko++" name="Kufundwa kuphela ku-Neko++"/>
+                <Item id="Read-Only for All Documents" name="Kufundwa kuphela kuwo wonke amadokhumenti"/>
+                <Item id="Clear Read-Only for All Documents" name="Susa ukufundwa kuphela kuwo wonke amadokhumenti"/>
+                <Item id="Motions" name="Ukunyakaza"/>
+                <Item id="Paragraph Up" name="Isigaba phezulu"/>
+                <Item id="Paragraph Down" name="Isigaba phansi"/>
+                <Item id="Word Part Left" name="Ingxenye yegama kwesobunxele"/>
+                <Item id="Word Part Right" name="Ingxenye yegama kwesokudla"/>
+                <Item id="Transpose Lines" name="Shintshana imigqa"/>
+                <Item id="Insert Form Feed" name="Faka uphawu lokudlulisela ikhasi"/>
+                <Item id="Scroll Line Up" name="Skrola umugqa phezulu"/>
+                <Item id="Scroll Line Down" name="Skrola umugqa phansi"/>
+                <Item id="Scroll Page Up" name="Skrola ikhasi phezulu"/>
+                <Item id="Scroll Page Down" name="Skrola ikhasi phansi"/>
+                <Item id="Centre the Caret's Line" name="Beka umugqa wekharetha endaweni ephakathi"/>
+                <Item id="Find in Projects..." name="Thola kumaphrojekthi..."/>
+                <Item id="Copy Result Row" name="Kopisha umugqa womphumela"/>
+                <Item id="Copy All Results" name="Kopisha yonke imiphumela"/>
+                <Item id="Find in These Results" name="Thola kule miphumela"/>
+                <Item id="Replace in This Result" name="Faka esikhundleni kulo mphumela"/>
+                <Item id="Change History" name="Umlando wezinguquko"/>
+                <Item id="Go to Next Change" name="Iya kushintsho olulandelayo"/>
+                <Item id="Go to Previous Change" name="Iya kushintsho lwangaphambilini"/>
+                <Item id="Clear Change History" name="Sula umlando wezinguquko"/>
+                <Item id="Style All Occurrences of Token" name="Faka isitayela kukho konke ukuvela kophawu"/>
+                <Item id="Style One Token" name="Faka isitayela kophawu olulodwa"/>
+                <Item id="Clear Style" name="Sula isitayela"/>
+                <Item id="Jump Up" name="Gxuma phezulu"/>
+                <Item id="Jump Down" name="Gxuma phansi"/>
+                <Item id="Copy Styled Text" name="Kopisha umbhalo onesitayela"/>
+                <Item id="All Styles" name="Zonke izitayela"/>
+                <Item id="Bookmark" name="Ibhukhimakhi"/>
+                <Item id="Show Toolbar" name="Bonisa ibha yamathuluzi"/>
+                <Item id="Distraction Free Mode" name="Imodi engenaziphazamiso"/>
+                <Item id="View Current File in" name="Buka ifayela lamanje ku"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="Bonisa uphawu"/>
+                <Item id="Show Non-Printing Characters" name="Bonisa izinhlamvu ezingaphrinti"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Bonisa izinhlamvu zokulawula nokuphela komugqa kwe-Unicode"/>
+                <Item id="Zoom" name="Ukusondeza"/>
+                <Item id="Synchronize Across Views" name="Vumelanisa kuyo yonke imibono"/>
+                <Item id="Move/Clone Current Document" name="Hambisa noma kopishe idokhumenti yamanje"/>
+                <Item id="Tab" name="Ithebhu"/>
+                <Item id="First Tab" name="Ithebhu yokuqala"/>
+                <Item id="Last Tab" name="Ithebhu yokugcina"/>
+                <Item id="Move to Start" name="Hambisa ekuqaleni"/>
+                <Item id="Move to End" name="Hambisa ekugcineni"/>
+                <Item id="Next Tab Layout" name="Isakhiwo sethebhu esilandelayo"/>
+                <Item id="Apply Color 1" name="Sebenzisa umbala 1"/>
+                <Item id="Apply Color 2" name="Sebenzisa umbala 2"/>
+                <Item id="Apply Color 3" name="Sebenzisa umbala 3"/>
+                <Item id="Apply Color 4" name="Sebenzisa umbala 4"/>
+                <Item id="Apply Color 5" name="Sebenzisa umbala 5"/>
+                <Item id="Remove Color" name="Susa umbala"/>
+                <Item id="Split Vertically" name="Hlukanisa ngokuqondile"/>
+                <Item id="Split Horizontally" name="Hlukanisa ngokuvundlile"/>
+                <Item id="Remove the Split" name="Susa ukuhlukanisa"/>
+                <Item id="Rotate Split" name="Zungezisa ukuhlukanisa"/>
+                <Item id="Toggle Current Fold" name="Shintsha ukugoqa kwamanje"/>
+                <Item id="Fold Level" name="Izinga lokugoqa"/>
+                <Item id="Unfold Level" name="Vula izinga"/>
+                <Item id="Project Panels" name="Amaphaneli ephrojekthi"/>
+                <Item id="Document List" name="Uhlu lwamadokhumenti"/>
+                <Item id="Dock Panels" name="Bopha amaphaneli"/>
+                <Item id="Find Results" name="Imiphumela yokuthola"/>
+                <Item id="Synchronize Vertical Scrolling" name="Vumelanisa ukuskrola okuqondile"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Vumelanisa ukuskrola okuvundlile"/>
+                <Item id="Character sets" name="Amasethi ezinhlamvu"/>
+                <Item id="Arabic" name="Isi-Arabhu"/>
+                <Item id="Baltic" name="IsiBaltic"/>
+                <Item id="Celtic" name="IsiCelt"/>
+                <Item id="Cyrillic" name="IsiCyrillic"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Yurophu Ephakathi"/>
+                <Item id="Eastern European" name="Yurophu Esempumalanga"/>
+                <Item id="Greek" name="IsiGreki"/>
+                <Item id="Hebrew" name="IsiHebheru"/>
+                <Item id="North European" name="Yurophu Esenyakatho"/>
+                <Item id="Thai" name="IsiThai"/>
+                <Item id="Turkish" name="IsiTheki"/>
+                <Item id="Western European" name="Yurophu Esentshonalanga"/>
+                <Item id="Vietnamese" name="IsiVietnam"/>
+                <Item id="None (Normal Text)" name="Lutho (umbhalo ojwayelekile)"/>
+                <Item id="User Defined Language" name="Ulimi oluchazwe umsebenzisi"/>
+                <Item id="Open User Defined Language folder..." name="Vula ifolda yezilimi ezichazwe umsebenzisi..."/>
+                <Item id="Open Function List folder..." name="Vula ifolda yohlu lwemisebenzi..."/>
+                <Item id="Import a Language File..." name="Ngenisa ifayela lolimi..."/>
+                <Item id="Export the Language in Front..." name="Khipha ulimi olungaphambili..."/>
+                <Item id="(none installed)" name="(akukho okufakiwe)"/>
+                <Item id="Theme" name="Ithemu"/>
+                <Item id="Light" name="Okukhanyayo"/>
+                <Item id="Dark" name="Okumnyama"/>
+                <Item id="Open Shortcut Mapper..." name="Vula umdwebi wezinqamuleli..."/>
+                <Item id="Import Notepad++ Config..." name="Ngenisa ukulungiselelwa kwe-Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Khipha izinqamuleli..."/>
+                <Item id="Export style theme..." name="Khipha ithemu yesitayela..."/>
+                <Item id="Forget Learned Words" name="Khohlwa amagama afundiwe"/>
+                <Item id="Save Current Recorded Macro..." name="Londoloza imakro erekhodiwe yamanje..."/>
+                <Item id="Delete Macro..." name="Susa imakro..."/>
+                <Item id="Delete Run Command..." name="Susa umyalo wokugijima..."/>
+                <Item id="Validate shortcuts.xml" name="Qinisekisa i-shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Phatha ama-plugin..."/>
+                <Item id="Open Plugins Folder..." name="Vula ifolda yama-plugin..."/>
+                <Item id="Reload Plugins" name="Layisha kabusha ama-plugin"/>
+                <Item id="No Plugins Installed" name="Awekho ama-plugin afakiwe"/>
+                <Item id="Sort By" name="Hlela nge"/>
+                <Item id="Name A to Z" name="Igama A kuya ku-Z"/>
+                <Item id="Name Z to A" name="Igama Z kuya ku-A"/>
+                <Item id="Path A to Z" name="Indlela A kuya ku-Z"/>
+                <Item id="Path Z to A" name="Indlela Z kuya ku-A"/>
+                <Item id="Type A to Z" name="Uhlobo A kuya ku-Z"/>
+                <Item id="Type Z to A" name="Uhlobo Z kuya ku-A"/>
+                <Item id="Content Length Ascending" name="Ubude bokugcwele ngokukhuphuka"/>
+                <Item id="Content Length Descending" name="Ubude bokugcwele ngokwehla"/>
+                <Item id="Modified Time Ascending" name="Isikhathi sokushintsha ngokukhuphuka"/>
+                <Item id="Modified Time Descending" name="Isikhathi sokushintsha ngokwehla"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Iwindi lwakamuva"/>
+                <Item id="Check for Updates..." name="Bheka izibuyekezo..."/>
+                <Item id="About Neko++" name="Mayelana ne-Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

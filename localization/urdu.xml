@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Urdu (Urdu), imported from Notepad++'s
      urdu.xml by packaging/import-npp-localization.py.
-     106 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Urdu" english="Urdu" filename="urdu.xml">
         <Menu>
@@ -113,6 +112,305 @@
                 <Item id="Cancel" name="منسوخ کريں"/>
                 <Item id="Text Direction RTL" name="متن دائيں سے بائيں Ctrl+Alt+R"/>
                 <Item id="Text Direction LTR" name="متن بائيں سے دائيں Ctrl+Alt+L"/>
+                <Item id="Tools" name="اوزار"/>
+                <Item id="Plugins" name="پلگ انز"/>
+                <Item id="Window" name="ونڈو"/>
+                <Item id="Help" name="مدد"/>
+                <Item id="Open Containing Folder" name="میزبان فولڈر کھولیں"/>
+                <Item id="Folder as Workspace" name="فولڈر بطور ورک اسپیس"/>
+                <Item id="Open in Default Viewer" name="طے شدہ ناظر میں کھولیں"/>
+                <Item id="Open Folder as Workspace..." name="فولڈر کو ورک اسپیس کے طور پر کھولیں..."/>
+                <Item id="Reload from Disk" name="ڈسک سے دوبارہ لوڈ کریں"/>
+                <Item id="Save a Copy As..." name="نقل بطور محفوظ کریں..."/>
+                <Item id="Close Multiple Documents" name="متعدد دستاویزات بند کریں"/>
+                <Item id="Close All but Active Document" name="فعال دستاویز کے سوا سب بند کریں"/>
+                <Item id="Close All but Pinned Documents" name="پن شدہ دستاویزات کے سوا سب بند کریں"/>
+                <Item id="Close All to the Left" name="بائیں طرف کے سب بند کریں"/>
+                <Item id="Close All to the Right" name="دائیں طرف کے سب بند کریں"/>
+                <Item id="Close All Unchanged" name="بغیر تبدیلی والے سب بند کریں"/>
+                <Item id="Move to Recycle Bin" name="ردی کی ٹوکری میں منتقل کریں"/>
+                <Item id="Print Now" name="ابھی طباعت کریں"/>
+                <Item id="Begin/End Select" name="انتخاب شروع/اختتام"/>
+                <Item id="Begin/End Select in Column Mode" name="کالم وضع میں انتخاب شروع/اختتام"/>
+                <Item id="Insert" name="داخل کریں"/>
+                <Item id="Date Time" name="تاریخ اور وقت"/>
+                <Item id="Date Time (short)" name="تاریخ اور وقت (مختصر)"/>
+                <Item id="Date Time (long)" name="تاریخ اور وقت (طویل)"/>
+                <Item id="Date Time (customized)" name="تاریخ اور وقت (حسبِ ضرورت)"/>
+                <Item id="Copy to Clipboard" name="کلپ بورڈ پر نقل کریں"/>
+                <Item id="Copy Current Full File path" name="موجودہ فائل کا مکمل راستہ نقل کریں"/>
+                <Item id="Copy Current Filename" name="موجودہ فائل کا نام نقل کریں"/>
+                <Item id="Copy Current Dir. Path" name="موجودہ ڈائریکٹری کا راستہ نقل کریں"/>
+                <Item id="Copy All Filenames" name="تمام فائل نام نقل کریں"/>
+                <Item id="Copy All File Paths" name="تمام فائل راستے نقل کریں"/>
+                <Item id="Indent" name="حاشیہ"/>
+                <Item id="Convert Case to" name="حروف کی حالت بدلیں"/>
+                <Item id="Proper Case" name="ہر لفظ کا پہلا حرف بڑا"/>
+                <Item id="Proper Case (blend)" name="ہر لفظ کا پہلا حرف بڑا (مخلوط)"/>
+                <Item id="Sentence case" name="جملے کا پہلا حرف بڑا"/>
+                <Item id="Sentence case (blend)" name="جملے کا پہلا حرف بڑا (مخلوط)"/>
+                <Item id="Line Operations" name="سطر کی کارروائیاں"/>
+                <Item id="Remove Current Line" name="موجودہ سطر حذف کریں"/>
+                <Item id="Remove Duplicate Lines" name="مکرر سطریں حذف کریں"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="لگاتار مکرر سطریں حذف کریں"/>
+                <Item id="Remove Empty Lines" name="خالی سطریں حذف کریں"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="خالی سطریں حذف کریں (جن میں خالی حروف ہوں)"/>
+                <Item id="Insert Blank Line Above Current" name="موجودہ سطر کے اوپر خالی سطر داخل کریں"/>
+                <Item id="Insert Blank Line Below Current" name="موجودہ سطر کے نیچے خالی سطر داخل کریں"/>
+                <Item id="Reverse Line Order" name="سطروں کی ترتیب الٹ کریں"/>
+                <Item id="Randomize Line Order" name="سطروں کی ترتیب بےترتیب کریں"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="سطریں حروف تہجی کے مطابق صعودی ترتیب دیں"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="سطریں حروف تہجی کے مطابق صعودی، حروف کی حالت نظرانداز"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="سطریں زبان کی ترتیب کے مطابق صعودی ترتیب دیں"/>
+                <Item id="Sort Lines As Integers Ascending" name="سطریں صحیح عدد کے طور پر صعودی ترتیب دیں"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="سطریں اعشاریہ (کوما) کے طور پر صعودی ترتیب دیں"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="سطریں اعشاریہ (نقطہ) کے طور پر صعودی ترتیب دیں"/>
+                <Item id="Sort Lines By Length Ascending" name="سطریں لمبائی کے مطابق صعودی ترتیب دیں"/>
+                <Item id="Sort Lines Lexicographically Descending" name="سطریں حروف تہجی کے مطابق نزولی ترتیب دیں"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="سطریں حروف تہجی کے مطابق نزولی، حروف کی حالت نظرانداز"/>
+                <Item id="Sort Lines In Locale Order Descending" name="سطریں زبان کی ترتیب کے مطابق نزولی ترتیب دیں"/>
+                <Item id="Sort Lines As Integers Descending" name="سطریں صحیح عدد کے طور پر نزولی ترتیب دیں"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="سطریں اعشاریہ (کوما) کے طور پر نزولی ترتیب دیں"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="سطریں اعشاریہ (نقطہ) کے طور پر نزولی ترتیب دیں"/>
+                <Item id="Sort Lines By Length Descending" name="سطریں لمبائی کے مطابق نزولی ترتیب دیں"/>
+                <Item id="Comment/Uncomment" name="تبصرہ/تبصرہ ہٹائیں"/>
+                <Item id="Single Line Comment" name="یک سطری تبصرہ"/>
+                <Item id="Single Line Uncomment" name="یک سطری تبصرہ ہٹائیں"/>
+                <Item id="Block Uncomment" name="بلاک تبصرہ ہٹائیں"/>
+                <Item id="Auto-Completion" name="خودکار تکمیل"/>
+                <Item id="Function Completion" name="فنکشن کی تکمیل"/>
+                <Item id="Function Completion from File" name="فائل سے فنکشن کی تکمیل"/>
+                <Item id="Word Completion" name="لفظ کی تکمیل"/>
+                <Item id="Document Completion" name="دستاویز کی تکمیل"/>
+                <Item id="Function Parameters Hint" name="فنکشن پیرامیٹرز کی رہنمائی"/>
+                <Item id="Function Parameters Previous Hint" name="فنکشن پیرامیٹرز کی پچھلی رہنمائی"/>
+                <Item id="Function Parameters Next Hint" name="فنکشن پیرامیٹرز کی اگلی رہنمائی"/>
+                <Item id="Path Completion" name="راستے کی تکمیل"/>
+                <Item id="EOL Conversion" name="سطر کے اختتام کی تبدیلی"/>
+                <Item id="Blank Operations" name="خالی جگہ کی کارروائیاں"/>
+                <Item id="Trim Leading Space" name="شروع کی خالی جگہ ہٹائیں"/>
+                <Item id="Trim Leading and Trailing Space" name="شروع اور آخر کی خالی جگہ ہٹائیں"/>
+                <Item id="EOL to Space" name="سطر کا اختتام خالی جگہ میں بدلیں"/>
+                <Item id="Trim both and EOL to Space" name="فالتو خالی جگہ اور سطر کا اختتام ہٹائیں"/>
+                <Item id="TAB to Space" name="ٹیب کو خالی جگہ میں بدلیں"/>
+                <Item id="Space to TAB (All)" name="خالی جگہ کو ٹیب میں بدلیں (سب)"/>
+                <Item id="Space to TAB (Leading)" name="خالی جگہ کو ٹیب میں بدلیں (شروع)"/>
+                <Item id="Paste Special" name="خصوصی چسپاں"/>
+                <Item id="Paste HTML Content" name="HTML مواد چسپاں کریں"/>
+                <Item id="Copy Binary Content" name="بائنری مواد نقل کریں"/>
+                <Item id="Cut Binary Content" name="بائنری مواد کاٹیں"/>
+                <Item id="Paste Binary Content" name="بائنری مواد چسپاں کریں"/>
+                <Item id="On Selection" name="انتخاب پر"/>
+                <Item id="Open File" name="فائل کھولیں"/>
+                <Item id="Open Containing Folder in Explorer" name="میزبان فولڈر ایکسپلورر میں کھولیں"/>
+                <Item id="Redact Selection" name="انتخاب کو چھپائیں"/>
+                <Item id="Search on Internet" name="انٹرنیٹ پر تلاش کریں"/>
+                <Item id="Change Search Engine..." name="سرچ انجن بدلیں..."/>
+                <Item id="Multi-select All" name="سب کو کثیر انتخاب کریں"/>
+                <Item id="Ignore Case &amp; Whole Word" name="حروف کی حالت اور مکمل لفظ نظرانداز کریں"/>
+                <Item id="Match Case Only" name="صرف حروف کی حالت ملیں"/>
+                <Item id="Match Case &amp; Whole Word" name="حروف کی حالت اور مکمل لفظ ملیں"/>
+                <Item id="Multi-select Next" name="اگلا کثیر انتخاب"/>
+                <Item id="Undo the Latest Added Multi-Select" name="حال ہی میں شامل کیا گیا کثیر انتخاب واپس لیں"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="موجودہ چھوڑیں اور اگلے کثیر انتخاب پر جائیں"/>
+                <Item id="Column Mode..." name="کالم وضع..."/>
+                <Item id="Column Editor..." name="کالم ایڈیٹر..."/>
+                <Item id="Column Editor: Insert Number..." name="کالم ایڈیٹر: عدد داخل کریں..."/>
+                <Item id="Character Panel" name="حروف کا پینل"/>
+                <Item id="Clipboard History" name="کلپ بورڈ کی تاریخ"/>
+                <Item id="Read-Only in Neko++" name="Neko++ میں صرف پڑھنے کے لیے"/>
+                <Item id="Read-Only on Current Document" name="موجودہ دستاویز صرف پڑھنے کے لیے"/>
+                <Item id="Read-Only for All Documents" name="تمام دستاویزات صرف پڑھنے کے لیے"/>
+                <Item id="Clear Read-Only for All Documents" name="تمام دستاویزات سے صرف پڑھنے کی پابندی ہٹائیں"/>
+                <Item id="Motions" name="حرکات"/>
+                <Item id="Paragraph Up" name="پیراگراف اوپر"/>
+                <Item id="Paragraph Down" name="پیراگراف نیچے"/>
+                <Item id="Word Part Left" name="لفظ کا حصہ بائیں"/>
+                <Item id="Word Part Right" name="لفظ کا حصہ دائیں"/>
+                <Item id="Transpose Lines" name="سطروں کی جگہ بدلیں"/>
+                <Item id="Insert Form Feed" name="فارم فیڈ داخل کریں"/>
+                <Item id="Scroll Line Up" name="ایک سطر اوپر اسکرول کریں"/>
+                <Item id="Scroll Line Down" name="ایک سطر نیچے اسکرول کریں"/>
+                <Item id="Scroll Page Up" name="ایک صفحہ اوپر اسکرول کریں"/>
+                <Item id="Scroll Page Down" name="ایک صفحہ نیچے اسکرول کریں"/>
+                <Item id="Centre the Caret's Line" name="کرسر کی سطر درمیان میں لائیں"/>
+                <Item id="Find in Projects..." name="منصوبوں میں تلاش کریں..."/>
+                <Item id="Replace in Files..." name="فائلوں میں تبدیل کریں..."/>
+                <Item id="Find All in Current Document" name="موجودہ دستاویز میں سب تلاش کریں"/>
+                <Item id="Select and Find Next" name="منتخب کر کے اگلا تلاش کریں"/>
+                <Item id="Select and Find Previous" name="منتخب کر کے پچھلا تلاش کریں"/>
+                <Item id="Find (Volatile) Next" name="اگلا تلاش کریں (عارضی)"/>
+                <Item id="Find (Volatile) Previous" name="پچھلا تلاش کریں (عارضی)"/>
+                <Item id="Incremental Search" name="بتدریج تلاش"/>
+                <Item id="Search Results Window" name="تلاش کے نتائج کی ونڈو"/>
+                <Item id="Next Search Result" name="اگلا تلاش نتیجہ"/>
+                <Item id="Previous Search Result" name="پچھلا تلاش نتیجہ"/>
+                <Item id="Copy Result Row" name="نتیجے کی سطر نقل کریں"/>
+                <Item id="Copy All Results" name="تمام نتائج نقل کریں"/>
+                <Item id="Find in These Results" name="ان نتائج میں تلاش کریں"/>
+                <Item id="Replace in This Result" name="اس نتیجے میں تبدیل کریں"/>
+                <Item id="Select All In-between {} [] or ()" name="{} [] یا () کے درمیان سب منتخب کریں"/>
+                <Item id="Mark..." name="نشان زد کریں..."/>
+                <Item id="Change History" name="تبدیلیوں کی تاریخ"/>
+                <Item id="Go to Next Change" name="اگلی تبدیلی پر جائیں"/>
+                <Item id="Go to Previous Change" name="پچھلی تبدیلی پر جائیں"/>
+                <Item id="Clear Change History" name="تبدیلیوں کی تاریخ صاف کریں"/>
+                <Item id="Style All Occurrences of Token" name="ٹوکن کی تمام موجودگیوں پر انداز لگائیں"/>
+                <Item id="1st Style" name="پہلا انداز"/>
+                <Item id="2nd Style" name="دوسرا انداز"/>
+                <Item id="3rd Style" name="تیسرا انداز"/>
+                <Item id="4th Style" name="چوتھا انداز"/>
+                <Item id="5th Style" name="پانچواں انداز"/>
+                <Item id="Style One Token" name="ایک ٹوکن پر انداز لگائیں"/>
+                <Item id="Clear Style" name="انداز ہٹائیں"/>
+                <Item id="Clear 1st Style" name="پہلا انداز ہٹائیں"/>
+                <Item id="Clear 2nd Style" name="دوسرا انداز ہٹائیں"/>
+                <Item id="Clear 3rd Style" name="تیسرا انداز ہٹائیں"/>
+                <Item id="Clear 4th Style" name="چوتھا انداز ہٹائیں"/>
+                <Item id="Clear 5th Style" name="پانچواں انداز ہٹائیں"/>
+                <Item id="Clear all Styles" name="تمام انداز ہٹائیں"/>
+                <Item id="Jump Up" name="اوپر جست لگائیں"/>
+                <Item id="Find Mark Style" name="تلاش کے نشان کا انداز"/>
+                <Item id="Jump Down" name="نیچے جست لگائیں"/>
+                <Item id="Copy Styled Text" name="انداز والا متن نقل کریں"/>
+                <Item id="All Styles" name="تمام انداز"/>
+                <Item id="Bookmark" name="بک مارک"/>
+                <Item id="Cut Bookmarked Lines" name="بک مارک شدہ سطریں کاٹیں"/>
+                <Item id="Copy Bookmarked Lines" name="بک مارک شدہ سطریں نقل کریں"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="بک مارک شدہ سطروں میں چسپاں کریں (بدلیں)"/>
+                <Item id="Remove Bookmarked Lines" name="بک مارک شدہ سطریں حذف کریں"/>
+                <Item id="Remove Non-Bookmarked Lines" name="بغیر بک مارک والی سطریں حذف کریں"/>
+                <Item id="Inverse Bookmarks" name="بک مارک الٹ دیں"/>
+                <Item id="Find characters in range..." name="حد کے اندر حروف تلاش کریں..."/>
+                <Item id="Show Toolbar" name="اوزار پٹی دکھائیں"/>
+                <Item id="View Current File in" name="موجودہ فائل یہاں دیکھیں"/>
+                <Item id="Edge" name="ایج"/>
+                <Item id="Show Symbol" name="علامت دکھائیں"/>
+                <Item id="Show Non-Printing Characters" name="ناقابلِ طباعت حروف دکھائیں"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="کنٹرول حروف اور Unicode سطر اختتام دکھائیں"/>
+                <Item id="Show Wrap Symbol" name="لپیٹ کی علامت دکھائیں"/>
+                <Item id="Zoom" name="زوم"/>
+                <Item id="Synchronize Across Views" name="مناظر میں ہم آہنگی"/>
+                <Item id="Move/Clone Current Document" name="موجودہ دستاویز منتقل/نقل کریں"/>
+                <Item id="Move to New Instance" name="نئی مثال میں منتقل کریں"/>
+                <Item id="Open in New Instance" name="نئی مثال میں کھولیں"/>
+                <Item id="Tab" name="ٹیب"/>
+                <Item id="1st Tab" name="پہلا ٹیب"/>
+                <Item id="2nd Tab" name="دوسرا ٹیب"/>
+                <Item id="3rd Tab" name="تیسرا ٹیب"/>
+                <Item id="4th Tab" name="چوتھا ٹیب"/>
+                <Item id="5th Tab" name="پانچواں ٹیب"/>
+                <Item id="6th Tab" name="چھٹا ٹیب"/>
+                <Item id="7th Tab" name="ساتواں ٹیب"/>
+                <Item id="8th Tab" name="آٹھواں ٹیب"/>
+                <Item id="9th Tab" name="نواں ٹیب"/>
+                <Item id="First Tab" name="سب سے پہلا ٹیب"/>
+                <Item id="Last Tab" name="آخری ٹیب"/>
+                <Item id="Next Tab" name="اگلا ٹیب"/>
+                <Item id="Previous Tab" name="پچھلا ٹیب"/>
+                <Item id="Move to Start" name="شروع میں منتقل کریں"/>
+                <Item id="Move to End" name="آخر میں منتقل کریں"/>
+                <Item id="Move Tab Forward" name="ٹیب آگے بڑھائیں"/>
+                <Item id="Move Tab Backward" name="ٹیب پیچھے بڑھائیں"/>
+                <Item id="Next Tab Layout" name="اگلی ٹیب ترتیب"/>
+                <Item id="Apply Color 1" name="رنگ ۱ لگائیں"/>
+                <Item id="Apply Color 2" name="رنگ ۲ لگائیں"/>
+                <Item id="Apply Color 3" name="رنگ ۳ لگائیں"/>
+                <Item id="Apply Color 4" name="رنگ ۴ لگائیں"/>
+                <Item id="Apply Color 5" name="رنگ ۵ لگائیں"/>
+                <Item id="Remove Color" name="رنگ ہٹائیں"/>
+                <Item id="Focus on Another View" name="دوسرے منظر پر توجہ دیں"/>
+                <Item id="Split Vertically" name="عمودی تقسیم"/>
+                <Item id="Split Horizontally" name="افقی تقسیم"/>
+                <Item id="Remove the Split" name="تقسیم ہٹائیں"/>
+                <Item id="Rotate Split" name="تقسیم گھمائیں"/>
+                <Item id="Hide Lines" name="سطریں چھپائیں"/>
+                <Item id="Toggle Current Fold" name="موجودہ تہہ کھولیں یا بند کریں"/>
+                <Item id="Fold Level" name="تہہ کی سطح"/>
+                <Item id="Unfold Level" name="کھلی تہہ کی سطح"/>
+                <Item id="Summary..." name="خلاصہ..."/>
+                <Item id="Project Panels" name="منصوبہ پینل"/>
+                <Item id="Project Panel 1" name="منصوبہ پینل ۱"/>
+                <Item id="Project Panel 2" name="منصوبہ پینل ۲"/>
+                <Item id="Project Panel 3" name="منصوبہ پینل ۳"/>
+                <Item id="Document Map" name="دستاویز کا نقشہ"/>
+                <Item id="Document List" name="دستاویزات کی فہرست"/>
+                <Item id="Function List" name="فنکشنز کی فہرست"/>
+                <Item id="Dock Panels" name="ڈاک پینل"/>
+                <Item id="Find Results" name="تلاش کے نتائج"/>
+                <Item id="Synchronize Vertical Scrolling" name="عمودی اسکرول میں ہم آہنگی"/>
+                <Item id="Synchronize Horizontal Scrolling" name="افقی اسکرول میں ہم آہنگی"/>
+                <Item id="Monitoring (tail -f)" name="نگرانی (tail -f)"/>
+                <Item id="Character sets" name="حروف کے مجموعے"/>
+                <Item id="Arabic" name="عربی"/>
+                <Item id="Baltic" name="بالٹک"/>
+                <Item id="Celtic" name="کلٹک"/>
+                <Item id="Cyrillic" name="سیریلک"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="وسطی یورپ"/>
+                <Item id="Eastern European" name="مشرقی یورپ"/>
+                <Item id="Greek" name="یونانی"/>
+                <Item id="Hebrew" name="عبرانی"/>
+                <Item id="North European" name="شمالی یورپ"/>
+                <Item id="Thai" name="تھائی"/>
+                <Item id="Turkish" name="ترکی"/>
+                <Item id="Western European" name="مغربی یورپ"/>
+                <Item id="Vietnamese" name="ویتنامی"/>
+                <Item id="Convert to ANSI" name="ANSI میں تبدیل کریں"/>
+                <Item id="Convert to UTF-8" name="UTF-8 میں تبدیل کریں"/>
+                <Item id="Convert to UTF-8-BOM" name="UTF-8-BOM میں تبدیل کریں"/>
+                <Item id="Convert to UTF-16 BE BOM" name="UTF-16 BE BOM میں تبدیل کریں"/>
+                <Item id="Convert to UTF-16 LE BOM" name="UTF-16 LE BOM میں تبدیل کریں"/>
+                <Item id="None (Normal Text)" name="کوئی نہیں (عام متن)"/>
+                <Item id="User Defined Language" name="صارف کی مقرر کردہ زبان"/>
+                <Item id="Define your language..." name="اپنی زبان مقرر کریں..."/>
+                <Item id="Open User Defined Language folder..." name="صارف کی زبانوں کا فولڈر کھولیں..."/>
+                <Item id="Open Function List folder..." name="فنکشن فہرست کا فولڈر کھولیں..."/>
+                <Item id="Import a Language File..." name="زبان کی فائل درآمد کریں..."/>
+                <Item id="Export the Language in Front..." name="سامنے والی زبان برآمد کریں..."/>
+                <Item id="User-Defined" name="صارف کی مقرر کردہ"/>
+                <Item id="(none installed)" name="(کوئی نصب نہیں)"/>
+                <Item id="Preferences..." name="ترجیحات..."/>
+                <Item id="Theme" name="تھیم"/>
+                <Item id="Light" name="روشن"/>
+                <Item id="Dark" name="گہرا"/>
+                <Item id="Open Shortcut Mapper..." name="شارٹ کٹ میپر کھولیں..."/>
+                <Item id="Import Notepad++ Config..." name="Notepad++ ترتیبات درآمد کریں..."/>
+                <Item id="Export Shortcuts..." name="شارٹ کٹس برآمد کریں..."/>
+                <Item id="Import" name="درآمد کریں"/>
+                <Item id="Import plugin(s)..." name="پلگ انز درآمد کریں..."/>
+                <Item id="Import style theme(s)..." name="انداز کے تھیم درآمد کریں..."/>
+                <Item id="Export style theme..." name="انداز تھیم برآمد کریں..."/>
+                <Item id="Forget Learned Words" name="سیکھے ہوئے الفاظ بھلا دیں"/>
+                <Item id="Edit Popup ContextMenu" name="پاپ اپ سیاق مینیو میں ترمیم"/>
+                <Item id="Generate..." name="بنائیں..."/>
+                <Item id="Generate from files..." name="فائلوں سے بنائیں..."/>
+                <Item id="Generate from selection into clipboard" name="انتخاب سے کلپ بورڈ میں بنائیں"/>
+                <Item id="Save Current Recorded Macro..." name="موجودہ ریکارڈ شدہ میکرو محفوظ کریں..."/>
+                <Item id="Run a Macro Multiple Times..." name="میکرو کئی بار چلائیں..."/>
+                <Item id="Delete Macro..." name="میکرو حذف کریں..."/>
+                <Item id="Delete Run Command..." name="چلانے کا حکم حذف کریں..."/>
+                <Item id="Validate shortcuts.xml" name="shortcuts.xml کی توثیق کریں"/>
+                <Item id="Manage Plugins..." name="پلگ انز کا انتظام..."/>
+                <Item id="Open Plugins Folder..." name="پلگ انز کا فولڈر کھولیں..."/>
+                <Item id="Reload Plugins" name="پلگ انز دوبارہ لوڈ کریں"/>
+                <Item id="No Plugins Installed" name="کوئی پلگ ان نصب نہیں"/>
+                <Item id="Sort By" name="ترتیب بحساب"/>
+                <Item id="Name A to Z" name="نام ا سے ی تک"/>
+                <Item id="Name Z to A" name="نام ی سے ا تک"/>
+                <Item id="Path A to Z" name="راستہ ا سے ی تک"/>
+                <Item id="Path Z to A" name="راستہ ی سے ا تک"/>
+                <Item id="Type A to Z" name="نوعیت ا سے ی تک"/>
+                <Item id="Type Z to A" name="نوعیت ی سے ا تک"/>
+                <Item id="Content Length Ascending" name="مواد کی لمبائی صعودی"/>
+                <Item id="Content Length Descending" name="مواد کی لمبائی نزولی"/>
+                <Item id="Modified Time Ascending" name="تبدیلی کا وقت صعودی"/>
+                <Item id="Modified Time Descending" name="تبدیلی کا وقت نزولی"/>
+                <Item id="Windows..." name="تمام ونڈوز..."/>
+                <Item id="Recent Window" name="حالیہ ونڈو"/>
+                <Item id="Command Line Arguments..." name="کمانڈ لائن دلائل..."/>
+                <Item id="Check for Updates..." name="تازہ کاری چیک کریں..."/>
+                <Item id="About Neko++" name="Neko++ کے بارے میں"/>
             </Main>
         </Menu>
     </Native-Langue>

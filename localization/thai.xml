@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Thai (thai), imported from Notepad++'s
      thai.xml by packaging/import-npp-localization.py.
-     184 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="thai" english="Thai" filename="thai.xml">
         <Menu>
@@ -180,17 +179,249 @@
                 <Item id="Always" name="ตลอดเวลา"/>
                 <Item id="Match whole word only" name="ตรงกับทั้งคำเท่านั้น (W)"/>
                 <Item id="Match case" name="ตรงกับตัวอักษรเล็ก/ใหญ่ (C)"/>
-                <Item id="Wrap around" name="Wrap around"/>
+                <Item id="Wrap around" name="ค้นหาวนกลับไปเริ่มต้น"/>
                 <Item id="In selection" name="เมื่อถูกเลือก"/>
                 <Item id="Bookmark line" name="มาร์คบรรทัด"/>
                 <Item id="Purge for each search" name="ล้างแต่ละการค้นหา"/>
                 <Item id="Normal" name="ธรรมดา"/>
-                <Item id="Regular expression" name="Regular expression"/>
+                <Item id="Regular expression" name="นิพจน์ปกติ"/>
                 <Item id="Cancel" name="ยกเลิก"/>
                 <Item id="Update Silently" name="อัพเดทไฟล์โดยไม่ต้องแจ้ง"/>
                 <Item id="Custom Backup Directory" name="เลือกไดเรกทอรีสำรองเอง"/>
                 <Item id="Text Direction RTL" name="ทิศทางข้อความจากขวาไปซ้าย"/>
                 <Item id="Text Direction LTR" name="ทิศทางข้อความจากซ้ายไปขวา"/>
+                <Item id="Tools" name="เครื่องมือ"/>
+                <Item id="Help" name="วิธีใช้"/>
+                <Item id="Open Containing Folder" name="เปิดโฟลเดอร์ที่บรรจุไฟล์"/>
+                <Item id="Folder as Workspace" name="โฟลเดอร์เป็นพื้นที่ทำงาน"/>
+                <Item id="Open in Default Viewer" name="เปิดด้วยโปรแกรมที่ตั้งไว้"/>
+                <Item id="Open Folder as Workspace..." name="เปิดโฟลเดอร์เป็นพื้นที่ทำงาน..."/>
+                <Item id="Close Multiple Documents" name="ปิดเอกสารหลายไฟล์"/>
+                <Item id="Close All but Active Document" name="ปิดทั้งหมดยกเว้นเอกสารที่ใช้งาน"/>
+                <Item id="Close All but Pinned Documents" name="ปิดทั้งหมดยกเว้นเอกสารที่ปักหมุด"/>
+                <Item id="Close All to the Left" name="ปิดทั้งหมดทางซ้าย"/>
+                <Item id="Close All to the Right" name="ปิดทั้งหมดทางขวา"/>
+                <Item id="Close All Unchanged" name="ปิดเอกสารที่ยังไม่ได้แก้ไขทั้งหมด"/>
+                <Item id="Begin/End Select" name="เริ่ม/จบการเลือก"/>
+                <Item id="Begin/End Select in Column Mode" name="เริ่ม/จบการเลือกในโหมดคอลัมน์"/>
+                <Item id="Insert" name="แทรก"/>
+                <Item id="Date Time" name="วันที่และเวลา"/>
+                <Item id="Date Time (short)" name="วันที่และเวลา (แบบสั้น)"/>
+                <Item id="Date Time (long)" name="วันที่และเวลา (แบบยาว)"/>
+                <Item id="Date Time (customized)" name="วันที่และเวลา (กำหนดเอง)"/>
+                <Item id="Copy to Clipboard" name="คัดลอกไปยังคลิปบอร์ด"/>
+                <Item id="Copy Current Full File path" name="คัดลอกพาธไฟล์ปัจจุบันแบบเต็ม"/>
+                <Item id="Copy All Filenames" name="คัดลอกชื่อไฟล์ทั้งหมด"/>
+                <Item id="Copy All File Paths" name="คัดลอกพาธไฟล์ทั้งหมด"/>
+                <Item id="Convert Case to" name="แปลงตัวพิมพ์เป็น"/>
+                <Item id="Proper Case" name="ขึ้นต้นทุกคำด้วยตัวพิมพ์ใหญ่"/>
+                <Item id="Proper Case (blend)" name="ขึ้นต้นทุกคำด้วยตัวพิมพ์ใหญ่ (ปรับบางส่วน)"/>
+                <Item id="Sentence case" name="ขึ้นต้นประโยคด้วยตัวพิมพ์ใหญ่"/>
+                <Item id="Sentence case (blend)" name="ขึ้นต้นประโยคด้วยตัวพิมพ์ใหญ่ (ปรับบางส่วน)"/>
+                <Item id="Line Operations" name="จัดการบรรทัด"/>
+                <Item id="Remove Current Line" name="ลบบรรทัดปัจจุบัน"/>
+                <Item id="Remove Duplicate Lines" name="ลบบรรทัดที่ซ้ำกัน"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="ลบบรรทัดที่ซ้ำกันติดกัน"/>
+                <Item id="Remove Empty Lines" name="ลบบรรทัดว่าง"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="ลบบรรทัดว่าง (ที่มีแต่อักขระเว้นวรรค)"/>
+                <Item id="Insert Blank Line Above Current" name="แทรกบรรทัดว่างเหนือบรรทัดปัจจุบัน"/>
+                <Item id="Insert Blank Line Below Current" name="แทรกบรรทัดว่างใต้บรรทัดปัจจุบัน"/>
+                <Item id="Reverse Line Order" name="กลับลำดับบรรทัด"/>
+                <Item id="Randomize Line Order" name="สุ่มลำดับบรรทัด"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="เรียงบรรทัดตามพจนานุกรมจากน้อยไปมาก"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="เรียงตามพจนานุกรมจากน้อยไปมาก (ไม่สนตัวพิมพ์)"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="เรียงบรรทัดตามภาษาท้องถิ่นจากน้อยไปมาก"/>
+                <Item id="Sort Lines As Integers Ascending" name="เรียงบรรทัดเป็นจำนวนเต็มจากน้อยไปมาก"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="เรียงบรรทัดเป็นทศนิยม (ใช้จุลภาค) จากน้อยไปมาก"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="เรียงบรรทัดเป็นทศนิยม (ใช้จุด) จากน้อยไปมาก"/>
+                <Item id="Sort Lines By Length Ascending" name="เรียงบรรทัดตามความยาวจากสั้นไปยาว"/>
+                <Item id="Sort Lines Lexicographically Descending" name="เรียงบรรทัดตามพจนานุกรมจากมากไปน้อย"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="เรียงตามพจนานุกรมจากมากไปน้อย (ไม่สนตัวพิมพ์)"/>
+                <Item id="Sort Lines In Locale Order Descending" name="เรียงบรรทัดตามภาษาท้องถิ่นจากมากไปน้อย"/>
+                <Item id="Sort Lines As Integers Descending" name="เรียงบรรทัดเป็นจำนวนเต็มจากมากไปน้อย"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="เรียงบรรทัดเป็นทศนิยม (ใช้จุลภาค) จากมากไปน้อย"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="เรียงบรรทัดเป็นทศนิยม (ใช้จุด) จากมากไปน้อย"/>
+                <Item id="Sort Lines By Length Descending" name="เรียงบรรทัดตามความยาวจากยาวไปสั้น"/>
+                <Item id="Comment/Uncomment" name="ใส่/ถอดคอมเมนต์"/>
+                <Item id="Auto-Completion" name="เติมข้อความอัตโนมัติ"/>
+                <Item id="Function Completion from File" name="เติมชื่อฟังก์ชันจากไฟล์"/>
+                <Item id="Document Completion" name="เติมคำจากเอกสาร"/>
+                <Item id="Function Parameters Previous Hint" name="คำใบ้พารามิเตอร์ฟังก์ชันก่อนหน้า"/>
+                <Item id="Function Parameters Next Hint" name="คำใบ้พารามิเตอร์ฟังก์ชันถัดไป"/>
+                <Item id="Path Completion" name="เติมพาธอัตโนมัติ"/>
+                <Item id="EOL Conversion" name="แปลงเครื่องหมายสิ้นสุดบรรทัด"/>
+                <Item id="Blank Operations" name="จัดการช่องว่าง"/>
+                <Item id="Space to TAB (All)" name="ช่องว่างเป็นแท็บ (ทั้งหมด)"/>
+                <Item id="Space to TAB (Leading)" name="ช่องว่างเป็นแท็บ (เฉพาะต้นบรรทัด)"/>
+                <Item id="Paste Special" name="วางแบบพิเศษ"/>
+                <Item id="Paste HTML Content" name="วางเนื้อหา HTML"/>
+                <Item id="Copy Binary Content" name="คัดลอกข้อมูลไบนารี"/>
+                <Item id="Cut Binary Content" name="ตัดข้อมูลไบนารี"/>
+                <Item id="Paste Binary Content" name="วางข้อมูลไบนารี"/>
+                <Item id="On Selection" name="ในส่วนที่เลือก"/>
+                <Item id="Open File" name="เปิดไฟล์"/>
+                <Item id="Open Containing Folder in Explorer" name="เปิดโฟลเดอร์ที่บรรจุในตัวจัดการไฟล์"/>
+                <Item id="Redact Selection" name="ปิดบังส่วนที่เลือก"/>
+                <Item id="Search on Internet" name="ค้นหาบนอินเทอร์เน็ต"/>
+                <Item id="Change Search Engine..." name="เปลี่ยนเครื่องมือค้นหา..."/>
+                <Item id="Multi-select All" name="เลือกหลายช่วงทั้งหมด"/>
+                <Item id="Ignore Case &amp; Whole Word" name="ไม่สนตัวพิมพ์และตรงทั้งคำ"/>
+                <Item id="Match Case Only" name="ตรงตามตัวพิมพ์เท่านั้น"/>
+                <Item id="Match Case &amp; Whole Word" name="ตรงทั้งตัวพิมพ์และทั้งคำ"/>
+                <Item id="Multi-select Next" name="เลือกหลายช่วงถัดไป"/>
+                <Item id="Undo the Latest Added Multi-Select" name="เลิกการเลือกหลายช่วงล่าสุด"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="ข้ามช่วงนี้แล้วไปยังช่วงถัดไป"/>
+                <Item id="Column Mode..." name="โหมดคอลัมน์..."/>
+                <Item id="Column Editor: Insert Number..." name="ตัวแก้ไขคอลัมน์: แทรกตัวเลข..."/>
+                <Item id="Character Panel" name="แผงอักขระ"/>
+                <Item id="Clipboard History" name="ประวัติคลิปบอร์ด"/>
+                <Item id="Read-Only in Neko++" name="อ่านได้อย่างเดียวใน Neko++"/>
+                <Item id="Read-Only for All Documents" name="อ่านได้อย่างเดียวทุกเอกสาร"/>
+                <Item id="Clear Read-Only for All Documents" name="ยกเลิกอ่านอย่างเดียวทุกเอกสาร"/>
+                <Item id="Motions" name="คำสั่งเลื่อนตำแหน่ง"/>
+                <Item id="Paragraph Up" name="ขึ้นหนึ่งย่อหน้า"/>
+                <Item id="Paragraph Down" name="ลงหนึ่งย่อหน้า"/>
+                <Item id="Word Part Left" name="ไปทางซ้ายหนึ่งส่วนของคำ"/>
+                <Item id="Word Part Right" name="ไปทางขวาหนึ่งส่วนของคำ"/>
+                <Item id="Transpose Lines" name="สลับบรรทัด"/>
+                <Item id="Insert Form Feed" name="แทรกอักขระขึ้นหน้าใหม่"/>
+                <Item id="Scroll Line Up" name="เลื่อนขึ้นหนึ่งบรรทัด"/>
+                <Item id="Scroll Line Down" name="เลื่อนลงหนึ่งบรรทัด"/>
+                <Item id="Scroll Page Up" name="เลื่อนขึ้นหนึ่งหน้า"/>
+                <Item id="Scroll Page Down" name="เลื่อนลงหนึ่งหน้า"/>
+                <Item id="Centre the Caret's Line" name="จัดบรรทัดที่มีเคอร์เซอร์ไว้กลางจอ"/>
+                <Item id="Find in Projects..." name="ค้นหาในโปรเจกต์..."/>
+                <Item id="Copy Result Row" name="คัดลอกแถวผลลัพธ์"/>
+                <Item id="Copy All Results" name="คัดลอกผลลัพธ์ทั้งหมด"/>
+                <Item id="Find in These Results" name="ค้นหาในผลลัพธ์เหล่านี้"/>
+                <Item id="Replace in This Result" name="แทนที่ในผลลัพธ์นี้"/>
+                <Item id="Select All In-between {} [] or ()" name="เลือกทั้งหมดระหว่าง {} [] หรือ ()"/>
+                <Item id="Mark..." name="ทำเครื่องหมาย..."/>
+                <Item id="Change History" name="ประวัติการแก้ไข"/>
+                <Item id="Go to Next Change" name="ไปยังการแก้ไขถัดไป"/>
+                <Item id="Go to Previous Change" name="ไปยังการแก้ไขก่อนหน้า"/>
+                <Item id="Clear Change History" name="ล้างประวัติการแก้ไข"/>
+                <Item id="Style All Occurrences of Token" name="ไฮไลต์ทุกที่ที่พบคำนี้"/>
+                <Item id="Style One Token" name="ไฮไลต์คำเดียว"/>
+                <Item id="Clear Style" name="ล้างไฮไลต์"/>
+                <Item id="Jump Up" name="กระโดดขึ้น"/>
+                <Item id="Jump Down" name="กระโดดลง"/>
+                <Item id="Copy Styled Text" name="คัดลอกข้อความที่ไฮไลต์"/>
+                <Item id="All Styles" name="ไฮไลต์ทั้งหมด"/>
+                <Item id="Bookmark" name="บุ๊คมาร์ค"/>
+                <Item id="Remove Non-Bookmarked Lines" name="ลบบรรทัดที่ไม่ได้บุ๊คมาร์ค"/>
+                <Item id="Find characters in range..." name="ค้นหาอักขระตามช่วงรหัส..."/>
+                <Item id="Show Toolbar" name="แสดงแถบเครื่องมือ"/>
+                <Item id="View Current File in" name="ดูไฟล์ปัจจุบันด้วย"/>
+                <Item id="Edge" name="เส้นขอบ"/>
+                <Item id="Show Symbol" name="แสดงสัญลักษณ์"/>
+                <Item id="Show Non-Printing Characters" name="แสดงอักขระที่ไม่พิมพ์"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="แสดงอักขระควบคุมและ EOL แบบ Unicode"/>
+                <Item id="Zoom" name="ย่อขยาย"/>
+                <Item id="Synchronize Across Views" name="ซิงโครไนซ์ทุกมุมมอง"/>
+                <Item id="Move/Clone Current Document" name="ย้าย/สำเนาเอกสารปัจจุบัน"/>
+                <Item id="Tab" name="แท็บ"/>
+                <Item id="1st Tab" name="แท็บที่ 1"/>
+                <Item id="2nd Tab" name="แท็บที่ 2"/>
+                <Item id="3rd Tab" name="แท็บที่ 3"/>
+                <Item id="4th Tab" name="แท็บที่ 4"/>
+                <Item id="5th Tab" name="แท็บที่ 5"/>
+                <Item id="6th Tab" name="แท็บที่ 6"/>
+                <Item id="7th Tab" name="แท็บที่ 7"/>
+                <Item id="8th Tab" name="แท็บที่ 8"/>
+                <Item id="9th Tab" name="แท็บที่ 9"/>
+                <Item id="First Tab" name="แท็บแรก"/>
+                <Item id="Last Tab" name="แท็บสุดท้าย"/>
+                <Item id="Next Tab" name="แท็บถัดไป"/>
+                <Item id="Previous Tab" name="แท็บก่อนหน้า"/>
+                <Item id="Move to Start" name="ย้ายไปต้น"/>
+                <Item id="Move to End" name="ย้ายไปท้าย"/>
+                <Item id="Move Tab Forward" name="เลื่อนแท็บไปข้างหน้า"/>
+                <Item id="Move Tab Backward" name="เลื่อนแท็บไปข้างหลัง"/>
+                <Item id="Next Tab Layout" name="รูปแบบแท็บถัดไป"/>
+                <Item id="Apply Color 1" name="ใส่สี 1"/>
+                <Item id="Apply Color 2" name="ใส่สี 2"/>
+                <Item id="Apply Color 3" name="ใส่สี 3"/>
+                <Item id="Apply Color 4" name="ใส่สี 4"/>
+                <Item id="Apply Color 5" name="ใส่สี 5"/>
+                <Item id="Remove Color" name="เอาสีออก"/>
+                <Item id="Split Vertically" name="แบ่งแนวตั้ง"/>
+                <Item id="Split Horizontally" name="แบ่งแนวนอน"/>
+                <Item id="Remove the Split" name="ยกเลิกการแบ่งหน้าต่าง"/>
+                <Item id="Rotate Split" name="สลับทิศทางการแบ่ง"/>
+                <Item id="Toggle Current Fold" name="พับ/กางระดับปัจจุบัน"/>
+                <Item id="Fold Level" name="พับตามระดับ"/>
+                <Item id="Unfold Level" name="กางตามระดับ"/>
+                <Item id="Project Panels" name="แผงโปรเจกต์"/>
+                <Item id="Project Panel 1" name="แผงโปรเจกต์ 1"/>
+                <Item id="Project Panel 2" name="แผงโปรเจกต์ 2"/>
+                <Item id="Project Panel 3" name="แผงโปรเจกต์ 3"/>
+                <Item id="Document Map" name="แผนที่เอกสาร"/>
+                <Item id="Document List" name="รายการเอกสาร"/>
+                <Item id="Function List" name="รายการฟังก์ชัน"/>
+                <Item id="Dock Panels" name="เทียบแผง"/>
+                <Item id="Find Results" name="ผลการค้นหา"/>
+                <Item id="Synchronize Vertical Scrolling" name="ซิงโครไนซ์การเลื่อนแนวตั้ง"/>
+                <Item id="Synchronize Horizontal Scrolling" name="ซิงโครไนซ์การเลื่อนแนวนอน"/>
+                <Item id="Monitoring (tail -f)" name="เฝ้าดูไฟล์ (tail -f)"/>
+                <Item id="Character sets" name="ชุดอักขระ"/>
+                <Item id="Arabic" name="อาหรับ"/>
+                <Item id="Baltic" name="บอลติก"/>
+                <Item id="Celtic" name="เซลติก"/>
+                <Item id="Cyrillic" name="ซีริลลิก"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="ยุโรปกลาง"/>
+                <Item id="Eastern European" name="ยุโรปตะวันออก"/>
+                <Item id="Greek" name="กรีก"/>
+                <Item id="Hebrew" name="ฮีบรู"/>
+                <Item id="North European" name="ยุโรปเหนือ"/>
+                <Item id="Thai" name="ไทย"/>
+                <Item id="Turkish" name="ตุรกี"/>
+                <Item id="Western European" name="ยุโรปตะวันตก"/>
+                <Item id="Vietnamese" name="เวียดนาม"/>
+                <Item id="None (Normal Text)" name="ไม่มี (ข้อความธรรมดา)"/>
+                <Item id="User Defined Language" name="ภาษาที่ผู้ใช้กำหนด"/>
+                <Item id="Define your language..." name="กำหนดภาษาของคุณเอง..."/>
+                <Item id="Open User Defined Language folder..." name="เปิดโฟลเดอร์ภาษาที่ผู้ใช้กำหนด..."/>
+                <Item id="Open Function List folder..." name="เปิดโฟลเดอร์รายการฟังก์ชัน..."/>
+                <Item id="Import a Language File..." name="นำเข้าไฟล์ภาษา..."/>
+                <Item id="Export the Language in Front..." name="ส่งออกภาษาของไฟล์ที่เปิดอยู่..."/>
+                <Item id="(none installed)" name="(ยังไม่ได้ติดตั้ง)"/>
+                <Item id="Theme" name="ธีม"/>
+                <Item id="Light" name="สว่าง"/>
+                <Item id="Dark" name="มืด"/>
+                <Item id="Open Shortcut Mapper..." name="เปิดตัวจัดการปุ่มลัด..."/>
+                <Item id="Import Notepad++ Config..." name="นำเข้าการตั้งค่า Notepad++..."/>
+                <Item id="Export Shortcuts..." name="ส่งออกปุ่มลัด..."/>
+                <Item id="Export style theme..." name="ส่งออกธีมรูปแบบ..."/>
+                <Item id="Forget Learned Words" name="ลืมคำที่เคยเรียนรู้"/>
+                <Item id="Generate..." name="สร้าง..."/>
+                <Item id="Generate from files..." name="สร้างจากไฟล์..."/>
+                <Item id="Generate from selection into clipboard" name="สร้างจากส่วนที่เลือกไปยังคลิปบอร์ด"/>
+                <Item id="Save Current Recorded Macro..." name="บันทึกมาโครที่เพิ่งบันทึกไว้..."/>
+                <Item id="Delete Macro..." name="ลบมาโคร..."/>
+                <Item id="Delete Run Command..." name="ลบคำสั่งเรียกใช้..."/>
+                <Item id="Validate shortcuts.xml" name="ตรวจสอบความถูกต้องของ shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="จัดการปลั๊กอิน..."/>
+                <Item id="Open Plugins Folder..." name="เปิดโฟลเดอร์ปลั๊กอิน..."/>
+                <Item id="Reload Plugins" name="โหลดปลั๊กอินใหม่"/>
+                <Item id="No Plugins Installed" name="ยังไม่ได้ติดตั้งปลั๊กอิน"/>
+                <Item id="Sort By" name="เรียงตาม"/>
+                <Item id="Name A to Z" name="ชื่อจากน้อยไปมาก"/>
+                <Item id="Name Z to A" name="ชื่อจากมากไปน้อย"/>
+                <Item id="Path A to Z" name="พาธจากน้อยไปมาก"/>
+                <Item id="Path Z to A" name="พาธจากมากไปน้อย"/>
+                <Item id="Type A to Z" name="ชนิดจากน้อยไปมาก"/>
+                <Item id="Type Z to A" name="ชนิดจากมากไปน้อย"/>
+                <Item id="Content Length Ascending" name="ความยาวเนื้อหาจากน้อยไปมาก"/>
+                <Item id="Content Length Descending" name="ความยาวเนื้อหาจากมากไปน้อย"/>
+                <Item id="Modified Time Ascending" name="เวลาแก้ไขจากเก่าไปใหม่"/>
+                <Item id="Modified Time Descending" name="เวลาแก้ไขจากใหม่ไปเก่า"/>
+                <Item id="Windows..." name="หน้าต่าง..."/>
+                <Item id="Recent Window" name="หน้าต่างล่าสุด"/>
+                <Item id="Command Line Arguments..." name="อาร์กิวเมนต์บรรทัดคำสั่ง..."/>
+                <Item id="Check for Updates..." name="ตรวจหาการอัปเดต..."/>
+                <Item id="About Neko++" name="เกี่ยวกับ Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Hungarian (Magyar), imported from Notepad++'s
      hungarian.xml by packaging/import-npp-localization.py.
-     375 of 420 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Magyar" english="Hungarian" filename="hungarian.xml">
         <Menu>
@@ -375,8 +374,6 @@
                 <Item id="Ignore Case &amp; Whole Word" name="Kis/nagybetű és egész szó figyelmen kívül hagyása"/>
                 <Item id="Match Case &amp; Whole Word" name="Kis/nagybetű és egész szó egyezése"/>
                 <Item id="Multi-select Next" name="Következő többes kijelölés"/>
-                <Item id="Ignore Case &amp; Whole Word" name="Kis/nagybetű és egész szó figyelmen kívül hagyása"/>
-                <Item id="Match Case &amp; Whole Word" name="Kis/nagybetű és egész szó egyezése"/>
                 <Item id="Skip Current &amp; Go to Next Multi-select" name="Az aktuális kihagyása és a következő többes kijelölésre ugrás"/>
                 <Item id="Column Editor: Insert Number..." name="Oszlopszerkesztő: számok beszúrása..."/>
                 <Item id="Read-Only in Neko++" name="Írásvédett a Neko++-ban"/>

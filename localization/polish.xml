@@ -461,7 +461,6 @@
                 <Item id="Panel Transition" name="Przejście panelu"/>
                 <Item id="Fade" name="Przenikanie"/>
                 <Item id="Slide" name="Wsuwanie"/>
-                <Item id="Zoom" name="Powiększenie"/>
                 <Item id="Visual Effects" name="Efekty wizualne"/>
                 <Item id="Window Opacity" name="Krycie okna"/>
                 <Item id="Panel Shadows" name="Cienie paneli"/>

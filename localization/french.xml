@@ -531,7 +531,6 @@
                 <Item id="Panel Transition" name="Transition des panneaux"/>
                 <Item id="Fade" name="Fondu"/>
                 <Item id="Slide" name="Glissement"/>
-                <Item id="Zoom" name="Zoom"/>
                 <Item id="Visual Effects" name="Effets visuels"/>
                 <Item id="Window Opacity" name="Opacité de la fenêtre"/>
                 <Item id="Panel Shadows" name="Ombres des panneaux"/>

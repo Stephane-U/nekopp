@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Ligurian (Zeneize), imported from Notepad++'s
      ligurian.xml by packaging/import-npp-localization.py.
-     183 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Zeneize" english="Ligurian" filename="ligurian.xml">
         <Menu>
@@ -190,6 +189,239 @@
                 <Item id="Custom Backup Directory" name="Cartèlla de backup personalizâ:"/>
                 <Item id="Text Direction RTL" name="Direçion do tèsto RTL"/>
                 <Item id="Text Direction LTR" name="Direçion do tèsto LTR"/>
+                <Item id="Tools" name="Struménti"/>
+                <Item id="Macro" name="Macro"/>
+                <Item id="Plugins" name="Conpleménti"/>
+                <Item id="Help" name="Agiùtto"/>
+                <Item id="Open Containing Folder" name="Àrvi a cartélla con drento"/>
+                <Item id="Folder as Workspace" name="Cartélla comme spàçio de travaggio"/>
+                <Item id="Open in Default Viewer" name="Àrvi into visualizatô predefinîo"/>
+                <Item id="Open Folder as Workspace..." name="Àrvi cartélla comme spàçio de travaggio..."/>
+                <Item id="Close Multiple Documents" name="Særa ciù documenti"/>
+                <Item id="Close All but Active Document" name="Særa tutti fêua che o documento atoale"/>
+                <Item id="Close All but Pinned Documents" name="Særa tutti fêua che i documenti fisci"/>
+                <Item id="Close All to the Left" name="Særa tutto quello a mancinn-a"/>
+                <Item id="Close All to the Right" name="Særa tutto quello a drita"/>
+                <Item id="Close All Unchanged" name="Særa tutti quelli che no son stæti modificæ"/>
+                <Item id="Begin/End Select" name="Iniçio/Fine seleçion"/>
+                <Item id="Begin/End Select in Column Mode" name="Iniçio/Fine seleçion in modalitæ colònna"/>
+                <Item id="Insert" name="Inserisci"/>
+                <Item id="Date Time" name="Dæta e ôa"/>
+                <Item id="Date Time (short)" name="Dæta e ôa (cùrto)"/>
+                <Item id="Date Time (long)" name="Dæta e ôa (lóngo)"/>
+                <Item id="Date Time (customized)" name="Dæta e ôa (personalizòu)"/>
+                <Item id="Copy to Clipboard" name="Còpia inti apunti"/>
+                <Item id="Copy Current Full File path" name="Còpia o percórso conplêto do file atoale"/>
+                <Item id="Copy All Filenames" name="Còpia tutti i nommi di file"/>
+                <Item id="Copy All File Paths" name="Còpia tutti i percórsi di file"/>
+                <Item id="Convert Case to" name="Converti e létie in"/>
+                <Item id="Proper Case" name="Iniçiali Maiuscole"/>
+                <Item id="Proper Case (blend)" name="Iniçiali Maiuscole (mescciòu)"/>
+                <Item id="Sentence case" name="Frase co iniçiale maiuscola"/>
+                <Item id="Sentence case (blend)" name="Frase co iniçiale maiuscola (mescciòu)"/>
+                <Item id="Line Operations" name="Operaçioin in sciâ righe"/>
+                <Item id="Remove Current Line" name="Scancella a riga atoale"/>
+                <Item id="Remove Duplicate Lines" name="Scancella e righe dòppie"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Scancella e righe dòppie consecutîve"/>
+                <Item id="Remove Empty Lines" name="Scancella e righe veue"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Scancella e righe veue (con carateri gianchi)"/>
+                <Item id="Insert Blank Line Above Current" name="Inserisci riga veua sorvia a quella atoale"/>
+                <Item id="Insert Blank Line Below Current" name="Inserisci riga veua sotta a quella atoale"/>
+                <Item id="Reverse Line Order" name="Inverti l'ördine de righe"/>
+                <Item id="Randomize Line Order" name="Mesccia l'ördine de righe"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Ördina e righe alfabeticamente in crescente"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Ördina e righe alfabeticamente sensa distingoe maiuscole"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Ördina e righe segondo a löcale, crescente"/>
+                <Item id="Sort Lines As Integers Ascending" name="Ördina e righe comme nùmeri intreghi, crescente"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Ördina e righe comme decimæ (vìrgola), crescente"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Ördina e righe comme decimæ (ponto), crescente"/>
+                <Item id="Sort Lines By Length Ascending" name="Ördina e righe pe longhéssa, crescente"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Ördina e righe alfabeticamente in decrescente"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Ördina e righe alfabeticamente in decrescente sensa distingoe maiuscole"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Ördina e righe segondo a löcale, decrescente"/>
+                <Item id="Sort Lines As Integers Descending" name="Ördina e righe comme nùmeri intreghi, decrescente"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Ördina e righe comme decimæ (vìrgola), decrescente"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Ördina e righe comme decimæ (ponto), decrescente"/>
+                <Item id="Sort Lines By Length Descending" name="Ördina e righe pe longhéssa, decrescente"/>
+                <Item id="Comment/Uncomment" name="Comenta/Decomenta"/>
+                <Item id="Auto-Completion" name="Conpletamento outomatico"/>
+                <Item id="Function Completion from File" name="Conpleta a fonscion da-o file"/>
+                <Item id="Document Completion" name="Conpleta o documento"/>
+                <Item id="Function Parameters Previous Hint" name="Parametri da fonscion (precedente)"/>
+                <Item id="Function Parameters Next Hint" name="Parametri da fonscion (sucescivo)"/>
+                <Item id="Path Completion" name="Conpleta o percórso"/>
+                <Item id="EOL Conversion" name="Converscion do fin de riga"/>
+                <Item id="Blank Operations" name="Operaçioin in sciô veuo"/>
+                <Item id="Space to TAB (All)" name="Spaççi in TAB (tutti)"/>
+                <Item id="Space to TAB (Leading)" name="Spaççi in TAB (iniçiali)"/>
+                <Item id="Paste Special" name="Incòlla speciale"/>
+                <Item id="Paste HTML Content" name="Incòlla contegnûo HTML"/>
+                <Item id="Copy Binary Content" name="Còpia contegnûo binäio"/>
+                <Item id="Cut Binary Content" name="Taggia contegnûo binäio"/>
+                <Item id="Paste Binary Content" name="Incòlla contegnûo binäio"/>
+                <Item id="On Selection" name="In sciâ seleçion"/>
+                <Item id="Open File" name="Àrvi file"/>
+                <Item id="Open Containing Folder in Explorer" name="Àrvi a cartélla con drento inte l'esploratô"/>
+                <Item id="Redact Selection" name="Scùia a seleçion"/>
+                <Item id="Search on Internet" name="Çerca in sciâ Ræ"/>
+                <Item id="Change Search Engine..." name="Scangia motô de riçerca..."/>
+                <Item id="Multi-select All" name="Seleçion multipla de tutto"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Ignòra maiuscole e paròlle intreghe"/>
+                <Item id="Match Case Only" name="Distingoi sôlo e maiuscole"/>
+                <Item id="Match Case &amp; Whole Word" name="Distingoi maiuscole e paròlle intreghe"/>
+                <Item id="Multi-select Next" name="Seleçion multipla sucescîva"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Anulla l'urtima seleçion multipla azonta"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Sàlta quella atoale e và a-a seleçion multipla sucescîva"/>
+                <Item id="Column Mode..." name="Modalitæ colònna..."/>
+                <Item id="Column Editor: Insert Number..." name="Editô a colònne: inserisci nùmeri..."/>
+                <Item id="Character Panel" name="Panello di carateri"/>
+                <Item id="Clipboard History" name="Stöia di apunti"/>
+                <Item id="Read-Only in Neko++" name="Sôlo létua in Neko++"/>
+                <Item id="Read-Only for All Documents" name="Sôlo létua pe tutti i documenti"/>
+                <Item id="Clear Read-Only for All Documents" name="Têua via o sôlo létua da tutti i documenti"/>
+                <Item id="Motions" name="Movimenti"/>
+                <Item id="Paragraph Up" name="Paragrafo in sciù"/>
+                <Item id="Paragraph Down" name="Paragrafo in zu"/>
+                <Item id="Word Part Left" name="Tòcco de paròlla a mancinn-a"/>
+                <Item id="Word Part Right" name="Tòcco de paròlla a drita"/>
+                <Item id="Transpose Lines" name="Inverti e righe"/>
+                <Item id="Insert Form Feed" name="Inserisci cangio de pagina"/>
+                <Item id="Scroll Line Up" name="Fâ scorî a riga in sciù"/>
+                <Item id="Scroll Line Down" name="Fâ scorî a riga in zu"/>
+                <Item id="Scroll Page Up" name="Fâ scorî a pagina in sciù"/>
+                <Item id="Scroll Page Down" name="Fâ scorî a pagina in zu"/>
+                <Item id="Centre the Caret's Line" name="Porta a-o céntro a riga do cursô"/>
+                <Item id="Find in Projects..." name="Atreuva inti progètti..."/>
+                <Item id="Copy Result Row" name="Còpia a riga do risultòu"/>
+                <Item id="Copy All Results" name="Còpia tutti i risultæ"/>
+                <Item id="Find in These Results" name="Atreuva inte sti risultæ"/>
+                <Item id="Replace in This Result" name="Sostitoisci inte sto risultòu"/>
+                <Item id="Select All In-between {} [] or ()" name="Seleçionn-a tutto tra {} [] ò ()"/>
+                <Item id="Mark..." name="Marcâ..."/>
+                <Item id="Change History" name="Stöia de modiffiche"/>
+                <Item id="Go to Next Change" name="Vanni a-a modiffica sucescîva"/>
+                <Item id="Go to Previous Change" name="Vanni a-a modiffica precedente"/>
+                <Item id="Clear Change History" name="Scancella a stöia de modiffiche"/>
+                <Item id="Style All Occurrences of Token" name="Stila tutte e ocorénse do tòken"/>
+                <Item id="Style One Token" name="Stila 'n tòken"/>
+                <Item id="Clear Style" name="Scancella o stile"/>
+                <Item id="Jump Up" name="Sàlta in sciù"/>
+                <Item id="Jump Down" name="Sàlta in zu"/>
+                <Item id="Copy Styled Text" name="Còpia o tèsto stilòu"/>
+                <Item id="All Styles" name="Tutti i stili"/>
+                <Item id="Bookmark" name="Segnalibbro"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Scancella e righe sensa segnalibbro"/>
+                <Item id="Find characters in range..." name="Atreuva carateri into intervallo..."/>
+                <Item id="Show Toolbar" name="Mostra a bara di struménti"/>
+                <Item id="View Current File in" name="Veddi o file atoale in"/>
+                <Item id="Edge" name="Bòrdo"/>
+                <Item id="Show Symbol" name="Mostra scinbolo"/>
+                <Item id="Show Non-Printing Characters" name="Mostra i carateri no stampabili"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Mostra i carateri de contròllo e i fin de riga Unicode"/>
+                <Item id="Zoom" name="Ingrandimento"/>
+                <Item id="Synchronize Across Views" name="Scincronizza tra e viste"/>
+                <Item id="Move/Clone Current Document" name="Spòsta/Còpia o documento atoale"/>
+                <Item id="Tab" name="Scheda"/>
+                <Item id="1st Tab" name="1ª scheda"/>
+                <Item id="2nd Tab" name="2ª scheda"/>
+                <Item id="3rd Tab" name="3ª scheda"/>
+                <Item id="4th Tab" name="4ª scheda"/>
+                <Item id="5th Tab" name="5ª scheda"/>
+                <Item id="6th Tab" name="6ª scheda"/>
+                <Item id="7th Tab" name="7ª scheda"/>
+                <Item id="8th Tab" name="8ª scheda"/>
+                <Item id="9th Tab" name="9ª scheda"/>
+                <Item id="First Tab" name="Primma scheda"/>
+                <Item id="Last Tab" name="Urtima scheda"/>
+                <Item id="Next Tab" name="Scheda sucescîva"/>
+                <Item id="Previous Tab" name="Scheda precedente"/>
+                <Item id="Move to Start" name="Spòsta a-o prinçipio"/>
+                <Item id="Move to End" name="Spòsta a-a fin"/>
+                <Item id="Move Tab Forward" name="Spòsta a scheda in avanti"/>
+                <Item id="Move Tab Backward" name="Spòsta a scheda in inderê"/>
+                <Item id="Next Tab Layout" name="Dispoxiçion de schede sucescîva"/>
+                <Item id="Apply Color 1" name="Àplica o corô 1"/>
+                <Item id="Apply Color 2" name="Àplica o corô 2"/>
+                <Item id="Apply Color 3" name="Àplica o corô 3"/>
+                <Item id="Apply Color 4" name="Àplica o corô 4"/>
+                <Item id="Apply Color 5" name="Àplica o corô 5"/>
+                <Item id="Remove Color" name="Têua via o corô"/>
+                <Item id="Split Vertically" name="Dividi in verticale"/>
+                <Item id="Split Horizontally" name="Dividi in orizontale"/>
+                <Item id="Remove the Split" name="Têua via a diviscion"/>
+                <Item id="Rotate Split" name="Gia a diviscion"/>
+                <Item id="Toggle Current Fold" name="Àrvi ò særa a strutua atoale"/>
+                <Item id="Fold Level" name="Livello de strutua"/>
+                <Item id="Unfold Level" name="Àrvi o livello"/>
+                <Item id="Project Panels" name="Panelli di progètti"/>
+                <Item id="Project Panel 1" name="Panello di progètti 1"/>
+                <Item id="Project Panel 2" name="Panello di progètti 2"/>
+                <Item id="Project Panel 3" name="Panello di progètti 3"/>
+                <Item id="Document Map" name="Mappa do documento"/>
+                <Item id="Document List" name="Lista di documenti"/>
+                <Item id="Function List" name="Lista de fonscioìn"/>
+                <Item id="Dock Panels" name="Ancona i panelli"/>
+                <Item id="Find Results" name="Risultæ da riçerca"/>
+                <Item id="Synchronize Vertical Scrolling" name="Scincronizza o scorrimento verticale"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Scincronizza o scorrimento orizontale"/>
+                <Item id="Monitoring (tail -f)" name="Contròllo in diréta (tail -f)"/>
+                <Item id="Character sets" name="Insemme de carateri"/>
+                <Item id="Arabic" name="Àrabo"/>
+                <Item id="Baltic" name="Bàltico"/>
+                <Item id="Celtic" name="Cèltico"/>
+                <Item id="Cyrillic" name="Cirìllico"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Eoröpa sentrâ"/>
+                <Item id="Eastern European" name="Eoröpa orientâ"/>
+                <Item id="Greek" name="Grêgo"/>
+                <Item id="Hebrew" name="Ebràico"/>
+                <Item id="North European" name="Eoröpa do nòrd"/>
+                <Item id="Thai" name="Tailandéize"/>
+                <Item id="Turkish" name="Tùrco"/>
+                <Item id="Western European" name="Eoröpa òcidentâ"/>
+                <Item id="Vietnamese" name="Vietnamîa"/>
+                <Item id="User Defined Language" name="Lengoaggio definîo da l'utente"/>
+                <Item id="Define your language..." name="Definisci o teu lengoaggio..."/>
+                <Item id="Open User Defined Language folder..." name="Àrvi a cartélla di lengoaggi definîi..."/>
+                <Item id="Open Function List folder..." name="Àrvi a cartélla da lista de fonscioìn..."/>
+                <Item id="Import a Language File..." name="Inpòrta 'n file de lengoaggio..."/>
+                <Item id="Export the Language in Front..." name="Espòrta o lengoaggio in primmo cian..."/>
+                <Item id="(none installed)" name="(nisciun instalòu)"/>
+                <Item id="Theme" name="Têma"/>
+                <Item id="Light" name="Ciæo"/>
+                <Item id="Dark" name="Scûo"/>
+                <Item id="Open Shortcut Mapper..." name="Àrvi a mappa di tasti veloxi..."/>
+                <Item id="Import Notepad++ Config..." name="Inpòrta a configuaçion de Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Espòrta i tasti veloxi..."/>
+                <Item id="Export style theme..." name="Espòrta o têma de stile..."/>
+                <Item id="Forget Learned Words" name="Dimentega e paròlle inparæ"/>
+                <Item id="Generate..." name="Genera..."/>
+                <Item id="Generate from files..." name="Genera da-i file..."/>
+                <Item id="Generate from selection into clipboard" name="Genera da-a seleçion inti apunti"/>
+                <Item id="Save Current Recorded Macro..." name="Sarva a macro registrâ..."/>
+                <Item id="Delete Macro..." name="Scancella a macro..."/>
+                <Item id="Delete Run Command..." name="Scancella o comando de ezecuçion..."/>
+                <Item id="Validate shortcuts.xml" name="Validâ shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Gestisci i conpleménti..."/>
+                <Item id="Open Plugins Folder..." name="Àrvi a cartélla di conpleménti..."/>
+                <Item id="Reload Plugins" name="Ricárega i conpleménti"/>
+                <Item id="No Plugins Installed" name="Nisciun conplemento instalòu"/>
+                <Item id="Sort By" name="Ördina pe"/>
+                <Item id="Name A to Z" name="Nomme da A a Z"/>
+                <Item id="Name Z to A" name="Nomme da Z a A"/>
+                <Item id="Path A to Z" name="Percórso da A a Z"/>
+                <Item id="Path Z to A" name="Percórso da Z a A"/>
+                <Item id="Type A to Z" name="Tipo da A a Z"/>
+                <Item id="Type Z to A" name="Tipo da Z a A"/>
+                <Item id="Content Length Ascending" name="Dimenscion crescente"/>
+                <Item id="Content Length Descending" name="Dimenscion decrescente"/>
+                <Item id="Modified Time Ascending" name="Öa de modiffica crescente"/>
+                <Item id="Modified Time Descending" name="Öa de modiffica decrescente"/>
+                <Item id="Windows..." name="Barcoin..."/>
+                <Item id="Recent Window" name="Barcon recente"/>
+                <Item id="Command Line Arguments..." name="Argomenti da riga de comando..."/>
+                <Item id="Check for Updates..." name="Contròlla se gh'é di agiornamenti..."/>
+                <Item id="About Neko++" name="Informaçioìn in sciô Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

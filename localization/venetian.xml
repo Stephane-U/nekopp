@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Venetian (Vèneto), imported from Notepad++'s
      venetian.xml by packaging/import-npp-localization.py.
-     333 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Vèneto" english="Venetian" filename="venetian.xml">
         <Menu>
@@ -340,6 +339,121 @@
                 <Item id="Cyan" name="Tonaƚità ciano"/>
                 <Item id="Olive" name="Tonaƚità verde oliva"/>
                 <Item id="Customized" name="Tonaƚità personalixà"/>
+                <Item id="Help" name="Agiuto"/>
+                <Item id="Open Containing Folder" name="Vèrxi ƚa carteƚa che ƚa contien"/>
+                <Item id="Close Multiple Documents" name="Sara su pì documenti"/>
+                <Item id="Close All but Active Document" name="Sara su tuti fora che el documento ativo"/>
+                <Item id="Close All but Pinned Documents" name="Sara su tuti fora che i documenti fisi"/>
+                <Item id="Insert" name="Inserisi"/>
+                <Item id="Date Time" name="Data e ora"/>
+                <Item id="Copy Current Full File path" name="Còpia el percorso conpleto del file corente"/>
+                <Item id="Convert Case to" name="Converti ƚe ƚetere in"/>
+                <Item id="Line Operations" name="Operasion so ƚe righe"/>
+                <Item id="Remove Current Line" name="Rimovi ƚa riga corente"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Órdina ƚe righe in ordene locaƚe cresente"/>
+                <Item id="Sort Lines By Length Ascending" name="Órdina ƚe righe par ƚonghesa cresente"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Órdina ƚe righe in ordene locaƚe decresente"/>
+                <Item id="Sort Lines By Length Descending" name="Órdina ƚe righe par ƚonghesa decresente"/>
+                <Item id="Comment/Uncomment" name="Comenta/Scomenta"/>
+                <Item id="Function Completion from File" name="Conpletamento de funsion dal file"/>
+                <Item id="Document Completion" name="Conpletamento del documento"/>
+                <Item id="EOL Conversion" name="Conversion de ƚe fine de riga"/>
+                <Item id="Blank Operations" name="Operasion so ƚe righe vode"/>
+                <Item id="Paste Special" name="Incoƚa speciaƚe"/>
+                <Item id="On Selection" name="Su ƚa seƚesion"/>
+                <Item id="Redact Selection" name="Scuresi ƚa seƚesion"/>
+                <Item id="Multi-select All" name="Seƚesiona tuto co ƚa seƚesion mùltipƚa"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Ignora ƚe maiuscoƚe e ƚe paroƚe intiere"/>
+                <Item id="Match Case &amp; Whole Word" name="Distingui ƚe maiuscoƚe e ƚe paroƚe intiere"/>
+                <Item id="Multi-select Next" name="Seƚesion mùltipƚa seguente"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Salta cueƚa corente e và a ƚa seƚesion mùltipƚa seguente"/>
+                <Item id="Column Editor: Insert Number..." name="Editor a coƚone: inserisi nùmari..."/>
+                <Item id="Read-Only in Neko++" name="Soƚo ƚetura in Neko++"/>
+                <Item id="Read-Only for All Documents" name="Soƚo ƚetura par tuti i documenti"/>
+                <Item id="Clear Read-Only for All Documents" name="Tira via el soƚo ƚetura da tuti i documenti"/>
+                <Item id="Motions" name="Movimenti"/>
+                <Item id="Paragraph Up" name="Paragrafo in sù"/>
+                <Item id="Paragraph Down" name="Paragrafo in xó"/>
+                <Item id="Word Part Left" name="Toco de paroƚa a sanca"/>
+                <Item id="Word Part Right" name="Toco de paroƚa a drita"/>
+                <Item id="Transpose Lines" name="Inverti ƚe righe"/>
+                <Item id="Insert Form Feed" name="Inserisi salto de pagina"/>
+                <Item id="Scroll Line Up" name="Score ƚa riga in sù"/>
+                <Item id="Scroll Line Down" name="Score ƚa riga in xó"/>
+                <Item id="Scroll Page Up" name="Score ƚa pagina in sù"/>
+                <Item id="Scroll Page Down" name="Score ƚa pagina in xó"/>
+                <Item id="Centre the Caret's Line" name="Pòrta a'l sentro ƚa riga del cursore"/>
+                <Item id="Find in Projects..." name="Ruma inte i projeti..."/>
+                <Item id="Copy Result Row" name="Còpia ƚa riga del rixultado"/>
+                <Item id="Copy All Results" name="Còpia tuti i rixultadi"/>
+                <Item id="Find in These Results" name="Ruma inte sti rixultadi"/>
+                <Item id="Replace in This Result" name="Canbia in sto rixultado"/>
+                <Item id="Style One Token" name="Stiƚa un tòken"/>
+                <Item id="Clear Style" name="Scanseƚa el stiƚe"/>
+                <Item id="Jump Up" name="Salta in sù"/>
+                <Item id="Jump Down" name="Salta in xó"/>
+                <Item id="Copy Styled Text" name="Còpia el testo stiƚà"/>
+                <Item id="Bookmark" name="Segnaƚibro"/>
+                <Item id="Show Toolbar" name="Visuaƚixa ƚa bara dei strumenti"/>
+                <Item id="View Current File in" name="Visuaƚixa el file corente in"/>
+                <Item id="Show Symbol" name="Visuaƚixa el sìnboƚo"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Visuaƚixa i caràtari de controƚo e ƚe fine riga Unicode"/>
+                <Item id="Zoom" name="Ingrandimento"/>
+                <Item id="Synchronize Across Views" name="Sincronixa tra ƚe viste"/>
+                <Item id="Move/Clone Current Document" name="Spòsta/Còpia el documento corente"/>
+                <Item id="Next Tab Layout" name="Disposision sucessiva de ƚe schede"/>
+                <Item id="Split Vertically" name="Dividi in verticaƚe"/>
+                <Item id="Split Horizontally" name="Dividi in orixontaƚe"/>
+                <Item id="Remove the Split" name="Tira via ƚa division"/>
+                <Item id="Rotate Split" name="Rùtola ƚa division"/>
+                <Item id="Toggle Current Fold" name="Vèrxi o sara ƚa strutura corente"/>
+                <Item id="Fold Level" name="Liveƚo de ƚa strutura"/>
+                <Item id="Unfold Level" name="Vèrxi el liveƚo"/>
+                <Item id="Dock Panels" name="Ancora i panej"/>
+                <Item id="Find Results" name="Rixultadi de ƚa riserca"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sincronixa el score verticaƚe"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sincronixa el score orixontaƚe"/>
+                <Item id="Character sets" name="Serie de caràtari"/>
+                <Item id="Arabic" name="Àrabo"/>
+                <Item id="Baltic" name="Bàƚtico"/>
+                <Item id="Celtic" name="Cèƚtico"/>
+                <Item id="Cyrillic" name="Cirìƚico"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Eoropa sentraƚe"/>
+                <Item id="Eastern European" name="Eoropa orientaƚe"/>
+                <Item id="Greek" name="Grego"/>
+                <Item id="Hebrew" name="Ebràico"/>
+                <Item id="North European" name="Eoropa setentrionaƚe"/>
+                <Item id="Thai" name="Tailandese"/>
+                <Item id="Turkish" name="Turco"/>
+                <Item id="Western European" name="Eoropa osidentaƚe"/>
+                <Item id="Vietnamese" name="Vietnamita"/>
+                <Item id="User Defined Language" name="Lenguagio definìo da ƚ'utente"/>
+                <Item id="Open Function List folder..." name="Vèrxi ƚa carteƚa de ƚa ƚista de funsion..."/>
+                <Item id="Import a Language File..." name="Inporta un file de ƚenguagio..."/>
+                <Item id="Export the Language in Front..." name="Espòrta el ƚenguagio in primo pian..."/>
+                <Item id="(none installed)" name="(nisun instalà)"/>
+                <Item id="Theme" name="Tema"/>
+                <Item id="Light" name="Ciàro"/>
+                <Item id="Dark" name="Scuro"/>
+                <Item id="Open Shortcut Mapper..." name="Vèrxi ƚa mapa de ƚe scorciae..."/>
+                <Item id="Import Notepad++ Config..." name="Inporta ƚa configurasion de Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Espòrta ƚe scorciae..."/>
+                <Item id="Export style theme..." name="Espòrta el tema de stiƚe..."/>
+                <Item id="Forget Learned Words" name="Desmentega ƚe paroƚe inparae"/>
+                <Item id="Save Current Recorded Macro..." name="Salva ƚa macro registrada..."/>
+                <Item id="Delete Macro..." name="Scanseƚa ƚa macro..."/>
+                <Item id="Delete Run Command..." name="Scanseƚa el comando de esecusion..."/>
+                <Item id="Validate shortcuts.xml" name="Vaƚida shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Gestiona i plugin..."/>
+                <Item id="Reload Plugins" name="Recarga i plugin"/>
+                <Item id="No Plugins Installed" name="Nisun plugin instalà"/>
+                <Item id="Sort By" name="Órdina par"/>
+                <Item id="Modified Time Ascending" name="Ora de modifica cresente"/>
+                <Item id="Modified Time Descending" name="Ora de modifica decresente"/>
+                <Item id="Recent Window" name="Fenèstra recente"/>
+                <Item id="Check for Updates..." name="Controƚa i inzornamenti..."/>
+                <Item id="About Neko++" name="Informasion so Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

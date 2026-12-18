@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Galician (Galego), imported from Notepad++'s
      galician.xml by packaging/import-npp-localization.py.
-     375 of 420 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Galego" english="Galician" filename="galician.xml">
         <Menu>
@@ -373,8 +372,6 @@
                 <Item id="Ignore Case &amp; Whole Word" name="Ignorar maiúsculas e palabra completa"/>
                 <Item id="Match Case &amp; Whole Word" name="Distinguir maiúsculas e palabra completa"/>
                 <Item id="Multi-select Next" name="Seguinte selección múltiple"/>
-                <Item id="Ignore Case &amp; Whole Word" name="Ignorar maiúsculas e palabra completa"/>
-                <Item id="Match Case &amp; Whole Word" name="Distinguir maiúsculas e palabra completa"/>
                 <Item id="Skip Current &amp; Go to Next Multi-select" name="Saltar a actual e ir á seguinte selección múltiple"/>
                 <Item id="Column Editor: Insert Number..." name="Editor de columnas: inserir números..."/>
                 <Item id="Read-Only in Neko++" name="Só lectura en Neko++"/>

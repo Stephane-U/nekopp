@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Telugu (తెలుగు), imported from Notepad++'s
      telugu.xml by packaging/import-npp-localization.py.
-     184 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="తెలుగు" english="Telugu" filename="telugu.xml">
         <Menu>
@@ -191,6 +190,238 @@
                 <Item id="Custom Backup Directory" name="కస్టమ్ బ్యాకప్ డైరెక్టరీ"/>
                 <Item id="Text Direction RTL" name="టెక్స్ట్ డైరెక్షన్ ఆర్టీఎల్"/>
                 <Item id="Text Direction LTR" name="టెక్స్ట్ డైరెక్షన్ ఎల్టీఆర్"/>
+                <Item id="Tools" name="సాధనాలు"/>
+                <Item id="Help" name="సహాయం"/>
+                <Item id="Open Containing Folder" name="ఫైల్ ఉన్న ఫోల్డర్ తెరువు"/>
+                <Item id="Folder as Workspace" name="ఫోల్డర్‌ను పని ప్రదేశంగా"/>
+                <Item id="Open in Default Viewer" name="అప్రమేయ వీక్షకంలో తెరువు"/>
+                <Item id="Open Folder as Workspace..." name="ఫోల్డర్‌ను పని ప్రదేశంగా తెరువు..."/>
+                <Item id="Close Multiple Documents" name="పలు పత్రాలను మూసివేయి"/>
+                <Item id="Close All but Active Document" name="సక్రియ పత్రం తప్ప అన్నీ మూసివేయి"/>
+                <Item id="Close All but Pinned Documents" name="పిన్ చేసిన పత్రాల తప్ప అన్నీ మూసివేయి"/>
+                <Item id="Close All to the Left" name="ఎడమవైపు అన్నీ మూసివేయి"/>
+                <Item id="Close All to the Right" name="కుడివైపు అన్నీ మూసివేయి"/>
+                <Item id="Close All Unchanged" name="మారని అన్నీ మూసివేయి"/>
+                <Item id="Begin/End Select" name="ఎంపిక ప్రారంభించు/ముగించు"/>
+                <Item id="Begin/End Select in Column Mode" name="నిలువు వరుస మోడ్‌లో ఎంపిక ప్రారంభించు/ముగించు"/>
+                <Item id="Insert" name="చొప్పించు"/>
+                <Item id="Date Time" name="తేదీ సమయం"/>
+                <Item id="Date Time (short)" name="తేదీ సమయం (చిన్నది)"/>
+                <Item id="Date Time (long)" name="తేదీ సమయం (పొడవైనది)"/>
+                <Item id="Date Time (customized)" name="తేదీ సమయం (అనుకూలీకృత)"/>
+                <Item id="Copy to Clipboard" name="క్లిప్‌బోర్డ్‌కు నకలు చేయి"/>
+                <Item id="Copy Current Full File path" name="ప్రస్తుత ఫైల్ పూర్తి మార్గాన్ని నకలు చేయి"/>
+                <Item id="Copy All Filenames" name="అన్ని ఫైల్ పేర్లను నకలు చేయి"/>
+                <Item id="Copy All File Paths" name="అన్ని ఫైల్ మార్గాలను నకలు చేయి"/>
+                <Item id="Convert Case to" name="అక్షర రూపాన్ని మార్చు"/>
+                <Item id="Proper Case" name="శీర్షిక రూపం"/>
+                <Item id="Proper Case (blend)" name="శీర్షిక రూపం (మిశ్రమం)"/>
+                <Item id="Sentence case" name="వాక్య రూపం"/>
+                <Item id="Sentence case (blend)" name="వాక్య రూపం (మిశ్రమం)"/>
+                <Item id="Line Operations" name="పంక్తి కార్యకలాపాలు"/>
+                <Item id="Remove Current Line" name="ప్రస్తుత పంక్తిని తొలగించు"/>
+                <Item id="Remove Duplicate Lines" name="నకలు పంక్తులను తొలగించు"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="వరుస నకలు పంక్తులను తొలగించు"/>
+                <Item id="Remove Empty Lines" name="ఖాళీ పంక్తులను తొలగించు"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="ఖాళీ పంక్తులను తొలగించు (ఖాళీ అక్షరాలు ఉన్నవి)"/>
+                <Item id="Insert Blank Line Above Current" name="ప్రస్తుత పంక్తి పైన ఖాళీ పంక్తి చొప్పించు"/>
+                <Item id="Insert Blank Line Below Current" name="ప్రస్తుత పంక్తి కింద ఖాళీ పంక్తి చొప్పించు"/>
+                <Item id="Reverse Line Order" name="పంక్తుల క్రమాన్ని తిరగవేయి"/>
+                <Item id="Randomize Line Order" name="పంక్తుల క్రమాన్ని యాదృచ్ఛికం చేయి"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="పంక్తులను నిఘంటువు క్రమంలో ఆరోహణగా"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="పంక్తులను నిఘంటువు క్రమంలో ఆరోహణగా, చిన్న-పెద్ద అక్షరాలు పట్టించుకోకుండా"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="పంక్తులను ప్రాంతీయ క్రమంలో ఆరోహణగా"/>
+                <Item id="Sort Lines As Integers Ascending" name="పంక్తులను పూర్ణ సంఖ్యలుగా ఆరోహణగా"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="పంక్తులను దశాంశాలుగా (కామా) ఆరోహణగా"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="పంక్తులను దశాంశాలుగా (బిందువు) ఆరోహణగా"/>
+                <Item id="Sort Lines By Length Ascending" name="పంక్తులను పొడవు ప్రకారం ఆరోహణగా"/>
+                <Item id="Sort Lines Lexicographically Descending" name="పంక్తులను నిఘంటువు క్రమంలో అవరోహణగా"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="పంక్తులను నిఘంటువు క్రమంలో అవరోహణగా, చిన్న-పెద్ద అక్షరాలు పట్టించుకోకుండా"/>
+                <Item id="Sort Lines In Locale Order Descending" name="పంక్తులను ప్రాంతీయ క్రమంలో అవరోహణగా"/>
+                <Item id="Sort Lines As Integers Descending" name="పంక్తులను పూర్ణ సంఖ్యలుగా అవరోహణగా"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="పంక్తులను దశాంశాలుగా (కామా) అవరోహణగా"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="పంక్తులను దశాంశాలుగా (బిందువు) అవరోహణగా"/>
+                <Item id="Sort Lines By Length Descending" name="పంక్తులను పొడవు ప్రకారం అవరోహణగా"/>
+                <Item id="Comment/Uncomment" name="వ్యాఖ్య చేర్చు/తొలగించు"/>
+                <Item id="Auto-Completion" name="స్వయంచాలక పూర్తి"/>
+                <Item id="Function Completion from File" name="ఫైల్ నుండి ఫంక్షన్ పూర్తి"/>
+                <Item id="Document Completion" name="పత్ర పూర్తి"/>
+                <Item id="Function Parameters Previous Hint" name="ఫంక్షన్ పారామితుల మునుపటి సూచన"/>
+                <Item id="Function Parameters Next Hint" name="ఫంక్షన్ పారామితుల తదుపరి సూచన"/>
+                <Item id="Path Completion" name="మార్గ పూర్తి"/>
+                <Item id="EOL Conversion" name="పంక్తి-అంతం మార్పిడి"/>
+                <Item id="Blank Operations" name="ఖాళీల కార్యకలాపాలు"/>
+                <Item id="Space to TAB (All)" name="స్పేస్ నుండి ట్యాబ్ (అన్నీ)"/>
+                <Item id="Space to TAB (Leading)" name="స్పేస్ నుండి ట్యాబ్ (ముందు)"/>
+                <Item id="Paste Special" name="ప్రత్యేక అతికింపు"/>
+                <Item id="Paste HTML Content" name="HTML కంటెంట్‌ను అతికించు"/>
+                <Item id="Copy Binary Content" name="బైనరీ కంటెంట్‌ను నకలు చేయి"/>
+                <Item id="Cut Binary Content" name="బైనరీ కంటెంట్‌ను కత్తిరించు"/>
+                <Item id="Paste Binary Content" name="బైనరీ కంటెంట్‌ను అతికించు"/>
+                <Item id="On Selection" name="ఎంపికపై"/>
+                <Item id="Open File" name="ఫైల్ తెరువు"/>
+                <Item id="Open Containing Folder in Explorer" name="ఫైల్ ఉన్న ఫోల్డర్‌ను ఎక్స్‌ప్లోరర్‌లో తెరువు"/>
+                <Item id="Redact Selection" name="ఎంపికను దాచు"/>
+                <Item id="Search on Internet" name="ఇంటర్నెట్‌లో వెతుకు"/>
+                <Item id="Change Search Engine..." name="శోధన యంత్రాన్ని మార్చు..."/>
+                <Item id="Multi-select All" name="అన్నింటినీ బహు-ఎంపిక చేయి"/>
+                <Item id="Ignore Case &amp; Whole Word" name="చిన్న-పెద్ద అక్షరాలు మరియు పూర్తి పదం పట్టించుకోకు"/>
+                <Item id="Match Case Only" name="చిన్న-పెద్ద అక్షరాలు మాత్రమే సరిపోల్చు"/>
+                <Item id="Match Case &amp; Whole Word" name="చిన్న-పెద్ద అక్షరాలు మరియు పూర్తి పదం సరిపోల్చు"/>
+                <Item id="Multi-select Next" name="తదుపరి బహు-ఎంపిక"/>
+                <Item id="Undo the Latest Added Multi-Select" name="చివరిగా జోడించిన బహు-ఎంపికను రద్దు చేయి"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="ప్రస్తుతది దాటి తదుపరి బహు-ఎంపికకు వెళ్లు"/>
+                <Item id="Column Mode..." name="నిలువు వరుస మోడ్..."/>
+                <Item id="Column Editor: Insert Number..." name="నిలువు వరుస సంపాదకుడు: సంఖ్యను చొప్పించు..."/>
+                <Item id="Character Panel" name="అక్షర ప్యానెల్"/>
+                <Item id="Clipboard History" name="క్లిప్‌బోర్డ్ చరిత్ర"/>
+                <Item id="Read-Only in Neko++" name="Neko++ లో చదవడానికి-మాత్రమే"/>
+                <Item id="Read-Only for All Documents" name="అన్ని పత్రాలకు చదవడానికి-మాత్రమే"/>
+                <Item id="Clear Read-Only for All Documents" name="అన్ని పత్రాల చదవడానికి-మాత్రమే తొలగించు"/>
+                <Item id="Motions" name="కదలికలు"/>
+                <Item id="Paragraph Up" name="పేరా పైకి"/>
+                <Item id="Paragraph Down" name="పేరా కిందికి"/>
+                <Item id="Word Part Left" name="పదం ఎడమ భాగం"/>
+                <Item id="Word Part Right" name="పదం కుడి భాగం"/>
+                <Item id="Transpose Lines" name="పంక్తులను మార్చుకో"/>
+                <Item id="Insert Form Feed" name="ఫారం ఫీడ్ చొప్పించు"/>
+                <Item id="Scroll Line Up" name="ఒక పంక్తి పైకి స్క్రోల్ చేయి"/>
+                <Item id="Scroll Line Down" name="ఒక పంక్తి కిందకి స్క్రోల్ చేయి"/>
+                <Item id="Scroll Page Up" name="ఒక పేజీ పైకి స్క్రోల్ చేయి"/>
+                <Item id="Scroll Page Down" name="ఒక పేజీ కిందకి స్క్రోల్ చేయి"/>
+                <Item id="Centre the Caret's Line" name="కర్సర్ ఉన్న పంక్తిని మధ్యకు తీసుకురా"/>
+                <Item id="Find in Projects..." name="ప్రాజెక్టుల్లో వెతుకు..."/>
+                <Item id="Copy Result Row" name="ఫలిత పంక్తిని నకలు చేయి"/>
+                <Item id="Copy All Results" name="అన్ని ఫలితాలను నకలు చేయి"/>
+                <Item id="Find in These Results" name="ఈ ఫలితాల్లో వెతుకు"/>
+                <Item id="Replace in This Result" name="ఈ ఫలితంలో భర్తీ చేయి"/>
+                <Item id="Select All In-between {} [] or ()" name="{} [] లేదా () మధ్య ఉన్నవన్నీ ఎంచుకో"/>
+                <Item id="Mark..." name="గుర్తించు..."/>
+                <Item id="Change History" name="మార్పుల చరిత్ర"/>
+                <Item id="Go to Next Change" name="తదుపరి మార్పుకు వెళ్లు"/>
+                <Item id="Go to Previous Change" name="మునుపటి మార్పుకు వెళ్లు"/>
+                <Item id="Clear Change History" name="మార్పుల చరిత్రను తొలగించు"/>
+                <Item id="Style All Occurrences of Token" name="టోకెన్ సంభవించిన అన్నిచోట్లా శైలి వేయి"/>
+                <Item id="Style One Token" name="ఒక టోకెన్‌కు శైలి వేయి"/>
+                <Item id="Clear Style" name="శైలి తొలగించు"/>
+                <Item id="Jump Up" name="పైకి దూకు"/>
+                <Item id="Jump Down" name="కిందకి దూకు"/>
+                <Item id="Copy Styled Text" name="శైలీకృత పాఠ్యాన్ని నకలు చేయి"/>
+                <Item id="All Styles" name="అన్ని శైలులు"/>
+                <Item id="Bookmark" name="పుస్తక గుర్తు"/>
+                <Item id="Remove Non-Bookmarked Lines" name="పుస్తక గుర్తు లేని పంక్తులను తొలగించు"/>
+                <Item id="Find characters in range..." name="పరిధిలో అక్షరాలను వెతుకు..."/>
+                <Item id="Show Toolbar" name="సాధన పట్టీని చూపు"/>
+                <Item id="View Current File in" name="ప్రస్తుత ఫైల్‌ను దీనిలో చూడు"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="చిహ్నాన్ని చూపు"/>
+                <Item id="Show Non-Printing Characters" name="ముద్రించలేని అక్షరాలను చూపు"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="నియంత్రణ అక్షరాలు మరియు Unicode పంక్తి-అంతం చూపు"/>
+                <Item id="Zoom" name="జూమ్"/>
+                <Item id="Synchronize Across Views" name="అన్ని దృశ్యాలలో సమకాలీకరించు"/>
+                <Item id="Move/Clone Current Document" name="ప్రస్తుత పత్రాన్ని జరుపు/నకలు చేయి"/>
+                <Item id="Tab" name="ట్యాబ్"/>
+                <Item id="1st Tab" name="ట్యాబ్ 1"/>
+                <Item id="2nd Tab" name="ట్యాబ్ 2"/>
+                <Item id="3rd Tab" name="ట్యాబ్ 3"/>
+                <Item id="4th Tab" name="ట్యాబ్ 4"/>
+                <Item id="5th Tab" name="ట్యాబ్ 5"/>
+                <Item id="6th Tab" name="ట్యాబ్ 6"/>
+                <Item id="7th Tab" name="ట్యాబ్ 7"/>
+                <Item id="8th Tab" name="ట్యాబ్ 8"/>
+                <Item id="9th Tab" name="ట్యాబ్ 9"/>
+                <Item id="First Tab" name="మొదటి ట్యాబ్"/>
+                <Item id="Last Tab" name="చివరి ట్యాబ్"/>
+                <Item id="Next Tab" name="తదుపరి ట్యాబ్"/>
+                <Item id="Previous Tab" name="మునుపటి ట్యాబ్"/>
+                <Item id="Move to Start" name="ప్రారంభానికి జరుపు"/>
+                <Item id="Move to End" name="చివరకు జరుపు"/>
+                <Item id="Move Tab Forward" name="ట్యాబ్‌ను ముందుకు జరుపు"/>
+                <Item id="Move Tab Backward" name="ట్యాబ్‌ను వెనుకకు జరుపు"/>
+                <Item id="Next Tab Layout" name="తదుపరి ట్యాబ్ అమరిక"/>
+                <Item id="Apply Color 1" name="రంగు 1 వేయి"/>
+                <Item id="Apply Color 2" name="రంగు 2 వేయి"/>
+                <Item id="Apply Color 3" name="రంగు 3 వేయి"/>
+                <Item id="Apply Color 4" name="రంగు 4 వేయి"/>
+                <Item id="Apply Color 5" name="రంగు 5 వేయి"/>
+                <Item id="Remove Color" name="రంగు తొలగించు"/>
+                <Item id="Split Vertically" name="నిలువుగా విభజించు"/>
+                <Item id="Split Horizontally" name="అడ్డంగా విభజించు"/>
+                <Item id="Remove the Split" name="విభజనను తొలగించు"/>
+                <Item id="Rotate Split" name="విభజనను తిప్పు"/>
+                <Item id="Toggle Current Fold" name="ప్రస్తుత మడతను మార్చు"/>
+                <Item id="Fold Level" name="మడత స్థాయి"/>
+                <Item id="Unfold Level" name="స్థాయిని విప్పు"/>
+                <Item id="Project Panels" name="ప్రాజెక్ట్ ప్యానెల్‌లు"/>
+                <Item id="Project Panel 1" name="ప్రాజెక్ట్ ప్యానెల్ 1"/>
+                <Item id="Project Panel 2" name="ప్రాజెక్ట్ ప్యానెల్ 2"/>
+                <Item id="Project Panel 3" name="ప్రాజెక్ట్ ప్యానెల్ 3"/>
+                <Item id="Document Map" name="పత్ర పటం"/>
+                <Item id="Document List" name="పత్ర జాబితా"/>
+                <Item id="Function List" name="ఫంక్షన్ జాబితా"/>
+                <Item id="Dock Panels" name="ప్యానెల్‌లను జోడించు"/>
+                <Item id="Find Results" name="శోధన ఫలితాలు"/>
+                <Item id="Synchronize Vertical Scrolling" name="నిలువు స్క్రోల్ సమకాలీకరణ"/>
+                <Item id="Synchronize Horizontal Scrolling" name="అడ్డం స్క్రోల్ సమకాలీకరణ"/>
+                <Item id="Monitoring (tail -f)" name="పర్యవేక్షణ (tail -f)"/>
+                <Item id="Character sets" name="అక్షర సముదాయాలు"/>
+                <Item id="Arabic" name="అరబిక్"/>
+                <Item id="Baltic" name="బాల్టిక్"/>
+                <Item id="Celtic" name="సెల్టిక్"/>
+                <Item id="Cyrillic" name="సిరిలిక్"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="మధ్య యూరోపియన్"/>
+                <Item id="Eastern European" name="తూర్పు యూరోపియన్"/>
+                <Item id="Greek" name="గ్రీకు"/>
+                <Item id="Hebrew" name="హీబ్రూ"/>
+                <Item id="North European" name="ఉత్తర యూరోపియన్"/>
+                <Item id="Thai" name="థాయ్"/>
+                <Item id="Turkish" name="టర్కిష్"/>
+                <Item id="Western European" name="పశ్చిమ యూరోపియన్"/>
+                <Item id="Vietnamese" name="వియత్నామీస్"/>
+                <Item id="None (Normal Text)" name="ఏదీ కాదు (సాధారణ పాఠ్యం)"/>
+                <Item id="User Defined Language" name="వినియోగదారు నిర్వచించిన భాష"/>
+                <Item id="Define your language..." name="మీ భాషను నిర్వచించు..."/>
+                <Item id="Open User Defined Language folder..." name="వినియోగదారు నిర్వచించిన భాష ఫోల్డర్ తెరువు..."/>
+                <Item id="Open Function List folder..." name="ఫంక్షన్ జాబితా ఫోల్డర్ తెరువు..."/>
+                <Item id="Import a Language File..." name="భాషా ఫైల్‌ను దిగుమతి చేయి..."/>
+                <Item id="Export the Language in Front..." name="ముందున్న భాషను ఎగుమతి చేయి..."/>
+                <Item id="(none installed)" name="(ఏదీ స్థాపించబడలేదు)"/>
+                <Item id="Theme" name="థీమ్"/>
+                <Item id="Light" name="లేత"/>
+                <Item id="Dark" name="ముదురు"/>
+                <Item id="Open Shortcut Mapper..." name="షార్ట్‌కట్ మ్యాపర్ తెరువు..."/>
+                <Item id="Import Notepad++ Config..." name="Notepad++ కాన్ఫిగ్ దిగుమతి చేయి..."/>
+                <Item id="Export Shortcuts..." name="షార్ట్‌కట్‌లను ఎగుమతి చేయి..."/>
+                <Item id="Export style theme..." name="శైలి థీమ్‌ను ఎగుమతి చేయి..."/>
+                <Item id="Forget Learned Words" name="నేర్చుకున్న పదాలను మరచిపో"/>
+                <Item id="Generate..." name="సృష్టించు..."/>
+                <Item id="Generate from files..." name="ఫైళ్ల నుండి సృష్టించు..."/>
+                <Item id="Generate from selection into clipboard" name="ఎంపిక నుండి క్లిప్‌బోర్డ్‌కు సృష్టించు"/>
+                <Item id="Save Current Recorded Macro..." name="ప్రస్తుత రికార్డ్ చేసిన మాక్రోను భద్రపరచు..."/>
+                <Item id="Delete Macro..." name="మాక్రోను తొలగించు..."/>
+                <Item id="Delete Run Command..." name="రన్ ఆదేశాన్ని తొలగించు..."/>
+                <Item id="Validate shortcuts.xml" name="shortcuts.xml ను ధృవీకరించు"/>
+                <Item id="Manage Plugins..." name="ప్లగిన్‌లను నిర్వహించు..."/>
+                <Item id="Open Plugins Folder..." name="ప్లగిన్ ఫోల్డర్ తెరువు..."/>
+                <Item id="Reload Plugins" name="ప్లగిన్‌లను మళ్లీ లోడ్ చేయి"/>
+                <Item id="No Plugins Installed" name="ప్లగిన్‌లు ఏవీ స్థాపించబడలేదు"/>
+                <Item id="Sort By" name="దీని ప్రకారం క్రమబద్ధీకరించు"/>
+                <Item id="Name A to Z" name="పేరు అ నుండి హ"/>
+                <Item id="Name Z to A" name="పేరు హ నుండి అ"/>
+                <Item id="Path A to Z" name="మార్గం అ నుండి హ"/>
+                <Item id="Path Z to A" name="మార్గం హ నుండి అ"/>
+                <Item id="Type A to Z" name="రకం అ నుండి హ"/>
+                <Item id="Type Z to A" name="రకం హ నుండి అ"/>
+                <Item id="Content Length Ascending" name="కంటెంట్ పొడవు ఆరోహణ"/>
+                <Item id="Content Length Descending" name="కంటెంట్ పొడవు అవరోహణ"/>
+                <Item id="Modified Time Ascending" name="మారిన సమయం ఆరోహణ"/>
+                <Item id="Modified Time Descending" name="మారిన సమయం అవరోహణ"/>
+                <Item id="Windows..." name="విండోలు..."/>
+                <Item id="Recent Window" name="ఇటీవలి విండో"/>
+                <Item id="Command Line Arguments..." name="ఆదేశ పంక్తి ఆర్గ్యుమెంట్‌లు..."/>
+                <Item id="Check for Updates..." name="నవీకరణల కోసం చూడు..."/>
+                <Item id="About Neko++" name="Neko++ గురించి"/>
             </Main>
         </Menu>
     </Native-Langue>

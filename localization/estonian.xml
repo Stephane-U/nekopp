@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Estonian (Estonian), imported from Notepad++'s
      estonian.xml by packaging/import-npp-localization.py.
-     258 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Estonian" english="Estonian" filename="estonian.xml">
         <Menu>
@@ -265,6 +264,173 @@
                 <Item id="Paste Binary Content" name="Kleebi binaarne sisu"/>
                 <Item id="Text Direction RTL" name="Teksti suund paremalt vasakule"/>
                 <Item id="Text Direction LTR" name="Teksti suund vasakult paremale"/>
+                <Item id="Help" name="Abi"/>
+                <Item id="Open Containing Folder" name="Ava sisaldav kaust"/>
+                <Item id="Open in Default Viewer" name="Ava vaikevaaturis"/>
+                <Item id="Close Multiple Documents" name="Sule mitu dokumenti"/>
+                <Item id="Close All but Active Document" name="Sule kõik peale aktiivse dokumendi"/>
+                <Item id="Close All but Pinned Documents" name="Sule kõik peale kinnitatud dokumentide"/>
+                <Item id="Close All Unchanged" name="Sule kõik muutmata dokumendid"/>
+                <Item id="Begin/End Select in Column Mode" name="Valiku algus/lõpp tulbarežiimis"/>
+                <Item id="Insert" name="Sisesta"/>
+                <Item id="Date Time" name="Kuupäev ja kellaaeg"/>
+                <Item id="Date Time (short)" name="Kuupäev ja kellaaeg (lühike)"/>
+                <Item id="Date Time (long)" name="Kuupäev ja kellaaeg (pikk)"/>
+                <Item id="Date Time (customized)" name="Kuupäev ja kellaaeg (kohandatud)"/>
+                <Item id="Copy Current Full File path" name="Kopeeri praeguse faili täielik asukoht"/>
+                <Item id="Copy All Filenames" name="Kopeeri kõik failinimed"/>
+                <Item id="Copy All File Paths" name="Kopeeri kõik failiteed"/>
+                <Item id="Convert Case to" name="Muuda tähtede registrit"/>
+                <Item id="Line Operations" name="Reaoperatsioonid"/>
+                <Item id="Remove Current Line" name="Eemalda praegune rida"/>
+                <Item id="Remove Duplicate Lines" name="Eemalda kordusread"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Eemalda järjestikused kordusread"/>
+                <Item id="Reverse Line Order" name="Pööra ridade järjekord"/>
+                <Item id="Randomize Line Order" name="Sega ridade järjekord"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Sorteeri read tähestikuliselt kasvavalt, tõstutundetult"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Sorteeri read keelekohases järjekorras kasvavalt"/>
+                <Item id="Sort Lines By Length Ascending" name="Sorteeri read pikkuse järgi kasvavalt"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Sorteeri read tähestikuliselt kahanevalt, tõstutundetult"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Sorteeri read keelekohases järjekorras kahanevalt"/>
+                <Item id="Sort Lines By Length Descending" name="Sorteeri read pikkuse järgi kahanevalt"/>
+                <Item id="Comment/Uncomment" name="Lisa/eemalda kommentaar"/>
+                <Item id="Function Completion from File" name="Funktsioonide täitmine failist"/>
+                <Item id="Document Completion" name="Dokumendipõhine täitmine"/>
+                <Item id="Function Parameters Previous Hint" name="Funktsiooni parameetrite eelmine vihje"/>
+                <Item id="Function Parameters Next Hint" name="Funktsiooni parameetrite järgmine vihje"/>
+                <Item id="EOL Conversion" name="Realõppude teisendamine"/>
+                <Item id="Blank Operations" name="Tühikute operatsioonid"/>
+                <Item id="Paste Special" name="Kleebi eriliselt"/>
+                <Item id="On Selection" name="Valiku kohta"/>
+                <Item id="Redact Selection" name="Varja valik"/>
+                <Item id="Multi-select All" name="Vali kõik kordused"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Eira tõstutundlikkust ja terviksõna"/>
+                <Item id="Match Case Only" name="Ainult tõstutundlik"/>
+                <Item id="Match Case &amp; Whole Word" name="Tõstutundlik ja terviksõna"/>
+                <Item id="Multi-select Next" name="Vali järgmine kordus"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Võta tagasi viimati lisatud valik"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Jäta praegune vahele ja mine järgmise valikuni"/>
+                <Item id="Column Editor: Insert Number..." name="Tulba redaktor: sisesta number..."/>
+                <Item id="Read-Only in Neko++" name="Neko++ programmis ainult lugemiseks"/>
+                <Item id="Read-Only for All Documents" name="Kõik dokumendid ainult lugemiseks"/>
+                <Item id="Clear Read-Only for All Documents" name="Tühista kõigi dokumentide kirjutuskaitse"/>
+                <Item id="Motions" name="Liikumised"/>
+                <Item id="Paragraph Up" name="Lõik üles"/>
+                <Item id="Paragraph Down" name="Lõik alla"/>
+                <Item id="Word Part Left" name="Sõnaosa vasakule"/>
+                <Item id="Word Part Right" name="Sõnaosa paremale"/>
+                <Item id="Transpose Lines" name="Vaheta read kohad"/>
+                <Item id="Insert Form Feed" name="Sisesta leheküljepiir"/>
+                <Item id="Scroll Line Up" name="Keri rida üles"/>
+                <Item id="Scroll Line Down" name="Keri rida alla"/>
+                <Item id="Scroll Page Up" name="Keri lehekülg üles"/>
+                <Item id="Scroll Page Down" name="Keri lehekülg alla"/>
+                <Item id="Centre the Caret's Line" name="Keskenda kursori rida"/>
+                <Item id="Find in Projects..." name="Otsi projektidest..."/>
+                <Item id="Copy Result Row" name="Kopeeri tulemuse rida"/>
+                <Item id="Copy All Results" name="Kopeeri kõik tulemused"/>
+                <Item id="Find in These Results" name="Otsi nendest tulemustest"/>
+                <Item id="Replace in This Result" name="Asenda selles tulemuses"/>
+                <Item id="Change History" name="Muudatuste ajalugu"/>
+                <Item id="Go to Next Change" name="Mine järgmise muudatuseni"/>
+                <Item id="Go to Previous Change" name="Mine eelmise muudatuseni"/>
+                <Item id="Clear Change History" name="Tühjenda muudatuste ajalugu"/>
+                <Item id="Style All Occurrences of Token" name="Vorminda kõik märgi esinemised"/>
+                <Item id="Style One Token" name="Vorminda üks märk"/>
+                <Item id="Clear Style" name="Eemalda vormindus"/>
+                <Item id="Jump Up" name="Hüppa üles"/>
+                <Item id="Jump Down" name="Hüppa alla"/>
+                <Item id="Copy Styled Text" name="Kopeeri vormindatud tekst"/>
+                <Item id="All Styles" name="Kõik stiilid"/>
+                <Item id="Bookmark" name="Järjehoidja"/>
+                <Item id="Show Toolbar" name="Näita tööriistariba"/>
+                <Item id="Distraction Free Mode" name="Häirimatuse režiim"/>
+                <Item id="View Current File in" name="Vaata praegust faili"/>
+                <Item id="Edge" name="Edge'i brauseris"/>
+                <Item id="Show Symbol" name="Näita sümbolit"/>
+                <Item id="Show Non-Printing Characters" name="Näita mittetrükitavaid märke"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Näita juhtmärke ja Unicode'i realõppu"/>
+                <Item id="Zoom" name="Suum"/>
+                <Item id="Synchronize Across Views" name="Sünkrooni vaadete vahel"/>
+                <Item id="Move/Clone Current Document" name="Liiguta või klooni praegune dokument"/>
+                <Item id="Tab" name="Sakk"/>
+                <Item id="First Tab" name="Esimene sakk"/>
+                <Item id="Last Tab" name="Viimane sakk"/>
+                <Item id="Move to Start" name="Liiguta algusesse"/>
+                <Item id="Move to End" name="Liiguta lõppu"/>
+                <Item id="Next Tab Layout" name="Järgmine sakipaigutus"/>
+                <Item id="Apply Color 1" name="Rakenda värv 1"/>
+                <Item id="Apply Color 2" name="Rakenda värv 2"/>
+                <Item id="Apply Color 3" name="Rakenda värv 3"/>
+                <Item id="Apply Color 4" name="Rakenda värv 4"/>
+                <Item id="Apply Color 5" name="Rakenda värv 5"/>
+                <Item id="Remove Color" name="Eemalda värv"/>
+                <Item id="Split Vertically" name="Tükelda püstselt"/>
+                <Item id="Split Horizontally" name="Tükelda rõhtselt"/>
+                <Item id="Remove the Split" name="Eemalda tükeldus"/>
+                <Item id="Rotate Split" name="Vaheta tükelduse suunda"/>
+                <Item id="Toggle Current Fold" name="Voldi või ava praegune plokk"/>
+                <Item id="Fold Level" name="Voldi taseme kaupa"/>
+                <Item id="Unfold Level" name="Ava taseme kaupa"/>
+                <Item id="Project Panels" name="Projekti paneelid"/>
+                <Item id="Document List" name="Dokumentide nimistu"/>
+                <Item id="Dock Panels" name="Dokkreeri paneelid"/>
+                <Item id="Find Results" name="Otsingutulemused"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sünkrooni püstkerimine"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sünkrooni rõhtkerimine"/>
+                <Item id="Character sets" name="Märgistikud"/>
+                <Item id="Arabic" name="Araabia"/>
+                <Item id="Baltic" name="Balti"/>
+                <Item id="Celtic" name="Keldi"/>
+                <Item id="Cyrillic" name="Kirillitsa"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Kesk-Euroopa"/>
+                <Item id="Eastern European" name="Ida-Euroopa"/>
+                <Item id="Greek" name="Kreeka"/>
+                <Item id="Hebrew" name="Heebrea"/>
+                <Item id="North European" name="Põhja-Euroopa"/>
+                <Item id="Thai" name="Tai"/>
+                <Item id="Turkish" name="Türgi"/>
+                <Item id="Western European" name="Lääne-Euroopa"/>
+                <Item id="Vietnamese" name="Vietnami"/>
+                <Item id="None (Normal Text)" name="Puudub (tavaline tekst)"/>
+                <Item id="User Defined Language" name="Kasutaja määratud keel"/>
+                <Item id="Open User Defined Language folder..." name="Ava kasutajakeelte kaust..."/>
+                <Item id="Open Function List folder..." name="Ava funktsioonide loendi kaust..."/>
+                <Item id="Import a Language File..." name="Impordi keelefail..."/>
+                <Item id="Export the Language in Front..." name="Ekspordi praegune keel..."/>
+                <Item id="(none installed)" name="(pole paigaldatud)"/>
+                <Item id="Theme" name="Kujundus"/>
+                <Item id="Light" name="Hele"/>
+                <Item id="Dark" name="Tume"/>
+                <Item id="Open Shortcut Mapper..." name="Ava kiirklahvide seadistus..."/>
+                <Item id="Import Notepad++ Config..." name="Impordi Notepad++ seadistused..."/>
+                <Item id="Export Shortcuts..." name="Ekspordi kiirklahvid..."/>
+                <Item id="Export style theme..." name="Ekspordi stiilikujundus..."/>
+                <Item id="Forget Learned Words" name="Unusta õpitud sõnad"/>
+                <Item id="Save Current Recorded Macro..." name="Salvesta praegune makro..."/>
+                <Item id="Delete Macro..." name="Kustuta makro..."/>
+                <Item id="Delete Run Command..." name="Kustuta käivituskäsk..."/>
+                <Item id="Validate shortcuts.xml" name="Kontrolli faili shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Halda pluginaid..."/>
+                <Item id="Open Plugins Folder..." name="Ava pluginate kaust..."/>
+                <Item id="Reload Plugins" name="Laadi pluginad uuesti"/>
+                <Item id="No Plugins Installed" name="Pluginaid pole paigaldatud"/>
+                <Item id="Sort By" name="Sorteerimise alus"/>
+                <Item id="Name A to Z" name="Nimi A-st Z-ni"/>
+                <Item id="Name Z to A" name="Nimi Z-st A-ni"/>
+                <Item id="Path A to Z" name="Rada A-st Z-ni"/>
+                <Item id="Path Z to A" name="Rada Z-st A-ni"/>
+                <Item id="Type A to Z" name="Tüüp A-st Z-ni"/>
+                <Item id="Type Z to A" name="Tüüp Z-st A-ni"/>
+                <Item id="Content Length Ascending" name="Sisu pikkus kasvavalt"/>
+                <Item id="Content Length Descending" name="Sisu pikkus kahanevalt"/>
+                <Item id="Modified Time Ascending" name="Muutmisaeg kasvavalt"/>
+                <Item id="Modified Time Descending" name="Muutmisaeg kahanevalt"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Viimane aken"/>
+                <Item id="Check for Updates..." name="Otsi uuendusi..."/>
+                <Item id="About Neko++" name="Neko++ teave"/>
             </Main>
         </Menu>
     </Native-Langue>

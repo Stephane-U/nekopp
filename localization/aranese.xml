@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Aranese (Aranese), imported from Notepad++'s
      aranese.xml by packaging/import-npp-localization.py.
-     119 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Aranese" english="Aranese" filename="aranese.xml">
         <Menu>
@@ -126,6 +125,294 @@
                 <Item id="Update Silently" name="Actualitzar sileciosament"/>
                 <Item id="Text Direction RTL" name="Direccion deth tèxte RTL Ctrl+Alt+R"/>
                 <Item id="Text Direction LTR" name="Direccion deth tèxte LTR Ctrl+Alt+L"/>
+                <Item id="Tools" name="Espleches"/>
+                <Item id="Help" name="Ajuda"/>
+                <Item id="Open Containing Folder" name="Daurir era cartonèra que eth contien"/>
+                <Item id="Folder as Workspace" name="Cartonèra coma espaci de trabalh"/>
+                <Item id="Open in Default Viewer" name="Daurir en eth visualizador per defecte"/>
+                <Item id="Open Folder as Workspace..." name="Daurir era cartonèra coma espaci de trabalh..."/>
+                <Item id="Reload from Disk" name="Tornar carregar des deth disc"/>
+                <Item id="Save a Copy As..." name="Sauvar ua còpia coma..."/>
+                <Item id="Close Multiple Documents" name="Barrar mantes documents"/>
+                <Item id="Close All but Active Document" name="Barrar toti mens eth document actiu"/>
+                <Item id="Close All but Pinned Documents" name="Barrar toti mens es documents fixats"/>
+                <Item id="Close All to the Left" name="Barrar toti es dera esquèrra"/>
+                <Item id="Close All to the Right" name="Barrar toti es dera dreta"/>
+                <Item id="Close All Unchanged" name="Barrar toti es que non an cambiat"/>
+                <Item id="Move to Recycle Bin" name="Botjar entara bordilha"/>
+                <Item id="Begin/End Select" name="Començament/Fin dera seleccion"/>
+                <Item id="Begin/End Select in Column Mode" name="Començament/Fin dera seleccion en mòde colomna"/>
+                <Item id="Insert" name="Inserir"/>
+                <Item id="Date Time" name="Data e ora"/>
+                <Item id="Date Time (short)" name="Data e ora (corta)"/>
+                <Item id="Date Time (long)" name="Data e ora (longa)"/>
+                <Item id="Date Time (customized)" name="Data e ora (personalizada)"/>
+                <Item id="Copy to Clipboard" name="Copiar entath pòrta papèrs"/>
+                <Item id="Copy Current Full File path" name="Copiar eth camin complèt deth archiu actiu"/>
+                <Item id="Copy All Filenames" name="Copiar toti es nòms d'archius"/>
+                <Item id="Copy All File Paths" name="Copiar toti es camins d'archius"/>
+                <Item id="Indent" name="Endicar"/>
+                <Item id="Convert Case to" name="Convertir es letres en"/>
+                <Item id="Proper Case" name="Iniciaus Majuscules"/>
+                <Item id="Proper Case (blend)" name="Iniciaus Majuscules (mesclat)"/>
+                <Item id="Sentence case" name="Frase prumèra letra majuscula"/>
+                <Item id="Sentence case (blend)" name="Frase prumèra letra majuscula (mesclat)"/>
+                <Item id="Line Operations" name="Operacions sus es linhes"/>
+                <Item id="Remove Current Line" name="Levar era linha actuau"/>
+                <Item id="Remove Duplicate Lines" name="Levar es linhes doblides"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Levar es linhes doblides seguides"/>
+                <Item id="Remove Empty Lines" name="Levar es linhes vuèides"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Levar es linhes vuèides (damb caracters blancs)"/>
+                <Item id="Insert Blank Line Above Current" name="Inserir linha vuèida sus era actuau"/>
+                <Item id="Insert Blank Line Below Current" name="Inserir linha vuèida jos era actuau"/>
+                <Item id="Reverse Line Order" name="Invertir er ordre des linhes"/>
+                <Item id="Randomize Line Order" name="Mesclar er ordre des linhes"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Ordenar es linhes alfabeticament, creishent"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Ordenar es linhes alfabeticament, creishent, sense comptar majuscules"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Ordenar es linhes segons era lenga locala, creishent"/>
+                <Item id="Sort Lines As Integers Ascending" name="Ordenar es linhes coma numèros entièrs, creishent"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Ordenar es linhes coma decimals (virgule), creishent"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Ordenar es linhes coma decimals (punt), creishent"/>
+                <Item id="Sort Lines By Length Ascending" name="Ordenar es linhes per longada, creishent"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Ordenar es linhes alfabeticament, descendent"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Ordenar es linhes alfabeticament, descendent, sense comptar majuscules"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Ordenar es linhes segons era lenga locala, descendent"/>
+                <Item id="Sort Lines As Integers Descending" name="Ordenar es linhes coma numèros entièrs, descendent"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Ordenar es linhes coma decimals (virgule), descendent"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Ordenar es linhes coma decimals (punt), descendent"/>
+                <Item id="Sort Lines By Length Descending" name="Ordenar es linhes per longada, descendent"/>
+                <Item id="Comment/Uncomment" name="Comentar/Descomentar"/>
+                <Item id="Single Line Comment" name="Comentar ua linha"/>
+                <Item id="Single Line Uncomment" name="Descomentar ua linha"/>
+                <Item id="Block Uncomment" name="Descomentar eth blòc"/>
+                <Item id="Auto-Completion" name="Completament automatic"/>
+                <Item id="Function Completion" name="Completament de foncions"/>
+                <Item id="Function Completion from File" name="Completament de foncions der archiu"/>
+                <Item id="Word Completion" name="Completament de paraules"/>
+                <Item id="Document Completion" name="Completament deth document"/>
+                <Item id="Function Parameters Hint" name="Paramètres dera foncion"/>
+                <Item id="Function Parameters Previous Hint" name="Paramètres dera foncion (anterior)"/>
+                <Item id="Function Parameters Next Hint" name="Paramètres dera foncion (següent)"/>
+                <Item id="Path Completion" name="Completament deth camin"/>
+                <Item id="EOL Conversion" name="Conversion dera fin de linha"/>
+                <Item id="Blank Operations" name="Operacions damb eth vueit"/>
+                <Item id="Trim Leading Space" name="Levar es espacis de començament"/>
+                <Item id="Trim Leading and Trailing Space" name="Levar es espacis de començament e de fin"/>
+                <Item id="EOL to Space" name="Fin de linha entà espaci"/>
+                <Item id="Trim both and EOL to Space" name="Levar espacis e fins de linha"/>
+                <Item id="TAB to Space" name="Tabulacion en espacis"/>
+                <Item id="Space to TAB (All)" name="Espacis en tabulacion (tot)"/>
+                <Item id="Space to TAB (Leading)" name="Espacis en tabulacion (començament)"/>
+                <Item id="Paste Special" name="Pegar especiau"/>
+                <Item id="Paste HTML Content" name="Pegar eth contengut HTML"/>
+                <Item id="Copy Binary Content" name="Copiar eth contengut binari"/>
+                <Item id="Cut Binary Content" name="Talhar eth contengut binari"/>
+                <Item id="Paste Binary Content" name="Pegar eth contengut binari"/>
+                <Item id="On Selection" name="Sus era seleccion"/>
+                <Item id="Open File" name="Daurir archiu"/>
+                <Item id="Open Containing Folder in Explorer" name="Daurir era cartonèra en er explorador"/>
+                <Item id="Redact Selection" name="Escurir era seleccion"/>
+                <Item id="Search on Internet" name="Cercar en Internet"/>
+                <Item id="Change Search Engine..." name="Cambiar eth motor de cerca..."/>
+                <Item id="Multi-select All" name="Seleccionar tot en mòde multiple"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Ignorar majuscules e paraules entièras"/>
+                <Item id="Match Case Only" name="Comptar sonque majuscules"/>
+                <Item id="Match Case &amp; Whole Word" name="Comptar majuscules e paraules entièras"/>
+                <Item id="Multi-select Next" name="Seleccion multiple següenta"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Desheir era derrièra seleccion multiple ahijuda"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Saltar era actuau e anar entara seleccion multiple següenta"/>
+                <Item id="Column Mode..." name="Mòde colomna..."/>
+                <Item id="Column Editor..." name="Editor de colomnes..."/>
+                <Item id="Column Editor: Insert Number..." name="Editor de colomnes: inserir numèros..."/>
+                <Item id="Character Panel" name="Panèth de caracters"/>
+                <Item id="Clipboard History" name="Istòria deth pòrta papèrs"/>
+                <Item id="Read-Only in Neko++" name="Sonque lectura en Neko++"/>
+                <Item id="Read-Only for All Documents" name="Sonque lectura entà toti es documents"/>
+                <Item id="Clear Read-Only for All Documents" name="Levar era sonque lectura de toti es documents"/>
+                <Item id="Motions" name="Movements"/>
+                <Item id="Paragraph Up" name="Paragraf entà naut"/>
+                <Item id="Paragraph Down" name="Paragraf entà baish"/>
+                <Item id="Word Part Left" name="Tròç de paraula ara esquèrra"/>
+                <Item id="Word Part Right" name="Tròç de paraula ara dreta"/>
+                <Item id="Transpose Lines" name="Invertir es linhes"/>
+                <Item id="Insert Form Feed" name="Inserir salt de pagina"/>
+                <Item id="Scroll Line Up" name="Hèr lisar era linha entà naut"/>
+                <Item id="Scroll Line Down" name="Hèr lisar era linha entà baish"/>
+                <Item id="Scroll Page Up" name="Hèr lisar era pagina entà naut"/>
+                <Item id="Scroll Page Down" name="Hèr lisar era pagina entà baish"/>
+                <Item id="Centre the Caret's Line" name="Centrar era linha deth cursor"/>
+                <Item id="Find in Projects..." name="Cercar enes projèctes..."/>
+                <Item id="Replace in Files..." name="Escambiar enes archius..."/>
+                <Item id="Find All in Current Document" name="Cercar tot en eth document actiu"/>
+                <Item id="Select and Find Next" name="Seleccionar e cercar eth següent"/>
+                <Item id="Select and Find Previous" name="Seleccionar e cercar er anterior"/>
+                <Item id="Search Results Window" name="Hiestra de resultats de cerca"/>
+                <Item id="Next Search Result" name="Resultat de cerca següent"/>
+                <Item id="Previous Search Result" name="Resultat de cerca anterior"/>
+                <Item id="Copy Result Row" name="Copiar era linha deth resultat"/>
+                <Item id="Copy All Results" name="Copiar toti es resultats"/>
+                <Item id="Find in These Results" name="Cercar en aguesti resultats"/>
+                <Item id="Replace in This Result" name="Escambiar en aguest resultat"/>
+                <Item id="Select All In-between {} [] or ()" name="Seleccionar tot entre {} [] o ()"/>
+                <Item id="Mark..." name="Marcar..."/>
+                <Item id="Change History" name="Istòria de cambis"/>
+                <Item id="Go to Next Change" name="Anar entath cambi següent"/>
+                <Item id="Go to Previous Change" name="Anar entath cambi anterior"/>
+                <Item id="Clear Change History" name="Borrar era istòria de cambis"/>
+                <Item id="Style All Occurrences of Token" name="Aplicar estil a totes es ocurrences deth tòken"/>
+                <Item id="1st Style" name="1èr estil"/>
+                <Item id="2nd Style" name="2on estil"/>
+                <Item id="3rd Style" name="3au estil"/>
+                <Item id="4th Style" name="4au estil"/>
+                <Item id="5th Style" name="5au estil"/>
+                <Item id="Style One Token" name="Aplicar estil a un tòken"/>
+                <Item id="Clear Style" name="Levar er estil"/>
+                <Item id="Clear 1st Style" name="Levar 1èr estil"/>
+                <Item id="Clear 2nd Style" name="Levar 2on estil"/>
+                <Item id="Clear 3rd Style" name="Levar 3au estil"/>
+                <Item id="Clear 4th Style" name="Levar 4au estil"/>
+                <Item id="Clear 5th Style" name="Levar 5au estil"/>
+                <Item id="Clear all Styles" name="Levar toti es estils"/>
+                <Item id="Jump Up" name="Saltar entà naut"/>
+                <Item id="Find Mark Style" name="Estil dera marca de cerca"/>
+                <Item id="Jump Down" name="Saltar entà baish"/>
+                <Item id="Copy Styled Text" name="Copiar eth tèxte estilizat"/>
+                <Item id="All Styles" name="Toti es estils"/>
+                <Item id="Bookmark" name="Mèrca"/>
+                <Item id="Cut Bookmarked Lines" name="Talhar es linhes marcades"/>
+                <Item id="Copy Bookmarked Lines" name="Copiar es linhes marcades"/>
+                <Item id="Paste to (Replace) Bookmarked Lines" name="Pegar (remplaçar) es linhes marcades"/>
+                <Item id="Remove Bookmarked Lines" name="Levar es linhes marcades"/>
+                <Item id="Remove Non-Bookmarked Lines" name="Levar es linhes sense mèrca"/>
+                <Item id="Inverse Bookmarks" name="Invertir es mèrques"/>
+                <Item id="Find characters in range..." name="Cercar caracters en un interval..."/>
+                <Item id="Show Toolbar" name="Ensenhar era barra d'espleches"/>
+                <Item id="View Current File in" name="Veir er archiu actiu en"/>
+                <Item id="Edge" name="Bord"/>
+                <Item id="Show Symbol" name="Ensenhar eth simbèu"/>
+                <Item id="Show Non-Printing Characters" name="Ensenhar es caracters que non s'imprimissen"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Ensenhar es caracters de contraròtle e es fins de linha Unicode"/>
+                <Item id="Show Wrap Symbol" name="Ensenhar eth simbèu de plegament"/>
+                <Item id="Zoom" name="Ampliacion"/>
+                <Item id="Synchronize Across Views" name="Sincronizar entre es vistes"/>
+                <Item id="Move/Clone Current Document" name="Botjar/Duplicar eth document actiu"/>
+                <Item id="Move to New Instance" name="Botjar entà ua instància navèra"/>
+                <Item id="Open in New Instance" name="Daurir en ua instància navèra"/>
+                <Item id="Tab" name="Onglet"/>
+                <Item id="1st Tab" name="1èr onglet"/>
+                <Item id="2nd Tab" name="2on onglet"/>
+                <Item id="3rd Tab" name="3au onglet"/>
+                <Item id="4th Tab" name="4au onglet"/>
+                <Item id="5th Tab" name="5au onglet"/>
+                <Item id="6th Tab" name="6au onglet"/>
+                <Item id="7th Tab" name="7au onglet"/>
+                <Item id="8th Tab" name="8au onglet"/>
+                <Item id="9th Tab" name="9au onglet"/>
+                <Item id="First Tab" name="Prumèr onglet"/>
+                <Item id="Last Tab" name="Darrièr onglet"/>
+                <Item id="Next Tab" name="Onglet següent"/>
+                <Item id="Previous Tab" name="Onglet anterior"/>
+                <Item id="Move to Start" name="Botjar entath començament"/>
+                <Item id="Move to End" name="Botjar entara fin"/>
+                <Item id="Move Tab Forward" name="Botjar er onglet entà davant"/>
+                <Item id="Move Tab Backward" name="Botjar er onglet entà darrèr"/>
+                <Item id="Next Tab Layout" name="Disposicion d'onglets següenta"/>
+                <Item id="Apply Color 1" name="Aplicar era color 1"/>
+                <Item id="Apply Color 2" name="Aplicar era color 2"/>
+                <Item id="Apply Color 3" name="Aplicar era color 3"/>
+                <Item id="Apply Color 4" name="Aplicar era color 4"/>
+                <Item id="Apply Color 5" name="Aplicar era color 5"/>
+                <Item id="Remove Color" name="Levar era color"/>
+                <Item id="Focus on Another View" name="Activar ua auta vista"/>
+                <Item id="Split Vertically" name="Partir en vertical"/>
+                <Item id="Split Horizontally" name="Partir en orizontau"/>
+                <Item id="Remove the Split" name="Levar era particion"/>
+                <Item id="Rotate Split" name="Girar era particion"/>
+                <Item id="Hide Lines" name="Amagar linhes"/>
+                <Item id="Toggle Current Fold" name="Daurir o barrar eth blòc actuau"/>
+                <Item id="Fold Level" name="Nivèu deth blòc"/>
+                <Item id="Unfold Level" name="Daurir eth nivèu"/>
+                <Item id="Summary..." name="Resum..."/>
+                <Item id="Project Panels" name="Panèths de projèctes"/>
+                <Item id="Project Panel 1" name="Panèth de projèctes 1"/>
+                <Item id="Project Panel 2" name="Panèth de projèctes 2"/>
+                <Item id="Project Panel 3" name="Panèth de projèctes 3"/>
+                <Item id="Document Map" name="Mapa deth document"/>
+                <Item id="Document List" name="Lista de documents"/>
+                <Item id="Function List" name="Lista de foncions"/>
+                <Item id="Dock Panels" name="Ancorar es panèths"/>
+                <Item id="Find Results" name="Resultats de cerca"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sincronizar eth lisament vertical"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sincronizar eth lisament orizontau"/>
+                <Item id="Monitoring (tail -f)" name="Seguiment en dirècte (tail -f)"/>
+                <Item id="Character sets" name="Jòcs de caracters"/>
+                <Item id="Arabic" name="Arabi"/>
+                <Item id="Baltic" name="Bàltic"/>
+                <Item id="Celtic" name="Cèltic"/>
+                <Item id="Cyrillic" name="Cirillic"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Euròpa centrala"/>
+                <Item id="Eastern European" name="Euròpa orientala"/>
+                <Item id="Greek" name="Grèc"/>
+                <Item id="Hebrew" name="Ebrieu"/>
+                <Item id="North European" name="Euròpa septentrionala"/>
+                <Item id="Thai" name="Tailandés"/>
+                <Item id="Turkish" name="Turc"/>
+                <Item id="Western European" name="Euròpa occidentala"/>
+                <Item id="Vietnamese" name="Vietnamian"/>
+                <Item id="Convert to ANSI" name="Convertir en ANSI"/>
+                <Item id="Convert to UTF-8" name="Convertir en UTF-8"/>
+                <Item id="Convert to UTF-8-BOM" name="Convertir en UTF-8-BOM"/>
+                <Item id="Convert to UTF-16 BE BOM" name="Convertir en UTF-16 BE BOM"/>
+                <Item id="Convert to UTF-16 LE BOM" name="Convertir en UTF-16 LE BOM"/>
+                <Item id="None (Normal Text)" name="Natun (tèxte normau)"/>
+                <Item id="User Defined Language" name="Lenguatge definit per er usatgèr"/>
+                <Item id="Define your language..." name="Definir eth vòste lenguatge..."/>
+                <Item id="Open User Defined Language folder..." name="Daurir era cartonèra des lenguatges definits per er usatgèr..."/>
+                <Item id="Open Function List folder..." name="Daurir era cartonèra dera lista de foncions..."/>
+                <Item id="Import a Language File..." name="Importar un archiu de lenguatge..."/>
+                <Item id="Export the Language in Front..." name="Exportar eth lenguatge en prumèr plan..."/>
+                <Item id="User-Defined" name="Definit per er usatgèr"/>
+                <Item id="(none installed)" name="(natun installat)"/>
+                <Item id="Theme" name="Tèma"/>
+                <Item id="Light" name="Clar"/>
+                <Item id="Dark" name="Escur"/>
+                <Item id="Open Shortcut Mapper..." name="Daurir eth mapa d'acorchis..."/>
+                <Item id="Import Notepad++ Config..." name="Importar era configuracion de Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Exportar es acorchis..."/>
+                <Item id="Import" name="Importar..."/>
+                <Item id="Import plugin(s)..." name="Importar pedaçi(s)..."/>
+                <Item id="Import style theme(s)..." name="Importar tèma(s) d'estil..."/>
+                <Item id="Export style theme..." name="Exportar eth tèma d'estil..."/>
+                <Item id="Forget Learned Words" name="Oblidar es paraules aprèses"/>
+                <Item id="Edit Popup ContextMenu" name="Editar eth menú contextual"/>
+                <Item id="Generate..." name="Generar..."/>
+                <Item id="Generate from files..." name="Generar des d'archius..."/>
+                <Item id="Generate from selection into clipboard" name="Generar dera seleccion entath pòrta papèrs"/>
+                <Item id="Save Current Recorded Macro..." name="Sauvar era macro grabada..."/>
+                <Item id="Delete Macro..." name="Borrar era macro..."/>
+                <Item id="Delete Run Command..." name="Borrar era comanda d'execucion..."/>
+                <Item id="Validate shortcuts.xml" name="Validar shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Gerir es pedaçis..."/>
+                <Item id="Open Plugins Folder..." name="Daurir era cartonèra des pedaçis..."/>
+                <Item id="Reload Plugins" name="Tornar carregar es pedaçis"/>
+                <Item id="No Plugins Installed" name="Cap de pedaç installat"/>
+                <Item id="Sort By" name="Ordenar per"/>
+                <Item id="Name A to Z" name="Nòm de A a Z"/>
+                <Item id="Name Z to A" name="Nòm de Z a A"/>
+                <Item id="Path A to Z" name="Camin de A a Z"/>
+                <Item id="Path Z to A" name="Camin de Z a A"/>
+                <Item id="Type A to Z" name="Tipe de A a Z"/>
+                <Item id="Type Z to A" name="Tipe de Z a A"/>
+                <Item id="Content Length Ascending" name="Longada deth contengut creishenta"/>
+                <Item id="Content Length Descending" name="Longada deth contengut descendenta"/>
+                <Item id="Modified Time Ascending" name="Ora de modificacion creishenta"/>
+                <Item id="Modified Time Descending" name="Ora de modificacion descendenta"/>
+                <Item id="Windows..." name="Hiestres..."/>
+                <Item id="Recent Window" name="Hiestra recenta"/>
+                <Item id="Command Line Arguments..." name="Arguments dera linha de comanda..."/>
+                <Item id="Check for Updates..." name="Verificar se i a actualizacions..."/>
+                <Item id="About Neko++" name="Informacion sus Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

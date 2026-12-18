@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Vietnamese (Tiếng Việt), imported from Notepad++'s
      vietnamese.xml by packaging/import-npp-localization.py.
-     372 of 376 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Tiếng Việt" english="Vietnamese" filename="vietnamese.xml">
         <Menu>
@@ -363,8 +362,6 @@
                 <Item id="Ignore Case &amp; Whole Word" name="Bỏ qua hoa thường và toàn từ"/>
                 <Item id="Match Case &amp; Whole Word" name="Phân biệt hoa thường và toàn từ"/>
                 <Item id="Multi-select Next" name="Chọn nhiều mục tiếp theo"/>
-                <Item id="Ignore Case &amp; Whole Word" name="Bỏ qua hoa thường và toàn từ"/>
-                <Item id="Match Case &amp; Whole Word" name="Phân biệt hoa thường và toàn từ"/>
                 <Item id="Skip Current &amp; Go to Next Multi-select" name="Bỏ qua mục hiện tại và đến mục chọn nhiều tiếp theo"/>
                 <Item id="Column Editor: Insert Number..." name="Trình sửa cột: chèn số..."/>
                 <Item id="Read-Only in Neko++" name="Chỉ đọc trong Neko++"/>

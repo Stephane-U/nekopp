@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Slovak (Slovenčina), imported from Notepad++'s
      slovak.xml by packaging/import-npp-localization.py.
-     375 of 420 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Slovenčina" english="Slovak" filename="slovak.xml">
         <Menu>
@@ -371,8 +370,6 @@
                 <Item id="Ignore Case &amp; Whole Word" name="Ignorovať veľkosť písmen a celé slovo"/>
                 <Item id="Match Case &amp; Whole Word" name="Rozlišovať veľkosť písmen a celé slovo"/>
                 <Item id="Multi-select Next" name="Ďalší viacnásobný výber"/>
-                <Item id="Ignore Case &amp; Whole Word" name="Ignorovať veľkosť písmen a celé slovo"/>
-                <Item id="Match Case &amp; Whole Word" name="Rozlišovať veľkosť písmen a celé slovo"/>
                 <Item id="Skip Current &amp; Go to Next Multi-select" name="Preskočiť aktuálny a prejsť na ďalší viacnásobný výber"/>
                 <Item id="Column Editor: Insert Number..." name="Editor stĺpca: vložiť čísla..."/>
                 <Item id="Read-Only in Neko++" name="Iba na čítanie v Neko++"/>

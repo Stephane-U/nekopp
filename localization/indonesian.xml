@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Indonesian (Indonesian), imported from Notepad++'s
      indonesian.xml by packaging/import-npp-localization.py.
-     313 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Indonesian" english="Indonesian" filename="indonesian.xml">
         <Menu>
             <Main>
                 <Item id="File" name="Berkas"/>
-                <Item id="Edit" name="Edit"/>
+                <Item id="Edit" name="Sunting"/>
                 <Item id="Search" name="Cari"/>
                 <Item id="View" name="Tampilan"/>
                 <Item id="Encoding" name="Pengodean"/>
@@ -244,7 +243,7 @@
                 <Item id="Space to TAB (Leading)" name="Spasi jadi TAB (Awal)"/>
                 <Item id="Style All Occurrences of Token" name="Gayakan Semua Temuan Token"/>
                 <Item id="TAB to Space" name="TAB jadi Spasi"/>
-                <Item id="Tab" name="TAB"/>
+                <Item id="Tab" name="Karakter Tab"/>
                 <Item id="Trim Leading Space" name="Pangkas Spasi Awal"/>
                 <Item id="Trim Leading and Trailing Space" name="Pangkas Spasi Awal dan Akhir"/>
                 <Item id="Trim Trailing Space" name="Pangkas Spasi Akhir"/>
@@ -289,7 +288,7 @@
                 <Item id=". matches newline" name=". cocokkan baris baru"/>
                 <Item id="Up" name="Atas"/>
                 <Item id="Down" name="Bawah"/>
-                <Item id="Normal" name="Normal"/>
+                <Item id="Normal" name="Biasa"/>
                 <Item id="Regular expression" name="Ekspresi reguler"/>
                 <Item id="Cancel" name="Batal"/>
                 <Item id="Update Silently" name="Perbarui diam-diam"/>
@@ -320,6 +319,132 @@
                 <Item id="Cyan" name="Sian"/>
                 <Item id="Olive" name="Zaitun"/>
                 <Item id="Customized" name="Terkustomisasi"/>
+                <Item id="Help" name="Bantuan"/>
+                <Item id="Open Containing Folder" name="Buka Folder Induk"/>
+                <Item id="Close Multiple Documents" name="Tutup Beberapa Dokumen"/>
+                <Item id="Close All but Active Document" name="Tutup Semua kecuali Dokumen Aktif"/>
+                <Item id="Close All but Pinned Documents" name="Tutup Semua kecuali Dokumen Tersemat"/>
+                <Item id="Insert" name="Sisipkan"/>
+                <Item id="Date Time" name="Tanggal dan Waktu"/>
+                <Item id="Copy Current Full File path" name="Salin Lokasi Berkas Lengkap"/>
+                <Item id="Convert Case to" name="Ubah Besar Kecil Huruf Menjadi"/>
+                <Item id="Line Operations" name="Operasi Baris"/>
+                <Item id="Remove Current Line" name="Hapus Baris Ini"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Urutkan Baris Menurut Kaidah Bahasa Menaik"/>
+                <Item id="Sort Lines By Length Ascending" name="Urutkan Baris Menurut Panjang Menaik"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Urutkan Baris Menurut Kaidah Bahasa Menurun"/>
+                <Item id="Sort Lines By Length Descending" name="Urutkan Baris Menurut Panjang Menurun"/>
+                <Item id="Comment/Uncomment" name="Beri/Hapus Komentar"/>
+                <Item id="Function Completion from File" name="Pelengkapan Fungsi dari Berkas"/>
+                <Item id="Document Completion" name="Pelengkapan Kata Dokumen"/>
+                <Item id="EOL Conversion" name="Konversi Akhir Baris"/>
+                <Item id="Blank Operations" name="Operasi Spasi"/>
+                <Item id="Paste Special" name="Tempel Khusus"/>
+                <Item id="On Selection" name="Pada Pilihan"/>
+                <Item id="Redact Selection" name="Tutupi Pilihan"/>
+                <Item id="Multi-select All" name="Pilih Ganda Semua"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Abaikan Besar Kecil &amp; Kata Utuh"/>
+                <Item id="Match Case Only" name="Hanya Cocokkan Besar Kecil"/>
+                <Item id="Match Case &amp; Whole Word" name="Cocokkan Besar Kecil &amp; Kata Utuh"/>
+                <Item id="Multi-select Next" name="Pilih Ganda Berikutnya"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Batalkan Pilihan Ganda Terakhir"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Lewati Ini &amp; ke Pilihan Ganda Berikutnya"/>
+                <Item id="Column Editor: Insert Number..." name="Penyunting Kolom: Sisipkan Angka..."/>
+                <Item id="Read-Only in Neko++" name="Hanya Baca di Neko++"/>
+                <Item id="Read-Only for All Documents" name="Hanya Baca untuk Semua Dokumen"/>
+                <Item id="Clear Read-Only for All Documents" name="Batal Hanya Baca untuk Semua Dokumen"/>
+                <Item id="Motions" name="Gerakan"/>
+                <Item id="Paragraph Up" name="Paragraf Naik"/>
+                <Item id="Paragraph Down" name="Paragraf Turun"/>
+                <Item id="Word Part Left" name="Bagian Kata ke Kiri"/>
+                <Item id="Word Part Right" name="Bagian Kata ke Kanan"/>
+                <Item id="Transpose Lines" name="Tukar Posisi Baris"/>
+                <Item id="Insert Form Feed" name="Sisipkan Pindah Halaman"/>
+                <Item id="Scroll Line Up" name="Gulir Satu Baris ke Atas"/>
+                <Item id="Scroll Line Down" name="Gulir Satu Baris ke Bawah"/>
+                <Item id="Scroll Page Up" name="Gulir Satu Halaman ke Atas"/>
+                <Item id="Scroll Page Down" name="Gulir Satu Halaman ke Bawah"/>
+                <Item id="Centre the Caret's Line" name="Pusatkan Baris Kursor"/>
+                <Item id="Find in Projects..." name="Temukan dalam Proyek..."/>
+                <Item id="Copy Result Row" name="Salin Baris Hasil"/>
+                <Item id="Copy All Results" name="Salin Semua Hasil"/>
+                <Item id="Find in These Results" name="Temukan dalam Hasil Ini"/>
+                <Item id="Replace in This Result" name="Ganti dalam Hasil Ini"/>
+                <Item id="Change History" name="Riwayat Perubahan"/>
+                <Item id="Go to Next Change" name="Ke Perubahan Berikutnya"/>
+                <Item id="Go to Previous Change" name="Ke Perubahan Sebelumnya"/>
+                <Item id="Clear Change History" name="Hapus Riwayat Perubahan"/>
+                <Item id="Style One Token" name="Tandai Satu Kata"/>
+                <Item id="Clear Style" name="Hapus Tanda"/>
+                <Item id="Jump Up" name="Lompat ke Atas"/>
+                <Item id="Jump Down" name="Lompat ke Bawah"/>
+                <Item id="Copy Styled Text" name="Salin Teks Bertanda"/>
+                <Item id="Bookmark" name="Markah"/>
+                <Item id="Show Toolbar" name="Tampilkan Bilah Alat"/>
+                <Item id="View Current File in" name="Lihat Berkas Ini di"/>
+                <Item id="Show Symbol" name="Tampilkan Simbol"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Tampilkan Karakter Kendali &amp; Akhir Baris Unicode"/>
+                <Item id="Zoom" name="Zum"/>
+                <Item id="Synchronize Across Views" name="Sinkronkan Antar Tampilan"/>
+                <Item id="Move/Clone Current Document" name="Pindah/Salin Dokumen Ini"/>
+                <Item id="First Tab" name="Tab Pertama"/>
+                <Item id="Last Tab" name="Tab Terakhir"/>
+                <Item id="Move to Start" name="Pindah ke Awal"/>
+                <Item id="Move to End" name="Pindah ke Akhir"/>
+                <Item id="Next Tab Layout" name="Tata Letak Tab Berikutnya"/>
+                <Item id="Split Vertically" name="Bagi Vertikal"/>
+                <Item id="Split Horizontally" name="Bagi Horizontal"/>
+                <Item id="Remove the Split" name="Hapus Pembagian"/>
+                <Item id="Rotate Split" name="Putar Arah Pembagian"/>
+                <Item id="Toggle Current Fold" name="Buka/Tutup Lipatan Ini"/>
+                <Item id="Fold Level" name="Lipat Menurut Tingkat"/>
+                <Item id="Unfold Level" name="Bentang Menurut Tingkat"/>
+                <Item id="Dock Panels" name="Labuhkan Panel"/>
+                <Item id="Find Results" name="Hasil Pencarian"/>
+                <Item id="Synchronize Vertical Scrolling" name="Sinkronkan Gulir Vertikal"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Sinkronkan Gulir Horizontal"/>
+                <Item id="Character sets" name="Set Karakter"/>
+                <Item id="Arabic" name="Arab"/>
+                <Item id="Baltic" name="Baltik"/>
+                <Item id="Celtic" name="Keltik"/>
+                <Item id="Cyrillic" name="Kiril"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Eropa Tengah"/>
+                <Item id="Eastern European" name="Eropa Timur"/>
+                <Item id="Greek" name="Yunani"/>
+                <Item id="Hebrew" name="Ibrani"/>
+                <Item id="North European" name="Eropa Utara"/>
+                <Item id="Thai" name="Bahasa Thai"/>
+                <Item id="Turkish" name="Turki"/>
+                <Item id="Western European" name="Eropa Barat"/>
+                <Item id="Vietnamese" name="Vietnam"/>
+                <Item id="None (Normal Text)" name="Tidak Ada (Teks Normal)"/>
+                <Item id="User Defined Language" name="Bahasa Buatan Pengguna"/>
+                <Item id="Open Function List folder..." name="Buka Folder Daftar Fungsi..."/>
+                <Item id="Import a Language File..." name="Impor Berkas Bahasa..."/>
+                <Item id="Export the Language in Front..." name="Ekspor Bahasa Berkas Depan..."/>
+                <Item id="(none installed)" name="(belum ada yang terpasang)"/>
+                <Item id="Theme" name="Tema"/>
+                <Item id="Light" name="Terang"/>
+                <Item id="Dark" name="Gelap"/>
+                <Item id="Open Shortcut Mapper..." name="Buka Pemetaan Pintasan..."/>
+                <Item id="Import Notepad++ Config..." name="Impor Konfigurasi Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Ekspor Pintasan..."/>
+                <Item id="Export style theme..." name="Ekspor tema gaya..."/>
+                <Item id="Forget Learned Words" name="Lupakan Kata yang Dipelajari"/>
+                <Item id="Save Current Recorded Macro..." name="Simpan Makro yang Baru Direkam..."/>
+                <Item id="Delete Macro..." name="Hapus Makro..."/>
+                <Item id="Delete Run Command..." name="Hapus Perintah Jalan..."/>
+                <Item id="Validate shortcuts.xml" name="Periksa shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Kelola Plugin..."/>
+                <Item id="Reload Plugins" name="Muat Ulang Plugin"/>
+                <Item id="No Plugins Installed" name="Belum Ada Plugin Terpasang"/>
+                <Item id="Sort By" name="Urutkan Berdasarkan"/>
+                <Item id="Modified Time Ascending" name="Waktu Diubah Menaik"/>
+                <Item id="Modified Time Descending" name="Waktu Diubah Menurun"/>
+                <Item id="Recent Window" name="Jendela Terakhir"/>
+                <Item id="Check for Updates..." name="Periksa Pembaruan..."/>
+                <Item id="About Neko++" name="Tentang Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

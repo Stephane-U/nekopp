@@ -515,7 +515,6 @@
                 <Item id="Panel Transition" name="Overgang van deelvensters"/>
                 <Item id="Fade" name="Vervagen"/>
                 <Item id="Slide" name="Schuiven"/>
-                <Item id="Zoom" name="Zoom"/>
                 <Item id="Visual Effects" name="Visuele effecten"/>
                 <Item id="Window Opacity" name="Vensterdekking"/>
                 <Item id="Panel Shadows" name="Paneelschaduwen"/>

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Esperanto (Esperanto), imported from Notepad++'s
      esperanto.xml by packaging/import-npp-localization.py.
-     231 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Esperanto" english="Esperanto" filename="esperanto.xml">
         <Menu>
@@ -238,6 +237,197 @@
                 <Item id="Paste Binary Content" name="Algluu duuman enhavon"/>
                 <Item id="Text Direction RTL" name="Teksta direkto: DM (&lt;-) "/>
                 <Item id="Text Direction LTR" name="Teksta direkto: MD (-&gt;)"/>
+                <Item id="Tools" name="Iloj"/>
+                <Item id="Help" name="Helpo"/>
+                <Item id="Open Containing Folder" name="Malfermu la enhavantan dosierujon"/>
+                <Item id="Folder as Workspace" name="Dosierujo kiel laborspaco"/>
+                <Item id="Open in Default Viewer" name="Malfermu per la implicita rigardilo"/>
+                <Item id="Open Folder as Workspace..." name="Malfermu dosierujon kiel laborspacon..."/>
+                <Item id="Close Multiple Documents" name="Fermu plurajn dokumentojn"/>
+                <Item id="Close All but Active Document" name="Fermu ĉiujn krom la aktiva dokumento"/>
+                <Item id="Close All but Pinned Documents" name="Fermu ĉiujn krom la fiksitaj dokumentoj"/>
+                <Item id="Close All Unchanged" name="Fermu ĉiujn neŝanĝitajn"/>
+                <Item id="Begin/End Select in Column Mode" name="Komencu aŭ finu elekton en kolumna reĝimo"/>
+                <Item id="Insert" name="Enmetu"/>
+                <Item id="Date Time" name="Dato kaj horo"/>
+                <Item id="Date Time (short)" name="Dato kaj horo (mallonga)"/>
+                <Item id="Date Time (long)" name="Dato kaj horo (longa)"/>
+                <Item id="Date Time (customized)" name="Dato kaj horo (agordita)"/>
+                <Item id="Copy to Clipboard" name="Kopiu al la tondujo"/>
+                <Item id="Copy Current Full File path" name="Kopiu la plenan vojon de la aktuala dosiero"/>
+                <Item id="Copy All Filenames" name="Kopiu ĉiujn dosiernomojn"/>
+                <Item id="Copy All File Paths" name="Kopiu ĉiujn dosiervojojn"/>
+                <Item id="Convert Case to" name="Ŝanĝu la usklecon"/>
+                <Item id="Proper Case" name="Ĉiu vorto kun majusklo"/>
+                <Item id="Proper Case (blend)" name="Ĉiu vorto kun majusklo (miksite)"/>
+                <Item id="Sentence case" name="Nur unua majusklo"/>
+                <Item id="Sentence case (blend)" name="Nur unua majusklo (miksite)"/>
+                <Item id="Line Operations" name="Operacioj pri linioj"/>
+                <Item id="Remove Current Line" name="Forigu la aktualan linion"/>
+                <Item id="Remove Duplicate Lines" name="Forigu duobligitajn liniojn"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Forigu sinsekve duobligitajn liniojn"/>
+                <Item id="Reverse Line Order" name="Inversigu la ordon de la linioj"/>
+                <Item id="Randomize Line Order" name="Hazardigu la ordon de la linioj"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Ordigi la liniojn leksike kreskante senkonsidere usklecon"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Ordigi la liniojn laŭloke kreskante"/>
+                <Item id="Sort Lines As Integers Ascending" name="Ordigi la liniojn kiel entjeroj kreskante"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Ordigi la liniojn kiel decimaloj (komo) kreskante"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Ordigi la liniojn kiel decimaloj (punkto) kreskante"/>
+                <Item id="Sort Lines By Length Ascending" name="Ordigi la liniojn laŭ longo kreskante"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Ordigi la liniojn leksike malkreskante senkonsidere usklecon"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Ordigi la liniojn laŭloke malkreskante"/>
+                <Item id="Sort Lines As Integers Descending" name="Ordigi la liniojn kiel entjeroj malkreskante"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Ordigi la liniojn kiel decimaloj (komo) malkreskante"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Ordigi la liniojn kiel decimaloj (punkto) malkreskante"/>
+                <Item id="Sort Lines By Length Descending" name="Ordigi la liniojn laŭ longo malkreskante"/>
+                <Item id="Comment/Uncomment" name="Komentigu aŭ malkomentigu"/>
+                <Item id="Function Completion from File" name="Funkcia kompletigo el dosiero"/>
+                <Item id="Document Completion" name="Dokumenta kompletigo"/>
+                <Item id="Function Parameters Previous Hint" name="Antaŭa konsilo pri funkciaj parametroj"/>
+                <Item id="Function Parameters Next Hint" name="Sekva konsilo pri funkciaj parametroj"/>
+                <Item id="EOL Conversion" name="Konverto de linifino"/>
+                <Item id="Blank Operations" name="Operacioj pri spacoj"/>
+                <Item id="Paste Special" name="Speciala algluo"/>
+                <Item id="On Selection" name="Pri la elekto"/>
+                <Item id="Open File" name="Malfermu dosieron"/>
+                <Item id="Open Containing Folder in Explorer" name="Malfermu la enhavantan dosierujon"/>
+                <Item id="Redact Selection" name="Kaŝu la elekton"/>
+                <Item id="Search on Internet" name="Serĉu en la interreto"/>
+                <Item id="Change Search Engine..." name="Ŝanĝu la serĉilon..."/>
+                <Item id="Multi-select All" name="Elektu ĉiujn aperojn"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Malatentu usklecon kaj tutan vorton"/>
+                <Item id="Match Case Only" name="Nur uskleca"/>
+                <Item id="Match Case &amp; Whole Word" name="Uskleca kaj tutvorta"/>
+                <Item id="Multi-select Next" name="Elektu la sekvan aperon"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Malfaru la laste aldonitan elekton"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Saltu la aktualan kaj iru al la sekva elekto"/>
+                <Item id="Column Editor: Insert Number..." name="Kolumna redaktilo: enmetu numeron..."/>
+                <Item id="Read-Only in Neko++" name="Nurlega en Neko++"/>
+                <Item id="Read-Only for All Documents" name="Nurlega por ĉiuj dokumentoj"/>
+                <Item id="Clear Read-Only for All Documents" name="Forigu nurlegecon por ĉiuj dokumentoj"/>
+                <Item id="Motions" name="Movoj"/>
+                <Item id="Paragraph Up" name="Alineo supren"/>
+                <Item id="Paragraph Down" name="Alineo malsupren"/>
+                <Item id="Word Part Left" name="Vortparto maldekstren"/>
+                <Item id="Word Part Right" name="Vortparto dekstren"/>
+                <Item id="Transpose Lines" name="Interŝanĝu la liniojn"/>
+                <Item id="Insert Form Feed" name="Enmetu paĝosalton"/>
+                <Item id="Scroll Line Up" name="Rulumu unu linion supren"/>
+                <Item id="Scroll Line Down" name="Rulumu unu linion malsupren"/>
+                <Item id="Scroll Page Up" name="Rulumu unu paĝon supren"/>
+                <Item id="Scroll Page Down" name="Rulumu unu paĝon malsupren"/>
+                <Item id="Centre the Caret's Line" name="Centrigu la linion de la kursoro"/>
+                <Item id="Find in Projects..." name="Serĉu en projektoj..."/>
+                <Item id="Copy Result Row" name="Kopiu la rezultan vicon"/>
+                <Item id="Copy All Results" name="Kopiu ĉiujn rezultojn"/>
+                <Item id="Find in These Results" name="Serĉu en ĉi tiuj rezultoj"/>
+                <Item id="Replace in This Result" name="Anstataŭigu en ĉi tiu rezulto"/>
+                <Item id="Mark..." name="Marku..."/>
+                <Item id="Change History" name="Historio de ŝanĝoj"/>
+                <Item id="Go to Next Change" name="Iru al la sekva ŝanĝo"/>
+                <Item id="Go to Previous Change" name="Iru al la antaŭa ŝanĝo"/>
+                <Item id="Clear Change History" name="Forviŝu la historion de ŝanĝoj"/>
+                <Item id="Style All Occurrences of Token" name="Stilu ĉiujn aperojn de la ĵetono"/>
+                <Item id="Style One Token" name="Stilu unu ĵetonon"/>
+                <Item id="Clear Style" name="Forigu la stilon"/>
+                <Item id="Jump Up" name="Saltu supren"/>
+                <Item id="Jump Down" name="Saltu malsupren"/>
+                <Item id="Copy Styled Text" name="Kopiu la stilan tekston"/>
+                <Item id="All Styles" name="Ĉiuj stiloj"/>
+                <Item id="Bookmark" name="Legosigno"/>
+                <Item id="Show Toolbar" name="Montru la ilobreton"/>
+                <Item id="Distraction Free Mode" name="Senĝena reĝimo"/>
+                <Item id="View Current File in" name="Vidigu la aktualan dosieron en"/>
+                <Item id="Edge" name="En la retumilo Edge"/>
+                <Item id="Show Symbol" name="Montru simbolon"/>
+                <Item id="Show Non-Printing Characters" name="Montru nepreseblajn signojn"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Montru stirsignojn kaj Unikodan linifinon"/>
+                <Item id="Zoom" name="Grandigo"/>
+                <Item id="Synchronize Across Views" name="Samtempigu inter la vidoj"/>
+                <Item id="Move/Clone Current Document" name="Movu aŭ klonu la aktualan dokumenton"/>
+                <Item id="Tab" name="Langeto"/>
+                <Item id="First Tab" name="Unua langeto"/>
+                <Item id="Last Tab" name="Lasta langeto"/>
+                <Item id="Move to Start" name="Movu al la komenco"/>
+                <Item id="Move to End" name="Movu al la fino"/>
+                <Item id="Move Tab Forward" name="Movu la langeton antaŭen"/>
+                <Item id="Move Tab Backward" name="Movu la langeton malantaŭen"/>
+                <Item id="Next Tab Layout" name="Sekva aranĝo de langetoj"/>
+                <Item id="Apply Color 1" name="Apliku koloron 1"/>
+                <Item id="Apply Color 2" name="Apliku koloron 2"/>
+                <Item id="Apply Color 3" name="Apliku koloron 3"/>
+                <Item id="Apply Color 4" name="Apliku koloron 4"/>
+                <Item id="Apply Color 5" name="Apliku koloron 5"/>
+                <Item id="Remove Color" name="Forigu la koloron"/>
+                <Item id="Split Vertically" name="Disduigu vertikale"/>
+                <Item id="Split Horizontally" name="Disduigu horizontale"/>
+                <Item id="Remove the Split" name="Forigu la disduigon"/>
+                <Item id="Rotate Split" name="Turnu la disduigon"/>
+                <Item id="Toggle Current Fold" name="Faldu aŭ malfaldu la aktualan blokon"/>
+                <Item id="Fold Level" name="Faldu laŭ nivelo"/>
+                <Item id="Unfold Level" name="Malfaldu laŭ nivelo"/>
+                <Item id="Project Panels" name="Projektaj paneloj"/>
+                <Item id="Document List" name="Dokumenta listo"/>
+                <Item id="Dock Panels" name="Fiksu la panelojn"/>
+                <Item id="Find Results" name="Serĉrezultoj"/>
+                <Item id="Synchronize Vertical Scrolling" name="Samtempigu vertikalan rulumadon"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Samtempigu horizontalan rulumadon"/>
+                <Item id="Monitoring (tail -f)" name="Observado (tail -f)"/>
+                <Item id="Character sets" name="Signaroj"/>
+                <Item id="Arabic" name="Araba"/>
+                <Item id="Baltic" name="Balta"/>
+                <Item id="Celtic" name="Kelta"/>
+                <Item id="Cyrillic" name="Cirila"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Centra Eŭropo"/>
+                <Item id="Eastern European" name="Orienta Eŭropo"/>
+                <Item id="Greek" name="Greka"/>
+                <Item id="Hebrew" name="Hebrea"/>
+                <Item id="North European" name="Norda Eŭropo"/>
+                <Item id="Thai" name="Taja"/>
+                <Item id="Turkish" name="Turka"/>
+                <Item id="Western European" name="Okcidenta Eŭropo"/>
+                <Item id="Vietnamese" name="Vjetnama"/>
+                <Item id="User Defined Language" name="Uzule difinita lingvo"/>
+                <Item id="Open User Defined Language folder..." name="Malfermu la dosierujon de uzulaj lingvoj..."/>
+                <Item id="Open Function List folder..." name="Malfermu la dosierujon de la funkcia listo..."/>
+                <Item id="Import a Language File..." name="Importu lingvan dosieron..."/>
+                <Item id="Export the Language in Front..." name="Eksportu la nunan lingvon..."/>
+                <Item id="(none installed)" name="(neniu instalita)"/>
+                <Item id="Theme" name="Etoso"/>
+                <Item id="Light" name="Hela"/>
+                <Item id="Dark" name="Malhela"/>
+                <Item id="Open Shortcut Mapper..." name="Malfermu la agordon de fulmoklavoj..."/>
+                <Item id="Import Notepad++ Config..." name="Importu la agordon de Notepad++..."/>
+                <Item id="Export Shortcuts..." name="Eksportu la fulmoklavojn..."/>
+                <Item id="Export style theme..." name="Eksportu la stilan etoson..."/>
+                <Item id="Forget Learned Words" name="Forgesu lernitajn vortojn"/>
+                <Item id="Generate..." name="Generu..."/>
+                <Item id="Generate from files..." name="Generu el dosieroj..."/>
+                <Item id="Generate from selection into clipboard" name="Generu el la elekto en la tondujon"/>
+                <Item id="Save Current Recorded Macro..." name="Konservu la nunan registritan makroon..."/>
+                <Item id="Delete Macro..." name="Forigu la makroon..."/>
+                <Item id="Delete Run Command..." name="Forigu la rulkomandon..."/>
+                <Item id="Validate shortcuts.xml" name="Kontrolu la dosieron shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Administru la kromaĵojn..."/>
+                <Item id="Open Plugins Folder..." name="Malfermu la dosierujon de kromaĵoj..."/>
+                <Item id="Reload Plugins" name="Reŝargu la kromaĵojn"/>
+                <Item id="No Plugins Installed" name="Neniu kromaĵo instalita"/>
+                <Item id="Sort By" name="Ordigi laŭ"/>
+                <Item id="Name A to Z" name="Nomo de A ĝis Z"/>
+                <Item id="Name Z to A" name="Nomo de Z ĝis A"/>
+                <Item id="Path A to Z" name="Vojo de A ĝis Z"/>
+                <Item id="Path Z to A" name="Vojo de Z ĝis A"/>
+                <Item id="Type A to Z" name="Tipo de A ĝis Z"/>
+                <Item id="Type Z to A" name="Tipo de Z ĝis A"/>
+                <Item id="Content Length Ascending" name="Enhava grando kreskante"/>
+                <Item id="Content Length Descending" name="Enhava grando malkreskante"/>
+                <Item id="Modified Time Ascending" name="Modifdato kreskante"/>
+                <Item id="Modified Time Descending" name="Modifdato malkreskante"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Lasta fenestro"/>
+                <Item id="Check for Updates..." name="Kontrolu ĝisdatigojn..."/>
+                <Item id="About Neko++" name="Pri Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

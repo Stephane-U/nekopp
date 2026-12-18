@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- Nynorsk (Norsk-nynorsk), imported from Notepad++'s
      nynorsk.xml by packaging/import-npp-localization.py.
-     198 of 668 labels are translated; the rest read
-     English, which is what a catalog does with a key it does not hold. -->
+     All 417 labels the menu bar carries are translated. -->
 <NotepadPlus>
     <Native-Langue name="Norsk-nynorsk" english="Nynorsk" filename="nynorsk.xml">
         <Menu>
@@ -19,7 +18,7 @@
                 <Item id="Plugins" name="Programtillegg"/>
                 <Item id="Window" name="Vindauge"/>
                 <Item id="New" name="Ny"/>
-                <Item id="Open..." name="Opne"/>
+                <Item id="Open..." name="Opne..."/>
                 <Item id="Save" name="Lagre"/>
                 <Item id="Save As..." name="Lagre som..."/>
                 <Item id="Save All" name="Lagre alle"/>
@@ -55,8 +54,8 @@
                 <Item id="Find Next" name="Søk etter neste"/>
                 <Item id="Find Previous" name="Søk etter førre"/>
                 <Item id="Replace..." name="Bytt ut med..."/>
-                <Item id="Find in Files..." name="Søk i filer"/>
-                <Item id="Replace in Files..." name="Bytt ut i filer"/>
+                <Item id="Find in Files..." name="Søk i filer..."/>
+                <Item id="Replace in Files..." name="Bytt ut i filer..."/>
                 <Item id="Incremental Search" name="Søk medan du skriv"/>
                 <Item id="Go to..." name="Gå til..."/>
                 <Item id="Select and Find Next" name="Merk og søk etter neste"/>
@@ -91,7 +90,7 @@
                 <Item id="Stop Recording" name="Avslutt registrering"/>
                 <Item id="Playback" name="Køyr"/>
                 <Item id="Run a Macro Multiple Times..." name="Køyr makro fleire gonger..."/>
-                <Item id="Run..." name="Køyr"/>
+                <Item id="Run..." name="Køyr..."/>
                 <Item id="1st Style" name="Stil 1"/>
                 <Item id="2nd Style" name="Stil 2"/>
                 <Item id="3rd Style" name="Stil 3"/>
@@ -205,6 +204,225 @@
                 <Item id="Paste Binary Content" name="Lim inn binært innhald"/>
                 <Item id="Text Direction RTL" name="Tekstretning høgre-til-venstre"/>
                 <Item id="Text Direction LTR" name="Tekstretning venstre-til-høgre"/>
+                <Item id="Tools" name="Verktøy"/>
+                <Item id="Help" name="Hjelp"/>
+                <Item id="Open Containing Folder" name="Opne mappa som fila ligg i"/>
+                <Item id="Folder as Workspace" name="Mappe som arbeidsområde"/>
+                <Item id="Open in Default Viewer" name="Opne i standardvisar"/>
+                <Item id="Open Folder as Workspace..." name="Opne mappe som arbeidsområde..."/>
+                <Item id="Close Multiple Documents" name="Lukk fleire dokument"/>
+                <Item id="Close All but Active Document" name="Lukk alle utanom det aktive dokumentet"/>
+                <Item id="Close All but Pinned Documents" name="Lukk alle utanom feste dokument"/>
+                <Item id="Close All to the Left" name="Lukk alle til venstre"/>
+                <Item id="Close All to the Right" name="Lukk alle til høgre"/>
+                <Item id="Close All Unchanged" name="Lukk alle utan endringar"/>
+                <Item id="Begin/End Select" name="Start/avslutt merking"/>
+                <Item id="Begin/End Select in Column Mode" name="Start/avslutt merking i kolonnemodus"/>
+                <Item id="Insert" name="Set inn"/>
+                <Item id="Date Time" name="Dato og klokkeslett"/>
+                <Item id="Date Time (short)" name="Dato og klokkeslett (kort)"/>
+                <Item id="Date Time (long)" name="Dato og klokkeslett (lang)"/>
+                <Item id="Date Time (customized)" name="Dato og klokkeslett (tilpassa)"/>
+                <Item id="Copy to Clipboard" name="Kopier til utklippstavla"/>
+                <Item id="Copy Current Full File path" name="Kopier full stig til aktiv fil"/>
+                <Item id="Copy All Filenames" name="Kopier alle filnamn"/>
+                <Item id="Copy All File Paths" name="Kopier alle filstigar"/>
+                <Item id="Convert Case to" name="Gjer om bokstavstorleik til"/>
+                <Item id="Proper Case" name="Stor forbokstav i kvart ord"/>
+                <Item id="Proper Case (blend)" name="Stor forbokstav i kvart ord (blanda)"/>
+                <Item id="Sentence case" name="Stor forbokstav i setninga"/>
+                <Item id="Sentence case (blend)" name="Stor forbokstav i setninga (blanda)"/>
+                <Item id="Line Operations" name="Linjeoperasjonar"/>
+                <Item id="Remove Current Line" name="Fjern aktiv linje"/>
+                <Item id="Remove Duplicate Lines" name="Fjern like linjer"/>
+                <Item id="Remove Consecutive Duplicate Lines" name="Fjern like linjer etter kvarandre"/>
+                <Item id="Remove Empty Lines" name="Fjern tomme linjer"/>
+                <Item id="Remove Empty Lines (Containing Blank characters)" name="Fjern tomme linjer (med blanke teikn)"/>
+                <Item id="Insert Blank Line Above Current" name="Set inn tom linje over aktiv linje"/>
+                <Item id="Insert Blank Line Below Current" name="Set inn tom linje under aktiv linje"/>
+                <Item id="Reverse Line Order" name="Snu rekkjefølgja på linjene"/>
+                <Item id="Randomize Line Order" name="Bland rekkjefølgja på linjene"/>
+                <Item id="Sort Lines Lexicographically Ascending" name="Sorter linjer alfabetisk stigande"/>
+                <Item id="Sort Lines Lex. Ascending Ignoring Case" name="Sorter linjer alfabetisk stigande utan omsyn til store og små bokstavar"/>
+                <Item id="Sort Lines In Locale Order Ascending" name="Sorter linjer i lokal rekkjefølgje stigande"/>
+                <Item id="Sort Lines As Integers Ascending" name="Sorter linjer som heiltal stigande"/>
+                <Item id="Sort Lines As Decimals (Comma) Ascending" name="Sorter linjer som desimaltal (komma) stigande"/>
+                <Item id="Sort Lines As Decimals (Dot) Ascending" name="Sorter linjer som desimaltal (punkt) stigande"/>
+                <Item id="Sort Lines By Length Ascending" name="Sorter linjer etter lengd stigande"/>
+                <Item id="Sort Lines Lexicographically Descending" name="Sorter linjer alfabetisk fallande"/>
+                <Item id="Sort Lines Lex. Descending Ignoring Case" name="Sorter linjer alfabetisk fallande utan omsyn til store og små bokstavar"/>
+                <Item id="Sort Lines In Locale Order Descending" name="Sorter linjer i lokal rekkjefølgje fallande"/>
+                <Item id="Sort Lines As Integers Descending" name="Sorter linjer som heiltal fallande"/>
+                <Item id="Sort Lines As Decimals (Comma) Descending" name="Sorter linjer som desimaltal (komma) fallande"/>
+                <Item id="Sort Lines As Decimals (Dot) Descending" name="Sorter linjer som desimaltal (punkt) fallande"/>
+                <Item id="Sort Lines By Length Descending" name="Sorter linjer etter lengd fallande"/>
+                <Item id="Comment/Uncomment" name="Kommentér/kommentér bort"/>
+                <Item id="Auto-Completion" name="Autofullføring"/>
+                <Item id="Function Completion from File" name="Fullføring av funksjonar frå fil"/>
+                <Item id="Document Completion" name="Fullføring av dokument"/>
+                <Item id="Function Parameters Previous Hint" name="Førre hjelp for funksjonsparametrar"/>
+                <Item id="Function Parameters Next Hint" name="Neste hjelp for funksjonsparametrar"/>
+                <Item id="Path Completion" name="Fullføring av stig"/>
+                <Item id="EOL Conversion" name="Omforming av linjeskift"/>
+                <Item id="Blank Operations" name="Operasjonar med blanke teikn"/>
+                <Item id="Space to TAB (All)" name="Mellomrom til tabulator (alle)"/>
+                <Item id="Space to TAB (Leading)" name="Mellomrom til tabulator (i byrjinga)"/>
+                <Item id="Paste Special" name="Lim inn spesial"/>
+                <Item id="On Selection" name="På merkinga"/>
+                <Item id="Open File" name="Opne fil"/>
+                <Item id="Open Containing Folder in Explorer" name="Opne mappa i Utforskaren"/>
+                <Item id="Redact Selection" name="Skjul merkinga"/>
+                <Item id="Search on Internet" name="Søk på internett"/>
+                <Item id="Change Search Engine..." name="Byte søkjemotor..."/>
+                <Item id="Multi-select All" name="Merk alt i fleirval"/>
+                <Item id="Ignore Case &amp; Whole Word" name="Sjå bort frå store og små bokstavar og heilt ord"/>
+                <Item id="Match Case Only" name="Berre store og små bokstavar"/>
+                <Item id="Match Case &amp; Whole Word" name="Store og små bokstavar og heilt ord"/>
+                <Item id="Multi-select Next" name="Neste i fleirval"/>
+                <Item id="Undo the Latest Added Multi-Select" name="Angre den siste fleirmerkinga"/>
+                <Item id="Skip Current &amp; Go to Next Multi-select" name="Hopp over denne og gå til neste fleirmerking"/>
+                <Item id="Column Editor: Insert Number..." name="Kolonneredigering: set inn tal..."/>
+                <Item id="Read-Only in Neko++" name="Skrivevern i Neko++"/>
+                <Item id="Read-Only for All Documents" name="Skrivevern for alle dokument"/>
+                <Item id="Clear Read-Only for All Documents" name="Fjern skrivevern for alle dokument"/>
+                <Item id="Motions" name="Rørsler"/>
+                <Item id="Paragraph Up" name="Avsnitt opp"/>
+                <Item id="Paragraph Down" name="Avsnitt ned"/>
+                <Item id="Word Part Left" name="Orddel til venstre"/>
+                <Item id="Word Part Right" name="Orddel til høgre"/>
+                <Item id="Transpose Lines" name="Bytt om linjer"/>
+                <Item id="Insert Form Feed" name="Set inn sideskift"/>
+                <Item id="Scroll Line Up" name="Rull éi linje opp"/>
+                <Item id="Scroll Line Down" name="Rull éi linje ned"/>
+                <Item id="Scroll Page Up" name="Rull éi side opp"/>
+                <Item id="Scroll Page Down" name="Rull éi side ned"/>
+                <Item id="Centre the Caret's Line" name="Midtstill linja til markøren"/>
+                <Item id="Find in Projects..." name="Søk i prosjekt..."/>
+                <Item id="Copy Result Row" name="Kopier resultatlinje"/>
+                <Item id="Copy All Results" name="Kopier alle resultat"/>
+                <Item id="Find in These Results" name="Søk i desse resultata"/>
+                <Item id="Replace in This Result" name="Bytt ut i dette resultatet"/>
+                <Item id="Select All In-between {} [] or ()" name="Merk alt mellom {} [] eller ()"/>
+                <Item id="Mark..." name="Merk..."/>
+                <Item id="Change History" name="Endringshistorikk"/>
+                <Item id="Go to Next Change" name="Gå til neste endring"/>
+                <Item id="Go to Previous Change" name="Gå til førre endring"/>
+                <Item id="Clear Change History" name="Tøm endringshistorikken"/>
+                <Item id="Style All Occurrences of Token" name="Stil alle førekomstar av ordet"/>
+                <Item id="Style One Token" name="Stil éin førekomst"/>
+                <Item id="Clear Style" name="Fjern stil"/>
+                <Item id="Jump Up" name="Hopp opp"/>
+                <Item id="Jump Down" name="Hopp ned"/>
+                <Item id="Copy Styled Text" name="Kopier stilsett tekst"/>
+                <Item id="All Styles" name="Alle stilar"/>
+                <Item id="Bookmark" name="Bokmerke"/>
+                <Item id="Show Toolbar" name="Vis verktøylinje"/>
+                <Item id="View Current File in" name="Vis aktiv fil i"/>
+                <Item id="Edge" name="Edge"/>
+                <Item id="Show Symbol" name="Vis symbol"/>
+                <Item id="Show Non-Printing Characters" name="Vis usynlege teikn"/>
+                <Item id="Show Control Characters &amp; Unicode EOL" name="Vis kontrollteikn og Unicode-linjeskift"/>
+                <Item id="Zoom" name="Forstørring"/>
+                <Item id="Synchronize Across Views" name="Synkroniser mellom vindauge"/>
+                <Item id="Move/Clone Current Document" name="Flytt eller kopier aktivt dokument"/>
+                <Item id="Tab" name="Fane"/>
+                <Item id="1st Tab" name="1. fane"/>
+                <Item id="2nd Tab" name="2. fane"/>
+                <Item id="3rd Tab" name="3. fane"/>
+                <Item id="4th Tab" name="4. fane"/>
+                <Item id="5th Tab" name="5. fane"/>
+                <Item id="6th Tab" name="6. fane"/>
+                <Item id="7th Tab" name="7. fane"/>
+                <Item id="8th Tab" name="8. fane"/>
+                <Item id="9th Tab" name="9. fane"/>
+                <Item id="First Tab" name="Første fane"/>
+                <Item id="Last Tab" name="Siste fane"/>
+                <Item id="Next Tab" name="Neste fane"/>
+                <Item id="Previous Tab" name="Førre fane"/>
+                <Item id="Move to Start" name="Flytt til byrjinga"/>
+                <Item id="Move to End" name="Flytt til slutten"/>
+                <Item id="Move Tab Forward" name="Flytt fana framover"/>
+                <Item id="Move Tab Backward" name="Flytt fana bakover"/>
+                <Item id="Next Tab Layout" name="Neste faneoppsett"/>
+                <Item id="Apply Color 1" name="Bruk farge 1"/>
+                <Item id="Apply Color 2" name="Bruk farge 2"/>
+                <Item id="Apply Color 3" name="Bruk farge 3"/>
+                <Item id="Apply Color 4" name="Bruk farge 4"/>
+                <Item id="Apply Color 5" name="Bruk farge 5"/>
+                <Item id="Remove Color" name="Fjern farge"/>
+                <Item id="Split Vertically" name="Del loddrett"/>
+                <Item id="Split Horizontally" name="Del vassrett"/>
+                <Item id="Remove the Split" name="Fjern delinga"/>
+                <Item id="Rotate Split" name="Roter delinga"/>
+                <Item id="Toggle Current Fold" name="Slå saman eller utvid aktivt nivå"/>
+                <Item id="Fold Level" name="Nivå for samanslåing"/>
+                <Item id="Unfold Level" name="Utvid nivå"/>
+                <Item id="Project Panels" name="Prosjektpanel"/>
+                <Item id="Document List" name="Dokumentliste"/>
+                <Item id="Function List" name="Funksjonsliste"/>
+                <Item id="Dock Panels" name="Fest panel"/>
+                <Item id="Find Results" name="Søkeresultat"/>
+                <Item id="Synchronize Vertical Scrolling" name="Synkroniser loddrett rulling"/>
+                <Item id="Synchronize Horizontal Scrolling" name="Synkroniser vassrett rulling"/>
+                <Item id="Monitoring (tail -f)" name="Overvaking (tail -f)"/>
+                <Item id="Character sets" name="Teiknsett"/>
+                <Item id="Arabic" name="Arabisk"/>
+                <Item id="Baltic" name="Baltisk"/>
+                <Item id="Celtic" name="Keltisk"/>
+                <Item id="Cyrillic" name="Kyrillisk"/>
+                <Item id="Macintosh" name="Macintosh"/>
+                <Item id="Central European" name="Sentral-Europa"/>
+                <Item id="Eastern European" name="Aust-Europa"/>
+                <Item id="Greek" name="Gresk"/>
+                <Item id="Hebrew" name="Hebraisk"/>
+                <Item id="North European" name="Nord-Europa"/>
+                <Item id="Thai" name="Thailandsk"/>
+                <Item id="Turkish" name="Tyrkisk"/>
+                <Item id="Western European" name="Vest-Europa"/>
+                <Item id="Vietnamese" name="Vietnamesisk"/>
+                <Item id="None (Normal Text)" name="Ingen (vanleg tekst)"/>
+                <Item id="User Defined Language" name="Brukardefinert språk"/>
+                <Item id="Define your language..." name="Definer ditt eige språk..."/>
+                <Item id="Open User Defined Language folder..." name="Opne mappa for brukardefinerte språk..."/>
+                <Item id="Open Function List folder..." name="Opne mappa for funksjonslista..."/>
+                <Item id="Import a Language File..." name="Importer ei språkfil..."/>
+                <Item id="Export the Language in Front..." name="Eksporter språket fremst..."/>
+                <Item id="(none installed)" name="(ingen installerte)"/>
+                <Item id="Theme" name="Tema"/>
+                <Item id="Light" name="Lyst"/>
+                <Item id="Dark" name="Mørkt"/>
+                <Item id="Open Shortcut Mapper..." name="Opne snarvegsoversikt..."/>
+                <Item id="Import Notepad++ Config..." name="Importer Notepad++-oppsett..."/>
+                <Item id="Export Shortcuts..." name="Eksporter snarvegar..."/>
+                <Item id="Export style theme..." name="Eksporter stiltema..."/>
+                <Item id="Forget Learned Words" name="Gløym innlærte ord"/>
+                <Item id="Generate..." name="Generer..."/>
+                <Item id="Generate from files..." name="Generer frå filer..."/>
+                <Item id="Generate from selection into clipboard" name="Generer frå merkinga til utklippstavla"/>
+                <Item id="Save Current Recorded Macro..." name="Lagre den registrerte makroen..."/>
+                <Item id="Delete Macro..." name="Slett makro..."/>
+                <Item id="Delete Run Command..." name="Slett køyringskommando..."/>
+                <Item id="Validate shortcuts.xml" name="Kontroller shortcuts.xml"/>
+                <Item id="Manage Plugins..." name="Handter programtillegg..."/>
+                <Item id="Open Plugins Folder..." name="Opne mappa for programtillegg..."/>
+                <Item id="Reload Plugins" name="Last programtillegg på nytt"/>
+                <Item id="No Plugins Installed" name="Ingen programtillegg installerte"/>
+                <Item id="Sort By" name="Sorter etter"/>
+                <Item id="Name A to Z" name="Namn A til Å"/>
+                <Item id="Name Z to A" name="Namn Å til A"/>
+                <Item id="Path A to Z" name="Stig A til Z"/>
+                <Item id="Path Z to A" name="Stig Z til A"/>
+                <Item id="Type A to Z" name="Type A til Å"/>
+                <Item id="Type Z to A" name="Type Å til A"/>
+                <Item id="Content Length Ascending" name="Innhaldslengd stigande"/>
+                <Item id="Content Length Descending" name="Innhaldslengd fallande"/>
+                <Item id="Modified Time Ascending" name="Endringstid stigande"/>
+                <Item id="Modified Time Descending" name="Endringstid fallande"/>
+                <Item id="Windows..." name="Windows..."/>
+                <Item id="Recent Window" name="Nyleg vindauge"/>
+                <Item id="Command Line Arguments..." name="Argument på kommandolinja..."/>
+                <Item id="Check for Updates..." name="Sjå etter oppdateringar..."/>
+                <Item id="About Neko++" name="Om Neko++"/>
             </Main>
         </Menu>
     </Native-Langue>

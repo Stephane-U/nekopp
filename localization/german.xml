@@ -520,7 +520,6 @@
                 <Item id="Panel Transition" name="Panel-Übergang"/>
                 <Item id="Fade" name="Überblenden"/>
                 <Item id="Slide" name="Schieben"/>
-                <Item id="Zoom" name="Zoom"/>
                 <Item id="Visual Effects" name="Visuelle Effekte"/>
                 <Item id="Window Opacity" name="Fensterdeckkraft"/>
                 <Item id="Panel Shadows" name="Panel-Schatten"/>
