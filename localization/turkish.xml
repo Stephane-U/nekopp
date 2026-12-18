@@ -43,6 +43,7 @@
                 <Item id="Delete" name="Sil"/>
                 <Item id="Select All" name="Tümünü seç"/>
                 <Item id="Duplicate Current Line" name="Geçerli satırı çoğalt"/>
+                <Item id="Remove Current Line" name="Geçerli satırı kaldır"/>
                 <Item id="Join Lines" name="Satırları birleştir"/>
                 <Item id="Split Lines" name="Satırları böl"/>
                 <Item id="Move Up Current Line" name="Satırı yukarı taşı"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="Öncekini bul"/>
                 <Item id="Replace..." name="Değiştir..."/>
                 <Item id="Find in Files..." name="Dosyalarda bul..."/>
+                <Item id="Find in Projects..." name="Projelerde ara..."/>
                 <Item id="Replace in Files..." name="Dosyalarda değiştir..."/>
                 <Item id="Incremental Search" name="Artımlı arama"/>
                 <Item id="Go to..." name="Git..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="Özet..."/>
                 <Item id="Monitoring (tail -f)" name="İzleme (tail -f)"/>
                 <Item id="Always on Top" name="Her zaman üstte"/>
+                <Item id="Show Toolbar" name="Araç çubuğunu göster"/>
                 <Item id="Move to Other View" name="Diğer görünüme taşı"/>
                 <Item id="Clone to Other View" name="Diğer görünüme kopyala"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="Tarih saat (özelleştirilmiş)"/>
                 <Item id="Date Time (long)" name="Tarih saat (uzun)"/>
                 <Item id="Date Time (short)" name="Tarih saat (kısa)"/>
+                <Item id="Date Time" name="Tarih ve saat"/>
                 <Item id="Document Map" name="Belge haritası"/>
                 <Item id="EOL Conversion" name="Satır sonu dönüşümü"/>
                 <Item id="EOL to Space" name="Satır sonunu boşluğa çevir"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="Diğer görünüme odaklan"/>
                 <Item id="Fold All" name="Tümünü daralt"/>
+                <Item id="Toggle Current Fold" name="Geçerli katlamayı değiştir"/>
                 <Item id="Fold Current Level" name="Geçerli düzeyi daralt"/>
                 <Item id="Fold Level" name="Daraltma düzeyi"/>
                 <Item id="Function Completion" name="İşlev tamamlama"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="Değiştirme zamanı artan"/>
                 <Item id="Modified Time Descending" name="Değiştirme zamanı azalan"/>
                 <Item id="Move Tab Backward" name="Sekmeyi geriye taşı"/>
+                <Item id="Next Tab Layout" name="Sonraki sekme yerleşimi"/>
                 <Item id="Move Tab Forward" name="Sekmeyi ileriye taşı"/>
                 <Item id="Move to End" name="Sona taşı"/>
                 <Item id="Move to New Instance" name="Yeni örneğe taşı"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="Sözcük tamamlama"/>
+                <Item id="Document Completion" name="Belge tamamlama"/>
                 <Item id="Zoom" name="Yakınlaştırma"/>
                 <Item id="Open" name="Aç"/>
                 <Item id="Open:" name="Aç:"/>

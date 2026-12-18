@@ -43,6 +43,7 @@
                 <Item id="Delete" name="Verwijderen"/>
                 <Item id="Select All" name="Alles selecteren"/>
                 <Item id="Duplicate Current Line" name="Huidige regel dupliceren"/>
+                <Item id="Remove Current Line" name="Huidige regel verwijderen"/>
                 <Item id="Join Lines" name="Regels samenvoegen"/>
                 <Item id="Split Lines" name="Regels splitsen"/>
                 <Item id="Move Up Current Line" name="Huidige regel omhoog"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="Vorige zoeken"/>
                 <Item id="Replace..." name="Vervangen..."/>
                 <Item id="Find in Files..." name="In bestanden zoeken..."/>
+                <Item id="Find in Projects..." name="Zoeken in projecten..."/>
                 <Item id="Replace in Files..." name="Vervangen in bestanden..."/>
                 <Item id="Incremental Search" name="Incrementeel zoeken"/>
                 <Item id="Go to..." name="Ga naar..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="Samenvatting..."/>
                 <Item id="Monitoring (tail -f)" name="Bewaking (tail -f)"/>
                 <Item id="Always on Top" name="Altijd bovenaan"/>
+                <Item id="Show Toolbar" name="Werkbalk tonen"/>
                 <Item id="Move to Other View" name="Naar andere weergave verplaatsen"/>
                 <Item id="Clone to Other View" name="Naar andere weergave klonen"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="Datum en tijd (aangepast)"/>
                 <Item id="Date Time (long)" name="Datum en tijd (lang)"/>
                 <Item id="Date Time (short)" name="Datum en tijd (kort)"/>
+                <Item id="Date Time" name="Datum en tijd"/>
                 <Item id="Document Map" name="Documentoverzicht"/>
                 <Item id="EOL Conversion" name="Regeleinde-conversie"/>
                 <Item id="EOL to Space" name="Regeleinde naar spatie"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="Focus op andere weergave"/>
                 <Item id="Fold All" name="Alles samenvouwen"/>
+                <Item id="Toggle Current Fold" name="Huidige vouw omschakelen"/>
                 <Item id="Fold Current Level" name="Huidig niveau samenvouwen"/>
                 <Item id="Fold Level" name="Niveau samenvouwen"/>
                 <Item id="Function Completion" name="Functieaanvulling"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="Wijzigingstijd oplopend"/>
                 <Item id="Modified Time Descending" name="Wijzigingstijd aflopend"/>
                 <Item id="Move Tab Backward" name="Tabblad achteruit verplaatsen"/>
+                <Item id="Next Tab Layout" name="Volgende tabindeling"/>
                 <Item id="Move Tab Forward" name="Tabblad vooruit verplaatsen"/>
                 <Item id="Move to End" name="Naar einde verplaatsen"/>
                 <Item id="Move to New Instance" name="Naar nieuwe instantie verplaatsen"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="Woordaanvulling"/>
+                <Item id="Document Completion" name="Documentaanvulling"/>
                 <Item id="Zoom" name="Zoom"/>
                 <Item id="On" name="Aan"/>
                 <Item id="Print" name="Afdrukken"/>

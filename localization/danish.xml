@@ -43,6 +43,7 @@
                 <Item id="Delete" name="Slet"/>
                 <Item id="Select All" name="Markér alt"/>
                 <Item id="Duplicate Current Line" name="Duplikér aktuel linje"/>
+                <Item id="Remove Current Line" name="Fjern aktuel linje"/>
                 <Item id="Join Lines" name="Sammenføj linjer"/>
                 <Item id="Split Lines" name="Opdel linjer"/>
                 <Item id="Move Up Current Line" name="Flyt linjen op"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="Søg forrige"/>
                 <Item id="Replace..." name="Erstat..."/>
                 <Item id="Find in Files..." name="Søg i filer..."/>
+                <Item id="Find in Projects..." name="Søg i projekter..."/>
                 <Item id="Replace in Files..." name="Erstat i filer..."/>
                 <Item id="Incremental Search" name="Trinvist søgning"/>
                 <Item id="Go to..." name="Gå til..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="Oversigt..."/>
                 <Item id="Monitoring (tail -f)" name="Overvågning (tail -f)"/>
                 <Item id="Always on Top" name="Altid øverst"/>
+                <Item id="Show Toolbar" name="Vis værktøjslinje"/>
                 <Item id="Move to Other View" name="Flyt til anden visning"/>
                 <Item id="Clone to Other View" name="Klon til anden visning"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="Dato og tid (tilpasset)"/>
                 <Item id="Date Time (long)" name="Dato og tid (lang)"/>
                 <Item id="Date Time (short)" name="Dato og tid (kort)"/>
+                <Item id="Date Time" name="Dato og klokkeslæt"/>
                 <Item id="Document Map" name="Dokumentkort"/>
                 <Item id="EOL Conversion" name="Konvertering af linjeslut"/>
                 <Item id="EOL to Space" name="Linjeslut til mellemrum"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="Sæt fokus på anden visning"/>
                 <Item id="Fold All" name="Fold alle sammen"/>
+                <Item id="Toggle Current Fold" name="Skift aktuelt sammenklap"/>
                 <Item id="Fold Current Level" name="Fold aktuelt niveau sammen"/>
                 <Item id="Fold Level" name="Fold niveau sammen"/>
                 <Item id="Function Completion" name="Funktionsfuldførelse"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="Ændringstid stigende"/>
                 <Item id="Modified Time Descending" name="Ændringstid faldende"/>
                 <Item id="Move Tab Backward" name="Flyt fane bagud"/>
+                <Item id="Next Tab Layout" name="Næste fanelayout"/>
                 <Item id="Move Tab Forward" name="Flyt fane frem"/>
                 <Item id="Move to End" name="Flyt til slutningen"/>
                 <Item id="Move to New Instance" name="Flyt til ny instans"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="Ordfuldførelse"/>
+                <Item id="Document Completion" name="Fuldfør dokument"/>
                 <Item id="Zoom" name="Zoom"/>
                 <Item id="Open" name="Åbn"/>
                 <Item id="Open:" name="Åbn:"/>

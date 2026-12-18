@@ -14921,14 +14921,15 @@ mod tests {
     #[test]
     fn a_row_the_terminal_can_never_run_is_drawn_dim_before_anyone_presses_enter() {
         let mut app = app("one\n");
-        // The View menu: its first row is the window's frame, its eleventh is a
-        // command this shell answers, and its thirteenth is another one.
+        // The View menu: its first two rows are the window's alone -- the icon
+        // bar and the frame -- its twelfth is a command this shell answers, and
+        // its fourteenth is another one.
         app.handle(Key::Function(9));
         app.handle(Key::Right);
         app.handle(Key::Right);
         app.handle(Key::Right);
         app.handle(Key::Down);
-        for _ in 0..10 {
+        for _ in 0..11 {
             app.handle(Key::Down);
         }
         let mut grid = Grid::new(60, 30);

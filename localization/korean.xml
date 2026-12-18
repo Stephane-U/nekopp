@@ -43,6 +43,7 @@
                 <Item id="Delete" name="삭제"/>
                 <Item id="Select All" name="모두 선택"/>
                 <Item id="Duplicate Current Line" name="현재 줄 복제"/>
+                <Item id="Remove Current Line" name="현재 줄 삭제"/>
                 <Item id="Join Lines" name="줄 합치기"/>
                 <Item id="Split Lines" name="줄 나누기"/>
                 <Item id="Move Up Current Line" name="현재 줄 위로 이동"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="이전 찾기"/>
                 <Item id="Replace..." name="바꾸기..."/>
                 <Item id="Find in Files..." name="파일에서 찾기..."/>
+                <Item id="Find in Projects..." name="프로젝트에서 찾기..."/>
                 <Item id="Replace in Files..." name="파일에서 바꾸기..."/>
                 <Item id="Incremental Search" name="점진적 검색"/>
                 <Item id="Go to..." name="이동..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="요약..."/>
                 <Item id="Monitoring (tail -f)" name="모니터링 (tail -f)"/>
                 <Item id="Always on Top" name="항상 위에"/>
+                <Item id="Show Toolbar" name="도구 모음 표시"/>
                 <Item id="Move to Other View" name="다른 보기로 이동"/>
                 <Item id="Clone to Other View" name="다른 보기로 복제"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="날짜와 시간 (사용자 지정)"/>
                 <Item id="Date Time (long)" name="날짜와 시간 (자세히)"/>
                 <Item id="Date Time (short)" name="날짜와 시간 (간단히)"/>
+                <Item id="Date Time" name="날짜와 시간"/>
                 <Item id="Document Map" name="문서 맵"/>
                 <Item id="EOL Conversion" name="줄 바꿈 문자 변환"/>
                 <Item id="EOL to Space" name="줄 바꿈을 공백으로 변환"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="다른 보기로 포커스 이동"/>
                 <Item id="Fold All" name="모두 접기"/>
+                <Item id="Toggle Current Fold" name="현재 접기 전환"/>
                 <Item id="Fold Current Level" name="현재 수준 접기"/>
                 <Item id="Fold Level" name="수준 접기"/>
                 <Item id="Function Completion" name="함수 완성"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="수정한 시간 오름차순"/>
                 <Item id="Modified Time Descending" name="수정한 시간 내림차순"/>
                 <Item id="Move Tab Backward" name="탭을 뒤로 이동"/>
+                <Item id="Next Tab Layout" name="다음 탭 배치"/>
                 <Item id="Move Tab Forward" name="탭을 앞으로 이동"/>
                 <Item id="Move to End" name="끝으로 이동"/>
                 <Item id="Move to New Instance" name="새 인스턴스로 이동"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="단어 완성"/>
+                <Item id="Document Completion" name="문서 완성"/>
                 <Item id="Zoom" name="확대/축소"/>
                 <Item id="A GPU-rendered text editor" name="GPU로 렌더링되는 텍스트 편집기"/>
                 <Item id="software rendering, expect a slower frame rate" name="소프트웨어 렌더링이라 프레임 속도가 낮습니다"/>

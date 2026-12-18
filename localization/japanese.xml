@@ -43,6 +43,7 @@
                 <Item id="Delete" name="削除"/>
                 <Item id="Select All" name="すべて選択"/>
                 <Item id="Duplicate Current Line" name="現在の行を複製"/>
+                <Item id="Remove Current Line" name="現在の行を削除"/>
                 <Item id="Join Lines" name="行を結合"/>
                 <Item id="Split Lines" name="行を分割"/>
                 <Item id="Move Up Current Line" name="現在の行を上へ移動"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="前を検索"/>
                 <Item id="Replace..." name="置換..."/>
                 <Item id="Find in Files..." name="ファイル内を検索..."/>
+                <Item id="Find in Projects..." name="プロジェクト内を検索..."/>
                 <Item id="Replace in Files..." name="ファイル内で置換..."/>
                 <Item id="Incremental Search" name="インクリメンタル検索"/>
                 <Item id="Go to..." name="移動..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="要約..."/>
                 <Item id="Monitoring (tail -f)" name="監視 (tail -f)"/>
                 <Item id="Always on Top" name="常に最前面"/>
+                <Item id="Show Toolbar" name="ツールバーを表示"/>
                 <Item id="Move to Other View" name="別のビューへ移動"/>
                 <Item id="Clone to Other View" name="別のビューへ複製"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="日付と時刻 (カスタム)"/>
                 <Item id="Date Time (long)" name="日付と時刻 (長い形式)"/>
                 <Item id="Date Time (short)" name="日付と時刻 (短い形式)"/>
+                <Item id="Date Time" name="日付と時刻"/>
                 <Item id="Document Map" name="ドキュメントマップ"/>
                 <Item id="EOL Conversion" name="改行コードの変換"/>
                 <Item id="EOL to Space" name="改行を空白に変換"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="別のビューにフォーカス"/>
                 <Item id="Fold All" name="すべて折りたたむ"/>
+                <Item id="Toggle Current Fold" name="現在の折りたたみを切り替え"/>
                 <Item id="Fold Current Level" name="現在のレベルを折りたたむ"/>
                 <Item id="Fold Level" name="レベルを折りたたむ"/>
                 <Item id="Function Completion" name="関数補完"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="変更日時の昇順"/>
                 <Item id="Modified Time Descending" name="変更日時の降順"/>
                 <Item id="Move Tab Backward" name="タブを後ろへ移動"/>
+                <Item id="Next Tab Layout" name="次のタブ配置"/>
                 <Item id="Move Tab Forward" name="タブを前へ移動"/>
                 <Item id="Move to End" name="末尾へ移動"/>
                 <Item id="Move to New Instance" name="新しいインスタンスへ移動"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="単語補完"/>
+                <Item id="Document Completion" name="文書の補完"/>
                 <Item id="Zoom" name="ズーム"/>
                 <Item id="A GPU-rendered text editor" name="GPU で描画するテキストエディタ"/>
                 <Item id="software rendering, expect a slower frame rate" name="ソフトウェア描画のためフレームレートは低くなります"/>

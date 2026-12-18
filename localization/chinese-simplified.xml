@@ -43,6 +43,7 @@
                 <Item id="Delete" name="删除"/>
                 <Item id="Select All" name="全选"/>
                 <Item id="Duplicate Current Line" name="复制当前行"/>
+                <Item id="Remove Current Line" name="删除当前行"/>
                 <Item id="Join Lines" name="合并行"/>
                 <Item id="Split Lines" name="拆分行"/>
                 <Item id="Move Up Current Line" name="上移当前行"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="查找上一个"/>
                 <Item id="Replace..." name="替换..."/>
                 <Item id="Find in Files..." name="在文件中查找..."/>
+                <Item id="Find in Projects..." name="在项目中查找..."/>
                 <Item id="Replace in Files..." name="在文件中替换..."/>
                 <Item id="Incremental Search" name="增量搜索"/>
                 <Item id="Go to..." name="转到..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="摘要..."/>
                 <Item id="Monitoring (tail -f)" name="监视 (tail -f)"/>
                 <Item id="Always on Top" name="总在最前"/>
+                <Item id="Show Toolbar" name="显示工具栏"/>
                 <Item id="Move to Other View" name="移到另一视图"/>
                 <Item id="Clone to Other View" name="克隆到另一视图"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="日期时间 (自定义)"/>
                 <Item id="Date Time (long)" name="日期时间 (长)"/>
                 <Item id="Date Time (short)" name="日期时间 (短)"/>
+                <Item id="Date Time" name="日期时间"/>
                 <Item id="Document Map" name="文档地图"/>
                 <Item id="EOL Conversion" name="行尾符转换"/>
                 <Item id="EOL to Space" name="行尾符转为空格"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="聚焦到另一视图"/>
                 <Item id="Fold All" name="全部折叠"/>
+                <Item id="Toggle Current Fold" name="切换当前折叠"/>
                 <Item id="Fold Current Level" name="折叠当前层级"/>
                 <Item id="Fold Level" name="折叠层级"/>
                 <Item id="Function Completion" name="函数补全"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="修改时间升序"/>
                 <Item id="Modified Time Descending" name="修改时间降序"/>
                 <Item id="Move Tab Backward" name="标签向后移"/>
+                <Item id="Next Tab Layout" name="下一个标签布局"/>
                 <Item id="Move Tab Forward" name="标签向前移"/>
                 <Item id="Move to End" name="移到末尾"/>
                 <Item id="Move to New Instance" name="移到新实例"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="单词补全"/>
+                <Item id="Document Completion" name="文档补全"/>
                 <Item id="Zoom" name="缩放"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="A GPU-rendered text editor" name="一款由 GPU 渲染的文本编辑器"/>

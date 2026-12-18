@@ -43,6 +43,7 @@
                 <Item id="Delete" name="Удалить"/>
                 <Item id="Select All" name="Выделить всё"/>
                 <Item id="Duplicate Current Line" name="Дублировать строку"/>
+                <Item id="Remove Current Line" name="Удалить текущую строку"/>
                 <Item id="Join Lines" name="Объединить строки"/>
                 <Item id="Split Lines" name="Разделить строки"/>
                 <Item id="Move Up Current Line" name="Строку вверх"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="Найти ранее"/>
                 <Item id="Replace..." name="Заменить..."/>
                 <Item id="Find in Files..." name="Найти в файлах..."/>
+                <Item id="Find in Projects..." name="Искать в проектах..."/>
                 <Item id="Replace in Files..." name="Заменить в файлах..."/>
                 <Item id="Incremental Search" name="Быстрый поиск"/>
                 <Item id="Go to..." name="Перейти..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="Сводка..."/>
                 <Item id="Monitoring (tail -f)" name="Наблюдение (tail -f)"/>
                 <Item id="Always on Top" name="Поверх всех окон"/>
+                <Item id="Show Toolbar" name="Показать панель инструментов"/>
                 <Item id="Move to Other View" name="В другую область"/>
                 <Item id="Clone to Other View" name="Клон в другую область"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="Дата и время (настраиваемые)"/>
                 <Item id="Date Time (long)" name="Дата и время (длинные)"/>
                 <Item id="Date Time (short)" name="Дата и время (короткие)"/>
+                <Item id="Date Time" name="Дата и время"/>
                 <Item id="Document Map" name="Карта документа"/>
                 <Item id="EOL Conversion" name="Преобразование концов строк"/>
                 <Item id="EOL to Space" name="Концы строк в пробелы"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="Фокус на другой области"/>
                 <Item id="Fold All" name="Свернуть всё"/>
+                <Item id="Toggle Current Fold" name="Переключить текущее сворачивание"/>
                 <Item id="Fold Current Level" name="Свернуть текущий уровень"/>
                 <Item id="Fold Level" name="Свернуть по уровню"/>
                 <Item id="Function Completion" name="Дополнение функций"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="Время изменения по возрастанию"/>
                 <Item id="Modified Time Descending" name="Время изменения по убыванию"/>
                 <Item id="Move Tab Backward" name="Переместить вкладку назад"/>
+                <Item id="Next Tab Layout" name="Следующее расположение вкладок"/>
                 <Item id="Move Tab Forward" name="Переместить вкладку вперёд"/>
                 <Item id="Move to End" name="Переместить в конец"/>
                 <Item id="Move to New Instance" name="Переместить в новый экземпляр"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="Дополнение слов"/>
+                <Item id="Document Completion" name="Дополнение документа"/>
                 <Item id="Zoom" name="Масштаб"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Search URL:" name="URL поиска:"/>

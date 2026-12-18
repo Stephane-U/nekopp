@@ -43,6 +43,7 @@
                 <Item id="Delete" name="Διαγραφή"/>
                 <Item id="Select All" name="Επιλογή όλων"/>
                 <Item id="Duplicate Current Line" name="Διπλασιασμός τρέχουσας γραμμής"/>
+                <Item id="Remove Current Line" name="Αφαίρεση τρέχουσας γραμμής"/>
                 <Item id="Join Lines" name="Συνένωση γραμμών"/>
                 <Item id="Split Lines" name="Διαχωρισμός γραμμών"/>
                 <Item id="Move Up Current Line" name="Μετακίνηση γραμμής πάνω"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="Εύρεση προηγούμενου"/>
                 <Item id="Replace..." name="Αντικατάσταση..."/>
                 <Item id="Find in Files..." name="Εύρεση σε αρχεία..."/>
+                <Item id="Find in Projects..." name="Εύρεση στα έργα..."/>
                 <Item id="Replace in Files..." name="Αντικατάσταση σε αρχεία..."/>
                 <Item id="Incremental Search" name="Σταδιακή αναζήτηση"/>
                 <Item id="Go to..." name="Μετάβαση σε..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="Σύνοψη..."/>
                 <Item id="Monitoring (tail -f)" name="Παρακολούθηση (tail -f)"/>
                 <Item id="Always on Top" name="Πάντα στην κορυφή"/>
+                <Item id="Show Toolbar" name="Εμφάνιση γραμμής εργαλείων"/>
                 <Item id="Move to Other View" name="Μετακίνηση στην άλλη προβολή"/>
                 <Item id="Clone to Other View" name="Κλωνοποίηση στην άλλη προβολή"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="Ημερομηνία ώρα (προσαρμοσμένη)"/>
                 <Item id="Date Time (long)" name="Ημερομηνία ώρα (εκτενής)"/>
                 <Item id="Date Time (short)" name="Ημερομηνία ώρα (σύντομη)"/>
+                <Item id="Date Time" name="Ημερομηνία και ώρα"/>
                 <Item id="Document Map" name="Χάρτης εγγράφου"/>
                 <Item id="EOL Conversion" name="Μετατροπή τέλους γραμμής"/>
                 <Item id="EOL to Space" name="Τέλος γραμμής σε διάστημα"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="Εστίαση σε άλλη προβολή"/>
                 <Item id="Fold All" name="Σύμπτυξη όλων"/>
+                <Item id="Toggle Current Fold" name="Εναλλαγή τρέχουσας αναδίπλωσης"/>
                 <Item id="Fold Current Level" name="Σύμπτυξη τρέχοντος επιπέδου"/>
                 <Item id="Fold Level" name="Επίπεδο σύμπτυξης"/>
                 <Item id="Function Completion" name="Συμπλήρωση συνάρτησης"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="Ώρα τροποποίησης αύξουσα"/>
                 <Item id="Modified Time Descending" name="Ώρα τροποποίησης φθίνουσα"/>
                 <Item id="Move Tab Backward" name="Μετακίνηση καρτέλας προς τα πίσω"/>
+                <Item id="Next Tab Layout" name="Επόμενη διάταξη καρτελών"/>
                 <Item id="Move Tab Forward" name="Μετακίνηση καρτέλας προς τα εμπρός"/>
                 <Item id="Move to End" name="Μετακίνηση στο τέλος"/>
                 <Item id="Move to New Instance" name="Μετακίνηση σε νέα παρουσία"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="Συμπλήρωση λέξης"/>
+                <Item id="Document Completion" name="Συμπλήρωση εγγράφου"/>
                 <Item id="Zoom" name="Εστίαση"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="Search URL:" name="URL αναζήτησης:"/>

@@ -43,6 +43,7 @@
                 <Item id="Delete" name="Smazat"/>
                 <Item id="Select All" name="Vybrat vše"/>
                 <Item id="Duplicate Current Line" name="Duplikovat řádek"/>
+                <Item id="Remove Current Line" name="Odstranit aktuální řádek"/>
                 <Item id="Join Lines" name="Spojit řádky"/>
                 <Item id="Split Lines" name="Rozdělit řádky"/>
                 <Item id="Move Up Current Line" name="Posunout řádek nahoru"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="Najít předchozí"/>
                 <Item id="Replace..." name="Nahradit..."/>
                 <Item id="Find in Files..." name="Najít v souborech..."/>
+                <Item id="Find in Projects..." name="Hledat v projektech..."/>
                 <Item id="Replace in Files..." name="Nahradit v souborech..."/>
                 <Item id="Incremental Search" name="Postupné hledání"/>
                 <Item id="Go to..." name="Přejít na..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="Přehled..."/>
                 <Item id="Monitoring (tail -f)" name="Sledování (tail -f)"/>
                 <Item id="Always on Top" name="Vždy navrchu"/>
+                <Item id="Show Toolbar" name="Zobrazit panel nástrojů"/>
                 <Item id="Move to Other View" name="Přesunout do jiného zobrazení"/>
                 <Item id="Clone to Other View" name="Klonovat do jiného zobrazení"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="Datum a čas (vlastní)"/>
                 <Item id="Date Time (long)" name="Datum a čas (dlouhý)"/>
                 <Item id="Date Time (short)" name="Datum a čas (krátký)"/>
+                <Item id="Date Time" name="Datum a čas"/>
                 <Item id="Document Map" name="Mapa dokumentu"/>
                 <Item id="EOL Conversion" name="Převod EOL"/>
                 <Item id="EOL to Space" name="EOL na mezeru"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="Přejít do jiného zobrazení"/>
                 <Item id="Fold All" name="Sbalit vše"/>
+                <Item id="Toggle Current Fold" name="Přepnout aktuální sbalení"/>
                 <Item id="Fold Current Level" name="Sbalit aktuální úroveň"/>
                 <Item id="Fold Level" name="Úroveň sbalení"/>
                 <Item id="Function Completion" name="Doplňování funkcí"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="Čas změny vzestupně"/>
                 <Item id="Modified Time Descending" name="Čas změny sestupně"/>
                 <Item id="Move Tab Backward" name="Přesunout kartu dozadu"/>
+                <Item id="Next Tab Layout" name="Další rozvržení karet"/>
                 <Item id="Move Tab Forward" name="Přesunout kartu dopředu"/>
                 <Item id="Move to End" name="Přesunout na konec"/>
                 <Item id="Move to New Instance" name="Přesunout do nové instance"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="Doplňování slov"/>
+                <Item id="Document Completion" name="Dokončení dokumentu"/>
                 <Item id="Zoom" name="Přiblížení"/>
                 <Item id="Autosave" name="Automatické ukládání"/>
                 <Item id="Remember Inaccessible Files" name="Pamatovat si nedostupné soubory"/>

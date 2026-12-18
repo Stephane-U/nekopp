@@ -658,6 +658,11 @@ pub fn view_items() -> Vec<Item> {
         Item::new("Move Tab Forward", Action::MoveTabForward),
         Item::new("Move Tab Backward", Action::MoveTabBackward),
         Item::separator(),
+        // One row rather than three, because the command is one shift: the
+        // three arrangements are a cycle, and the strip's own row in the status
+        // bar names the one the press left it on. `Ctrl+Alt+B` was the only way
+        // in, which is no way for a reader to find a tab bar.
+        Item::new("Next Tab Layout", Action::TabLayout),
     ]);
     for index in 0..5 {
         tab_rows.push(Item::new(
@@ -674,6 +679,10 @@ pub fn view_items() -> Vec<Item> {
     };
 
     vec![
+        // The icon bar is the window's alone -- a cell grid has no pixels for
+        // one and the terminal refuses the command by name -- so the row sits
+        // at the top of View, where Notepad++ keeps its own.
+        Item::new("Show Toolbar", Action::ToggleToolbar),
         Item::new("Always on Top", Action::AlwaysOnTop),
         Item::new("Toggle Full Screen Mode", Action::FullScreen),
         Item::new("Post-It", Action::PostIt),
@@ -736,6 +745,7 @@ pub fn view_items() -> Vec<Item> {
         Item::new("Rotate Split", Action::RotateSplit),
         Item::new("Hide Lines", Action::HideLines),
         Item::separator(),
+        Item::new("Toggle Current Fold", Action::FoldToggle),
         Item::new("Fold All", Action::FoldAll),
         Item::new("Unfold All", Action::UnfoldAll),
         Item::new("Fold Current Level", Action::FoldCurrentLevel),
@@ -760,6 +770,10 @@ pub fn view_items() -> Vec<Item> {
         Item::new("Document Map", Action::DocumentMap),
         Item::new("Document List", Action::DocumentList),
         Item::new("Function List", Action::ToggleFunctionList),
+        // The fourth panel, and the one the View menu kept out: its only way in
+        // was `Ctrl+Alt+H`, so a reader who never learned that chord had a panel
+        // they could not open.
+        Item::new("Change History", Action::ChangeHistory),
         // One row per panel, and each press moves that panel to the next edge:
         // top, right, bottom, left, floating and round again. The rows above
         // raise and lower the panels; these say where a raised one lives, which
@@ -828,6 +842,7 @@ pub fn search_items() -> Vec<Item> {
     vec![
         Item::new("Find...", Action::Find),
         Item::new("Find in Files...", Action::FindInFiles),
+        Item::new("Find in Projects...", Action::FindInProjects),
         Item::new("Replace in Files...", Action::ReplaceInFiles),
         Item::new("Find Next", Action::FindNext),
         Item::new("Find Previous", Action::FindPrev),
@@ -856,6 +871,7 @@ pub fn search_items() -> Vec<Item> {
             Action::SelectBetweenBraces,
         ),
         Item::new("Mark...", Action::Mark),
+        Item::new("Mark All", Action::MarkAll),
         Item::separator(),
         Item::submenu(
             "Change History",
@@ -1072,6 +1088,7 @@ pub fn edit_items() -> Vec<Item> {
         Item::submenu(
             "Insert",
             vec![
+                Item::new("Date Time", Action::InsertDateTime),
                 Item::new("Date Time (short)", Action::InsertDateTimeShort),
                 Item::new("Date Time (long)", Action::InsertDateTimeLong),
                 Item::new("Date Time (customized)", Action::InsertDateTimeCustom),
@@ -1132,6 +1149,10 @@ pub fn edit_items() -> Vec<Item> {
                     Action::CompletionFromFile,
                 ),
                 Item::new("Word Completion", Action::CompleteWord),
+                // The fourth mode, which the popup knows and no row offered:
+                // every word of the document, which is what a reader wants when
+                // the name they are typing is somewhere above and far away.
+                Item::new("Document Completion", Action::CompleteDocument),
                 Item::new("Function Parameters Hint", Action::ParamHint),
                 Item::new(
                     "Function Parameters Previous Hint",
@@ -1247,6 +1268,7 @@ pub fn edit_items() -> Vec<Item> {
 /// the three non-sort rows above them.
 pub fn line_operation_items() -> Vec<Item> {
     let mut items = vec![
+        Item::new("Remove Current Line", Action::DeleteLine),
         Item::new("Duplicate Current Line", Action::DuplicateLine),
         Item::new("Remove Duplicate Lines", Action::DedupeAll),
         Item::new(

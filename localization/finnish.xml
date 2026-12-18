@@ -43,6 +43,7 @@
                 <Item id="Delete" name="Poista"/>
                 <Item id="Select All" name="Valitse kaikki"/>
                 <Item id="Duplicate Current Line" name="Monista nykyinen rivi"/>
+                <Item id="Remove Current Line" name="Poista nykyinen rivi"/>
                 <Item id="Join Lines" name="Yhdistä rivit"/>
                 <Item id="Split Lines" name="Jaa rivit"/>
                 <Item id="Move Up Current Line" name="Siirrä rivi ylös"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="Etsi edellinen"/>
                 <Item id="Replace..." name="Korvaa..."/>
                 <Item id="Find in Files..." name="Etsi tiedostoista..."/>
+                <Item id="Find in Projects..." name="Etsi projekteista..."/>
                 <Item id="Replace in Files..." name="Korvaa tiedostoissa..."/>
                 <Item id="Incremental Search" name="Inkrementaalinen haku"/>
                 <Item id="Go to..." name="Siirry kohtaan..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="Yhteenveto..."/>
                 <Item id="Monitoring (tail -f)" name="Seuranta (tail -f)"/>
                 <Item id="Always on Top" name="Aina päällimmäisenä"/>
+                <Item id="Show Toolbar" name="Näytä työkalupalkki"/>
                 <Item id="Move to Other View" name="Siirrä toiseen näkymään"/>
                 <Item id="Clone to Other View" name="Kloonaa toiseen näkymään"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="Päiväys ja aika (mukautettu)"/>
                 <Item id="Date Time (long)" name="Päiväys ja aika (pitkä)"/>
                 <Item id="Date Time (short)" name="Päiväys ja aika (lyhyt)"/>
+                <Item id="Date Time" name="Päiväys ja aika"/>
                 <Item id="Document Map" name="Asiakirjakartta"/>
                 <Item id="EOL Conversion" name="Rivinvaihtojen muunto"/>
                 <Item id="EOL to Space" name="Rivinvaihto välilyönniksi"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="Kohdista toiseen näkymään"/>
                 <Item id="Fold All" name="Taita kaikki"/>
+                <Item id="Toggle Current Fold" name="Vaihda nykyinen taitto"/>
                 <Item id="Fold Current Level" name="Taita nykyinen taso"/>
                 <Item id="Fold Level" name="Taiton taso"/>
                 <Item id="Function Completion" name="Funktioiden täydennys"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="Muokkausaika nouseva"/>
                 <Item id="Modified Time Descending" name="Muokkausaika laskeva"/>
                 <Item id="Move Tab Backward" name="Siirrä välilehteä taaksepäin"/>
+                <Item id="Next Tab Layout" name="Seuraava välilehtiasettelu"/>
                 <Item id="Move Tab Forward" name="Siirrä välilehteä eteenpäin"/>
                 <Item id="Move to End" name="Siirrä loppuun"/>
                 <Item id="Move to New Instance" name="Siirrä uuteen ilmentymään"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="Sanantäydennys"/>
+                <Item id="Document Completion" name="Asiakirjan täydennys"/>
                 <Item id="Zoom" name="Zoomaus"/>
                 <Item id="Preferences" name="Asetukset"/>
                 <Item id="Autosave" name="Automaattitallennus"/>

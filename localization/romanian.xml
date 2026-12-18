@@ -43,6 +43,7 @@
                 <Item id="Delete" name="Șterge"/>
                 <Item id="Select All" name="Selectează tot"/>
                 <Item id="Duplicate Current Line" name="Duplică linia curentă"/>
+                <Item id="Remove Current Line" name="Elimină linia curentă"/>
                 <Item id="Join Lines" name="Unește liniile"/>
                 <Item id="Split Lines" name="Desparte liniile"/>
                 <Item id="Move Up Current Line" name="Mută linia în sus"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="Caută anteriorul"/>
                 <Item id="Replace..." name="Înlocuiește..."/>
                 <Item id="Find in Files..." name="Caută în fișiere..."/>
+                <Item id="Find in Projects..." name="Caută în proiecte..."/>
                 <Item id="Replace in Files..." name="Înlocuiește în fișiere..."/>
                 <Item id="Incremental Search" name="Căutare incrementală"/>
                 <Item id="Go to..." name="Mergi la..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="Rezumat..."/>
                 <Item id="Monitoring (tail -f)" name="Monitorizare (tail -f)"/>
                 <Item id="Always on Top" name="Întotdeauna deasupra"/>
+                <Item id="Show Toolbar" name="Arată bara de unelte"/>
                 <Item id="Move to Other View" name="Mută în cealaltă vizualizare"/>
                 <Item id="Clone to Other View" name="Clonează în cealaltă vizualizare"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="Data și ora (personalizat)"/>
                 <Item id="Date Time (long)" name="Data și ora (lung)"/>
                 <Item id="Date Time (short)" name="Data și ora (scurt)"/>
+                <Item id="Date Time" name="Data și ora"/>
                 <Item id="Document Map" name="Hartă document"/>
                 <Item id="EOL Conversion" name="Conversie sfârșit de rând"/>
                 <Item id="EOL to Space" name="Sfârșit de rând în spațiu"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="Focalizează pe cealaltă vizualizare"/>
                 <Item id="Fold All" name="Pliază tot"/>
+                <Item id="Toggle Current Fold" name="Comută plierea curentă"/>
                 <Item id="Fold Current Level" name="Pliază nivelul curent"/>
                 <Item id="Fold Level" name="Pliază după nivel"/>
                 <Item id="Function Completion" name="Completare funcții"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="Ora modificării crescător"/>
                 <Item id="Modified Time Descending" name="Ora modificării descrescător"/>
                 <Item id="Move Tab Backward" name="Mută fila înapoi"/>
+                <Item id="Next Tab Layout" name="Următorul aranjament al filelor"/>
                 <Item id="Move Tab Forward" name="Mută fila înainte"/>
                 <Item id="Move to End" name="Mută la sfârșit"/>
                 <Item id="Move to New Instance" name="Mută într-o instanță nouă"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="Completare cuvinte"/>
+                <Item id="Document Completion" name="Completare document"/>
                 <Item id="Zoom" name="Mărire"/>
                 <Item id="On" name="Activat"/>
                 <Item id="Hash file:" name="Amprenta fișierului:"/>

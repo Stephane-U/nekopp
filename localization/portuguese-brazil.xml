@@ -43,6 +43,7 @@
                 <Item id="Delete" name="Excluir"/>
                 <Item id="Select All" name="Selecionar tudo"/>
                 <Item id="Duplicate Current Line" name="Duplicar linha atual"/>
+                <Item id="Remove Current Line" name="Remover a linha atual"/>
                 <Item id="Join Lines" name="Unir linhas"/>
                 <Item id="Split Lines" name="Dividir linhas"/>
                 <Item id="Move Up Current Line" name="Mover linha para cima"/>
@@ -63,6 +64,7 @@
                 <Item id="Find Previous" name="Localizar anterior"/>
                 <Item id="Replace..." name="Substituir..."/>
                 <Item id="Find in Files..." name="Localizar em arquivos..."/>
+                <Item id="Find in Projects..." name="Localizar nos projetos..."/>
                 <Item id="Replace in Files..." name="Substituir nos arquivos..."/>
                 <Item id="Incremental Search" name="Busca incremental"/>
                 <Item id="Go to..." name="Ir para..."/>
@@ -96,6 +98,7 @@
                 <Item id="Summary..." name="Resumo..."/>
                 <Item id="Monitoring (tail -f)" name="Monitoramento (tail -f)"/>
                 <Item id="Always on Top" name="Sempre no topo"/>
+                <Item id="Show Toolbar" name="Mostrar a barra de ferramentas"/>
                 <Item id="Move to Other View" name="Mover para a outra vista"/>
                 <Item id="Clone to Other View" name="Clonar para a outra vista"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -205,6 +208,7 @@
                 <Item id="Date Time (customized)" name="Data e hora (personalizada)"/>
                 <Item id="Date Time (long)" name="Data e hora (longa)"/>
                 <Item id="Date Time (short)" name="Data e hora (curta)"/>
+                <Item id="Date Time" name="Data e hora"/>
                 <Item id="Document Map" name="Mapa do documento"/>
                 <Item id="EOL Conversion" name="Conversão de fim de linha"/>
                 <Item id="EOL to Space" name="Fim de linha para espaço"/>
@@ -219,6 +223,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="Focar outra vista"/>
                 <Item id="Fold All" name="Recolher tudo"/>
+                <Item id="Toggle Current Fold" name="Alternar a dobra atual"/>
                 <Item id="Fold Current Level" name="Recolher nível atual"/>
                 <Item id="Fold Level" name="Recolher nível"/>
                 <Item id="Function Completion" name="Completamento de funções"/>
@@ -267,6 +272,7 @@
                 <Item id="Modified Time Ascending" name="Hora de modificação crescente"/>
                 <Item id="Modified Time Descending" name="Hora de modificação decrescente"/>
                 <Item id="Move Tab Backward" name="Mover aba para trás"/>
+                <Item id="Next Tab Layout" name="Próximo layout de abas"/>
                 <Item id="Move Tab Forward" name="Mover aba para frente"/>
                 <Item id="Move to End" name="Mover para o fim"/>
                 <Item id="Move to New Instance" name="Mover para nova instância"/>
@@ -418,6 +424,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="Completamento de palavras"/>
+                <Item id="Document Completion" name="Complemento do documento"/>
                 <Item id="Zoom" name="Nível de zoom"/>
                 <Item id="Open" name="Abrir"/>
                 <Item id="Open:" name="Abrir:"/>

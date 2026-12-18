@@ -46,6 +46,7 @@
                 <Item id="Delete" name="מחיקה"/>
                 <Item id="Select All" name="בחירת הכול"/>
                 <Item id="Duplicate Current Line" name="שכפול השורה הנוכחית"/>
+                <Item id="Remove Current Line" name="הסרת השורה הנוכחית"/>
                 <Item id="Join Lines" name="איחוד שורות"/>
                 <Item id="Split Lines" name="פיצול שורות"/>
                 <Item id="Move Up Current Line" name="העברת השורה למעלה"/>
@@ -66,6 +67,7 @@
                 <Item id="Find Previous" name="חיפוש הקודם"/>
                 <Item id="Replace..." name="החלפה..."/>
                 <Item id="Find in Files..." name="חיפוש בקבצים..."/>
+                <Item id="Find in Projects..." name="חיפוש בפרויקטים..."/>
                 <Item id="Replace in Files..." name="החלפה בקבצים..."/>
                 <Item id="Incremental Search" name="חיפוש מצטבר"/>
                 <Item id="Go to..." name="מעבר לשורה..."/>
@@ -99,6 +101,7 @@
                 <Item id="Summary..." name="סיכום..."/>
                 <Item id="Monitoring (tail -f)" name="מעקב (tail -f)"/>
                 <Item id="Always on Top" name="תמיד מעל הכול"/>
+                <Item id="Show Toolbar" name="הצגת סרגל הכלים"/>
                 <Item id="Move to Other View" name="העברה לתצוגה השנייה"/>
                 <Item id="Clone to Other View" name="שכפול לתצוגה השנייה"/>
                 <Item id="Windows (CR LF)" name="Windows (CR LF)"/>
@@ -208,6 +211,7 @@
                 <Item id="Date Time (customized)" name="תאריך ושעה (מותאם אישית)"/>
                 <Item id="Date Time (long)" name="תאריך ושעה (ארוך)"/>
                 <Item id="Date Time (short)" name="תאריך ושעה (קצר)"/>
+                <Item id="Date Time" name="תאריך ושעה"/>
                 <Item id="Document Map" name="מפת מסמך"/>
                 <Item id="EOL Conversion" name="המרת סוף שורה"/>
                 <Item id="EOL to Space" name="סוף שורה לרווח"/>
@@ -222,6 +226,7 @@
                 <Item id="Firefox" name="Firefox"/>
                 <Item id="Focus on Another View" name="מיקוד בתצוגה השנייה"/>
                 <Item id="Fold All" name="קיפול הכול"/>
+                <Item id="Toggle Current Fold" name="החלפת הקיפול הנוכחי"/>
                 <Item id="Fold Current Level" name="קיפול הרמה הנוכחית"/>
                 <Item id="Fold Level" name="קיפול לפי רמה"/>
                 <Item id="Function Completion" name="השלמת פונקציות"/>
@@ -270,6 +275,7 @@
                 <Item id="Modified Time Ascending" name="זמן שינוי בסדר עולה"/>
                 <Item id="Modified Time Descending" name="זמן שינוי בסדר יורד"/>
                 <Item id="Move Tab Backward" name="העברת הכרטיסייה אחורה"/>
+                <Item id="Next Tab Layout" name="פריסת כרטיסיות הבאה"/>
                 <Item id="Move Tab Forward" name="העברת הכרטיסייה קדימה"/>
                 <Item id="Move to End" name="העברה לסוף"/>
                 <Item id="Move to New Instance" name="העברה למופע חדש"/>
@@ -421,6 +427,7 @@
                 <Item id="Windows-1257" name="Windows-1257"/>
                 <Item id="Windows-1258" name="Windows-1258"/>
                 <Item id="Word Completion" name="השלמת מילים"/>
+                <Item id="Document Completion" name="השלמת מסמך"/>
                 <Item id="Zoom" name="זום"/>
                 <Item id="shortcuts.xml:" name="shortcuts.xml:"/>
                 <Item id="length:" name="אורך:"/>

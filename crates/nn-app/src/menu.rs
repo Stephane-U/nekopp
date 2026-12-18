@@ -2431,10 +2431,13 @@ mod tests {
     }
 
     #[test]
-    fn the_view_menu_is_notepads_shape() {
+    fn the_view_menu_keeps_the_manual_order() {
         let items = view_items();
-        // Playground is ours: Notepad++ has no row there. Everything else keeps
-        // Notepad++'s order, which is what the rest of this list is about.
+        // Seven rows are ours and not Notepad++'s: Playground, the four split
+        // commands (it splits by dragging a tab), the Change History panel and
+        // the icon bar's switch. Everything else keeps Notepad++'s order, which
+        // is what this list is about, and each of the seven sits where the
+        // manual says it does.
         let labels: Vec<&str> = items
             .iter()
             .filter(|item| !item.separator)
@@ -2444,6 +2447,7 @@ mod tests {
         assert_eq!(
             labels,
             [
+                "Show Toolbar",
                 "Always on Top",
                 "Toggle Full Screen Mode",
                 "Post-It",
@@ -2460,6 +2464,7 @@ mod tests {
                 "Remove the Split",
                 "Rotate Split",
                 "Hide Lines",
+                "Toggle Current Fold",
                 "Fold All",
                 "Unfold All",
                 "Fold Current Level",
@@ -2472,6 +2477,7 @@ mod tests {
                 "Document Map",
                 "Document List",
                 "Function List",
+                "Change History",
                 "Dock Panels",
                 "Synchronize Vertical Scrolling",
                 "Synchronize Horizontal Scrolling",
