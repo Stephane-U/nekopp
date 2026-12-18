@@ -377,6 +377,23 @@ impl StatusBar {
             right: (padding + cells * char) as i32,
             bottom: (top + height) as i32,
         };
+        let right = TextArea {
+            buffer: &self.right,
+            left: right_left,
+            top: top + 2.0,
+            scale: 1.0,
+            bounds,
+            default_color: theme.bar_label.to_cosmic(),
+            custom_glyphs: &[],
+        };
+        // A message takes the whole bar. The labels it would otherwise sit
+        // beside are a caret position and a length, and a sentence that had to
+        // squeeze past them reads as one more label: `Ln: 1, Col: No Such
+        // Face`. They come back on the keystroke that clears the message, which
+        // is the next thing the reader does.
+        if self.message.is_some() {
+            return vec![right];
+        }
         vec![
             TextArea {
                 buffer: &self.left,
@@ -387,15 +404,7 @@ impl StatusBar {
                 default_color: theme.bar_label.to_cosmic(),
                 custom_glyphs: &[],
             },
-            TextArea {
-                buffer: &self.right,
-                left: right_left,
-                top: top + 2.0,
-                scale: 1.0,
-                bounds,
-                default_color: theme.bar_label.to_cosmic(),
-                custom_glyphs: &[],
-            },
+            right,
         ]
     }
 
@@ -454,6 +463,20 @@ mod tests {
         bar.set_message(Some("saved".to_string()));
         bar.update(&editor());
         assert_eq!(bar.field_at(left, width, padding), None);
+    }
+
+    #[test]
+    fn a_message_takes_the_whole_bar() {
+        // Two runs normally: the caret's position on the left, the document's
+        // encoding on the right. A message replaces the right run's text, and
+        // the left one steps aside rather than being read as its first words.
+        let mut bar = bar();
+        bar.update(&editor());
+        let theme = Theme::DARK;
+        assert_eq!(bar.text_areas(400.0, 0.0, 20.0, 10.0, &theme).len(), 2);
+        bar.set_message(Some("saved".to_string()));
+        bar.update(&editor());
+        assert_eq!(bar.text_areas(400.0, 0.0, 20.0, 10.0, &theme).len(), 1);
     }
 
     #[test]
