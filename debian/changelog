@@ -9,6 +9,8 @@ npp (0.14.4-1) unstable; urgency=medium
     the three line endings, Neko++ itself: they read the same everywhere, so
     they are asked for nowhere.
 
+ -- Stéphane Urdy <fafanito76@gmail.com>  Fri, 18 Dec 2026 02:50:00 +0100
+
 npp (0.14.3-1) unstable; urgency=medium
 
   * Fixed: opening the search sheet with Backdrop Blur on blurred the page it
