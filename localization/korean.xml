@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="모든 책갈피 지우기"/>
                 <Item id="Search Results Window" name="검색 결과 창"/>
                 <Item id="Word wrap" name="자동 줄 바꿈"/>
+                <Item id="Split Vertically" name="세로 분할"/>
+                <Item id="Split Horizontally" name="가로 분할"/>
+                <Item id="Remove the Split" name="분할 제거"/>
+                <Item id="Rotate Split" name="분할 회전"/>
                 <Item id="Show All Characters" name="모든 문자 표시"/>
                 <Item id="Show Indent Guide" name="들여쓰기 안내선 표시"/>
                 <Item id="Show Wrap Symbol" name="줄 바꿈 기호 표시"/>

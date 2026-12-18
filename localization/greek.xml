@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Καθαρισμός όλων των σελιδοδεικτών"/>
                 <Item id="Search Results Window" name="Παράθυρο αποτελεσμάτων"/>
                 <Item id="Word wrap" name="Αναδίπλωση λέξεων"/>
+                <Item id="Split Vertically" name="Διαχωρισμός κατακόρυφα"/>
+                <Item id="Split Horizontally" name="Διαχωρισμός οριζόντια"/>
+                <Item id="Remove the Split" name="Κατάργηση διαχωρισμού"/>
+                <Item id="Rotate Split" name="Περιστροφή διαχωρισμού"/>
                 <Item id="Show All Characters" name="Εμφάνιση όλων των χαρακτήρων"/>
                 <Item id="Show Indent Guide" name="Εμφάνιση οδηγού εσοχών"/>
                 <Item id="Show Wrap Symbol" name="Εμφάνιση συμβόλου αναδίπλωσης"/>

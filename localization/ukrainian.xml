@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Вилучити всі закладки"/>
                 <Item id="Search Results Window" name="Вікно результатів"/>
                 <Item id="Word wrap" name="Перенесення рядків"/>
+                <Item id="Split Vertically" name="Розділити вертикально"/>
+                <Item id="Split Horizontally" name="Розділити горизонтально"/>
+                <Item id="Remove the Split" name="Прибрати розділення"/>
+                <Item id="Rotate Split" name="Повернути розділення"/>
                 <Item id="Show All Characters" name="Показати всі символи"/>
                 <Item id="Show Indent Guide" name="Показати напрямні відступів"/>
                 <Item id="Show Wrap Symbol" name="Показати символ перенесення"/>

@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Tüm yer imlerini temizle"/>
                 <Item id="Search Results Window" name="Arama sonuçları penceresi"/>
                 <Item id="Word wrap" name="Sözcük kaydırma"/>
+                <Item id="Split Vertically" name="Dikey böl"/>
+                <Item id="Split Horizontally" name="Yatay böl"/>
+                <Item id="Remove the Split" name="Bölmeyi kaldır"/>
+                <Item id="Rotate Split" name="Bölmeyi döndür"/>
                 <Item id="Show All Characters" name="Tüm karakterleri göster"/>
                 <Item id="Show Indent Guide" name="Girinti kılavuzunu göster"/>
                 <Item id="Show Wrap Symbol" name="Kaydırma simgesini göster"/>

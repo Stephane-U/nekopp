@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Rensa alla bokmärken"/>
                 <Item id="Search Results Window" name="Sökresultatfönster"/>
                 <Item id="Word wrap" name="Radbrytning"/>
+                <Item id="Split Vertically" name="Dela lodrätt"/>
+                <Item id="Split Horizontally" name="Dela vågrätt"/>
+                <Item id="Remove the Split" name="Ta bort delningen"/>
+                <Item id="Rotate Split" name="Rotera delningen"/>
                 <Item id="Show All Characters" name="Visa alla tecken"/>
                 <Item id="Show Indent Guide" name="Visa indragslinjer"/>
                 <Item id="Show Wrap Symbol" name="Visa radbrytningstecken"/>

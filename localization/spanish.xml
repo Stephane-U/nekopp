@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Borrar todos los marcadores"/>
                 <Item id="Search Results Window" name="Ventana de resultados"/>
                 <Item id="Word wrap" name="Ajuste de línea"/>
+                <Item id="Split Vertically" name="Dividir verticalmente"/>
+                <Item id="Split Horizontally" name="Dividir horizontalmente"/>
+                <Item id="Remove the Split" name="Quitar la división"/>
+                <Item id="Rotate Split" name="Girar la división"/>
                 <Item id="Show All Characters" name="Mostrar todos los caracteres"/>
                 <Item id="Show Indent Guide" name="Mostrar guía de sangría"/>
                 <Item id="Show Wrap Symbol" name="Mostrar símbolo de ajuste"/>

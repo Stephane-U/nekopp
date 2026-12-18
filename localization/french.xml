@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Effacer tous les signets"/>
                 <Item id="Search Results Window" name="Fenêtre des résultats"/>
                 <Item id="Word wrap" name="Retour à la ligne"/>
+                <Item id="Split Vertically" name="Diviser verticalement"/>
+                <Item id="Split Horizontally" name="Diviser horizontalement"/>
+                <Item id="Remove the Split" name="Supprimer la division"/>
+                <Item id="Rotate Split" name="Faire pivoter la division"/>
                 <Item id="Show All Characters" name="Afficher tous les caractères"/>
                 <Item id="Show Indent Guide" name="Afficher le guide d'indentation"/>
                 <Item id="Show Wrap Symbol" name="Afficher le symbole de retour"/>

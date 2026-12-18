@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Alle bladwijzers wissen"/>
                 <Item id="Search Results Window" name="Venster zoekresultaten"/>
                 <Item id="Word wrap" name="Tekstterugloop"/>
+                <Item id="Split Vertically" name="Verticaal splitsen"/>
+                <Item id="Split Horizontally" name="Horizontaal splitsen"/>
+                <Item id="Remove the Split" name="Splitsing opheffen"/>
+                <Item id="Rotate Split" name="Splitsing draaien"/>
                 <Item id="Show All Characters" name="Alle tekens tonen"/>
                 <Item id="Show Indent Guide" name="Inspringhulp tonen"/>
                 <Item id="Show Wrap Symbol" name="Terugloopsymbool tonen"/>

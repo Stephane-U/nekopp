@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="清除所有书签"/>
                 <Item id="Search Results Window" name="搜索结果窗口"/>
                 <Item id="Word wrap" name="自动换行"/>
+                <Item id="Split Vertically" name="垂直拆分"/>
+                <Item id="Split Horizontally" name="水平拆分"/>
+                <Item id="Remove the Split" name="取消拆分"/>
+                <Item id="Rotate Split" name="旋转拆分"/>
                 <Item id="Show All Characters" name="显示所有字符"/>
                 <Item id="Show Indent Guide" name="显示缩进参考线"/>
                 <Item id="Show Wrap Symbol" name="显示换行符号"/>

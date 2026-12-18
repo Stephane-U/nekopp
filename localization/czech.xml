@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Zrušit všechny záložky"/>
                 <Item id="Search Results Window" name="Okno výsledků"/>
                 <Item id="Word wrap" name="Zalamování řádků"/>
+                <Item id="Split Vertically" name="Rozdělit svisle"/>
+                <Item id="Split Horizontally" name="Rozdělit vodorovně"/>
+                <Item id="Remove the Split" name="Zrušit rozdělení"/>
+                <Item id="Rotate Split" name="Otočit rozdělení"/>
                 <Item id="Show All Characters" name="Zobrazit všechny znaky"/>
                 <Item id="Show Indent Guide" name="Zobrazit vodicí čáry odsazení"/>
                 <Item id="Show Wrap Symbol" name="Zobrazit symbol zalamování"/>

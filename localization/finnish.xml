@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Poista kaikki kirjanmerkit"/>
                 <Item id="Search Results Window" name="Hakutulokset-ikkuna"/>
                 <Item id="Word wrap" name="Rivinvaihto"/>
+                <Item id="Split Vertically" name="Jaa pystysuunnassa"/>
+                <Item id="Split Horizontally" name="Jaa vaakasuunnassa"/>
+                <Item id="Remove the Split" name="Poista jako"/>
+                <Item id="Rotate Split" name="Kierrä jako"/>
                 <Item id="Show All Characters" name="Näytä kaikki merkit"/>
                 <Item id="Show Indent Guide" name="Näytä sisennysviivat"/>
                 <Item id="Show Wrap Symbol" name="Näytä rivinvaihtomerkki"/>

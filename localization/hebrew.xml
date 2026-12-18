@@ -78,6 +78,10 @@
                 <Item id="Clear All Bookmarks" name="ניקוי הסימניות"/>
                 <Item id="Search Results Window" name="חלון תוצאות החיפוש"/>
                 <Item id="Word wrap" name="גלישת שורות"/>
+                <Item id="Split Vertically" name="פיצול אנכי"/>
+                <Item id="Split Horizontally" name="פיצול אופקי"/>
+                <Item id="Remove the Split" name="הסרת הפיצול"/>
+                <Item id="Rotate Split" name="סיבוב הפיצול"/>
                 <Item id="Show All Characters" name="הצגת כל התווים"/>
                 <Item id="Show Indent Guide" name="הצגת קווי הזחה"/>
                 <Item id="Show Wrap Symbol" name="הצגת סמל גלישה"/>

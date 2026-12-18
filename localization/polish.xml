@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Wyczyść wszystkie zakładki"/>
                 <Item id="Search Results Window" name="Okno wyników wyszukiwania"/>
                 <Item id="Word wrap" name="Zawijanie wierszy"/>
+                <Item id="Split Vertically" name="Podziel pionowo"/>
+                <Item id="Split Horizontally" name="Podziel poziomo"/>
+                <Item id="Remove the Split" name="Usuń podział"/>
+                <Item id="Rotate Split" name="Obróć podział"/>
                 <Item id="Show All Characters" name="Pokaż wszystkie znaki"/>
                 <Item id="Show Indent Guide" name="Pokaż linie wcięć"/>
                 <Item id="Show Wrap Symbol" name="Pokaż symbol zawijania"/>

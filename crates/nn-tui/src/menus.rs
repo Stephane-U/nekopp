@@ -176,7 +176,6 @@ impl Menus {
             plugins: Vec::new(),
             keymap: keymap.clone(),
         };
-        menus.add_split_rows();
         menus.add_rows_for_the_chords_a_terminal_cannot_send();
         // The rows above were added after the shared tree was built, so their
         // chord column is filled here: the builder could not fill a row that did
@@ -189,17 +188,6 @@ impl Menus {
         menus
     }
 
-    /// Puts the four rows of the split view into the View menu.
-    ///
-    /// The shared tree is the window's, and the window reaches these four
-    /// commands by chord -- `Ctrl+Alt+Shift+V` and its three neighbours -- and has
-    /// never offered them from a menu. A terminal cannot send that chord: a
-    /// terminal folds `Ctrl+Shift+V` and `Ctrl+V` into one byte, so the modifier
-    /// the window binds is not a key this front-end has. The rows go in beside
-    /// `Focus on Another View`, which is where a reader looking for the split
-    /// would look, and they are the only rows the terminal adds to the tree: the
-    /// chord column stays empty for them, because a chord no terminal can send
-    /// would be a promise this front-end cannot keep.
     /// Puts a row in the tree for every command whose chord a terminal cannot
     /// send, because a menu is the only way left to run it.
     ///
@@ -279,30 +267,6 @@ impl Menus {
             .position(|item| item.action == after)
             .map_or(items.len(), |index| index + 1);
         items.insert(at, Item::new(row.label(), row));
-    }
-
-    fn add_split_rows(&mut self) {
-        let Some(view) = self
-            .menus
-            .iter_mut()
-            .find(|menu| menu.english == "View")
-        else {
-            return;
-        };
-        let after = view
-            .items
-            .iter()
-            .position(|item| item.action == Action::FocusOtherView)
-            .map_or(view.items.len(), |index| index + 1);
-        let rows = [
-            ("Split Vertically", Action::SplitVertical),
-            ("Split Horizontally", Action::SplitHorizontal),
-            ("Single View", Action::Unsplit),
-            ("Rotate Split", Action::RotateSplit),
-        ];
-        for (offset, (label, action)) in rows.into_iter().enumerate() {
-            view.items.insert(after + offset, Item::new(label, action));
-        }
     }
 
     /// Fills the Plugins menu from what is installed.

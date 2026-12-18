@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Rimuovi tutti i segnalibri"/>
                 <Item id="Search Results Window" name="Finestra risultati"/>
                 <Item id="Word wrap" name="A capo automatico"/>
+                <Item id="Split Vertically" name="Dividi verticalmente"/>
+                <Item id="Split Horizontally" name="Dividi orizzontalmente"/>
+                <Item id="Remove the Split" name="Rimuovi la divisione"/>
+                <Item id="Rotate Split" name="Ruota la divisione"/>
                 <Item id="Show All Characters" name="Mostra tutti i caratteri"/>
                 <Item id="Show Indent Guide" name="Mostra guida rientri"/>
                 <Item id="Show Wrap Symbol" name="Mostra simbolo a capo"/>

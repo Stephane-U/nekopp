@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Fjern alle bokmerker"/>
                 <Item id="Search Results Window" name="Søkeresultatvindu"/>
                 <Item id="Word wrap" name="Tekstbryting"/>
+                <Item id="Split Vertically" name="Del loddrett"/>
+                <Item id="Split Horizontally" name="Del vannrett"/>
+                <Item id="Remove the Split" name="Fjern delingen"/>
+                <Item id="Rotate Split" name="Roter delingen"/>
                 <Item id="Show All Characters" name="Vis alle tegn"/>
                 <Item id="Show Indent Guide" name="Vis innrykkslinjer"/>
                 <Item id="Show Wrap Symbol" name="Vis brytningstegn"/>

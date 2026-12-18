@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Șterge toate semnele"/>
                 <Item id="Search Results Window" name="Fereastra rezultatelor"/>
                 <Item id="Word wrap" name="Trecere la rând"/>
+                <Item id="Split Vertically" name="Împarte vertical"/>
+                <Item id="Split Horizontally" name="Împarte orizontal"/>
+                <Item id="Remove the Split" name="Elimină împărțirea"/>
+                <Item id="Rotate Split" name="Rotește împărțirea"/>
                 <Item id="Show All Characters" name="Afișează toate caracterele"/>
                 <Item id="Show Indent Guide" name="Afișează ghidul de indentare"/>
                 <Item id="Show Wrap Symbol" name="Afișează simbolul de trecere"/>

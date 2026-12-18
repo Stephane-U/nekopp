@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="Alle Lesezeichen löschen"/>
                 <Item id="Search Results Window" name="Fenster Suchergebnisse"/>
                 <Item id="Word wrap" name="Zeilenumbruch"/>
+                <Item id="Split Vertically" name="Vertikal teilen"/>
+                <Item id="Split Horizontally" name="Horizontal teilen"/>
+                <Item id="Remove the Split" name="Teilung aufheben"/>
+                <Item id="Rotate Split" name="Teilung drehen"/>
                 <Item id="Show All Characters" name="Alle Zeichen anzeigen"/>
                 <Item id="Show Indent Guide" name="Einzugslinien anzeigen"/>
                 <Item id="Show Wrap Symbol" name="Umbruchsymbol anzeigen"/>

@@ -726,6 +726,14 @@ pub fn view_items() -> Vec<Item> {
         Item::submenu("Tab", tab_rows),
         Item::new("Word wrap", Action::ToggleWrap),
         Item::new("Focus on Another View", Action::FocusOtherView),
+        // Four rows Notepad++ has no room for, because it splits a window by
+        // dragging a tab and this build splits one by asking. They sit right
+        // after the row that moves the keyboard between the halves, which is
+        // where a reader looking for the split looks first.
+        Item::new("Split Vertically", Action::SplitVertical),
+        Item::new("Split Horizontally", Action::SplitHorizontal),
+        Item::new("Remove the Split", Action::Unsplit),
+        Item::new("Rotate Split", Action::RotateSplit),
         Item::new("Hide Lines", Action::HideLines),
         Item::separator(),
         Item::new("Fold All", Action::FoldAll),

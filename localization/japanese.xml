@@ -75,6 +75,10 @@
                 <Item id="Clear All Bookmarks" name="すべてのブックマークを解除"/>
                 <Item id="Search Results Window" name="検索結果ウィンドウ"/>
                 <Item id="Word wrap" name="折り返し"/>
+                <Item id="Split Vertically" name="垂直分割"/>
+                <Item id="Split Horizontally" name="水平分割"/>
+                <Item id="Remove the Split" name="分割を解除"/>
+                <Item id="Rotate Split" name="分割を回転"/>
                 <Item id="Show All Characters" name="すべての文字を表示"/>
                 <Item id="Show Indent Guide" name="インデントガイドを表示"/>
                 <Item id="Show Wrap Symbol" name="折り返し記号を表示"/>
