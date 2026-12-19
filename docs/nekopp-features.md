@@ -3657,6 +3657,20 @@ choice, Enter on a switch toggles it, and the dialog edits a *copy* of the
 settings which is committed or discarded as a whole. That contract is the same
 one the shortcut editor uses, and it is what makes Escape mean "forget it".
 
+A row whose list is long opens it as a panel rather than stepping through it:
+Enter on `Theme`, `Language` or `Font Family` shows the names, the arrows move the
+highlight, typing narrows the list to what it spells, and Enter keeps the entry
+the highlight is on. `Font Family` lists every face on the machine, the monospaced
+ones first, because a document is drawn in a grid of cells: a proportional face
+can be chosen and will be drawn, and the columns this build computes stay the
+document's, which is the same caveat the Style Configurator's per-category faces
+carry. Nothing else is filtered out: a machine's Thai or Hebrew face has no
+Latin of its own and the shaper draws its Latin from the fallback, so a list
+built by asking whether a face has the page's letters would leave out exactly
+the readers who need the row. A face of pictures, such as URW's dingbats, is in
+the list for the same reason: the row is a name, and what a name draws is what
+the font says.
+
 The list is taller than a 1080p window, so the box stops at the edge of the
 window and pages its rows: the highlighted row is always drawn, and the rows
 above it follow it up the box. That is what the terminal has always done, and
@@ -3668,6 +3682,7 @@ Notepad++ page this build implements.
 |---|---|---|
 | Theme | The 50 choices | System |
 | Font Size | Pixels, clamped to a sane range | 15 |
+| Font Family | Every face on the machine, the monospaced ones first, narrowed by typing | Monospace |
 | Window Scale | Follow the display, ×1.5, ×1.75, ×2 | Follow the display |
 | Tab Width | Columns, clamped | 4 |
 | Indent Using | Space characters or Tab character | Space characters |

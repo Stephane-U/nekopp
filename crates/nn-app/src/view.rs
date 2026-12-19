@@ -1080,6 +1080,9 @@ impl EditorView {
     pub fn set_family(&mut self, font_system: &mut FontSystem, name: Option<&str>) -> bool {
         let (family, found) = match name {
             None => (Family::Monospace, true),
+            // A face this machine has not got comes to the alias, because
+            // nothing can draw it. The option is kept as the file wrote it, so
+            // the sentence in the status bar can say which name it was.
             Some(name) => match crate::fonts::family(font_system, name) {
                 Some(family) => (family, true),
                 None => (Family::Monospace, false),

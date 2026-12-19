@@ -38,8 +38,11 @@ pub enum Row {
     /// and Black is a tone, not the absence of one.
     Tone,
     FontSize,
-    /// The face the document is drawn in. A list rather than a number, and a
-    /// name rather than an index: a font is called something.
+    /// The face the document is drawn in, by name: every face this machine has,
+    /// the monospaced ones first, narrowed by what is typed into the list.
+    ///
+    /// A list rather than a number, and a name rather than an index: a font is
+    /// called something.
     FontFamily,
     /// Whether the shaper draws a face's ligatures.
     Ligatures,

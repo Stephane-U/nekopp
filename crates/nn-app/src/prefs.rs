@@ -129,6 +129,18 @@ struct Picker {
 }
 
 impl Picker {
+    /// Whether a row's list takes what is typed into it.
+    ///
+    /// Ninety localizations and a hundred faces are lists worth searching;
+    /// twenty-one palettes and the short lists are lists worth reading, and a
+    /// letter typed at one of those must not empty it while a reader looks for
+    /// a name in it. One rule, asked by the open and by the typing, because a
+    /// list that shows a filter line and refuses to fill it is the fault this
+    /// pairs with.
+    fn searches(row: Row) -> bool {
+        matches!(row, Row::Language | Row::FontFamily)
+    }
+
     /// Moves the highlight by `delta` entries, stepping over dividers.
     ///
     /// Stops at the ends rather than wrapping: a list you can see the end of is
@@ -231,14 +243,12 @@ pub struct Preferences {
     /// pairs. The first entry is always English, spelled `("", "English")`, so
     /// the row has a value even when nothing is installed.
     languages: Vec<(String, String)>,
-    /// The families the `Font Family` row walks: `Monospace` first, then the
-    /// monospaced faces this machine has.
+    /// Every family this machine has, `Monospace` first: the list the
+    /// `Font Family` row opens.
     ///
-    /// Read from the font database when the dialog is first prepared, because
-    /// the list is a fact about the machine rather than a value in the settings,
-    /// and the dialog is built before a font system is in hand. Empty until
-    /// then; the row shows `Monospace` on its own if it is never filled.
-    faces: Vec<String>,
+    /// Filled on the first `prepare` with the same scan the style dialog uses.
+    /// A list of one means it has not been read yet.
+    all_faces: Vec<String>,
     /// The language of the document in front, which the two per-language rows
     /// are about. `None` when that document has no named language.
     language: Option<String>,
@@ -308,7 +318,7 @@ impl Preferences {
             search: String::new(),
             settings: Settings::default(),
             languages: vec![(String::new(), "English".to_string())],
-            faces: vec![nn_shared::settings::MONOSPACE.to_string()],
+            all_faces: vec![nn_shared::settings::MONOSPACE.to_string()],
             language: None,
             picker: None,
             catalog: None,
@@ -522,7 +532,7 @@ impl Preferences {
             // address the same entries.
             Row::FontFamily => {
                 let entries: Vec<Entry> = self
-                    .faces
+                    .all_faces
                     .iter()
                     .enumerate()
                     .map(|(index, label)| Entry::Choice {
@@ -536,7 +546,7 @@ impl Preferences {
                     .as_deref()
                     .unwrap_or(nn_shared::settings::MONOSPACE);
                 let at = self
-                    .faces
+                    .all_faces
                     .iter()
                     .position(|face| face.eq_ignore_ascii_case(chosen))
                     .unwrap_or(0);
@@ -556,9 +566,14 @@ impl Preferences {
             }
             _ => return false,
         };
-        // Only the language list takes a filter: it is the one long enough that
-        // rolling the highlight through it is work.
-        let filter = if row == Row::Language { Some(String::new()) } else { None };
+        // The two long lists take a filter: ninety localizations and a hundred
+        // faces are lists worth searching, twenty palettes is a list worth
+        // reading.
+        let filter = if Picker::searches(row) {
+            Some(String::new())
+        } else {
+            None
+        };
         self.picker = Some(Picker {
             row,
             entries: entries.clone(),
@@ -703,7 +718,7 @@ impl Preferences {
         };
         // Only a list long enough to be worth searching takes what is typed;
         // the palettes and the code pages are lists to read.
-        if picker.row != Row::Language {
+        if !Picker::searches(picker.row) {
             return false;
         }
         picker.filter.push_str(text);
@@ -797,7 +812,7 @@ impl Preferences {
                 }
                 None => return false,
             },
-            Row::FontFamily => match self.faces.get(index) {
+            Row::FontFamily => match self.all_faces.get(index) {
                 // The alias is the absence of a choice, not a family with that
                 // name: writing `Monospace` into the file would ask a second
                 // machine for a face it may well not have.
@@ -1253,7 +1268,7 @@ impl Preferences {
                     }
                 }
                 Row::FontFamily => {
-                    for face in &self.faces {
+                    for face in &self.all_faces {
                         add(face);
                     }
                 }
@@ -1598,8 +1613,26 @@ impl Preferences {
         // Once, on the first frame the dialog is up: scanning the database is
         // cheap but not free, and a machine's fonts do not change under a dialog
         // that is open. A list of one means it has not been read yet.
-        if self.faces.len() == 1 {
-            self.faces = crate::fonts::monospaced(font_system);
+        if self.all_faces.len() == 1 {
+            // The alias first, then the monospaced faces, then everything else:
+            // the faces a document's grid holds come before the ones it does
+            // not, and a reader who wants a particular name has the whole list.
+            // Read once, because a machine's fonts do not change under a dialog
+            // that is open -- and a list of one means it has not been read.
+            self.all_faces = crate::fonts::monospaced(font_system);
+            for face in crate::fonts::installed(font_system) {
+                if self.all_faces.iter().any(|known| known == &face) {
+                    continue;
+                }
+                // Every face, kept apart from nothing: a machine's Thai or
+                // Hebrew face has no Latin of its own, and the shaper draws its
+                // Latin from the fallback, so a list built by asking `is this a
+                // face of letters` would offer neither -- which is the reader
+                // who most needs the row. What a face draws is what the font
+                // says; the short list is the one that filters, and it filters
+                // on being monospaced.
+                self.all_faces.push(face);
+            }
         }
         // The list a letter took away is shaped here, because this is the first
         // place with a font system in hand, and here is where its clock starts.
@@ -2441,7 +2474,7 @@ mod tests {
         assert_eq!(prefs.rows_on_offer(), vec![Row::Language]);
         // The other way round: the face a row would let you pick is a word it
         // answers to, and so is a value that is not a list at all.
-        prefs.faces = vec![
+        prefs.all_faces = vec![
             nn_shared::settings::MONOSPACE.to_string(),
             "DejaVu Sans Mono".to_string(),
         ];
@@ -2768,7 +2801,10 @@ mod tests {
         open_full(&mut prefs);
         // The list is read when the dialog is first prepared, so a dialog that
         // has not drawn yet offers only the alias.
-        assert_eq!(prefs.faces, vec![nn_shared::settings::MONOSPACE.to_string()]);
+        assert_eq!(
+            prefs.all_faces,
+            vec![nn_shared::settings::MONOSPACE.to_string()]
+        );
         let index = Row::ALL.iter().position(|r| *r == Row::FontFamily).unwrap();
         prefs.set_selected(index);
         assert_eq!(prefs.value(Row::FontFamily), nn_shared::settings::MONOSPACE);
@@ -2779,7 +2815,7 @@ mod tests {
         assert_eq!(prefs.settings().font_family, None);
         // And a name from the list is written as it stands, the highlight
         // previewing it before the Return that keeps it.
-        prefs.faces = vec![
+        prefs.all_faces = vec![
             nn_shared::settings::MONOSPACE.to_string(),
             "DejaVu Sans Mono".to_string(),
         ];
@@ -3407,6 +3443,35 @@ mod tests {
         // it one row past the panel's own bottom edge, where it was clipped.
         prefs.prepare(&mut FontSystem::new());
         assert_eq!(prefs.picker_shaped, prefs.picker_footer());
+    }
+
+    #[test]
+    fn typing_narrows_the_face_list_to_the_name_it_spells() {
+        // A hundred faces is a list to search, not a list to page: three
+        // letters leave the face, and Return takes what the filter left. The
+        // list opens with a filter line empty -- a panel that showed the line
+        // and refused the typing was the fault this test holds shut.
+        let mut prefs = dialog();
+        prefs.set_viewport(1000.0, 3000.0);
+        prefs.all_faces = vec![
+            nn_shared::settings::MONOSPACE.to_string(),
+            "Cantarell".to_string(),
+            "DejaVu Sans Mono".to_string(),
+        ];
+        open_full(&mut prefs);
+        open_row(&mut prefs, Row::FontFamily);
+        assert_eq!(visible(&prefs), 3);
+        assert!(prefs.picker_type("cant"));
+        assert_eq!(prefs.picker_filter(), Some("cant"));
+        assert_eq!(visible(&prefs), 1, "one face holds `cant`");
+        prefs.picker_choose();
+        assert_eq!(prefs.settings().font_family.as_deref(), Some("Cantarell"));
+        // The alias is the absence of a choice, and the filter reaches it too.
+        open_row(&mut prefs, Row::FontFamily);
+        assert!(prefs.picker_type("monos"));
+        assert_eq!(visible(&prefs), 1);
+        prefs.picker_choose();
+        assert_eq!(prefs.settings().font_family, None);
     }
 
     #[test]
