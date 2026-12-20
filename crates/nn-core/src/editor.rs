@@ -964,6 +964,19 @@ impl Editor {
         if text.is_empty() || self.doc.is_read_only() {
             return;
         }
+        // The document's invariant is `\n` and nothing else: every per-line
+        // routine reads a line to its `\n`, and saving in CRLF mode writes `\r\n`
+        // for a `\n` that is already there. A paste from Windows therefore has to
+        // be folded here, or the rope keeps a `\r` that is invisible, breaks the
+        // end-of-line anchors of a search, and saves as `\r\r\n`. One scan of the
+        // text, and a normal typing keystroke never pays for the copy.
+        let folded;
+        let text = if text.contains('\r') {
+            folded = text.replace("\r\n", "\n").replace('\r', "\n");
+            folded.as_str()
+        } else {
+            text
+        };
         let primary = self.selections.primary();
         let mut sels: Vec<Selection> = self.selections.iter().collect();
         // Apply back to front so earlier ranges stay valid.
@@ -983,13 +996,21 @@ impl Editor {
         // Read before any edit lands: the padding is what a caret's line is
         // missing, and after the first edit the line is no longer missing it.
         let paddings: Vec<String> = sels.iter().map(|sel| self.padding(sel)).collect();
+        // What each caret's edit inserted: the padding first, then the text. The
+        // padding is part of the edit, so it is part of the shift every caret
+        // below this one takes, and leaving it out is what made an undo of a
+        // virtual-space typing put the buffer back one padding short.
+        let pad_lens: Vec<isize> = paddings
+            .iter()
+            .map(|pad| pad.chars().count() as isize)
+            .collect();
         for (index, sel) in sels.iter().enumerate() {
             let range = sel.range();
             removed.push(self.doc.slice(range.clone()));
             // A caret standing past the end of its line is asking for the text to
             // land there, so the difference between where it stands and where the
             // line ends is made of spaces first.
-            let pad_len = paddings[index].chars().count();
+            let pad_len = pad_lens[index] as usize;
             let landed = format!("{}{text}", paddings[index]);
             self.replace_doc(range.clone(), &landed);
             carets.push(range.start + pad_len + text_len);
@@ -1002,7 +1023,7 @@ impl Editor {
         let mut delta = 0isize;
         for &i in &order {
             carets[i] = (carets[i] as isize + delta) as usize;
-            delta += text_len as isize - sels[i].len() as isize;
+            delta += pad_lens[i] + text_len as isize - sels[i].len() as isize;
         }
 
         match (span, removed_span) {
@@ -2545,6 +2566,52 @@ mod tests {
 
     fn editor(text: &str) -> Editor {
         Editor::new(Document::from_text(text))
+    }
+
+    /// A paste from Windows lands with `\n` terminators, not `\r\n`.
+    ///
+    /// The rope's invariant is one terminator, and a `\r` left in it is
+    /// invisible, breaks the end-of-line anchors of a search, and saves as
+    /// `\r\r\n` in a CRLF document. The terminal front-end folded its pastes and
+    /// the window did not; the fold belongs where both of them write, which is
+    /// here.
+    #[test]
+    fn a_windows_paste_is_folded_to_line_feeds() {
+        let mut ed = editor("");
+        ed.insert("one\r\ntwo\r\nthree");
+        assert_eq!(ed.doc.text(), "one\ntwo\nthree");
+        // A lone carriage return is a terminator too, and nothing else is
+        // touched: a `\r` is the only character this rewrite knows about.
+        ed.insert("\r");
+        assert_eq!(ed.doc.text(), "one\ntwo\nthree\n");
+        ed.insert("plain");
+        assert_eq!(ed.doc.text(), "one\ntwo\nthree\nplain");
+    }
+
+    /// Typing into virtual space records an edit that undoes to what was there.
+    ///
+    /// Two carets standing past the ends of their lines insert padding and a
+    /// character each. The padding is part of the edit, so it is part of the
+    /// shift every caret below takes; leaving it out made one undo put the
+    /// buffer back with a line duplicated and the padding still in it.
+    #[test]
+    fn an_undo_of_a_virtual_space_insert_puts_the_lines_back() {
+        let mut ed = editor("a\nb");
+        ed.set_virtual_space(true);
+        // Two carets, two columns past the end of their lines: a mouse
+        // column-drag past short lines leaves exactly this.
+        ed.selections.set_selections(
+            vec![
+                Selection::caret(1).with_virtual_column(2),
+                Selection::caret(3).with_virtual_column(2),
+            ],
+            0,
+        );
+        ed.insert("X");
+        assert_eq!(ed.doc.text(), "a  X\nb  X");
+        assert_eq!(carets(&ed), vec![4, 9]);
+        ed.undo();
+        assert_eq!(ed.doc.text(), "a\nb", "one undo takes the whole edit back");
     }
 
     #[test]

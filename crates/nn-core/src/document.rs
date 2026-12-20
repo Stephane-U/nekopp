@@ -705,6 +705,11 @@ impl Document {
         // or extends that line leaves the first half where it was, so the marker
         // travels with it rather than being dropped.
         let carried_marker = self.markers.get(at).copied().unwrap_or(0);
+        // A collapsed block belongs to the header line, not to the lines under
+        // it, so it travels with the line the edit lands on. `set_fold_level`
+        // opens it again if the line has stopped being a header, which is why
+        // the flag can be carried before the folder has re-read the level.
+        let carried_folded = self.folded.get(at).copied().unwrap_or(false);
         self.fold_levels.splice(
             at..at + remove,
             std::iter::repeat_n(FOLD_LEVEL_BASE, insert),
@@ -718,11 +723,41 @@ impl Document {
             .splice(at..at + remove, std::iter::repeat_n(0, insert));
         self.folded
             .splice(at..at + remove, std::iter::repeat_n(false, insert));
+        if let Some(slot) = self.folded.get_mut(at) {
+            *slot = carried_folded;
+        }
         let carried_depth = self.fold_depths.get(at).copied().unwrap_or(0);
         self.fold_depths
             .splice(at..at + remove, std::iter::repeat_n(0, insert));
         if let Some(slot) = self.fold_depths.get_mut(at) {
             *slot = carried_depth;
+        }
+        // Hide Lines keeps line numbers, and an edit above or inside a run moves
+        // them: a run left where it was hides the wrong lines -- the lines that
+        // were hidden come back and a line the reader never hid disappears. The
+        // lines are shifted by the net change, and a run the edit did not touch
+        // is left alone, which is the common case and costs one comparison.
+        if !self.hidden.is_empty() {
+            let delta = insert as isize - remove as isize;
+            let after = at + remove;
+            self.hidden = self
+                .hidden
+                .iter()
+                .filter_map(|&(start, end)| {
+                    if end < at {
+                        Some((start, end))
+                    } else if start >= after {
+                        Some((
+                            (start as isize + delta) as usize,
+                            (end as isize + delta) as usize,
+                        ))
+                    } else {
+                        let new_start = start.min(at);
+                        let new_end = (end as isize + delta).max(new_start as isize) as usize;
+                        (new_end >= new_start).then_some((new_start, new_end))
+                    }
+                })
+                .collect();
         }
         if let Some(slot) = self.lex_states.get_mut(at) {
             *slot = carried;
@@ -812,8 +847,18 @@ impl Document {
 
     /// Sets the fold level of `line`.
     pub fn set_fold_level(&mut self, line: usize, level: FoldLevel) {
-        if let Some(slot) = self.fold_levels.get_mut(line) {
-            *slot = level;
+        if line >= self.fold_levels.len() {
+            return;
+        }
+        self.fold_levels[line] = level;
+        // A line that stops being a header is no longer collapsed: the block it
+        // held is not one any more, and a `true` left behind is a fold nothing
+        // can open. The rule `mirror_from` applies by hand, applied here, where
+        // the level arrives -- an edit on a collapsed header's own line used to
+        // pop the block open because the splice had already reset the flag.
+        if !is_fold_header(level) && self.folded.get(line).copied() == Some(true) {
+            self.folded[line] = false;
+            self.rows_dirty = true;
         }
     }
 
@@ -848,6 +893,14 @@ impl Document {
         let n = self.fold_levels.len().min(levels.len());
         if n > 0 && self.fold_levels[..n] != levels[..n] {
             self.fold_levels[..n].copy_from_slice(&levels[..n]);
+            // The same rule as the single setter: a fold whose header level is
+            // gone is opened rather than left hidden behind a marker nothing can
+            // open.
+            for line in 0..n {
+                if !is_fold_header(levels[line]) && self.folded[line] {
+                    self.folded[line] = false;
+                }
+            }
             self.rows_dirty = true;
             self.revision = self.revision.wrapping_add(1);
         }
@@ -2569,6 +2622,87 @@ mod tests {
         assert!(doc.unhide_all());
         assert_eq!(doc.visible_line_count(), 6, "every line is back");
         assert!(!doc.unhide_all(), "nothing left to bring back");
+    }
+
+    /// A collapse survives an edit on the header line itself.
+    ///
+    /// `splice_lines` carried the lexer state, the bookmark and the brace depth
+    /// but not the collapsed flag, so one character typed on a folded header's
+    /// line popped the block open -- and nothing re-collapses it, because a
+    /// folder recomputes levels, never flags.
+    #[test]
+    fn a_collapsed_header_stays_collapsed_when_its_line_is_edited() {
+        let mut doc = Document::from_text("head\none\ntwo\nthree\n");
+        doc.set_fold_level(0, FOLD_LEVEL_BASE | FOLD_LEVEL_HEADERFLAG);
+        doc.set_fold_level(1, FOLD_LEVEL_BASE | 1);
+        doc.set_fold_level(2, FOLD_LEVEL_BASE | 1);
+        doc.fold(0);
+        assert!(doc.is_folded(0));
+        let visible = doc.visible_line_count();
+        // A keystroke on the header line, which is the line the flag belongs to.
+        doc.insert(4, "!");
+        assert_eq!(doc.line(0), "head!");
+        assert!(doc.is_folded(0), "the block popped open on an edit");
+        assert_eq!(doc.visible_line_count(), visible, "the same lines are shown");
+    }
+
+    /// A line inserted above a collapsed header pushes it down, flag and all.
+    ///
+    /// Only the line the splice lands on loses its state, so this half is about
+    /// the lines below it: the array shift carries the flag with the header. A
+    /// newline typed *into* the header line itself is the ambiguous case, and it
+    /// keeps the flag on the first piece, which is the piece the caret is on.
+    #[test]
+    fn a_line_inserted_above_a_header_carries_the_collapse_down() {
+        let mut doc = Document::from_text("top\nhead\none\ntwo\n");
+        doc.set_fold_level(1, FOLD_LEVEL_BASE | FOLD_LEVEL_HEADERFLAG);
+        doc.set_fold_level(2, FOLD_LEVEL_BASE | 1);
+        doc.fold(1);
+        assert!(doc.is_folded(1));
+        // A blank line above everything: the header is line 2 now, still folded.
+        doc.insert(0, "\n");
+        assert!(!doc.is_folded(1), "the blank line is not a header");
+        assert!(doc.is_folded(2), "the header kept its collapse");
+    }
+
+    /// The flag is dropped when the line stops being a header.
+    ///
+    /// A `true` left on a line no folder marks is a fold nothing can open: the
+    /// marker would be drawn and the block would not be there.
+    #[test]
+    fn a_line_that_stops_being_a_header_is_opened() {
+        let mut doc = Document::from_text("head\none\ntwo\n");
+        doc.set_fold_level(0, FOLD_LEVEL_BASE | FOLD_LEVEL_HEADERFLAG);
+        doc.set_fold_level(1, FOLD_LEVEL_BASE | 1);
+        doc.fold(0);
+        assert!(doc.is_folded(0));
+        doc.set_fold_level(0, FOLD_LEVEL_BASE);
+        assert!(!doc.is_folded(0), "a fold with no header under it");
+    }
+
+    /// Hide Lines keeps line numbers, so an edit has to move them.
+    ///
+    /// Lines 1-3 hidden out of `a b c d e`: deleting line 0 left the run reading
+    /// `(1,3)`, which hid `e` -- a line the reader never hid -- and showed `b`.
+    #[test]
+    fn a_hidden_run_moves_with_the_lines_it_hides() {
+        let mut doc = Document::from_text("a\nb\nc\nd\ne\n");
+        doc.hide(1, 3);
+        assert_eq!(doc.hidden_runs(), [(1, 3)]);
+        // Delete the first line: every line above the run went, so the run moves
+        // up with the text it holds.
+        doc.replace(0..2, "");
+        assert_eq!(doc.hidden_runs(), [(0, 2)]);
+        // `row_of` is built on demand, so the rows are asked for before they are
+        // read -- the same order the frame uses.
+        let _ = doc.visible_line_count();
+        assert!(doc.is_hidden_now(0), "b, which was hidden");
+        assert!(doc.is_hidden_now(2), "d, which was hidden");
+        assert!(!doc.is_hidden_now(3), "e was never hidden");
+        // An edit below the run leaves it where it is.
+        doc.replace(doc.len_chars().saturating_sub(1)..doc.len_chars(), "");
+        doc.insert(doc.len_chars(), "\nextra\n");
+        assert_eq!(doc.hidden_runs(), [(0, 2)]);
     }
 
     #[test]
