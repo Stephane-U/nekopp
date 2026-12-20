@@ -46,8 +46,13 @@ pub struct Installed {
     /// error: a server on a machine that has never run the editor answers about
     /// the reference and says it has no plugins.
     dir: Option<PathBuf>,
-    /// The names `settings.txt` switches on, kept so the folder can be read
-    /// again without going back to the file.
+    /// Where the switches live, when they came from the editor's own file.
+    ///
+    /// `None` for a set a caller handed in -- the tests, and any embedding with
+    /// its own idea of what is switched on -- because there is no file to read
+    /// again and the list it was given is the truth.
+    settings: Option<PathBuf>,
+    /// The names last read or handed in, for the reload that has no file.
     enabled: Vec<String>,
     plugins: Plugins,
 }
@@ -58,12 +63,44 @@ impl Default for Installed {
     }
 }
 
+/// The plugin names `settings.txt` switches on, and the trouble when the file is
+/// there but cannot be read.
+///
+/// A missing file is the ordinary case -- nothing has been switched on -- and is
+/// not trouble. A file that exists and cannot be read is: the editor writes that
+/// file whenever a plugin is switched, so an unreadable one means every plugin
+/// the reader turned on is off here, and saying nothing would look like an
+/// installation with no plugins at all.
+fn enabled_names(file: Option<&Path>) -> (Vec<String>, Option<String>) {
+    let Some(path) = file else {
+        return (Vec::new(), None);
+    };
+    match std::fs::read_to_string(path) {
+        Ok(text) => (
+            text.lines()
+                .filter_map(plugin::enabled_line)
+                .map(str::to_owned)
+                .collect(),
+            None,
+        ),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (Vec::new(), None),
+        Err(error) => (
+            Vec::new(),
+            Some(format!(
+                "npp-mcp: {} cannot be read ({error}), so no plugin is switched on",
+                path.display()
+            )),
+        ),
+    }
+}
+
 impl Installed {
     /// No folder and no plugins: what the library hands a caller that does not
     /// ask for any.
     pub fn empty() -> Installed {
         Installed {
             dir: None,
+            settings: None,
             enabled: Vec::new(),
             plugins: Plugins::default(),
         }
@@ -74,16 +111,18 @@ impl Installed {
         let Some(dir) = paths::config_file("plugins") else {
             return Installed::empty();
         };
-        let enabled: Vec<String> = paths::config_file("settings.txt")
-            .and_then(|path| std::fs::read_to_string(path).ok())
-            .map(|text| {
-                text.lines()
-                    .filter_map(plugin::enabled_line)
-                    .map(str::to_owned)
-                    .collect()
-            })
-            .unwrap_or_default();
-        Installed::load_in(&dir, &enabled)
+        let settings = paths::config_file("settings.txt");
+        let (enabled, trouble) = enabled_names(settings.as_deref());
+        if let Some(sentence) = trouble {
+            // Said rather than swallowed: a `settings.txt` that cannot be read
+            // used to switch every plugin off in silence, which reads as "the
+            // editor has none" rather than as "the file is unreadable".
+            eprintln!("{sentence}");
+        }
+        Installed {
+            settings,
+            ..Installed::load_in(&dir, &enabled)
+        }
     }
 
     /// The plugins in `dir`, with the ones named in `enabled` switched on.
@@ -95,20 +134,45 @@ impl Installed {
         plugins.enable_saved(enabled);
         Installed {
             dir: Some(dir.to_path_buf()),
+            settings: None,
             enabled: enabled.to_vec(),
             plugins,
         }
     }
 
-    /// Reads the folder again, keeping the same set switched on.
+    /// Reads the folder and `settings.txt` again.
     ///
     /// Cheap enough to do on a tool call and not on a frame: a scan
     /// instantiates each module once to read its name and its commands, then
     /// drops it. Nothing else in this server is on a frame budget.
+    ///
+    /// The settings are re-read and not remembered, which is the half that was
+    /// missing: a plugin switched on in the editor is written to that file, and a
+    /// server that kept the list it read at launch answered for a set the reader
+    /// had already changed -- for as long as the agent kept the process alive.
+    /// The module says the folder is read again when a call needs it; the switch
+    /// is what makes the call possible at all.
     pub fn reload(&mut self) {
-        if let Some(dir) = self.dir.clone() {
-            *self = Installed::load_in(&dir, &self.enabled);
-        }
+        let Some(dir) = self.dir.clone() else {
+            return;
+        };
+        let enabled = match &self.settings {
+            Some(path) => {
+                let (enabled, trouble) = enabled_names(Some(path));
+                if let Some(sentence) = trouble {
+                    eprintln!("{sentence}");
+                }
+                enabled
+            }
+            // Nothing to re-read: the set came from the caller, and it stays
+            // right until the caller says otherwise.
+            None => self.enabled.clone(),
+        };
+        let settings = self.settings.clone();
+        *self = Installed {
+            settings,
+            ..Installed::load_in(&dir, &enabled)
+        };
     }
 
     /// The folder the plugins came from, if there is one.
@@ -331,16 +395,72 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// The process-wide configuration directory a test can write to.
+    ///
+    /// `settings.txt` is one path in the environment, so the tests that read it
+    /// take this lock and this folder, the way the editor's own tests do.
+    static SETTINGS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// Points `XDG_CONFIG_HOME` at a directory of this test's own, and answers
+    /// what to put back.
+    fn own_config(name: &str) -> (PathBuf, Option<std::ffi::OsString>) {
+        let home = std::env::temp_dir().join(format!("npp-mcp-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join(nn_core::paths::APP_DIR)).expect("a config folder");
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", &home);
+        (home, previous)
+    }
+
+    /// Puts the environment back, and takes the folder away.
+    fn restore_config(home: PathBuf, previous: Option<std::ffi::OsString>) {
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        let _ = std::fs::remove_dir_all(home);
+    }
+
     #[test]
     fn a_plugin_switched_on_after_the_server_started_is_usable() {
-        let dir = folder("late");
-        let mut installed = Installed::load_in(&dir, &[]);
+        // The switch is the editor's `settings.txt`, so the test writes one. A
+        // server outlives the editor that was running when it started, and the
+        // reload used to reuse the list it read at launch: a plugin switched on
+        // afterwards was refused until the agent restarted the process.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let (home, previous) = own_config("late");
+        // The plugins folder under that configuration directory, which is where
+        // `load` looks: the editor's own layout, not a folder handed in.
+        let dir = home.join(nn_core::paths::APP_DIR).join("plugins");
+        std::fs::create_dir_all(&dir).expect("a plugins folder");
+        std::fs::write(dir.join("npp_test.wasm"), plugin::fixture::module()).expect("the fixture");
+        let mut installed = Installed::load();
+        assert_eq!(installed.installed(), 1);
+        assert_eq!(installed.enabled(), 0);
         assert!(installed.run("Test", "Uppercase", "x", 0, (0, 0)).is_err());
-        // The same folder, now named in the settings the reload reads from.
-        installed.enabled = vec!["Test".to_string()];
-        let outcome = installed.run("Test", "Uppercase", "original", 0, (0, 0)).unwrap();
+        // The editor switches it on, which is one line in that file.
+        std::fs::write(
+            home.join(nn_core::paths::APP_DIR).join("settings.txt"),
+            "plugin Test\n",
+        )
+        .expect("write the settings");
+        installed.reload();
+        let outcome = installed
+            .run("Test", "Uppercase", "original", 0, (0, 0))
+            .expect("the plugin the settings now name");
         assert_eq!(outcome.text.as_deref(), Some("REPLACED"));
+        // Switching it off again is one line fewer, and the next call refuses.
+        std::fs::write(
+            home.join(nn_core::paths::APP_DIR).join("settings.txt"),
+            "",
+        )
+        .expect("write the settings");
+        installed.reload();
+        assert!(installed.run("Test", "Uppercase", "x", 0, (0, 0)).is_err());
         let _ = std::fs::remove_dir_all(&dir);
+        restore_config(home, previous);
     }
 
     #[test]

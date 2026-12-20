@@ -1149,6 +1149,19 @@ impl Plugins {
         // what it asked to send can be delivered afterwards: a handler is
         // another plugin's instance, and reaching for it while this one is
         // borrowed would be two `&mut` on the same list.
+        // A document larger than a plugin's whole memory cannot be handed over at
+        // all: the plugin's first `npp::text()` runs out of room and the
+        // interpreter reports "the plugin read or wrote outside its memory", which
+        // blames the plugin for the editor's own cap. Say what happened instead,
+        // before a single instruction runs.
+        let capacity = crate::wasm::exec::PAGE * crate::wasm::exec::MAX_PAGES as usize;
+        if context.text.len() > capacity {
+            return Err(Error::Host(format!(
+                "the document is {} bytes and a plugin has {} of memory, so it cannot be handed over",
+                context.text.len(),
+                capacity
+            )));
+        }
         let (mut outcome, outbox) = {
             let entry = self
                 .entries
@@ -2581,6 +2594,33 @@ mod tests {
         let outcome = plugins.run(1, 0, &doc("original", 0, (0, 0))).unwrap();
         assert_eq!(outcome.text.as_deref(), Some("REPLACED"));
         assert_eq!(plugins.enable(1).as_deref(), Ok("Test"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_document_larger_than_a_plugin_can_hold_is_refused_in_words() {
+        // The cap is sixteen mebibytes, and every example plugin starts by
+        // reading the whole document into its own memory: what a reader with a
+        // twenty-megabyte file saw was "the plugin read or wrote outside its
+        // memory", which is the editor's limit reported as the plugin's mistake.
+        let dir = folder("npp-plugin-test-large");
+        std::fs::write(dir.join("a.wasm"), fixture::module()).unwrap();
+        let mut plugins = Plugins::discover(&dir);
+        plugins.enable(0).unwrap();
+        let capacity = crate::wasm::exec::PAGE * crate::wasm::exec::MAX_PAGES as usize;
+        // One byte over the whole memory: not a plugin's document.
+        let huge = "a".repeat(capacity + 1);
+        let error = plugins.run(0, 0, &doc(&huge, 0, (0, 0))).unwrap_err();
+        let message = error.to_string();
+        assert!(
+            message.contains("cannot be handed over"),
+            "the plugin was blamed for the editor's cap: {message}"
+        );
+        assert!(message.contains(&format!("{capacity}")), "{message}");
+        // A document that fits still runs, so the test is about the cap and not
+        // about plugins having stopped working.
+        let outcome = plugins.run(0, 0, &doc("original", 0, (0, 0))).unwrap();
+        assert_eq!(outcome.text.as_deref(), Some("REPLACED"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

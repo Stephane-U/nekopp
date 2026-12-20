@@ -143,12 +143,18 @@ impl Server {
             ));
         };
 
-        let id = object.get("id").cloned();
+        // Absent id is a notification; a null id is a request whose id happens
+        // to be null, and it gets an answer. Read before the shape of the rest is
+        // judged, because a notification is never answered even when it is
+        // malformed: the earlier order answered a bad `method` or a bad `jsonrpc`
+        // on a message that carried no id, and a client that is not listening for
+        // an answer has had its framing broken for every later message.
+        let id = object.get("id").cloned()?;
         let method = match object.get("method") {
             Some(Value::String(method)) => method.clone(),
             _ => {
                 return Some(error_response(
-                    id.unwrap_or(Value::Null),
+                    id,
                     INVALID_REQUEST,
                     "a request needs a string `method`",
                 ))
@@ -157,15 +163,11 @@ impl Server {
 
         if object.get("jsonrpc") != Some(&Value::String("2.0".to_string())) {
             return Some(error_response(
-                id.unwrap_or(Value::Null),
+                id,
                 INVALID_REQUEST,
                 "`jsonrpc` must be \"2.0\"",
             ));
         }
-
-        // Absent id is a notification; a null id is a request whose id happens
-        // to be null, and it gets an answer.
-        let id = id?;
 
         let params = object.get("params").cloned().unwrap_or(Value::Null);
         Some(match self.dispatch(&method, &params) {
@@ -1031,6 +1033,22 @@ mod tests {
         // when it carries an id, even a null one.
         let answered = server.handle(&json!({"jsonrpc": "2.0", "id": null, "method": "ping"}));
         assert!(answered.is_some());
+        // A message with no id is a notification even when its shape is wrong:
+        // the method and version used to be judged before the id was read, so a
+        // malformed notification drew an `id: null` error -- and a client that is
+        // not listening for an answer has had its framing broken for every later
+        // message.
+        for message in [
+            json!({"jsonrpc": "2.0", "params": {}}),
+            json!({"method": "ping", "params": {}}),
+            json!({"jsonrpc": "1.0", "method": "ping"}),
+            json!({"jsonrpc": "2.0", "method": 7}),
+        ] {
+            assert!(server.handle(&message).is_none(), "answered {message}");
+        }
+        // And a shape that is not an object at all is answered, because there is
+        // no id to read and no way to know a client is not waiting.
+        assert!(server.handle(&json!([])).is_some());
     }
 
     #[test]

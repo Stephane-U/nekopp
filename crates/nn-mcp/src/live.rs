@@ -85,18 +85,35 @@ pub fn binary() -> Result<PathBuf, Error> {
     }
 
     let path = std::env::var_os("PATH").unwrap_or_default();
-    for directory in std::env::split_paths(&path) {
-        for name in ["npp", "nn"] {
-            let candidate = directory.join(name);
-            if candidate.is_file() {
-                return Ok(candidate);
-            }
-        }
+    if let Some(found) = on_path(&path) {
+        return Ok(found);
     }
 
     Err(Error::NoEditor(
         "NPP_BIN, a sibling of this binary, and every directory on PATH".to_string(),
     ))
+}
+
+/// The first `npp` or `nn` on `path`, if there is one.
+///
+/// Only absolute entries are searched. An empty entry is the current directory to
+/// a shell, and a relative one is a directory that moves with whatever started
+/// this server: `npp` found there is a file in the client's own folder, and
+/// running it would be running whatever the client happened to leave behind
+/// under that name. PATH is read for an installed program.
+fn on_path(path: &std::ffi::OsStr) -> Option<PathBuf> {
+    for directory in std::env::split_paths(path) {
+        if !directory.is_absolute() {
+            continue;
+        }
+        for name in ["npp", "nn"] {
+            let candidate = directory.join(name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
 }
 
 /// Runs `<binary> --call <json>` and returns its stdout.
@@ -174,6 +191,34 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(message.contains("/nonexistent/npp"), "{message}");
+    }
+
+    #[test]
+    fn a_relative_path_entry_is_not_searched_for_the_editor() {
+        // An empty entry in PATH is the current directory to a shell, so the
+        // lookup executed `./npp` from wherever the client started the server --
+        // a file the client chose, run under the editor's name.
+        let dir = std::env::temp_dir().join(format!("npp-mcp-path-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a folder");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("/bin/true", dir.join("npp")).expect("a stand-in editor");
+        assert_eq!(on_path(std::ffi::OsStr::new("")), None, "the cwd was searched");
+        assert_eq!(
+            on_path(std::ffi::OsStr::new("npp-mcp-no-such-folder")),
+            None,
+            "a relative entry was searched"
+        );
+        // And an absolute entry that holds one is found, so the skip is the
+        // empty and relative entries rather than the lookup going quiet.
+        assert_eq!(
+            on_path(&std::ffi::OsString::from(dir.display().to_string())),
+            Some(dir.join("npp"))
+        );
+        // A later absolute entry is found even with an empty one in front of it.
+        let mixed = std::ffi::OsString::from(format!(":{}", dir.display()));
+        assert_eq!(on_path(&mixed), Some(dir.join("npp")));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
