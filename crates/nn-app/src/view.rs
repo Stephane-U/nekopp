@@ -2643,7 +2643,10 @@ impl EditorView {
         let vp = &editor.viewport;
         let color = self.theme.smart_highlight.to_linear();
         for row in &self.rows {
-            for m in &self.smart {
+            for m in &self.smart[first_touching(&self.smart, row.start)..] {
+                if m.start >= row.end {
+                    break;
+                }
                 let start = m.start.max(row.start);
                 let end = m.end.min(row.end);
                 if start >= end {
@@ -2684,7 +2687,10 @@ impl EditorView {
         let vp = &editor.viewport;
         let colour = self.theme.smart_highlight.to_linear();
         for row in &self.rows {
-            for range in &ranges {
+            for range in &ranges[first_touching(&ranges, row.start)..] {
+                if range.start >= row.end {
+                    break;
+                }
                 let Some(part) = clipped(range, row.start, row.end) else {
                     continue;
                 };
@@ -2715,7 +2721,10 @@ impl EditorView {
             }
             let color = color.to_linear();
             for row in &self.rows {
-                for mark in marks {
+                for mark in &marks[first_touching(marks, row.start)..] {
+                    if mark.start >= row.end {
+                        break;
+                    }
                     let start = mark.start.max(row.start);
                     let end = mark.end.min(row.end);
                     if start >= end {
@@ -2774,18 +2783,26 @@ impl EditorView {
         let vp = &editor.viewport;
         let color = self.theme.selection.to_linear();
 
+        // The rope is asked once per visible row rather than once per
+        // (selection, row): a column block over a few thousand lines is a few
+        // thousand selections, and every one of them walked the rope to find the
+        // same line ends.
+        let line_ends: Vec<usize> = self
+            .rows
+            .iter()
+            .map(|row| doc.line_range(row.line).end)
+            .collect();
         for sel in editor.selections.iter() {
             if sel.is_empty() {
                 continue;
             }
-            for row in &self.rows {
-                let line_range = doc.line_range(row.line);
+            for (row, &line_end) in self.rows.iter().zip(&line_ends) {
                 let start = sel.start().max(row.start);
                 let end = sel.end().min(row.end);
                 // A selection that runs past the end of the line covers its
                 // terminator, which is drawn as a band to the right edge. Only
                 // the last segment of the line can reach the terminator.
-                let covers_break = sel.end() > line_range.end && row.end == line_range.end;
+                let covers_break = sel.end() > line_end && row.end == line_end;
 
                 if start > end || (start == end && !covers_break) {
                     continue;
@@ -3040,6 +3057,18 @@ fn measure_char_width(
     }
 }
 
+/// The first entry of a list sorted by `start` that can touch `start`.
+///
+/// The highlight passes used to walk the whole list once per visible row, which
+/// is `rows x matches` every frame: Find All of a common word in a large file is
+/// hundreds of thousands of matches against sixty rows, four times over, and the
+/// window stops answering. The lists come out of the searcher sorted, so a row's
+/// own place in them is a binary search and the walk after it stops at the first
+/// entry that starts past the row.
+fn first_touching(entries: &[std::ops::Range<usize>], start: usize) -> usize {
+    entries.partition_point(|entry| entry.end <= start)
+}
+
 /// Where the carried-selection marker goes, or `None` when the pane has no text
 /// area to put it in.
 ///
@@ -3065,6 +3094,44 @@ mod tests {
     /// `text_left()`. `f32::clamp` panics on an inverted range, and the release
     /// profile aborts on a panic: dragging a selection in such a pane took the
     /// window and every unsaved tab with it.
+    /// The row passes answer the same rectangles as a full scan would, without
+    /// walking the whole list for every row.
+    ///
+    /// `first_touching` is the binary search that keeps Find All of a common word
+    /// from costing `rows x matches` per frame; the row's own walk then starts at
+    /// its place in the list and stops at the first entry past it. Both halves
+    /// have to agree with the old full scan, which is what this pins: every entry
+    /// the scan would have drawn is drawn, and nothing else is.
+    #[test]
+    fn the_row_walk_finds_every_entry_the_full_scan_would() {
+        let entries: Vec<std::ops::Range<usize>> = vec![
+            0..2, 3..5, 9..12, 20..21, 40..60, 61..62, 90..100,
+        ];
+        // A row covering 10..50 touches three entries: 9..12, 20..21, 40..60.
+        let (start, end) = (10, 50);
+        let mut touched = Vec::new();
+        for entry in &entries[first_touching(&entries, start)..] {
+            if entry.start >= end {
+                break;
+            }
+            if entry.end.max(entry.start) > start {
+                touched.push(entry.clone());
+            }
+        }
+        assert_eq!(
+            touched,
+            entries
+                .iter()
+                .filter(|entry| entry.start < end && entry.end > start)
+                .cloned()
+                .collect::<Vec<_>>()
+        );
+        // A row past every entry touches nothing, and the search answers the end.
+        assert_eq!(first_touching(&entries, 200), entries.len());
+        // An empty list is no special case.
+        assert_eq!(first_touching(&[], 0), 0);
+    }
+
     #[test]
     fn a_pane_with_no_text_area_marks_no_carry() {
         // The pane the split allows, with the margins a wide gutter brings.

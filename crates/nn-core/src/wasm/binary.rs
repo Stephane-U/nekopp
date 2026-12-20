@@ -402,7 +402,16 @@ impl Module {
                             // A group is a run-length encoding of repeated
                             // locals. Expanding it here means the interpreter
                             // never has to think about groups.
-                            if n > 50_000 {
+                            //
+                            // The cap is on the *total* as well as on a group.
+                            // Counting groups only, 2000 groups of 50 000 expand
+                            // to a hundred million locals: a hundred megabytes
+                            // here and a hundred million values pushed on the
+                            // first call, which is an allocation failure -- and
+                            // the release profile aborts on a panic. A hostile
+                            // eight-kilobyte module did exactly that during
+                            // `Plugins::discover`.
+                            if n > MAX_LOCALS || locals.len() + n as usize > MAX_LOCALS as usize {
                                 return Err(Error::BadModule("too many locals"));
                             }
                             for _ in 0..n {
@@ -493,6 +502,14 @@ fn read_offset(reader: &mut Reader<'_>) -> Result<u32, Error> {
     }
     Ok(value as u32)
 }
+
+/// How many locals one function body may declare, groups expanded.
+///
+/// A local is one `Value` on the interpreter's stack and one entry in the frame,
+/// so this is what a body can cost before it runs. Well above what a compiler
+/// emits for a real function, and far below what the machine can be made to
+/// allocate by a file.
+const MAX_LOCALS: u32 = 100_000;
 
 #[cfg(test)]
 mod tests {
@@ -676,6 +693,46 @@ mod tests {
             ValType::I32,
             ValType::I64,
         ]);
+    }
+
+    /// The locals cap is on the total, not on each group.
+    ///
+    /// Two groups of fifty thousand expand to a hundred thousand locals and are
+    /// accepted; three of forty thousand are refused. Counting groups only let a
+    /// module of a few kilobytes expand to a hundred million locals -- a hundred
+    /// megabytes at parse and a hundred million values pushed at the first call,
+    /// which is an allocation failure, and the release profile aborts on a panic.
+    /// It happened during `Plugins::discover`, on a file a user had dropped in.
+    #[test]
+    fn a_body_may_not_declare_more_locals_than_the_cap_however_it_groups_them() {
+        // Two groups of 50 000: at the cap, so accepted.
+        let mut bytes = empty();
+        bytes.extend_from_slice(&section(1, &[1, 0x60, 0, 0]));
+        bytes.extend_from_slice(&section(3, &[1, 0]));
+        let mut body = vec![2u8]; // two groups
+        for _ in 0..2 {
+            body.extend_from_slice(&[0xD0, 0x86, 0x03, 0x7F]); // 50 000 i32
+        }
+        body.push(0x0B);
+        let mut payload = vec![1u8, body.len() as u8];
+        payload.extend_from_slice(&body);
+        bytes.extend_from_slice(&section(10, &payload));
+        let module = Module::parse(&bytes).unwrap();
+        assert_eq!(module.funcs[0].locals.len(), 100_000);
+
+        // Three groups of 40 000: past the cap, refused at the third.
+        let mut bytes = empty();
+        bytes.extend_from_slice(&section(1, &[1, 0x60, 0, 0]));
+        bytes.extend_from_slice(&section(3, &[1, 0]));
+        let mut body = vec![3u8];
+        for _ in 0..3 {
+            body.extend_from_slice(&[0xC0, 0xB8, 0x02, 0x7F]); // 40 000 i32
+        }
+        body.push(0x0B);
+        let mut payload = vec![1u8, body.len() as u8];
+        payload.extend_from_slice(&body);
+        bytes.extend_from_slice(&section(10, &payload));
+        assert!(matches!(Module::parse(&bytes), Err(Error::BadModule(_))));
     }
 
     #[test]

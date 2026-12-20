@@ -159,8 +159,12 @@ impl Import {
             if attribute(&element, "name") != Some("Default Style") {
                 continue;
             }
+            // A `fontSize` that is not a number this program can lay out -- `NaN`
+            // parses, and propagates through every clamp -- is ignored rather
+            // than imported.
             if let Some(points) = attribute(&element, "fontSize")
                 .and_then(|value| value.parse::<f32>().ok())
+                .filter(|points| points.is_finite())
             {
                 self.font_size = Some(points_to_pixels(points));
             }

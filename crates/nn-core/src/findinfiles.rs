@@ -592,7 +592,10 @@ fn write_document(path: &Path, text: &str, file: &Decoded) -> std::io::Result<()
 /// `\n` for the same reason -- a `$` in a pattern has to match the end of a line
 /// in a file written on Windows, which is the line the editor shows.
 fn decode(bytes: &[u8]) -> (Cow<'_, str>, Encoding, EolMode) {
-    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    // The mark is detected, not stripped before detection: `Utf8Bom` is the one
+    // encoding whose `encode` puts the mark back, so a file stripped here comes
+    // out typed `Utf8` and is rewritten without it -- which PowerShell and a
+    // good many CSV readers then misread. The decoder drops the mark itself.
     let encoding = Encoding::detect(bytes);
     let decoded = encoding.decode(bytes);
     let eol = EolMode::detect(&decoded);
@@ -734,6 +737,32 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    /// A file with a byte-order mark keeps it through a replace.
+    ///
+    /// `decode` stripped the mark before `Encoding::detect`, so the file came out
+    /// typed `Utf8` -- whose `encode` writes no mark -- and Replace in Files
+    /// rewrote every file it touched without one, while its own comment promised
+    /// the mark was preserved. PowerShell 5.1 and several CSV readers then
+    /// misread the file.
+    #[test]
+    fn a_file_with_a_byte_order_mark_keeps_it() {
+        let (text, encoding, _) = decode(b"\xEF\xBB\xBFone\ntwo\n");
+        assert_eq!(text, "one\ntwo\n", "the mark is not part of the text");
+        assert_eq!(
+            encoding,
+            crate::encoding::Encoding::Utf8Bom,
+            "the mark was stripped before it was detected"
+        );
+        let written = encoding.encode(&text);
+        assert!(
+            written.starts_with(&[0xEF, 0xBB, 0xBF]),
+            "the mark did not come back"
+        );
+        // A file without a mark stays without one.
+        let (_, plain, _) = decode(b"one\n");
+        assert_eq!(plain, crate::encoding::Encoding::Utf8);
     }
 
     #[test]

@@ -1910,7 +1910,11 @@ impl Settings {
                     }
                 }
                 "font_size" => {
-                    if let Ok(size) = value.parse::<f32>() {
+                    // `is_finite` before the clamp: `"NaN".parse::<f32>()` is
+                    // `Ok`, `f32::clamp` propagates it, and every layout computed
+                    // from the size goes NaN until the row is hand-edited --
+                    // while `apply` writes the NaN back out on the way.
+                    if let Some(size) = value.parse::<f32>().ok().filter(|size| size.is_finite()) {
                         settings.font_size = size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
                     }
                 }
@@ -1923,7 +1927,7 @@ impl Settings {
                 }
                 "ligatures" => settings.ligatures = value == "on",
                 "ui_font_size" => {
-                    if let Ok(size) = value.parse::<f32>() {
+                    if let Some(size) = value.parse::<f32>().ok().filter(|size| size.is_finite()) {
                         settings.ui_font_size = size.clamp(MIN_UI_FONT_SIZE, MAX_UI_FONT_SIZE);
                     }
                 }
@@ -1952,11 +1956,14 @@ impl Settings {
                     settings.auto_indent = AutoIndent::from_key(value).unwrap_or_default()
                 }
                 "indent" => {
-                    // `indent <language> <width|-> <space|tab|->`: a language
-                    // name holds no spaces, which is what lets the rest of the
-                    // line be split by them.
-                    let mut parts = value.split_whitespace();
-                    if let (Some(language), Some(width), Some(using)) =
+                    // `indent <language> <width|-> <space|tab|->`, split from the
+                    // right: a language name may hold spaces -- `MS-DOS Style`,
+                    // `Fortran (free form)`, and every user-defined one is free
+                    // text -- while the width and the choice never do. Reading
+                    // the second token as the width dropped the override for
+                    // every such language, and the next save removed the line.
+                    let mut parts = value.rsplitn(3, ' ');
+                    if let (Some(using), Some(width), Some(language)) =
                         (parts.next(), parts.next(), parts.next())
                     {
                         let tab_width = width.parse::<u16>().ok().filter(|width| {
@@ -2633,6 +2640,64 @@ mod tests {
     use super::*;
     use nn_core::document::LARGE_FILE_CHARS;
     use crate::catalogue::{is_light_of, palette_of, theme_of};
+
+    /// A language whose name holds a space keeps its indent override.
+    ///
+    /// The line is `indent <language> <width|-> <space|tab|->` and the parser
+    /// read the second token as the width, so `indent MS-DOS Style 4 -` was
+    /// stored as a language called `MS-DOS` with a width of `Style`: the
+    /// override was dropped, and the next save removed the line.
+    /// A font size that is not a number is not laid out with.
+    ///
+    /// `"NaN".parse::<f32>()` is `Ok`, `f32::clamp` propagates it, and every
+    /// width and height computed from the size goes NaN until the row is
+    /// hand-edited -- while a save writes the NaN back. The same value arrives
+    /// from a hand-edited `settings.txt` and from an imported `config.xml`.
+    #[test]
+    fn a_font_size_that_is_not_a_number_is_ignored() {
+        let settings = Settings::parse("font_size NaN\nui_font_size NaN\n");
+        assert_eq!(settings.font_size, Settings::default().font_size);
+        assert_eq!(settings.ui_font_size, Settings::default().ui_font_size);
+        // An infinity is refused the same way, and a plain number still lands.
+        let settings = Settings::parse("font_size inf\n");
+        assert_eq!(settings.font_size, Settings::default().font_size);
+        let settings = Settings::parse("font_size 20\n");
+        assert_eq!(settings.font_size, 20.0);
+    }
+
+    #[test]
+    fn an_indent_override_survives_a_name_with_a_space() {
+        use crate::settings::{IndentOverride, IndentUsing};
+        let mut settings = Settings::default();
+        settings.set_indent_override(
+            "MS-DOS Style",
+            IndentOverride {
+                tab_width: Some(4),
+                indent_using: Some(IndentUsing::Tab),
+            },
+        );
+        let text = settings.render();
+        assert!(
+            text.contains("indent MS-DOS Style 4 tab\n"),
+            "the line is not what was written: {text}"
+        );
+        let read = Settings::parse(&text);
+        let kept = read.indent_override(Some("MS-DOS Style"));
+        assert_eq!(kept, settings.indent_override(Some("MS-DOS Style")));
+        assert_eq!(kept.tab_width, Some(4));
+        assert_eq!(kept.indent_using, Some(IndentUsing::Tab));
+        // A single-word name is unaffected, which is every built-in but a few.
+        let mut settings = Settings::default();
+        settings.set_indent_override(
+            "Python",
+            IndentOverride {
+                tab_width: Some(2),
+                indent_using: None,
+            },
+        );
+        let read = Settings::parse(&settings.render());
+        assert_eq!(read.indent_override(Some("Python")).tab_width, Some(2));
+    }
 
     #[test]
     fn only_the_two_window_rows_are_answered_by_the_compositor_alone() {
