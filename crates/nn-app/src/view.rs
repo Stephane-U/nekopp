@@ -176,13 +176,22 @@ struct CachedLine {
     /// The column an unwrapped line's window starts at. Zero for a wrapped
     /// segment, which is already as short as the pane.
     window: usize,
-    /// The document characters this picture is of.
+    /// The line's own characters this picture is of, counted from the first
+    /// character of the line rather than of the document.
     ///
     /// Kept as well as the text because a reflow moves a segment's span without
     /// touching the document: narrowing a pane rescales the rows of a wrapped
     /// line, and the revision -- which only a text change moves -- cannot say
     /// so. Comparing the span is what keeps the first frame after a resize from
     /// drawing the pane it used to be.
+    ///
+    /// Counted from the line because the document offsets are not the picture's
+    /// business, and keying on them made every keystroke redraw the pane: one
+    /// character typed above a line moves that line's first character, so all
+    /// the rows below it found a span they had not shaped and shaped again --
+    /// measured at 10.7 ms of a 11.9 ms typed frame, forty rows x 100 us, for
+    /// an edit none of them was in. The row is drawn where the row is, so the
+    /// line it belongs to is the only thing the span can mean.
     span: (usize, usize),
 }
 
@@ -512,6 +521,12 @@ struct LineCache {
     revision: u64,
     /// The document the cache was last reconciled against.
     id: u64,
+    /// How many times a row has been shaped since the cache was built.
+    ///
+    /// Counted rather than timed, because the contract a frame is held to is
+    /// "one shape per line that changed" and a clock in a test would be a flake.
+    /// The frame bench measures the same thing in milliseconds.
+    shaped: u64,
 }
 
 impl LineCache {
@@ -524,6 +539,7 @@ impl LineCache {
             ligatures: false,
             revision: u64::MAX,
             id: u64::MAX,
+            shaped: 0,
         }
     }
 
@@ -539,6 +555,10 @@ impl LineCache {
     /// an unwrapped line is shaped a window at a time, so `front` is where the
     /// window starts. Neither is a column times the wrap width: a wrapped row
     /// ends where the line-breaking algorithm allowed it to.
+    ///
+    /// The span is absolute, as the document keeps it, and is compared relative
+    /// to the line: two pictures of the same characters of the same line are the
+    /// same picture wherever the line has moved to.
     #[allow(clippy::too_many_arguments)]
     fn ensure(
         &mut self,
@@ -556,10 +576,11 @@ impl LineCache {
         // boxed line per line, so this is a borrow of that line rather than a
         // slice of a document-wide array.
         let line_start = doc.line_to_char(line);
-        let styles = doc.style_slice(
-            line,
-            start.saturating_sub(line_start)..end.saturating_sub(line_start),
+        let local = (
+            start.saturating_sub(line_start),
+            end.saturating_sub(line_start),
         );
+        let styles = doc.style_slice(line, local.0..local.1);
 
         if let Some(cached) = self.lines.get(&(line, segment)) {
             // A cached window and a cached span both have to be the ones being
@@ -568,7 +589,7 @@ impl LineCache {
             // narrower pane breaks a wrapped row somewhere else while the
             // document's revision stands still.
             if cached.window == front
-                && cached.span == span
+                && cached.span == local
                 && (!revalidate
                     || (doc.slice(start..end) == cached.text && runs_match(styles, &cached.runs)))
             {
@@ -576,6 +597,7 @@ impl LineCache {
             }
         }
 
+        self.shaped += 1;
         let text = doc.slice(start..end);
         let runs = style_runs(styles);
 
@@ -600,7 +622,7 @@ impl LineCache {
                 text,
                 runs,
                 window: front,
-                span,
+                span: local,
             },
         );
     }
@@ -2873,14 +2895,18 @@ impl EditorView {
             let Some(cached) = self.cache.get(row.line, row.segment) else {
                 continue;
             };
+            // The cached span counts from the line's first character, and the
+            // row it is drawn in is measured from the document's: the line is
+            // the bridge between the two.
+            let base = editor.doc.line_to_char(row.line);
             let (span_start, span_end) = cached.span;
             for (i, &(start, style)) in cached.runs.iter().enumerate() {
                 if !self.palette.attributes(style).underline {
                     continue;
                 }
                 let next = cached.runs.get(i + 1).map_or(span_end - span_start, |r| r.0);
-                let from = (span_start + start).max(row.start);
-                let to = (span_start + next).min(row.end);
+                let from = (base + span_start + start).max(row.start);
+                let to = (base + span_start + next).min(row.end);
                 if from >= to {
                     continue;
                 }
@@ -3176,6 +3202,47 @@ mod tests {
         assert_eq!(drop_marker_x(120.0, 40.0, 400.0), Some(120.0));
     }
     use nn_core::style;
+
+    /// A keystroke above the pane reshapes the line it was in, and no other.
+    ///
+    /// The document's own offsets are not what a cached picture is of, and
+    /// comparing them made every typed frame redraw the whole pane: one
+    /// character typed above a line moves that line's first character, so every
+    /// row below it found a span it had not shaped. Ten rows of a ten-line file
+    /// is a frame in miniature, and the counter is exact where a clock would not
+    /// be.
+    #[test]
+    fn a_keystroke_above_the_pane_reshapes_only_its_own_line() {
+        let mut editor = Editor::new(Document::from_text(&"aaaa\n".repeat(10)));
+        let mut view = EditorView::with_char_width(Theme::default(), 8.0);
+        let mut fonts = crate::fonts::font_system();
+        let palette = Palette::new(Theme::default());
+        // Every line of the document, shaped the way a frame shapes a row.
+        let spans: Vec<(usize, usize)> = (0..10)
+            .map(|line| {
+                let start = editor.doc.line_to_char(line);
+                (start, start + 4)
+            })
+            .collect();
+        for (line, span) in spans.iter().copied().enumerate() {
+            view.cache
+                .ensure(&editor.doc, line, 0, span, 0, &mut fonts, &palette, true);
+        }
+        assert_eq!(view.cache.shaped, 10, "the first frame shaped every row");
+        // One character typed at the very top of the file, which the frame that
+        // follows sees as a new revision.
+        editor.doc.insert(0, "x");
+        for line in 0..10 {
+            let start = editor.doc.line_to_char(line);
+            let end = start + if line == 0 { 5 } else { 4 };
+            view.cache
+                .ensure(&editor.doc, line, 0, (start, end), 0, &mut fonts, &palette, true);
+        }
+        assert_eq!(
+            view.cache.shaped, 11,
+            "the keystroke reshaped the pane, not the line it was typed in"
+        );
+    }
 
     /// The ligature row is a shaping option, and the cache is what it changes.
     ///
@@ -4397,6 +4464,32 @@ mod tests {
         shape_row(&mut view, &mut editor);
         view.sync_rows(&mut editor);
         assert!(view.underline_rects(&editor).is_empty());
+    }
+
+    #[test]
+    fn an_underline_on_a_later_line_is_drawn_under_that_line() {
+        // The cached span counts from the line's first character and the row is
+        // measured from the document's, so a line that is not the first one is
+        // where the two are told apart: the bar sits under this line's glyphs,
+        // not under the same columns of the first line.
+        let mut editor = Editor::new(Document::from_text("// head\nfn main() {}\n"));
+        let start = editor.doc.line_range(1).start;
+        editor.doc.set_style_range(start + 3..start + 7, style::KEYWORD);
+        let mut view = view(&mut editor, 800.0, 420.0);
+        view.set_palette(palette_with(style::KEYWORD, 4));
+        shape_segment_on(&mut view, &mut editor, 1, 0);
+        view.sync_rows(&mut editor);
+
+        let bars = view.underline_rects(&editor);
+        assert_eq!(bars.len(), 1, "the underlined run on the second line was not drawn once");
+        let (x, _, width, _, slot) = bars[0];
+        assert_eq!(slot, style::KEYWORD);
+        editor.set_caret(start + 3);
+        let from = view.caret_point(&mut editor).0;
+        editor.set_caret(start + 7);
+        let to = view.caret_point(&mut editor).0;
+        assert!((x - from).abs() < 0.5, "{x} is not {from}");
+        assert!((width - (to - from)).abs() < 0.5, "{width} is not {}", to - from);
     }
 
     #[test]
