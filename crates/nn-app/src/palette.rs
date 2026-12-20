@@ -52,12 +52,15 @@
 //! reference instead of being left to be discovered from a `stylers.xml` that
 //! says nine points and a page that draws fifteen pixels.
 //!
-//! The one judgement call is [`MIN_CONTRAST`]. A language file is written
-//! against *some* theme -- usually Notepad++'s light default -- and applying its
-//! colours verbatim in a dark theme produces black text on a near-black
-//! background. Refusing them all would make the import pointless. So a colour
-//! within [`MIN_CONTRAST`] of the background is replaced by the theme's colour
-//! for that role, and everything else is honoured.
+//! The one judgement call is the page. A language file is written against
+//! *some* theme -- usually Notepad++'s light default -- and its colours are
+//! resolved against the page this window actually draws, by
+//! [`Stylers::resolve`]: each colour keeps the contrast the file drew it at,
+//! measured on this page, so a light table reads on a dark one without being
+//! refused and without dragging its own white paper along. [`MIN_CONTRAST`] is
+//! the floor that fit never walks under; a file that names no page keeps the
+//! older, cruder test -- a colour within [`MIN_CONTRAST`] of the page is
+//! replaced by the theme's colour for the role.
 
 use cosmic_text::{Family, FontSystem};
 
@@ -361,6 +364,41 @@ mod tests {
         assert_eq!(
             palette.color(style::COMMENT),
             Rgb::new(0x00, 0x80, 0x00)
+        );
+    }
+
+    #[test]
+    fn a_light_style_file_that_names_its_page_is_fitted_to_the_dark_one() {
+        // The same table as Notepad++ writes it, page and all. Its colours are
+        // not refused: each keeps the contrast it was drawn at, measured on
+        // this page, so a document is readable without the file's paper coming
+        // with it.
+        let file = r#"<NotepadPlus>
+            <GlobalStyles>
+                <WidgetStyle name="GlobalStyles" fgColor="1F1F1F" bgColor="FCFCFC" />
+            </GlobalStyles>
+            <LexerStyles>
+                <LexerType name="normal" desc="Normal Text">
+                    <WordsStyle name="DEFAULT" styleID="0" fgColor="1F1F1F" bgColor="FFFFFF" />
+                    <WordsStyle name="COMMENT" styleID="1" fgColor="008000" bgColor="FFFFFF" />
+                </LexerType>
+            </LexerStyles>
+        </NotepadPlus>"#;
+        let set = nn_core::stylers::Stylers::parse(file, "stylers");
+        let palette = Palette::styled(Theme::DARK, &set, "Markdown");
+        let page = Theme::DARK.background;
+        let body = palette.color(style::DEFAULT);
+        assert!(
+            body.luminance().abs_diff(page.luminance()) as i32 >= MIN_CONTRAST,
+            "{body:?} is the page's own brightness on {page:?}"
+        );
+        assert!(body.luminance() > 100, "{body:?} is still near-black");
+        // A hue keeps its hue: the green comment reads as green, not as the
+        // theme's comment colour.
+        let comment = palette.color(style::COMMENT);
+        assert!(
+            comment.1 > comment.0 && comment.1 > comment.2,
+            "{comment:?} is no longer green"
         );
     }
 

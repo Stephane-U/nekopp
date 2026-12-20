@@ -67,6 +67,30 @@
 //! slot, and the fallback chain is the theme's own -- a language table, then the
 //! named default below, then `Theme::style_color`. Nothing in this module knows
 //! what a pixel or a cell is.
+//!
+//! # The page is not the file's to choose
+//!
+//! A style file carries a page of its own -- `<WidgetStyle name="GlobalStyles"
+//! bgColor=…>` and, in a Notepad++ file, a `bgColor` on every row -- and in
+//! Notepad++ that page and the ink together *are* the theme, so a light file
+//! makes a light editor and the two can never disagree. Here they can: the page
+//! belongs to the theme, the chrome belongs to the theme, and the file is asked
+//! only for its colours. The gap that opens is a file written for white paper
+//! whose plain-text row is `1F1F1F`, drawn on a near-black page: invisible, and
+//! the whole document only readable by selecting it.
+//!
+//! Two answers were possible. Take the file's page as well, which copies
+//! Notepad++ and means a stray file in the configuration directory silently
+//! repaints the editor light; or keep the theme's page and rewrite the file's
+//! colours for it. This module does the second, in [`fitted`], and the rule is
+//! one sentence: *a colour keeps the contrast it was drawn with, measured
+//! against the page it is actually drawn on.* A comment that was dim on white
+//! paper stays dim on a dark one, an accent stays an accent, a neutral
+//! plain-text row becomes the theme's own ink at the strength the file gave it.
+//! The file itself is never rewritten -- the dialog shows and saves exactly what
+//! the file says -- so nothing here is a loss, and importing a whole scheme,
+//! page included, stays what it should be: an explicit act, not a side effect of
+//! installing a table.
 
 use std::path::Path;
 
@@ -154,14 +178,30 @@ const ALIASES: [(&str, Style); 29] = [
 /// The name of the table a language without one of its own is drawn with.
 pub const DEFAULT_KEY: &str = "normal";
 
-/// How far a colour's brightness must be from the page's before it is drawn.
+/// The least distance a drawn colour keeps from the page's brightness.
 ///
-/// Forty of 255 is about a sixth of the range: enough that the near-black
-/// plain-text row of a style file written for a light page is refused on a dark
-/// one, small enough that a deliberately dim comment colour survives. The same
-/// number holds for a user-defined language's colours, which is why it lives
-/// here rather than in either front-end.
+/// Forty of 255 is about a sixth of the range: enough that a near-black row of
+/// a style file written for a light page cannot be mistaken for the page ink
+/// itself, small enough that a deliberately dim comment colour stays dim. It is
+/// a floor rather than a test -- [`fitted`] walks a colour out to it, and the
+/// same distance holds for a user-defined language's colours, which is why the
+/// number lives here rather than in either front-end.
 pub const MIN_CONTRAST: i32 = 40;
+
+/// How many blends [`fitted`] may take before it gives up and answers the pole.
+///
+/// Sixty-four steps of `1/64` between a colour and the ink it is fitted to is
+/// finer than a channel's own rounding for most of the range, so the first step
+/// that clears the floor is within a shade of the closest one that does. The
+/// walk runs when a palette is built, not when a row is drawn.
+const STEPS: u16 = 64;
+
+/// A channel spread at or below this is a grey rather than a hue.
+///
+/// Eighteen of 255: a hand-written `C0C0C0` and a theme's faintly blue
+/// `D6DEEB` are both grey by this measure, while a comment's `6A9955` and a
+/// keyword's `569CD6` are not.
+const NEUTRAL: u8 = 18;
 
 /// What that table is called, which is what Notepad++ calls plain text.
 pub const DEFAULT_LABEL: &str = "Normal Text";
@@ -645,6 +685,34 @@ impl Stylers {
         self.tables.iter().find(|table| table.name == key)
     }
 
+    /// The page the file was written against, when it says.
+    ///
+    /// Three places, nearest first: the `<GlobalStyles>` widget, the
+    /// `Default Style` widget older files write instead, then the background of
+    /// the named default's own rows -- a table that marks every row `FFFFFF` is
+    /// a file for white paper whether or not its chrome says so.
+    ///
+    /// `None` is a file that never says: a hand-written table, or one whose
+    /// rows carry only a foreground. [`Stylers::resolve`] then falls back to the
+    /// conservative rule, because guessing a page would be inventing the one
+    /// fact the whole fit hangs on.
+    pub fn page(&self) -> Option<Rgb8> {
+        for name in ["GlobalStyles", "Default Style"] {
+            let found = self
+                .widgets
+                .iter()
+                .find(|widget| widget.name == name)
+                .and_then(|widget| widget.background);
+            if found.is_some() {
+                return found;
+            }
+        }
+        self.default
+            .category(style::DEFAULT)
+            .and_then(|category| category.background)
+            .or_else(|| self.default.named().find_map(|(_, category)| category.background))
+    }
+
     /// The style for one row of one language.
     ///
     /// The language's own table first, then the named default, and `None` when
@@ -675,14 +743,14 @@ impl Stylers {
     /// set read from a file that names nothing colours nothing, which is why
     /// the fallback is an argument rather than a default.
     ///
-    /// [`MIN_CONTRAST`] is the one exception, and it is [`background`]'s
-    /// business: a style file is written against *some* page, usually
-    /// Notepad++'s light one, where its plain-text row is near-black. Drawn
-    /// unchanged on a dark page that row is the paper's own brightness, and the
-    /// document can only be read by selecting it. So a colour that close to the
-    /// page is refused in favour of `fallback`, which is the theme's own colour
-    /// for the role -- the same rule the window applies to a user-defined
-    /// language's colours.
+    /// The colour comes back fitted to [`background`]: the page the row was
+    /// written against is the row's own `bgColor`, then its table's, then the
+    /// file's -- see [`Stylers::page`] -- and [`fitted`] keeps the contrast the
+    /// file drew at against the page this row is really on. A file that never
+    /// says which page it was for keeps the older, cruder rule: a colour within
+    /// [`MIN_CONTRAST`] of the page is not drawn at all and `fallback` stands,
+    /// because without a page there is nothing to preserve and no guess worth
+    /// making.
     ///
     /// [`background`]: Stylers::resolve
     pub fn resolve(
@@ -692,13 +760,24 @@ impl Stylers {
         fallback: Rgb8,
         background: Rgb8,
     ) -> Rgb8 {
-        let Some(colour) = self.colour(language, slot) else {
+        let Some(category) = self.category(language, slot) else {
             return fallback;
         };
-        if (colour.luminance() as i32 - background.luminance() as i32).abs() < MIN_CONTRAST {
+        let Some(colour) = category.colour() else {
+            return fallback;
+        };
+        let fitted = match category.background.or_else(|| self.page()) {
+            Some(from) => fitted(colour, from, background, fallback),
+            None if close(colour, background) => fallback,
+            None => colour,
+        };
+        // The fit aims at the floor; a theme whose own ink sits below it would
+        // otherwise be able to pull a colour back under. The last word stays
+        // the distance test, so no row is ever drawn unreadable.
+        if close(fitted, background) {
             return fallback;
         }
-        colour
+        fitted
     }
 
     /// The table to edit, made when the file does not name the language yet.
@@ -808,6 +887,120 @@ fn points_text(points: f32) -> String {
     } else {
         format!("{points}")
     }
+}
+
+/// Whether `colour` is too close to `page` to be drawn at all.
+fn close(colour: Rgb8, page: Rgb8) -> bool {
+    (colour.luminance() as i32 - page.luminance() as i32).abs() < MIN_CONTRAST
+}
+
+/// Whether a colour is a grey rather than a hue.
+fn neutral(colour: Rgb8) -> bool {
+    let high = colour.r.max(colour.g).max(colour.b);
+    let low = colour.r.min(colour.g).min(colour.b);
+    high - low <= NEUTRAL
+}
+
+/// One channel moved `t` of the way from `a` to `b`.
+///
+/// Rounded rather than truncated, so walking back and forth between two colours
+/// cannot drift a channel by one per step.
+fn blend_channel(a: u8, b: u8, t: f32) -> u8 {
+    (a as f32 + (b as f32 - a as f32) * t).round().clamp(0.0, 255.0) as u8
+}
+
+/// `colour` moved `t` of the way towards `towards`.
+///
+/// The whole fit is built from this one move: a blend keeps the hue and gives up
+/// saturation gradually, which is what a dark theme does to a light theme's
+/// colours when it does it well, and it needs no colour space of its own.
+fn blend(colour: Rgb8, towards: Rgb8, t: f32) -> Rgb8 {
+    Rgb8::new(
+        blend_channel(colour.r, towards.r, t),
+        blend_channel(colour.g, towards.g, t),
+        blend_channel(colour.b, towards.b, t),
+    )
+}
+
+/// Relative luminance as WCAG defines it, 0.0 for black and 1.0 for white.
+///
+/// The sRGB curve and the linear weights, which is the number the contrast ratio
+/// is defined on. [`Rgb8::luminance`] is the cheaper Rec. 601 brightness used
+/// for the floor; this one is used for the fit because it is the one that is
+/// about legibility rather than about how bright a colour feels.
+fn relative_luminance(colour: Rgb8) -> f32 {
+    let linear = |channel: u8| {
+        let value = channel as f32 / 255.0;
+        if value <= 0.03928 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(colour.r) + 0.7152 * linear(colour.g) + 0.0722 * linear(colour.b)
+}
+
+/// How far apart two colours are on the WCAG scale: 1.0 for none, 21.0 for
+/// black against white.
+fn contrast(a: Rgb8, b: Rgb8) -> f32 {
+    let (first, second) = (relative_luminance(a), relative_luminance(b));
+    let (high, low) = if first > second {
+        (first, second)
+    } else {
+        (second, first)
+    };
+    (high + 0.05) / (low + 0.05)
+}
+
+/// `colour`, written for `from`, as it should be drawn on `to`.
+///
+/// The rule is that a colour keeps the contrast it was drawn with, measured
+/// against the page it is really on: the ratio between `colour` and `from` is
+/// the ratio the same row is given against `to`. So a file's hierarchy survives
+/// the move -- a faint comment stays faint, a loud keyword stays loud, and the
+/// plain-text row of a light file lands as bright on a dark page as it was dark
+/// on the light one.
+///
+/// What it moves towards is the part that keeps it from being a wash:
+///
+/// * a colour with a hue moves towards white on a dark page and towards black on
+///   a light one, whichever pole is further from the page. Hue survives at the
+///   near end of the walk, and the walk stops at the first step that reaches the
+///   ratio, so the colour comes back as the closest readable shade of itself;
+/// * a grey moves towards `ink`, the theme's colour for the same role, because a
+///   grey row is saying "plain text, this strongly" and the theme knows what
+///   plain text is on its own page. `1F1F1F` on white paper is that sentence,
+///   and answered in pure grey on a dark page it would be the one row of the
+///   window not in the theme's ink.
+///
+/// The walk never goes below [`MIN_CONTRAST`], and it stops at the pole's own
+/// contrast, so a row is never louder than the strongest ink the page offers. A
+/// file written for the page it is drawn on comes back byte for byte: at zero
+/// steps the ratio already matches.
+pub fn fitted(colour: Rgb8, from: Rgb8, to: Rgb8, ink: Rgb8) -> Rgb8 {
+    // A grey goes to the theme's ink when that ink can be seen on this page, so
+    // the sentence "plain text, this strongly" is answered in the theme's own
+    // hand. An ink that cannot be seen here is no pole at all.
+    let pole = if neutral(colour) && !close(ink, to) {
+        ink
+    } else if to.luminance() < 128 {
+        Rgb8::new(0xFF, 0xFF, 0xFF)
+    } else {
+        Rgb8::new(0, 0, 0)
+    };
+    if pole == to || pole == colour {
+        return colour;
+    }
+    // Ask for what the file drew, but no more than the pole can give: a target
+    // above the pole's own contrast has no answer and would walk to the end.
+    let want = contrast(colour, from).min(contrast(pole, to));
+    for step in 0..=STEPS {
+        let shade = blend(colour, pole, f32::from(step) / f32::from(STEPS));
+        if !close(shade, to) && contrast(shade, to) + 0.01 >= want {
+            return shade;
+        }
+    }
+    pole
 }
 
 #[cfg(test)]
@@ -1322,6 +1515,145 @@ mod tests {
         let page = Rgb8::new(0xFC, 0xFC, 0xFC);
         let ink = Rgb8::new(0x1F, 0x1F, 0x1F);
         assert_eq!(set.resolve("Markdown", style::DEFAULT, ink, page), ink);
+    }
+
+    /// A file the shape Notepad++ writes: a page in the chrome, and a
+    /// `bgColor` on the plain-text row saying the same.
+    const LIGHT_FILE: &str = r#"<NotepadPlus>
+        <GlobalStyles>
+            <WidgetStyle name="GlobalStyles" fgColor="1F1F1F" bgColor="FCFCFC" />
+        </GlobalStyles>
+        <LexerStyles>
+            <LexerType name="normal" desc="Normal Text" excluded="no">
+                <WordsStyle name="DEFAULT" styleID="0" fgColor="1F1F1F" bgColor="FFFFFF" />
+                <WordsStyle name="COMMENT" styleID="1" fgColor="008000" bgColor="FFFFFF" />
+            </LexerType>
+        </LexerStyles>
+    </NotepadPlus>"#;
+
+    #[test]
+    fn a_light_files_plain_text_is_the_themes_ink_at_the_strength_it_asked_for() {
+        // The row that made a document unreadable: near-black text written for
+        // white paper. It is neither refused nor drawn as near-black on a dark
+        // page -- it is the theme's own ink, because a grey row is saying
+        // "plain text, this strongly" and the theme knows what plain text is.
+        let set = Stylers::parse(LIGHT_FILE, "stylers");
+        let page = Rgb8::new(0x01, 0x16, 0x27);
+        let ink = Rgb8::new(0xD6, 0xDE, 0xEB);
+        let drawn = set.resolve("Markdown", style::DEFAULT, ink, page);
+        assert!(!close(drawn, page), "{drawn:?} on {page:?}");
+        // Near the ink rather than a neutral grey: the page stays one colour.
+        for (drawn, ink) in [(drawn.r, ink.r), (drawn.g, ink.g), (drawn.b, ink.b)] {
+            assert!(
+                drawn.abs_diff(ink) <= 8,
+                "{drawn} is not the {ink} the theme draws plain text in"
+            );
+        }
+    }
+
+    #[test]
+    fn a_light_files_hue_keeps_the_contrast_it_was_drawn_at() {
+        // A comment that was dim on white paper stays dim on a dark one: the
+        // ratio the file drew at is the ratio it is given, so the file's own
+        // hierarchy survives the move rather than being flattened.
+        let set = Stylers::parse(LIGHT_FILE, "stylers");
+        let page = Rgb8::new(0x01, 0x16, 0x27);
+        let ink = Rgb8::new(0x63, 0x77, 0x77);
+        let drawn = set.resolve("Markdown", style::COMMENT, ink, page);
+        let drew = contrast(Rgb8::new(0x00, 0x80, 0x00), Rgb8::new(0xFF, 0xFF, 0xFF));
+        assert!(!close(drawn, page), "{drawn:?} on {page:?}");
+        assert!(
+            (contrast(drawn, page) - drew).abs() < 0.4,
+            "{drawn:?} is {}:1 where the file drew {drew}:1",
+            contrast(drawn, page)
+        );
+        // And it is still green: the walk towards white gives up saturation
+        // slowly rather than replacing the hue with the theme's.
+        assert!(drawn.g > drawn.r && drawn.g > drawn.b, "{drawn:?}");
+    }
+
+    #[test]
+    fn a_dark_files_hue_is_darkened_for_a_light_page() {
+        // The other direction, which a hand-edited dark table on a light theme
+        // gets wrong: a pale blue that is the paper's own brightness.
+        let file = r#"<NotepadPlus>
+            <GlobalStyles>
+                <WidgetStyle name="GlobalStyles" fgColor="C0C0C0" bgColor="101820" />
+            </GlobalStyles>
+            <LexerStyles>
+                <LexerType name="c" desc="C">
+                    <WordsStyle name="KEYWORD" fgColor="569CD6" bgColor="101820" />
+                </LexerType>
+            </LexerStyles>
+        </NotepadPlus>"#;
+        let set = Stylers::parse(file, "stylers");
+        let page = Rgb8::new(0xFC, 0xFC, 0xFC);
+        let ink = Rgb8::new(0x1F, 0x1F, 0x1F);
+        let drawn = set.resolve("C", style::KEYWORD, ink, page);
+        let written = Rgb8::new(0x56, 0x9C, 0xD6);
+        assert!(!close(drawn, page), "{drawn:?} on {page:?}");
+        assert!(drawn.b > drawn.r, "{drawn:?} is no longer blue");
+        assert!(drawn.luminance() < written.luminance(), "{drawn:?}");
+        let drew = contrast(written, Rgb8::new(0x10, 0x18, 0x20));
+        assert!(
+            (contrast(drawn, page) - drew).abs() < 0.4,
+            "{drawn:?} is {}:1 where the file drew {drew}:1",
+            contrast(drawn, page)
+        );
+    }
+
+    #[test]
+    fn a_file_written_for_this_page_is_drawn_exactly_as_written() {
+        // The property that keeps the fit from being a filter: a set whose page
+        // is the theme's own comes back byte for byte, so no colour drifts when
+        // it has no reason to.
+        let set = Stylers::parse(STYLERS, "stylers");
+        let page = Rgb8::new(0x10, 0x18, 0x20);
+        let ink = Rgb8::new(0xD6, 0xDE, 0xEB);
+        let mut checked = 0;
+        for table in std::iter::once(&set.default).chain(&set.tables) {
+            for (slot, category) in table.named() {
+                let Some(written) = category.colour() else {
+                    continue;
+                };
+                let drawn = set.resolve(&table.name, slot, ink, page);
+                assert_eq!(drawn, written, "{} row {slot}", table.name);
+                checked += 1;
+            }
+        }
+        assert!(checked > 8, "only {checked} rows were checked");
+    }
+
+    #[test]
+    fn the_page_a_file_was_written_against_is_read_from_three_places() {
+        let set = Stylers::parse(STYLERS, "stylers");
+        assert_eq!(set.page(), Some(Rgb8::new(0x10, 0x18, 0x20)), "GlobalStyles");
+        // Notepad++'s older name for the same row.
+        let older = r#"<NotepadPlus><GlobalStyles>
+            <WidgetStyle name="Default Style" bgColor="FCFCFC" />
+        </GlobalStyles></NotepadPlus>"#;
+        assert_eq!(
+            Stylers::parse(older, "stylers").page(),
+            Some(Rgb8::new(0xFC, 0xFC, 0xFC))
+        );
+        // And a file whose chrome says nothing, whose rows carry the page.
+        let rows = r#"<NotepadPlus><LexerStyles>
+            <LexerType name="normal" desc="Normal Text">
+                <WordsStyle name="DEFAULT" fgColor="1F1F1F" bgColor="FFFFFF" />
+            </LexerType>
+        </LexerStyles></NotepadPlus>"#;
+        assert_eq!(
+            Stylers::parse(rows, "stylers").page(),
+            Some(Rgb8::new(0xFF, 0xFF, 0xFF))
+        );
+        // A hand-written set names no page at all, which is what makes the
+        // older rule the safe one for it.
+        let hand = r#"<NotepadPlus><LexerStyles>
+            <LexerType name="c" desc="C">
+                <WordsStyle name="KEYWORD" fgColor="FF00AA" />
+            </LexerType>
+        </LexerStyles></NotepadPlus>"#;
+        assert_eq!(Stylers::parse(hand, "stylers").page(), None);
     }
 
     #[test]

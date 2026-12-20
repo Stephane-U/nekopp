@@ -2944,16 +2944,33 @@ keyword too, which is how the reference words it. A file written before version
 2.0 spells the attributes `words1` to `words4`; both spellings are read, and a
 written-back language uses the eight modern ones.
 
-The one judgement call is contrast. A language file is written against *some*
+The one judgement call is the page. A language file is written against *some*
 theme, usually Notepad++'s light default, and applying its colours unchanged on
-a dark theme produces text that cannot be read. The palette therefore enforces a
-minimum contrast against the theme's background and lifts a colour that fails
-it. The same rule holds a style set's rows, `Normal Text` included: a
-`stylers.xml` written for a light page carries near-black plain text, and drawn
-on a dark page that row is the paper's own brightness. A row that close to the
-page is refused and the theme's colour for that category stands, so a page can
-be dim but never blank. That is a deviation from Notepad++ and it is deliberate:
-unreadable text is not a feature.
+a dark theme produces text that cannot be read. The same holds a style set's
+rows, `Normal Text` included: a `stylers.xml` written for a light page carries
+near-black plain text, and on a dark page that row is the paper's own
+brightness.
+
+Notepad++ never meets the problem, because its style file carries the page as
+well as the ink and choosing one swaps both. Neko++ keeps the page with the
+theme -- a file dropped into the configuration directory should not repaint the
+whole window -- and fits the file's colours to it instead. A row keeps the
+contrast it was drawn with, measured against the page it is really on: a
+comment that was dim on white paper stays dim, an accent stays an accent, and a
+grey plain-text row is answered in the theme's own ink at the strength the file
+gave it. Nothing is refused, the file itself is never rewritten, and a set
+written for the page it is drawn on comes through byte for byte. Two limits
+bound the fit: a colour never comes nearer the page than the minimum contrast,
+and never louder than the strongest ink the page has. A file that names no page
+at all -- a hand-written table with colours and no `bgColor` -- keeps the
+cruder rule, the theme's colour standing for a row within that minimum of the
+page, because without a page there is nothing to preserve.
+
+Taking a file's page too, the way Notepad++ does, stays available as an act of
+its own: "Import style theme(s)" reads the `GlobalStyles` of a `stylers.xml`
+and adopts the whole scheme, chrome included. Installing a set of *tables* on
+the other hand leaves the window's page and chrome alone, which is the same
+thing Notepad++'s Style Configurator does when it edits an existing file.
 
 A language can also live in its own document, in a `userDefineLangs` folder
 beside `userDefineLang.xml`: this is the shape to use when a definition is to be
