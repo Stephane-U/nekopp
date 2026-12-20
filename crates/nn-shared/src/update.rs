@@ -495,7 +495,14 @@ pub fn download(
     };
     for (program, args) in [
         ("curl", vec!["-fsSL", "--max-time", "300", url]),
-        ("wget", vec!["-q", "-O", "-", url]),
+        // The same deadline as curl, because the fallback is the path a machine
+        // without curl takes and it had none: a connection that never answered
+        // left the updater waiting for the length of the session, with the box
+        // that said it was checking still on screen.
+        (
+            "wget",
+            vec!["-q", "-T", "300", "-t", "1", "-O", "-", url],
+        ),
     ] {
         let spawned = std::process::Command::new(program)
             .args(&args)
@@ -550,8 +557,23 @@ pub fn install(image: &Path, bytes: &[u8]) -> Result<(), String> {
         .file_name()
         .ok_or_else(|| format!("{} is not a file name", image.display()))?;
     let temporary = directory.join(format!(".{}.new", name.to_string_lossy()));
-    std::fs::write(&temporary, bytes)
-        .map_err(|err| format!("could not write {}: {err}", temporary.display()))?;
+    // Flushed to the disk before the rename, and taken away when anything after
+    // the write fails: a temporary that is left half-written is a dotfile the
+    // reader never sees, and a rename over the editor after a partial write is a
+    // broken editor that a crash at the wrong moment would present as whole.
+    {
+        use std::io::Write;
+        let mut file = std::fs::File::create(&temporary)
+            .map_err(|err| format!("could not write {}: {err}", temporary.display()))?;
+        let written = file
+            .write_all(bytes)
+            .and_then(|()| file.sync_all())
+            .map_err(|err| format!("could not write {}: {err}", temporary.display()));
+        if let Err(reason) = written {
+            let _ = std::fs::remove_file(&temporary);
+            return Err(reason);
+        }
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

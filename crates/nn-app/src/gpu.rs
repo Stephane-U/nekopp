@@ -266,6 +266,16 @@ impl Gpu {
             });
         };
 
+        // An error nothing caught used to abort the process: wgpu's default
+        // handler panics, `panic = "abort"` kills the editor, and every unsaved
+        // tab goes with it -- which is what one validation error did to a session
+        // this repository can point at. A frame that cannot be built is not worth
+        // a document, so the error is said and the frame is dropped; the next one
+        // is built from nothing, which is what clears a bad state.
+        device.on_uncaptured_error(std::sync::Arc::new(|error: wgpu::Error| {
+            eprintln!("npp: the GPU rejected a command: {error}");
+        }));
+
         let caps = surface.get_capabilities(&adapter);
         let format = caps
             .formats

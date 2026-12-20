@@ -129,8 +129,12 @@ impl Snapshot {
 
     /// Writes the manifest, then deletes the buffer files it no longer names.
     ///
-    /// Failures are ignored on purpose: a read-only home directory should not
-    /// stop the editor from working, and the next tick will try again.
+    /// The manifest's own write is reported, because the caller has one thing to
+    /// do with it: a recovery set that could not be written is not a recovery
+    /// set, and the window says so before it closes rather than after. Everything
+    /// else -- the owner pid, the prune -- stays best-effort: a read-only home
+    /// directory should not stop the editor from working, and the next tick tries
+    /// again.
     ///
     /// The pruning is not housekeeping. Buffer files are named by position, so a
     /// buffer that becomes clean -- saved, or reloaded from disk -- drops out of
@@ -140,11 +144,11 @@ impl Snapshot {
     /// only on their own disk. It is never read again, so it is not a correctness
     /// bug, but it is a copy of their text left in a configuration directory
     /// forever, and that is worth one `read_dir`.
-    pub fn save(&self) {
+    pub fn save(&self) -> std::io::Result<()> {
         let Some(path) = Self::path() else {
-            return;
+            return Ok(());
         };
-        nn_core::paths::write(&path, &self.render());
+        let written = nn_core::paths::write_atomic(&path, self.render().as_bytes());
         // Whose buffers these are, so another instance leaves them alone -- see
         // `owned_by_another`.
         if let Some(owner) = Self::owner_path() {
@@ -160,6 +164,7 @@ impl Snapshot {
             let keep: Vec<&str> = self.entries.iter().map(|e| e.file.as_str()).collect();
             let _ = Self::prune_in(&dir, &keep);
         }
+        written
     }
 
     /// Deletes every `*.txt` in `dir` that `keep` does not name.
@@ -369,6 +374,63 @@ mod tests {
         assert!(!instance_alive(0), "there is no process zero");
         assert!(!instance_alive(4_000_000), "nothing runs under that number");
         assert!(instance_alive(std::process::id()), "this test process");
+    }
+
+    /// Points `XDG_CONFIG_HOME` at `root`, which is the whole of the isolation:
+    /// every path this module writes goes through `config_file`.
+    ///
+    /// The variable is process-wide, so the two tests that use it take a lock and
+    /// put it back the way they found it.
+    fn with_config_home<R>(root: &Path, body: impl FnOnce() -> R) -> R {
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        std::env::set_var("XDG_CONFIG_HOME", root);
+        let answer = body();
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+        answer
+    }
+
+    #[test]
+    fn a_manifest_that_cannot_be_written_is_reported_and_the_old_one_stays() {
+        // A configuration directory that is a regular file is what a full disk and
+        // a removed home look like from here: nothing under it can be created. The
+        // editor used to answer nothing at all -- `snapshot_now` cleared the
+        // manifest it could not replace and the window closed over the work.
+        let root = std::env::temp_dir().join(format!("npp-snapshot-blocked-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).expect("a folder");
+        // A good manifest and a buffer first, through the ordinary path.
+        let home = root.join("good");
+        std::fs::create_dir_all(&home).expect("a config folder");
+        let snapshot = Snapshot {
+            entries: vec![entry(Some("/tmp/kept.rs"), 1, 2, &Snapshot::file_name(0))],
+        };
+        with_config_home(&home, || {
+            Snapshot::write_buffer(0, "the text\n").expect("a buffer");
+            snapshot.save().expect("a manifest");
+        });
+        let manifest = home.join(nn_core::paths::APP_DIR).join("snapshot.txt");
+        let kept = std::fs::read_to_string(&manifest).expect("the manifest");
+        assert!(kept.contains("kept.rs"), "{kept}");
+        // Now the directory cannot be reached: the same write must fail and leave
+        // that manifest where it is.
+        let blocked = root.join("blocked");
+        std::fs::write(&blocked, "not a folder").expect("a file in the way");
+        let failed = with_config_home(&blocked, || snapshot.save());
+        assert!(
+            failed.is_err(),
+            "a manifest under a file was reported as written"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&manifest).expect("the manifest"),
+            kept,
+            "the manifest was touched by a write that failed"
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

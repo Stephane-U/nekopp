@@ -197,6 +197,22 @@ impl BrowserKind {
         }
     }
 
+    /// The name this row takes in a shortcut file, and the one
+    /// [`Action::from_name`] reads it back from.
+    ///
+    /// Per browser rather than one `view_in_browser` for the four: the action
+    /// carries which browser, so a name that does not was a binding that survived
+    /// one run and was dropped by the next -- the menu wrote a name the parser
+    /// refused, and the shortcut vanished from the file on the following save.
+    pub fn action_name(self) -> &'static str {
+        match self {
+            BrowserKind::Firefox => "view_in_Firefox",
+            BrowserKind::Chrome => "view_in_Chrome",
+            BrowserKind::Edge => "view_in_Edge",
+            BrowserKind::Ie => "view_in_Ie",
+        }
+    }
+
     /// The program this row tries to launch.
     ///
     /// `IE` has no Linux binary, so it names the one program that is always
@@ -1013,7 +1029,7 @@ impl Action {
             },
             Action::AlwaysOnTop => "always_on_top",
             Action::PostIt => "post_it",
-            Action::ViewInBrowser(_) => "view_in_browser",
+            Action::ViewInBrowser(kind) => kind.action_name(),
             Action::ShowNonPrinting => "show_non_printing",
             Action::ShowControlChars => "show_control_chars",
             Action::ShowAllChars => "show_all_chars",
@@ -1488,6 +1504,10 @@ impl Action {
             "view_in_Chrome" => Action::ViewInBrowser(BrowserKind::Chrome),
             "view_in_Edge" => Action::ViewInBrowser(BrowserKind::Edge),
             "view_in_Ie" => Action::ViewInBrowser(BrowserKind::Ie),
+            // What the four were written as before the name carried the browser:
+            // read so that an older shortcut file still binds the menu row, and
+            // written per browser from now on.
+            "view_in_browser" => Action::ViewInBrowser(BrowserKind::Firefox),
             "select_and_find_next" => Action::SelectAndFindNext,
             "select_and_find_prev" => Action::SelectAndFindPrev,
             "volatile_find_next" => Action::VolatileFindNext,
@@ -1896,6 +1916,32 @@ mod tests {
         let panel = Action::DockCycle(crate::dock::Panel::Plugin(0)).name();
         assert_eq!(panel, "dock_cycle_plugin");
         assert_eq!(Action::from_name(panel), None);
+    }
+
+    #[test]
+    fn a_browser_row_reads_back_as_the_browser_it_names() {
+        // The four rows shared one name, `view_in_browser`, which the parser does
+        // not read back: a binding on a browser row survived one run and was
+        // dropped from the shortcut file by the next.
+        let mut seen: Vec<&str> = Vec::new();
+        for kind in [
+            BrowserKind::Firefox,
+            BrowserKind::Chrome,
+            BrowserKind::Edge,
+            BrowserKind::Ie,
+        ] {
+            let action = Action::ViewInBrowser(kind);
+            let name = action.name();
+            assert!(!seen.contains(&name), "{name} twice");
+            seen.push(name);
+            assert_eq!(Action::from_name(name), Some(action), "{name}");
+        }
+        // And the name the four used to be written as still binds, so an older
+        // file keeps its row rather than losing it.
+        assert_eq!(
+            Action::from_name("view_in_browser"),
+            Some(Action::ViewInBrowser(BrowserKind::Firefox))
+        );
     }
 
     #[test]

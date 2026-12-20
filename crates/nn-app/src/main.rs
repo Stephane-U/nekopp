@@ -1475,6 +1475,9 @@ struct State {
     /// on every other path, so a cancelled Save As does not close the next file
     /// that is saved.
     close_after_save: bool,
+    /// Set once a close has been refused because the snapshot could not be
+    /// written, so the second press means what the first one warned about.
+    close_warned: bool,
     /// What the desktop said about its colour scheme, when it said anything.
     ///
     /// `None` means no portal, no session bus, or a desktop with no preference.
@@ -2975,6 +2978,7 @@ impl State {
             settings: Settings::default(),
             catalog: None,
             close_after_save: false,
+            close_warned: false,
             system_light: None,
             renderer,
             playground,
@@ -4300,15 +4304,48 @@ impl State {
     /// leaves a manifest that names a file which is not there. That is the safe
     /// order — the restore skips an entry it cannot read, and a manifest written
     /// first would name files that were never written at all.
-    fn snapshot_now(&mut self) {
+    /// Whether the process may go, after a snapshot that may have failed.
+    ///
+    /// `true` when the recovery set is on disk, when there was nothing unsaved to
+    /// lose, or when the reader has already been told once and pressed again.
+    /// Otherwise it says so and answers `false`: the one thing a close must not
+    /// do is take the work the snapshot was written to keep.
+    ///
+    /// One gate for both ways out -- the window's close button and the menu's
+    /// Exit -- because a full disk is the same disk on either path.
+    fn may_leave(&mut self, kept: bool) -> bool {
+        if kept || !self.any_dirty() || self.close_warned {
+            return true;
+        }
+        self.close_warned = true;
+        self.status.set_message(Some(
+            "the unsaved buffers could not be written aside: save them, or close \
+             again to leave them"
+                .to_string(),
+        ));
+        self.window.request_redraw();
+        false
+    }
+
+    /// Answers whether the recovery set on disk now describes the unsaved work.
+    ///
+    /// `false` means at least one dirty buffer could not be written -- a full
+    /// disk, a directory that is gone -- and the manifest from before was left
+    /// in place rather than cleared over.
+    fn snapshot_now(&mut self) -> bool {
         self.last_snapshot = std::time::Instant::now();
         let mut entries = Vec::new();
+        let mut lost = false;
         for tab in self.all_tabs() {
             if !tab.editor.doc.is_dirty() {
                 continue;
             }
             let index = entries.len();
             if Snapshot::write_buffer(index, &tab.editor.doc.text()).is_err() {
+                // A buffer that could not be written is not a buffer that is not
+                // there: the recovery set is incomplete, and the caller is told
+                // so rather than being handed a manifest that says otherwise.
+                lost = true;
                 continue;
             }
             let caret = tab.editor.caret();
@@ -4321,14 +4358,32 @@ impl State {
                 file: Snapshot::file_name(index),
             });
         }
+        if lost {
+            // The old manifest stays where it is: a recovery set that could not
+            // be replaced by a complete one is worth more than none, and clearing
+            // it here would delete the copy of work the reader still has in front
+            // of them at the one moment they are about to lose it.
+            return false;
+        }
         if entries.is_empty() {
             // Nothing unsaved, so any snapshot on disk is stale. Clearing it
             // here is what stops a clean exit from restoring buffers the user
             // already saved.
             Snapshot::clear();
-            return;
+            self.close_warned = false;
+            return true;
         }
-        Snapshot { entries }.save();
+        match (Snapshot { entries }).save() {
+            Ok(()) => {
+                // A set that was written clears the warning a refused close put
+                // up: the disk came back, and the next close is an ordinary one.
+                self.close_warned = false;
+                true
+            }
+            // The warning is kept, so a second press on the close button means
+            // what the first one was told.
+            Err(_) => false,
+        }
     }
 
     /// Reopens the buffers a previous run left unsaved.
@@ -14575,7 +14630,14 @@ impl State {
                 self.session.remember_directory(path);
                 self.sync_recent();
             }
-            Err(err) => eprintln!("npp: cannot save {}: {err}", path.display()),
+            Err(err) => {
+                eprintln!("npp: cannot save {}: {err}", path.display());
+                // Said in the window too, for the same reason: a Save As that
+                // failed with nothing on screen is a document the reader thinks
+                // is on disk.
+                let said = format!("{} could not be written: {err}", path.display());
+                self.status.set_message(Some(said));
+            }
         }
         self.update_title();
         // A close that answered "Save" on an untitled buffer is waiting for
@@ -15035,7 +15097,15 @@ impl State {
                 // What was just written is what the next run may offer back.
                 self.learn_words();
             }
-            Err(err) => eprintln!("npp: save failed: {err}"),
+            Err(err) => {
+                // The status bar as well as the console: a window started from a
+                // desktop menu has no console to read, and a save that did
+                // nothing is the one failure a reader has to be told about -- the
+                // tab keeps its pencil, but only if they look at it.
+                eprintln!("npp: save failed: {err}");
+                let said = format!("{} could not be written: {err}", self.tab().title());
+                self.status.set_message(Some(said));
+            }
         }
         // The context menu's layout is one of the files this editor opens for
         // editing, so a save is the moment it may have changed.
@@ -17045,7 +17115,10 @@ impl nn_shared::host::Host for State {
         // Without this, an exit made within the autosave interval cost the last
         // few seconds of typing, and a buffer edited and closed quickly was gone
         // for good.
-        self.snapshot_now();
+        let kept = self.snapshot_now();
+        if !self.may_leave(kept) {
+            return;
+        }
         // The session is written before the process goes, as it always was: the
         // next start reopens the tabs this one had.
         self.save_session();
@@ -17402,11 +17475,21 @@ impl ApplicationHandler<UserEvent> for App {
 
         match event {
             WindowEvent::CloseRequested => {
+                // A plugin's last chance to write something down. The menu's Exit
+                // sent this and the window's own button did not, so a plugin that
+                // keeps a file was left mid-write on one path out of two.
+                state.notify_plugins(Notify::Shutdown);
                 // Before the session, so a close with unsaved work leaves a
                 // snapshot behind. Closing is not a decision to throw the work
-                // away, and the next launch offers it back.
-                state.snapshot_now();
+                // away, and the next launch offers it back -- which is why a close
+                // that could not write that snapshot is refused once, in words,
+                // rather than taken silently: on a full disk the window used to
+                // vanish with the work it was meant to keep.
+                let kept = state.snapshot_now();
                 state.save_session();
+                if !state.may_leave(kept) {
+                    return;
+                }
                 state.save_find_history();
                 event_loop.exit();
             }

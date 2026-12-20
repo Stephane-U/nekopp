@@ -1668,6 +1668,7 @@ impl App {
     /// press that ends a line.
     pub fn save_snapshot(&mut self) {
         self.last_snapshot = std::time::Instant::now();
+        let mut lost = false;
         let second = self
             .other
             .as_ref()
@@ -1681,6 +1682,10 @@ impl App {
             }
             let index = entries.len();
             if nn_shared::snapshot::Snapshot::write_buffer(index, &tab.editor.doc.text()).is_err() {
+                // A buffer that could not be written makes the whole set
+                // incomplete, and an incomplete set is said rather than left to
+                // look like a manifest of everything.
+                lost = true;
                 continue;
             }
             let caret = tab.editor.caret();
@@ -1693,13 +1698,27 @@ impl App {
                 file: nn_shared::snapshot::Snapshot::file_name(index),
             });
         }
+        if lost {
+            // The manifest from before stays: it names work that is still worth
+            // recovering, and replacing it with a set that is missing a buffer
+            // would be losing a copy to record a loss.
+            self.say("the unsaved buffers could not be written aside", true);
+            return;
+        }
         if entries.is_empty() {
             // Nothing unsaved, so any snapshot on disk is stale. Clearing it here
             // is what stops a clean exit from restoring buffers already saved.
             nn_shared::snapshot::Snapshot::clear();
             return;
         }
-        nn_shared::snapshot::Snapshot { entries }.save();
+        if let Err(error) = (nn_shared::snapshot::Snapshot { entries }).save() {
+            // The window refuses a close over this; the terminal warns on the row
+            // instead, because its quit already asks about unsaved work.
+            self.say(
+                &format!("the unsaved buffers could not be written aside: {error}"),
+                true,
+            );
+        }
     }
 
     /// Reopens the buffers a previous run left unsaved, and answers how many.
