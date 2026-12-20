@@ -275,13 +275,20 @@ fn engine_cases(path: Option<&Path>) {
         opened.elapsed().as_secs_f64() * 1000.0
     );
 
+    // A document of its own per case, moved rather than cloned: a clone now
+    // shares the style index, and the first write into a shared index copies it
+    // -- which is the split view's cost, not an ordinary tab's.
+    let fresh = |path: Option<&Path>| match path {
+        Some(path) => Document::from_file(path).expect("read input file"),
+        None => Document::from_text(&synthetic(20_000)),
+    };
     // One keystroke where the styles used to move the most: at the top.
     for (name, at) in [
         ("start", 0usize),
         ("middle", doc.len_chars() / 2),
         ("end", doc.len_chars()),
     ] {
-        let mut ed = Editor::new(doc.clone());
+        let mut ed = Editor::new(fresh(path));
         ed.set_caret(at);
         let n = 200;
         let mut total = std::time::Duration::ZERO;
@@ -297,7 +304,7 @@ fn engine_cases(path: Option<&Path>) {
     }
 
     // The same keystroke with wrapping on, which is what the row table costs.
-    let mut ed = Editor::new(doc.clone());
+    let mut ed = Editor::new(fresh(path));
     let _ = ed.doc.set_wrap(120);
     let _ = ed.doc.set_wrap_choice(Some(true));
     let _ = ed.doc.visible_line_count();
@@ -317,6 +324,15 @@ fn engine_cases(path: Option<&Path>) {
     let t = Instant::now();
     let _ = doc.clone();
     println!("{:<46} {:>10.3} ms", "clone", t.elapsed().as_secs_f64() * 1000.0);
+    // What a split view pays per keystroke: the twin adopts the source.
+    let mut twin = Document::from_text("");
+    let t = Instant::now();
+    twin.mirror_from(&doc);
+    println!(
+        "{:<46} {:>10.3} ms",
+        "mirror_from (split view, per keystroke)",
+        t.elapsed().as_secs_f64() * 1000.0
+    );
     let t = Instant::now();
     let text = doc.text();
     println!(

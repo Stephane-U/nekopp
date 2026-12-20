@@ -245,7 +245,7 @@ pub struct Document {
     /// `styles.len()` is the line count and `styles[line].len()` is that line's
     /// length without its terminator, both kept by [`Document::graft_styles`]
     /// and the arrays it is built beside.
-    styles: Vec<Arc<[Style]>>,
+    styles: Arc<Vec<Arc<[Style]>>>,
     fold_levels: Vec<FoldLevel>,
     markers: Vec<Marker>,
     lex_states: Vec<u8>,
@@ -388,7 +388,7 @@ impl Document {
             .collect();
         Self {
             rope,
-            styles,
+            styles: Arc::new(styles),
             fold_levels: vec![FOLD_LEVEL_BASE; lines],
             markers: vec![0; lines],
             lex_states: vec![0; lines],
@@ -833,10 +833,12 @@ impl Document {
         let line_lens: Vec<u32> = (0..self.rope.len_lines())
             .map(|line| self.line_range(line).len() as u32)
             .collect();
-        self.styles = line_lens
-            .iter()
-            .map(|&len| Arc::from(vec![STYLE_DEFAULT; len as usize]))
-            .collect();
+        self.styles = Arc::new(
+            line_lens
+                .iter()
+                .map(|&len| Arc::from(vec![STYLE_DEFAULT; len as usize]))
+                .collect(),
+        );
         self.line_lens = line_lens;
         self.wrap_cache.clear();
         self.rows_dirty = true;
@@ -860,7 +862,10 @@ impl Document {
     /// into plain text is reopened rather than left holding invisible lines.
     pub fn mirror_from(&mut self, other: &Document) {
         self.rope = other.rope.clone();
-        self.styles.clone_from(&other.styles);
+        // The whole index is shared, not copied: a swap of one `Arc`. A write
+        // in either pane copies it once, and only the first write after a mirror
+        // pays that.
+        self.styles = Arc::clone(&other.styles);
         debug_assert_eq!(self.styles.len(), self.rope.len_lines());
         self.lex_states.clone_from(&other.lex_states);
         self.fold_levels.clone_from(&other.fold_levels);
@@ -1104,7 +1109,7 @@ impl Document {
         // The lines the edit replaced lose their old chunks; the fresh ones take
         // their place, and `splice` moves the rest of the index.
         let end = (start_line + old.len()).min(self.styles.len());
-        self.styles.splice(start_line..end, fresh.into_iter().map(Arc::from));
+        Arc::make_mut(&mut self.styles).splice(start_line..end, fresh.into_iter().map(Arc::from));
         debug_assert_eq!(self.styles.len(), self.rope.len_lines());
     }
 
@@ -1116,7 +1121,7 @@ impl Document {
     /// what that costs: a split view stops doubling the style array in memory and
     /// stops copying it per keystroke, and only the line being coloured is copied.
     fn styles_mut(&mut self, line: usize) -> Option<&mut [Style]> {
-        let chunk = self.styles.get_mut(line)?;
+        let chunk = Arc::make_mut(&mut self.styles).get_mut(line)?;
         if Arc::get_mut(chunk).is_none() {
             *chunk = Arc::from(chunk.to_vec());
         }
@@ -1232,7 +1237,7 @@ impl Document {
     /// [`Document::style_slice`], which is a borrow rather than a copy.
     pub fn styles(&self) -> Vec<Style> {
         let mut out = Vec::with_capacity(self.rope.len_chars());
-        for styles in &self.styles {
+        for styles in self.styles.iter() {
             out.extend_from_slice(styles);
         }
         out
