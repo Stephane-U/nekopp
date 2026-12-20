@@ -35,6 +35,12 @@
 # from outside is the owner's to keep and not the tree's to record.
 /report_*.md
 
+# What `packaging/archive-release.sh` copies down before a release is touched:
+# the body, the metadata and the asset bytes, tens of megabytes per version.
+# It is a local backup, not source -- and a `*.md` rule does not reach the
+# json and the binaries beside it.
+/planning/releases/
+
 # dpkg-buildpackage leaves its staging area and bookkeeping in debian/. None of
 # it is source: `debian/npp/` is the package being assembled, and the rest is
 # debhelper's record of what it has already done.
