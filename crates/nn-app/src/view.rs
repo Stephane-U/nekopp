@@ -1736,7 +1736,9 @@ impl EditorView {
         };
         let x = self.text_left() + (column as f32) * self.char_width
             - editor.viewport.scroll_x;
-        let x = x.clamp(self.text_left(), self.text_right() - 2.0);
+        let Some(x) = drop_marker_x(x, self.text_left(), self.text_right()) else {
+            return;
+        };
         quads.push(
             x,
             self.y(editor.viewport.line_y(row.row)),
@@ -3038,10 +3040,41 @@ fn measure_char_width(
     }
 }
 
+/// Where the carried-selection marker goes, or `None` when the pane has no text
+/// area to put it in.
+///
+/// A pane narrower than its own margins inverts the range, and `f32::clamp`
+/// panics on an inverted range -- with `panic = "abort"` that is every unsaved
+/// tab. The split minimum is 120 px while the gutter, the change-history strip
+/// and the minimap together can want more, so a narrow split reaches it, and a
+/// pane with no text area has no column to mark.
+pub fn drop_marker_x(x: f32, left: f32, right: f32) -> Option<f32> {
+    let right = right - 2.0;
+    (right > left).then(|| x.clamp(left, right))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::theme::Theme;
+
+    /// A pane narrower than its margins marks nothing instead of panicking.
+    ///
+    /// The split minimum is 120 px and the gutter, the change-history strip and
+    /// the minimap together can want more, so `text_right() - 2` lands left of
+    /// `text_left()`. `f32::clamp` panics on an inverted range, and the release
+    /// profile aborts on a panic: dragging a selection in such a pane took the
+    /// window and every unsaved tab with it.
+    #[test]
+    fn a_pane_with_no_text_area_marks_no_carry() {
+        // The pane the split allows, with the margins a wide gutter brings.
+        assert_eq!(drop_marker_x(200.0, 90.0, 34.0), None);
+        assert_eq!(drop_marker_x(200.0, 90.0, 91.0), None, "one pixel is not a column");
+        // A pane with room keeps the marker inside the text.
+        assert_eq!(drop_marker_x(10.0, 40.0, 400.0), Some(40.0));
+        assert_eq!(drop_marker_x(900.0, 40.0, 400.0), Some(398.0));
+        assert_eq!(drop_marker_x(120.0, 40.0, 400.0), Some(120.0));
+    }
     use nn_core::style;
 
     /// The ligature row is a shaping option, and the cache is what it changes.

@@ -484,6 +484,20 @@ const FIRST_PAGE_LINES: usize = 300;
 /// the tab that takes the place of the last one closed -- so the three settings
 /// hold for all of them and not only for the one New makes. The language is set
 /// after the tab is built because that is what re-highlights.
+/// The tab to show once a bulk close has removed `doomed`, or `None` when the
+/// pane has no tab left.
+///
+/// `active` is the tab that was in front before the close, and it may be one of
+/// the doomed: `Close All But Pinned` and `Close All Unchanged` both name tabs
+/// they cannot keep. What survives is the nearest tab to where it stood.
+fn active_after_close(active: usize, doomed: &[usize], left: usize) -> Option<usize> {
+    if left == 0 {
+        return None;
+    }
+    let removed_before = doomed.iter().filter(|&&index| index < active).count();
+    Some(active.saturating_sub(removed_before).min(left - 1))
+}
+
 fn blank_tab(settings: &Settings, langs: &UdlSet) -> Tab {
     let mut tab = Tab::new(nn_shared::prefs::new_document(settings), langs);
     if let Some(index) = settings
@@ -5436,9 +5450,20 @@ impl State {
             self.mru.forget(self.tabs[index].stamp);
             self.tabs.remove(index);
         }
-        // The active tab survived, so it only moved down by the number of tabs
-        // removed before it.
-        self.active -= doomed.iter().filter(|&&i| i < self.active).count();
+        // The premise the index arithmetic needs -- that the tab in front
+        // survived -- is false for `Close All But Pinned` and `Close All
+        // Unchanged`: both name tabs they cannot keep, and a single clean
+        // unpinned tab is the trivial case of it. What is left is the nearest
+        // tab to where the one in front stood, and a pane whose every tab went
+        // gets the blank page `close_tab_now` gives it. An index past the end is
+        // a panic in `tab()`, and the release profile aborts on a panic.
+        match active_after_close(self.active, &doomed, self.tabs.len()) {
+            None => {
+                self.tabs.push(blank_tab(&self.settings, &self.langs));
+                self.active = 0;
+            }
+            Some(active) => self.active = active,
+        }
         self.after_tab_change();
     }
 
@@ -10589,6 +10614,21 @@ impl State {
     /// panic, because the caller is a script that cannot see the screen.
     fn call(&mut self, call: nn_app::api::Call) -> serde_json::Value {
         use nn_app::api;
+        // A close-all that is asking holds tab indices from the strip it was
+        // opened on. The caller's call arrives between two frames, while the
+        // question is up: a command that closes or reorders tabs would renumber
+        // them under the question, and the answers would then save or discard a
+        // document the reader never saw. The reading calls stay open, because
+        // reading cannot move a tab.
+        if self.close_all_pending.is_some() && matches!(call, api::Call::Command { .. }) {
+            return api::Error {
+                code: api::FAILED,
+                message: "a close-all question is on screen; answer it first, because the \
+                          commands can renumber the tabs it is asking about"
+                    .to_string(),
+            }
+            .value();
+        }
         match call {
             api::Call::Help => serde_json::json!({"ok": true, "help": api::help()}),
             api::Call::Status => api::status(
@@ -18085,6 +18125,28 @@ mod pages {
         assert_eq!(grip_delta(Edge::Bottom, (0.0, 400.0), (250.0, 400.0)), 0.0);
         // And a floating panel has no splitter to drag.
         assert_eq!(grip_delta(Edge::Float, (0.0, 0.0), (100.0, 100.0)), 0.0);
+    }
+
+    /// A bulk close that dooms the tab in front, or every tab, leaves an index
+    /// the rest of the window can use.
+    ///
+    /// `Close All But Pinned` on a single clean unpinned tab dooms it, and the
+    /// old arithmetic kept `active = 0` over an empty strip: `tab()` indexed
+    /// nothing, and the release profile aborts on a panic, so the window went
+    /// with every unsaved document in it.
+    #[test]
+    fn a_bulk_close_leaves_the_window_a_tab_that_exists() {
+        use crate::active_after_close;
+        // Every tab gone.
+        assert_eq!(active_after_close(0, &[0], 0), None);
+        // The last tab doomed while it was in front: the one before it.
+        assert_eq!(active_after_close(2, &[2], 2), Some(1));
+        // Two doomed before it: it moved down by two.
+        assert_eq!(active_after_close(2, &[0, 1], 1), Some(0));
+        // The tab in front survived and nothing before it went.
+        assert_eq!(active_after_close(1, &[2], 2), Some(1));
+        // A doomed index past the end cannot push the answer past the strip.
+        assert_eq!(active_after_close(0, &[0, 1, 2], 1), Some(0));
     }
 
     #[test]
