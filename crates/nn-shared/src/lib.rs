@@ -201,3 +201,8 @@ pub mod pluginworld;
 pub mod windoworder;
 pub mod update;
 pub mod workspace;
+
+/// The lock the tests that move `XDG_CONFIG_HOME` share: one variable, one
+/// lock, whichever module the test is in.
+#[cfg(test)]
+pub(crate) mod test_env;

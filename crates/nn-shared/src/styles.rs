@@ -549,12 +549,13 @@ mod tests {
 </NotepadPlus>
 "#;
 
-    /// The tests that read the configuration directory take this, and put
-    /// `XDG_CONFIG_HOME` back before they return: the variable is the whole
-    /// process's, so two of them at once would see each other's folder.
-    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
     /// A scratch configuration directory, removed when the test ends.
+    ///
+    /// The tests that read the configuration directory take the crate's lock
+    /// first, and put `XDG_CONFIG_HOME` back when it drops: the variable is the
+    /// whole process's, so two of them at once would see each other's folder --
+    /// and so would a test in `session` or `snapshot`, which is why the lock is
+    /// one per crate rather than one per module.
     struct Scratch {
         root: PathBuf,
         previous: Option<std::ffi::OsString>,
@@ -594,7 +595,7 @@ mod tests {
 
     #[test]
     fn a_stem_names_a_file_beside_the_settings() {
-        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = crate::test_env::lock();
         let scratch = Scratch::new("path");
         let path = path("stylers_dark").expect("a configuration directory");
         assert_eq!(path, scratch.root.join("npp").join("stylers_dark.xml"));
@@ -609,7 +610,7 @@ mod tests {
 
     #[test]
     fn a_file_that_is_not_there_reads_as_an_empty_set() {
-        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = crate::test_env::lock();
         let _scratch = Scratch::new("absent");
         let set = load("stylers");
         assert_eq!(set.name, "stylers");
@@ -624,7 +625,7 @@ mod tests {
 
     #[test]
     fn a_file_in_the_configuration_directory_is_read_under_its_stem() {
-        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = crate::test_env::lock();
         let scratch = Scratch::new("read");
         scratch.write("stylers.xml", FILE);
         let set = load("stylers");
@@ -643,7 +644,7 @@ mod tests {
 
     #[test]
     fn the_settings_choose_the_stem() {
-        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = crate::test_env::lock();
         let scratch = Scratch::new("settings");
         scratch.write("stylers_dark.xml", FILE);
         let settings = Settings {
@@ -657,7 +658,7 @@ mod tests {
 
     #[test]
     fn an_installed_file_is_copied_whole_and_reads_back() {
-        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = crate::test_env::lock();
         let scratch = Scratch::new("install");
         let source = scratch.root.join("chosen.xml");
         std::fs::write(&source, FILE).expect("the chosen file");
@@ -671,7 +672,7 @@ mod tests {
 
     #[test]
     fn a_source_that_cannot_be_read_is_refused_and_leaves_nothing() {
-        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = crate::test_env::lock();
         let scratch = Scratch::new("refuse");
         let error = install(&scratch.root.join("missing.xml"), "stylers").expect_err("a refusal");
         assert!(error.contains("missing.xml"), "{error}");
@@ -680,7 +681,7 @@ mod tests {
 
     #[test]
     fn installing_the_set_that_is_already_in_place_reads_it() {
-        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = crate::test_env::lock();
         let scratch = Scratch::new("in-place");
         let path = scratch.write("stylers.xml", FILE);
         let set = install(&path, "stylers").expect("read, not copied onto itself");
@@ -1103,7 +1104,7 @@ mod tests {
         // reader an imported theme goes through, and the tables through the one
         // the Style Configurator opens. A file that only one of them could read
         // would be half a theme.
-        let _guard = LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let _guard = crate::test_env::lock();
         let scratch = Scratch::new("export");
         let mut set = Stylers::new("stylers");
         set.table_mut("Rust").set(
@@ -1138,7 +1139,7 @@ mod tests {
     fn exporting_twice_leaves_the_second_file_rather_than_appending() {
         // The write is the whole document, not a line added to what was there:
         // a reader who exports over an older copy gets this theme, not a mixture.
-        let _guard = LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let _guard = crate::test_env::lock();
         let scratch = Scratch::new("export-twice");
         let path = scratch.root.join("mine.xml");
         std::fs::write(&path, "not a theme at all").expect("a file to overwrite");

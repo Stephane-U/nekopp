@@ -1037,10 +1037,9 @@ mod tests {
 
     #[test]
     fn saving_and_loading_round_trips_through_the_filesystem() {
-        // The only test that touches the environment, so it takes the lock and
-        // puts the variable back before it returns.
-        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        // The only test in this module that touches the environment, so it
+        // takes the crate's lock and puts the variable back before it returns.
+        let _guard = crate::test_env::lock();
 
         let dir = std::env::temp_dir().join(format!("npp-session-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);

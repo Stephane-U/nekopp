@@ -382,8 +382,10 @@ mod tests {
     /// The variable is process-wide, so the two tests that use it take a lock and
     /// put it back the way they found it.
     fn with_config_home<R>(root: &Path, body: impl FnOnce() -> R) -> R {
-        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _guard = LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        // The lock is the crate's, not this module's: `styles` and `session`
+        // move the same variable, and two locks over it would let one of them
+        // take the page away from another mid-test.
+        let _guard = crate::test_env::lock();
         let previous = std::env::var_os("XDG_CONFIG_HOME");
         std::env::set_var("XDG_CONFIG_HOME", root);
         let answer = body();
