@@ -78,14 +78,24 @@ pub const PLAYGROUND: NodeId = NodeId(6);
 
 /// The first top-level menu's id; menu `i` is `MENU_BASE + i`.
 pub const MENU_BASE: u64 = 10;
-/// The first dropdown row's id; menu `i` row `j` is `ITEM_BASE + i * 100 + j`.
+/// The first dropdown row's id; menu `i` row `j` is `ITEM_BASE` with `i` and
+/// `j` in two halves of the remaining bits.
 ///
-/// A hundred rows per menu is far more than any menu has, and the stride keeps
-/// the id a function of the position rather than of a counter that would have to
-/// be kept in step with the menu.
-pub const ITEM_BASE: u64 = 1_000;
+/// The pair used to be `ITEM_BASE + i * 100 + j`, which aliased as soon as a
+/// menu had more than a hundred rows: row 100 of one menu had the same id as row
+/// 0 of the next, so a screen reader's activation opened the wrong menu -- and
+/// the Languages menu is at ninety-four and grows with every language the
+/// catalogue gains. Two twenty-bit halves are a million menus of a million rows
+/// each, which is a bound the tree's own iteration order enforces rather than a
+/// number somebody has to remember.
+pub const ITEM_BASE: u64 = 1 << 40;
+/// How many bits of an item id name the menu, and how many name the row.
+const ITEM_BITS: u32 = 20;
 /// The first tab's id; tab `i` is `TAB_BASE + i`.
-pub const TAB_BASE: u64 = 100_000;
+///
+/// Above the whole item range, so the decoder's `>=` tests stay in the order the
+/// kinds are nested in: a four-millionth tab is beyond anything a window opens.
+pub const TAB_BASE: u64 = 1 << 44;
 
 /// How much of the document is exposed, in characters.
 ///
@@ -154,7 +164,12 @@ pub fn menu_id(index: usize) -> NodeId {
 
 /// The id of row `item` of the menu at `index`.
 pub fn item_id(index: usize, item: usize) -> NodeId {
-    NodeId(ITEM_BASE + index as u64 * 100 + item as u64)
+    let menu = index as u64 & ((1 << ITEM_BITS) - 1);
+    let row = item as u64 & ((1 << ITEM_BITS) - 1);
+    // Added rather than ored, and the base above the whole packed range: `i` and
+    // `j` are two halves of a number that has to fit *under* the base, which is
+    // what keeps menu 0 row 1048576 and menu 1 row 0 from being one id.
+    NodeId(ITEM_BASE + ((menu << ITEM_BITS) | row))
 }
 
 /// The id of the tab at `index`.
@@ -348,8 +363,9 @@ pub fn command(id: NodeId, snapshot: &Snapshot) -> Option<Command> {
         return (index < snapshot.tabs.len()).then_some(Command::SelectTab(index));
     }
     if id.0 >= ITEM_BASE {
-        let offset = (id.0 - ITEM_BASE) as usize;
-        let (menu, item) = (offset / 100, offset % 100);
+        let offset = id.0 - ITEM_BASE;
+        let menu = (offset >> ITEM_BITS) as usize;
+        let item = (offset & ((1 << ITEM_BITS) - 1)) as usize;
         let row = snapshot.menus.get(menu)?.items.get(item)?;
         // A separator has no action of its own; the menu stores `About` in the
         // field because it has to store something, and running it would be a
@@ -711,6 +727,29 @@ mod tests {
         for id in ids {
             assert!(seen.insert(id.0), "{id:?} collides");
         }
+    }
+
+    #[test]
+    fn a_long_menu_does_not_borrow_the_next_one_s_rows() {
+        // The ids used to be `ITEM_BASE + menu * 100 + row`, so row 100 of one
+        // menu had the same id as row 0 of the next: the Languages menu is at
+        // ninety-four rows and grows with the catalogue, and past that a screen
+        // reader's activation ran a row of a menu that was not on screen. Two
+        // twenty-bit halves cannot alias.
+        let mut seen = std::collections::HashSet::new();
+        for menu in 0..3 {
+            for item in 0..200 {
+                assert!(
+                    seen.insert(item_id(menu, item).0),
+                    "row {item} of menu {menu} borrows another menu's row"
+                );
+            }
+        }
+        assert_ne!(item_id(0, 100), item_id(1, 0));
+        // And the kinds stay ordered the way the decoder tests them: every row id
+        // is above the menu bar's and below the first tab's.
+        assert!(item_id(1_000_000, 1_000_000).0 < TAB_BASE);
+        assert!(menu_id(1_000_000).0 < ITEM_BASE);
     }
 
     #[test]

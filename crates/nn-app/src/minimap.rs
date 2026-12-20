@@ -83,6 +83,7 @@ struct Layout {
 }
 
 /// One cached rectangle of the picture.
+#[derive(Clone)]
 struct Run {
     band: u16,
     x0: f32,
@@ -91,8 +92,15 @@ struct Run {
 }
 
 /// What the cached picture was built from.
+///
+/// The document id is part of it, not just the revision: the picture belongs to
+/// the pane rather than to the tab, so switching between two documents of the
+/// same language left the previous file's shape on the edge until an edit or a
+/// resize happened to invalidate it. `(id, revision)` is the pair the line cache
+/// already keys on, for the same reason.
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct CacheKey {
+    doc: u64,
     revision: u64,
     bands: usize,
     width: u32,
@@ -243,15 +251,7 @@ impl Minimap {
             return;
         }
 
-        let key = CacheKey {
-            revision: doc.revision(),
-            bands,
-            width: self.width.to_bits(),
-        };
-        if self.cache != Some(key) {
-            self.build(doc, bands, palette);
-            self.cache = Some(key);
-        }
+        self.refresh(doc, bands, palette);
 
         let text_left = left + 3.0;
         for run in &self.runs {
@@ -295,6 +295,26 @@ impl Minimap {
     }
 
     /// Rebuilds the cached picture for a document of `bands` bands.
+    /// Rebuilds the picture when the cache does not describe this document at
+    /// this size.
+    ///
+    /// Split out of [`Minimap::push_quads`] because the comparison was the thing
+    /// that was wrong -- the key held the revision and the width but not the
+    /// document -- and two documents of the same shape are what a test can hold
+    /// without a GPU.
+    fn refresh(&mut self, doc: &mut Document, bands: usize, palette: &Palette) {
+        let key = CacheKey {
+            doc: doc.id(),
+            revision: doc.revision(),
+            bands,
+            width: self.width.to_bits(),
+        };
+        if self.cache != Some(key) {
+            self.build(doc, bands, palette);
+            self.cache = Some(key);
+        }
+    }
+
     fn build(&mut self, doc: &mut Document, bands: usize, palette: &Palette) {
         self.runs.clear();
         self.lines.clear();
@@ -483,6 +503,32 @@ mod tests {
         // A second build of an unchanged document produces the same picture.
         m.build(&mut doc, 8, &palette);
         assert_eq!(m.runs.len(), first);
+    }
+
+    #[test]
+    fn a_second_document_of_the_same_shape_is_drawn_afresh() {
+        // The picture lives in the pane, not in the tab: two documents of the
+        // same length, both freshly opened and so both at revision 0, used to hit
+        // the same cache entry and leave the previous file's shape on the edge
+        // until an edit or a resize happened to invalidate it.
+        let mut wide = Document::from_text(&"xxxxxxxxxxxxxxxxxxxx\n".repeat(40));
+        let mut narrow = Document::from_text(&"xxxxx\n".repeat(40));
+        let mut m = Minimap::new();
+        let palette = Palette::new(crate::theme::Theme::DARK);
+        assert_eq!(wide.revision(), narrow.revision(), "the premise: same revision");
+        m.refresh(&mut wide, 8, &palette);
+        let first = m.runs.clone();
+        assert!(!first.is_empty());
+        m.refresh(&mut narrow, 8, &palette);
+        // The two files are three times as wide as each other, so the picture is
+        // too: a cache that kept the first one would draw the second at the first
+        // one's columns.
+        let wide_x = first.iter().map(|run| run.x1).fold(0.0f32, f32::max);
+        let narrow_x = m.runs.iter().map(|run| run.x1).fold(0.0f32, f32::max);
+        assert!(
+            (wide_x - narrow_x).abs() > 1.0,
+            "the second document was drawn with the first one's runs ({wide_x} vs {narrow_x})"
+        );
     }
 
     #[test]

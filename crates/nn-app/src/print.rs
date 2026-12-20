@@ -29,7 +29,8 @@
 //! The sheet is drawn white on the dark chrome whatever the theme, because a
 //! preview of a printed page should look like the paper it will come out on.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
 use glyphon::{TextArea, TextBounds};
@@ -232,11 +233,15 @@ impl PrintPreview {
         if metrics == self.metrics {
             return;
         }
-        // Lengths counted in characters -- a row's column, the box around a
-        // label, the width a tab wants -- are measured with `char_width`, so the
-        // width grows with the text instead of staying at the size the window
-        // opened with.
-        self.char_width *= metrics.line_height / self.metrics.line_height;
+        // The control bar is drawn in the interface's font, so its cells are the
+        // ones a display density resizes: `ui_char_width` follows the ratio.
+        //
+        // `char_width` does not, and used to. It is the width of one character at
+        // the *print* size in points -- measured from the font the PDF is drawn
+        // with -- so scaling it here moved every row, margin and column of the
+        // sheet each time the display reported a new scale, while the buttons kept
+        // the size they were built at: both halves of the wrong number.
+        self.ui_char_width *= metrics.line_height / self.metrics.line_height;
         self.metrics = metrics;
         self.title.set_metrics(metrics);
         self.body.set_metrics(metrics);
@@ -732,6 +737,40 @@ fn compose(zones: &[String; 3], columns: usize) -> String {
     row.into_iter().collect()
 }
 
+/// A spool file this process owns and no other file can be.
+///
+/// The name used to be the second the print happened, so two prints inside one
+/// second wrote the same path -- the second truncating the first while `lp` was
+/// still reading it -- and on a shared `/tmp` a planted symlink at the next name
+/// sent the PDF wherever it pointed, as the process went on to write through it.
+/// The name holds the process id and a counter, and the file is created with
+/// `create_new`, which refuses an existing path instead of following it.
+fn spool_path() -> Result<PathBuf, String> {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let stamp = nn_core::datetime::file_stamp(nn_core::datetime::now_secs());
+    let mut last = None;
+    for _ in 0..64 {
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "npp-{stamp}-{}-{n}.pdf",
+            std::process::id()
+        ));
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(_) => return Ok(path),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => last = Some(path),
+            Err(error) => return Err(format!("cannot write {}: {error}", path.display())),
+        }
+    }
+    Err(match last {
+        Some(path) => format!("cannot write {}: it already exists", path.display()),
+        None => "cannot find a name to spool the PDF under".to_string(),
+    })
+}
+
 /// Sends a PDF to the system printer.
 ///
 /// The file is written to the temporary directory and handed to `lp`, which is
@@ -744,8 +783,7 @@ pub fn spool(pdf: &[u8], title: &str) -> Result<String, String> {
 
 /// [`spool`] with the program named, so the failure paths can be tested.
 pub fn spool_with(program: &str, pdf: &[u8], title: &str) -> Result<String, String> {
-    let stamp = nn_core::datetime::file_stamp(nn_core::datetime::now_secs());
-    let path = std::env::temp_dir().join(format!("npp-{stamp}.pdf"));
+    let path = spool_path()?;
     std::fs::write(&path, pdf).map_err(|error| format!("cannot write {}: {error}", path.display()))?;
     let output = std::process::Command::new(program)
         .arg("-t")
@@ -1195,6 +1233,56 @@ mod tests {
         assert!((body.left - (left + Margins::NORMAL.left * preview.scale)).abs() < 0.01);
         assert!((body.top - (top + Margins::NORMAL.top * preview.scale)).abs() < 0.01);
         assert!((body.scale - preview.scale).abs() < 0.001);
+    }
+
+    #[test]
+    fn a_density_change_resizes_the_buttons_and_leaves_the_sheet_alone() {
+        // The sheet is measured in points and the control bar in interface
+        // pixels, and the density ratio is only a thing the second one has.
+        let mut preview = preview();
+        preview.open(
+            "one\ntwo",
+            "notes.txt",
+            None,
+            PageSetup::default(),
+            5.0,
+        );
+        let sheet = preview.char_width;
+        let buttons = preview.ui_char_width;
+        preview.set_metrics(Metrics::new(15.0, 40.0));
+        assert_eq!(
+            preview.char_width, sheet,
+            "the sheet was rescaled by the display's density"
+        );
+        assert!(
+            (preview.ui_char_width - buttons * 2.0).abs() < 0.001,
+            "the buttons kept the size they were built at"
+        );
+        assert!((preview.line_height() - 40.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn two_spool_names_in_one_second_are_two_files() {
+        // The name was the second alone, so a second print in that second wrote
+        // over the first one's PDF while `lp` was still reading it, and on a
+        // shared `/tmp` a planted symlink at the next name sent the write where it
+        // pointed. The name holds the pid and a counter, and the file is created
+        // with `create_new`, which refuses an existing path rather than following
+        // it.
+        let first = spool_path().expect("a name");
+        let second = spool_path().expect("a second name");
+        assert_ne!(first, second);
+        assert!(first.exists(), "the name was taken without taking the file");
+        assert!(
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&first)
+                .is_err(),
+            "a second writer could take the same name"
+        );
+        let _ = std::fs::remove_file(&first);
+        let _ = std::fs::remove_file(&second);
     }
 
     #[test]
