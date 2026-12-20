@@ -1,3 +1,24 @@
+npp (0.16.2-1) unstable; urgency=medium
+
+  * A keystroke no longer costs what the rest of the file weighs. The style of
+    every character is kept with its line instead of in one array for the whole
+    document, so typing at the top of a 200 MB file went from 19.6 ms to 2 us,
+    and a split view shares the styling it does not change instead of copying
+    it. The memory it costs is 45 bytes per line -- 32 MB on a 200 MB file.
+  * Word wrap is usable on a large file again: the row table keeps the breaks
+    it found, so an edit re-breaks the line it touched. A file of paragraphs
+    used to take 545 ms per keystroke and now takes 5.6 ms.
+  * The find bar does not count a large file on every typed letter. The counter
+    stays blank until Enter asks for it, rather than claiming no match over a
+    file it has not counted.
+  * The autosave no longer copies the document it is about to write: it streams
+    the rope into the file, so a 200 MB buffer costs no 200 MB string, and a
+    tick with nothing new to write writes nothing at all.
+  * The change-history strip is built when the history moves, not on every
+    frame, and not at all when the preference is off.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Sun, 20 Dec 2026 22:20:00 +0100
+
 npp (0.16.1-1) unstable; urgency=medium
 
   * Markdown is read as prose instead of as code: its headings, fences, inline
