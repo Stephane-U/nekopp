@@ -12290,7 +12290,11 @@ impl State {
 
     /// Prints the command line the process was started with.
     fn command_line_args(&mut self) {
-        let args: Vec<String> = std::env::args().collect();
+        // Lossily: this report is text for a bug report, and a name that is not
+        // text has no other way to be written down.
+        let args: Vec<String> = std::env::args_os()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
         println!("npp: {} argument(s)", args.len());
         for (index, arg) in args.iter().enumerate() {
             println!("  [{index}] {arg}");
@@ -17714,7 +17718,11 @@ fn main() {
     // configuration moved. It is a directory rename, so it costs one syscall on
     // every run after the first.
     nn_app::paths::migrate();
-    let args = match nn_app::cli::parse(std::env::args().skip(1)) {
+    // Through the `OsString`s rather than `env::args()`, which panics on a name
+    // that is not UTF-8 -- and a panic here is a silent death before a window
+    // exists, so a Latin-1 file double-clicked in a file manager did nothing.
+    let (words, unnamed) = nn_app::cli::process_args();
+    let args = match nn_app::cli::parse(words) {
         Ok(args) => args,
         Err(err) => {
             eprintln!("npp: {err}");
@@ -17722,6 +17730,9 @@ fn main() {
             std::process::exit(2);
         }
     };
+    if let Some(said) = &unnamed {
+        eprintln!("npp: {said}");
+    }
     if args.help {
         print!("{}", nn_app::cli::usage());
         return;

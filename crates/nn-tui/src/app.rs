@@ -10668,7 +10668,9 @@ impl nn_shared::host::Host for App {
             // clipboard instead, which is where a bug report needs them, and the
             // bar says which of the two was taken.
             Action::CommandLineArgs => {
-                let args: Vec<String> = std::env::args().collect();
+                let args: Vec<String> = std::env::args_os()
+                    .map(|arg| arg.to_string_lossy().into_owned())
+                    .collect();
                 let mut lines = vec![format!("npp-tui: {} argument(s)", args.len())];
                 for (index, arg) in args.iter().enumerate() {
                     lines.push(format!("  [{index}] {arg}"));

@@ -422,6 +422,47 @@ pub fn switches() -> String {
 /// `--` ends the switches: everything after it is a file, which is how a file
 /// called `-w` gets opened. A lone `-` is standard input, not a switch, because
 /// that is what every other Unix tool means by it.
+/// The process's own arguments, with a name that is not text reported rather
+/// than fatal.
+///
+/// `std::env::args()` panics on an argument that is not UTF-8, and `panic =
+/// "abort"` makes that a silent death: `npp $'\xff.txt'`, or a Latin-1 name
+/// double-clicked in a file manager, did nothing at all and said nothing. The
+/// arguments are read as `OsString`s here and written as text, and the names that
+/// cannot be are answered as a sentence. A path that is not UTF-8 cannot be opened
+/// by this editor yet -- the parser below holds words, not paths -- so what this
+/// buys is the sentence and the handoff to a running instance, not the open.
+pub fn process_args() -> (Vec<String>, Option<String>) {
+    words_from(std::env::args_os().skip(1))
+}
+
+/// The same reading, of any list of arguments, for the test to hand a name that
+/// is not text to.
+pub fn words_from<I>(args: I) -> (Vec<String>, Option<String>)
+where
+    I: IntoIterator<Item = std::ffi::OsString>,
+{
+    let mut words = Vec::new();
+    let mut lost = Vec::new();
+    for arg in args {
+        match arg.to_str() {
+            Some(text) => words.push(text.to_string()),
+            None => lost.push(arg),
+        }
+    }
+    let trouble = (!lost.is_empty()).then(|| {
+        let names: Vec<String> = lost
+            .iter()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        format!(
+            "a file name that is not UTF-8 cannot be opened yet, and was left out: {}",
+            names.join(", ")
+        )
+    });
+    (words, trouble)
+}
+
 pub fn parse<I, S>(args: I) -> Result<Args, Error>
 where
     I: IntoIterator<Item = S>,
@@ -732,6 +773,35 @@ fn parse_number(text: &str) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_that_is_not_text_is_a_sentence_rather_than_a_death() {
+        // `env::args()` panics on an argument that is not UTF-8, and a panic in
+        // `main` before a window exists is a silent death: a Latin-1 name
+        // double-clicked in a file manager did nothing and said nothing.
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStringExt;
+            let args = vec![
+                std::ffi::OsString::from("--new-instance"),
+                std::ffi::OsString::from("notes.txt"),
+                std::ffi::OsString::from_vec(b"caf\xe9.txt".to_vec()),
+            ];
+            let (words, trouble) = super::words_from(args);
+            // The words that are text are still the words they were.
+            assert_eq!(words, vec!["--new-instance", "notes.txt"]);
+            let said = trouble.expect("the name that is not text was passed over");
+            assert!(said.contains("cannot be opened yet"), "{said}");
+            assert!(said.contains("caf"), "{said}");
+            // Everything text is no trouble at all.
+            let (words, trouble) = super::words_from(vec![
+                std::ffi::OsString::from("a.txt"),
+                std::ffi::OsString::from("-n"),
+            ]);
+            assert_eq!(words, vec!["a.txt", "-n"]);
+            assert_eq!(trouble, None);
+        }
+    }
 
     fn args(list: &[&str]) -> Args {
         parse(list.iter().copied()).expect("a valid command line")

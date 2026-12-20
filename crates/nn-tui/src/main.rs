@@ -95,7 +95,10 @@ const SETTLE_READS: usize = 6;
 fn main() {
     // The window's parser, not a second one: `-ro` and `-nosession` have to mean
     // here what they mean there, and a switch list typed twice drifts.
-    let args = match nn_shared::cli::parse(std::env::args().skip(1)) {
+    // Through the `OsString`s: `env::args()` panics on a name that is not UTF-8,
+    // which is a silent death on a terminal that has not been set to raw mode yet.
+    let (words, unnamed) = nn_shared::cli::process_args();
+    let args = match nn_shared::cli::parse(words) {
         Ok(args) => args,
         Err(error) => {
             eprintln!("npp-tui: {error}");
@@ -103,6 +106,9 @@ fn main() {
             std::process::exit(2);
         }
     };
+    if let Some(said) = &unnamed {
+        eprintln!("npp-tui: {said}");
+    }
     if args.help {
         print!("{}", help());
         return;
